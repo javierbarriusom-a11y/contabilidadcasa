@@ -423,7 +423,8 @@ Propuesta; vigentes si el hogar adopta D-N54.
 
    Nunca en rojo ni relajando pruebas.
 7. **Cada fase cerrada** actualiza este documento (§3 y §4), `ESTADO.md` §2 y `PROJECT_STATE.md`.
-8. **Cuatro propuestas como máximo por conversación** (D-N56 g, 27/11): cada una sustituye algo o tiene fecha. Lo que se pida de más va a «mejoras de diseño», que no añaden superficie. Aunque un prompt de arranque pida 6-10 funciones, manda esta regla.
+8. ~~**Cuatro propuestas como máximo por conversación** (D-N56 g, 27/11): cada una sustituye algo o tiene fecha. Lo que se pida de más va a «mejoras de diseño», que no añaden superficie. Aunque un prompt de arranque pida 6-10 funciones, manda esta regla.~~
+   **Levantada el 28/11 (D-N61 b, el hogar): «a partir de ahora serán siempre 10 propuestas por sesión».** Se mantiene la otra mitad: cada propuesta dice qué sustituye, pliega o retira, o qué fecha tiene. Propuesta de Claude, sin decidir: de las diez, al menos tres cierran, pliegan o retiran algo (`PROPUESTA_NUEVAS_FUNCIONES_2026-11-28.md` §6).
 
 ---
 
