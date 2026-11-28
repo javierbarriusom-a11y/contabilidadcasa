@@ -23,6 +23,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-28-n4-datos-veredicto",
+      fecha: "2026-11-28",
+      texto: "Préstamo › Comparar: cada oferta dice qué datos faltan (seguro, finalidad, comisión por cancelar) y qué pasaría si el seguro fuera opcional.",
+      href: "#deuda-prestamo",
+    },
+    {
       id: "2026-11-28-prestamo-en-toda-la-app",
       fecha: "2026-11-28",
       texto: "Préstamo: «Probar en toda la app» guarda la oferta como escenario y abre la Previsión comparándola con hoy. No aplica nada.",

@@ -14111,6 +14111,70 @@ test.describe("Deuda › Préstamo · comparar dos ofertas", () => {
   }
 });
 
+// N4 (28/11/2026, D-N61 a) · «Faltan datos que mueven el veredicto». Deuda y ofertas INVENTADAS: B lleva seguro, que pendiente se cuenta
+// y da la rama «si fuera opcional»; «Opcional» lo quita; con todo confirmado, el veredicto es firme. Las respuestas se recuerdan.
+test.describe("N4 · Préstamo · datos que mueven el veredicto", () => {
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    test(`provisional con lo pendiente, la rama del seguro, firme con todo confirmado y se recuerda (${viewport.width} px)`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#deuda-contratos");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+      await page.reload();
+      await page.fill("#deudaContratosAddEntity", "Tarjeta Prueba");
+      await page.selectOption("#deudaContratosAddType", "Préstamo");
+      await page.fill("#deudaContratosAddPrincipal", "4000");
+      await page.fill("#deudaContratosAddApr", "21");
+      await page.fill("#deudaContratosAddPayment", "150");
+      await page.fill("#deudaContratosAddInstallments", "36");
+      await page.locator('#deudaContratosAddForm button[type="submit"]').click();
+      await page.evaluate(() => { location.hash = "#deuda-prestamo"; });
+      await page.fill("#prestamoNombre", "Banco Uno FICTICIO");
+      const result = page.locator("#prestamoResultado");
+      await expect(result.locator(".pre-cuota")).toBeVisible({ timeout: 15000 });
+      await page.fill("#prestamoCapital", "4000");
+      await page.fill("#prestamoPlazo", "48");
+      await page.fill("#prestamoTin", "8.5");
+      await page.locator("#prestamoOfertaB > summary").click();
+      await page.fill("#prestamoBNombre", "Banco Dos FICTICIO");
+      await page.fill("#prestamoBCapital", "4000");
+      await page.fill("#prestamoBPlazo", "48");
+      await page.fill("#prestamoBTin", "6.9");
+      await page.fill("#prestamoBSeguro", "40");
+      const card = page.locator("#prestamoComparar");
+      await expect(card).toBeVisible({ timeout: 10000 });
+      // Todo pendiente: 2 de A y 3 de B (B lleva seguro).
+      await expect(card).toHaveAttribute("data-prestamo-estado", "provisional");
+      await expect(card.locator(".pre-veredicto-eyebrow").first()).toHaveText("Comparar las dos ofertas · Provisional: faltan 5 datos");
+      await expect(card.locator('[data-prestamo-datos="a"] fieldset')).toHaveCount(2);
+      await expect(card.locator('[data-prestamo-datos="b"] fieldset')).toHaveCount(3);
+      await expect(card.locator("[data-prestamo-ramas]")).toContainText("Si el seguro de Banco Dos FICTICIO resulta opcional");
+      await expect(card.locator("[data-prestamo-preguntas]")).toContainText("Para Banco Dos FICTICIO, pedid por escrito:");
+      await expect(card.locator("[data-prestamo-copiar]")).toBeVisible();
+      await expect(card.locator(".pre-comparar-titulo")).toHaveText("La más conveniente: Banco Uno FICTICIO");
+      // «Opcional»: el seguro sale de la comparación y la rama desaparece.
+      await card.locator("#prestamoDato-b-seguro-opcional").check();
+      await expect(card.locator("[data-prestamo-ramas]")).toHaveCount(0);
+      await expect(card.locator(".pre-comparar-titulo")).toHaveText("La más conveniente: Banco Dos FICTICIO");
+      await expect(card.locator(".pre-veredicto-eyebrow").first()).toHaveText("Comparar las dos ofertas · Provisional: faltan 4 datos");
+      // Todo confirmado: firme, sin preguntas.
+      for (const id of ["a-finalidad", "a-cancelacion", "b-finalidad", "b-cancelacion"]) await card.locator(`#prestamoDato-${id}-confirmado`).check();
+      await expect(card).toHaveAttribute("data-prestamo-estado", "firme");
+      await expect(card.locator(".pre-veredicto-eyebrow").first()).toHaveText("Comparar las dos ofertas · Veredicto firme");
+      await expect(card.locator("[data-prestamo-preguntas]")).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      // Se recuerda al recargar.
+      await page.reload();
+      await page.evaluate(() => { location.hash = "#deuda-prestamo"; });
+      await expect(page.locator("#prestamoComparar")).toHaveAttribute("data-prestamo-estado", "firme", { timeout: 15000 });
+      await expect(page.locator("#prestamoDato-b-seguro-opcional")).toBeChecked();
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // R1, segunda parte (auditoría de diseño §4: el título a menos de 100 px del borde; 26/11/2026). Con el tema v2, la tira de cinco cifras y
 // las pestañas de la pantalla (con su «Anterior / Siguiente») van debajo del título que se ve; el antetítulo de la franja, que lo repetía,
 // fuera; en el móvil, el punto es la insignia de la marca FC y la franja solo sale con algo que decir. Hoy (el aviso de primeros pasos,
