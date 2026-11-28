@@ -240,5 +240,90 @@
     return { recommended, tone, lines };
   }
 
-  return { SCHEMA_ID, INSURANCE_MAX, compare, evaluate, winner, eur };
+  // --- N4 (28/11/2026, D-N61 a): «Faltan datos que mueven el veredicto» ------------------------------------------------------------
+  // El veredicto de dos ofertas depende de cosas que el papel del banco no siempre dice: si el seguro se puede quitar, si el TIN es el
+  // de la finalidad para la que se pide y cuánto cuesta cancelar antes. Cada oferta lleva sus respuestas; «pendiente» es lo de partida
+  // y el veredicto nunca es firme sin ellas. Lo que no se sabe no se supone: con el seguro pendiente, la comparación principal lo
+  // cuenta (lo más caro, lo prudente) y aparte se dice qué pasaría si fuera opcional, para comparar sin tener que decidir todavía.
+
+  const SEGURO = ["pendiente", "opcional", "obligatorio"];
+  const CONFIRMADO = ["pendiente", "confirmado"];
+
+  /** Las respuestas de una oferta, normalizadas: lo desconocido o ausente es «pendiente». */
+  function datosOf(offer) {
+    const d = offer?.datos && typeof offer.datos === "object" ? offer.datos : {};
+    return {
+      seguro: SEGURO.includes(d.seguro) ? d.seguro : "pendiente",
+      finalidad: CONFIRMADO.includes(d.finalidad) ? d.finalidad : "pendiente",
+      cancelacion: CONFIRMADO.includes(d.cancelacion) ? d.cancelacion : "pendiente",
+    };
+  }
+
+  /** Lo que falta de una oferta, en el orden en que mueve el veredicto. El seguro solo cuenta si la oferta lo lleva. */
+  function pendientesOf(offer) {
+    const d = datosOf(offer);
+    const lleva = finite(offer?.insuranceMonthly) && Number(offer.insuranceMonthly) > 0;
+    const out = [];
+    if (lleva && d.seguro === "pendiente") out.push({ id: "seguro", titulo: "si el seguro es opcional" });
+    if (d.finalidad === "pendiente") out.push({ id: "finalidad", titulo: "si el TIN es el de vuestra finalidad" });
+    if (d.cancelacion === "pendiente") out.push({ id: "cancelacion", titulo: "la comisión por cancelar antes" });
+    return out;
+  }
+
+  /** La oferta tal como se compara: un seguro opcional no se contrata; obligatorio o pendiente, se cuenta. */
+  function resueltaOf(offer) {
+    const d = datosOf(offer);
+    return d.seguro === "opcional" ? { ...offer, insuranceMonthly: 0 } : { ...offer };
+  }
+
+  /** Lo que hay que pedir por escrito a una entidad, listo para copiar. Vacío si no falta nada. */
+  function preguntasOf(offer, label) {
+    const faltan = pendientesOf(offer);
+    if (!faltan.length) return "";
+    const n = (v) => String(round2(v)).replace(".", ",");
+    const lineas = faltan.map((p, i) => {
+      if (p.id === "seguro") return `${i + 1}. Si el seguro de ${n(offer.insuranceMonthly)} € al mes es opcional y, si no lo contratamos, si cambian el TIN o la cuota.`;
+      if (p.id === "finalidad") return `${i + 1}. Que el TIN del ${n(offer.tinPct)} % es el que se aplica a la finalidad para la que lo pedimos (cancelar otras deudas).`;
+      return `${i + 1}. La comisión por cancelar o amortizar antes de tiempo, total y parcial.`;
+    });
+    return `Para ${label}, pedid por escrito:\n${lineas.join("\n")}`;
+  }
+
+  /**
+   * La comparación con sus datos pendientes: la principal (seguro pendiente = contado), el estado del veredicto y, por cada oferta con
+   * el seguro pendiente, la rama «si fuera opcional» con quién ganaría entonces. Como mucho tres comparaciones.
+   */
+  function compareConDatos(contracts, baseOptions, offers, deps = {}) {
+    if (!Array.isArray(offers) || offers.length !== 2) return compare(contracts, baseOptions, offers, deps);
+    const principal = compare(contracts, baseOptions, offers.map(resueltaOf), deps);
+    if (!principal.ok) return principal;
+    const lados = ["a", "b"];
+    const porOferta = Object.fromEntries(lados.map((lado, i) => [lado, pendientesOf(offers[i])]));
+    const faltan = porOferta.a.length + porOferta.b.length;
+    const ramas = [];
+    lados.forEach((lado, i) => {
+      if (!porOferta[lado].some((p) => p.id === "seguro")) return;
+      const alternativa = offers.map((offer, j) => (j === i ? { ...resueltaOf(offer), insuranceMonthly: 0 } : resueltaOf(offer)));
+      const r = compare(contracts, baseOptions, alternativa, deps);
+      if (!r.ok) return;
+      const total = r.criteria.find((c) => c.id === "costeConPrestamo");
+      ramas.push({
+        oferta: lado,
+        label: principal[lado].label,
+        recommended: r.verdict.recommended,
+        recommendedLabel: r.verdict.recommended ? r[r.verdict.recommended].label : null,
+        diff: total ? total.diff : null,
+        cambia: r.verdict.recommended !== principal.verdict.recommended,
+        loanCost: r[lado].loanCost,
+      });
+    });
+    return {
+      ...principal,
+      estado: { firme: faltan === 0, faltan, porOferta },
+      ramas,
+      preguntas: { a: preguntasOf(offers[0], principal.a.label), b: preguntasOf(offers[1], principal.b.label) },
+    };
+  }
+
+  return { SCHEMA_ID, INSURANCE_MAX, compare, evaluate, winner, eur, datosOf, pendientesOf, resueltaOf, preguntasOf, compareConDatos };
 });

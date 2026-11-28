@@ -42,6 +42,7 @@ function prestamoDefaults() {
     selection: "auto",
     label: "",
     insuranceMonthly: 0,
+    datos: prestamoDatosVacios(),
     offerB: prestamoOfferBEmpty(),
   };
 }
@@ -57,7 +58,19 @@ const PRESTAMO_B_FIELDS = {
 };
 
 function prestamoOfferBEmpty() {
-  return { label: "", capital: null, months: null, tinPct: null, openingFeePct: 0, earlyFeePct: 0, insuranceMonthly: 0 };
+  return { label: "", capital: null, months: null, tinPct: null, openingFeePct: 0, earlyFeePct: 0, insuranceMonthly: 0, datos: prestamoDatosVacios() };
+}
+
+// N4 (28/11/2026, D-N61 a): lo que el papel del banco no dice y mueve el veredicto. «Pendiente» es lo de partida (dato ausente no es
+// un sí); lo guardado antes de N4 carga como pendiente.
+function prestamoDatosVacios() {
+  return { seguro: "pendiente", finalidad: "pendiente", cancelacion: "pendiente" };
+}
+
+function prestamoDatosDe(raw) {
+  const engine = globalThis.FinanceCanonicalLoanOffersCompare;
+  if (engine?.datosOf) return engine.datosOf({ datos: raw });
+  return { ...prestamoDatosVacios(), ...(raw && typeof raw === "object" ? raw : {}) };
 }
 
 /** La segunda oferta cuenta cuando tiene capital, plazo y TIN. */
@@ -102,6 +115,7 @@ function prestamoLoad() {
     selection: Array.isArray(saved.selection) ? saved.selection.map(String).slice(0, 40) : "auto",
     label: typeof saved.label === "string" ? saved.label.slice(0, 40) : "",
     insuranceMonthly: num(saved.insuranceMonthly, 0),
+    datos: prestamoDatosDe(saved.datos),
     offerB: (() => {
       const b = saved.offerB && typeof saved.offerB === "object" ? saved.offerB : {};
       const empty = prestamoOfferBEmpty();
@@ -113,6 +127,7 @@ function prestamoLoad() {
         openingFeePct: num(b.openingFeePct, 0),
         earlyFeePct: num(b.earlyFeePct, 0),
         insuranceMonthly: num(b.insuranceMonthly, 0),
+        datos: prestamoDatosDe(b.datos),
       };
     })(),
   };
@@ -384,7 +399,7 @@ function prestamoCompareEngine() {
 function prestamoOffersForCompare() {
   const s = prestamoState;
   return [
-    { label: s.label || "", capital: s.capital, months: s.months, tinPct: s.tinPct, openingFeePct: s.openingFeePct, earlyFeePct: s.earlyFeePct, insuranceMonthly: s.insuranceMonthly },
+    { label: s.label || "", capital: s.capital, months: s.months, tinPct: s.tinPct, openingFeePct: s.openingFeePct, earlyFeePct: s.earlyFeePct, insuranceMonthly: s.insuranceMonthly, datos: s.datos },
     { ...s.offerB },
   ];
 }
@@ -453,10 +468,17 @@ function prestamoCompareHtml(comparison) {
   ].join("");
   const [first, ...rest] = verdict.lines;
   const pick = verdict.recommended === "a" ? a.label : verdict.recommended === "b" ? b.label : "";
-  return `<article class="e19-card pre-comparar" id="prestamoComparar" aria-labelledby="prestamoCompararTitulo" data-tono="${escapeHtml(verdict.tone)}">
-      <p class="pre-veredicto-eyebrow">Comparar las dos ofertas</p>
+  const estado = comparison.estado;
+  const eyebrow = !estado
+    ? "Comparar las dos ofertas"
+    : estado.firme
+      ? "Comparar las dos ofertas · Veredicto firme"
+      : `Comparar las dos ofertas · Provisional: ${estado.faltan === 1 ? "falta 1 dato" : `faltan ${estado.faltan} datos`}`;
+  return `<article class="e19-card pre-comparar" id="prestamoComparar" aria-labelledby="prestamoCompararTitulo" data-tono="${escapeHtml(verdict.tone)}"${estado ? ` data-prestamo-estado="${estado.firme ? "firme" : "provisional"}"` : ""}>
+      <p class="pre-veredicto-eyebrow" data-prestamo-faltan="${estado ? estado.faltan : ""}">${escapeHtml(eyebrow)}</p>
       <h3 class="pre-comparar-titulo" id="prestamoCompararTitulo">${pick ? `La más conveniente: ${escapeHtml(pick)}` : a.cancelled > 0 || b.cancelled > 0 ? "Sin una ganadora clara" : "Ninguna de las dos cancela deuda"}</h3>
       <p class="pre-comparar-frase">${escapeHtml(first || "")}</p>
+      ${prestamoRamasHtml(comparison)}
       ${rest.length ? `<ul class="pre-comparar-lineas">${rest.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
       <h4 class="pre-comparar-sub">Frente a no pedir nada</h4>
       <div class="pre-impactos">${prestamoImpactoHtml(a)}${prestamoImpactoHtml(b)}</div>
@@ -467,8 +489,59 @@ function prestamoCompareHtml(comparison) {
           <tbody>${rows}</tbody>
         </table>
       </div>
+      ${prestamoDatosHtml(comparison)}
       <p class="e19-kpi-note">Mismas deudas y mismos supuestos para las dos, con el mismo cálculo que el resto de esta pestaña. El detalle de abajo es el de ${escapeHtml(a.label)}. Es una simulación: no pide nada al banco ni cambia el plan.</p>
     </article>`;
+}
+
+// N4 · Con el seguro pendiente, la comparación de arriba lo cuenta (lo prudente) y aquí se dice qué pasaría si fuera opcional: comparar
+// sin tener que decidir todavía.
+function prestamoRamasHtml(comparison) {
+  const ramas = comparison.ramas || [];
+  if (!ramas.length) return "";
+  const actual = comparison.verdict.recommended ? comparison[comparison.verdict.recommended].label : "";
+  const lineas = ramas.map((rama) => {
+    const con = comparison[rama.oferta];
+    const sinSeguro = `Si el seguro de ${rama.label} resulta opcional y no lo contratáis, el préstamo cuesta ${money(rama.loanCost, true)} en vez de ${money(con.loanCost, true)}`;
+    if (rama.cambia && rama.recommendedLabel) return `${sinSeguro} y la más conveniente pasa a ser ${rama.recommendedLabel}${rama.diff > 0 ? ` (${money(rama.diff, true)} menos hasta la deuda cero)` : ""}. Si es obligatorio, sigue siendo ${actual || "lo de arriba"}.`;
+    if (rama.recommendedLabel) return `${sinSeguro}, y la más conveniente sigue siendo ${rama.recommendedLabel}: el seguro no cambia la decisión.`;
+    return `${sinSeguro}.`;
+  });
+  return `<ul class="pre-comparar-lineas" data-prestamo-ramas>${lineas.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`;
+}
+
+let prestamoPreguntasTexto = "";
+const PRESTAMO_DATOS_PREGUNTAS = [
+  { id: "seguro", titulo: "¿El seguro es opcional?", opciones: [["pendiente", "Pendiente"], ["opcional", "Opcional"], ["obligatorio", "Obligatorio"]], soloConSeguro: true },
+  { id: "finalidad", titulo: "¿El TIN es el de vuestra finalidad?", opciones: [["pendiente", "Pendiente"], ["confirmado", "Confirmado por escrito"]] },
+  { id: "cancelacion", titulo: "¿La comisión por cancelar antes?", opciones: [["pendiente", "Pendiente"], ["confirmado", "Confirmada por escrito"]] },
+];
+
+function prestamoDatosHtml(comparison) {
+  if (!comparison.estado) return "";
+  const ofertas = prestamoOffersForCompare();
+  const bloque = (lado, i) => {
+    const offer = ofertas[i];
+    const datos = prestamoDatosDe(offer.datos);
+    const label = comparison[lado].label;
+    const grupos = PRESTAMO_DATOS_PREGUNTAS.filter((q) => !q.soloConSeguro || Number(offer.insuranceMonthly) > 0).map((q) => {
+      const name = `prestamoDato-${lado}-${q.id}`;
+      const radios = q.opciones.map(([valor, texto]) => `<label class="pre-casilla"><input type="radio" name="${name}" id="${name}-${valor}" value="${valor}" data-prestamo-dato="${lado}:${q.id}"${datos[q.id] === valor ? " checked" : ""} /><span>${escapeHtml(texto)}</span></label>`).join("");
+      return `<fieldset><legend>${escapeHtml(q.titulo)}</legend>${radios}</fieldset>`;
+    }).join("");
+    return `<section aria-label="Datos de ${escapeHtml(label)}" data-prestamo-datos="${lado}"><h4 class="pre-impacto-titulo">${escapeHtml(label)}</h4>${grupos}</section>`;
+  };
+  const preguntas = [comparison.preguntas?.a, comparison.preguntas?.b].filter(Boolean).join("\n\n");
+  prestamoPreguntasTexto = preguntas;
+  const pedir = preguntas
+    ? `<p class="e19-kpi-note">Lo que hay que pedir al banco, por escrito (es lo que mueve la decisión; no esperéis a la pantalla):</p>
+      <p class="pre-ayuda" id="prestamoPreguntas" data-prestamo-preguntas>${preguntas.split("\n").map((linea) => escapeHtml(linea)).join("<br />")}</p>
+      <button type="button" class="e19-btn e19-btn-secondary" data-prestamo-copiar>Copiar las preguntas</button>`
+    : `<p class="e19-kpi-note">Con todo confirmado por escrito, el veredicto es firme.</p>`;
+  return `<h4 class="pre-comparar-sub">Datos que mueven el veredicto</h4>
+      <p class="e19-kpi-note">«Pendiente» mientras no lo tengáis por escrito. Un seguro pendiente se cuenta, que es lo prudente; «Opcional» lo quita de la comparación.</p>
+      <div class="pre-impactos">${bloque("a", 0)}${bloque("b", 1)}</div>
+      ${pedir}`;
 }
 
 function prestamoResultHtml(result) {
@@ -559,7 +632,8 @@ function renderPrestamoDeuda(engine, contracts, compareEngineArg) {
     const compareEngine = compareEngineArg || prestamoCompareEngine();
     if (compareEngine && prestamoOfferBReady(prestamoState.offerB)) {
       const { loan, earlyFeePct, ...baseOptions } = prestamoOptions(todayKey);
-      comparison = compareEngine.compare(list, baseOptions, prestamoOffersForCompare(), { engine: loanEngine });
+      const comparar = compareEngine.compareConDatos || compareEngine.compare;
+      comparison = comparar(list, baseOptions, prestamoOffersForCompare(), { engine: loanEngine });
     }
     const html = `${prestamoEjemplosAviso()}${prestamoProbarHtml(result, comparison)}${prestamoCompareHtml(comparison)}${prestamoResultHtml(result)}`;
     if (box.__prestamoHtml !== html) {
@@ -583,13 +657,15 @@ function renderPrestamoDeuda(engine, contracts, compareEngineArg) {
 // «Comparar con»: la caja mes a mes, la deuda y el patrimonio a 24 meses. Desde Escenarios › Guardados se ve junto a los demás y,
 // si se decide, «Aplicar» lo hace real en el plan (con su motivo y retirable), que es lo que mueve Hoy, Plan, Deuda y los objetivos.
 // Guardar no aplica nada (A11-4). Una deuda que el préstamo solo cancela en parte no entra: cerrarla entera sería mentir; se dice.
+// N4: con sus datos resueltos. Un seguro «opcional» no se contrata; «obligatorio» o «pendiente» se cuenta (lo prudente), y se dice.
 function prestamoOfertaDe(cual) {
   const s = prestamoState;
-  if (cual === "b") {
-    const b = s.offerB || {};
-    return { label: b.label || "Otra oferta", capital: b.capital, months: b.months, tinPct: b.tinPct, openingFeePct: b.openingFeePct || 0, earlyFeePct: b.earlyFeePct || 0, insuranceMonthly: Number(b.insuranceMonthly) || 0 };
-  }
-  return { label: s.label || "Oferta", capital: s.capital, months: s.months, tinPct: s.tinPct, openingFeePct: s.openingFeePct, earlyFeePct: s.earlyFeePct, insuranceMonthly: Number(s.insuranceMonthly) || 0 };
+  const b = s.offerB || {};
+  const cruda = cual === "b"
+    ? { label: b.label || "Otra oferta", capital: b.capital, months: b.months, tinPct: b.tinPct, openingFeePct: b.openingFeePct || 0, earlyFeePct: b.earlyFeePct || 0, insuranceMonthly: Number(b.insuranceMonthly) || 0, datos: prestamoDatosDe(b.datos) }
+    : { label: s.label || "Oferta", capital: s.capital, months: s.months, tinPct: s.tinPct, openingFeePct: s.openingFeePct, earlyFeePct: s.earlyFeePct, insuranceMonthly: Number(s.insuranceMonthly) || 0, datos: prestamoDatosDe(s.datos) };
+  const seguroPendiente = cruda.insuranceMonthly > 0 && cruda.datos.seguro === "pendiente";
+  return { ...cruda, insuranceMonthly: cruda.datos.seguro === "opcional" ? 0 : cruda.insuranceMonthly, seguroPendiente };
 }
 
 function prestamoProbarHtml(result, comparison) {
@@ -627,7 +703,7 @@ function prestamoProbar(cual) {
   saveEscenarioMotorSavedList([{
     id,
     nombre: `Préstamo · ${oferta.label}`,
-    motivo: `Guardado desde Deuda › Préstamo, sin aplicar. ${money(oferta.capital, true)} a ${oferta.months} meses al ${prestamoPct(oferta.tinPct)} TIN; cuota ${money(cuota, true)}${oferta.insuranceMonthly > 0 ? " con seguros" : ""}; cancela ${enteras.map((row) => row.label).join(", ")}.${nota}`,
+    motivo: `Guardado desde Deuda › Préstamo, sin aplicar. ${money(oferta.capital, true)} a ${oferta.months} meses al ${prestamoPct(oferta.tinPct)} TIN; cuota ${money(cuota, true)}${oferta.insuranceMonthly > 0 ? (oferta.seguroPendiente ? " con seguros (pendiente de saber si son opcionales: se cuentan)" : " con seguros") : ""}; cancela ${enteras.map((row) => row.label).join(", ")}.${nota}`,
     estado: "guardado",
     fecha: new Date().toISOString(),
     origen: "prestamo",
@@ -756,6 +832,14 @@ function prestamoOnChange(event) {
     prestamoRerender();
     return;
   }
+  const dato = target.getAttribute("data-prestamo-dato");
+  if (dato && target.checked) {
+    const [lado, campo] = dato.split(":");
+    if (lado === "b") prestamoState.offerB = { ...(prestamoState.offerB || prestamoOfferBEmpty()), datos: { ...prestamoDatosDe(prestamoState.offerB?.datos), [campo]: target.value } };
+    else prestamoState.datos = { ...prestamoDatosDe(prestamoState.datos), [campo]: target.value };
+    prestamoRerender();
+    return;
+  }
   const selId = target.getAttribute("data-prestamo-sel");
   if (selId !== null) {
     // Pasar a mano parte de lo que se ve marcado ahora, y cambia solo la casilla tocada.
@@ -772,6 +856,14 @@ function prestamoOnClick(event) {
   const target = event.target;
   if (!target || !target.closest?.("#deuda-prestamo")) return;
   if (!prestamoState) prestamoState = prestamoLoad();
+  if (target.closest("[data-prestamo-copiar]")) {
+    const texto = prestamoPreguntasTexto;
+    const hecho = () => typeof announceStatus === "function" && announceStatus("Preguntas copiadas: pegadlas en el correo al banco.");
+    const fallo = () => typeof announceStatus === "function" && announceStatus("No se han podido copiar: seleccionad el texto y copiadlo a mano.");
+    if (texto && navigator.clipboard?.writeText) navigator.clipboard.writeText(texto).then(hecho, fallo);
+    else fallo();
+    return;
+  }
   const probar = target.closest("[data-prestamo-probar]");
   if (probar) return prestamoProbar(probar.getAttribute("data-prestamo-probar"));
   if (target.id === "prestamoBQuitar") {
@@ -803,7 +895,8 @@ function prestamoOnClick(event) {
     const keepHolder = prestamoState.holder;
     const keepB = prestamoState.offerB;
     const keepLabel = prestamoState.label;
-    prestamoState = { ...prestamoDefaults(), monthlyIncome: keepIncome, holder: keepHolder, offerB: keepB, label: keepLabel };
+    const keepDatos = prestamoState.datos;
+    prestamoState = { ...prestamoDefaults(), monthlyIncome: keepIncome, holder: keepHolder, offerB: keepB, label: keepLabel, datos: keepDatos };
     prestamoLastError = "";
     prestamoRerender();
     if (typeof announceStatus === "function") announceStatus("Condiciones devueltas a la oferta de partida.");
