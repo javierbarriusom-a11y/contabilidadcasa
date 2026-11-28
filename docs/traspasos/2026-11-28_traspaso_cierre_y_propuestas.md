@@ -1,4 +1,4 @@
-# Traspaso · sesión «Cierre y propuestas» (28/11/2026, ~17:15 UTC)
+# Traspaso · sesión «Cierre y propuestas» (28/11/2026, actualizado 17:31 UTC)
 
 Acta operativa para seguir en un hilo nuevo. Complementa `2026-11-28_traspaso.md` (la sesión coordinadora); este recoge lo hecho
 después: comprobar y publicar #706, la mejora de Cierre › Resolver diferencias y las propuestas del día.
@@ -17,6 +17,8 @@ sesión: comprobar y publicar #706, mejorar Cierre › Resolver diferencias y re
 - Pasar a las propuestas y «mejorar el diseño con las referencias». Se interpretó como proponer diseño apoyado en las referencias,
   **no** construir una pantalla. Sin confirmar.
 - Pasar el traspaso a la coordinadora.
+- Guardar este traspaso como documento y, ante el conflicto con el CI de #707, **empujarlo a otra rama** («primera opción»: permiso
+  explícito para usar `claude/traspaso-28-11`, distinta de la rama asignada). Cerrar la sesión y seguir en otra conversación.
 
 **Vigentes del proyecto:**
 - D-N57 (repetir, hecho), D-N58 (sí a P1-P4), D-N59 (repartir pagos: opción 1, solo en el análisis), D-N60 (las cifras de crédito
@@ -49,6 +51,9 @@ sesión: comprobar y publicar #706, mejorar Cierre › Resolver diferencias y re
 - No empujar a la rama de #707 mientras corra su CI: cada push lo reinicia.
 
 ## 5. Entregables
+- **Este documento**, en la rama `claude/traspaso-28-11` (commit del traspaso sobre `main` `f8704e7`; sin PR). Versión vigente: la de esa
+  rama, actualizada a las 17:31. Existe además un commit antiguo con el mismo contenido (`5b0c501`) solo en el contenedor, en
+  `claude/determined-rubin-1l5p3l`: se descarta.
 - **#707** (borrador): https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/707
   - `views/cierre.js` (commit `cfc8f25e`): cada tarea de clasificación muestra `fecha · importe` con signo y color; sin entrada en el
     ledger conserva «Abrir no modifica nada.».
@@ -68,6 +73,9 @@ sesión: comprobar y publicar #706, mejorar Cierre › Resolver diferencias y re
   E10 y otros.
 
 ## 7. Pendientes (por prioridad)
+0. Subir este documento a `main`: o con un PR en borrador de solo documentación desde `claude/traspaso-28-11`, o esperando a que #707
+   se fusione. Nota: el documento cita `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-28.md`, que hasta fusionar #707 no está en `main`;
+   fusionar antes este PR dejaría esa referencia colgando unas horas.
 1. La coordinadora fusiona #707 (squash, `expectedHeadSha` `82e26ba…`) si el run 1644 sale en verde, y lanza `Published availability`
    tras su despliegue. Con CI en rojo, no se fusiona.
 2. La coordinadora hace la adenda en `PROJECT_STATE.md` 559 con las cifras reales del CI. La 560 es de #702 y la 561 de «Lo hemos firmado».
@@ -82,7 +90,9 @@ sesión: comprobar y publicar #706, mejorar Cierre › Resolver diferencias y re
 - Si #707 sale en rojo en Safari: `main` ya cayó dos veces por Safari con R2.
 - N1 asume que muchas tareas comparten clave de regla. No está medido con datos reales.
 - El error de CI (cancelar a los 52 min) costó unos 55 minutos. No cancelar antes de ~100.
-- Los hooks de sesión piden pushear commits locales, y cada push a la rama de #707 reinicia el CI.
+- Los hooks de sesión piden pushear commits locales, y cada push a la rama de #707 reinicia el CI. Se resolvió con una rama aparte
+  (`claude/traspaso-28-11`, con permiso del hogar); un hilo nuevo que reciba el mismo aviso no debe empujar a la rama de #707 mientras
+  su CI corra.
 
 ## 9. Preferencias observadas
 Español; respuestas razonadas y con detalle; cuestionar en vez de dar la razón; publicar sin pedir permiso con el CI en verde;
@@ -98,6 +108,7 @@ importe, más la propuesta; cabeza 82e26ba86d586bad9b166a7931e5240cc8bd3b28, run
 coordinadora si el CI sale en verde. El CI dura 73-98 min: no cancelar ni relanzar antes de 100.
 Decisiones: D-N57 a D-N60, regla 8 (cuatro propuestas como máximo). Siguiente libre: D-N61 (aprobar N1-N4 en el orden N4, N1, N2, N3
 y mantener o levantar la regla 8).
-Siguiente paso: comprobar el resultado de #707, la adenda de PROJECT_STATE 559 y la availability posterior. Si el hogar aprueba
+Este traspaso vive en la rama claude/traspaso-28-11 (sin PR todavía). Siguiente paso: comprobar el resultado de #707 (a las 17:31
+seguía sin fusionar), la adenda de PROJECT_STATE 559 y la availability posterior; después, subir este traspaso a main. Si el hogar aprueba
 D-N61, empezar por N1 midiendo antes cuántas tareas de Resolver diferencias comparten clave de regla.
 ```
