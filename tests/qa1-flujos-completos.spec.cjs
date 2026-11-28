@@ -14638,3 +14638,40 @@ test.describe("P1 · apartar cada mes", () => {
     });
   }
 });
+
+// P1 (b) · D-N59 (28/11/2026, «opción 1, solo en el análisis»): en Plan › Mes, bajo lo gastado, el coste del mes con los pagos «cada N
+// meses» repartidos; los reales no cambian. Datos FICTICIOS: un seguro anual de 1.200 € cargado el 2/11/2026 con partida y marcado
+// «cada 12 meses» en la ficha: el mes cuenta 100 € de él en vez de 1.200 €.
+test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`Plan › Mes dice el coste mensual repartido sin cambiar los reales, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof planV2CosteMensualHtml === "function", null, { timeout: 20000 });
+      const datos = await page.evaluate(() => {
+        const row = { date: "2026-11-02", valueDate: "2026-11-02", month: "2026-11", movement: "SEGURO ANUAL FICTICIO", details: "", amount: -1200, balance: 3000, accountId: "caixabank", account: "CaixaBank" };
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [row]);
+        const partida = availableSeriesRows("expense").find((r) => !r.custom);
+        movementMappings[movementMappingKey(row)] = { kind: "expense", rowKey: seriesKeyForRow(partida) };
+        movementActionTypes[movementMappingKey(row)] = { actionType: "gasto_fijo", recurring: true, everyMonths: 12, updatedAt: new Date().toISOString() };
+        refreshMovementRollups();
+        applyMovementMappingsToActuals(); // como al importar: el cargo con partida entra en el real de noviembre
+        history.pushState(null, "", "#plan");
+        setActiveView("plan");
+        return { antes: JSON.stringify(expenseActuals) };
+      });
+      await page.locator('[data-plan-tab="mes"]').click();
+      await page.evaluate(() => { planV2GoToMonth("2026-11"); });
+      const linea = page.locator(".plan-v2-coste-mensual");
+      await expect(linea).toContainText("Coste mensual con los pagos repartidos");
+      await expect(linea).toContainText("«SEGURO ANUAL FICTICIO», 1.200 € cada 12 meses, cuenta 100 €");
+      await expect(linea).toContainText("Los reales y Cierre no cambian");
+      expect(await page.evaluate(() => JSON.stringify(expenseActuals)), "solo es una vista: no escribe reales").toBe(datos.antes);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});

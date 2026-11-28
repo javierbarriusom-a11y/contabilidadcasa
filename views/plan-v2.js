@@ -246,8 +246,37 @@ function planV2RitmoHtml({ month, entries, asignado, today }) {
       ${marker}
     </div>
     ${note}
+    ${future ? "" : planV2CosteMensualHtml(monthKey, real)}
     ${planV2RitmoVariableHtml(today, monthKey)}
   </article>`;
+}
+
+// P1 (b) · D-N59 (28/11/2026, «opción 1, solo en el análisis»): el coste del mes con los pagos «cada N meses» repartidos. Los reales no
+// cambian (el pago sigue entero en su mes, que es lo que cuadra Cierre con el banco): es una línea más, bajo lo gastado. Los pagos son los
+// que el hogar marca «cada N meses» en la ficha de un movimiento, como en el Mapa de pagos; sin ninguno marcado, no sale nada.
+function planV2PagosRepartibles(monthKey) {
+  const grupos = new Map();
+  (baseData?.transactions || []).forEach((row) => {
+    if (!row || !(Number(row.amount) < 0) || !row.date) return;
+    const tipo = actionTypeForMovement(row);
+    if (!tipo?.confirmed || tipo.recurring !== true || !(Number(tipo.everyMonths) >= 2)) return;
+    const clave = typeof movementMappingGroupKey === "function" ? movementMappingGroupKey(row) : movementMappingKey(row);
+    const g = grupos.get(clave) || { id: clave, label: movementDisplayName(row), importe: 0, fecha: "", cadaMeses: Number(tipo.everyMonths), enEsteMes: 0 };
+    if (String(row.date) > g.fecha) Object.assign(g, { fecha: String(row.date), importe: Math.abs(Number(row.amount)), label: movementDisplayName(row), cadaMeses: Number(tipo.everyMonths) });
+    // Solo se descuenta lo que está dentro del gasto real del mes: con partida de gasto.
+    if (String(row.date).slice(0, 7) === monthKey && mappingForMovement(row)?.kind === "expense") g.enEsteMes += Math.abs(Number(row.amount));
+    grupos.set(clave, g);
+  });
+  return [...grupos.values()];
+}
+
+function planV2CosteMensualHtml(monthKey, real) {
+  const engine = globalThis.FinanceCanonicalCosteMensual;
+  if (!engine || !(real > 0)) return "";
+  let res;
+  try { res = engine.costeMensual({ real, pagos: planV2PagosRepartibles(monthKey) }); } catch { return ""; }
+  if (!res.ok || Math.abs(res.mensual - res.real) < 1) return "";
+  return `<p class="plan-v2-nota plan-v2-coste-mensual">${escapeHtml(engine.frase(res, { euros: (v) => money(v) }))} Los reales y Cierre no cambian: el pago sigue entero en su mes.</p>`;
 }
 
 

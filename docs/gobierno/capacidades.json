@@ -862,6 +862,25 @@
       ]
     },
     {
+      "id": "coste-mensual-repartido",
+      "verbo": "Ver el coste del mes con los pagos que se repiten cada varios meses repartidos",
+      "sinonimos": [
+        "coste mensual",
+        "repartir",
+        "prorrateo",
+        "seguro anual",
+        "pago anual"
+      ],
+      "donde": "#plan › Mes › Ritmo del mes",
+      "origen": [
+        "D-N59",
+        "P1"
+      ],
+      "novedades": [
+        "2026-11-28-coste-mensual-repartido"
+      ]
+    },
+    {
       "id": "vivienda-indice",
       "verbo": "Revalorizar la vivienda y el local con un índice",
       "sinonimos": [

@@ -62,7 +62,7 @@ El prompt pedía 6-10; manda la regla 8 (D-N56 g, decisión del propio hogar). B
 ### P1 · La fase 2 de arriba: repartir y apartar (F1, sustituye los picos de la previsión)
 **(a) «Apartar» hecho el 28/11** (PROJECT_STATE 559, adenda): en el Mapa de pagos, un toque crea la hucha del pago (el mapa ya contaba las huchas como «reservado»; la app no tiene otro sitio donde guardar dinero por pago). Sin Cierre ni previsión.
 
-**(b) «Repartir un pago ya hecho» · D-N59, para decidir.** Medido en el código: Cierre cuadra banco y reales **por mes**, y el real de un movimiento va entero al mes de su fecha (`bankActualTotals`). Tres maneras, de menos a más invasiva:
+**(b) «Repartir un pago ya hecho» · D-N59: el hogar eligió la opción 1 (28/11) y está hecha** (`canonical-coste-mensual.js`, en «Ritmo del mes» de Plan › Mes, con los pagos marcados «cada N meses» en la ficha). Lo que se pensó: Medido en el código: Cierre cuadra banco y reales **por mes**, y el real de un movimiento va entero al mes de su fecha (`bankActualTotals`). Tres maneras, de menos a más invasiva:
 1. **Solo en el análisis (recomendada):** el real sigue en su mes (Cierre igual), y Plan › Mes y Análisis enseñan además «coste mensual» con el pago repartido (832,26 € → 69,36 €/mes). Nada se descuadra; es una vista.
 2. **Provisión de verdad:** el mes del pago lleva su cuota y el resto va a una «provisión» que Cierre trata como traspaso a cuenta propia, y cada mes siguiente libera su cuota. Exacto contablemente, pero toca Cierre, la firma y la copia; un PR grande con pruebas de cuadre en meses firmados.
 3. **No hacerlo:** con «Apartar» (a) y el plan del mes del pago ya hay control; el pico en el mes es real.

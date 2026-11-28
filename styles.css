@@ -14158,3 +14158,8 @@ html body select.ep-nativo {
   margin: 8px 0 6px;
   color: var(--muted);
 }
+
+/* P1 (b) · D-N59 (28/11/2026): el coste mensual con los pagos repartidos, en «Ritmo del mes» de Plan › Mes. */
+.plan-v2-coste-mensual {
+  margin-top: 6px;
+}

@@ -23,6 +23,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-28-coste-mensual-repartido",
+      fecha: "2026-11-28",
+      texto: "Plan › Mes: el coste del mes con los pagos «cada N meses» repartidos, bajo lo gastado. Los reales y Cierre no cambian.",
+      href: "#plan",
+    },
+    {
       id: "2026-11-28-apartar-cada-mes",
       fecha: "2026-11-28",
       texto: "Mapa de pagos: «Apartar cada mes» crea con un toque la hucha de un pago grande (seguro, IBI…) con lo que hay que guardar al mes.",
