@@ -1,6 +1,6 @@
 # Propuesta · nuevas funciones N1-N14 y el backlog que se conserva (28/11/2026)
 
-> **Estado:** **aprobada el 28/11**: D-N61 (a) sí a N1-N4 en el orden N4, N1, N2, N3; D-N61 (b) la regla 8 se levanta (diez por sesión); D-N62 sí a N5-N14, a su orden y a la regla de reposición. **N4 hecha** (28/11); **N7 y N9 hechas** (28/11, a la espera de su CI). El §6 añade N5-N14. No toca código. Nace de la petición del hogar del 28/11
+> **Estado:** **aprobada el 28/11**: D-N61 (a) sí a N1-N4 en el orden N4, N1, N2, N3; D-N61 (b) la regla 8 se levanta (diez por sesión); D-N62 sí a N5-N14, a su orden y a la regla de reposición. **N4 hecha** (28/11); **N7 y N9 hechas y publicadas** (28/11; el CI pasa de 73-111 min a unos 20); **N1 hecha** (28/11). El §6 añade N5-N14. No toca código. Nace de la petición del hogar del 28/11
 > («propón nuevas funcionalidades… mejora el diseño con las referencias del PDF») y de la captura de Cierre › Resolver diferencias.
 > Referencias visuales: `docs/rediseno/referencias/png/` (el PDF «Finanzas Casa · Rediseño») y `docs/mockups/screens/4f-cierre-tareas.png`.
 
