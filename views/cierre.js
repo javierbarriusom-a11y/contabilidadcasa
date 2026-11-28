@@ -264,8 +264,14 @@ function cierreTaskItemHtml(task) {
         <button type="button" class="e19-btn e19-btn-secondary" data-cierre-task-create-partida="${escapeHtml(entryId)}">Crear partida</button>
       </div>`
     : `<button type="button" class="e19-btn e19-btn-secondary" data-cierre-task-target="${escapeHtml(task.target)}">${cierreTaskActionLabel(task)}</button>`;
+  // Con el movimiento a la vista: la misma fecha e importe que enseña la vista ampliada, para
+  // distinguir de un vistazo los recibos que comparten concepto. Sin entrada, el texto de siempre.
+  const entry = entryId ? cierreLedgerEntryById(entryId) : null;
+  const detail = entry
+    ? `<p class="cierre-task-detail">${escapeHtml(formatIsoDate(entry.date))} · <span class="${entry.signedAmount < 0 ? "negative" : "positive"}">${money(entry.signedAmount, true)}</span></p>`
+    : "<p>Abrir no modifica nada.</p>";
   return `<li class="conciliar-task-item">
-      <div><strong>${escapeHtml(task.label)}</strong><p>Abrir no modifica nada.</p></div>
+      <div><strong>${escapeHtml(task.label)}</strong>${detail}</div>
       ${actions}
     </li>`;
 }
