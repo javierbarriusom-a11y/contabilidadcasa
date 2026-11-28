@@ -3,6 +3,10 @@ const { defineConfig, devices } = require("@playwright/test");
 module.exports = defineConfig({
   testDir: "./tests",
   fullyParallel: false,
+  // N7 (28/11/2026): un solo proceso, como siempre (las pruebas corren en el orden del fichero, una detrás de otra). Lo que cambia es que
+  // e2e, a11y y safari son «fullyParallel»: no para correr a la vez, sino para que `--shard` pueda repartir sus pruebas entre trabajos
+  // del CI (con un fichero de 300 pruebas, sin esto el reparto es por fichero y un trozo se lo lleva todo).
+  workers: 1,
   retries: 0,
   reporter: "line",
   use: {
@@ -25,10 +29,10 @@ module.exports = defineConfig({
     { name: "mobile", testMatch: "e18-visual-regression.spec.cjs", use: { ...devices["iPhone 13"], channel: "chrome", viewport: { width: 390, height: 844 } } },
     // QA-1: acepta comportamiento, no píxeles — sin canal fijado, usa el Chromium que Playwright
     // resuelva en cada máquina (el empaquetado por defecto), sin depender de tener Chrome instalado.
-    { name: "e2e", testMatch: "qa1-flujos-completos.spec.cjs", use: { viewport: { width: 1280, height: 720 }, launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {} } },
+    { name: "e2e", fullyParallel: true, testMatch: "qa1-flujos-completos.spec.cjs", use: { viewport: { width: 1280, height: 720 }, launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {} } },
     // OPT-4: axe-core contra las pantallas que QA-1 ya visita. Igual que "e2e", sin canal de Chrome
     // fijado — no comprueba píxeles, así que no necesita el Chrome real del proyecto "desktop".
-    { name: "a11y", testMatch: "opt4-axe-accessibility.spec.cjs", use: { viewport: { width: 1280, height: 720 }, launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {} } },
+    { name: "a11y", fullyParallel: true, testMatch: "opt4-axe-accessibility.spec.cjs", use: { viewport: { width: 1280, height: 720 }, launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {} } },
     // P4: presupuesto de rendimiento por pantalla (tiempo de apertura + llamadas al desglose de planificación).
     { name: "perf-screens", testMatch: "p4-presupuesto-pantallas.spec.cjs", use: { viewport: { width: 1280, height: 720 }, launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {} } },
     // RD-WK (P14 del rediseño, 19/10/2026): las pruebas de las pantallas v2 a 390 px (etiqueta @safari en qa1) repetidas en
@@ -40,6 +44,6 @@ module.exports = defineConfig({
     // que Playwright acerca un elemento antes de pulsarlo, y el clic cae donde estaba un instante antes: XDA-10 en #625,
     // «CLA-01 y CLA-02» en #628 e «Importar v2» y «Hoy, cambio 2» en el despliegue 1447 fallaron así. La app ya quita
     // animaciones y desplazamiento suave con `prefers-reduced-motion` (styles.css, OPT-9); nada de su lógica depende de ello.
-    { name: "safari", testMatch: "qa1-flujos-completos.spec.cjs", grep: /@safari/, retries: process.env.CI ? 1 : 0, use: { ...devices["iPhone 13"], browserName: "webkit", viewport: { width: 390, height: 844 }, reducedMotion: "reduce" } },
+    { name: "safari", fullyParallel: true, testMatch: "qa1-flujos-completos.spec.cjs", grep: /@safari/, retries: process.env.CI ? 1 : 0, use: { ...devices["iPhone 13"], browserName: "webkit", viewport: { width: 390, height: 844 }, reducedMotion: "reduce" } },
   ],
 });

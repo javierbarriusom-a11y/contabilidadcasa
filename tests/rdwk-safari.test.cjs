@@ -31,9 +31,12 @@ test("el CI instala WebKit y corre test:safari, bloqueante y antes de guardar la
   assert.match(step, /npx playwright install --with-deps webkit/);
   assert.match(step, /npm run test:safari/);
   assert.doesNotMatch(step, /continue-on-error/, "bloquea como el resto de pruebas en navegador");
-  assert.ok(workflow.indexOf("npm run test:e2e") < at, "después de las de Chromium");
-  assert.ok(at < workflow.indexOf("Guardar trazas y capturas de Playwright"), "un fallo en Safari también deja sus trazas");
-  assert.ok(at < workflow.indexOf("npm run measure:load-webkit"), "la medición informativa reutiliza el WebKit ya instalado");
+  // N7 (28/11/2026): Safari ya no espera a las de Chromium; corre a la vez, en su propio trabajo, y el despliegue espera a los dos.
+  const trabajo = workflow.slice(workflow.lastIndexOf("\n  safari:", at), workflow.indexOf("\n  publish:", at));
+  assert.ok(trabajo.indexOf("probar las pantallas v2 en Safari") > 0, "en el trabajo safari");
+  assert.ok(trabajo.indexOf("probar las pantallas v2 en Safari") < trabajo.indexOf("Guardar trazas y capturas de Playwright"), "un fallo en Safari también deja sus trazas");
+  assert.ok(trabajo.indexOf("probar las pantallas v2 en Safari") < trabajo.indexOf("npm run measure:load-webkit"), "la medición informativa reutiliza el WebKit ya instalado");
+  assert.match(workflow, /needs: \[checks, e2e, axe, safari\]/, "lo publicado espera también a Safari");
 });
 
 test("las pantallas v2 llevan su prueba a 390 px en Safari, y el menú principal su barrido", () => {
