@@ -148,6 +148,7 @@ function mapaPagosItemHtml(item, maxAmount) {
       ? `<p>En el plan: la partida «${escapeHtml(item.partidaLabel)}» tiene ${escapeHtml(mapaPagosEuros(item.planned ?? 0))} ese mes, suficiente para este cargo.</p>`
       : "";
   const unknownLine = hasAmount ? "" : `<p>No suma en ningún total: no se sabe cuánto es, y desconocido no es cero.</p>`;
+  const apartarLine = mapaPagosApartarHtml(item);
   const alsoLine = item.alsoInPlan ? `<p>También está en el plan de gastos como «${escapeHtml(item.alsoInPlan)}»: se cuenta una sola vez.</p>` : "";
   return `<li class="mpg-item mpg-st-${state.cls}"><details>
       <summary aria-label="${escapeHtml(`${item.label}, ${amountText}, ${state.text}`)}">
@@ -155,8 +156,44 @@ function mapaPagosItemHtml(item, maxAmount) {
         ${bar}
         <span class="mpg-estado mpg-estado-${state.cls}"><span aria-hidden="true">${state.icon}</span> ${escapeHtml(state.text)}</span>
       </summary>
-      <div class="mpg-detalle"><p class="mpg-etiquetas">${escapeHtml(tags.join(" · "))}</p>${dayLine}${reservedLine}${how ? `<p>${escapeHtml(how)}</p>` : ""}${unknownLine}${alsoLine}${planLine}<p class="mpg-origen">Origen: ${escapeHtml(item.source)}.</p></div>
+      <div class="mpg-detalle"><p class="mpg-etiquetas">${escapeHtml(tags.join(" · "))}</p>${dayLine}${reservedLine}${how ? `<p>${escapeHtml(how)}</p>` : ""}${unknownLine}${alsoLine}${planLine}${apartarLine}<p class="mpg-origen">Origen: ${escapeHtml(item.source)}.</p></div>
     </details></li>`;
+}
+
+// P1 (a) (D-N58, 28/11/2026): «Apartar cada mes». Para un pago grande sin reserva que aún no vence, un toque crea su hucha (un
+// objetivo con el importe y la fecha del pago), que es lo único que el mapa cuenta como «reservado». No mueve dinero, no cambia la
+// previsión ni el plan (el pago sigue en su mes) y no toca Cierre: es la forma de que «Apartar al mes» deje de ser solo un consejo.
+// Lo apartado se apunta en la hucha (Objetivos), como siempre. Se deshace con el aviso.
+function mapaPagosHuchaDe(item) {
+  const day = String(item.day || 1).padStart(2, "0");
+  return { name: item.label, target: item.amount, targetDate: `${item.monthKey}-${day}`, type: "other", owner: "household", priority: "medium", flexibility: "fixed", fundingSource: "savings" };
+}
+
+function mapaPagosApartarHtml(item) {
+  const f = item.funding || {};
+  if (item.kind === "goal" || f.status !== "sin-reserva" || f.dueNow || !(item.amount > 0) || !(f.monthlyNeeded > 0)) return "";
+  const meses = f.monthsLeft === 1 ? "el mes que queda" : `${f.monthsLeft} meses`;
+  return `<p class="mpg-apartar-que">Qué ocurrirá: se crea la hucha «${escapeHtml(item.label)}» de ${escapeHtml(mapaPagosEuros(item.amount))} para ${escapeHtml(mapaPagosMonthName(item.monthKey))}: ${escapeHtml(mapaPagosEuros(f.monthlyNeeded))} al mes durante ${escapeHtml(meses)}. No mueve dinero ni cambia la previsión: lo apartado lo apuntáis en Objetivos.</p><button type="button" class="e19-btn e19-btn-secondary" data-mapa-pagos-apartar="${escapeHtml(item.id)}">Apartar cada mes: crear su hucha</button>`;
+}
+
+function mapaPagosApartar(itemId) {
+  const engine = mapaPagosEngine();
+  const domain = globalThis.P2Domain;
+  if (!engine || !domain || typeof p2State !== "function" || typeof saveP2State !== "function") return;
+  const item = mapaPagosBuild(engine).months.flatMap((row) => row.items).find((x) => x.id === itemId);
+  if (!item) return announceStatus("Ese pago ya no está en el mapa.");
+  const antes = p2State();
+  const hucha = domain.normalizeGoal(mapaPagosHuchaDe(item));
+  saveP2State({ ...antes, goals: [...(antes.goals || []), hucha] });
+  renderMapaPagos(engine);
+  const texto = `Hucha «${item.label}» creada: ${mapaPagosEuros(item.funding.monthlyNeeded)} al mes hasta ${mapaPagosMonthName(item.monthKey)}.`;
+  announceStatus(texto);
+  showUndoToast(texto, () => {
+    const ahora = p2State();
+    saveP2State({ ...ahora, goals: (ahora.goals || []).filter((goal) => goal.id !== hucha.id) });
+    renderMapaPagos(mapaPagosEngine());
+    announceStatus("Hucha quitada.");
+  });
 }
 
 function mapaPagosMonthHtml(row, maxAmount) {
@@ -242,6 +279,8 @@ function attachMapaPagos(doc) {
   doc.__mapaPagosAttached = true;
   // «Ajustar en Plan › Mes»: lleva al mes del plan donde falta el cargo. No escribe nada: el previsto se cambia allí, con su «Impacto del cambio».
   doc.addEventListener("click", (event) => {
+    const apartar = event.target?.closest?.("[data-mapa-pagos-apartar]");
+    if (apartar) return mapaPagosApartar(apartar.dataset.mapaPagosApartar);
     const boton = event.target?.closest?.("[data-mapa-pagos-plan]");
     if (!boton) return;
     const key = boton.dataset.mapaPagosPlan;
