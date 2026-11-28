@@ -174,6 +174,8 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // en views/deuda.js se lo pasa a renderPrestamoDeuda de prestamo-deuda-ui.js, como el motor del préstamo)
 // 137 → 138 (CAT-11 · Plan 2027 con lo real, D-N46, 27/11/2026): canonical-plan-2027.js, con consumidor real (renderPlanMes de app.js se
 // lo pasa a renderPlan2027Entrada, de plan-2027-ui.js).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 138 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 138);
+// 138 → 139 (P1 b · D-N59, el coste mensual con los pagos repartidos, 28/11/2026): canonical-coste-mensual.js, con consumidor real
+// (planV2CosteMensualHtml en views/plan-v2.js, en «Ritmo del mes» de Plan › Mes).
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 139 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 139);
 });

@@ -561,7 +561,7 @@ function renderPrestamoDeuda(engine, contracts, compareEngineArg) {
       const { loan, earlyFeePct, ...baseOptions } = prestamoOptions(todayKey);
       comparison = compareEngine.compare(list, baseOptions, prestamoOffersForCompare(), { engine: loanEngine });
     }
-    const html = `${prestamoEjemplosAviso()}${prestamoCompareHtml(comparison)}${prestamoResultHtml(result)}`;
+    const html = `${prestamoEjemplosAviso()}${prestamoProbarHtml(result, comparison)}${prestamoCompareHtml(comparison)}${prestamoResultHtml(result)}`;
     if (box.__prestamoHtml !== html) {
       box.innerHTML = html;
       box.__prestamoHtml = html;
@@ -575,6 +575,84 @@ function renderPrestamoDeuda(engine, contracts, compareEngineArg) {
   } catch (error) {
     console.error(`renderPrestamoDeuda: ${error.message}`);
   }
+}
+
+// 28/11/2026, petición del hogar: «ver cómo afecta a todo el hecho de usar ese capital para saldar ciertas deudas». Esta pestaña
+// comparaba solo deudas. «Probar en toda la app» guarda la oferta como escenario de reunificación (el motor de Escenarios de siempre:
+// cierra las deudas que cancela entera y abre el préstamo con su cuota, seguros incluidos) y lleva a Plan › Previsión con él en
+// «Comparar con»: la caja mes a mes, la deuda y el patrimonio a 24 meses. Desde Escenarios › Guardados se ve junto a los demás y,
+// si se decide, «Aplicar» lo hace real en el plan (con su motivo y retirable), que es lo que mueve Hoy, Plan, Deuda y los objetivos.
+// Guardar no aplica nada (A11-4). Una deuda que el préstamo solo cancela en parte no entra: cerrarla entera sería mentir; se dice.
+function prestamoOfertaDe(cual) {
+  const s = prestamoState;
+  if (cual === "b") {
+    const b = s.offerB || {};
+    return { label: b.label || "Otra oferta", capital: b.capital, months: b.months, tinPct: b.tinPct, openingFeePct: b.openingFeePct || 0, earlyFeePct: b.earlyFeePct || 0, insuranceMonthly: Number(b.insuranceMonthly) || 0 };
+  }
+  return { label: s.label || "Oferta", capital: s.capital, months: s.months, tinPct: s.tinPct, openingFeePct: s.openingFeePct, earlyFeePct: s.earlyFeePct, insuranceMonthly: Number(s.insuranceMonthly) || 0 };
+}
+
+function prestamoProbarHtml(result, comparison) {
+  if (!result?.ok || !result.cancelled?.length || typeof saveEscenarioMotorSavedList !== "function") return "";
+  const botones = [`<button type="button" class="e19-btn e19-btn-secondary" data-prestamo-probar="a">Probar «${escapeHtml(prestamoOfertaDe("a").label)}» en toda la app</button>`];
+  if (comparison?.ok) botones.push(`<button type="button" class="e19-btn e19-btn-secondary" data-prestamo-probar="b">Probar «${escapeHtml(prestamoOfertaDe("b").label)}» en toda la app</button>`);
+  return `<article class="e19-card pre-probar-card" aria-labelledby="prestamoProbarTitulo">
+      <h3 class="escenario-motor-panel-title" id="prestamoProbarTitulo">¿Y en el resto de la app?</h3>
+      <p class="e19-kpi-note">Qué ocurrirá: la oferta se guarda como escenario (cancela las deudas de «Qué cancela» y abre el préstamo con su cuota) y se abre Plan › Previsión comparándola con hoy: la caja mes a mes, la deuda y el patrimonio. No se aplica nada: el plan, Hoy y Deuda siguen como están hasta que la apliquéis en Escenarios.</p>
+      <div class="pre-probar-botones">${botones.join("")}</div>
+    </article>`;
+}
+
+function prestamoProbar(cual) {
+  const engine = prestamoEngine();
+  if (!engine || typeof saveEscenarioMotorSavedList !== "function" || typeof loadEscenarioMotorSaved !== "function") return;
+  if (loadEscenarioMotorSaved().filter((entry) => !entry.archived).length >= 10) {
+    qs("escenarioMotorLimitDialog")?.showModal?.();
+    announceStatus("No se ha guardado: ya hay 10 escenarios en Escenarios › Guardados. Archiva uno para hacer sitio.");
+    return;
+  }
+  const oferta = prestamoOfertaDe(cual);
+  const todayKey = isoLocalDate(new Date()).slice(0, 7);
+  const list = typeof escenarioMotorDebtOptions === "function" ? escenarioMotorDebtOptions() : [];
+  const result = engine.plan(list, { ...prestamoOptions(todayKey), loan: { capital: oferta.capital, months: oferta.months, tinPct: oferta.tinPct, openingFeePct: oferta.openingFeePct }, earlyFeePct: oferta.earlyFeePct });
+  if (!result.ok) return announceStatus(`No se ha podido probar «${oferta.label}»: ${result.error}`);
+  const enteras = result.cancelled.filter((row) => row.full);
+  const aMedias = result.cancelled.filter((row) => !row.full);
+  if (!enteras.length) return announceStatus(`«${oferta.label}» no cancela entera ninguna deuda: no hay nada que probar en el resto de la app.`);
+  const cuota = round2(result.terms.payment + oferta.insuranceMonthly);
+  escenarioMotorSavedSeq += 1;
+  const id = `escenario-guardado-${Date.now()}-${escenarioMotorSavedSeq}`;
+  const nota = aMedias.length ? ` ${aMedias.map((row) => `«${row.label}»`).join(", ")} solo se cancela en parte y sigue como está en el escenario.` : "";
+  const antes = loadEscenarioMotorSaved();
+  saveEscenarioMotorSavedList([{
+    id,
+    nombre: `Préstamo · ${oferta.label}`,
+    motivo: `Guardado desde Deuda › Préstamo, sin aplicar. ${money(oferta.capital, true)} a ${oferta.months} meses al ${prestamoPct(oferta.tinPct)} TIN; cuota ${money(cuota, true)}${oferta.insuranceMonthly > 0 ? " con seguros" : ""}; cancela ${enteras.map((row) => row.label).join(", ")}.${nota}`,
+    estado: "guardado",
+    fecha: new Date().toISOString(),
+    origen: "prestamo",
+    decisiones: [{
+      id: `prestamo-${cual}-${Date.now()}`,
+      tipo: "reunificacion",
+      activa: true,
+      orden: 0,
+      planificacion: { modo: "manual", mesManual: todayKey },
+      params: { deudaIds: enteras.map((row) => row.id), nuevoPrincipal: round2(Number(oferta.capital)), nuevoTIN: round2(Number(oferta.tinPct) * 100) / 10000, nuevaCuota: cuota, nuevoPlazo: Number(oferta.months) },
+    }],
+    guardrailValue: typeof escenarioMotorGuardrailValue === "undefined" ? null : escenarioMotorGuardrailValue,
+  }, ...antes]);
+  const texto = `«${oferta.label}» guardada como escenario y abierta en Plan › Previsión, comparada con hoy.${nota}`;
+  if (typeof previsionV2Escenario !== "undefined") previsionV2Escenario = `guardado:${id}`;
+  history.pushState(null, "", "#plan");
+  if (typeof setActiveView === "function") setActiveView("plan");
+  if (typeof setPlanTab === "function") setPlanTab("prevision");
+  announceStatus(texto);
+  if (typeof showUndoToast === "function") showUndoToast(texto, () => {
+    saveEscenarioMotorSavedList(loadEscenarioMotorSaved().filter((entry) => entry.id !== id));
+    if (typeof previsionV2Escenario !== "undefined" && previsionV2Escenario === `guardado:${id}`) previsionV2Escenario = "";
+    globalThis.previsionV2Render?.();
+    announceStatus("Escenario quitado.");
+  });
 }
 
 function prestamoRerender() {
@@ -694,6 +772,8 @@ function prestamoOnClick(event) {
   const target = event.target;
   if (!target || !target.closest?.("#deuda-prestamo")) return;
   if (!prestamoState) prestamoState = prestamoLoad();
+  const probar = target.closest("[data-prestamo-probar]");
+  if (probar) return prestamoProbar(probar.getAttribute("data-prestamo-probar"));
   if (target.id === "prestamoBQuitar") {
     const anterior = prestamoState.offerB;
     prestamoState.offerB = prestamoOfferBEmpty();

@@ -23,6 +23,30 @@
       href: "#home",
     },
     {
+      id: "2026-11-28-prestamo-en-toda-la-app",
+      fecha: "2026-11-28",
+      texto: "Préstamo: «Probar en toda la app» guarda la oferta como escenario y abre la Previsión comparándola con hoy. No aplica nada.",
+      href: "#deuda-prestamo",
+    },
+    {
+      id: "2026-11-28-partidas-un-solo-gasto",
+      fecha: "2026-11-28",
+      texto: "Plan › Partidas: cuántas partidas de un solo gasto creó «Registrar gasto», con la lista. Si son 5 o más, os proponemos juntarlas.",
+      href: "#planificacion-partidas",
+    },
+    {
+      id: "2026-11-28-coste-mensual-repartido",
+      fecha: "2026-11-28",
+      texto: "Plan › Mes: el coste del mes con los pagos «cada N meses» repartidos, bajo lo gastado. Los reales y Cierre no cambian.",
+      href: "#plan",
+    },
+    {
+      id: "2026-11-28-apartar-cada-mes",
+      fecha: "2026-11-28",
+      texto: "Mapa de pagos: «Apartar cada mes» crea con un toque la hucha de un pago grande (seguro, IBI…) con lo que hay que guardar al mes.",
+      href: "#plan",
+    },
+    {
       id: "2026-11-28-elegir-partida",
       fecha: "2026-11-28",
       texto: "Elegir partida: un buscador en vez de la lista larga. Escribid unas letras; arriba, la propuesta y las últimas que habéis usado.",

@@ -846,16 +846,38 @@
         "anual",
         "cada cuánto",
         "seguro anual",
-        "ibi"
+        "ibi",
+        "apartar"
       ],
       "donde": "#plan › Previsión › Mapa de pagos",
       "origen": [
-        "WP-49"
+        "WP-49",
+        "P1"
       ],
       "novedades": [
         "2026-10-11-wp49",
         "2026-11-03-cada-cuanto",
-        "2026-11-03-cada-cuanto-prevision"
+        "2026-11-03-cada-cuanto-prevision",
+        "2026-11-28-apartar-cada-mes"
+      ]
+    },
+    {
+      "id": "coste-mensual-repartido",
+      "verbo": "Ver el coste del mes con los pagos que se repiten cada varios meses repartidos",
+      "sinonimos": [
+        "coste mensual",
+        "repartir",
+        "prorrateo",
+        "seguro anual",
+        "pago anual"
+      ],
+      "donde": "#plan › Mes › Ritmo del mes",
+      "origen": [
+        "D-N59",
+        "P1"
+      ],
+      "novedades": [
+        "2026-11-28-coste-mensual-repartido"
       ]
     },
     {
@@ -1468,7 +1490,8 @@
         "reunificar",
         "consolidar",
         "oferta de préstamo",
-        "seguros"
+        "seguros",
+        "probar en toda la app"
       ],
       "donde": "#deuda-prestamo",
       "origen": [
@@ -1476,7 +1499,8 @@
       ],
       "novedades": [
         "2026-11-14-prestamo-saldar",
-        "2026-11-26-comparar-dos-prestamos"
+        "2026-11-26-comparar-dos-prestamos",
+        "2026-11-28-prestamo-en-toda-la-app"
       ]
     },
     {
@@ -1897,6 +1921,10 @@
     {
       "novedad": "2026-11-28-elegir-partida",
       "porque": "Mejora de diseño (P2, D-N58): cómo se elige una partida en las pantallas que ya lo hacían, sin capacidad nueva"
+    },
+    {
+      "novedad": "2026-11-28-partidas-un-solo-gasto",
+      "porque": "Medición (P4 b, D-N58): cuenta lo que ya existe para decidir si se construye juntarlas, sin capacidad nueva todavía"
     }
   ]
 }

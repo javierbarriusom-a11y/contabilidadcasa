@@ -1415,7 +1415,51 @@ function handlePartidasChartHover(event) {
   tooltip.style.left = `${pct}%`;
 }
 
+// P4 (b) (D-N58, 28/11/2026): el contador. Hasta P4 (a), cada gasto apuntado a mano sin partida creaba una con su concepto, en un solo
+// mes. Aquí se cuentan esas: las de «Registrar gasto» (`custom-expense-…`) con fila en un solo mes, sin las borradas (las de Clasificar y
+// la ficha también empiezan así, pero van en todos los meses abiertos). Solo mide y enseña; juntarlas quita partidas y espera al hogar.
+const PARTIDAS_SUELTAS_UMBRAL = 5;
+
+function partidasSueltas() {
+  const porId = new Map();
+  customPlanningRows.forEach((row) => {
+    if (row.kind !== "expense" || !String(row.id || "").startsWith("custom-expense-")) return;
+    if (!porId.has(row.id)) porId.set(row.id, []);
+    porId.get(row.id).push(row);
+  });
+  const meses = baseData?.monthlyPlanning?.months || [];
+  return [...porId.values()]
+    .filter((filas) => filas.length === 1)
+    .map(([row]) => {
+      const month = meses.find((m) => m.key === row.monthKey) || { key: row.monthKey, label: row.monthKey };
+      return { row, month, real: Number(expenseActuals[actualKeyForRow(row, month)] || 0) };
+    })
+    .filter(({ row, month }) => !isPlanningRowDeleted(row, month, row.sectionName))
+    .sort((a, b) => String(b.month.key).localeCompare(String(a.month.key)));
+}
+
+function renderPartidasSueltas() {
+  const card = qs("partidasSueltasCard");
+  const resumen = qs("partidasSueltasResumen");
+  const cuerpo = qs("partidasSueltas");
+  if (!card || !resumen || !cuerpo) return;
+  const lista = partidasSueltas();
+  card.hidden = !lista.length;
+  if (!lista.length) return;
+  const n = lista.length;
+  resumen.textContent = `Partidas de un solo gasto: ${n}`;
+  const total = round2(lista.reduce((s, item) => s + item.real, 0));
+  const veredicto = n >= PARTIDAS_SUELTAS_UMBRAL
+    ? `Son ${n}: a partir de ${PARTIDAS_SUELTAS_UMBRAL} merece la pena juntarlas en las partidas que ya tenéis (sus reales se sumarían; nada se borraría sin vuestro visto bueno). Decidlo y lo construimos.`
+    : `Son ${n}, menos de ${PARTIDAS_SUELTAS_UMBRAL}: no compensa una herramienta para juntarlas; desde ahora «Registrar gasto» ya propone la partida del concepto.`;
+  cuerpo.innerHTML = `<p class="e19-kpi-note">Las creó «Registrar gasto» cuando no había partida para el concepto: una por gasto, en un solo mes (en total, ${escapeHtml(money(total, true))} de real).</p>
+    <p><strong>${escapeHtml(veredicto)}</strong></p>
+    <ul class="partidas-sueltas-lista">${lista.slice(0, 50).map(({ row, month, real }) => `<li><span>${escapeHtml(displayLabelForRow(row))}</span><span class="e19-kpi-note">${escapeHtml(row.sectionName || "")} · ${escapeHtml(month.label || month.key)}</span><span>${escapeHtml(money(real, true))}</span></li>`).join("")}</ul>
+    ${n > 50 ? `<p class="e19-kpi-note">Y ${n - 50} más.</p>` : ""}`;
+}
+
 function renderPlanificacionPartidas() {
+  globalThis.renderPartidasSueltas?.(); // P4 (b): el contador, plegado encima
   const root = qs("planificacionPartidasRoot");
   if (!root) return;
   const months = visualMonths();
