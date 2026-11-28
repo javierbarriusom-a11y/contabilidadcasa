@@ -1919,6 +1919,10 @@
     {
       "novedad": "2026-11-28-elegir-partida",
       "porque": "Mejora de diseño (P2, D-N58): cómo se elige una partida en las pantallas que ya lo hacían, sin capacidad nueva"
+    },
+    {
+      "novedad": "2026-11-28-partidas-un-solo-gasto",
+      "porque": "Medición (P4 b, D-N58): cuenta lo que ya existe para decidir si se construye juntarlas, sin capacidad nueva todavía"
     }
   ]
 }

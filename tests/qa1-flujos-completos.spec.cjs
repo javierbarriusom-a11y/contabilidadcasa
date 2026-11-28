@@ -14675,3 +14675,42 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
     });
   }
 });
+
+// P4 (b) (D-N58, 28/11/2026): el contador de partidas de un solo gasto en Plan › Partidas. Sin ninguna, no se ve; con gastos apuntados
+// a mano con «Partida nueva», cuenta cada una con su real y dice si llegan a 5. Solo mide: no cambia nada.
+test.describe("P4 (b) · el contador de partidas de un solo gasto", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`cuenta las partidas sueltas y dice si llegan a 5, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#planificacion-partidas");
+      await page.waitForFunction(() => typeof renderPartidasSueltas === "function" && typeof submitHomeQuickExpense === "function");
+      const card = page.locator("#partidasSueltasCard");
+      await expect(card, "sin ninguna, no se ve").toBeHidden();
+      const antes = await page.evaluate(() => {
+        const mes = homeQuickExpenseTargetMonth();
+        const seccion = homeQuickExpenseSections()[0].name;
+        ["Farmacia P4", "Regalo P4", "Taxi P4"].forEach((label, i) => submitHomeQuickExpense(mes, seccion, label, String(10 + i)));
+        renderPartidasSueltas();
+        return JSON.stringify(customPlanningRows);
+      });
+      await expect(card).toBeVisible();
+      await expect(page.locator("#partidasSueltasResumen")).toHaveText("Partidas de un solo gasto: 3");
+      await card.locator("summary").click();
+      await expect(card).toContainText("Son 3, menos de 5");
+      await expect(card.locator(".partidas-sueltas-lista li")).toHaveCount(3);
+      await page.evaluate(() => {
+        const mes = homeQuickExpenseTargetMonth();
+        const seccion = homeQuickExpenseSections()[0].name;
+        ["Peluquería P4", "Parking P4"].forEach((label) => submitHomeQuickExpense(mes, seccion, label, "5"));
+        renderPartidasSueltas();
+      });
+      await expect(page.locator("#partidasSueltasResumen")).toHaveText("Partidas de un solo gasto: 5");
+      await expect(card).toContainText("Son 5: a partir de 5 merece la pena juntarlas");
+      expect(await page.evaluate(() => customPlanningRows.length), "solo mide: no crea ni borra partidas").toBe(JSON.parse(antes).length + 2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});

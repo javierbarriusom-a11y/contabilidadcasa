@@ -23,6 +23,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-28-partidas-un-solo-gasto",
+      fecha: "2026-11-28",
+      texto: "Plan › Partidas: cuántas partidas de un solo gasto creó «Registrar gasto», con la lista. Si son 5 o más, os proponemos juntarlas.",
+      href: "#planificacion-partidas",
+    },
+    {
       id: "2026-11-28-coste-mensual-repartido",
       fecha: "2026-11-28",
       texto: "Plan › Mes: el coste del mes con los pagos «cada N meses» repartidos, bajo lo gastado. Los reales y Cierre no cambian.",

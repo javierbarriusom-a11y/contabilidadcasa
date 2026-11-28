@@ -14163,3 +14163,29 @@ html body select.ep-nativo {
 .plan-v2-coste-mensual {
   margin-top: 6px;
 }
+
+/* P4 (b) (28/11/2026): la lista del contador de partidas de un solo gasto, en Plan › Partidas. */
+.partidas-sueltas-lista {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partidas-sueltas-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.partidas-sueltas-lista li > span:nth-child(2) {
+  grid-column: 1;
+}
+
+.partidas-sueltas-lista li > span:nth-child(3) {
+  grid-row: 1;
+  grid-column: 2;
+  text-align: right;
+}
