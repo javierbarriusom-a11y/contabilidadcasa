@@ -241,8 +241,8 @@ const VIEW_CHUNKS = {
   "inversion-fiscal": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-fiscal" },
   "inversion-jubilacion": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-jubilacion" },
   "inversion-apalancamiento": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-apalancamiento" },
-  cierre: { src: "views/cierre.js?v=20261128p2", rootId: "cierre" },
-  conciliar: { src: "views/cierre.js?v=20261128p2", rootId: "conciliar" },
+  cierre: { src: "views/cierre.js?v=20261128n1", rootId: "cierre" },
+  conciliar: { src: "views/cierre.js?v=20261128n1", rootId: "conciliar" },
   analisis: { src: "views/analisis.js?v=20260922per4a1", rootId: "analisis" },
   "escenario-simular": { src: "views/escenarios.js?v=20261116xda10", rootId: "escenario-simular" },
   "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10", rootId: "escenario-aplicar" },
@@ -31461,9 +31461,9 @@ async function init() {
     const propuestoDiscard = event.target.closest("[data-cierre-propuesto-discard]");
     if (propuestoDiscard) { handleCierrePropuestoDiscard(propuestoDiscard.dataset.cierrePropuestoDiscard); return; }
     const classifyOpen = event.target.closest("[data-cierre-task-classify]");
-    if (classifyOpen) { handleCierreTaskClassifyOpen(classifyOpen.dataset.cierreTaskClassify, "existing"); return; }
+    if (classifyOpen) { handleCierreTaskClassifyOpen(classifyOpen.dataset.cierreTaskClassify, "existing", classifyOpen); return; }
     const createPartidaOpen = event.target.closest("[data-cierre-task-create-partida]");
-    if (createPartidaOpen) { handleCierreTaskClassifyOpen(createPartidaOpen.dataset.cierreTaskCreatePartida, "new"); return; }
+    if (createPartidaOpen) { handleCierreTaskClassifyOpen(createPartidaOpen.dataset.cierreTaskCreatePartida, "new", createPartidaOpen); return; }
     const porClasificar = event.target.closest("[data-cierre-por-clasificar]");
     if (porClasificar) { handleCierrePorClasificar(porClasificar.dataset.cierrePorClasificar); return; }
     if (event.target.closest("[data-cierre-por-clasificar-deshacer]")) { handleCierrePorClasificarDeshacer(); return; }

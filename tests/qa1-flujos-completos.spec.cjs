@@ -14740,6 +14740,67 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
+// N1 (28/11/2026, D-N61 a): Cierre › Resolver diferencias, «Resolver por concepto». Datos FICTICIOS de octubre: tres recibos con el
+// mismo concepto y uno distinto. Una fila por concepto con el total, «Ver los 3» plegado, «Qué ocurrirá» en la ventana; clasificar los
+// tres de una vez y deshacer.
+test.describe("N1 · Resolver por concepto", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`una fila por concepto, qué ocurrirá, clasificar los 3 y deshacer, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      await cierreDeSiempre(page);
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 2, 9, 0, 0) });
+      await page.goto("/index.html#cierre");
+      await page.waitForFunction(() => typeof renderCierre === "function" && typeof cierreClasificacionGrupos === "function" && document.querySelector("#cierreTitle")?.textContent.trim().length > 3, null, { timeout: 20000 });
+      await page.evaluate(() => {
+        let balance = 5000;
+        const add = (date, amount, movement) => ({ date, month: date.slice(0, 7), movement, details: "Recibo entidad FICTICIA", amount, balance: (balance += amount), accountId: "caixabank" });
+        baseData.transactions = mergeTransactions([], [
+          add("2026-10-03", -275, "SERV.FINANCIER FICTICIO"),
+          add("2026-10-13", -275, "SERV.FINANCIER FICTICIO"),
+          add("2026-10-23", -275, "SERV.FINANCIER FICTICIO"),
+          add("2026-10-15", -40, "TIENDA FICTICIA N1"),
+        ]);
+        refreshMovementRollups();
+        globalThis.cierreAccountsSettled = () => true;
+        cierreActiveStep = 2;
+        renderCierre();
+      });
+      const bloque = page.locator("[data-cierre-clasificacion-tareas]").first();
+      await expect(bloque).toHaveAttribute("data-cierre-clasificacion-tareas", "4");
+      await expect(bloque).toHaveAttribute("data-cierre-clasificacion-conceptos", "2");
+      await expect(bloque.locator("h4")).toHaveText("Clasificación · 4 · 2 conceptos");
+      const grupo = bloque.locator("[data-cierre-grupo]");
+      await expect(grupo).toHaveCount(1);
+      await expect(grupo.locator("strong").first()).toContainText("3 movimientos");
+      await expect(grupo.locator("strong").first()).toContainText("825");
+      await expect(grupo.locator(".cierre-task-detail").first()).toContainText("del ");
+      await expect(grupo.locator("details > summary")).toHaveText("Ver los 3");
+      await expect(grupo.locator("details .conciliar-task-item")).toHaveCount(3);
+      await grupo.locator("[data-cierre-grupo-n] >> text=Clasificar los 3").click();
+      const dialogo = page.locator("#cierreClassifyDialog");
+      await expect(dialogo).toBeVisible();
+      await expect(dialogo.locator("[data-cierre-que-ocurrira]")).toContainText("se clasificarán los 3 movimientos de este concepto");
+      await page.evaluate(() => {
+        const select = document.getElementById("cierreClassifyPartida");
+        select.value = [...select.options].find((option) => option.value)?.value || "";
+      });
+      await page.locator("#cierreClassifySave").click();
+      await expect(page.locator("[data-cierre-grupo]")).toHaveCount(0);
+      const sinPartida = () => page.evaluate(() => baseData.transactions.filter((row) => row.month === "2026-10" && !mappingForMovement(row)).length);
+      expect(await sinPartida(), "una decisión clasifica los tres; queda el otro concepto").toBe(1);
+      await page.locator("#undoToastButton").click();
+      expect(await sinPartida(), "deshacer devuelve los tres a la bandeja").toBe(4);
+      await page.evaluate(() => renderCierre());
+      await expect(page.locator("[data-cierre-grupo]")).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // N9 (28/11/2026, D-N62): «El año pasado, este mes». Datos FICTICIOS: en diciembre de 2025, un impuesto anual con partida y un regalo sin
 // partida que no se repiten en los meses de antes. En Plan › Mes de diciembre de 2026 salen los dos; «Ponerlo en el plan» deja el previsto
 // subido como cambio sin guardar (el pie de impacto); «Fue una vez» lo quita, con deshacer. En los dos temas.

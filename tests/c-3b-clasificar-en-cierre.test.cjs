@@ -46,10 +46,12 @@ function extractFunction(name) {
   throw new Error(`La función ${name} no cierra sus llaves`);
 }
 
+// N1 (28/11/2026): el grupo desde el que se abre la ventana («Qué ocurrirá») y la foto para deshacer; sin grupo, como siempre.
 function sandboxWith(names, extra = {}) {
-  const context = { ...extra };
+  const context = { cierreClassifyGrupo: null, cierreClassifyFoto: () => ({}), ...extra };
   vm.createContext(context);
   names.forEach((name) => vm.runInContext(extractFunction(name), context));
+  if (names.some((name) => /Confirm$/.test(name)) && !context.cierreClassifyAviso) vm.runInContext(extractFunction("cierreClassifyAviso"), context);
   return context;
 }
 
@@ -314,8 +316,8 @@ test("C-3b · index.html declara el diálogo de clasificación", () => {
 });
 
 test("C-3b · el listener de #cierre abre el modal en el modo correcto para cada botón", () => {
-  assert.match(app, /handleCierreTaskClassifyOpen\(classifyOpen\.dataset\.cierreTaskClassify, "existing"\)/);
-  assert.match(app, /handleCierreTaskClassifyOpen\(createPartidaOpen\.dataset\.cierreTaskCreatePartida, "new"\)/);
+  assert.match(app, /handleCierreTaskClassifyOpen\(classifyOpen\.dataset\.cierreTaskClassify, "existing", classifyOpen\)/);
+  assert.match(app, /handleCierreTaskClassifyOpen\(createPartidaOpen\.dataset\.cierreTaskCreatePartida, "new", createPartidaOpen\)/);
 });
 
 test("C-3b · el diálogo de clasificación conecta Guardar, Crear y los dos enlaces de cambio de modo", () => {

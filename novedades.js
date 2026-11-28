@@ -23,6 +23,11 @@
       href: "#home",
     },
     {
+      id: "2026-11-28-n1-resolver-por-concepto",
+      fecha: "2026-11-28",
+      texto: "Cierre › Resolver diferencias: una fila por concepto con su total. «Clasificar los 25» de una vez, con «Qué ocurrirá» y deshacer.",
+      href: "#cierre",
+    },    {
       id: "2026-11-28-n9-anyo-pasado",
       fecha: "2026-11-28",
       texto: "Plan › Mes: lo que pagasteis ese mismo mes del año pasado y no está en el plan, con «Ponerlo en el plan» o «Fue una vez».",

@@ -276,6 +276,47 @@ function cierreTaskItemHtml(task) {
     </li>`;
 }
 
+// N1 (28/11/2026, D-N61 a) · «Resolver por concepto». Clasificar un movimiento ya crea la regla de su concepto, que vale para los
+// demás movimientos con ese concepto (de cualquier mes): 25 filas iguales eran 25 lecturas de una sola decisión. Las tareas de
+// «Clasificación» se agrupan por la clave de la regla (la de Clasificar v2, sin el mes) y por signo: una fila por concepto con el
+// total como titular, el concepto y el rango de fechas, «Clasificar» / «Crear partida» (con «Qué ocurrirá» en la ventana) y «Ver los
+// N» plegado con la lista de siempre. Una tarea sin movimiento en el ledger va suelta, como antes.
+function cierreClasificacionGrupos(items) {
+  const grupos = new Map();
+  const sueltas = [];
+  const claveDe = typeof movementMappingGroupKey === "function" ? movementMappingGroupKey : movementMappingKey;
+  items.forEach((task) => {
+    const entryId = cierreTaskEntryId(task);
+    const entry = entryId ? cierreLedgerEntryById(entryId) : null;
+    if (!entry) { sueltas.push(task); return; }
+    const key = `${entry.kind}|${claveDe(cierreEntryAsTransaction(entry))}`;
+    const g = grupos.get(key) || { key, entryId, label: task.label, tareas: [], total: 0, desde: entry.date, hasta: entry.date };
+    g.tareas.push(task);
+    g.total = round2(g.total + Number(entry.signedAmount || 0));
+    if (String(entry.date) < String(g.desde)) g.desde = entry.date;
+    if (String(entry.date) > String(g.hasta)) { g.hasta = entry.date; g.entryId = entryId; }
+    grupos.set(key, g);
+  });
+  return { grupos: [...grupos.values()].sort((a, b) => b.tareas.length - a.tareas.length || Math.abs(b.total) - Math.abs(a.total)), sueltas };
+}
+
+function cierreClasificacionGrupoHtml(grupo) {
+  if (grupo.tareas.length === 1) return cierreTaskItemHtml(grupo.tareas[0]);
+  const n = grupo.tareas.length;
+  const rango = grupo.desde === grupo.hasta ? `el ${formatIsoDate(grupo.desde)}` : `del ${formatIsoDate(grupo.desde)} al ${formatIsoDate(grupo.hasta)}`;
+  const datos = `data-cierre-grupo-n="${n}" data-cierre-grupo-rango="${escapeHtml(rango)}" data-cierre-grupo-total="${escapeHtml(String(grupo.total))}"`;
+  return `<li class="conciliar-task-item" data-cierre-grupo="${escapeHtml(grupo.key)}">
+      <div><strong>${n} movimientos · <span class="${grupo.total < 0 ? "negative" : "positive"}">${money(grupo.total, true)}</span></strong>
+        <p class="cierre-task-detail">${escapeHtml(grupo.label)} · ${escapeHtml(rango)}</p>
+        <details><summary>Ver los ${n}</summary><ol class="conciliar-task-list">${grupo.tareas.map(cierreTaskItemHtml).join("")}</ol></details>
+      </div>
+      <div class="cierre-task-actions">
+        <button type="button" class="e19-btn e19-btn-primary" data-cierre-task-classify="${escapeHtml(grupo.entryId)}" ${datos}>Clasificar los ${n}</button>
+        <button type="button" class="e19-btn e19-btn-secondary" data-cierre-task-create-partida="${escapeHtml(grupo.entryId)}" ${datos}>Crear partida</button>
+      </div>
+    </li>`;
+}
+
 function cierreLedgerEntryById(entryId) {
   return (canonicalLedgerSnapshot?.entries || []).find((entry) => entry.id === entryId) || null;
 }
@@ -324,6 +365,7 @@ function cierreClassifyModalHtml(entry, mode) {
       <div><dt>Importe</dt><dd class="${entry.signedAmount < 0 ? "negative" : "positive"}">${money(entry.signedAmount, true)}</dd></div>
     </dl>
     <p class="e19-kpi-note">Clasificar aquí aplica la misma regla que Movimientos: se recuerda para todos los movimientos con este concepto, futuros incluidos.</p>
+    ${cierreClassifyGrupo ? `<p class="e19-kpi-note" data-cierre-que-ocurrira><strong>Qué ocurrirá:</strong> se clasificarán los ${cierreClassifyGrupo.n} movimientos de este concepto, ${escapeHtml(cierreClassifyGrupo.rango)}, por ${money(cierreClassifyGrupo.total, true)}; los futuros con este concepto irán solos. Se puede deshacer.</p>` : ""}
     ${mode === "new" ? newSection : existingSection}
     <div class="cierre-classify-hidden" hidden>${mode === "new" ? existingSection : newSection}</div>`;
 }
@@ -334,11 +376,16 @@ function cierreClassifyDialogSetMode(entry, mode) {
   content.innerHTML = cierreClassifyModalHtml(entry, mode);
 }
 
-function handleCierreTaskClassifyOpen(entryId, mode) {
+// N1: el grupo desde el que se abrió (cuántos, de cuándo a cuándo, por cuánto), para «Qué ocurrirá». Uno suelto, null.
+let cierreClassifyGrupo = null;
+
+function handleCierreTaskClassifyOpen(entryId, mode, boton = null) {
   const entry = cierreLedgerEntryById(entryId);
   const dialog = qs("cierreClassifyDialog");
   if (!entry || !dialog) return;
   cierreClassifyEntryId = entryId;
+  const n = Number(boton?.dataset?.cierreGrupoN || 0);
+  cierreClassifyGrupo = n > 1 ? { n, rango: boton.dataset.cierreGrupoRango || "", total: Number(boton.dataset.cierreGrupoTotal || 0) } : null;
   cierreClassifyDialogSetMode(entry, mode);
   dialog.showModal();
 }
@@ -346,6 +393,39 @@ function handleCierreTaskClassifyOpen(entryId, mode) {
 // La misma secuencia de escritura que ya usa Movimientos (M-7, `handleMovementReclassify`):
 // `movementMappings` → `applyMovementMappingsToActuals` → refrescar la sesión de importación
 // abierta (M-8b) → guardar reales → recalcular todas las pantallas. Cero cálculo financiero nuevo.
+// N1: lo que había antes de clasificar desde Cierre, para deshacer (como Clasificar v2): la regla y los reales recalculados.
+function cierreClassifyFoto(entry) {
+  const key = movementMappingKey(cierreEntryAsTransaction(entry));
+  return { key, regla: movementMappings[key], income: { ...incomeActuals }, expense: { ...expenseActuals } };
+}
+
+function cierreClassifyDeshacer(foto, creadasId = null) {
+  if (!foto || foto.hecho) return;
+  foto.hecho = true;
+  if (foto.regla) movementMappings[foto.key] = foto.regla;
+  else delete movementMappings[foto.key];
+  [[incomeActuals, foto.income], [expenseActuals, foto.expense]].forEach(([store, antes]) => {
+    Object.keys(store).forEach((k) => { if (!(k in antes)) delete store[k]; });
+    Object.assign(store, antes);
+  });
+  if (creadasId) {
+    for (let i = customPlanningRows.length - 1; i >= 0; i -= 1) if (customPlanningRows[i].id === creadasId) customPlanningRows.splice(i, 1);
+    saveCustomPlanningRows();
+  }
+  saveMovementMappings();
+  pendingMovementMappings = buildPendingMovementMappings(baseData.transactions || []);
+  datosImportarRefreshRowsForMappings(new Set([foto.key]));
+  saveIncomeActuals();
+  saveExpenseActuals();
+  refreshAllSectionsAfterDataChange();
+  announceStatus("Deshecho: esos movimientos vuelven a estar sin partida.");
+}
+
+function cierreClassifyAviso(texto, foto, creadasId = null) {
+  if (typeof showUndoToast === "function") showUndoToast(texto, () => cierreClassifyDeshacer(foto, creadasId));
+  else announceStatus(texto);
+}
+
 function cierreClassifyApply(entry, rowKey, rowLabel) {
   const key = movementMappingKey(cierreEntryAsTransaction(entry));
   movementMappings[key] = { kind: entry.kind, rowKey, label: rowLabel, updatedAt: new Date().toISOString() };
@@ -365,11 +445,14 @@ function handleCierreTaskClassifyConfirm() {
     announceStatus("Elige una partida antes de guardar.");
     return;
   }
+  const foto = cierreClassifyFoto(entry);
+  const grupo = cierreClassifyGrupo;
   cierreClassifyApply(entry, select.value, select.options[select.selectedIndex]?.textContent || "");
   qs("cierreClassifyDialog")?.close();
   cierreClassifyEntryId = null;
+  cierreClassifyGrupo = null;
   refreshAllSectionsAfterDataChange();
-  announceStatus(`Partida guardada para «${entry.description}».`);
+  cierreClassifyAviso(grupo ? `Partida guardada para los ${grupo.n} movimientos de «${entry.description}».` : `Partida guardada para «${entry.description}».`, foto);
 }
 
 function handleCierreTaskCreatePartidaConfirm() {
@@ -392,11 +475,14 @@ function handleCierreTaskCreatePartidaConfirm() {
     customPlanningRows.push({ id: sharedId, custom: true, kind: entry.kind, sectionName, label, monthKey, plannedValue: monthKey === entry.monthKey ? entry.amount : 0 });
   });
   saveCustomPlanningRows();
+  const foto = cierreClassifyFoto(entry);
+  const grupo = cierreClassifyGrupo;
   cierreClassifyApply(entry, `${entry.kind}|${sharedId}`, label);
   qs("cierreClassifyDialog")?.close();
   cierreClassifyEntryId = null;
+  cierreClassifyGrupo = null;
   refreshAllSectionsAfterDataChange();
-  announceStatus(`«${label}» creada y el movimiento clasificado.`);
+  cierreClassifyAviso(grupo ? `«${label}» creada y los ${grupo.n} movimientos clasificados.` : `«${label}» creada y el movimiento clasificado.`, foto, sharedId);
 }
 
 function cierreStep1Html(accountRows) {
@@ -596,12 +682,22 @@ function cierreStep2Html(tasks, monthKey = "") {
     return `${porClasificar}<article class="e19-card cierre-step-card"><h3 class="escenario-motor-panel-title">Resolver diferencias</h3><p class="e19-kpi-note">Sin diferencias abiertas en este mes: clasificación, saldos e importes reales están conciliados.</p></article>`;
   }
   const groupsHtml = groups
-    .map(
-      (group) => `<div class="cierre-task-group">
+    .map((group) => {
+      if (group.cause !== "unclassified") {
+        return `<div class="cierre-task-group">
         <h4>${escapeHtml(group.label)} · ${group.items.length}</h4>
         <ol class="conciliar-task-list">${group.items.map(cierreTaskItemHtml).join("")}</ol>
-      </div>`
-    )
+      </div>`;
+      }
+      // N1: una fila por concepto; el titular dice cuántas tareas y cuántos conceptos (lo que mide si agrupar sirve).
+      const { grupos, sueltas } = cierreClasificacionGrupos(group.items);
+      const conceptos = grupos.length + sueltas.length;
+      const cuenta = conceptos < group.items.length ? `${group.items.length} · ${conceptos} ${conceptos === 1 ? "concepto" : "conceptos"}` : `${group.items.length}`;
+      return `<div class="cierre-task-group" data-cierre-clasificacion-tareas="${group.items.length}" data-cierre-clasificacion-conceptos="${conceptos}">
+        <h4>${escapeHtml(group.label)} · ${escapeHtml(cuenta)}</h4>
+        <ol class="conciliar-task-list">${grupos.map(cierreClasificacionGrupoHtml).join("")}${sueltas.map(cierreTaskItemHtml).join("")}</ol>
+      </div>`;
+    })
     .join("");
   return `${porClasificar}<article class="e19-card cierre-step-card">
     <h3 class="escenario-motor-panel-title">Resolver diferencias</h3>
