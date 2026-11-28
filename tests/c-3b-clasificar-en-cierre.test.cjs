@@ -74,16 +74,38 @@ test("C-3b · cierreTaskEntryId devuelve null para otras causas (siguen navegand
 
 // --- cierreTaskItemHtml: dos botones para clasificación, el botón de navegar para el resto ------
 
+const taskItemNames = ["cierreTaskItemHtml", "cierreTaskEntryId", "cierreTaskActionLabel", "cierreLedgerEntryById"];
+const ledgerWith = (entries) => ({ canonicalLedgerSnapshot: { entries } });
+
 test("C-3b · una tarea de clasificación pinta Clasificar y Crear partida con el id de la entrada", () => {
-  const context = sandboxWith(["cierreTaskItemHtml", "cierreTaskEntryId", "cierreTaskActionLabel"], baseHelpers);
+  const context = sandboxWith(taskItemNames, { ...baseHelpers, ...ledgerWith([]) });
   const out = context.cierreTaskItemHtml({ cause: "unclassified", id: "classify-tx-abc-1", action: "classify", label: "Clasificar Amazon", target: "movements" });
   assert.match(out, /data-cierre-task-classify="tx-abc-1">Clasificar</);
   assert.match(out, /data-cierre-task-create-partida="tx-abc-1">Crear partida</);
   assert.doesNotMatch(out, /data-cierre-task-target/);
 });
 
+test("C-3b · la tarea de clasificación enseña la fecha y el importe del movimiento, como la vista ampliada", () => {
+  const entries = [
+    { id: "tx-abc-1", date: "03/08/2026", signedAmount: -275 },
+    { id: "tx-abc-2", date: "03/09/2026", signedAmount: 120 },
+  ];
+  const context = sandboxWith(taskItemNames, { ...baseHelpers, ...ledgerWith(entries) });
+  const gasto = context.cierreTaskItemHtml({ cause: "unclassified", id: "classify-tx-abc-1", action: "classify", label: "SERV.FINANCIER · Recibo", target: "movements" });
+  assert.match(gasto, /03\/08\/2026 · <span class="negative">-275€<\/span>/);
+  assert.doesNotMatch(gasto, /Abrir no modifica nada/);
+  const ingreso = context.cierreTaskItemHtml({ cause: "unclassified", id: "classify-tx-abc-2", action: "classify", label: "Nómina", target: "movements" });
+  assert.match(ingreso, /03\/09\/2026 · <span class="positive">120€<\/span>/);
+});
+
+test("C-3b · si la entrada ya no está en el ledger, la tarea conserva el texto de siempre", () => {
+  const context = sandboxWith(taskItemNames, { ...baseHelpers, ...ledgerWith([]) });
+  const out = context.cierreTaskItemHtml({ cause: "unclassified", id: "classify-tx-zzz", action: "classify", label: "Huérfana", target: "movements" });
+  assert.match(out, /Abrir no modifica nada/);
+});
+
 test("C-3b · una tarea de otra causa conserva el único botón de navegar (C-4 intacto)", () => {
-  const context = sandboxWith(["cierreTaskItemHtml", "cierreTaskEntryId", "cierreTaskActionLabel"], baseHelpers);
+  const context = sandboxWith(taskItemNames, { ...baseHelpers, ...ledgerWith([]) });
   const out = context.cierreTaskItemHtml({ cause: "balance-gap", id: "balance-caixabank-0", action: "adjust-balance", label: "Revisar saldo", target: "update-hub" });
   assert.match(out, /data-cierre-task-target="update-hub">Revisar saldo</);
   assert.doesNotMatch(out, /data-cierre-task-classify/);
