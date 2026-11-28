@@ -214,7 +214,7 @@ N3 espera.
 > pendiente. Antes de escribir cada propuesta se buscó en el código y en el inventario de capacidades (`docs/gobierno/capacidades.json`,
 > 100 capacidades), y se descartaron las que ya existen: el buscador ⌘K (E17), «¿Me lo puedo permitir?» (UND-08), el gasto hormiga,
 > el PDF pegado, el buzón por Compartir (XDA-02), los avisos al calendario (WP-32), la carta del mes (WP-29), el detector de
-> suscripciones que suben (P8) y el de renovaciones (A16-4). **D-N53** (no añadir superficie hasta el 14/1 sin una excepción del hogar)
+> suscripciones que suben (P8), el de renovaciones (A16-4) y la estacionalidad por categoría (ML-1, BUD-3; N9 la reutiliza). **D-N53** (no añadir superficie hasta el 14/1 sin una excepción del hogar)
 > sigue abierta: cada propuesta dice qué pliega o retira y cuántos titulares añade, y las que añaden piden esa excepción de forma
 > explícita.
 >
@@ -351,8 +351,13 @@ Se mide el importe pendiente y los días hasta cobrar.
 
 **Problema.** El Mapa de pagos solo conoce los pagos que el hogar ha marcado «cada N meses» en la ficha. Lo que nadie ha marcado (el
 IBI, la revisión del coche, los regalos de Navidad, la matrícula, la cuota anual de un colegio profesional) vuelve a sorprender cada año.
-La app tiene ya **13 meses de movimientos** (101 grupos en el primer cierre), y la comparación con el mismo mes del año anterior solo
-existe en Plan › Análisis. La nota del hogar a P1 (19/10) ya lo pedía: «estimar con el histórico del mismo mes del año anterior».
+**Lo que ya existe, y por qué no basta:** la estacionalidad está modelada **por categoría**. Lo hacen
+`canonical-budget-forecast-category.js` y la tarjeta «Patrones estacionales» (ML-1) de Plan › Presupuesto del mes («vuestros julios
+gastan un 15 % más»), y BUD-3 añade presupuestos anuales para seguros e impuestos. Pero nada baja al **cargo concreto**: qué recibo, de
+quién y por cuánto, en el **Plan › Mes nuevo** del mes siguiente y con una acción. Un porcentaje por categoría no dice «el IBI
+vuelve en diciembre». La app tiene ya **13 meses de movimientos** (101 grupos en el primer cierre). La nota del hogar a P1 (19/10) lo
+pedía: «estimar con el histórico del mismo mes del año anterior». **N9 reutiliza esos motores**: no crea un cálculo de estacionalidad
+nuevo, solo lo baja a cargos y lo pone donde se planifica.
 
 **Qué es.** En **Plan › Mes del mes siguiente** (y en «Preparar el plan», CAT-11): «En diciembre de 2025 pagasteis esto y no está
 en el plan». Es una lista de los cargos de ese mes del año anterior que no tienen partida con previsto en el mes que viene, o que la
