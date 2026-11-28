@@ -14152,3 +14152,9 @@ html body select.ep-nativo {
   padding: 12px 14px;
   color: var(--muted);
 }
+
+/* P1 (a) (28/11/2026): «Apartar cada mes: crear su hucha» en el Mapa de pagos. */
+.mpg-apartar-que {
+  margin: 8px 0 6px;
+  color: var(--muted);
+}

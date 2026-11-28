@@ -846,16 +846,19 @@
         "anual",
         "cada cuánto",
         "seguro anual",
-        "ibi"
+        "ibi",
+        "apartar"
       ],
       "donde": "#plan › Previsión › Mapa de pagos",
       "origen": [
-        "WP-49"
+        "WP-49",
+        "P1"
       ],
       "novedades": [
         "2026-10-11-wp49",
         "2026-11-03-cada-cuanto",
-        "2026-11-03-cada-cuanto-prevision"
+        "2026-11-03-cada-cuanto-prevision",
+        "2026-11-28-apartar-cada-mes"
       ]
     },
     {

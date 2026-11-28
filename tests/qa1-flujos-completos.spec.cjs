@@ -14594,3 +14594,47 @@ test.describe("P2 · Elegir partida con buscador", () => {
     });
   }
 });
+
+// P1 (a) (D-N58, 28/11/2026): «Apartar cada mes» en el Mapa de pagos crea con un toque la hucha de un pago grande sin reserva (un
+// objetivo con su importe y su fecha), que el mapa cuenta desde ese momento; no cambia la previsión; se deshace con el aviso. Datos
+// FICTICIOS relativos a hoy: un IBI de 900 € dentro de 5 meses en el plan.
+test.describe("P1 · apartar cada mes", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    test(`crear la hucha de un pago grande desde el Mapa de pagos y deshacerla, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#plan");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+      await page.reload();
+      await abrirPlanPrevision(page);
+      const card = page.locator("#mapaPagosCard");
+      await expect(card).toBeVisible({ timeout: 15000 });
+      await page.evaluate(() => {
+        const date = addMonths(new Date(), 5);
+        customPlanningRows.push({ id: "e2e-p1-ibi", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "IBI P1", monthKey: monthKey(date), plannedValue: 900 });
+        renderMapaPagos(FinanceCanonicalLargePayments);
+      });
+      const ibi = card.locator(".mpg-item").filter({ hasText: "IBI P1" });
+      await expect(ibi).toContainText("Sin reserva asignada");
+      const huella = await page.evaluate(() => canonicalScenarioResults.base.forecast.fingerprint);
+      await ibi.locator("summary").click();
+      await expect(ibi.locator(".mpg-apartar-que")).toContainText("Qué ocurrirá: se crea la hucha «IBI P1» de 900 €");
+      await ibi.locator("[data-mapa-pagos-apartar]").click();
+      await expect(page.locator("#undoToastMessage")).toContainText("Hucha «IBI P1» creada");
+      const huchas = await page.evaluate(() => p2State().goals.filter((g) => g.name === "IBI P1").map((g) => ({ target: g.target, fecha: g.targetDate })));
+      expect(huchas).toHaveLength(1);
+      expect(huchas[0].target).toBe(900);
+      const despues = card.locator(".mpg-item").filter({ hasText: "IBI P1" });
+      await expect(despues, "una sola vez: la hucha y la partida son el mismo pago").toHaveCount(1);
+      await expect(despues).toContainText("Objetivo sin ahorrar aún");
+      expect(await page.evaluate(() => canonicalScenarioResults.base.forecast.fingerprint), "no cambia la previsión").toBe(huella);
+      await page.$eval("#undoToast button", (button) => button.click());
+      await expect(card.locator(".mpg-item").filter({ hasText: "IBI P1" })).toContainText("Sin reserva asignada");
+      expect(await page.evaluate(() => p2State().goals.filter((g) => g.name === "IBI P1").length)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});

@@ -23,6 +23,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-28-apartar-cada-mes",
+      fecha: "2026-11-28",
+      texto: "Mapa de pagos: «Apartar cada mes» crea con un toque la hucha de un pago grande (seguro, IBI…) con lo que hay que guardar al mes.",
+      href: "#plan",
+    },
+    {
       id: "2026-11-28-elegir-partida",
       fecha: "2026-11-28",
       texto: "Elegir partida: un buscador en vez de la lista larga. Escribid unas letras; arriba, la propuesta y las últimas que habéis usado.",
