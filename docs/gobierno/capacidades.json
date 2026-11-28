@@ -1490,7 +1490,8 @@
         "reunificar",
         "consolidar",
         "oferta de préstamo",
-        "seguros"
+        "seguros",
+        "probar en toda la app"
       ],
       "donde": "#deuda-prestamo",
       "origen": [
@@ -1498,7 +1499,8 @@
       ],
       "novedades": [
         "2026-11-14-prestamo-saldar",
-        "2026-11-26-comparar-dos-prestamos"
+        "2026-11-26-comparar-dos-prestamos",
+        "2026-11-28-prestamo-en-toda-la-app"
       ]
     },
     {

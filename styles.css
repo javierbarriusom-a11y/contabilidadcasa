@@ -14189,3 +14189,11 @@ html body select.ep-nativo {
   grid-column: 2;
   text-align: right;
 }
+
+/* 28/11/2026: «Probar en toda la app» en Deuda › Préstamo. */
+.pre-probar-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

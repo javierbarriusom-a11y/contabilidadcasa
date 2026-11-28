@@ -23,6 +23,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-28-prestamo-en-toda-la-app",
+      fecha: "2026-11-28",
+      texto: "Préstamo: «Probar en toda la app» guarda la oferta como escenario y abre la Previsión comparándola con hoy. No aplica nada.",
+      href: "#deuda-prestamo",
+    },
+    {
       id: "2026-11-28-partidas-un-solo-gasto",
       fecha: "2026-11-28",
       texto: "Plan › Partidas: cuántas partidas de un solo gasto creó «Registrar gasto», con la lista. Si son 5 o más, os proponemos juntarlas.",

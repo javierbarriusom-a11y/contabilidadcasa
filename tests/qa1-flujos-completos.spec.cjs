@@ -14714,3 +14714,51 @@ test.describe("P4 (b) · el contador de partidas de un solo gasto", () => {
     });
   }
 });
+
+// 28/11/2026, petición del hogar: «ver cómo afecta a todo usar ese capital para saldar ciertas deudas». En Deuda › Préstamo, «Probar
+// en toda la app» guarda la oferta como escenario de reunificación (cierra la deuda que cancela entera y abre el préstamo con su
+// cuota, seguros incluidos) y abre Plan › Previsión con él en «Comparar con». No aplica nada. Contrato FICTICIO.
+test.describe("Deuda › Préstamo · probar la oferta en toda la app", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    test(`guarda el escenario, abre la Previsión comparando y no toca el plan, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#deuda-contratos");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+      await page.reload();
+      await page.fill("#deudaContratosAddEntity", "Tarjeta Prueba");
+      await page.selectOption("#deudaContratosAddType", "Préstamo");
+      await page.fill("#deudaContratosAddPrincipal", "4000");
+      await page.fill("#deudaContratosAddApr", "21");
+      await page.fill("#deudaContratosAddPayment", "150");
+      await page.fill("#deudaContratosAddInstallments", "36");
+      await page.locator('#deudaContratosAddForm button[type="submit"]').click();
+      await page.evaluate(() => { location.hash = "#deuda-prestamo"; });
+      const result = page.locator("#prestamoResultado");
+      await expect(result.locator(".pre-deuda", { hasText: "Tarjeta Prueba" })).toContainText("se cancela entera", { timeout: 15000 });
+      const probar = result.locator('[data-prestamo-probar="a"]');
+      await expect(probar).toBeVisible();
+      await expect(result.locator(".pre-probar-card")).toContainText("No se aplica nada");
+      const planAntes = await page.evaluate(() => JSON.stringify({ c: customPlanningRows, o: seriesOverrides, d: debtContractCustomEntries }));
+      await probar.click();
+      await expect(page.locator("#planPrevisionV2")).toBeVisible({ timeout: 15000 });
+      const guardado = await page.evaluate(() => loadEscenarioMotorSaved()[0]);
+      expect(guardado.nombre).toMatch(/^Préstamo · /);
+      expect(guardado.estado).toBe("guardado");
+      expect(guardado.decisiones[0].tipo).toBe("reunificacion");
+      expect(guardado.decisiones[0].params.deudaIds).toHaveLength(1);
+      expect(guardado.decisiones[0].params.nuevoTIN).toBeCloseTo(0.085, 5);
+      await expect(page.locator("#prevV2Guardado"), "la Previsión compara con el escenario recién guardado").toHaveValue(guardado.id);
+      await expect(page.locator(".prev-v2-impacto-frase").first()).toContainText(`Con «${guardado.nombre}»`);
+      await expect(page.locator("#planPrevisionV2")).toContainText("Verlo aquí no lo aplica");
+      expect(await page.evaluate(() => JSON.stringify({ c: customPlanningRows, o: seriesOverrides, d: debtContractCustomEntries })), "no aplica nada").toBe(planAntes);
+      await expect(page.locator("#undoToastMessage")).toContainText("guardada como escenario");
+      await page.$eval("#undoToast button", (button) => button.click());
+      expect(await page.evaluate(() => loadEscenarioMotorSaved().length)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
