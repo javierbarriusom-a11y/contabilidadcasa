@@ -23,6 +23,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-28-n9-anyo-pasado",
+      fecha: "2026-11-28",
+      texto: "Plan › Mes: lo que pagasteis ese mismo mes del año pasado y no está en el plan, con «Ponerlo en el plan» o «Fue una vez».",
+      href: "#plan",
+    },
+    {
       id: "2026-11-28-n4-datos-veredicto",
       fecha: "2026-11-28",
       texto: "Préstamo › Comparar: cada oferta dice qué datos faltan (seguro, finalidad, comisión por cancelar) y qué pasaría si el seguro fuera opcional.",

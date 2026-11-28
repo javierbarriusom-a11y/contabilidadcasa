@@ -249,6 +249,7 @@ const SHELL_URLS = [
   "./errores-campo.js",
   "./elegir-partida.js",
   "./canonical-coste-mensual.js",
+  "./canonical-anyo-pasado.js",
   "./importar-extracto-ui.js",
   "./laboratorio-ui.js",
   "./deuda-simulador-puente.js",

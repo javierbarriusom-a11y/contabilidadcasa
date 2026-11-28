@@ -881,6 +881,26 @@
       ]
     },
     {
+      "id": "anyo-pasado-este-mes",
+      "verbo": "Ver lo que pagasteis el mismo mes del año pasado y no está en el plan, y ponerlo",
+      "sinonimos": [
+        "año pasado",
+        "mismo mes",
+        "anual",
+        "IBI",
+        "estacional",
+        "sorpresa"
+      ],
+      "donde": "#plan › Mes",
+      "origen": [
+        "N9",
+        "D-N62"
+      ],
+      "novedades": [
+        "2026-11-28-n9-anyo-pasado"
+      ]
+    },
+    {
       "id": "vivienda-indice",
       "verbo": "Revalorizar la vivienda y el local con un índice",
       "sinonimos": [

@@ -21,13 +21,19 @@ test("el paso de subida existe, solo corre en fallo y sube test-results/", () =>
 });
 
 test("va después de todas las pruebas en navegador y antes de la medición informativa de WebKit", () => {
-  const at = workflow.indexOf("Guardar trazas y capturas de Playwright");
-  for (const script of ["test:mobile-overflow", "test:e2e", "test:a11y-axe", "test:perf-screens", "test:load-budget"]) {
-    assert.ok(workflow.indexOf(`npm run ${script}`) < at, `${script} debe ir antes`);
+  // N7 (28/11/2026): cada prueba en navegador vive en su propio trabajo del CI; cada trabajo guarda sus trazas después de correrla.
+  const trabajos = workflow.split(/\n  (?=[a-z][\w-]*:\n)/);
+  for (const script of ["test:mobile-overflow", "test:e2e", "test:a11y-axe", "test:perf-screens", "test:load-budget", "test:safari"]) {
+    const trabajo = trabajos.find((t) => t.includes(`npm run ${script}`));
+    assert.ok(trabajo, `${script} debe correr en algún trabajo`);
+    const at = trabajo.indexOf("Guardar trazas y capturas de Playwright");
+    assert.ok(at > trabajo.indexOf(`npm run ${script}`), `${script}: su trabajo guarda las trazas después`);
+    const step = trabajo.slice(at, trabajo.indexOf("- name:", at + 1) > 0 ? trabajo.indexOf("- name:", at + 1) : undefined);
+    assert.match(step, /if: failure\(\)/);
+    assert.match(step, /name: playwright-fallos-[a-z0-9${}. -]+\$\{\{ github\.run_id \}\}/, "con el nombre del trabajo o del trozo");
+    if (trabajo.includes("WebKit frente a Chromium")) assert.ok(at < trabajo.indexOf("WebKit frente a Chromium"), "la de WebKit no bloquea: su fallo no debe disparar la subida");
   }
-  assert.ok(at < workflow.indexOf("WebKit frente a Chromium"), "la de WebKit no bloquea: su fallo no debe disparar la subida");
 });
-
 test("Playwright conserva las trazas y capturas de lo que falla, que es lo que se sube", () => {
   const config = read("playwright.config.cjs");
   assert.match(config, /trace: "retain-on-failure"/);
@@ -73,7 +79,7 @@ test("Safari reintenta una vez en el CI, Chromium no, y el intento fallido queda
   assert.equal((config.match(/retries:/g) || []).length, 2, "solo el proyecto safari cambia los reintentos");
   const at = workflow.indexOf("Instalar WebKit y probar las pantallas v2 en Safari");
   const step = workflow.slice(at, workflow.indexOf("- name:", at + 1));
-  assert.match(step, /npm run test:safari\n/);
+  assert.match(step, /npm run test:safari -- --shard=\$\{\{ matrix\.shard \}\}\/2\n/);
   assert.match(step, /::warning title=Safari intermitente::/);
   assert.match(step, /error-context\.md/);
 });

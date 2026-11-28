@@ -13,12 +13,14 @@ concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: true
 
+# N7 (28/11/2026, D-N62): las mismas pruebas, con la misma exigencia, en trabajos que corren a la vez en lugar de uno detrás de otro
+# (eran 73-111 minutos en un solo trabajo). Las de navegador se reparten con `--shard` (e2e en 3, axe en 2, Safari en 2; el reparto
+# lo permite `fullyParallel` en playwright.config.cjs). El despliegue espera a TODOS en verde: nada llega a `main` sin pasarlo todo.
+# Cada trabajo de navegador guarda sus trazas y escribe en el registro lo que vio Playwright si algo falla, con el nombre del trozo.
 jobs:
-  verify:
+  checks:
+    name: verify, Lighthouse, desbordamiento y carga
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -31,34 +33,42 @@ jobs:
         run: npx playwright install --with-deps chromium
       - run: npm run test:performance-lh
       - run: npm run test:mobile-overflow
-      - run: npm run test:e2e
-      - run: npm run test:a11y-axe
       - run: npm run test:perf-screens
       - run: npm run test:load-budget
-      # RD-WK (P14 del rediseño): las pantallas v2 a 390×844 también en WebKit, el motor del Safari del iPhone. Bloquea como
-      # el resto de pruebas en navegador (con un reintento desde el 28/10/2026); va antes de guardar las trazas para que un fallo
-      # en Safari también las deje.
-      - name: Instalar WebKit y probar las pantallas v2 en Safari (RD-WK · P14)
-        run: |
-          npx playwright install --with-deps webkit
-          npm run test:safari
-          # Con el reintento de Safari (28/10/2026), una prueba que falla y pasa al repetirla no bloquea, pero no se esconde:
-          # lo que vio en el intento fallido queda en el registro y como aviso del PR, para buscar su causa.
-          find test-results -name error-context.md -print0 2>/dev/null | while IFS= read -r -d '' file; do
-            echo "::warning title=Safari intermitente::${file}"
-            echo "::group::${file}"
-            head -c 60000 "${file}"
-            echo
-            echo "::endgroup::"
-          done
       # P5 del cuestionario del rediseño (19/10/2026): cuando una prueba en navegador falla, guardar sus
       # trazas y capturas (test-results/, retain-on-failure en playwright.config.cjs) para ver la causa
-      # sin repetir los ~30 minutos de CI. Solo en fallo; no cambia ningún umbral ni bloquea nada más.
+      # sin repetir el CI. Solo en fallo; no cambia ningún umbral ni bloquea nada más.
       - name: Guardar trazas y capturas de Playwright si algo ha fallado
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-fallos-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playwright-fallos-checks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  e2e:
+    name: e2e en Chromium (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+      - name: Guardar trazas y capturas de Playwright si algo ha fallado
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-fallos-e2e-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
@@ -75,21 +85,126 @@ jobs:
             echo
             echo "::endgroup::"
           done
+
+  axe:
+    name: axe en Chromium (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:a11y-axe -- --shard=${{ matrix.shard }}/2
+      - name: Guardar trazas y capturas de Playwright si algo ha fallado
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-fallos-axe-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Escribir en el registro lo que vio Playwright al fallar
+        if: failure()
+        run: |
+          [ -d test-results ] || exit 0
+          find test-results -name error-context.md -print0 2>/dev/null | while IFS= read -r -d '' file; do
+            echo "::group::${file}"
+            head -c 60000 "${file}"
+            echo
+            echo "::endgroup::"
+          done
+
+  safari:
+    name: Safari (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # RD-WK (P14 del rediseño): las pantallas v2 a 390×844 también en WebKit, el motor del Safari del iPhone. Bloquea como
+      # el resto de pruebas en navegador (con un reintento desde el 28/10/2026). Desde N7 corre a la vez que las de Chromium:
+      # un fallo en Safari se ve hacia el minuto 15, no al final.
+      - name: Instalar WebKit y probar las pantallas v2 en Safari (RD-WK · P14)
+        run: |
+          npx playwright install --with-deps webkit
+          npm run test:safari -- --shard=${{ matrix.shard }}/2
+          # Con el reintento de Safari (28/10/2026), una prueba que falla y pasa al repetirla no bloquea, pero no se esconde:
+          # lo que vio en el intento fallido queda en el registro y como aviso del PR, para buscar su causa.
+          find test-results -name error-context.md -print0 2>/dev/null | while IFS= read -r -d '' file; do
+            echo "::warning title=Safari intermitente::${file}"
+            echo "::group::${file}"
+            head -c 60000 "${file}"
+            echo
+            echo "::endgroup::"
+          done
+      - name: Guardar trazas y capturas de Playwright si algo ha fallado
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-fallos-safari-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Escribir en el registro lo que vio Playwright al fallar
+        if: failure()
+        run: |
+          [ -d test-results ] || exit 0
+          find test-results -name error-context.md -print0 2>/dev/null | while IFS= read -r -d '' file; do
+            echo "::group::${file}"
+            head -c 60000 "${file}"
+            echo
+            echo "::endgroup::"
+          done
+      # Informativa (WP-52 · NTC-04): reutiliza el WebKit ya instalado, en un solo trozo.
       - name: WebKit frente a Chromium, sin estrangular (WP-52 · NTC-04) — informativo, no bloquea
+        if: matrix.shard == 1
         continue-on-error: true
-        run: npm run measure:load-webkit
+        run: |
+          npx playwright install --with-deps chromium
+          npm run build:site
+          npm run measure:load-webkit
+
+  # Lo que se publica se construye solo cuando todo lo de arriba ha pasado, y solo fuera de los PR.
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: [checks, e2e, axe, safari]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:site
       - uses: actions/configure-pages@v6
-        if: github.event_name != 'pull_request'
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
     if: github.event_name != 'pull_request'
-    needs: verify
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       pages: write

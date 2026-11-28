@@ -63,5 +63,5 @@ test("la e2e que hace el inventario está en el CI (proyecto e2e) y usa la fecha
   assert.match(spec, /const cambiosPlegados = superficie\.diferencias\(manifiesto\.plegados \|\| \{\}, plegados\);/);
   assert.match(spec, /expect\(cambios, [\s\S]*?\)\.toEqual\(\[\]\);/);
   assert.deepEqual(superficie.FECHA_FIJA, [2026, 9, 26, 10, 0, 0]);
-  assert.match(fs.readFileSync(path.resolve(__dirname, "..", "playwright.config.cjs"), "utf8"), /name: "e2e", testMatch: "qa1-flujos-completos\.spec\.cjs"/);
+  assert.match(fs.readFileSync(path.resolve(__dirname, "..", "playwright.config.cjs"), "utf8"), /name: "e2e", (?:fullyParallel: true, )?testMatch: "qa1-flujos-completos\.spec\.cjs"/);
 });
