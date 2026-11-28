@@ -14740,6 +14740,73 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
+// N9 (28/11/2026, D-N62): «El año pasado, este mes». Datos FICTICIOS: en diciembre de 2025, un impuesto anual con partida y un regalo sin
+// partida que no se repiten en los meses de antes. En Plan › Mes de diciembre de 2026 salen los dos; «Ponerlo en el plan» deja el previsto
+// subido como cambio sin guardar (el pie de impacto); «Fue una vez» lo quita, con deshacer. En los dos temas.
+test.describe("N9 · El año pasado, este mes", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`los cargos de diciembre pasado que no están en el plan, ponerlo y fue una vez, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.evaluate(() => { try { localStorage.removeItem(storageKey("plan-anyo-pasado-descartados")); } catch { /* sin almacén */ } });
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof planV2AnyoHtml === "function", null, { timeout: 20000 });
+      const partida = await page.evaluate(() => {
+        const base = { valueDate: "2025-12-03", month: "2025-12", details: "", balance: 3000, accountId: "caixabank", account: "CaixaBank" };
+        const impuesto = { ...base, date: "2025-12-03", movement: "IMPUESTO ANUAL FICTICIO N9", amount: -2400 };
+        const regalo = { ...base, date: "2025-12-18", movement: "REGALO FICTICIO N9", amount: -180 };
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [impuesto, regalo]);
+        const row = availableSeriesRows("expense").find((r) => !r.custom && !planMesIsFinancingRowKey(seriesKeyForRow(r)));
+        movementMappings[movementMappingKey(impuesto)] = { kind: "expense", rowKey: seriesKeyForRow(row) };
+        refreshMovementRollups();
+        history.pushState(null, "", "#plan");
+        setActiveView("plan");
+        return { key: seriesKeyForRow(row), label: displayLabelForRow(row) };
+      });
+      await page.locator('[data-plan-tab="mes"]').click();
+      await page.evaluate(() => { planV2GoToMonth("2026-12"); });
+      const card = page.locator("[data-plan-v2-anyo]");
+      await expect(card).toBeVisible({ timeout: 15000 });
+      await expect(card.locator("#planV2AnyoTitulo")).toHaveText("En diciembre de 2025 pagasteis esto y no está en el plan");
+      const impuesto = card.locator("li", { hasText: "IMPUESTO ANUAL FICTICIO N9" });
+      const regalo = card.locator("li", { hasText: "REGALO FICTICIO N9" });
+      await expect(impuesto).toContainText("2.400");
+      await expect(regalo).toContainText("sin partida");
+      await expect(regalo.locator("[data-plan-anyo-poner]"), "sin partida no se puede poner en el plan").toHaveCount(0);
+      // «Ponerlo en el plan»: el previsto sube como cambio sin guardar (nada se guarda solo).
+      const antes = await page.evaluate((key) => planMesCollect(planMesSelectedMonth()).expense.find((e) => seriesKeyForRow(e.row) === key).planned, partida.key);
+      await impuesto.locator("[data-plan-anyo-poner]").click();
+      const despues = await page.evaluate((key) => {
+        const e = planMesCollect(planMesSelectedMonth()).expense.find((x) => seriesKeyForRow(x.row) === key);
+        return { planned: e.planned, draft: e.plannedDraft };
+      }, partida.key);
+      expect(despues.planned).toBeCloseTo(antes + 2400, 2);
+      expect(despues.draft, "queda como cambio sin guardar").toBeTruthy();
+      await expect(page.locator(".plan-v2-partidas .e19-badge-warning")).toContainText("sin guardar");
+      // Con el previsto subido ya no falta: el impuesto sale de la lista.
+      await expect(impuesto).toHaveCount(0);
+      // «Fue una vez», con deshacer.
+      await regalo.locator("[data-plan-anyo-una-vez]").click();
+      await expect(regalo).toHaveCount(0);
+      await page.locator("#undoToastButton").click();
+      await expect(card.locator("li", { hasText: "REGALO FICTICIO N9" })).toHaveCount(1);
+      await card.locator("li", { hasText: "REGALO FICTICIO N9" }).locator("[data-plan-anyo-una-vez]").click();
+      await expect(card.locator("li", { hasText: "REGALO FICTICIO N9" })).toHaveCount(0);
+      expect(await page.evaluate(() => JSON.parse(storageGet(storageKey("plan-anyo-pasado-descartados"), "[]")).length)).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      // En la tabla de siempre, la misma tarjeta bajo las partidas (con el regalo de vuelta: sin nada pendiente, no sale).
+      await page.evaluate(() => storageSet(storageKey("plan-anyo-pasado-descartados"), "[]"));
+      await page.locator("[data-plan-v2-clasica]").click();
+      await expect(page.locator("#planMesTables [data-plan-v2-anyo]")).toBeVisible();
+      await expect(page.locator("#planMesTables [data-plan-v2-anyo]")).toContainText("REGALO FICTICIO N9");
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // P4 (b) (D-N58, 28/11/2026): el contador de partidas de un solo gasto en Plan › Partidas. Sin ninguna, no se ve; con gastos apuntados
 // a mano con «Partida nueva», cuenta cada una con su real y dice si llegan a 5. Solo mide: no cambia nada.
 test.describe("P4 (b) · el contador de partidas de un solo gasto", () => {

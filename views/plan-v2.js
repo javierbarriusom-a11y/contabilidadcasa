@@ -280,6 +280,81 @@ function planV2CosteMensualHtml(monthKey, real) {
 }
 
 
+// ---------- N9 (28/11/2026, D-N62) · «El año pasado, este mes» ----------
+// Los cargos del mismo mes del año anterior que no son de cada mes y que la partida no tiene prevista (canonical-anyo-pasado.js). Cada
+// uno: «Ponerlo en el plan» (sube el previsto de su partida en ese importe, como un cambio sin guardar: se ve en el pie de impacto y se
+// guarda o descarta allí) o «Fue una vez» (no vuelve a salir; con deshacer). Plegado (nada) si no hay nada que decir. La tarjeta sale en
+// los dos temas (renderPlanMes la pinta también en la tabla de siempre); lo que escribe vive en app.js (handlePlanAnyoPoner y
+// handlePlanAnyoUnaVez), como el resto de cambios de esta pantalla.
+const PLAN_ANYO_KEY = "plan-anyo-pasado-descartados";
+
+function planV2AnyoDescartados() {
+  try {
+    const raw = JSON.parse(storageGet(storageKey(PLAN_ANYO_KEY), "[]"));
+    return Array.isArray(raw) ? raw.map(String).slice(-500) : [];
+  } catch {
+    return [];
+  }
+}
+
+function planV2AnyoModelo({ month, entries, today }) {
+  const engine = globalThis.FinanceCanonicalAnyoPasado;
+  if (!engine || !month?.key || month.key < String(today || "").slice(0, 7)) return null;
+  const previstos = {};
+  const nombres = {};
+  (entries?.expense || []).forEach((entry) => {
+    const key = seriesKeyForRow(entry.row);
+    if (!key || planMesIsFinancingRowKey(key)) return;
+    previstos[key] = Number(entry.planned || 0);
+    nombres[key] = entry.label;
+  });
+  const movimientos = (baseData?.transactions || []).filter((row) => row && row.date && Number(row.amount) < 0).map((row) => {
+    const mapping = mappingForMovement(row);
+    const partidaKey = mapping?.kind === "expense" && mapping.row ? seriesKeyForRow(mapping.row) : null;
+    const financiacion = partidaKey ? planMesIsFinancingRowKey(partidaKey) : false;
+    const traspaso = typeof movementIsInternalTransfer === "function" && movementIsInternalTransfer(row);
+    return {
+      fecha: String(row.date),
+      importe: Number(row.amount),
+      clave: typeof movementMappingGroupKey === "function" ? movementMappingGroupKey(row) : movementMappingKey(row),
+      concepto: movementDisplayName(row),
+      partidaKey: financiacion ? null : partidaKey,
+      partidaNombre: partidaKey ? nombres[partidaKey] || mapping.row?.name || null : null,
+      excluir: financiacion || traspaso,
+    };
+  });
+  try {
+    return engine.cargos({ mes: month.key, movimientos, previstos, descartados: planV2AnyoDescartados() });
+  } catch {
+    return null;
+  }
+}
+
+function planV2AnyoHtml(ctx) {
+  const res = planV2AnyoModelo(ctx);
+  if (!res?.ok || res.sinHistoria || !res.filas.length) return "";
+  const locked = planMesEditLocked(ctx.month);
+  const origen = planV2MonthName(res.mesOrigen).replace(/ (\d{4})$/, " de $1");
+  const destino = planV2MonthName(ctx.month.key);
+  const filas = res.filas.map((f) => {
+    const motivo = f.estado === "sin-partida"
+      ? "sin partida: clasificadlo en Movimientos para poder preverlo"
+      : f.estado === "sin-previsto"
+        ? `${f.partidaNombre || "su partida"} no tiene nada previsto en ${destino}`
+        : `${f.partidaNombre || "su partida"} tiene ${money(f.previsto)} previstos en ${destino}`;
+    const poner = f.partidaKey && !locked
+      ? `<button type="button" class="e19-btn e19-btn-secondary" data-plan-anyo-poner="${escapeHtml(f.partidaKey)}" data-plan-anyo-importe="${escapeHtml(String(f.importe))}" data-plan-anyo-concepto="${escapeHtml(f.concepto)}">Ponerlo en el plan</button>`
+      : "";
+    return `<li class="plan-v2-nota" data-plan-v2-anyo-fila="${escapeHtml(f.clave)}"><strong>${escapeHtml(f.concepto)}</strong> · ${escapeHtml(money(f.importe))} el ${escapeHtml(String(Number(f.fecha.slice(8, 10))))} de ${escapeHtml(origen.split(" ")[0])}<br /><small>${escapeHtml(motivo)}</small><br />${poner} <button type="button" class="link-button" data-plan-anyo-una-vez="${escapeHtml(f.clave)}" data-plan-anyo-concepto="${escapeHtml(f.concepto)}">Fue una vez</button></li>`;
+  }).join("");
+  const mas = res.ocultas > 0 ? `<p class="plan-v2-nota">Y ${res.ocultas} ${res.ocultas === 1 ? "cargo más" : "cargos más"}, más pequeños.</p>` : "";
+  return `<article class="hoy-v2-card" data-plan-v2-anyo aria-labelledby="planV2AnyoTitulo">
+    <div class="hoy-v2-card-head"><h3 class="plan-v2-titulo" id="planV2AnyoTitulo">En ${escapeHtml(origen)} pagasteis esto y no está en el plan</h3></div>
+    <p class="plan-v2-nota">Lo que no se repite cada mes y su partida no tiene previsto (o no llega). «Ponerlo en el plan» sube el previsto de su partida en ese importe: lo veréis en el pie antes de guardar. Con un año de historia no sabemos si vuelve: decidís vosotros.</p>
+    <ul>${filas}</ul>${mas}
+  </article>`;
+}
+
 function planV2MasHtml() {
   const sobres = sobresEnabled();
   return `<p class="plan-v2-mas">También: <button type="button" class="link-button" data-plan-v2-sobres aria-pressed="${sobres ? "true" : "false"}">Sobres ${sobres ? "activados" : "desactivados"}</button> · <button type="button" class="link-button" data-e17-open="guide">Guía de Plan</button></p>`;
@@ -397,7 +472,7 @@ function planV2Render(model) {
   try {
     plan.classList.add("plan-v2-mes-on");
     lado.hidden = false;
-    lado.innerHTML = `${planV2SinAsignarHtml(ctx)}${planV2RitmoHtml(ctx)}${planV2MasHtml()}`;
+    lado.innerHTML = `${planV2SinAsignarHtml(ctx)}${planV2RitmoHtml(ctx)}${planV2AnyoHtml(ctx)}${planV2MasHtml()}`;
     tables.innerHTML = planV2PartidasHtml(ctx);
   } finally {
     planV2Pintando = false;

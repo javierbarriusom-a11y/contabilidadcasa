@@ -36,6 +36,10 @@
     {
       "version": "20261128p2b",
       "sha256": "6c7b02e3fd0440f55ab3e30ca25463305d23cbd386b51fb9e52900a18ac7636d"
+    },
+    {
+      "version": "20261128n9",
+      "sha256": "b3e77beb12bddfcebea536a4fb57d1721bf64ad1c7f0ce2bea587d903bb2b22d"
     }
   ]
 }

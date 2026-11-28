@@ -1378,6 +1378,7 @@ const BACKUP_LOCAL_STORES = [
   "new-life-definitive", // Nueva vida definitiva: configuración elegida
   "deuda-oferta-reunificacion", // T-4/D-11: oferta de reunificación introducida a mano
   "deuda-prestamo-saldar", // Deuda › Préstamo para saldar: condiciones simuladas
+  "plan-anyo-pasado-descartados", // N9: los cargos del año pasado que el hogar marcó «Fue una vez»
   "gasto-variable-apartados", // PRV-01: conceptos que el hogar aparta de la medición del gasto variable
   "traspasos-descartados", // DAT-05: parejas de movimientos que el hogar dijo que no son un traspaso entre sus cuentas
   "mes-plantilla-nombres", // P-3: nombres de plantilla de mes
@@ -29335,7 +29336,9 @@ function renderPlanMes() {
   // `combinedList` (ingresos primero) es lo único que decide que sea el primer bloque.
   const combinedList = [...entries.income, ...entries.expense];
   const container = qs("planMesTables");
-  container.innerHTML = planMesBudgetTableHtml(combinedList, month, editLocked, planMesClosedFootHtml(month, monthClosed, overrideActive));
+  // N9 (28/11/2026): «El año pasado, este mes», también en la tabla de siempre (views/plan-v2.js la pinta; aquí se escribe).
+  const anyoPasado = typeof planV2AnyoHtml === "function" ? planV2AnyoHtml({ month, entries, today: isoLocalDate(new Date()) }) : "";
+  container.innerHTML = planMesBudgetTableHtml(combinedList, month, editLocked, planMesClosedFootHtml(month, monthClosed, overrideActive)) + anyoPasado;
 
   // P-15: las tres tarjetas de liquidación de sobres solo existen con la bandera activa — con
   // sobres apagados esta pantalla es exactamente la de siempre, tal como pide el mockup.
@@ -29382,6 +29385,47 @@ function handlePlanMesPlannedChange(input) {
   const allowClosedMonth = planMesClosedOverrideMonthKey === monthKey;
   cuadroMandosStageCell(rowKey, monthKey, input.value === "" || parsed === null ? 0 : parsed, { allowClosedMonth });
   renderPlanMes();
+}
+
+// N9 (28/11/2026, D-N62): «Ponerlo en el plan» sube el previsto de la partida en el importe del año pasado, como un cambio sin guardar
+// (el mismo borrador y el mismo pie «Impacto del cambio» que al escribir un previsto a mano). «Fue una vez» lo deja de proponer.
+function handlePlanAnyoPoner(button) {
+  const month = planMesSelectedMonth();
+  if (!month || planMesEditLocked(month)) return;
+  const rowKey = button.dataset.planAnyoPoner;
+  const importe = Number(button.dataset.planAnyoImporte);
+  if (!rowKey || !(importe > 0) || planMesIsFinancingRowKey(rowKey)) return;
+  const entry = planMesCollect(month).expense.find((item) => seriesKeyForRow(item.row) === rowKey);
+  if (!entry) return;
+  const antes = Number(entry.planned || 0);
+  const despues = round2(antes + importe);
+  cuadroMandosStageCell(rowKey, month.key, despues);
+  globalThis.FinanceMedidor?.anotar("plan-v2", "accion");
+  announceStatus(`«${button.dataset.planAnyoConcepto || "El cargo"}»: el previsto de ${entry.label} pasa de ${money(antes)} a ${money(despues)}. Revisa el pie de impacto antes de guardar.`);
+  renderPlanMes();
+}
+
+const PLAN_ANYO_DESCARTADOS_KEY = "plan-anyo-pasado-descartados";
+
+function planAnyoDescartadosGuardados() {
+  try {
+    const raw = JSON.parse(storageGet(storageKey(PLAN_ANYO_DESCARTADOS_KEY), "[]"));
+    return Array.isArray(raw) ? raw.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function handlePlanAnyoUnaVez(button) {
+  const clave = button.dataset.planAnyoUnaVez;
+  if (!clave) return;
+  const antes = planAnyoDescartadosGuardados();
+  const guardar = (lista) => storageSet(storageKey(PLAN_ANYO_DESCARTADOS_KEY), JSON.stringify(lista.slice(-500)));
+  guardar([...antes.filter((key) => key !== clave), clave]);
+  const texto = `«${button.dataset.planAnyoConcepto || "El cargo"}» no volverá a salir.`;
+  renderPlanMes();
+  if (typeof showUndoToast === "function") showUndoToast(texto, () => { guardar(antes); renderPlanMes(); });
+  else announceStatus(texto);
 }
 
 function handlePlanMesCopy() {
@@ -30962,6 +31006,13 @@ async function init() {
   qs("planMesTables")?.addEventListener("change", (event) => {
     const input = event.target.closest("[data-plan-mes-planned]");
     if (input) handlePlanMesPlannedChange(input);
+  });
+  // N9: la tarjeta «El año pasado, este mes» va en el lateral (tema v2) o bajo la tabla (la de siempre).
+  qs("plan")?.addEventListener("click", (event) => {
+    const poner = event.target.closest("[data-plan-anyo-poner]");
+    if (poner) { handlePlanAnyoPoner(poner); return; }
+    const unaVez = event.target.closest("[data-plan-anyo-una-vez]");
+    if (unaVez) handlePlanAnyoUnaVez(unaVez);
   });
   qs("presupuestoMesRoot")?.addEventListener("change", (event) => {
     const input = event.target.closest("[data-presupuesto-mes-category]");
