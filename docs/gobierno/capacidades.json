@@ -995,6 +995,25 @@
       ]
     },
     {
+      "id": "ajustar-mes-siguiente",
+      "verbo": "Ajustar el plan del mes siguiente con lo aprendido al cerrar",
+      "sinonimos": [
+        "ajustar",
+        "revisar ajuste",
+        "aprendido",
+        "mes siguiente",
+        "desvío"
+      ],
+      "donde": "#cierre › Lo previsto frente a lo real",
+      "origen": [
+        "N2",
+        "D-N61"
+      ],
+      "novedades": [
+        "2026-11-29-n2-ajuste-mes"
+      ]
+    },
+    {
       "id": "reglas-lista",
       "verbo": "Ver y quitar las reglas de clasificación",
       "sinonimos": [

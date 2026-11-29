@@ -23,6 +23,11 @@
       href: "#home",
     },
     {
+      id: "2026-11-29-n2-ajuste-mes",
+      fecha: "2026-11-29",
+      texto: "Cierre: «Revisar ajuste» propone el previsto del mes siguiente con lo aprendido (lo real, la media o dejarlo). Se deshace entero.",
+      href: "#cierre",
+    },    {
       id: "2026-11-28-n1-resolver-por-concepto",
       fecha: "2026-11-28",
       texto: "Cierre › Resolver diferencias: una fila por concepto con su total. «Clasificar los 25» de una vez, con «Qué ocurrirá» y deshacer.",

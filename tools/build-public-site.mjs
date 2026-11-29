@@ -249,6 +249,8 @@ const files = [
   "elegir-partida.js",
   "canonical-coste-mensual.js",
   "canonical-anyo-pasado.js",
+  "canonical-ajuste-mes.js",
+  "ajuste-mes-ui.js",
   "importar-extracto-ui.js",
   "laboratorio-ui.js",
   "deuda-simulador-puente.js",
