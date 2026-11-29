@@ -61,6 +61,16 @@
       texto: "Cierre, en diciembre y enero: «2026 en una página», con lo que entró, salió y ahorrasteis frente al plan, mes a mes, y para imprimir.",
       href: "#cierre",
     },    {
+      id: "2026-11-29-n23-anadir",
+      fecha: "2026-11-29",
+      texto: "Botón «Añadir» en todas las pantallas: un gasto, un extracto, el saldo de una cuenta o los reales del mes, sin cambiar de pantalla antes.",
+      href: "#movements",
+    },    {
+      id: "2026-11-29-n20-nombre-limpio",
+      fecha: "2026-11-29",
+      texto: "Movimientos: «COMPRA TARJ. MERCADONA 1234» se lee «Mercadona» en la lista; el del banco, al pasar por encima y en la ficha.",
+      href: "#movements",
+    },    {
       id: "2026-11-29-n19-recibos",
       fecha: "2026-11-29",
       texto: "Movimientos: «Recibos que se repiten», con lo que os llega cada mes, cuál ha subido y cuál cambia cada mes (la luz, no es subida).",

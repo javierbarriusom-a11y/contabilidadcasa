@@ -50,7 +50,7 @@ test("R2 · cada entrada y cada «Más» lleva a una pantalla de su destino, y e
 
 test("R2 · el menú: buscador arriba, el destino actual marcado y su «Más» con la pantalla actual", () => {
   const menu = Nav.menuHtml("deuda-contratos");
-  assert.match(menu, /^<button type="button" class="nav-v2-buscar" data-e17-open="launcher"[^>]*>.*Buscar o hacer….*⌘K/);
+  assert.match(menu, /^<div class="nav-v2-fila"><button type="button" class="nav-v2-buscar" data-e17-open="launcher"[^>]*>.*Buscar o hacer….*⌘K.*Añadir/);
   assert.equal((menu.match(/class="nav-v2-destino[ "]/g) || []).length, 5);
   assert.match(menu, /data-destino="patrimonio"><a href="#patrimonio-resumen" aria-current="true">/); // N3: Patrimonio entra por su Resumen
   assert.match(menu, /<a href="#deuda-contratos" aria-current="page">Contratos de deuda<\/a>/);

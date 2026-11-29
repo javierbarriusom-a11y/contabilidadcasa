@@ -301,7 +301,7 @@ function movV2Filtered(all) {
     if (!search) return true;
     if (!movV2EnRango(item.row.date)) return false;
     const amount = Math.abs(Number(item.row.amount || 0));
-    return normalizedText(`${item.row.movement} ${item.row.details} ${item.partida || ""} ${item.row.amount} ${money(amount, true)}`).includes(search);
+    return normalizedText(`${item.row.movement} ${item.row.details} ${movV2NombreLimpio(item.row)} ${item.partida || ""} ${item.row.amount} ${money(amount, true)}`).includes(search);
   });
 }
 
@@ -486,15 +486,40 @@ function movV2Tag(partida) {
   return partida ? `<span class="mov-v2-tag">${escapeHtml(partida)}</span>` : `<span class="mov-v2-tag is-missing">¿partida?</span>`;
 }
 
+// N20 (29/11/2026, D-N66) · el nombre limpio del comercio: «COMPRA TARJ. MERCADONA 1234 08/11» se lee «Mercadona» en la lista. Se MUESTRA, no
+// se reescribe: el dato del banco no se toca (la huella de importación y los emparejados dependen de él), sigue en la ficha y, al pasar por
+// encima, en el título del nombre. Mismo criterio que el diccionario de Clasificar (N5): solo gastos, y no un Bizum, una transferencia o un
+// recibo a una persona, que no son un comercio aunque la palabra coincida. La búsqueda encuentra por los dos nombres.
+const movV2NombresCache = new Map();
+
+function movV2NombreLimpio(row) {
+  const comercios = globalThis.FinanceCanonicalComercios;
+  if (!comercios?.identificar || !row || !(Number(row.amount) < 0)) return "";
+  const texto = `${row.movement || ""} ${row.details || ""}`.trim();
+  if (movV2NombresCache.has(texto)) return movV2NombresCache.get(texto);
+  let nombre = "";
+  try {
+    if (!globalThis.FinanceCanonicalPatternRules?.typeOf?.(row)) nombre = (comercios.identificar(row.movement) || comercios.identificar(texto))?.nombre || "";
+  } catch {
+    nombre = "";
+  }
+  if (movV2NombresCache.size > 5000) movV2NombresCache.clear();
+  movV2NombresCache.set(texto, nombre);
+  return nombre;
+}
+
 function movV2Row(item, index) {
   const { row, account, partida } = item;
   const amount = Number(row.amount || 0);
-  const concept = String(row.movement || row.details || "Movimiento");
+  const banco = String(row.movement || row.details || "Movimiento");
+  const limpio = movV2NombreLimpio(row);
+  const concept = limpio || banco;
+  const distinto = Boolean(limpio) && normalizedText(limpio) !== normalizedText(banco);
   const initial = partida ? concept.trim().charAt(0).toUpperCase() || "·" : "?";
-  return `<li><button type="button" class="mov-v2-fila" data-mov-v2-index="${index}" aria-label="${escapeHtml(`${concept}, ${movV2Amount(amount)}, ${movV2Date(row.date, { day: "numeric", month: "long" })}${partida ? `, ${partida}` : ", sin partida"}. Abrir el detalle`)}">
+  return `<li><button type="button" class="mov-v2-fila" data-mov-v2-index="${index}" aria-label="${escapeHtml(`${concept}${distinto ? ` (en el banco: ${banco})` : ""}, ${movV2Amount(amount)}, ${movV2Date(row.date, { day: "numeric", month: "long" })}${partida ? `, ${partida}` : ", sin partida"}. Abrir el detalle`)}">
     <span class="mov-v2-fecha">${escapeHtml(movV2Date(row.date, { day: "numeric", month: "short" }))}</span>
     <span class="mov-v2-av${amount > 0 ? " is-pos" : ""}" aria-hidden="true">${escapeHtml(initial)}</span>
-    <span class="mov-v2-main"><strong>${escapeHtml(concept)}</strong><span class="mov-v2-solo-movil">${movV2Tag(partida)}</span></span>
+    <span class="mov-v2-main"><strong${distinto ? ` title="${escapeHtml(`En el banco: ${banco}`)}"` : ""}>${escapeHtml(concept)}</strong><span class="mov-v2-solo-movil">${movV2Tag(partida)}</span></span>
     <span class="mov-v2-cuenta">${escapeHtml(account || "—")}</span>
     <span class="mov-v2-partida">${movV2Tag(partida)}</span>
     <span class="mov-v2-importe${amount > 0 ? " is-pos" : ""}">${escapeHtml(movV2Amount(amount))}</span>
