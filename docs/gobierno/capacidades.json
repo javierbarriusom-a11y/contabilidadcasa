@@ -1092,6 +1092,27 @@
       ]
     },
     {
+      "id": "patrimonio-resumen",
+      "verbo": "Ver cuánto tenéis y debéis en una cifra, qué pesa más, el desglose, dentro de 10 años y la serie de cierres",
+      "sinonimos": [
+        "patrimonio neto",
+        "cuánto tenemos",
+        "activos",
+        "lo que tenemos y debemos",
+        "resumen del patrimonio"
+      ],
+      "donde": "#patrimonio-resumen (entrada del destino Patrimonio)",
+      "origen": [
+        "N3",
+        "R3",
+        "D-N61",
+        "D-N65"
+      ],
+      "novedades": [
+        "2026-11-29-n3-patrimonio-resumen"
+      ]
+    },
+    {
       "id": "lo-que-os-deben",
       "verbo": "Marcar lo que adelantasteis y os devolverán, sacarlo del gasto y emparejar la devolución",
       "sinonimos": [

@@ -2826,3 +2826,14 @@ for (const scheme of ["light", "dark"]) {
     }
   });
 }
+
+// N3 (29/11/2026) · Patrimonio › Resumen, en claro y en oscuro, con el contraste incluido.
+for (const scheme of ["light", "dark"]) {
+  test(`N3 · Patrimonio › Resumen sin violaciones de accesibilidad, contraste incluido, en ${scheme === "light" ? "claro" : "oscuro"}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/index.html#patrimonio-resumen");
+    await expect(page.locator("#patrimonioResumen [data-pat-res-neto]")).toBeVisible({ timeout: 20000 });
+    const results = await new AxeBuilder({ page }).include("#patrimonio-resumen").analyze();
+    expect(results.violations, results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`).join("\n")).toEqual([]);
+  });
+}

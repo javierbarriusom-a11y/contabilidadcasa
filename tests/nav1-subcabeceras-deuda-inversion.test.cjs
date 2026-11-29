@@ -49,10 +49,11 @@ test("NAV-1 · las cinco categorías nombradas por el backlog (Deuda/Inversión/
   });
 });
 
-test("NAV-1 · sigue habiendo exactamente 26 enlaces en el grupo «analysis» (esto no añade ni quita pantallas)", () => {
+test("NAV-1 · sigue habiendo exactamente 27 enlaces en el grupo «analysis» (esto no añade ni quita pantallas)", () => {
   const links = [...html.matchAll(/<a href="#[\w-]+" data-e17-group="analysis">/g)];
   // 24 hasta la Ola 1; la entrega 1 añade el enlace de «Planificación de partidas», que sale del
   // menú principal y conserva aquí una entrada (no añade ninguna pantalla). El 14/11/2026 entra
   // Deuda › Préstamo para saldar (pestaña nueva pedida por el hogar): 26.
-  assert.equal(links.length, 26, "NAV-1 solo añade subcabeceras visuales, nunca enlaces");
+  // 29/11/2026: N3, Patrimonio › Resumen (pantalla nueva, D-N65 c): 27.
+  assert.equal(links.length, 27, "NAV-1 solo añade subcabeceras visuales, nunca enlaces");
 });

@@ -14821,6 +14821,54 @@ test("D-N65 · la Previsión cuenta lo que os deben con fecha, ese día, y lo di
   expect(Math.round(((await total("2026-12-09")) - antes.dia9) * 100) / 100, "el día antes, igual").toBe(0);
 });
 
+// N3 (29/11/2026, D-N61 a, D-N65 c) · Patrimonio › Resumen, la portada del destino Patrimonio. Con los datos de ejemplo: la cifra es la
+// misma que la de Hoy (una sola cifra), las cuatro filas (lo que falta, plegado con su enlace), dentro de 10 años o su línea, la serie
+// plegada mientras no haya 3 cierres y las dos tarjetas de acceso. El destino Patrimonio entra aquí. En el clásico, la misma pantalla.
+test.describe("N3 · Patrimonio › Resumen", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`la cifra, el desglose, 10 años, la serie y los accesos, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#patrimonio-resumen");
+      const box = page.locator("#patrimonioResumen");
+      await expect(box.locator("[data-pat-res-neto]")).toBeVisible({ timeout: 20000 });
+      const neto = await page.evaluate(() => patrimonioNetoHoy()?.net);
+      expect(typeof neto).toBe("number");
+      const texto = (await box.locator("[data-pat-res-neto]").textContent()).replace(/\u00a0/g, " ");
+      expect(texto).toBe(await page.evaluate((n) => (n < 0 ? `-${money(Math.abs(n))}` : money(n)).replace(/\u00a0/g, " "), neto));
+      await expect(box.locator(".pat-res-frase")).toContainText("Lo que tenéis menos lo que debéis.");
+      await expect(box.locator(".pat-res-fila")).toHaveCount(4 + (await box.locator(".pat-res-serie .pat-res-fila").count()));
+      await expect(box.locator(".pat-res-fila").filter({ hasText: "Deuda pendiente" })).toBeVisible();
+      await expect(box.locator(".pat-res-pestanas a[aria-current='page']")).toHaveText("Resumen");
+      await expect(box.locator("#patResDiezTitulo, .pat-res-plegada").first()).toBeVisible();
+      await expect(box.locator("[data-pat-res-serie]")).toBeVisible();
+      if (viewport.width >= 1100) await expect(page.locator("#navDestinosV2 [data-destino='patrimonio'] > a")).toHaveAttribute("href", "#patrimonio-resumen");
+      else await expect(page.locator("#barraDestinosV2 a[data-destino='patrimonio']")).toHaveAttribute("href", "#patrimonio-resumen");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      await box.locator(".pat-res-acceso").filter({ hasText: "Deuda" }).click();
+      await expect(page.locator("#deuda-ruta")).toBeVisible();
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+
+  test("Hoy dice la misma cifra y lleva al Resumen; en el clásico, la misma pantalla", async ({ page }) => {
+    await page.goto("/index.html#home");
+    await page.waitForFunction(() => typeof patrimonioNetoHoy === "function" && typeof hoyV2Patrimonio === "function", null, { timeout: 20000 });
+    const r = await page.evaluate(() => {
+      const html = hoyV2Patrimonio({ estimable: false, settled: false, libreDeDeudaLabel: "", pendingPrincipal: 0 });
+      return { html, neto: patrimonioNetoHoy()?.net ?? null, conActivos: a14NetWorthToday().calculable };
+    });
+    if (r.conActivos) {
+      expect(r.html).toContain('data-home-nav="patrimonio-resumen"');
+      expect(r.html.replace(/\u00a0/g, " ")).toContain(await page.evaluate((n) => money(n).replace(/\u00a0/g, " "), r.neto));
+    }
+    await page.goto("/index.html?tema=clasico#patrimonio-resumen");
+    await expect(page.locator("#patrimonioResumen [data-pat-res-neto]")).toBeVisible({ timeout: 20000 });
+    await page.goto("/index.html?tema=v2#home");
+  });
+});
+
 // N12 (29/11/2026, D-N62): «Vuestra inflación» en Plan › Análisis. Reloj el 20/11/2026; movimientos INVENTADOS de agosto a octubre de
 // 2025 y de 2026 en una partida (10 % más caros, mismos cargos) e IPC apuntado del 2,9 %. Sin historia, dice que no hay con qué comparar.
 test.describe("N12 · Vuestra inflación", () => {

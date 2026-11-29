@@ -27,7 +27,7 @@
   };
 
   // Cada destino: su entrada, su pregunta, las pantallas que le pertenecen y, de ellas, las que se ofrecen en su «Más». Los hashes son
-  // los de siempre: ninguno cambia. Patrimonio entra por Deuda mientras no exista su Resumen (R3); Decidir, por Escenarios (el próximo
+  // los de siempre: ninguno cambia. Patrimonio entra por su Resumen (R3, N3, desde el 29/11/2026); Decidir, por Escenarios (el próximo
   // euro vive en Deuda › Plan desde TRE-D5b). Cada «Más», cuatro como mucho (la regla de profundidad del diseño); el resto, en «Más
   // pantallas» y en el buscador.
   const DESTINOS = [
@@ -47,9 +47,9 @@
       mas: [["presupuesto-mes", "Presupuesto del mes"], ["planificacion-partidas", "Partidas"], ["estado-semana", "Esta semana"]],
     },
     {
-      id: "patrimonio", nombre: "Patrimonio", pregunta: "¿Cuánto tenemos y debemos?", href: "deuda-ruta",
-      vistas: ["deuda-ruta", "deuda-contratos", "deuda-comparar", "deuda-prestamo", "deuda-simulador", "inversion-cartera", "inversion-rebalanceo", "inversion-fiscal", "inversion-jubilacion", "inversion-apalancamiento", "herramientas-patrimonio", "debt-roadmap", "debt-liquidation-plan", "debt-control"],
-      mas: [["deuda-contratos", "Contratos de deuda"], ["inversion-cartera", "Inversión"], ["herramientas-patrimonio", "Comparadores"]],
+      id: "patrimonio", nombre: "Patrimonio", pregunta: "¿Cuánto tenemos y debemos?", href: "patrimonio-resumen",
+      vistas: ["patrimonio-resumen", "deuda-ruta", "deuda-contratos", "deuda-comparar", "deuda-prestamo", "deuda-simulador", "inversion-cartera", "inversion-rebalanceo", "inversion-fiscal", "inversion-jubilacion", "inversion-apalancamiento", "herramientas-patrimonio", "debt-roadmap", "debt-liquidation-plan", "debt-control"],
+      mas: [["deuda-ruta", "Deuda"], ["inversion-cartera", "Inversión"], ["deuda-contratos", "Contratos de deuda"], ["herramientas-patrimonio", "Comparadores"]],
     },
     {
       id: "decidir", nombre: "Decidir", pregunta: "¿Qué hacemos con el dinero?", href: "escenario-simular",

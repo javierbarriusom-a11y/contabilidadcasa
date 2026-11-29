@@ -71,3 +71,256 @@
   color: var(--e19-ink);
   font-weight: 600;
 }
+
+/* N3 (29/11/2026) · Patrimonio › Resumen (views/patrimonio-resumen.js), de PatrimonioDesktop.png y Patrimonio.png. En los dos temas: solo
+   tokens --e19-*; el rojo solo para la cifra negativa y la deuda de la barra (lo que rompe la regla de no deber más de lo que se tiene). */
+.pat-res-pestanas {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border-radius: var(--e19-radius-md, 12px);
+  background: var(--e19-surface-sunken);
+  max-width: 100%;
+}
+
+.pat-res-pestanas a {
+  padding: 8px 18px;
+  border-radius: 9px;
+  color: var(--e19-muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pat-res-pestanas a[aria-current="page"] {
+  background: var(--e19-surface);
+  color: var(--e19-ink);
+  font-weight: 600;
+  box-shadow: var(--e19-shadow-card);
+}
+
+.pat-res .e19-card {
+  padding: 22px 24px;
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .pat-res .e19-card {
+    padding: 18px;
+  }
+}
+
+.pat-res-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .pat-res-rejilla {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.pat-res-col {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pat-res-col > * {
+  margin: 0;
+}
+
+.pat-res-cifra {
+  margin: 6px 0 10px;
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--e19-ink);
+  overflow-wrap: anywhere;
+}
+
+.pat-res-cifra.is-negativo {
+  color: var(--e19-danger);
+}
+
+.pat-res-frase {
+  margin: 0 0 18px;
+  color: var(--e19-ink);
+  line-height: 1.5;
+}
+
+.pat-res-barra {
+  display: flex;
+  height: 16px;
+  border-radius: var(--e19-radius-pill);
+  overflow: hidden;
+  background: var(--e19-success);
+}
+
+.pat-res-barra-deuda {
+  background: var(--e19-danger);
+  border-right: 2px solid var(--e19-ink);
+}
+
+.pat-res-barra-activos {
+  flex: 1;
+}
+
+.pat-res-barra-leyenda {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 6px;
+  color: var(--e19-muted);
+  font-size: 0.875rem;
+}
+
+.pat-res-filas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pat-res-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--e19-border);
+  min-width: 0;
+}
+
+.pat-res-fila strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pat-res-fila.is-plegada > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pat-res-punto {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 1.5px dashed var(--e19-muted);
+  border-radius: 50%;
+  flex: none;
+}
+
+.pat-res-punto.is-aviso {
+  border: 1.5px solid var(--e19-warning);
+}
+
+.pat-res-anadir {
+  color: var(--e19-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.pat-res-diez-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pat-res-diez-cabecera h3,
+.pat-res-serie h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.pat-res-plot {
+  height: 160px;
+}
+
+.pat-res-plot svg {
+  min-height: 0; /* styles.css da 350 px a todo svg */
+}
+
+.pat-res-diez-cifra {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+
+.pat-res-diez-cifra strong {
+  color: var(--e19-forecast);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pat-res-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--e19-warning-soft-border);
+  border-radius: var(--e19-radius-md, 12px);
+  background: var(--e19-warning-soft);
+  color: var(--e19-ink);
+}
+
+.pat-res-aviso p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  flex: 1 1 200px;
+}
+
+.pat-res-plegada {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--e19-border-strong);
+  border-radius: var(--e19-radius-md, 12px);
+  color: var(--e19-ink);
+}
+
+.pat-res-accesos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 16px;
+}
+
+.pat-res-acceso {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: var(--e19-ink);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.pat-res-acceso strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pat-res-acceso-tit {
+  color: var(--e19-muted);
+  font-size: 0.875rem;
+}
