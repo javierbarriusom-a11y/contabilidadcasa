@@ -63,7 +63,11 @@ número uno de cada visita). Si contesta algo que no está en Hoy, se cambia el 
 **Pruebas y medida.** e2e a 390 px `@safari` (modo activado: ninguna acción de escritura alcanzable por foco ni por enlace); axe; guardián de
 que no oculta avisos de caja rojos. Se mide: veces que abre Hoy esa persona y cuánto pasa antes de salir (medidor XGO-02, por dispositivo).
 
-### N16 · Una sola cola de avisos, con tope (P1 · M · pliega)
+### N16 · ~~Una sola cola de avisos, con tope~~ · CERRADA SIN CONSTRUIR (29/11): ya existe
+
+**Resultado de medir antes (P-C).** Hoy ya tiene el ordenador que se proponía: «Decidir esta semana» (`hoyV2Decisions`) junta el estado de la previsión y los avisos FX-41, los ordena de más a menos euros y corta en 3, y `decisionInboxItems()` es la bandeja común de seis fuentes. Lo que queda fuera (os deben, eventos) son líneas informativas y silenciosas cuando están vacías, no avisos que compitan. Un motor nuevo duplicaría lo que hay. El problema de fondo (Hoy es largo para quien solo consulta) lo resuelve **N15**, no una cola. Se conserva para N15: qué sale en la vista de consulta. *(Texto original, que sigue como historia:)*
+
+#### N16 original
 
 **Problema.** Ver crítica 4. Hoy, Cierre, Movimientos y el calendario tienen avisos distintos con orden propio.
 
@@ -114,7 +118,7 @@ cambian. Decisión del 14/12 prevista para TRE-21: esta propuesta la adelanta si
 
 **Pruebas y medida.** XGO-01 (la base baja 30); e2e de que cada enlace profundo a Ajustes sigue abriendo su grupo; axe; `@safari`.
 
-### N19 · Recibos y suscripciones en Movimientos, con la ficha del comercio (CAT-03 + CON-05 · P1 · M)
+### N19 · Recibos y suscripciones en Movimientos, con la ficha del comercio (CAT-03 + CON-05 · P1 · M) · HECHA el 29/11 sin la ficha del comercio (ver PROJECT_STATE)
 
 **Problema.** Está en el backlog desde el 26/11 y los motores ya existen enterrados (suscripciones que suben —P8—, renovaciones —A16-4—, y
 desde N12 la frecuencia separada del importe por cargo), pero solo se ven en Plan › Análisis, tres niveles por debajo.
@@ -219,8 +223,8 @@ buscar el comportamiento (la prueba, el mensaje de error, la RPC) y no el nombre
 | 1 | ~~N24~~ | Verificada: no hay pérdida; queda solo la comprobación posterior al despliegue (S) | Nada |
 | 2 | ~~N21~~ | Hecha el 29/11 | — |
 | 3 | **N15** | La brecha de producto mayor; empezar por la entrevista | Hablar con quien consulta |
-| 4 | **N16** | Hoy no puede engordar más; N15 lo usa | Medir qué motores devuelven datos |
-| 5 | **N19** | Backlog desde el 26/11; motores ya hechos | Nada |
+| 4 | ~~N16~~ | Cerrada sin construir: «Decidir esta semana» ya hace eso | — |
+| 5 | ~~N19~~ | Hecha el 29/11 (sin la ficha del comercio, CON-05) | — |
 | 6 | **N20** | Tras N19: comparten el nombre limpio | Ver `reglas-lista` |
 | 7 | **N18** | Mayor reducción de superficie; la decisión del 14/12 | Opcional: TRE-23 |
 | 8 | **N17** | Se hace el 14/1 con datos; antes no hay qué medir | Un cierre más |

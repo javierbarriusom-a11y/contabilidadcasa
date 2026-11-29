@@ -191,6 +191,7 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // 145 → 146 (N12 · «Vuestra inflación», 29/11/2026): canonical-inflacion-hogar.js, con consumidor real (views/analisis.js se lo pasa a
 // inflacionHogarDatos, en anyo-pagina-ui.js, que también usa «2026 en una página»).
 // 146 → 147 (N5 · diccionario de comercios, 29/11/2026): canonical-comercios.js, con consumidor real (views/clasificar-v2.js).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 147 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 147);
+// 147 → 148 (N19 · «Recibos que se repiten», 29/11/2026): canonical-recibos.js, con consumidor real (views/movimientos-v2.js).
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 148 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 148);
 });

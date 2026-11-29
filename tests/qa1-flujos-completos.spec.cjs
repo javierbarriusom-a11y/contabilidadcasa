@@ -15071,6 +15071,64 @@ test.describe("N13 · 2026 en una página", () => {
   });
 });
 
+// N19 (29/11/2026, D-N66): Movimientos › «Recibos que se repiten». Reloj el 20/11/2026; movimientos INVENTADOS de junio a octubre:
+// un gimnasio fijo que sube en octubre, una luz que cambia cada mes (no es «subida»), un recibo que dejó de llegar en mayo y un
+// traspaso con repetición (no cuenta). Plegado: no añade titular; se lee en el resumen y al abrirlo.
+test.describe("N19 · Recibos que se repiten", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`dice cuánto es, qué ha subido y qué cambia cada mes, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof movV2RecibosHtml === "function", null, { timeout: 20000 });
+      await page.evaluate(() => {
+        let balance = 9000;
+        const add = (date, amount, movement) => ({ date, month: date.slice(0, 7), movement, details: "", amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        const meses = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10"];
+        const filas = [];
+        meses.forEach((m, i) => {
+          filas.push(add(`${m}-05`, i === 4 ? -33 : -30, "GIMNASIOFICTICIO CUOTA"));
+          filas.push(add(`${m}-12`, -[62, 91, 55, 104, 118][i], "LUZFICTICIA RECIBO"));
+          filas.push(add(`${m}-20`, -400, "TRASPASOFICTICIO AHORRO"));
+        });
+        ["2026-02", "2026-03", "2026-04", "2026-05"].forEach((m) => filas.push(add(`${m}-09`, -15, "REVISTAFICTICIA SUSCRIPCION")));
+        baseData.transactions = mergeTransactions(baseData.transactions || [], filas);
+        filas.filter((f) => f.movement.startsWith("TRASPASOFICTICIO")).forEach((t) => { movementActionTypes[movementMappingKey(t)] = { actionType: "transferencia_interna", updatedAt: new Date().toISOString() }; });
+        refreshMovementRollups();
+        movimientosV2Render();
+      });
+      const caja = page.locator("#movV2Recibos");
+      await expect(caja).toBeVisible();
+      await expect(caja.locator("summary")).toContainText("2 recibos");
+      await expect(caja.locator("summary")).toContainText("uno ha subido");
+      await caja.locator("summary").click();
+      const filas = caja.locator("li");
+      await expect(filas).toHaveCount(2);
+      await expect(filas.nth(0)).toContainText("GIMNASIOFICTICIO");
+      await expect(filas.nth(0)).toContainText("Ha subido");
+      await expect(filas.nth(0)).toContainText("+10 %");
+      await expect(filas.nth(1)).toContainText("LUZFICTICIA");
+      await expect(filas.nth(1)).toContainText("Cambia cada mes");
+      await expect(filas.nth(1)).not.toContainText("Ha subido");
+      await expect(caja).not.toContainText("TRASPASOFICTICIO");
+      await expect(caja).toContainText("Uno dejó de llegar");
+      await expect(caja).toContainText("REVISTAFICTICIA");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+  test("sin recibos no sale nada", async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+    await page.goto("/index.html#movements");
+    await page.waitForFunction(() => typeof movV2RecibosHtml === "function", null, { timeout: 20000 });
+    await page.evaluate(() => { baseData.transactions = []; refreshMovementRollups(); movimientosV2Render(); });
+    await expect(page.locator("#movV2Recibos")).toHaveCount(0);
+  });
+});
+
 // N21 (29/11/2026): el ritual de enero. Reloj el 22/12/2026 (dentro de la ventana 20/12-14/1): tres pasos con su estado, que cambian al apuntar el IPC;
 // el 10/12 y el 20/1 no sale. Sin datos del hogar: el cierre de diciembre no está firmado y no hay plan preparado.
 test.describe("N21 · El ritual de enero", () => {

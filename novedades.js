@@ -61,6 +61,11 @@
       texto: "Cierre, en diciembre y enero: «2026 en una página», con lo que entró, salió y ahorrasteis frente al plan, mes a mes, y para imprimir.",
       href: "#cierre",
     },    {
+      id: "2026-11-29-n19-recibos",
+      fecha: "2026-11-29",
+      texto: "Movimientos: «Recibos que se repiten», con lo que os llega cada mes, cuál ha subido y cuál cambia cada mes (la luz, no es subida).",
+      href: "#movements",
+    },    {
       id: "2026-11-29-n21-ritual-enero",
       fecha: "2026-11-29",
       texto: "Cierre, del 20/12 al 14/1: «El ritual de enero», tres pasos con su estado (firmar diciembre, IPC y plan de 2027).",
