@@ -112,20 +112,21 @@ sesión: comprobar y publicar #706, mejorar Cierre › Resolver diferencias y re
 Español; respuestas razonadas y con detalle; cuestionar en vez de dar la razón; publicar sin pedir permiso con el CI en verde;
 peticiones cortas y encadenadas.
 
-## 10. Prompt de arranque (al día a las 18:00 UTC)
+## 10. Prompt de arranque (al día el 29/11 a las 02:00 UTC; sustituye al de las 18:00)
 ```
-Continúas en javierbarriusom-a11y/contabilidadcasa. Lee CLAUDE.md, PROJECT_STATE.md (entrada 559 y sus adendas), docs/rediseno/ESTADO.md,
-docs/traspasos/2026-11-28_traspaso.md, docs/traspasos/2026-11-28_traspaso_cierre_y_propuestas.md (empieza por su §0) y
-docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-28.md (N1-N4 y, en su §6, N5-N14).
-Antes de npm test, npm ci: sin node_modules salen 11 fallos que no son del código.
-Estado: #707 en main (squash ce5f0d5); su despliegue (run 1646) estaba en marcha a las 17:50 UTC. Comprobar que terminó en verde y
-lanzar Published availability. El CI dura 73-111 min: no cancelar antes.
-Decisiones: D-N57 a D-N60; D-N61 (b), el hogar: siempre 10 propuestas por sesión (la regla 8 queda levantada). Pendientes del hogar:
-D-N61 (a), aprobar N1-N4 en el orden N4, N1, N2, N3; y D-N62, aprobar N5-N14 en el orden N7, N9, N10, N11, N14, N13, N8, N6, N12, N5,
-más el pliegue de N6 y las excepciones a D-N53. Siguiente decisión libre: D-N63. PROJECT_STATE: la 560 es de #702 y la 561 de «Lo hemos
-firmado».
+Continúas en javierbarriusom-a11y/contabilidadcasa. Lee CLAUDE.md, PROJECT_STATE.md (entrada 559 y sus adendas, hasta N14),
+docs/rediseno/ESTADO.md y docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-28.md (N1-N4 y, en su §6, N5-N14).
+Antes de npm test, npm ci: sin node_modules salen 11 fallos que no son del código. Para Playwright en local:
+PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium.
+CI: desde N7 corre en paralelo (checks, e2e 3 trozos, axe 2, Safari 2): unos 20 min por PR y por despliegue. Fusionar un PR mientras
+corre el despliegue de main lo cancela (cancel-in-progress): esperar a que acabe y lanzar «Published availability».
+Decisiones: D-N57 a D-N60; D-N61 (a) y (b) y D-N62 aprobadas (N1-N14, su orden y la regla de reposición: de cada 10 propuestas, al
+menos 3 cierran, pliegan o retiran algo); D-N63 (el crédito: comparar en la app, no decidir aún). Siguiente decisión libre: D-N64.
+PROJECT_STATE: la 560 es de #702 y la 561 de «Lo hemos firmado».
+Publicado el 28-29/11: N4 (#710), N7 y N9 (#711), N1 (#712), N2 y N10 (#713). En PR o recién fusionados: N11 (#714) y N14 (el último PR
+de la sesión). Lo que queda, en orden: N13 «2026 en una página» (antes del 31/12), N8 «Lo que os deben», N6 (plegar Apalancamiento,
+Fiscal y Rebalanceo en Inversión), N12 «Vuestra inflación», N5 (depende del medidor del 4/12), N3 (espera a #702). Recortes que se
+dejaron dichos: N11 sin «Asignar todos» ni «Crear regla»; N14 sin etiquetar en bloque ni «la Navidad pasada fueron…» (falta un año de
+datos); N1 sin la medición con los datos reales (la da su titular «Clasificación · N · M conceptos»).
 En cada sesión: 10 propuestas nuevas comprobadas contra el código y docs/gobierno/capacidades.json, conservando las pendientes.
-Con fecha: N9 (el año pasado, este mes) antes del 1/12; N13 antes del 31/12; N5 depende del medidor del 4/12.
-Si el hogar aprueba, empezar por N7 (CI en paralelo: medir antes con --workers=2 --repeat-each=2 si qa1 admite modo paralelo) o por
-N4/N10 (crédito).
 ```

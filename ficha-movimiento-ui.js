@@ -218,7 +218,8 @@ function renderMovementDetailDialog() {
       ${fichaMovAvisoHtml(row, "tipo")}
       <button type="button" class="e19-btn e19-btn-primary" id="movementDetailActionTypeSave" data-inicial="${escapeHtml(tipoInicial)}" data-inicial-todos="${reglaTipo}" data-total-todos="${grupoTipo.total - grupoTipo.propias}">Guardar tipo de acción</button>
       <p class="e19-kpi-note" id="movementDetailActionTypePista">Nada que guardar todavía: cambia el tipo, si se repite o «¿A cuáles?».</p>
-    </section>`;
+    </section>
+    ${typeof eventoFichaHtml === "function" ? eventoFichaHtml(row) : ""}`;
   fichaMovSincroniza("partida");
   fichaMovSincroniza("tipo");
   content.onchange = (event) => {

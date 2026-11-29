@@ -23,6 +23,11 @@
       href: "#home",
     },
     {
+      id: "2026-11-29-n14-eventos",
+      fecha: "2026-11-29",
+      texto: "Eventos: poned movimientos en «Navidad 2026» desde su ficha y Hoy dice cuánto lleva frente a su presupuesto. No cambia ninguna partida.",
+      href: "#movements",
+    },    {
       id: "2026-11-29-n11-buscar-y-sumar",
       fecha: "2026-11-29",
       texto: "Movimientos: al buscar, cuánto suma lo encontrado, cuántos son y la media al mes, con una barra por mes y fechas rápidas.",
