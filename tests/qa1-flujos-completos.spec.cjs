@@ -15204,6 +15204,23 @@ test.describe("N23 · Añadir", () => {
     });
   }
 
+  // CI de #723 (WebKit, DUO-D1 a 390 px): el botón flotante quedó encima del aviso «Deshacer» y le interceptaba el clic. Deshacer es una red de
+  // seguridad: nada puede taparlo. Con un aviso largo (que llega hasta el botón) el clic en «Deshacer» tiene que funcionar, y el botón se aparta.
+  test("el botón no tapa el aviso de deshacer, a 390 px @safari", enSafari({ width: 390 }), async ({ page }) => {
+    test.setTimeout(120000);
+    await abrir(page, "#movements", { width: 390, height: 844 });
+    await expect(page.locator("#anadirFabV2")).toBeVisible();
+    await page.evaluate(() => {
+      window.__deshecho = false;
+      showUndoToast("Dejaste de seguir el plan de deuda, con todos sus meses y sus pagos de más anotados hasta hoy.", () => { window.__deshecho = true; });
+    });
+    await expect(page.locator("#undoToast")).toBeVisible();
+    await expect(page.locator("#anadirFabV2"), "el botón se aparta mientras hay un aviso").toHaveCSS("pointer-events", "none");
+    await page.locator("#undoToastButton").click({ timeout: 5000 });
+    expect(await page.evaluate(() => window.__deshecho), "Deshacer funcionó").toBe(true);
+    await expect(page.locator("#anadirFabV2"), "y el botón vuelve cuando el aviso se va").not.toHaveCSS("pointer-events", "none");
+  });
+
   test("en el escritorio, el botón está en el menú lateral y las tres entradas de D-N52 no se ven; con el tema de siempre, sí", async ({ page }) => {
     test.setTimeout(120000);
     await abrir(page, "#movements", { width: 1440, height: 900 });

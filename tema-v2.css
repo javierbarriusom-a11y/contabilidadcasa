@@ -7767,7 +7767,7 @@
     position: fixed;
     right: 16px;
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-    z-index: 69;
+    z-index: 55; /* por debajo de los avisos (60 y 61): nada tapa «Deshacer» */
     display: flex;
     align-items: center;
     gap: 8px;
@@ -7783,8 +7783,9 @@
     transition: transform 0.2s ease, opacity 0.2s ease;
   }
 
-  /* Se va con la barra: al bajar, al escribir y con el menú abierto. */
+  /* Se va con la barra (al bajar, al escribir, con el menú abierto) y mientras hay un aviso: «Deshacer» no puede quedar debajo. */
   :root[data-tema="v2"]:has(.barra-destinos-v2:is([data-oculta], [data-escribiendo])) .anadir-fab-v2,
+  :root[data-tema="v2"]:has(:is(.undo-toast, .update-toast):not([hidden])) .anadir-fab-v2,
   :root[data-tema="v2"] body:has(.sidebar.mobile-open) .anadir-fab-v2 {
     transform: translateY(160%);
     opacity: 0;
