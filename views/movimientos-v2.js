@@ -172,6 +172,60 @@ function movV2ReglasHtml() {
   </details>`;
 }
 
+// N19 (29/11/2026, D-N66) · «Recibos que se repiten» (canonical-recibos.js): lo que os llega cada mes, cuánto es y cuál ha cambiado.
+// Plegado, como las reglas por palabras (no añade titular: XGO-01), y solo si hay alguno. El concepto se agrupa SIN cifras (una
+// referencia o una fecha que cambia cada mes no parte el recibo en dos, que es lo que hace la clave de las reglas) y sin traspasos
+// entre vuestras cuentas. Lo que ya variaba cada mes (la luz) se dice «cambia cada mes» y no se marca como subida.
+let movV2RecibosAbiertos = false;
+
+function movV2RecibosClave(row) {
+  const limpio = (v) => normalizedText(v || "").replace(/[^a-z]+/g, " ").trim();
+  return `${Number(row.amount) < 0 ? "g" : "i"}|${limpio(row.movement)}|${limpio(row.details)}`;
+}
+
+function movV2RecibosDatos(hoy = isoLocalDate(new Date())) {
+  const motor = globalThis.FinanceCanonicalRecibos;
+  if (!motor) return null;
+  const movs = (baseData?.transactions || [])
+    .filter((row) => row && Number(row.amount) && !movementIsInternalTransfer(row))
+    .map((row) => ({ key: movV2RecibosClave(row), label: movementDisplayName(row), date: row.date, amount: Number(row.amount) }));
+  const r = motor.recibos(movs, hoy);
+  return r.ok && (r.recibos.length || r.parados.length) ? r : null;
+}
+
+function movV2ReciboFila(r) {
+  const eur = (v) => money(v, true);
+  const pct = String(r.subidaPct).replace(".", ",");
+  const cambio = r.subida
+    ? `<strong>Ha subido</strong>: de ${escapeHtml(eur(r.antes))} a ${escapeHtml(eur(r.ultimoImporte))} (+${escapeHtml(pct)} %)`
+    : r.variable
+      ? `Cambia cada mes · de media ${escapeHtml(eur(r.mediaMes))}`
+      : `${escapeHtml(eur(r.ultimoImporte))} cada mes`;
+  const nuevo = r.nuevo ? " · <strong>Nuevo</strong>: lleva tres meses seguidos" : "";
+  return `<li class="mov-v2-card mov-v2-regla"><div class="mov-v2-main"><strong>${escapeHtml(r.label)}</strong>
+    <span class="mov-v2-meta">${cambio}${nuevo} · unos ${escapeHtml(eur(r.anual))} al año · ${r.meses} meses</span></div></li>`;
+}
+
+function movV2RecibosHtml() {
+  const r = movV2RecibosDatos();
+  if (!r) return "";
+  movV2RecibosAbiertos = qs("movV2Recibos")?.open ?? movV2RecibosAbiertos;
+  const n = r.recibos.length;
+  const partes = [n === 1 ? "Un recibo" : `${n} recibos`, `${money(r.totalMes, true)} al mes`];
+  if (r.subidas) partes.push(r.subidas === 1 ? "uno ha subido" : `${r.subidas} han subido`);
+  const tope = 20;
+  const filas = r.recibos.slice(0, tope).map(movV2ReciboFila).join("");
+  const mas = n > tope ? `<p class="mov-v2-meta">y ${n - tope} más, de menos importe.</p>` : "";
+  const parados = r.parados.length
+    ? `<p class="mov-v2-meta">${r.parados.length === 1 ? "Uno dejó de llegar" : `${r.parados.length} dejaron de llegar`} (su último cargo es de hace más de un mes): ${r.parados.slice(0, 5).map((p) => escapeHtml(p.label)).join(", ")}${r.parados.length > 5 ? "…" : ""}.</p>`
+    : "";
+  return `<details class="mov-v2-reglas" id="movV2Recibos"${movV2RecibosAbiertos ? " open" : ""}>
+    <summary>Recibos que se repiten · ${partes.join(" · ")}</summary>
+    <p class="mov-v2-meta">Lo que os llega cada mes, por concepto. Un recibo que ya cambiaba cada mes (la luz, el móvil con consumo) no se marca como subida: solo los de importe fijo.</p>
+    ${n ? `<ul class="mov-v2-esperados" aria-label="Recibos que se repiten">${filas}</ul>${mas}` : ""}${parados}
+  </details>`;
+}
+
 function movV2ReglaQuitar(key) {
   const antes = movementMappings[key];
   if (!antes) return;
@@ -395,7 +449,7 @@ function movV2Bandeja(all, esperados = []) {
         <span aria-hidden="true">›</span>
       </button>`
     : `<p class="mov-v2-card mov-v2-vacio-linea">Todos los movimientos tienen partida.</p>`;
-  return `<section class="mov-v2-bandeja" aria-label="Bandeja">${head}${body}${movV2MetaHtml()}${movV2TraspasosHtml(traspasos)}${typeof adelantosBandejaHtml === "function" ? adelantosBandejaHtml() : ""}${movV2EsperadosList(esperados)}${movV2ReglasHtml()}</section>`;
+  return `<section class="mov-v2-bandeja" aria-label="Bandeja">${head}${body}${movV2MetaHtml()}${movV2TraspasosHtml(traspasos)}${typeof adelantosBandejaHtml === "function" ? adelantosBandejaHtml() : ""}${movV2EsperadosList(esperados)}${movV2RecibosHtml()}${movV2ReglasHtml()}</section>`;
 }
 
 // Rediseño B5: la puerta del Repaso semanal (views/repaso-v2.js). No es algo pendiente, así que va aparte de la bandeja,

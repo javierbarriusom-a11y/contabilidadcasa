@@ -1111,6 +1111,26 @@
       ]
     },
     {
+      "id": "recibos-que-se-repiten",
+      "verbo": "Ver los recibos que se repiten cada mes, cuál ha subido y cuál cambia cada mes",
+      "sinonimos": [
+        "recibos",
+        "suscripciones",
+        "cargos fijos",
+        "subida de precio",
+        "lo que pago cada mes"
+      ],
+      "donde": "#movements › Recibos que se repiten (plegado, al pie de la bandeja)",
+      "origen": [
+        "N19",
+        "CAT-03",
+        "D-N66"
+      ],
+      "novedades": [
+        "2026-11-29-n19-recibos"
+      ]
+    },
+    {
       "id": "patrimonio-resumen",
       "verbo": "Ver cuánto tenéis y debéis en una cifra, qué pesa más, el desglose, dentro de 10 años y la serie de cierres",
       "sinonimos": [
