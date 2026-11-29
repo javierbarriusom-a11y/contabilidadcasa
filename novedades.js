@@ -23,6 +23,11 @@
       href: "#home",
     },
     {
+      id: "2026-11-29-n6-inversion-avanzadas",
+      fecha: "2026-11-29",
+      texto: "Inversión enseña Cartera y Jubilación; Rebalanceo, Fiscal y Apalancamiento, en «Herramientas avanzadas» (se abre sola cuando toca).",
+      href: "#inversion-cartera",
+    },    {
       id: "2026-11-29-n8-lo-que-os-deben",
       fecha: "2026-11-29",
       texto: "Lo que os deben: marcad en la ficha lo que adelantasteis; sale del gasto de su partida y, cuando llega la devolución, se empareja.",

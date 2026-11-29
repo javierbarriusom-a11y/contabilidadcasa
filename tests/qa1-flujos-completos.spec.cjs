@@ -14740,6 +14740,51 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
+// N6 (29/11/2026, D-N62): Inversión pliega Rebalanceo, Fiscal y Apalancamiento en «Herramientas avanzadas» (tema v2). No se borra nada:
+// las tres rutas siguen abriendo su vista (con su pestaña activa). Reloj el 20/10 (sin campaña): plegada. Reloj el 5/12 (campaña fiscal):
+// abierta sola y dice por qué. Con el tema de siempre, las cinco pestañas como antes.
+test.describe("N6 · Inversión, herramientas avanzadas plegadas", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`Cartera y Jubilación a la vista, las otras tres plegadas y abriendo, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 9, 20, 10, 0, 0) });
+      await page.goto("/index.html#inversion-cartera");
+      const nav = page.locator("#inversionCarteraScreenTabs");
+      await expect(nav.locator("a", { hasText: "Cartera" })).toBeVisible({ timeout: 15000 });
+      await expect(nav.locator("a", { hasText: "Jubilación" })).toBeVisible();
+      const plegado = nav.locator("[data-inversion-avanzadas]");
+      await expect(plegado).not.toHaveAttribute("open", "");
+      await expect(nav.locator("a", { hasText: "Apalancamiento" })).toBeHidden();
+      await plegado.locator("summary").click();
+      await expect(nav.locator("a", { hasText: "Apalancamiento" })).toBeVisible();
+      for (const [ruta, etiqueta] of [["inversion-rebalanceo", "Rebalanceo"], ["inversion-fiscal", "Fiscal"], ["inversion-apalancamiento", "Apalancamiento"]]) {
+        await page.evaluate((h) => { location.hash = h; }, `#${ruta}`);
+        await expect(page.locator(`#${ruta}`)).toBeVisible({ timeout: 15000 });
+        const navRuta = page.locator(`#${ruta} nav.e19-registrar-tabs`).first();
+        await expect(navRuta.locator('a[aria-current="page"]')).toHaveText(etiqueta);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+  test("en la campaña fiscal se abre sola y dice por qué", async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 5, 10, 0, 0) });
+    await page.goto("/index.html#inversion-cartera");
+    const plegado = page.locator("#inversionCarteraScreenTabs [data-inversion-avanzadas]");
+    await expect(plegado).toHaveAttribute("open", "", { timeout: 15000 });
+    await expect(plegado.locator("summary")).toContainText("es la campaña fiscal de fin de año");
+  });
+  test("con el tema de siempre, las cinco pestañas como antes", async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 9, 20, 10, 0, 0) });
+    await page.goto("/index.html?tema=clasico#inversion-cartera");
+    const nav = page.locator("#inversionCarteraScreenTabs");
+    await expect(nav.locator("a")).toHaveCount(5, { timeout: 15000 });
+    await expect(nav.locator("[data-inversion-avanzadas]")).toHaveCount(0);
+  });
+});
+
 // N8 (29/11/2026, D-N62; D-N64): «Lo que os deben». Reloj el 20/11/2026; movimientos INVENTADOS: una consulta de 120 € con partida.
 // Desde su ficha, 100 € «nos lo devuelven»: el real de la partida baja exactamente 100 (y no otra vez al recalcular); Hoy dice «Os deben
 // 100 €». Llega una entrada de 100 €: la bandeja propone emparejarla; emparejada, no pide partida ni es ingreso y se ve «Devolución».

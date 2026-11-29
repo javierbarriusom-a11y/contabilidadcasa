@@ -672,13 +672,14 @@
         "perfil de inversión",
         "reglas de inversión"
       ],
-      "donde": "#inversion-rebalanceo › Política",
+      "donde": "#inversion-rebalanceo › Política (en «Herramientas avanzadas», N6)",
       "origen": [
         "WP-39"
       ],
       "novedades": [
         "2026-10-09-wp39",
-        "2026-10-13-wp39b"
+        "2026-10-13-wp39b",
+        "2026-11-29-n6-inversion-avanzadas"
       ]
     },
     {
