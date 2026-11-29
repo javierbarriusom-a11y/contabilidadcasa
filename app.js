@@ -241,8 +241,8 @@ const VIEW_CHUNKS = {
   "inversion-fiscal": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-fiscal" },
   "inversion-jubilacion": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-jubilacion" },
   "inversion-apalancamiento": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-apalancamiento" },
-  cierre: { src: "views/cierre.js?v=20261128n2", rootId: "cierre" },
-  conciliar: { src: "views/cierre.js?v=20261128n2", rootId: "conciliar" },
+  cierre: { src: "views/cierre.js?v=20261129n13", rootId: "cierre" },
+  conciliar: { src: "views/cierre.js?v=20261129n13", rootId: "conciliar" },
   analisis: { src: "views/analisis.js?v=20260922per4a1", rootId: "analisis" },
   "escenario-simular": { src: "views/escenarios.js?v=20261116xda10", rootId: "escenario-simular" },
   "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10", rootId: "escenario-aplicar" },
@@ -1381,6 +1381,7 @@ const BACKUP_LOCAL_STORES = [
   "plan-anyo-pasado-descartados", // N9: los cargos del año pasado que el hogar marcó «Fue una vez»
   "ajuste-mes-aplicado", // N2: el último «Ajustar el mes siguiente» aplicado desde Cierre, para deshacerlo
   "eventos-hogar", // N14: los eventos (Navidad, vacaciones…) y qué movimientos cuenta cada uno; no cambian partidas ni reales
+  "anyo-resumen", // N13: el resumen de cada año ya terminado («2026 en una página»), guardado al abrirlo
   "gasto-variable-apartados", // PRV-01: conceptos que el hogar aparta de la medición del gasto variable
   "traspasos-descartados", // DAT-05: parejas de movimientos que el hogar dijo que no son un traspaso entre sus cuentas
   "mes-plantilla-nombres", // P-3: nombres de plantilla de mes

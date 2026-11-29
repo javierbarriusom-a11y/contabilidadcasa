@@ -124,7 +124,7 @@ Decisiones: D-N57 a D-N60; D-N61 (a) y (b) y D-N62 aprobadas (N1-N14, su orden y
 menos 3 cierran, pliegan o retiran algo); D-N63 (el crédito: comparar en la app, no decidir aún). Siguiente decisión libre: D-N64.
 PROJECT_STATE: la 560 es de #702 y la 561 de «Lo hemos firmado».
 Publicado el 28-29/11: N4 (#710), N7 y N9 (#711), N1 (#712), N2 y N10 (#713). En PR o recién fusionados: N11 (#714) y N14 (el último PR
-de la sesión). Lo que queda, en orden: N13 «2026 en una página» (antes del 31/12), N8 «Lo que os deben», N6 (plegar Apalancamiento,
+de la sesión). N13 «2026 en una página» hecho el 29/11 (su PR). Lo que queda, en orden: N8 «Lo que os deben», N6 (plegar Apalancamiento,
 Fiscal y Rebalanceo en Inversión), N12 «Vuestra inflación», N5 (depende del medidor del 4/12), N3 (espera a #702). Recortes que se
 dejaron dichos: N11 sin «Asignar todos» ni «Crear regla»; N14 sin etiquetar en bloque ni «la Navidad pasada fueron…» (falta un año de
 datos); N1 sin la medición con los datos reales (la da su titular «Clasificación · N · M conceptos»).

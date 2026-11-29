@@ -1071,6 +1071,25 @@
       ]
     },
     {
+      "id": "anyo-en-una-pagina",
+      "verbo": "Leer el año entero en una página: cuatro cifras, mes a mes, lo que más pesó y la previsión",
+      "sinonimos": [
+        "año",
+        "resumen anual",
+        "2026",
+        "balance del año",
+        "imprimir"
+      ],
+      "donde": "#cierre › bajo la carta del mes (diciembre y enero)",
+      "origen": [
+        "N13",
+        "D-N62"
+      ],
+      "novedades": [
+        "2026-11-29-n13-anyo-en-una-pagina"
+      ]
+    },
+    {
       "id": "reglas-lista",
       "verbo": "Ver y quitar las reglas de clasificación",
       "sinonimos": [

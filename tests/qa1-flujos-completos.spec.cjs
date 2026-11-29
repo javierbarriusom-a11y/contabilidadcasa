@@ -14740,6 +14740,58 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
+// N13 (29/11/2026, D-N62): Cierre › «2026 en una página». Reloj el 10/12/2026: la entrada sale bajo la carta del mes; en noviembre, no.
+// Reales INVENTADOS de octubre y noviembre (lo previsto, y 200 € más en una partida en noviembre). La página dice cuántos meses cuentan,
+// las cuatro cifras frente al plan, el mes a mes, lo que más pesó, la previsión y lleva a «Preparar el plan de 2027»; se imprime aparte.
+test.describe("N13 · 2026 en una página", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`el año en una página desde Cierre, en diciembre, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 11, 10, 9, 0, 0) });
+      await page.goto("/index.html#cierre");
+      await page.waitForFunction(() => typeof renderCierre === "function" && typeof renderAnyoPaginaEntrada === "function" && document.querySelector("#cierreTitle")?.textContent.trim().length > 3, null, { timeout: 20000 });
+      await page.evaluate(() => {
+        ["2026-10", "2026-11"].forEach((key) => {
+          const month = cuadroMandosAllMonths().find((item) => item.key === key);
+          const rows = planMesCollect(month);
+          rows.income.forEach((e) => { if (e.planned) incomeActuals[actualKeyForRow(e.row, month)] = e.planned; });
+          rows.expense.filter((e) => e.planned).forEach((e) => { expenseActuals[actualKeyForRow(e.row, month)] = e.planned; });
+          if (key === "2026-11") { const e = rows.expense.find((x) => x.planned > 50 && x.sectionName !== "Financiaciones"); expenseActuals[actualKeyForRow(e.row, month)] = e.planned + 200; }
+        });
+        renderCierre();
+      });
+      const entrada = page.locator("#anyoPaginaEntrada");
+      await expect(entrada).toBeVisible();
+      await entrada.getByRole("button", { name: "Ver 2026 en una página" }).click();
+      const hoja = page.locator("#anyoPaginaDialogo");
+      await expect(hoja.locator("#anyoTitulo")).toHaveText("2026 en una página");
+      await expect(hoja.locator("[data-anyo-firmes]")).toContainText(/Las cifras son de \d+ mes/);
+      await expect(hoja.locator("[data-anyo-cifras] > li")).toHaveCount(4);
+      await expect(hoja.locator("[data-anyo-cifras]")).toContainText("Entró:");
+      await expect(hoja.locator("[data-anyo-cifras]")).toContainText("Ahorrasteis:");
+      await expect(hoja.locator("svg[role=img]")).toHaveAttribute("aria-label", /noviembre/);
+      await expect(hoja.locator("#anyoPesaron + ul li").first()).toContainText("por encima de lo previsto");
+      const [impreso] = await Promise.all([page.waitForEvent("popup"), hoja.getByRole("button", { name: "Imprimir" }).click()]);
+      await expect(impreso.locator("h2")).toContainText("2026 en una página");
+      expect(await impreso.locator("button").count(), "lo impreso no lleva botones").toBe(0);
+      await impreso.close();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      await hoja.getByRole("button", { name: "Preparar el plan de 2027" }).click();
+      await expect(page.locator("#plan2027Dialogo")).toBeVisible({ timeout: 10000 });
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+  test("en noviembre no sale la entrada", async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 10, 20, 9, 0, 0) });
+    await page.goto("/index.html#cierre");
+    await page.waitForFunction(() => typeof renderAnyoPaginaEntrada === "function" && document.querySelector("#cierreTitle")?.textContent.trim().length > 3, null, { timeout: 20000 });
+    await expect(page.locator("#anyoPaginaEntrada")).toBeHidden();
+  });
+});
+
 // N14 (29/11/2026, D-N62): «Eventos». Reloj el 5/12/2026; movimientos INVENTADOS. Desde la ficha de un movimiento se crea «Navidad
 // FICTICIA» (1.200 €, del 1/12 al 7/1) y se le pone; otro se pone eligiéndolo. Hoy › Mes lo cuenta («… de 1.200 €, quedan N días»).
 // Poner y quitar no cambian partidas ni reales (se comparan antes y después). Quitar se deshace.
