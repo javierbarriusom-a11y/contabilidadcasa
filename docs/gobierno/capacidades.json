@@ -1111,6 +1111,25 @@
       ]
     },
     {
+      "id": "vuestra-inflacion",
+      "verbo": "Ver cuánto os ha subido la vida frente al IPC y qué partidas suben, separando más compras de más caras",
+      "sinonimos": [
+        "inflación",
+        "IPC",
+        "nos sube la vida",
+        "más caro",
+        "subida de precios"
+      ],
+      "donde": "#analisis › Vuestra inflación",
+      "origen": [
+        "N12",
+        "D-N62"
+      ],
+      "novedades": [
+        "2026-11-29-n12-vuestra-inflacion"
+      ]
+    },
+    {
       "id": "reglas-lista",
       "verbo": "Ver y quitar las reglas de clasificación",
       "sinonimos": [

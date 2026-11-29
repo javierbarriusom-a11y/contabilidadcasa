@@ -284,6 +284,21 @@ function analisisRenewalAdvisory(item) {
   return window.FinanceCanonicalRenewalAdvisor.renewalAdvisory(item, openMonthCutoffKey(), {});
 }
 
+// N12 (29/11/2026, D-N62) · «Vuestra inflación». Los datos los junta `inflacionHogarDatos` (anyo-pagina-ui.js, que se carga siempre,
+// porque «2026 en una página» también los usa) con el motor que se le pasa desde aquí.
+function analisisInflacionHtml(r) {
+  if (!r) return `<p class="e19-kpi-note">No se puede calcular ahora.</p>`;
+  const pctTxt = (v) => `${v > 0 ? "+" : ""}${String(v).replace(".", ",")} %`;
+  if (!r.comparables) return `<p class="e19-kpi-note" data-analisis-inflacion-sin>${escapeHtml(r.motivo)}</p>`;
+  const ipc = r.ipc
+    ? r.frenteIpc === null ? "" : ` El IPC apuntado es ${pctTxt(r.ipc.value)}: ${Math.abs(r.frenteIpc) < 0.5 ? "os sube como al resto" : r.frenteIpc > 0 ? `${String(Math.abs(r.frenteIpc)).replace(".", ",")} puntos más que al resto` : `${String(Math.abs(r.frenteIpc)).replace(".", ",")} puntos menos que al resto`}.`
+    : " Apuntad el IPC en Ajustes › Índices de referencia para compararlo.";
+  const filas = r.suben.map((f) => `<li><strong>${escapeHtml(f.label)}</strong>: ${escapeHtml(money(f.previo, true))} → ${escapeHtml(money(f.actual, true))} (${escapeHtml(pctTxt(f.variacion))}) en ${f.pares} meses${f.porque ? ` · ${escapeHtml(f.porque)}` : ""}.</li>`).join("");
+  return `<p data-analisis-inflacion-hogar><strong>Lo que gastáis en ${r.comparables} ${r.comparables === 1 ? "partida" : "partidas"} os cuesta ${escapeHtml(pctTxt(r.hogar))} que el año pasado</strong>, comparando cada mes con el mismo del año anterior (hasta ${r.meses} meses).${escapeHtml(ipc)}</p>
+    ${filas ? `<p class="e19-kpi-note">Lo que más ha subido:</p><ul>${filas}</ul>` : ""}
+    <p class="e19-kpi-note">Gastar más no siempre es inflación: si sube porque hay más cargos, son más compras, no más caras. ${r.sinComparar ? `${r.sinComparar} ${r.sinComparar === 1 ? "partida no tiene" : "partidas no tienen"} todavía meses que comparar.` : ""}</p>`;
+}
+
 function analisisSubscriptionsHtml(result) {
   if (!result || !result.detected.length) {
     return `<p class="e19-kpi-note">Sin cargos del mismo importe repetidos al menos ${result?.minMonths ?? 3} meses todavía.</p>`;
@@ -811,6 +826,10 @@ function renderAnalisis() {
     recurringNote.innerHTML = note;
     recurringNote.hidden = !note;
   }
+
+  // N12: «Vuestra inflación».
+  const inflacionEl = qs("analisisInflacion");
+  if (inflacionEl) inflacionEl.innerHTML = analisisInflacionHtml(globalThis.inflacionHogarDatos?.(globalThis.FinanceCanonicalInflacionHogar) || null);
 
   // A16-3: recurrentes de importe fijo (candidatos a suscripción), sobre todo el histórico visible.
   const subscriptionsResult = analisisSubscriptionsResult(baseData?.transactions || []);

@@ -5,6 +5,43 @@
 //
 // Script de pantalla: se carga antes de app.js y comparte su ámbito global (qs, escapeHtml, money, cuadroMandosAllMonths, cartaMesItems,
 // cartaMesPrevisionCaja, patrimonioLoad, isClosedMonthKey, storageGet/Set/Key…). views/cierre.js llama a `renderAnyoPaginaEntrada`.
+// N12 (29/11/2026, D-N62) · «Vuestra inflación» (lo pinta views/analisis.js y lo resume «2026 en una página»). Por partida de gasto: el real de cada mes y cuántos cargos tuvo (los movimientos con
+// esa partida), para que canonical-inflacion-hogar.js empareje cada mes con el del año anterior y separe frecuencia de importe medio.
+// El IPC es el último que el hogar apuntó en Índices de referencia. El mes en curso no entra (está a medias).
+function inflacionHogarDatos(engineArg, hoy = isoLocalDate(new Date())) {
+  const engine = engineArg || globalThis.FinanceCanonicalInflacionHogar;
+  if (!engine || typeof mappingForMovement !== "function") return null;
+  const mesActual = String(hoy).slice(0, 7);
+  // De los movimientos del banco (no del plan, que empieza más tarde): lo gastado con partida y cuántos cargos, mes a mes. Las
+  // cuotas de deuda (Financiaciones) no son «la vida»; los traspasos y devoluciones no tienen partida de gasto.
+  const partidas = new Map();
+  let ultimo = "";
+  (baseData?.transactions || []).forEach((row) => {
+    if (!(Number(row.amount) < 0)) return;
+    const mes = String(row.month || row.date || "").slice(0, 7);
+    if (!mes || mes >= mesActual) return;
+    const mapping = mappingForMovement(row);
+    if (mapping?.kind !== "expense" || !mapping.row || mapping.row.sectionName === "Financiaciones") return;
+    const key = seriesKeyForRow(mapping.row);
+    const p = partidas.get(key) || { id: key, label: typeof displayLabelForRow === "function" ? displayLabelForRow(mapping.row) : mapping.row.label, meses: {} };
+    const m = p.meses[mes] || { real: 0, cargos: 0 };
+    m.real = Math.round((m.real + Math.abs(Number(row.amount))) * 100) / 100;
+    m.cargos += 1;
+    p.meses[mes] = m;
+    partidas.set(key, p);
+    if (mes > ultimo) ultimo = mes;
+  });
+  let ipc = null;
+  try {
+    const motorIndices = globalThis.FinanceCanonicalRateIndices;
+    const store = motorIndices ? motorIndices.normalizeStore(JSON.parse(storageGet(storageKey("rate-indices"), "{}")) || {}) : null;
+    const dato = store ? motorIndices.latest(store, "ipc") : null;
+    if (dato && Number.isFinite(Number(dato.value))) ipc = { value: Number(dato.value), date: dato.date };
+  } catch { ipc = null; }
+  return engine.calcular({ partidas: [...partidas.values()], ipc, hasta: ultimo || undefined });
+}
+globalThis.inflacionHogarDatos = inflacionHogarDatos;
+
 (function attachAnyoPaginaUi(root) {
   "use strict";
 
@@ -112,7 +149,7 @@
         <ul class="p27-lista" data-anyo-cifras>${cifra("Entró", r.entro, r.entroPrevisto)}${cifra("Salió", r.salio, r.salioPrevisto, true)}${cifra("Ahorrasteis", r.ahorro, r.ahorroPrevisto)}${deuda}</ul>
       </section>
       <section class="p27-grupo" aria-labelledby="anyoMeses"><h3 id="anyoMeses">Mes a mes</h3>${barrasHtml(r)}</section>
-      <section class="p27-grupo" aria-labelledby="anyoPesaron"><h3 id="anyoPesaron">Lo que más pesó</h3>${pesaron}</section>
+      <section class="p27-grupo" aria-labelledby="anyoPesaron"><h3 id="anyoPesaron">Lo que más pesó</h3>${pesaron}${inflacionLinea()}</section>
       <section class="p27-grupo" aria-labelledby="anyoPrevision"><h3 id="anyoPrevision">Cómo de buena fue la previsión</h3><p class="p27-fila-nota">${esc(prevision)}</p></section>
       <div class="p27-pie">
         <p class="p27-kicker">Lo que viene</p>
@@ -122,6 +159,15 @@
         </div>
       </div>
     </div>`;
+  }
+
+  // N12: vuestra inflación en una línea, si ya hay meses que comparar con el año anterior.
+  function inflacionLinea() {
+    let r = null;
+    try { r = typeof inflacionHogarDatos === "function" ? inflacionHogarDatos() : null; } catch { r = null; }
+    if (!r?.comparables || r.hogar === null) return "";
+    const p = (v) => `${v > 0 ? "+" : ""}${String(v).replace(".", ",")} %`;
+    return `<p class="p27-fila-nota" data-anyo-inflacion>Vuestra inflación: ${esc(p(r.hogar))} frente al año anterior en ${r.comparables} ${r.comparables === 1 ? "partida" : "partidas"}${r.ipc ? ` (IPC ${esc(p(r.ipc.value))})` : ""}.</p>`;
   }
 
   function abrir(anyo) {

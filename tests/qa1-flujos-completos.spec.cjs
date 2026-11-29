@@ -14740,6 +14740,58 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
+// N8 · seguimiento (29/11/2026): con algo pendiente en «Os deben», Plan › Previsión dice debajo del gráfico que no lo cuenta, cuánto y
+// cuándo se espera el primero. Sin nada pendiente, no dice nada.
+test("N8 · la Previsión dice lo que os deben y que no lo cuenta @safari", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+  await page.goto("/index.html#plan");
+  await page.waitForFunction(() => typeof adelantosHoyResumen === "function" && typeof previsionV2AdelantosNotaHtml === "function", null, { timeout: 20000 });
+  expect(await page.evaluate(() => previsionV2AdelantosNotaHtml("2026-11-20"))).toBe("");
+  await page.evaluate(() => {
+    storageSet(storageKey("adelantos-hogar"), JSON.stringify({ adelantos: { x: { importe: 80, quien: "Seguro", fecha: "2026-12-10", estado: "pendiente", dia: "2026-11-05", gasto: 120 } } }));
+    setPlanTab("prevision");
+    globalThis.previsionV2Render?.();
+  });
+  const nota = page.locator("[data-prevision-adelantos]").first();
+  await expect(nota).toBeVisible({ timeout: 15000 });
+  await expect(nota).toContainText(/Os deben 80\s€ \(1\): la previsión no lo cuenta\. Si llega, la caja estará 80\s€ mejor\. El primero se espera el/);
+});
+
+// N12 (29/11/2026, D-N62): «Vuestra inflación» en Plan › Análisis. Reloj el 20/11/2026; movimientos INVENTADOS de agosto a octubre de
+// 2025 y de 2026 en una partida (10 % más caros, mismos cargos) e IPC apuntado del 2,9 %. Sin historia, dice que no hay con qué comparar.
+test.describe("N12 · Vuestra inflación", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`la inflación del hogar frente al IPC, lo que más sube y por qué, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#analisis");
+      await page.waitForFunction(() => typeof inflacionHogarDatos === "function" && typeof mergeTransactions === "function", null, { timeout: 20000 });
+      await expect(page.locator("[data-analisis-inflacion-sin]")).toContainText("todavía no hay historia");
+      await page.evaluate(() => {
+        let balance = 5000;
+        const add = (date, amount) => ({ date, month: date.slice(0, 7), movement: "SUPER FICTICIO N12", details: "", amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        const filas = [];
+        ["08", "09", "10"].forEach((m) => { filas.push(add(`2025-${m}-05`, -200), add(`2025-${m}-19`, -200), add(`2026-${m}-05`, -220), add(`2026-${m}-19`, -220)); });
+        baseData.transactions = mergeTransactions(baseData.transactions || [], filas);
+        const row = availableSeriesRows("expense").find((r) => !r.custom && r.sectionName !== "Financiaciones");
+        movementMappings[movementMappingKey(filas[0])] = { kind: "expense", rowKey: seriesKeyForRow(row) };
+        storageSet(storageKey("rate-indices"), JSON.stringify({ points: [{ indexId: "ipc", date: "2026-11-15", value: 2.9 }] }));
+        refreshMovementRollups();
+        renderAnalisis();
+      });
+      const hogar = page.locator("[data-analisis-inflacion-hogar]");
+      await expect(hogar).toContainText(/os cuesta \+10 % que el año pasado/);
+      await expect(hogar).toContainText("El IPC apuntado es +2,9 %: 7,1 puntos más que al resto");
+      await expect(page.locator("#analisisInflacion li").first()).toContainText("se parece a un precio");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // N6 (29/11/2026, D-N62): Inversión pliega Rebalanceo, Fiscal y Apalancamiento en «Herramientas avanzadas» (tema v2). No se borra nada:
 // las tres rutas siguen abriendo su vista (con su pestaña activa). Reloj el 20/10 (sin campaña): plegada. Reloj el 5/12 (campaña fiscal):
 // abierta sola y dice por qué. Con el tema de siempre, las cinco pestañas como antes.

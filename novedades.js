@@ -23,6 +23,11 @@
       href: "#home",
     },
     {
+      id: "2026-11-29-n12-vuestra-inflacion",
+      fecha: "2026-11-29",
+      texto: "Análisis: «Vuestra inflación», cuánto os sube la vida frente al IPC y qué partidas suben (más compras o más caras). Se llena con los meses.",
+      href: "#analisis",
+    },    {
       id: "2026-11-29-n6-inversion-avanzadas",
       fecha: "2026-11-29",
       texto: "Inversión enseña Cartera y Jubilación; Rebalanceo, Fiscal y Apalancamiento, en «Herramientas avanzadas» (se abre sola cuando toca).",
