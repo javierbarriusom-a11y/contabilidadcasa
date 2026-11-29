@@ -15071,6 +15071,52 @@ test.describe("N13 · 2026 en una página", () => {
   });
 });
 
+// N21 (29/11/2026): el ritual de enero. Reloj el 22/12/2026 (dentro de la ventana 20/12-14/1): tres pasos con su estado, que cambian al apuntar el IPC;
+// el 10/12 y el 20/1 no sale. Sin datos del hogar: el cierre de diciembre no está firmado y no hay plan preparado.
+test.describe("N21 · El ritual de enero", () => {
+  const abrir = async (page, viewport, fecha) => {
+    await page.setViewportSize(viewport);
+    await page.clock.install({ time: fecha });
+    await page.goto("/index.html#cierre");
+    await page.waitForFunction(() => typeof renderCierre === "function" && typeof renderAnyoPaginaEntrada === "function" && document.querySelector("#cierreTitle")?.textContent.trim().length > 3, null, { timeout: 20000 });
+  };
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`tres pasos que cambian al apuntar el IPC, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await abrir(page, viewport, new Date(2026, 11, 22, 9, 0, 0));
+      await page.evaluate(() => renderCierre());
+      const caja = page.locator("#ritualEneroCaja");
+      await expect(caja).toBeVisible();
+      await expect(caja).toContainText("El ritual de enero");
+      await expect(caja).toContainText("0 de 3");
+      await expect(caja.locator("li")).toHaveCount(3);
+      await expect(caja.locator("li").nth(0)).toContainText("Falta: Firmar diciembre de 2026");
+      await expect(caja.locator("li").nth(2)).toContainText("Falta: Preparar el plan de 2027");
+      await page.evaluate(() => {
+        const engine = globalThis.FinanceCanonicalRateIndices;
+        const hoy = isoLocalDate(new Date());
+        indicesSave(engine.addPoint(indicesLoad(), { indexId: "ipc", value: "2,9", date: hoy }, hoy).store);
+        renderCierre();
+      });
+      await expect(caja).toContainText("1 de 3");
+      await expect(caja.locator("li").nth(1)).toContainText("Hecho: Apuntar el IPC más reciente");
+      await caja.getByRole("button", { name: "Preparar el plan de 2027" }).click();
+      await expect(page.locator("#plan2027Dialogo")).toBeVisible({ timeout: 10000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+  test("el 10/12 y el 20/1 no sale", async ({ page }) => {
+    for (const fecha of [new Date(2026, 11, 10, 9, 0, 0), new Date(2027, 0, 20, 9, 0, 0)]) {
+      await abrir(page, { width: 1440, height: 900 }, fecha);
+      await page.evaluate(() => renderCierre());
+      await expect(page.locator("#ritualEneroCaja")).toBeHidden();
+    }
+  });
+});
+
 // N14 (29/11/2026, D-N62): «Eventos». Reloj el 5/12/2026; movimientos INVENTADOS. Desde la ficha de un movimiento se crea «Navidad
 // FICTICIA» (1.200 €, del 1/12 al 7/1) y se le pone; otro se pone eligiéndolo. Hoy › Mes lo cuenta («… de 1.200 €, quedan N días»).
 // Poner y quitar no cambian partidas ni reales (se comparan antes y después). Quitar se deshace.

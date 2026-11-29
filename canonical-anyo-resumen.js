@@ -101,5 +101,23 @@
     };
   }
 
-  return { TOP, resumen };
+  /**
+   * N21 · El ritual de enero (29/11/2026): del 20 de diciembre al 14 de enero, lo anual que ya existe, en orden y con su estado. No calcula
+   * nada nuevo: recibe si diciembre está firmado, si el IPC apuntado está al día y si el plan del año siguiente se ha preparado.
+   * Fuera de esa ventana, o sin año, no sale.
+   */
+  function ritualEnero({ hoy, anyo, firmado, ipcAlDia, planPreparado }) {
+    const vacio = { visible: false, pasos: [], hechos: 0, total: 0, completo: false };
+    if (!Number.isInteger(anyo) || typeof hoy !== "string") return vacio;
+    if (hoy < `${anyo}-12-20` || hoy > `${anyo + 1}-01-14`) return vacio;
+    const pasos = [
+      { id: "firmar", hecho: Boolean(firmado), texto: `Firmar diciembre de ${anyo}`, ayuda: "Se firma en este mismo Cierre, más arriba." },
+      { id: "ipc", hecho: Boolean(ipcAlDia), texto: "Apuntar el IPC más reciente", ayuda: "En Deuda › Contratos › Índices de referencia; lo usa «Vuestra inflación»." },
+      { id: "plan", hecho: Boolean(planPreparado), texto: `Preparar el plan de ${anyo + 1}`, ayuda: "Con lo real de este año; se puede deshacer." },
+    ];
+    const hechos = pasos.filter((p) => p.hecho).length;
+    return { visible: true, pasos, hechos, total: pasos.length, completo: hechos === pasos.length };
+  }
+
+  return { TOP, resumen, ritualEnero };
 });

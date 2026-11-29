@@ -1092,6 +1092,25 @@
       ]
     },
     {
+      "id": "ritual-enero",
+      "verbo": "Poner el año al día en enero: firmar diciembre, apuntar el IPC y preparar el plan del año siguiente",
+      "sinonimos": [
+        "enero",
+        "fin de año",
+        "ritual",
+        "cierre de año",
+        "lista de enero"
+      ],
+      "donde": "#cierre › del 20 de diciembre al 14 de enero",
+      "origen": [
+        "N21",
+        "D-N66"
+      ],
+      "novedades": [
+        "2026-11-29-n21-ritual-enero"
+      ]
+    },
+    {
       "id": "patrimonio-resumen",
       "verbo": "Ver cuánto tenéis y debéis en una cifra, qué pesa más, el desglose, dentro de 10 años y la serie de cierres",
       "sinonimos": [

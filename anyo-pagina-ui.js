@@ -103,6 +103,33 @@ globalThis.inflacionHogarDatos = inflacionHogarDatos;
     if (!anyo) { caja.innerHTML = ""; return; }
     caja.innerHTML = `<span>${anyo} se acaba: ¿cómo ha ido el año?</span> <button type="button" class="e19-btn e19-btn-secondary" data-anyo-pagina="abrir" data-anyo="${anyo}">Ver ${anyo} en una página</button>`;
     void monthKey;
+    renderRitual();
+  }
+
+  // ---------- N21 · El ritual de enero (del 20/12 al 14/1) ----------
+
+  function ritualDatos(anyo, hoy) {
+    let ipcAlDia = false;
+    try {
+      const ri = root.FinanceCanonicalRateIndices;
+      ipcAlDia = Boolean(ri && typeof indicesLoad === "function" && ri.status(indicesLoad(), "ipc", hoy).state === "fresh");
+    } catch { ipcAlDia = false; }
+    let planPreparado = false;
+    try { planPreparado = root.FinancePlan2027Ui?.aplicado?.()?.año === anyo + 1; } catch { planPreparado = false; }
+    const firmado = typeof isClosedMonthKey === "function" && isClosedMonthKey(`${anyo}-12`);
+    return { hoy, anyo, firmado, ipcAlDia, planPreparado };
+  }
+
+  function renderRitual() {
+    const caja = qs("ritualEneroCaja");
+    if (!caja) return;
+    const hoy = isoLocalDate(new Date());
+    const anyo = anyoDe(hoy);
+    const r = motor() && anyo ? motor().ritualEnero(ritualDatos(anyo, hoy)) : null;
+    caja.hidden = !r?.visible;
+    if (!r?.visible) { caja.innerHTML = ""; return; }
+    const filas = r.pasos.map((p) => `<li class="${p.hecho ? "ritual-hecho" : ""}"><strong>${p.hecho ? "Hecho" : "Falta"}:</strong> ${esc(p.texto)}.${p.hecho ? "" : ` <small>${esc(p.ayuda)}</small>`}${p.id === "plan" && !p.hecho ? ` <button type="button" class="e19-btn e19-btn-secondary" data-anyo-pagina="plan">Preparar el plan de ${anyo + 1}</button>` : ""}</li>`).join("");
+    caja.innerHTML = `<p><strong>El ritual de enero</strong> · ${r.completo ? `el año ${anyo} está al día` : `${r.hechos} de ${r.total}, hasta el 14 de enero`}</p><ul>${filas}</ul>`;
   }
 
   // ---------- La página ----------
@@ -215,5 +242,5 @@ globalThis.inflacionHogarDatos = inflacionHogarDatos;
   if (typeof document !== "undefined") document.addEventListener("click", alPulsar);
 
   root.renderAnyoPaginaEntrada = renderEntrada;
-  root.FinanceAnyoPaginaUi = { abrir, anyoDe, datos, html };
+  root.FinanceAnyoPaginaUi = { abrir, anyoDe, datos, html, renderRitual };
 })(typeof globalThis !== "undefined" ? globalThis : this);
