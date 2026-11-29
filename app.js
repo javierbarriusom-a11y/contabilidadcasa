@@ -1382,6 +1382,7 @@ const BACKUP_LOCAL_STORES = [
   "ajuste-mes-aplicado", // N2: el último «Ajustar el mes siguiente» aplicado desde Cierre, para deshacerlo
   "eventos-hogar", // N14: los eventos (Navidad, vacaciones…) y qué movimientos cuenta cada uno; no cambian partidas ni reales
   "anyo-resumen", // N13: el resumen de cada año ya terminado («2026 en una página»), guardado al abrirlo
+  "adelantos-hogar", // N8: lo adelantado que os deben (quién, cuánto, cuándo) y con qué devolución se emparejó; cambia los reales (D-N64)
   "gasto-variable-apartados", // PRV-01: conceptos que el hogar aparta de la medición del gasto variable
   "traspasos-descartados", // DAT-05: parejas de movimientos que el hogar dijo que no son un traspaso entre sus cuentas
   "mes-plantilla-nombres", // P-3: nombres de plantilla de mes
@@ -21761,14 +21762,17 @@ function bankActualTotals() {
     income: new Map(),
     expense: new Map(),
   };
+  const adelantos = typeof adelantosParaReales === "function" ? adelantosParaReales() : null; // N8 (D-N64, adelantos-ui.js)
   (baseData.transactions || []).forEach((transaction) => {
     if (transaction.source === "captura-hoja") return; // WP-30: compra provisional con tarjeta; cuenta por su ciclo (cardAccruedForRow), no como real
     const mapping = mappingForMovement(transaction);
     if (!mapping) return;
+    if (adelantos?.esDevolucion(transaction, mapping)) return;
     const month = monthByKey(transaction.month, baseData.monthlyPlanning?.months || []);
     if (!month) return;
     if (isSignedClosedMonthKey(month.key)) return; // 1/11/2026: solo lo firmado queda fuera; un mes pasado sin firmar se pone al día con el banco
-    const parts = mapping.split || [{ row: mapping.row, amount: mapping.kind === "income" ? Number(transaction.amount || 0) : Math.abs(Number(transaction.amount || 0)) }];
+    let parts = mapping.split || [{ row: mapping.row, amount: mapping.kind === "income" ? Number(transaction.amount || 0) : Math.abs(Number(transaction.amount || 0)) }];
+    if (adelantos) parts = adelantos.partes(transaction, mapping, parts);
     parts.forEach(({ row, amount }) => {
       const key = actualKeyForRow(row, month);
       monthlyTotals[mapping.kind].set(key, round2((monthlyTotals[mapping.kind].get(key) || 0) + amount));
@@ -26063,7 +26067,7 @@ function renderHomeMonthGlance(asOfDate, plannedSaving) {
         ${row.note ? `<small>${escapeHtml(row.note)}</small>` : ""}
       </div>`,
     )
-    .join("") + (typeof eventosEnCurso === "function" ? eventosEnCurso(isoLocalDate(new Date()), globalThis.FinanceCanonicalEventos).map((r) => `<div class="home-month-glance-row" data-evento-hoy="${escapeHtml(r.id)}"><span>Evento</span><strong>${escapeHtml(r.texto)}</strong></div>`).join("") : ""); // N14: los eventos en curso, también en el Hoy de siempre
+    .join("") + (typeof adelantosHoyResumen === "function" ? ((r) => (r.n ? `<div class="home-month-glance-row${r.vencidos ? " is-signal" : ""}" data-adelantos-hoy><span>Os deben</span><strong>${escapeHtml(adelantosHoyTexto(r))}</strong></div>` : ""))(adelantosHoyResumen(isoLocalDate(new Date()), globalThis.FinanceCanonicalAdelantos)) : "") + (typeof eventosEnCurso === "function" ? eventosEnCurso(isoLocalDate(new Date()), globalThis.FinanceCanonicalEventos).map((r) => `<div class="home-month-glance-row" data-evento-hoy="${escapeHtml(r.id)}"><span>Evento</span><strong>${escapeHtml(r.texto)}</strong></div>`).join("") : ""); // N14: los eventos en curso, también en el Hoy de siempre
   qs("homeMonthGlanceConfidence").textContent = glance.movementCount
     ? `${glance.reconciledCount} de ${glance.movementCount} movimientos clasificados este mes · confianza ${glance.confidenceLabel}.`
     : "Sin movimientos registrados este mes todavía.";

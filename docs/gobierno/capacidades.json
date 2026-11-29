@@ -1090,6 +1090,26 @@
       ]
     },
     {
+      "id": "lo-que-os-deben",
+      "verbo": "Marcar lo que adelantasteis y os devolverán, sacarlo del gasto y emparejar la devolución",
+      "sinonimos": [
+        "reembolso",
+        "devolución",
+        "adelanto",
+        "nos deben",
+        "bizum de vuelta"
+      ],
+      "donde": "#movements › ficha › ¿Os lo devuelven?; bandeja; #home › Mes",
+      "origen": [
+        "N8",
+        "D-N62",
+        "D-N64"
+      ],
+      "novedades": [
+        "2026-11-29-n8-lo-que-os-deben"
+      ]
+    },
+    {
       "id": "reglas-lista",
       "verbo": "Ver y quitar las reglas de clasificación",
       "sinonimos": [

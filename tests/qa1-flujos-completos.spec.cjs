@@ -14740,6 +14740,77 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
+// N8 (29/11/2026, D-N62; D-N64): «Lo que os deben». Reloj el 20/11/2026; movimientos INVENTADOS: una consulta de 120 € con partida.
+// Desde su ficha, 100 € «nos lo devuelven»: el real de la partida baja exactamente 100 (y no otra vez al recalcular); Hoy dice «Os deben
+// 100 €». Llega una entrada de 100 €: la bandeja propone emparejarla; emparejada, no pide partida ni es ingreso y se ve «Devolución».
+// «No era un adelanto» devuelve el real.
+test.describe("N8 · Lo que os deben", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`adelantar, contar en Hoy, emparejar la devolución y deshacer, sin tocar más que lo adelantado, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.evaluate(() => { try { localStorage.removeItem(storageKey("adelantos-hogar")); } catch { /* sin almacén */ } });
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof adelantoFichaHtml === "function" && typeof openMovementDetailRow === "function", null, { timeout: 20000 });
+      const info = await page.evaluate(() => {
+        let balance = 5000;
+        const add = (date, amount, movement) => ({ date, month: date.slice(0, 7), movement, details: "", amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        const consulta = add("2026-11-05", -120, "CLINICA FICTICIA N8");
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [consulta]);
+        const row = availableSeriesRows("expense").find((r) => !r.custom && !planMesIsFinancingRowKey(seriesKeyForRow(r)));
+        movementMappings[movementMappingKey(consulta)] = { kind: "expense", rowKey: seriesKeyForRow(row) };
+        refreshMovementRollups();
+        applyMovementMappingsToActuals();
+        const month = cuadroMandosAllMonths().find((m) => m.key === "2026-11");
+        return { key: actualKeyForRow(row, month) };
+      });
+      const real = () => page.evaluate((k) => Number(expenseActuals[k] || 0), info.key);
+      const antes = await real();
+      await page.evaluate(() => openMovementDetailRow(baseData.transactions.find((r) => r.movement === "CLINICA FICTICIA N8")));
+      const ficha = page.locator("#movementDetailDialog");
+      await expect(ficha.locator("[data-ficha-adelanto]")).toBeVisible();
+      await ficha.locator("#fichaMovAdelantoImporte").fill("100");
+      await ficha.locator("#fichaMovAdelantoQuien").fill("Seguro FICTICIO");
+      await ficha.locator("#fichaMovAdelantoFecha").fill("2026-11-25");
+      await ficha.locator('[data-adelanto="marcar"]').click();
+      await expect(ficha.locator("[data-adelanto-estado]")).toHaveAttribute("data-adelanto-estado", "pendiente");
+      expect(await real(), "baja exactamente lo adelantado").toBeCloseTo(antes - 100, 2);
+      await page.evaluate(() => { applyMovementMappingsToActuals(); applyMovementMappingsToActuals(); });
+      expect(await real(), "y una sola vez, aunque se recalcule").toBeCloseTo(antes - 100, 2);
+      await page.evaluate(() => qs("movementDetailDialog")?.close());
+      expect(await page.evaluate(() => adelantosHoyTexto(adelantosHoyResumen("2026-11-20")))).toMatch(/^Os deben 100\s€ \(1\)\.$/);
+      // Llega la devolución.
+      const ingresosAntes = await page.evaluate(() => JSON.stringify(incomeActuals));
+      await page.evaluate(() => {
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [{ date: "2026-11-26", month: "2026-11", movement: "REEMBOLSO SEGURO FICTICIO", details: "", amount: 100, balance: 4980, accountId: "caixabank", account: "CaixaBank" }]);
+        refreshMovementRollups();
+        movimientosV2Render();
+      });
+      const par = page.locator("[data-adelantos-bandeja] [data-adelanto-si]");
+      await expect(par).toBeVisible();
+      await par.click();
+      const tras = await page.evaluate(() => {
+        const r = baseData.transactions.find((x) => x.movement === "REEMBOLSO SEGURO FICTICIO");
+        return { pide: movementNeedsPartida(r), etiqueta: movV2Partida(r), resumen: adelantosHoyResumen("2026-11-27").n, ingresos: JSON.stringify(incomeActuals) };
+      });
+      expect(tras.pide, "emparejada, no pide partida").toBe(false);
+      expect(tras.etiqueta).toBe("Devolución");
+      expect(tras.resumen, "ya no os la deben").toBe(0);
+      expect(tras.ingresos, "y no es ingreso").toBe(ingresosAntes);
+      expect(await real(), "cobrada, sigue fuera del gasto").toBeCloseTo(antes - 100, 2);
+      // «No era un adelanto»: el real vuelve.
+      await page.evaluate(() => openMovementDetailRow(baseData.transactions.find((r) => r.movement === "CLINICA FICTICIA N8")));
+      await ficha.locator('[data-adelanto="quitar"]').click();
+      expect(await real()).toBeCloseTo(antes, 2);
+      expect(await page.evaluate(() => movementNeedsPartida(baseData.transactions.find((x) => x.movement === "REEMBOLSO SEGURO FICTICIO"))), "la devolución vuelve a pedir partida").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // N13 (29/11/2026, D-N62): Cierre › «2026 en una página». Reloj el 10/12/2026: la entrada sale bajo la carta del mes; en noviembre, no.
 // Reales INVENTADOS de octubre y noviembre (lo previsto, y 200 € más en una partida en noviembre). La página dice cuántos meses cuentan,
 // las cuatro cifras frente al plan, el mes a mes, lo que más pesó, la previsión y lleva a «Preparar el plan de 2027»; se imprime aparte.

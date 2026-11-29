@@ -60,6 +60,14 @@
     {
       "version": "20261129n13",
       "sha256": "5b29f5be0b2121dac87c3dfa17007ab7971bb5cc826b3bee82892691505faa7e"
+    },
+    {
+      "version": "20261129n8",
+      "sha256": "ba2215d620f7f8ab18ff2fb0e93af4dbc4e52292f3f6db0a52b469242d745bc7"
+    },
+    {
+      "version": "20261129n8b",
+      "sha256": "4324679aa04537e630cbe601dee6864e2ebd24b5f7ea8039ea593f9d3e0ea93c"
     }
   ]
 }
