@@ -48,6 +48,10 @@
     {
       "version": "20261128n2",
       "sha256": "e7eb67c4ae8aebb82dbfd5ff42301dcbde7d6bd2a47265145983dc1dbc1d54aa"
+    },
+    {
+      "version": "20261129n10",
+      "sha256": "2d68770ca0271a0a1fd766e0a4a458dcbb03064ff62cbc8caf407821be3ec8fc"
     }
   ]
 }

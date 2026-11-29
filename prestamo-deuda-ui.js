@@ -494,6 +494,81 @@ function prestamoCompareHtml(comparison) {
     </article>`;
 }
 
+// N10 (29/11/2026, D-N62) · «Lo que el banco os va a mirar»: el ratio de endeudamiento hoy y con cada oferta (cuota total de deudas entre
+// ingresos netos), los ingresos que el banco puede comprobar (las nóminas) y la CIRBE, juntos y plegados (canonical-solvencia.js); con
+// «Imprimir para el banco», una página limpia con esas cifras, sin cuentas ni conceptos.
+let prestamoSolvenciaUltima = null;
+let prestamoSolvenciaEngine = null;
+
+function prestamoSolvenciaDatos(result, comparison) {
+  const engine = prestamoSolvenciaEngine || globalThis.FinanceCanonicalSolvencia;
+  if (!engine || !result?.ok) return null;
+  let nominas = [];
+  try { nominas = JSON.parse(storageGet(storageKey("payslips"), "{}"))?.entries || []; } catch { nominas = []; }
+  let cirbe = null;
+  try {
+    const c = globalThis.FinanceCanonicalCirbe;
+    const store = typeof cirbeLoad === "function" ? cirbeLoad() : null;
+    const contracts = typeof canonicalDebtContractRows === "function" ? canonicalDebtContractRows() : typeof debtContractSourceRows === "function" ? debtContractSourceRows() : [];
+    if (c && store) cirbe = c.reconcile({ store, contracts, guaranteeMonthly: typeof loanGuaranteeMonthly === "function" ? loanGuaranteeMonthly() : 0, today: isoLocalDate(new Date()) });
+  } catch { cirbe = null; }
+  const ofertas = comparison?.ok
+    ? [{ label: comparison.a.label, cuota: comparison.a.monthlyDebtWithLoan }, { label: comparison.b.label, cuota: comparison.b.monthlyDebtWithLoan }]
+    : [{ label: prestamoState.label || "el préstamo", cuota: round2(result.withLoanPayment + (Number(prestamoState.insuranceMonthly) || 0)) }];
+  return engine.solvencia({ hoy: isoLocalDate(new Date()), nominas, ingresosManual: prestamoState.monthlyIncome, cuotaHoy: result.todayPayment, ofertas, cirbe });
+}
+
+function prestamoSolvenciaHtml(result, comparison) {
+  const s = prestamoSolvenciaDatos(result, comparison);
+  prestamoSolvenciaUltima = s;
+  if (!s) return "";
+  const ing = s.ingresos;
+  const fuente = ing.fuente === "nominas"
+    ? `${money(ing.importe, true)} al mes: la media de las nóminas de ${ing.meses.length} ${ing.meses.length === 1 ? "mes" : "meses"} (${ing.titulares} ${ing.titulares === 1 ? "titular" : "titulares"}), lo que el banco puede comprobar.`
+    : ing.fuente === "manual"
+      ? `${money(ing.importe, true)} al mes, los que habéis escrito arriba. Apuntad las nóminas en Fiscal › Nóminas: es lo que el banco pedirá.`
+      : "Sin ingresos no hay ratio: escribidlos arriba o apuntad las nóminas en Fiscal › Nóminas.";
+  const filas = s.filas.map((f) => `<li class="pre-impacto-linea" data-signo="${f.dentro === null ? "neutro" : f.dentro ? "pos" : "neg"}"><span class="pre-impacto-signo">${f.pct === null ? "—" : `${String(f.pct).replace(".", ",")} %`}</span> ${escapeHtml(f.label)}: ${money(f.cuota, true)} al mes en deudas${f.dentro === null ? "" : f.dentro ? `, por debajo del ${s.referencia} %` : `, por encima del ${s.referencia} %`}.</li>`).join("");
+  return `<details class="e19-card pre-comparar" id="prestamoSolvencia" data-prestamo-solvencia>
+      <summary class="pre-comparar-titulo">Lo que el banco os va a mirar</summary>
+      <h4 class="pre-comparar-sub">Ratio de endeudamiento</h4>
+      <ul>${filas}</ul>
+      <p class="e19-kpi-note">El ${s.referencia} % es una referencia habitual, no una norma: cada banco tiene la suya. Cancelar deudas con el préstamo puede bajar el ratio aunque se pida más.</p>
+      <h4 class="pre-comparar-sub">Ingresos que cuentan</h4>
+      <p class="e19-kpi-note" data-prestamo-solvencia-ingresos>${escapeHtml(fuente)}</p>
+      <h4 class="pre-comparar-sub">CIRBE</h4>
+      <p class="e19-kpi-note" data-prestamo-solvencia-cirbe>${escapeHtml(s.cirbe.texto)}</p>
+      <button type="button" class="e19-btn e19-btn-secondary" data-prestamo-imprimir>Imprimir para el banco</button>
+    </details>`;
+}
+
+// Una página aparte, sin la app alrededor: solo las tres cifras. Sin nombres de cuentas ni conceptos de movimientos. Ocultar cifras no la
+// afecta (se escribe de nuevo, con los importes de verdad, que es lo que el banco necesita ver).
+function prestamoSolvenciaImprimibleHtml(s) {
+  const fecha = isoLocalDate(new Date()).split("-").reverse().join("/");
+  const e = (v) => escapeHtml(String(v ?? ""));
+  const filas = s.filas.map((f) => `<tr><th scope="row">${e(f.label)}</th><td>${e(money(f.cuota, true))}</td><td>${f.pct === null ? "—" : `${e(String(f.pct).replace(".", ","))} %`}</td></tr>`).join("");
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Solvencia del hogar · ${e(fecha)}</title>
+    <style>body{font:14px/1.5 system-ui,sans-serif;color:#111;background:#fff;margin:32px;max-width:640px}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ccc}td{text-align:right}p.nota{color:#444;font-size:12px}</style>
+    </head><body><h1>Solvencia del hogar a ${e(fecha)}</h1>
+    <h2>Ingresos netos al mes</h2><p>${s.ingresos.importe === null ? "Sin datos" : e(money(s.ingresos.importe, true))}${s.ingresos.fuente === "nominas" ? ` (media de las nóminas de ${s.ingresos.meses.length} ${s.ingresos.meses.length === 1 ? "mes" : "meses"})` : ""}</p>
+    <h2>Cuotas de deuda al mes y ratio de endeudamiento</h2><table><thead><tr><th scope="col"></th><th scope="col">Cuotas</th><th scope="col">Ratio</th></tr></thead><tbody>${filas}</tbody></table>
+    <h2>CIRBE</h2><p>${e(s.cirbe.texto)}</p>
+    <p class="nota">Preparado con la app del hogar. Referencia orientativa: ${s.referencia} % de los ingresos netos.</p></body></html>`;
+}
+
+function prestamoImprimir() {
+  const s = prestamoSolvenciaUltima;
+  if (!s) return;
+  const w = typeof window !== "undefined" ? window.open("", "_blank") : null;
+  if (!w) { announceStatus("El navegador no ha dejado abrir la página para imprimir: permitid las ventanas de esta app y probad otra vez."); return; }
+  w.document.open();
+  w.document.write(prestamoSolvenciaImprimibleHtml(s));
+  w.document.close();
+  w.focus();
+  w.print?.();
+}
+
 // N4 · Con el seguro pendiente, la comparación de arriba lo cuenta (lo prudente) y aquí se dice qué pasaría si fuera opcional: comparar
 // sin tener que decidir todavía.
 function prestamoRamasHtml(comparison) {
@@ -611,7 +686,8 @@ function prestamoEjemplosAviso() {
   return `<p class="e19-kpi-note is-warn" id="prestamoEjemplosAviso" role="status"><strong>Estas cifras no son todavía las vuestras.</strong> Los caminos de abajo cuentan ${cuantos} (${ejemplos.map((row) => escapeHtml(row.entity)).join(", ")}) como si ${ejemplos.length === 1 ? "fuera una deuda vuestra" : "fueran deudas vuestras"}. Quitadlos y dad de alta las de verdad en <a href="#deuda-contratos">Contratos</a> antes de decidir nada con esta pestaña.</p>`;
 }
 
-function renderPrestamoDeuda(engine, contracts, compareEngineArg) {
+function renderPrestamoDeuda(engine, contracts, compareEngineArg, solvenciaEngineArg) {
+  if (solvenciaEngineArg) prestamoSolvenciaEngine = solvenciaEngineArg; // N10: lo pasa views/deuda.js, como el comparador
   const box = qs("prestamoResultado");
   if (!box) return;
   attachPrestamoDeuda(document);
@@ -635,7 +711,7 @@ function renderPrestamoDeuda(engine, contracts, compareEngineArg) {
       const comparar = compareEngine.compareConDatos || compareEngine.compare;
       comparison = comparar(list, baseOptions, prestamoOffersForCompare(), { engine: loanEngine });
     }
-    const html = `${prestamoEjemplosAviso()}${prestamoProbarHtml(result, comparison)}${prestamoCompareHtml(comparison)}${prestamoResultHtml(result)}`;
+    const html = `${prestamoEjemplosAviso()}${prestamoProbarHtml(result, comparison)}${prestamoCompareHtml(comparison)}${prestamoSolvenciaHtml(result, comparison)}${prestamoResultHtml(result)}`;
     if (box.__prestamoHtml !== html) {
       box.innerHTML = html;
       box.__prestamoHtml = html;
@@ -856,6 +932,7 @@ function prestamoOnClick(event) {
   const target = event.target;
   if (!target || !target.closest?.("#deuda-prestamo")) return;
   if (!prestamoState) prestamoState = prestamoLoad();
+  if (target.closest("[data-prestamo-imprimir]")) { prestamoImprimir(); return; }
   if (target.closest("[data-prestamo-copiar]")) {
     const texto = prestamoPreguntasTexto;
     const hecho = () => typeof announceStatus === "function" && announceStatus("Preguntas copiadas: pegadlas en el correo al banco.");

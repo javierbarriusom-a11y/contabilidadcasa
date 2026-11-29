@@ -23,6 +23,11 @@
       href: "#home",
     },
     {
+      id: "2026-11-29-n10-solvencia",
+      fecha: "2026-11-29",
+      texto: "Préstamo: «Lo que el banco os va a mirar», con el ratio de endeudamiento hoy y con cada oferta, los ingresos y la CIRBE, y para imprimir.",
+      href: "#deuda-prestamo",
+    },    {
       id: "2026-11-29-n2-ajuste-mes",
       fecha: "2026-11-29",
       texto: "Cierre: «Revisar ajuste» propone el previsto del mes siguiente con lo aprendido (lo real, la media o dejarlo). Se deshace entero.",
