@@ -14442,8 +14442,8 @@ test.describe("R2 · Cinco destinos", () => {
     await barra.locator('a[href="#plan"]').click();
     await expect(page.locator("#plan")).toBeVisible();
     await expect(barra.locator('a[href="#plan"]')).toHaveAttribute("aria-current", "page");
-    await barra.locator('a[href="#deuda-ruta"]').click();
-    await expect(page.locator("#deuda-ruta")).toBeVisible();
+    await barra.locator('a[href="#patrimonio-resumen"]').click(); // N3: Patrimonio entra por su Resumen
+    await expect(page.locator("#patrimonio-resumen")).toBeVisible();
     await expect(barra.locator('a[data-destino="patrimonio"]')).toHaveAttribute("aria-current", "page");
     // Se esconde cuando el hogar baja (con el dedo: el gesto llega antes que el desplazamiento) y vuelve al subir; lo que la página se
     // desplaza sola al pintarse no la esconde.

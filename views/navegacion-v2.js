@@ -49,7 +49,9 @@
     {
       id: "patrimonio", nombre: "Patrimonio", pregunta: "¿Cuánto tenemos y debemos?", href: "patrimonio-resumen",
       vistas: ["patrimonio-resumen", "deuda-ruta", "deuda-contratos", "deuda-comparar", "deuda-prestamo", "deuda-simulador", "inversion-cartera", "inversion-rebalanceo", "inversion-fiscal", "inversion-jubilacion", "inversion-apalancamiento", "herramientas-patrimonio", "debt-roadmap", "debt-liquidation-plan", "debt-control"],
-      mas: [["deuda-ruta", "Deuda"], ["inversion-cartera", "Inversión"], ["deuda-contratos", "Contratos de deuda"], ["herramientas-patrimonio", "Comparadores"]],
+      // N3: con el Resumen como entrada, Deuda pasa al «Más»; los Comparadores, a «Más pantallas» y al buscador (con cuatro, el menú
+      // pasaba de los 900 px de alto en Contratos).
+      mas: [["deuda-ruta", "Deuda"], ["inversion-cartera", "Inversión"], ["deuda-contratos", "Contratos de deuda"]],
     },
     {
       id: "decidir", nombre: "Decidir", pregunta: "¿Qué hacemos con el dinero?", href: "escenario-simular",

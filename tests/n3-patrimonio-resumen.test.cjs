@@ -57,7 +57,7 @@ test("N3 · una sola cifra: Hoy lee la del Resumen; el destino Patrimonio entra 
   assert.match(hoy, /data-home-nav="patrimonio-resumen"><span>Patrimonio neto<\/span>/);
   const nav = read("views/navegacion-v2.js");
   assert.match(nav, /id: "patrimonio", nombre: "Patrimonio", pregunta: "¿Cuánto tenemos y debemos\?", href: "patrimonio-resumen",\n\s+vistas: \["patrimonio-resumen", "deuda-ruta",/);
-  assert.match(nav, /mas: \[\["deuda-ruta", "Deuda"\], \["inversion-cartera", "Inversión"\], \["deuda-contratos", "Contratos de deuda"\], \["herramientas-patrimonio", "Comparadores"\]\]/);
+  assert.match(nav, /mas: \[\["deuda-ruta", "Deuda"\], \["inversion-cartera", "Inversión"\], \["deuda-contratos", "Contratos de deuda"\]\]/);
   assert.match(codigoApp(), /"patrimonio-resumen": \{ eyebrow: "Patrimonio · Resumen", title: "Patrimonio" \}/);
   const html = read("index.html");
   assert.match(html, /<section class="view-section pat-res" id="patrimonio-resumen" hidden/);
