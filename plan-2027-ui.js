@@ -256,5 +256,5 @@
     motorRecibido = engine || null;
     pintarEntrada();
   };
-  root.FinancePlan2027Ui = { abrir, aplicar, deshacer, pintarEntrada, añoObjetivo };
+  root.FinancePlan2027Ui = { abrir, aplicar, deshacer, pintarEntrada, añoObjetivo, aplicado: leerAplicado };
 })(typeof globalThis !== "undefined" ? globalThis : this);

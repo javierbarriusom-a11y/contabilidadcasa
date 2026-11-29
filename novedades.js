@@ -61,6 +61,11 @@
       texto: "Cierre, en diciembre y enero: «2026 en una página», con lo que entró, salió y ahorrasteis frente al plan, mes a mes, y para imprimir.",
       href: "#cierre",
     },    {
+      id: "2026-11-29-n21-ritual-enero",
+      fecha: "2026-11-29",
+      texto: "Cierre, del 20/12 al 14/1: «El ritual de enero», tres pasos con su estado (firmar diciembre, IPC y plan de 2027).",
+      href: "#cierre",
+    },    {
       id: "2026-11-29-n14-eventos",
       fecha: "2026-11-29",
       texto: "Eventos: poned movimientos en «Navidad 2026» desde su ficha y Hoy dice cuánto lleva frente a su presupuesto. No cambia ninguna partida.",

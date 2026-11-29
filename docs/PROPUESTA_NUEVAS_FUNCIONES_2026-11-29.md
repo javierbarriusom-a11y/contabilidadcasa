@@ -21,10 +21,12 @@
 4. **Se están acumulando fuentes de avisos que no se hablan.** Hoy tiene avisos de previsión (FX-41), cobros esperados, lo que os deben,
    eventos y el repaso; Cierre tiene los suyos; Movimientos tiene la bandeja; el calendario tiene recordatorios. No hay **un orden común ni un
    tope**: lo que decide qué ve el hogar primero es el orden en que se programó cada cosa.
-5. **La app guarda en el navegador y sincroniza a Supabase, y no encuentro cómo resuelve que dos móviles escriban a la vez.** En
-   `remote-save-queue.js` y `canonical-supabase-store.js` hay una revisión que decide qué guardado sigue en vuelo, pero **no vi detección
-   de conflicto entre dispositivos** (no es una prueba de que no exista: es lo que he podido leer). Con dos iPhone (17 y 15 Pro) y una
-   copia que viaja entera, es el riesgo de datos más serio que veo. Se verifica antes de construir nada (N24).
+5. **~~Sincronización entre dos móviles sin control de conflictos~~ (verificado el 29/11: era un falso positivo).** Lo leído al principio
+   (`remote-save-queue.js`, `canonical-supabase-store.js`) no lo mostraba; el control está en otro sitio: la RPC de Supabase compara la
+   revisión esperada (`p_expected_head_snapshot_id`, `supabase_schema.sql`), `app.js` lanza `REMOTE_WRITE_CONFLICT` y avisa «Otra sesión publicó
+   cambios más recientes… tu versión local está a salvo», hay una bandeja durable de arranque que exige decidir, y restaurar una versión es una
+   transacción con vista previa. Y `remote-save-queue.test.cjs` lo cubre. Lo único que queda es que el aviso dice «recarga» y no deja elegir
+   por almacén; es una mejora pequeña, no un riesgo de datos.
 6. **Frente a esto, el backlog de diseño pendiente es real y mayor de lo que parece:** R1 fase C, R4, TRE-22, TRE-21/23, CAT-07, CAT-03,
    CAT-10, CAT-12, CAT-13, CAT-15. La tanda anterior fue casi toda de «funciones» nuevas; los destinos Decidir e Inversión siguen sin portada.
 7. **Una corrección a lo que podría proponerse por inercia:** quitar el tema clásico parece la forma de abaratar cada PR, pero **no lo es**:
@@ -141,8 +143,7 @@ el hogar no puede corregirlo, y un clasificador que no se puede auditar pierde c
 limpio** del comercio («Mercadona») en las listas, con el del banco a un toque, apoyado en el mismo diccionario de N5. Se **muestra**, no se
 **reescribe**: el dato del banco no se toca (la huella de importación y los emparejados dependen de él).
 
-**Antes de dimensionar:** comprobar qué cubre ya `reglas-lista` (existe en `capacidades.json`). Si cubre la lista, este PR es solo el nombre
-limpio (S).
+**Comprobado el 29/11:** la lista de reglas por palabras ya está a la vista (`reglas-lista`, Movimientos). Queda solo el nombre limpio (S).
 
 **Crítica.** El nombre limpio mejora lo que se lee y empeora lo que se busca si no se tiene cuidado: **la búsqueda debe encontrar por los dos
 nombres**.
@@ -150,7 +151,7 @@ nombres**.
 **Pruebas y medida.** Unitarias del nombre (con y sin diccionario); e2e de la búsqueda por ambos; `@safari`. Se mide cuántas reglas se
 quitan o editan desde la hoja.
 
-### N21 · El ritual de enero: poner el año al día (P1 · S-M · con fecha)
+### N21 · El ritual de enero: poner el año al día (P1 · S-M · con fecha) · HECHA el 29/11 (tres pasos; ver PROJECT_STATE)
 
 **Problema.** Todo lo anual cae a la vez entre el 1 y el 14/1 y hoy está en cuatro sitios distintos: subir el IPC apuntado (N12 lo compara),
 revisar la subida de nómina, aplicar el plan de 2027 (CAT-11), revisar las cuotas que revisan su tipo (`revision-tipo`) y firmar diciembre.
@@ -200,34 +201,23 @@ D-N52 (pendiente). Hoy hay tres entradas de datos en el menú (`#data-entry`, `#
 
 **Pruebas y medida.** e2e de las tres acciones a 390 px `@safari`; XGO-01; toques antes/después.
 
-### N24 · Dos móviles, una verdad: sincronización verificada y copia restaurable (P1 · S para verificar, M para arreglar)
+### N24 · ~~Dos móviles, una verdad~~ · VERIFICADA Y CERRADA (29/11)
 
-**Problema.** Crítica 5. Con dos dispositivos operando sobre los mismos almacenes (`BACKUP_LOCAL_STORES` se sincronizan solos), lo que
-pasa si ambos guardan a la vez es **last-write-wins o algo peor**; no encuentro el control que lo evite. Y «copia de seguridad» existe, pero
-**no hay una prueba de que la copia se restaura**: una copia que nunca se ha probado es una esperanza.
+**Resultado.** La propuesta partía de que no había control de conflictos entre dispositivos. **Sí lo hay** (ver crítica 5): comparación de la
+revisión en el servidor, aviso, bandeja durable y restauración transaccional, con pruebas. No se construye el «cambiado en otro dispositivo».
+**Queda, como mejora menor y sin prioridad:** que el aviso de conflicto deje elegir «lo de aquí / lo de allí» en lugar de solo «recarga», y una
+comprobación posterior al despliegue que abra la URL publicada y compruebe que la versión es la del commit (hoy se mira «Published
+availability» a mano y #719 falló en `configure-pages` por la API de Pages). Esa comprobación es la única parte que se conserva (S).
 
-**Qué es.** **Primero, verificar** (S, sin publicar nada nuevo): una prueba que escribe dos revisiones desde dos «dispositivos» simulados y
-dice qué ocurre. **Si hay pérdida**, el arreglo (M): cada almacén guarda su revisión; si al subir la del servidor es posterior a la última
-vista, **no se pisa**: se enseña «Se ha cambiado en otro dispositivo» con «Quedarme con lo de aquí / con lo de allí / ver diferencias» y deshacer.
-Además, **«Probar la copia»** en Ajustes › Copia: restaura la última copia en un espacio aparte y dice si cuadra (movimientos, partidas,
-contratos), sin tocar los datos vivos. Un recordatorio mensual si no se ha probado.
-
-**Pequeño añadido de operación (S):** una comprobación posterior al despliegue que abra la URL publicada y compruebe que la versión es la del
-commit. Hoy depende de mirar «Published availability» a mano y el despliegue ya falló una vez en `configure-pages` (#719), por un fallo de la
-API de Pages de GitHub; un reintento y un aviso evitan repetir a mano.
-
-**Crítica.** Si la verificación demuestra que **hay** pérdida, esta propuesta sube a P0 y pasa por delante de todo lo demás. Si demuestra que
-no la hay, se cierra en el mismo PR con la prueba y la tanda se queda en nueve. Ninguna otra propuesta de esta lista puede dar ese vuelco.
-
-**Pruebas y medida.** La prueba de dos dispositivos es el entregable; e2e del aviso de cambio ajeno y de «Probar la copia». Se mide cuántas
-veces salta el aviso y cuántas la copia se prueba.
+**Lo que enseña, y lo digo porque era mi error:** una auditoría que mira tres ficheros y concluye «no hay control» se equivoca. La lección es
+buscar el comportamiento (la prueba, el mensaje de error, la RPC) y no el nombre del módulo.
 
 ## 2. Orden recomendado y por qué
 
 | Orden | Propuesta | Por qué ahí | Depende de |
 |---|---|---|---|
-| 1 | **N24 (verificar)** | Una hora de trabajo; si hay pérdida de datos, desbanca todo | Nada |
-| 2 | **N21** | Tiene fecha: decidirla antes del 20/12 | D-N66 |
+| 1 | ~~N24~~ | Verificada: no hay pérdida; queda solo la comprobación posterior al despliegue (S) | Nada |
+| 2 | ~~N21~~ | Hecha el 29/11 | — |
 | 3 | **N15** | La brecha de producto mayor; empezar por la entrevista | Hablar con quien consulta |
 | 4 | **N16** | Hoy no puede engordar más; N15 lo usa | Medir qué motores devuelven datos |
 | 5 | **N19** | Backlog desde el 26/11; motores ya hechos | Nada |
