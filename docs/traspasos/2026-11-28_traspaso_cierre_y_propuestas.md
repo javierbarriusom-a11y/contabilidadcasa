@@ -125,8 +125,8 @@ menos 3 cierran, pliegan o retiran algo); D-N63 (el crédito: comparar en la app
 PROJECT_STATE: la 560 es de #702 y la 561 de «Lo hemos firmado».
 Publicado el 28-29/11: N4 (#710), N7 y N9 (#711), N1 (#712), N2 y N10 (#713). En PR o recién fusionados: N11 (#714) y N14 (el último PR
 de la sesión). N13 «2026 en una página» publicado el 29/11; N8 «Lo que os deben» hecho (D-N64: también en reales y Cierre; sin el cobro esperado en la
-previsión). Lo que queda, en orden: N6 (plegar Apalancamiento,
-Fiscal y Rebalanceo en Inversión), N12 «Vuestra inflación», N5 (depende del medidor del 4/12), N3 (espera a #702). Recortes que se
+previsión). N6 hecho (−44 titulares); N12 hecho (sin historia hasta 2027) y el seguimiento de N8 (la Previsión dice lo que os deben, sin
+contarlo). Lo que queda: N5 (depende del medidor del 4/12), N3 (espera a #702). Recortes que se
 dejaron dichos: N11 sin «Asignar todos» ni «Crear regla»; N14 sin etiquetar en bloque ni «la Navidad pasada fueron…» (falta un año de
 datos); N1 sin la medición con los datos reales (la da su titular «Clasificación · N · M conceptos»).
 En cada sesión: 10 propuestas nuevas comprobadas contra el código y docs/gobierno/capacidades.json, conservando las pendientes.

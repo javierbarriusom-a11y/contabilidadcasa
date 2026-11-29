@@ -26,16 +26,55 @@ const INVERSION_SCREEN_TAB_NAV_IDS = {
   "inversion-apalancamiento": "inversionApalancamientoScreenTabs",
 };
 
+// N6 (29/11/2026, D-N62): con el tema v2, Inversión enseña por defecto Cartera y Jubilación; Rebalanceo, Fiscal y Apalancamiento
+// (44 titulares de 234, herramientas de inversor con cartera y margen) pasan a una línea plegada, «Herramientas avanzadas». No se
+// borra nada: las tres vistas, su código y sus rutas siguen (un enlace a #inversion-apalancamiento abre la vista, y su pestaña sale
+// activa). La línea avisa y se abre sola si la cartera se ha desviado de su política más del umbral de rebalanceo, o en la campaña
+// fiscal (diciembre) o de la renta (abril a junio). Con el tema de siempre, las cinco pestañas como antes.
+const INVERSION_AVANZADAS = new Set(["inversion-rebalanceo", "inversion-fiscal", "inversion-apalancamiento"]);
+
+function inversionTabHtml(tab, activeId) {
+  return `<a class="e19-registrar-tab${tab.id === activeId ? " is-active" : ""}" href="#${tab.id}"${tab.id === activeId ? ' aria-current="page"' : ""}>${escapeHtml(tab.label)}</a>`;
+}
+
+function inversionAvanzadasSenales(hoy = isoLocalDate(new Date())) {
+  const razones = [];
+  try {
+    const engine = globalThis.FinanceCanonicalPortfolio;
+    const rows = typeof iv1PositionsList === "function" ? iv1PositionsList() : [];
+    if (engine && rows.length && typeof iv6PortfolioTargets === "function") {
+      const r = engine.normalizePositions(rows);
+      const fuera = engine.rebalanceSuggestions(r.summary.totalsByType, r.summary.totalValue, iv6PortfolioTargets()).filter((x) => x.action !== "ok");
+      if (fuera.length) {
+        const peor = fuera.reduce((a, b) => (Math.abs(b.deviation) > Math.abs(a.deviation) ? b : a));
+        razones.push(`la cartera se ha desviado ${String(Math.round(Math.abs(peor.deviation) * 10) / 10).replace(".", ",")} puntos de su política`);
+      }
+    }
+  } catch { /* sin cartera legible, sin señal */ }
+  const mes = Number(String(hoy).slice(5, 7));
+  if (mes === 12) razones.push("es la campaña fiscal de fin de año");
+  if (mes >= 4 && mes <= 6) razones.push("es la campaña de la renta");
+  return razones;
+}
+
 function inversionScreenTabsHtml(activeId) {
-  return INVERSION_SCREEN_TABS.map(
-    (tab) =>
-      `<a class="e19-registrar-tab${tab.id === activeId ? " is-active" : ""}" href="#${tab.id}"${tab.id === activeId ? ' aria-current="page"' : ""}>${escapeHtml(tab.label)}</a>`
-  ).join("");
+  const v2 = typeof document !== "undefined" && document.documentElement?.dataset?.tema === "v2";
+  if (!v2) return INVERSION_SCREEN_TABS.map((tab) => inversionTabHtml(tab, activeId)).join("");
+  const principales = INVERSION_SCREEN_TABS.filter((tab) => !INVERSION_AVANZADAS.has(tab.id) || tab.id === activeId);
+  const avanzadas = INVERSION_SCREEN_TABS.filter((tab) => INVERSION_AVANZADAS.has(tab.id) && tab.id !== activeId);
+  const razones = inversionAvanzadasSenales();
+  const aviso = razones.length ? ` · ${razones.join(" y ")}` : "";
+  return `${principales.map((tab) => inversionTabHtml(tab, activeId)).join("")}<details data-inversion-avanzadas${razones.length ? " open" : ""}><summary>Herramientas avanzadas${escapeHtml(aviso)}</summary>${avanzadas.map((tab) => inversionTabHtml(tab, activeId)).join("")}</details>`;
 }
 
 function renderInversionScreenTabs(activeId) {
   const nav = qs(INVERSION_SCREEN_TAB_NAV_IDS[activeId]);
-  if (nav) nav.innerHTML = inversionScreenTabsHtml(activeId);
+  if (!nav) return;
+  nav.innerHTML = inversionScreenTabsHtml(activeId);
+  // N6: se mide cuántas veces se abre a mano la línea plegada (si nadie la abre, sobra).
+  nav.querySelector("[data-inversion-avanzadas]")?.addEventListener("toggle", (event) => {
+    if (event.target.open) globalThis.FinanceMedidor?.anotar?.("inversion-avanzadas", "accion");
+  });
 }
 
 // I1 · Cartera: registro de posiciones (IV1) y su análisis (XIRR/benchmark, comisiones,

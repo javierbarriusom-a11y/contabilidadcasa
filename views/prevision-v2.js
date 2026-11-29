@@ -454,6 +454,18 @@ function previsionV2RangoNotaHtml(rango, puntos, today) {
   return `<p class="e19-kpi-note prev-v2-rango-nota">Área azul: el rango probable (8 de cada 10 casos), según qué día caigan los pagos; no recoge cambios de importe.${debajo ? " La línea del plan pone el día 8 los pagos sin día confirmado: es el lado prudente, y por eso algunos días queda por debajo del rango." : ""}${ancho}</p>`;
 }
 
+// N8 · seguimiento (29/11/2026): lo que os deben (adelantos-ui.js) no entra en la previsión: su motor cuenta los ingresos por meses
+// desde el plan y no tiene un cobro suelto con fecha que se pueda añadir sin cambiar todas sus cifras. Se dice debajo del gráfico, con
+// cuánto y cuándo se espera, para que nadie lo lea como dinero perdido ni como dinero ya contado.
+function previsionV2AdelantosNotaHtml(today) {
+  if (typeof adelantosHoyResumen !== "function") return "";
+  const r = adelantosHoyResumen(today);
+  if (!r?.n) return "";
+  const conFecha = r.pendientes.filter((a) => a.fecha && a.fecha >= today).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const cuando = conFecha.length ? ` El primero se espera el ${previsionV2Fecha(conFecha[0].fecha, today)}.` : "";
+  return `<p class="e19-kpi-note" data-prevision-adelantos>Os deben ${escapeHtml(money(r.total))} (${r.n}): la previsión no lo cuenta. Si llega, la caja estará ${escapeHtml(money(r.total))} mejor.${escapeHtml(cuando)}</p>`;
+}
+
 /** La lectura de un punto del gráfico (y su texto para lectores de pantalla): el saldo y el margen, redondeados como el panel. El
  *  detalle de lo que mueve el día está en el panel del día (FX-10 PR-2), no se repite aquí. Con el rango (3 m), también el rango. */
 function previsionV2Lectura(row, floor, today, rango = null) {
@@ -558,7 +570,7 @@ function previsionV2GraficoHtml({ puntos, floor, today, horizonte, prueba = null
   };
   return kit.figureHtml({
     id: "prevision-v2", plotHtml: plot.svg + plot.overlayHtml, plotClass: "prev-v2-plot", readings, xs: plot.xs,
-    noteHtml: conRango ? previsionV2RangoNotaHtml(rango, puntos, today) : "",
+    noteHtml: (conRango ? previsionV2RangoNotaHtml(rango, puntos, today) : "") + previsionV2AdelantosNotaHtml(today),
     sliderLabel: `Recorrer la previsión ${horizonte.titulo}`,
     table: conRango
       ? { caption: `Saldo previsto ${horizonte.titulo}, con el rango probable`, columns: ["Día", "Saldo previsto", "Sobre el suelo", "Rango probable"], rows: puntos.map((row) => [previsionV2Fecha(row.date, today), money(row.total), money(Number(row.total) - floor), rangoTexto(row)]) }

@@ -672,13 +672,14 @@
         "perfil de inversión",
         "reglas de inversión"
       ],
-      "donde": "#inversion-rebalanceo › Política",
+      "donde": "#inversion-rebalanceo › Política (en «Herramientas avanzadas», N6)",
       "origen": [
         "WP-39"
       ],
       "novedades": [
         "2026-10-09-wp39",
-        "2026-10-13-wp39b"
+        "2026-10-13-wp39b",
+        "2026-11-29-n6-inversion-avanzadas"
       ]
     },
     {
@@ -1107,6 +1108,25 @@
       ],
       "novedades": [
         "2026-11-29-n8-lo-que-os-deben"
+      ]
+    },
+    {
+      "id": "vuestra-inflacion",
+      "verbo": "Ver cuánto os ha subido la vida frente al IPC y qué partidas suben, separando más compras de más caras",
+      "sinonimos": [
+        "inflación",
+        "IPC",
+        "nos sube la vida",
+        "más caro",
+        "subida de precios"
+      ],
+      "donde": "#analisis › Vuestra inflación",
+      "origen": [
+        "N12",
+        "D-N62"
+      ],
+      "novedades": [
+        "2026-11-29-n12-vuestra-inflacion"
       ]
     },
     {

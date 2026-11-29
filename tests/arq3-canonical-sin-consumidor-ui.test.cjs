@@ -188,6 +188,8 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // anyo-pagina-ui.js, bajo la carta del mes).
 // 144 → 145 (N8 · «Lo que os deben», 29/11/2026): canonical-adelantos.js, con consumidor real (views/hoy-v2.js y app.js se lo pasan a
 // adelantos-ui.js para la línea de Hoy › Mes; bankActualTotals le pregunta qué sale del gasto real).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 145 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 145);
+// 145 → 146 (N12 · «Vuestra inflación», 29/11/2026): canonical-inflacion-hogar.js, con consumidor real (views/analisis.js se lo pasa a
+// inflacionHogarDatos, en anyo-pagina-ui.js, que también usa «2026 en una página»).
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 146 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 146);
 });
