@@ -76,6 +76,10 @@
     {
       "version": "20261129n12",
       "sha256": "87e7cdbbf82564eb139179763ee5df037f3d5a721fc5198324bc519a951eceed"
+    },
+    {
+      "version": "20261129dn65",
+      "sha256": "d092867bc6b8e439dee7e42372c269606078db644d9b5221a336c80cfc58d184"
     }
   ]
 }

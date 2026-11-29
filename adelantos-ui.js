@@ -2,7 +2,8 @@
 // (todo o una parte), quién y cuándo. Esa parte sale del gasto real de su partida (bankActualTotals en app.js le pregunta a
 // `adelantosParaReales`); en la bandeja de Movimientos se propone emparejar la devolución cuando llega (como los traspasos, DAT-05) y,
 // emparejada, no es ingreso ni pide partida (`adelantoEsCobro`, que consulta movementIsInternalTransfer). «Ya no lo esperamos» la
-// devuelve al gasto. En Hoy › Mes, «Os deben X € (n)» con lo que pasa de 30 días. Los meses firmados no se tocan (sus reales están
+// devuelve al gasto. En Hoy › Mes, «Os deben X € (n)» con lo que pasa de 30 días. D-N65: la previsión cuenta los pendientes con fecha
+// (canonicalEngineInput en app.js le pregunta a `adelantosEnPrevision`), y Plan › Previsión dice qué cuenta y qué no. Los meses firmados no se tocan (sus reales están
 // congelados): marcar un gasto de un mes firmado se rechaza y se dice. Se guarda en «adelantos-hogar» (copia y sincronización).
 //
 // Script de pantalla: se carga antes de app.js y comparte su ámbito global (qs, escapeHtml, money, storageGet/Set/Key,
@@ -197,6 +198,32 @@
     return `<p class="hoy-v2-month-real${r.vencidos ? " is-over" : ""}" data-adelantos-hoy>${esc(hoyTexto(r))}</p>`;
   }
 
+  // ---------- La previsión (D-N65) ----------
+
+  function ingresosDelBanco() {
+    return (baseData?.transactions || []).filter((r) => Number(r.amount) > 0).map((r) => ({ id: transactionIdentity(r), fecha: String(r.date || "").slice(0, 10), importe: Number(r.amount) }));
+  }
+
+  /** Qué cuenta la previsión de lo que os deben y qué no, desde el día de los saldos. Sin adelantos pendientes, null. */
+  function prevision() {
+    const m = motor();
+    if (!m?.paraPrevision) return null;
+    const store = leer();
+    if (!Object.values(store.adelantos).some((a) => a.estado === "pendiente")) return null;
+    const desde = String((typeof state !== "undefined" && state?.balanceDate) || "").slice(0, 10) || hoyIso();
+    return { desde, ...m.paraPrevision(store, { desde, ingresos: ingresosDelBanco() }) };
+  }
+
+  /** Para canonicalEngineInput (app.js): los meses con los cobros contados; sin nada que contar, null (no cambia nada). */
+  function enPrevision(months) {
+    const m = motor();
+    const r = prevision();
+    if (!m?.enMeses || !r?.contados.length) return null;
+    const politica = typeof state !== "undefined" && state ? state : {};
+    const factor = (i) => (Number(politica.incomeFactor ?? 1) || 0) * Math.pow(1 + (Number(politica.annualIncomeGrowth) || 0) / 100, i / 12);
+    return m.enMeses(months, r.contados, factor);
+  }
+
   // ---------- Escuchas ----------
 
   function alPulsar(event) {
@@ -215,5 +242,7 @@
   root.adelantosHoyHtml = hoyHtml;
   root.adelantosHoyResumen = hoyResumen;
   root.adelantosHoyTexto = hoyTexto;
+  root.adelantosPrevision = prevision;
+  root.adelantosEnPrevision = enPrevision;
   root.FinanceAdelantosUi = { leer, emparejar, accionFicha, bandejaHtml, hoyHtml, hoyResumen };
 })(typeof globalThis !== "undefined" ? globalThis : this);

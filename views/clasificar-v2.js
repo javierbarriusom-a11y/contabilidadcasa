@@ -33,6 +33,10 @@
 //
 // DAT-05 (15/11/2026): «No es un gasto: es un traspaso entre cuentas nuestras». Un traspaso no tiene partida; marcado, el
 // grupo deja de pedirla (clasV2Transfer) y no cuenta en el % de gasto con partida.
+//
+// N5 (29/11/2026): el diccionario local de comercios (canonical-comercios.js) como última señal (clasV2Diccionario), con su fuente
+// anotada en el medidor para poder medir aparte cuántas de sus propuestas se aceptan tal cual (si en dos cierres son menos del 30 %, se
+// retira).
 // Script clásico con defer, cargado antes de app.js (mismo scope global que el resto de views/*.js).
 
 const CLAS_V2_MAX = 5;
@@ -59,6 +63,9 @@ let clasV2PatronOn = false;
 let clasV2PatronWords = "";
 let clasV2PatronAmount = false;
 let clasV2PatronError = "";
+// N5: la propuesta que había antes de crear una partida en este grupo. Al medir cuenta esa: la partida recién creada puede hacer que el
+// diccionario (o el nombre) la proponga después, y eso no es una propuesta aceptada tal cual.
+let clasV2PropuestaAntes = null;
 
 function clasV2Now() {
   return globalThis.performance?.now?.() ?? Date.now();
@@ -186,7 +193,7 @@ function clasV2Proposal(group) {
     // CLA-03 si comparte palabras con lo ya clasificado; si no, o si eso solo da confianza baja, DEC-14 (importe y día).
     const parecido = clasV2Parecido(group);
     if (parecido?.confidence === "media") return parecido;
-    return clasV2Recurrente(group) || parecido;
+    return clasV2Recurrente(group) || parecido || clasV2Diccionario(group); // N5: la última señal
   }
   const top = normalizedText(displayLabelForRow(byName[0]));
   if (byName.slice(1).every((partida) => top.includes(normalizedText(displayLabelForRow(partida))))) {
@@ -262,6 +269,39 @@ function clasV2Tipo(group) {
   const tipo = CLAS_V2_TIPOS.find(([, palabras]) => palabras.some((word) => words.has(word)));
   if (tipo) return tipo[0];
   return clasV2Merchant(row) ? "comercio" : "sin-nombre";
+}
+
+// N5 (29/11/2026, D-N65 a) · el diccionario local de comercios (canonical-comercios.js), la ÚLTIMA señal: solo cuando ninguna otra
+// propone nada. Solo gastos con un comercio en el concepto (un Bizum, una transferencia o un recibo a una persona no son un comercio,
+// aunque su nombre coincida). Con la partida del hogar que encaja por su nombre o su bloque, propone con confianza media o baja y dice
+// por qué; si no hay ninguna, no propone: clasV2DiccionarioSin lo dice y ofrece «+ Nueva partida» con el nombre del tipo.
+function clasV2DiccionarioTipo(group) {
+  const motor = globalThis.FinanceCanonicalComercios;
+  if (!motor?.identificar || group?.kind !== "expense" || clasV2Tipo(group) !== "comercio") return null;
+  const row = group.rows[0] || {};
+  return motor.identificar(row.movement) || motor.identificar(`${row.movement || ""} ${row.details || ""}`);
+}
+
+function clasV2Diccionario(group) {
+  const motor = globalThis.FinanceCanonicalComercios;
+  const hit = clasV2DiccionarioTipo(group);
+  if (!hit) return null;
+  const partidas = availableSeriesRows(group.kind).map((row) => ({ key: seriesKeyForRow(row), label: displayLabelForRow(row), section: row.sectionName || "" }));
+  const encaja = motor.partidaPara(hit.tipo, partidas, { ambiguo: hit.ambiguo });
+  const row = encaja ? planningRowBySeriesKey(group.kind, encaja.key) : null;
+  if (!row) return null;
+  const porque = hit.ambiguo
+    ? `${hit.nombre} vende de todo; «${encaja.label}» es la partida que más encaja, pero mira qué compraste.`
+    : encaja.por === "bloque"
+      ? `${hit.nombre} es ${hit.es}; ninguna partida lo nombra, y «${encaja.label}» está en el bloque que más encaja.`
+      : `${hit.nombre} es ${hit.es}; vuestra partida que encaja es «${encaja.label}»${encaja.empate ? ", aunque hay otras que encajan igual" : ""}.`;
+  return { row, confidence: encaja.confianza, reason: `${porque} Lo dice el diccionario de comercios de la app, no lo que habéis clasificado.`, fuente: "diccionario" };
+}
+
+/** Sin partida que encaje: el tipo y la partida nueva que se ofrece. null si el diccionario no lo conoce o ya hay propuesta. */
+function clasV2DiccionarioSin(group) {
+  const hit = clasV2DiccionarioTipo(group);
+  return hit && !clasV2Diccionario(group) ? hit : null;
 }
 
 // CLA-01/02 · al llegar a un grupo: sin marcar, con las palabras que propone el motor y, si no es un Bizum y sus importes
@@ -520,6 +560,7 @@ function clasV2CreatePartida() {
     clasV2NewError = sectionName ? "No hay meses abiertos en el plan donde crearla." : "No hay ningún bloque de este tipo en el plan.";
     return clasV2Render();
   }
+  if (clasV2PropuestaAntes?.key !== group.key) clasV2PropuestaAntes = { key: group.key, proposal: clasV2Proposal(group) };
   const id = `custom-${group.kind}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   months.forEach((month) => customPlanningRows.push({ id, custom: true, kind: group.kind, sectionName, label, monthKey: month.key, plannedValue: 0 }));
   saveCustomPlanningRows();
@@ -536,6 +577,13 @@ function clasV2NewClose() {
   clasV2NewError = "";
 }
 
+function clasV2PropuestaVaciaHtml(group) {
+  const sin = clasV2DiccionarioSin(group);
+  if (!sin) return `<div class="clas-v2-propuesta is-vacia"><span class="clas-v2-meta">Sin propuesta para este concepto: elige su partida.</span></div>`;
+  return `<div class="clas-v2-propuesta is-vacia" data-clas-v2-diccionario-sin><span class="clas-v2-meta">${escapeHtml(`${sin.nombre} es ${sin.es} y no tenéis ninguna partida que lo diga: elige una o crea «${sin.partidaNueva}».`)}</span>
+      <button type="button" class="clas-v2-nueva-enlace" data-clas-v2-nueva-diccionario="${escapeHtml(sin.partidaNueva)}">+ Nueva partida «${escapeHtml(sin.partidaNueva)}»</button></div>`;
+}
+
 function clasV2GroupHtml() {
   const group = clasV2Groups[clasV2Index];
   const stats = clasV2Stats(group);
@@ -550,7 +598,7 @@ function clasV2GroupHtml() {
         <span><span class="clas-v2-meta">${clasV2Choice ? "Elegida" : "Propuesta"}${target.sectionName ? ` · ${escapeHtml(target.sectionName)}` : ""}</span><b>${escapeHtml(displayLabelForRow(target))}</b></span>
         ${info ? `<span class="clas-v2-lab">confianza ${info.confidence}</span><span class="clas-v2-meta clas-v2-porque">${escapeHtml(info.reason)}</span>` : ""}
       </div>`
-    : `<div class="clas-v2-propuesta is-vacia"><span class="clas-v2-meta">Sin propuesta para este concepto: elige su partida.</span></div>`;
+    : clasV2PropuestaVaciaHtml(group);
   const chips = alternatives.map((row, index) => {
     const key = seriesKeyForRow(row);
     return `<button type="button" class="clas-v2-opt${key === clasV2Choice ? " is-activa" : ""}" data-clas-v2-alt="${escapeHtml(key)}" aria-pressed="${key === clasV2Choice}" aria-keyshortcuts="${index + 1}">${escapeHtml(displayLabelForRow(row))}</button>`;
@@ -629,6 +677,7 @@ function clasV2Render() {
 function clasV2StartBatch() {
   clasV2Groups = clasV2PendingGroups().filter((group) => !clasV2Skipped.has(group.key)).slice(0, CLAS_V2_MAX);
   clasV2Index = 0;
+  clasV2PropuestaAntes = null;
   clasV2Choice = "";
   clasV2OtherOpen = false;
   clasV2NewClose();
@@ -691,8 +740,8 @@ function clasV2Accept() {
   }
   const extra = patron ? clasV2PatronExtra(group, patron) : [];
   // XDA-05: la propuesta se mira antes de escribir la regla (después ya no sería la misma pregunta).
-  const proposal = clasV2Proposal(group);
-  const measure = { confianza: proposal?.confidence || "sin", talCual: Boolean(proposal) && seriesKeyForRow(proposal.row) === seriesKeyForRow(target), segundos: (clasV2Now() - clasV2ShownAt) / 1000, ...(proposal ? {} : { tipo: clasV2Tipo(group) }) };
+  const proposal = clasV2PropuestaAntes?.key === group.key ? clasV2PropuestaAntes.proposal : clasV2Proposal(group);
+  const measure = { confianza: proposal?.confidence || "sin", talCual: Boolean(proposal) && seriesKeyForRow(proposal.row) === seriesKeyForRow(target), segundos: (clasV2Now() - clasV2ShownAt) / 1000, ...(proposal ? {} : { tipo: clasV2Tipo(group) }), ...(proposal?.fuente ? { fuente: proposal.fuente } : {}) };
   const rule = { key: group.key, kind: group.kind, name: group.name, partida, count: group.rows.length, prev: movementMappings[group.key], touched: clasV2TouchedActuals({ ...group, rows: [...group.rows, ...extra] }, target) };
   movementMappings[group.key] = { kind: group.kind, rowKey: seriesKeyForRow(target), label: `${target.sectionName} · ${partida}`, updatedAt: new Date().toISOString() };
   if (patron) {
@@ -777,6 +826,7 @@ function clasV2Skip() {
 
 function clasV2Next() {
   clasV2Index += 1;
+  clasV2PropuestaAntes = null;
   clasV2Choice = "";
   clasV2OtherOpen = false;
   clasV2NewClose();
@@ -806,6 +856,14 @@ function clasV2BindOnce(dialog) {
       clasV2OtherOpen = true;
       clasV2Render();
       return qs("clasificarV2Otra")?.focus();
+    }
+    const delDiccionario = event.target.closest("[data-clas-v2-nueva-diccionario]"); // N5: con el nombre del tipo
+    if (delDiccionario) {
+      clasV2NewOpen = true;
+      clasV2NewError = "";
+      clasV2NewName = delDiccionario.dataset.clasV2NuevaDiccionario || "";
+      clasV2Render();
+      return qs("clasificarV2NuevaNombre")?.focus?.();
     }
     if (event.target.closest("[data-clas-v2-nueva]")) {
       clasV2NewOpen = true;

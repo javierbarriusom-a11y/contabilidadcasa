@@ -113,5 +113,73 @@
     };
   }
 
-  return { VENTANA_DIAS, TOLERANCIA_PCT, VENCIDO_DIAS, normalizar, marcar, descuento, esCobro, candidatos, resumen };
+  /**
+   * D-N65 (29/11/2026) · la previsión cuenta lo que os deben. Solo los pendientes con fecha esperada desde el día de los saldos
+   * (`desde`): esos entran como un cobro ese día. No se cuentan, y se dice por qué: los que no tienen fecha (no hay día en el que
+   * ponerlos), los vencidos (su fecha ya pasó y no han llegado: contarlos sería suponer que llegarán) y los que ya tienen una
+   * devolución candidata en el banco hasta `desde` (ese dinero ya está en el saldo: contarlo otra vez lo duplicaría).
+   * @param {{ adelantos: Record<string, any> }} store
+   * @param {{ desde?: string, ingresos?: Array<{ id: string, fecha: string, importe: number }> }} [params]
+   */
+  function paraPrevision(store, { desde = "", ingresos = [] } = {}) {
+    const llegados = new Set(candidatos(store, (ingresos || []).filter((m) => m && isDay(m.fecha) && (!isDay(desde) || m.fecha <= desde))).map((p) => p.adelantoId));
+    const out = { contados: [], sinFecha: [], vencidos: [], yaLlegados: [] };
+    Object.entries(store.adelantos).forEach(([id, a]) => {
+      if (a.estado !== "pendiente") return;
+      const item = { id, importe: a.importe, quien: a.quien, fecha: a.fecha };
+      if (llegados.has(id)) out.yaLlegados.push(item);
+      else if (!a.fecha) out.sinFecha.push(item);
+      else if (isDay(desde) && a.fecha < desde) out.vencidos.push(item);
+      else out.contados.push(item);
+    });
+    out.contados.sort((x, y) => x.fecha.localeCompare(y.fecha));
+    const suma = (list) => round2(list.reduce((s, a) => s + a.importe, 0));
+    return { ...out, total: suma(out.contados), noContado: suma([...out.sinFecha, ...out.vencidos, ...out.yaLlegados]) };
+  }
+
+  /**
+   * Mete los contados en los meses de entrada del motor como un ingreso con día. Dos cuidados para que el cobro llegue entero y en su
+   * día sin mover nada más:
+   *   - el motor mensual multiplica el ingreso por la política (factor e ingreso creciente): `factor(i)` es ese multiplicador del mes
+   *     i, y lo que se suma al ingreso base es X / factor, para que la fila del mes lleve justo X de más;
+   *   - el motor diario reparte el ingreso del mes entre sus `incomeEvents` en proporción a sus importes: el peso del cobro se escala a
+   *     la suma de los eventos que ya hay (w = X · S / (I · factor)). Sin eventos, el ingreso de siempre va el día 8 (el que pone el
+   *     motor diario por defecto).
+   * Devuelve meses nuevos; los de entrada no se tocan.
+   * @param {Array<any>} months
+   * @param {Array<{ id: string, importe: number, quien?: string, fecha: string }>} contados
+   * @param {(index: number) => number} [factor]
+   */
+  function enMeses(months, contados = [], factor = () => 1) {
+    if (!Array.isArray(months) || !contados.length) return months;
+    const porMes = new Map();
+    contados.forEach((a) => { const k = a.fecha.slice(0, 7); porMes.set(k, [...(porMes.get(k) || []), a]); });
+    return months.map((month, index) => {
+      const lista = porMes.get(month?.monthKey);
+      if (!lista) return month;
+      const f = Number(factor(index)) > 0 ? Number(factor(index)) : 1;
+      const extra = round2(lista.reduce((s, a) => s + a.importe, 0));
+      const ingreso = Number(month.income) || 0;
+      const fila = ingreso * f; // el ingreso del mes tal como lo pone el motor mensual
+      const eventos = (month.incomeEvents || []).filter((e) => Math.abs(Number(e?.amount) || 0) >= 0.005);
+      const suma = eventos.reduce((s, e) => s + Math.abs(Number(e.amount)), 0);
+      let base = [];
+      let pesoBase = 0;
+      if (fila > 0 && suma > 0) { base = (month.incomeEvents || []).slice(); pesoBase = suma; }
+      else if (fila > 0) { base = [{ concept: "Ingresos del mes", amount: round2(fila), day: 8, date: `${month.monthKey}-08`, source: "planificación mensual", confidence: "estimated", role: "" }]; pesoBase = fila; }
+      const escala = fila > 0 ? pesoBase / fila : 1;
+      const cobros = lista.map((a) => ({
+        concept: `Os devuelven${a.quien ? ` (${a.quien})` : ""}`,
+        amount: a.importe * escala,
+        day: Number(a.fecha.slice(8, 10)),
+        date: a.fecha,
+        source: "lo que os deben",
+        confidence: "estimated",
+        role: "",
+      }));
+      return { ...month, income: ingreso + extra / f, adelantos: extra, incomeEvents: [...base, ...cobros] };
+    });
+  }
+
+  return { VENTANA_DIAS, TOLERANCIA_PCT, VENCIDO_DIAS, normalizar, marcar, descuento, esCobro, candidatos, resumen, paraPrevision, enMeses };
 });

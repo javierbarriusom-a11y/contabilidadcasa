@@ -125,7 +125,7 @@ test("integración · el motor se carga antes que Clasificar y app.js, y va en l
   // La ficha pasó a 20261119dat07 con «Dividir en varias partidas» (DAT-07).
   assert.ok(/ficha-movimiento-ui\.js\?v=(?:20261119dat07|20261127dn57|20261128p2|20261129n14|20261129n8)/.test(html)); // y a 20261127dn57 con «+ Nueva partida» (D-N57)
   // Clasificar pasó a 20261118dec18 con la meta del 95 % en la bandeja (DEC-18, clasV2Meta).
-  assert.ok(/views\/clasificar-v2\.js\?v=(?:20261120dec14|20261128p2)/.test(html));
+  assert.ok(/views\/clasificar-v2\.js\?v=(?:20261120dec14|20261128p2|20261129n5)/.test(html));
 });
 
 test("CLA-03 · propone la partida del movimiento ya clasificado que más se parece, y dice cuánto se fía", () => {

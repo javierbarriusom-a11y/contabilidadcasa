@@ -7172,7 +7172,7 @@ function canonicalEngineInput(projectOutflows = [], options = {}) {
       autoCapSavings: state.autoCapSavings,
       operatingReserve: Math.max(0, Number(state?.operatingReserve) || 0), // D-N8
     },
-    months,
+    months: globalThis.adelantosEnPrevision?.(months) || months, // D-N65: lo que os deben, con fecha (adelantos-ui.js)
   };
 }
 

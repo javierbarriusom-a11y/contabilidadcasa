@@ -454,16 +454,26 @@ function previsionV2RangoNotaHtml(rango, puntos, today) {
   return `<p class="e19-kpi-note prev-v2-rango-nota">Área azul: el rango probable (8 de cada 10 casos), según qué día caigan los pagos; no recoge cambios de importe.${debajo ? " La línea del plan pone el día 8 los pagos sin día confirmado: es el lado prudente, y por eso algunos días queda por debajo del rango." : ""}${ancho}</p>`;
 }
 
-// N8 · seguimiento (29/11/2026): lo que os deben (adelantos-ui.js) no entra en la previsión: su motor cuenta los ingresos por meses
-// desde el plan y no tiene un cobro suelto con fecha que se pueda añadir sin cambiar todas sus cifras. Se dice debajo del gráfico, con
-// cuánto y cuándo se espera, para que nadie lo lea como dinero perdido ni como dinero ya contado.
+// N8 · seguimiento y D-N65 (29/11/2026): la previsión cuenta lo que os deben con fecha esperada, ese día, como un cobro (adelantos-ui.js
+// lo mete en la entrada del motor, así que Hoy, Escenarios y esta pantalla dicen lo mismo). Debajo del gráfico se dice qué cuenta, cuánto
+// peor quedaría la caja si no llega, y qué no cuenta y por qué (sin fecha, vencido o ya llegado sin emparejar).
 function previsionV2AdelantosNotaHtml(today) {
-  if (typeof adelantosHoyResumen !== "function") return "";
-  const r = adelantosHoyResumen(today);
-  if (!r?.n) return "";
-  const conFecha = r.pendientes.filter((a) => a.fecha && a.fecha >= today).sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const cuando = conFecha.length ? ` El primero se espera el ${previsionV2Fecha(conFecha[0].fecha, today)}.` : "";
-  return `<p class="e19-kpi-note" data-prevision-adelantos>Os deben ${escapeHtml(money(r.total))} (${r.n}): la previsión no lo cuenta. Si llega, la caja estará ${escapeHtml(money(r.total))} mejor.${escapeHtml(cuando)}</p>`;
+  const r = typeof adelantosPrevision === "function" ? adelantosPrevision() : null;
+  if (!r || !(r.contados.length || r.sinFecha.length || r.vencidos.length || r.yaLlegados.length)) return "";
+  const n = (list, uno, varios) => (list.length === 1 ? uno : `${list.length} ${varios}`);
+  const partes = [];
+  if (r.contados.length) {
+    const primero = r.contados[0];
+    partes.push(r.contados.length === 1
+      ? `La previsión cuenta ${money(r.total)} que os deben el ${previsionV2Fecha(primero.fecha, today)}, el día que esperáis cobrarlo. Si no llega, la caja estará ${money(r.total)} peor.`
+      : `La previsión cuenta ${money(r.total)} que os deben (${r.contados.length}), cada uno el día que esperáis cobrarlo; el primero, el ${previsionV2Fecha(primero.fecha, today)}. Si no llegan, la caja estará ${money(r.total)} peor.`);
+  }
+  const fuera = [];
+  if (r.sinFecha.length) fuera.push(n(r.sinFecha, "uno sin fecha", "sin fecha"));
+  if (r.vencidos.length) fuera.push(n(r.vencidos, "uno que ya pasó de su fecha", "que ya pasaron de su fecha"));
+  if (r.yaLlegados.length) fuera.push(n(r.yaLlegados, "uno que parece haber llegado ya (emparejadlo en Movimientos)", "que parecen haber llegado ya (emparejadlos en Movimientos)"));
+  if (fuera.length) partes.push(`${r.contados.length ? "No cuenta" : "La previsión no cuenta"} ${money(r.noContado)}: ${fuera.join(", ").replace(/, ([^,]*)$/, " y $1")}.`);
+  return `<p class="e19-kpi-note" data-prevision-adelantos>${escapeHtml(partes.join(" "))}</p>`;
 }
 
 /** La lectura de un punto del gráfico (y su texto para lectores de pantalla): el saldo y el margen, redondeados como el panel. El
