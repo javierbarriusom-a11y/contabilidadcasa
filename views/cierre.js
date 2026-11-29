@@ -1534,6 +1534,7 @@ function renderCierre() {
   // Guía del cierre (cierre-guia-ui.js); con el cierre nuevo (C3), plegada en una línea.
   globalThis.renderCierreGuia?.(currentMonthKey, { signed: Boolean(currentClosure), today: isoLocalDate(new Date()), compacta: !currentClosure && Boolean(globalThis.cierreV2Activo?.()) });
   globalThis.renderCartaMes?.(window.FinanceCanonicalMonthLetter, currentMonthKey, Boolean(currentClosure)); // WP-29 (carta-mes-ui.js)
+  globalThis.renderAnyoPaginaEntrada?.(window.FinanceCanonicalAnyoResumen, currentMonthKey); // N13 (anyo-pagina-ui.js): «2026 en una página», en diciembre y enero
   globalThis.renderPlanBAviso?.(window.FinanceCanonicalContingencyPlan); // WP-38 PR-2 (contingencia-ui.js)
   globalThis.renderSombraAviso?.(window.FinanceCanonicalShadowDebt); // WP-41 PR-2 (sombra-ui.js)
   globalThis.renderPuenteAviso?.(window.FinanceCanonicalForecastBridge); // WP-43 PR-2 (puente-ui.js)

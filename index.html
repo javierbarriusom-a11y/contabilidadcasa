@@ -4445,6 +4445,8 @@
 
             <!-- WP-29 (docs/WP29_DISENO.md): la carta del mes. La compone canonical-month-letter.js y la pinta carta-mes-ui.js; visible con el mes abierto (borrador) y cerrado. -->
             <article class="e19-card carta-mes" id="cartaMes" hidden></article>
+            <!-- N13 (29/11/2026): «2026 en una página», solo en diciembre y enero (anyo-pagina-ui.js). -->
+            <p class="e19-kpi-note" id="anyoPaginaEntrada" hidden></p>
 
             <p class="e19-kpi-note" id="cierreStatus" role="status"></p>
 
@@ -8198,6 +8200,8 @@
           <dialog class="p27" id="plan2027Dialogo" aria-labelledby="p27Titulo"></dialog>
           <!-- N2 (28/11/2026): «Ajustar el mes siguiente con lo aprendido», la hoja de CAT-11 a escala de mes (ajuste-mes-ui.js). -->
           <dialog class="p27" id="ajusteMesDialogo" aria-labelledby="ajmTitulo"></dialog>
+          <!-- N13 (29/11/2026): «2026 en una página» (anyo-pagina-ui.js), con las clases de la hoja de CAT-11. -->
+          <dialog class="p27" id="anyoPaginaDialogo" aria-labelledby="anyoTitulo"></dialog>
           <!-- TRE-D3c (views/deuda-plan-v2.js), solo con el tema v2: «Comparar con otras formas»; cada forma de saldar con su fecha y su coste, y «Ver…» a lo de siempre. Comparar no cambia nada. -->
           <dialog class="dpv2-ajustar dpv2-comparar" id="deudaPlanV2Comparar" aria-labelledby="dpv2CompararTitulo"></dialog>
           <!-- TRE-D5b (views/deuda-plan-v2.js, D-N44), solo con el tema v2: «¿Dónde va el próximo euro?» de Deuda › Plan nuevo. Al abrirlo se trae aquí la tarjeta
@@ -8545,7 +8549,7 @@
     <script defer src="durable-outbox.js?v=20260731e1"></script>
     <script defer src="remote-save-queue.js?v=20260731e4h"></script>
     <script defer src="ux-settings.js?v=20261119priv4"></script>
-    <script defer src="novedades.js?v=20261129n14"></script>
+    <script defer src="novedades.js?v=20261129n13"></script>
     <script defer src="ux-shell.js?v=20261128p2"></script>
     <script defer src="canonical-finding-test.js?v=20261003wp02a1"></script>
     <script defer src="finding-test-ui.js?v=20261003wp03a1"></script>
@@ -8636,6 +8640,8 @@
     <script defer src="ajuste-mes-ui.js?v=20261128n2"></script>
     <script defer src="canonical-month-letter.js?v=20261116fx43a"></script>
     <script defer src="carta-mes-ui.js?v=20261116fx43a"></script>
+    <script defer src="canonical-anyo-resumen.js?v=20261129n13"></script>
+    <script defer src="anyo-pagina-ui.js?v=20261129n13"></script>
     <script defer src="canonical-large-payments.js?v=20261107xpr08a"></script>
     <script defer src="mapa-pagos-ui.js?v=20261128p1"></script>
     <script defer src="canonical-calm-coverage.js?v=20261014wp44b2"></script>
@@ -8706,7 +8712,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261113xda10pr3"></script>
-    <script defer src="app.js?v=20261129n14"></script>
+    <script defer src="app.js?v=20261129n13"></script>
     <script defer src="p2-ui.js?v=20261119priv4"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {

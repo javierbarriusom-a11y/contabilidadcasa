@@ -204,6 +204,8 @@ const SHELL_URLS = [
   "./canonical-loan-offers-compare.js",
   "./canonical-solvencia.js",
   "./canonical-eventos.js",
+  "./canonical-anyo-resumen.js",
+  "./anyo-pagina-ui.js",
   "./eventos-ui.js",
   "./prestamo-deuda-ui.js",
   "./canonical-payroll.js",
