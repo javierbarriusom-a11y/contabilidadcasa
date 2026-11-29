@@ -137,7 +137,7 @@ vender una detección que aún no tiene de qué alimentarse.
 **Pruebas y medida.** Unitarias de las dos señales (subida, cargo nuevo, un mes saltado); e2e `@safari`. Se mide cuántos recibos se abren y
 si alguno acaba en «comparar a la renovación».
 
-### N20 · «Lo que la app ha aprendido»: reglas y nombre limpio del comercio (CAT-12 + CAT-13 · P2 · M)
+### N20 · «Lo que la app ha aprendido»: reglas y nombre limpio del comercio (CAT-12 + CAT-13 · P2 · M) · HECHA el 29/11 (solo el nombre limpio; ver PROJECT_STATE)
 
 **Problema.** Tras N5 y N1 la app aprende más reglas (533 comercios de serie, reglas del hogar), pero **el banco sigue escribiendo
 «COMPRA TARJ. MERCADONA 1234 08/11»** en cada fila y las reglas viven en una lista sin forma de entender su efecto. Sin ver lo aprendido,
@@ -192,7 +192,7 @@ nada» necesita la captura de Deuda › Contratos (impagos): sin ella, esa colum
 
 **Pruebas y medida.** Unitaria de las tres líneas por alternativa; e2e `@safari`. Se mide si el hogar la abre antes de decidir.
 
-### N23 · El «+» central de la barra, con toques medidos (CAT-07 · P2 · M · retira)
+### N23 · El «+» central de la barra, con toques medidos (CAT-07 · P2 · M · retira) · HECHA el 29/11 como hoja «Añadir» fuera de la barra: medido, desde Hoy ya eran 4 toques; el diseño no trae «+» en la barra (ver PROJECT_STATE)
 
 **Problema.** Apuntar un gasto es la acción más frecuente y la barra inferior del móvil (R2) no la lleva: el diseño la trae y se apartó por
 D-N52 (pendiente). Hoy hay tres entradas de datos en el menú (`#data-entry`, `#update-data`, `#herramientas-datos`).
@@ -225,10 +225,10 @@ buscar el comportamiento (la prueba, el mensaje de error, la RPC) y no el nombre
 | 3 | **N15** | La brecha de producto mayor; empezar por la entrevista | Hablar con quien consulta |
 | 4 | ~~N16~~ | Cerrada sin construir: «Decidir esta semana» ya hace eso | — |
 | 5 | ~~N19~~ | Hecha el 29/11 (sin la ficha del comercio, CON-05) | — |
-| 6 | **N20** | Tras N19: comparten el nombre limpio | Ver `reglas-lista` |
+| 6 | ~~N20~~ | Hecha el 29/11 (solo el nombre limpio) | — |
 | 7 | **N18** | Mayor reducción de superficie; la decisión del 14/12 | Opcional: TRE-23 |
 | 8 | **N17** | Se hace el 14/1 con datos; antes no hay qué medir | Un cierre más |
-| 9 | **N23** | Primero medir toques; puede no hacerse | D-N52 |
+| 9 | ~~N23~~ | Hecha el 29/11 (D-N52 aprobada) | — |
 | 10 | **N22** | Espera a las respuestas del banco y a la firma | D-N63, N4 resuelto |
 
 **Una nota sobre el ritmo.** Con D-N53 (sin superficie nueva hasta el 14/1) y la fecha de N17, esta tanda debería **cerrarse con menos

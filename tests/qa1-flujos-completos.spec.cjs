@@ -5620,7 +5620,8 @@ test.describe("Rediseño A4 · Movimientos v2", () => {
 
       // Tocar un movimiento abre el mismo panel de detalle de siempre, con ese movimiento.
       await lista.locator('[data-mov-v2-filtro="todas"]').click();
-      await lista.locator(".mov-v2-fila", { hasText: "MERCADONA FICTICIA" }).click();
+      // N20 (29/11/2026): la lista dice «Mercadona» (el nombre limpio); el concepto del banco sigue en la ficha, que es lo que se comprueba abajo.
+      await lista.locator(".mov-v2-fila", { has: page.locator("strong", { hasText: /^Mercadona$/ }) }).click();
       const dialog = page.locator("#movementDetailDialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("MERCADONA FICTICIA");
@@ -15068,6 +15069,176 @@ test.describe("N13 · 2026 en una página", () => {
     await page.goto("/index.html#cierre");
     await page.waitForFunction(() => typeof renderAnyoPaginaEntrada === "function" && document.querySelector("#cierreTitle")?.textContent.trim().length > 3, null, { timeout: 20000 });
     await expect(page.locator("#anyoPaginaEntrada")).toBeHidden();
+  });
+});
+
+// N20 (29/11/2026, D-N66): el nombre limpio del comercio en la lista de Movimientos. Reloj el 20/11/2026; movimientos INVENTADOS. Un cargo de
+// «COMPRA TARJ. MERCADONA 1234 08/11» se lee «Mercadona» (el del banco, al pasar por encima y en la ficha); un Bizum que nombra a Mercadona NO se
+// disfraza de comercio; un ingreso tampoco. La búsqueda encuentra por el nombre limpio y por el del banco.
+test.describe("N20 · Nombre limpio del comercio", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`la lista dice «Mercadona», no el concepto del banco, y se busca por los dos, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof movV2NombreLimpio === "function", null, { timeout: 20000 });
+      await page.evaluate(() => {
+        let balance = 5000;
+        const add = (date, amount, movement, details = "") => ({ date, month: date.slice(0, 7), movement, details, amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [
+          add("2026-11-08", -42.3, "COMPRA TARJ. MERCADONA 1234 08/11"),
+          add("2026-11-09", -15, "BIZUM A MARTA CENA MERCADONA"),
+          add("2026-11-10", 100, "ABONO MERCADONA DEVOLUCION"),
+          add("2026-11-11", -9.9, "NETFLIX.COM"),
+        ]);
+        refreshMovementRollups();
+        movimientosV2Render();
+      });
+      const lista = page;
+      await expect(lista.locator(".mov-v2-fila strong", { hasText: /^Mercadona$/ })).toHaveCount(1);
+      await expect(lista.locator('.mov-v2-fila strong[title="En el banco: COMPRA TARJ. MERCADONA 1234 08/11"]')).toHaveCount(1);
+      await expect(lista.locator(".mov-v2-fila strong", { hasText: "BIZUM A MARTA CENA MERCADONA" }), "un Bizum no es un comercio").toHaveCount(1);
+      await expect(lista.locator(".mov-v2-fila strong", { hasText: "ABONO MERCADONA DEVOLUCION" }), "un ingreso no se renombra").toHaveCount(1);
+      await expect(lista.locator(".mov-v2-fila strong", { hasText: /^Netflix$/ })).toHaveCount(1);
+      expect(await lista.locator(".mov-v2-fila").first().getAttribute("aria-label")).toBeTruthy();
+      const etiqueta = await lista.locator('.mov-v2-fila:has(strong[title*="MERCADONA 1234"])').getAttribute("aria-label");
+      expect(etiqueta).toContain("Mercadona (en el banco: COMPRA TARJ. MERCADONA 1234 08/11)");
+      // La búsqueda encuentra por el nombre del banco (la referencia) y por el limpio.
+      const buscar = page.locator("#movV2Buscar");
+      if (!(await buscar.isVisible())) await page.locator("[data-mov-v2-search]").click();
+      await buscar.fill("1234");
+      await expect(lista.locator(".mov-v2-fila")).toHaveCount(1);
+      await buscar.fill("netflix");
+      await expect(lista.locator(".mov-v2-fila")).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
+// N23 (29/11/2026, D-N66 con D-N52): la hoja «Añadir». Reloj el 20/11/2026. Mide los toques hasta apuntar un gasto (CAT-07/CAT-15): desde Hoy 4
+// (su propio botón) y desde otra pantalla 5 (Añadir · Un gasto · concepto · importe · Registrar), sin pasar antes por Hoy. El botón no sale donde ya
+// se meten datos, se va con la barra, y las tres entradas del menú de «Más pantallas» (D-N52) no se ven en el tema v2 (sí en el de siempre).
+test.describe("N23 · Añadir", () => {
+  const abrir = async (page, hash, viewport) => {
+    await page.setViewportSize(viewport);
+    await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+    await page.goto(`/index.html${hash}`);
+    await page.waitForFunction(() => document.querySelector("#anadirDialogo") && typeof setActiveView === "function", null, { timeout: 30000 });
+  };
+  for (const viewport of [{ width: 390, height: 844 }]) {
+    test(`desde Movimientos, un gasto en 5 toques; desde Hoy, en 4, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await abrir(page, "#movements", viewport);
+      const fab = page.locator("#anadirFabV2");
+      await expect(fab).toBeVisible();
+      await expect(fab).toHaveAccessibleName("Añadir");
+      await expect(fab).toContainText("Añadir");
+      const caja = await fab.boundingBox();
+      expect(caja.width, "objetivo táctil de al menos 44 px").toBeGreaterThanOrEqual(44);
+      expect(caja.height, "objetivo táctil de al menos 44 px").toBeGreaterThanOrEqual(44);
+      let toques = 0;
+      await fab.click(); toques++;
+      const hoja = page.locator("#anadirDialogo");
+      await expect(hoja).toBeVisible();
+      await expect(hoja.locator("[data-anadir-opcion]")).toHaveCount(4);
+      await hoja.locator('[data-anadir-opcion="gasto"]').click(); toques++;
+      await expect(page.locator("#homeQuickExpenseDialog")).toBeVisible();
+      await page.locator("#homeQuickExpenseLabel").fill("Supermercado"); toques++;
+      await page.locator("#homeQuickExpenseAmount").fill("12,50"); toques++;
+      await page.locator("#homeQuickExpenseSubmit").click(); toques++;
+      await expect(page.locator("#homeQuickExpenseDialog")).toBeHidden();
+      expect(toques, "desde otra pantalla").toBe(5);
+      // Desde Hoy, con su propio botón (no cambia): 4 toques.
+      await page.goto("/index.html#home");
+      await page.waitForSelector("[data-hoy-v2-expense]", { timeout: 20000 });
+      let desdeHoy = 0;
+      await page.locator("[data-hoy-v2-expense]").click(); desdeHoy++;
+      await page.locator("#homeQuickExpenseLabel").fill("Supermercado"); desdeHoy++;
+      await page.locator("#homeQuickExpenseAmount").fill("12,50"); desdeHoy++;
+      await page.locator("#homeQuickExpenseSubmit").click(); desdeHoy++;
+      expect(desdeHoy, "desde Hoy").toBe(4);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+
+    test(`las otras tres opciones llevan a lo que ya existe y el botón no sale ahí, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      await abrir(page, "#plan", viewport);
+      const fab = page.locator("#anadirFabV2");
+      const hoja = page.locator("#anadirDialogo");
+      for (const [opcion, hash] of [["extracto", "#datos-importar"], ["reales", "#registrar-mes"], ["saldo", "#registrar"]]) {
+        await page.evaluate(() => { location.hash = "#plan"; });
+        await expect(fab).toBeVisible();
+        await fab.click();
+        await hoja.locator(`[data-anadir-opcion="${opcion}"]`).click();
+        await expect(page).toHaveURL(new RegExp(`${hash}$`));
+        await expect(hoja).toBeHidden();
+        await expect(fab, `en ${hash} ya se están metiendo datos`).toBeHidden();
+      }
+    });
+
+    test(`el botón se va con la barra de destinos, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      await abrir(page, "#movements", viewport);
+      const fab = page.locator("#anadirFabV2");
+      await expect(fab).toBeVisible();
+      // En un solo paso: la app vuelve a pintar la barra al navegar y le quitaría el atributo puesto a mano entre dos esperas.
+      const estados = await page.evaluate(() => {
+        const barra = document.querySelector("#barraDestinosV2");
+        const boton = document.querySelector("#anadirFabV2");
+        const leer = () => getComputedStyle(boton).pointerEvents;
+        const antes = leer();
+        barra.setAttribute("data-oculta", "");
+        const oculta = leer();
+        barra.removeAttribute("data-oculta");
+        barra.setAttribute("data-escribiendo", "");
+        const escribiendo = leer();
+        barra.removeAttribute("data-escribiendo");
+        return { antes, oculta, escribiendo, despues: leer() };
+      });
+      expect(estados).toEqual({ antes: "auto", oculta: "none", escribiendo: "none", despues: "auto" });
+    });
+  }
+
+  // CI de #723 (WebKit, DUO-D1 a 390 px): el botón flotante quedó encima del aviso «Deshacer» y le interceptaba el clic. Deshacer es una red de
+  // seguridad: nada puede taparlo. Con un aviso largo (que llega hasta el botón) el clic en «Deshacer» tiene que funcionar, y el botón se aparta.
+  test("el botón no tapa el aviso de deshacer, a 390 px @safari", enSafari({ width: 390 }), async ({ page }) => {
+    test.setTimeout(120000);
+    await abrir(page, "#movements", { width: 390, height: 844 });
+    await expect(page.locator("#anadirFabV2")).toBeVisible();
+    await page.evaluate(() => {
+      window.__deshecho = false;
+      showUndoToast("Dejaste de seguir el plan de deuda, con todos sus meses y sus pagos de más anotados hasta hoy.", () => { window.__deshecho = true; });
+    });
+    await expect(page.locator("#undoToast")).toBeVisible();
+    await expect(page.locator("#anadirFabV2"), "el botón se aparta mientras hay un aviso").toHaveCSS("pointer-events", "none");
+    await page.locator("#undoToastButton").click({ timeout: 5000 });
+    expect(await page.evaluate(() => window.__deshecho), "Deshacer funcionó").toBe(true);
+    await expect(page.locator("#anadirFabV2"), "y el botón vuelve cuando el aviso se va").not.toHaveCSS("pointer-events", "none");
+  });
+
+  test("en el escritorio, el botón está en el menú lateral y las tres entradas de D-N52 no se ven; con el tema de siempre, sí", async ({ page }) => {
+    test.setTimeout(120000);
+    await abrir(page, "#movements", { width: 1440, height: 900 });
+    await expect(page.locator("#anadirMenuV2")).toBeVisible();
+    await expect(page.locator("#anadirFabV2")).toBeHidden();
+    await page.locator("#advancedNav").evaluate((el) => { el.open = true; });
+    for (const href of ["#data-entry", "#update-data", "#herramientas-datos"]) {
+      await expect(page.locator(`#advancedNav a[href="${href}"]`), `${href} ya no se ve en el tema v2`).toBeHidden();
+      expect(await page.locator(`#advancedNav a[href="${href}"]`).count(), `${href} sigue en el menú`).toBe(1);
+    }
+    await page.locator("#anadirMenuV2").click();
+    await expect(page.locator("#anadirDialogo")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await abrir(page, "?tema=clasico#movements", { width: 1440, height: 900 });
+    await page.locator("#advancedNav").evaluate((el) => { el.open = true; });
+    await expect(page.locator('#advancedNav a[href="#data-entry"]')).toBeVisible();
+    await expect(page.locator("#anadirMenuV2")).toBeHidden();
+    await expect(page.locator("#anadirFabV2")).toBeHidden();
   });
 });
 

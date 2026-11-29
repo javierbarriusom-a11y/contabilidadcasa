@@ -1131,6 +1131,47 @@
       ]
     },
     {
+      "id": "anadir",
+      "verbo": "Añadir un gasto, un extracto, el saldo de una cuenta o los reales del mes desde cualquier pantalla",
+      "sinonimos": [
+        "añadir",
+        "apuntar gasto",
+        "registrar",
+        "meter datos",
+        "importar",
+        "botón más"
+      ],
+      "donde": "Menú › «Añadir» (móvil: botón flotante sobre la barra de destinos; escritorio: junto al buscador)",
+      "origen": [
+        "N23",
+        "CAT-07",
+        "D-N52",
+        "D-N66"
+      ],
+      "novedades": [
+        "2026-11-29-n23-anadir"
+      ]
+    },
+    {
+      "id": "nombre-limpio-comercio",
+      "verbo": "Leer el nombre limpio del comercio en la lista de Movimientos y buscar por él o por el del banco",
+      "sinonimos": [
+        "nombre del comercio",
+        "concepto limpio",
+        "mercadona",
+        "comercio"
+      ],
+      "donde": "#movements › lista",
+      "origen": [
+        "N20",
+        "CAT-13",
+        "D-N66"
+      ],
+      "novedades": [
+        "2026-11-29-n20-nombre-limpio"
+      ]
+    },
+    {
       "id": "patrimonio-resumen",
       "verbo": "Ver cuánto tenéis y debéis en una cifra, qué pesa más, el desglose, dentro de 10 años y la serie de cierres",
       "sinonimos": [

@@ -86,7 +86,8 @@
       const marca = enEste ? (d.href === viewId ? ' aria-current="page"' : ' aria-current="true"') : "";
       return `<li class="nav-v2-destino${enEste ? " es-activo" : ""}" data-destino="${d.id}"><a href="#${d.href}"${marca}>${icono(d.id)}<span><strong>${esc(d.nombre)}</strong><small>${esc(d.pregunta)}</small></span></a>${mas}</li>`;
     }).join("");
-    return `<button type="button" class="nav-v2-buscar" data-e17-open="launcher" aria-keyshortcuts="Meta+K Control+K"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Buscar o hacer…</span><kbd>⌘K</kbd></button><ul class="nav-v2-destinos">${destinos}</ul>`;
+    // N23: «Añadir» (views/anadir-v2.js) comparte fila con el buscador, para que el menú siga cabiendo en 900 px.
+    return `<div class="nav-v2-fila"><button type="button" class="nav-v2-buscar" data-e17-open="launcher" aria-keyshortcuts="Meta+K Control+K"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Buscar o hacer…</span><kbd>⌘K</kbd></button><button type="button" class="nav-v2-anadir" id="anadirMenuV2" data-anadir-abrir aria-haspopup="dialog" aria-label="Añadir" title="Añadir: un gasto, un extracto, un saldo o los reales del mes"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div><ul class="nav-v2-destinos">${destinos}</ul>`;
   }
 
   /** El pie del menú: Ajustes (con el estado de guardado de siempre) y la ayuda. */
