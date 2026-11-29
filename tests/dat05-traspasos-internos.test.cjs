@@ -58,7 +58,8 @@ test("una pareja descartada por el hogar no vuelve; la salida puede emparejarse 
 
 test("integración · un traspaso marcado no pide partida en Clasificar, Movimientos, la lista de siempre ni el cierre", () => {
   const datos = read("datos-ui.js");
-  assert.match(datos, /function movementIsInternalTransfer\(transaction\) \{\n {2}return typeof actionTypeEntryForMovement === "function" && actionTypeEntryForMovement\(transaction\)\?\.actionType === "transferencia_interna";/, "solo el tipo confirmado por el hogar: una propuesta sin confirmar no cuenta");
+  // N8 (D-N64, 29/11/2026): la devolución emparejada de un adelanto se trata igual (|| adelantoEsCobro); el tipo sigue siendo el confirmado.
+  assert.match(datos, /function movementIsInternalTransfer\(transaction\) \{\n {2}return \(typeof actionTypeEntryForMovement === "function" && actionTypeEntryForMovement\(transaction\)\?\.actionType === "transferencia_interna"\)\n {4}\|\| \(typeof adelantoEsCobro === "function" && adelantoEsCobro\(transaction\)\);/, "solo el tipo confirmado por el hogar: una propuesta sin confirmar no cuenta");
   assert.match(datos, /const unclassified = filtered\.filter\(\(row\) => \(typeof movementNeedsPartida === "function" \? movementNeedsPartida\(row\) :/);
   const clas = read("views/clasificar-v2.js");
   const grupos = clas.slice(clas.indexOf("function clasV2PendingGroups()"), clas.indexOf("function clasV2MonthName("));

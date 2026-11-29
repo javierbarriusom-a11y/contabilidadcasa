@@ -1072,8 +1072,10 @@ function movementMappingForAnyMonth(transaction, kind) {
 
 // DAT-05 (15/11/2026): un traspaso entre cuentas propias, marcado por el hogar (tipo de acción «Transferencia interna», en
 // este movimiento o por la regla de su concepto), no es gasto ni ingreso: no pide partida. Una propuesta sin confirmar no cuenta.
+// N8 (D-N64): la devolución emparejada de un adelanto tampoco es ingreso ni pide partida: se trata igual, en todas partes.
 function movementIsInternalTransfer(transaction) {
-  return typeof actionTypeEntryForMovement === "function" && actionTypeEntryForMovement(transaction)?.actionType === "transferencia_interna";
+  return (typeof actionTypeEntryForMovement === "function" && actionTypeEntryForMovement(transaction)?.actionType === "transferencia_interna")
+    || (typeof adelantoEsCobro === "function" && adelantoEsCobro(transaction));
 }
 
 // Lo que pide partida: un movimiento con importe, sin regla que se la dé y que no es un traspaso entre cuentas propias.

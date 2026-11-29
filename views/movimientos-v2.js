@@ -40,6 +40,7 @@ function movV2Partida(row) {
   const mapping = mappingForMovement(row);
   if (mapping?.split) return `Dividido en ${mapping.split.length} partidas`; // DAT-07
   if (mapping) return displayLabelForRow(mapping.row);
+  if (typeof adelantoEsCobro === "function" && adelantoEsCobro(row)) return "Devolución"; // N8: la de un adelanto, emparejada
   // DAT-05 (15/11/2026): un traspaso entre cuentas propias no pide partida; se dice lo que es.
   return typeof movementIsInternalTransfer === "function" && movementIsInternalTransfer(row) ? MOV_V2_TRASPASO : null;
 }
@@ -394,7 +395,7 @@ function movV2Bandeja(all, esperados = []) {
         <span aria-hidden="true">›</span>
       </button>`
     : `<p class="mov-v2-card mov-v2-vacio-linea">Todos los movimientos tienen partida.</p>`;
-  return `<section class="mov-v2-bandeja" aria-label="Bandeja">${head}${body}${movV2MetaHtml()}${movV2TraspasosHtml(traspasos)}${movV2EsperadosList(esperados)}${movV2ReglasHtml()}</section>`;
+  return `<section class="mov-v2-bandeja" aria-label="Bandeja">${head}${body}${movV2MetaHtml()}${movV2TraspasosHtml(traspasos)}${typeof adelantosBandejaHtml === "function" ? adelantosBandejaHtml() : ""}${movV2EsperadosList(esperados)}${movV2ReglasHtml()}</section>`;
 }
 
 // Rediseño B5: la puerta del Repaso semanal (views/repaso-v2.js). No es algo pendiente, así que va aparte de la bandeja,

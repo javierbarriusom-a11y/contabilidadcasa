@@ -23,6 +23,11 @@
       href: "#home",
     },
     {
+      id: "2026-11-29-n8-lo-que-os-deben",
+      fecha: "2026-11-29",
+      texto: "Lo que os deben: marcad en la ficha lo que adelantasteis; sale del gasto de su partida y, cuando llega la devolución, se empareja.",
+      href: "#movements",
+    },    {
       id: "2026-11-29-n13-anyo-en-una-pagina",
       fecha: "2026-11-29",
       texto: "Cierre, en diciembre y enero: «2026 en una página», con lo que entró, salió y ahorrasteis frente al plan, mes a mes, y para imprimir.",
