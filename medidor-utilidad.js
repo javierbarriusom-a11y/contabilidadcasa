@@ -170,7 +170,7 @@
     if (Array.isArray(raw.calibracion)) {
       store.calibracion = raw.calibracion
         .filter((e) => e && Number.isInteger(e.i) && /^\d{4}-\d{2}$/.test(String(e.m)) && CONFIANZAS.includes(e.c))
-        .map((e) => ({ i: e.i, m: e.m, c: e.c, t: e.c !== "sin" && e.t === true, x: e.x === true, s: typeof e.s === "number" && Number.isFinite(e.s) && e.s >= 0 ? e.s : null, ...(e.c === "sin" && Object.hasOwn(TIPOS_SIN, e.o) ? { o: e.o } : {}) }))
+        .map((e) => ({ i: e.i, m: e.m, c: e.c, t: e.c !== "sin" && e.t === true, x: e.x === true, s: typeof e.s === "number" && Number.isFinite(e.s) && e.s >= 0 ? e.s : null, ...(e.c === "sin" && Object.hasOwn(TIPOS_SIN, e.o) ? { o: e.o } : {}), ...(e.c !== "sin" && e.f === "d" ? { f: "d" } : {}) }))
         .slice(-KEEP_CALIBRACION);
     }
     for (const [mes, c] of Object.entries(raw.cierres || {})) {
@@ -279,13 +279,16 @@
   // `segundos` = desde que se enseñó el grupo hasta aceptarlo (como mucho 10 min: un rato con la app abierta no es
   // tardar). Cada registro lleva un número para poder marcarlo después como deshecho (corregirClasificacion). `tipo`, solo
   // para los grupos sin propuesta: uno de TIPOS_SIN (desde el 14/11/2026; los de antes no lo llevan).
-  function registrarClasificacion(raw, { confianza = "sin", talCual = false, segundos = null, tipo = "", hoy = isoDate() } = {}) {
+  // N5 (29/11/2026): `fuente: "diccionario"` marca las propuestas del diccionario de comercios (f: "d"), para medirlas aparte: es la
+  // regla de retirada de N5 (menos del 30 % tal cual en dos cierres) y separa lo que antes eran «comercios sin reglas».
+  function registrarClasificacion(raw, { confianza = "sin", talCual = false, segundos = null, tipo = "", fuente = "", hoy = isoDate() } = {}) {
     const store = normalize(raw);
     const c = CONFIANZAS.includes(confianza) ? confianza : "sin";
     const s = Number(segundos);
     const i = (store.calibracion.at(-1)?.i || 0) + 1;
     const o = c === "sin" && Object.hasOwn(TIPOS_SIN, tipo) ? { o: tipo } : {};
-    store.calibracion = [...store.calibracion, { i, m: hoy.slice(0, 7), c, t: c !== "sin" && talCual === true, x: false, s: segundos !== null && Number.isFinite(s) && s >= 0 ? Math.round(Math.min(s, 600) * 10) / 10 : null, ...o }].slice(-KEEP_CALIBRACION);
+    const f = c !== "sin" && fuente === "diccionario" ? { f: "d" } : {};
+    store.calibracion = [...store.calibracion, { i, m: hoy.slice(0, 7), c, t: c !== "sin" && talCual === true, x: false, s: segundos !== null && Number.isFinite(s) && s >= 0 ? Math.round(Math.min(s, 600) * 10) / 10 : null, ...o, ...f }].slice(-KEEP_CALIBRACION);
     return prune(store, hoy);
   }
 
@@ -339,6 +342,7 @@
       ...tasa(lista),
       porConfianza,
       sinPropuesta: lista.filter((e) => e.c === "sin").length,
+      diccionario: tasa(lista.filter((e) => e.f === "d")),
       sinPorTipo: Object.fromEntries(Object.keys(TIPOS_SIN).map((o) => [o, lista.filter((e) => e.c === "sin" && e.o === o).length]).filter(([, n]) => n)),
       deshechos: lista.filter((e) => e.x).length,
       medianaSegundos: mediana(segundos),
@@ -371,6 +375,7 @@
       const porConfianza = ["alta", "media", "baja"].filter((c) => k.porConfianza[c].grupos).map((c) => `${c} ${k.porConfianza[c].pct} % de ${k.porConfianza[c].grupos}`);
       partes.push(`${k.pct} % de las propuestas aceptadas tal cual (${k.talCual} de ${k.grupos}${porConfianza.length > 1 ? `; ${porConfianza.join(", ")}` : ""})`);
     }
+    if (k.diccionario?.grupos) partes.push(`${cuenta(k.diccionario.grupos, ["propuesta del diccionario de comercios", "propuestas del diccionario de comercios"])}, ${k.diccionario.pct} % tal cual`);
     if (k.sinPropuesta) partes.push(cuenta(k.sinPropuesta, ["grupo sin propuesta", "grupos sin propuesta"]) + fraseSinPorTipo(k));
     if (k.medianaSegundos !== null) partes.push(`${decimal(k.medianaSegundos)} s por grupo (mediana de ${k.veces}; objetivo 4 s)`);
     // La puerta de «aceptar en bloque» (XDA-05 PR-2) ya no se enseña: el hogar retiró la propuesta el 13/11/2026 (con 0 grupos de

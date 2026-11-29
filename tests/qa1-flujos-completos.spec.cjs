@@ -7825,6 +7825,60 @@ test.describe("Rediseño A5 · Clasificar por lotes", () => {
   }
 });
 
+// N5 (29/11/2026) · el diccionario de comercios en Clasificar. Un comercio que el hogar no ha clasificado nunca y para el que no tiene
+// partida («KIWOKO», mascotas): no propone, dice el tipo y ofrece «+ Nueva partida «Mascotas»» con el nombre puesto. Creada, otro
+// comercio del mismo tipo («TIENDANIMAL») ya trae propuesta, con confianza media y el porqué. Conceptos INVENTADOS al estilo del banco.
+test.describe("N5 · Clasificar con el diccionario de comercios", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`sin partida ofrece crearla con su nombre; con ella, propone, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#movements");
+      await expect(page.locator("#movimientosV2")).toBeVisible({ timeout: 15000 });
+      expect(await page.evaluate(() => availableSeriesRows("expense").some((row) => /mascota/i.test(displayLabelForRow(row)))), "los datos de ejemplo no traen partida de mascotas").toBe(false);
+      await page.evaluate(() => {
+        const today = new Date();
+        const day = isoLocalDate(new Date(today.getFullYear(), today.getMonth(), Math.max(1, today.getDate() - 1)));
+        const fila = (movement, amount) => ({ date: day, month: day.slice(0, 7), movement, details: "", amount, balance: null, account: "CaixaBank", source: "Extracto" });
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [fila("PAGO KIWOKO 0412 MADRID", -42.3), fila("TIENDANIMAL ONLINE 77", -18.9)]);
+        refreshMovementRollups();
+        render();
+      });
+      await page.locator("#movimientosV2 [data-mov-v2-clasificar]").click();
+      const panel = page.locator("#clasificarV2");
+      await expect(panel).toBeVisible();
+      const ir = async (nombre) => {
+        for (let i = 0; i < 40 && (await panel.locator(".clas-v2-nombre").textContent()) !== nombre; i += 1) {
+          if (await panel.locator("[data-clas-v2-otra-tanda]").isVisible()) await panel.locator("[data-clas-v2-otra-tanda]").click();
+          else await panel.locator("[data-clas-v2-saltar]").click();
+        }
+        await expect(panel.locator(".clas-v2-nombre")).toHaveText(nombre);
+      };
+      await ir("PAGO KIWOKO 0412 MADRID");
+      await expect(panel.locator("[data-clas-v2-diccionario-sin]")).toContainText("Kiwoko es una tienda de mascotas o veterinario y no tenéis ninguna partida que lo diga");
+      await panel.locator("[data-clas-v2-nueva-diccionario]").click();
+      const nombre = panel.locator("#clasificarV2NuevaNombre");
+      await expect(nombre).toBeFocused();
+      await expect(nombre).toHaveValue("Mascotas");
+      await page.keyboard.press("Enter");
+      await expect(panel.locator(".clas-v2-propuesta")).toContainText("Mascotas");
+      await panel.locator("[data-clas-v2-aceptar]").click();
+      await expect(page.locator("#undoToast")).toContainText("Regla «PAGO KIWOKO 0412 MADRID → Mascotas» creada.");
+      await ir("TIENDANIMAL ONLINE 77");
+      const propuesta = panel.locator(".clas-v2-propuesta");
+      await expect(propuesta).toHaveAttribute("data-confianza", "media");
+      await expect(propuesta).toContainText("Mascotas");
+      await expect(propuesta).toContainText("Tiendanimal es una tienda de mascotas o veterinario; vuestra partida que encaja es «Mascotas». Lo dice el diccionario de comercios de la app");
+      await panel.locator("[data-clas-v2-aceptar]").click();
+      expect(await page.evaluate(() => FinanceMedidor.calibracion(FinanceMedidor.leer()).diccionario), "el medidor la anota aparte").toEqual({ grupos: 1, talCual: 1, pct: 100 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // Clasificar · «+ Nueva partida» (2/11/2026): crearla sin salir del panel, con previsto 0 € en todos los meses abiertos,
 // y que el real del mes cuente en ella. Movimientos y nombres INVENTADOS.
 test.describe("Clasificar · nueva partida desde el panel", () => {
@@ -14740,22 +14794,31 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
-// N8 · seguimiento (29/11/2026): con algo pendiente en «Os deben», Plan › Previsión dice debajo del gráfico que no lo cuenta, cuánto y
-// cuándo se espera el primero. Sin nada pendiente, no dice nada.
-test("N8 · la Previsión dice lo que os deben y que no lo cuenta @safari", async ({ page }) => {
+// N8 · seguimiento y D-N65 (29/11/2026): la previsión cuenta lo que os deben con fecha, ese día, y lo dice debajo del gráfico con cuánto
+// peor quedaría la caja si no llega; lo que no cuenta (sin fecha), también. Sin nada pendiente, no dice nada ni cambia nada.
+test("D-N65 · la Previsión cuenta lo que os deben con fecha, ese día, y lo dice @safari", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
   await page.goto("/index.html#plan");
-  await page.waitForFunction(() => typeof adelantosHoyResumen === "function" && typeof previsionV2AdelantosNotaHtml === "function", null, { timeout: 20000 });
+  await page.waitForFunction(() => typeof adelantosPrevision === "function" && typeof previsionV2AdelantosNotaHtml === "function" && canonicalDailyEngineRuns?.active?.rows?.length, null, { timeout: 20000 });
   expect(await page.evaluate(() => previsionV2AdelantosNotaHtml("2026-11-20"))).toBe("");
+  const total = (date) => page.evaluate((d) => canonicalDailyEngineRuns.active.rows.find((row) => row.date === d)?.total ?? null, date);
+  const antes = { dia9: await total("2026-12-09"), dia10: await total("2026-12-10") };
+  expect(antes.dia10).not.toBeNull();
   await page.evaluate(() => {
-    storageSet(storageKey("adelantos-hogar"), JSON.stringify({ adelantos: { x: { importe: 80, quien: "Seguro", fecha: "2026-12-10", estado: "pendiente", dia: "2026-11-05", gasto: 120 } } }));
+    storageSet(storageKey("adelantos-hogar"), JSON.stringify({ adelantos: {
+      x: { importe: 80, quien: "Seguro", fecha: "2026-12-10", estado: "pendiente", dia: "2026-11-05", gasto: 120 },
+      y: { importe: 25, quien: "", fecha: "", estado: "pendiente", dia: "2026-11-06", gasto: 25 },
+    } }));
+    refreshAllSectionsAfterDataChange();
     setPlanTab("prevision");
     globalThis.previsionV2Render?.();
   });
   const nota = page.locator("[data-prevision-adelantos]").first();
   await expect(nota).toBeVisible({ timeout: 15000 });
-  await expect(nota).toContainText(/Os deben 80\s€ \(1\): la previsión no lo cuenta\. Si llega, la caja estará 80\s€ mejor\. El primero se espera el/);
+  await expect(nota).toContainText(/La previsión cuenta 80\s€ que os deben el 10 dic, el día que esperáis cobrarlo\. Si no llega, la caja estará 80\s€ peor\. No cuenta 25\s€: uno sin fecha\./);
+  await expect.poll(async () => Math.round(((await total("2026-12-10")) - antes.dia10) * 100) / 100, { timeout: 15000 }).toBe(80);
+  expect(Math.round(((await total("2026-12-09")) - antes.dia9) * 100) / 100, "el día antes, igual").toBe(0);
 });
 
 // N12 (29/11/2026, D-N62): «Vuestra inflación» en Plan › Análisis. Reloj el 20/11/2026; movimientos INVENTADOS de agosto a octubre de

@@ -23,6 +23,18 @@
       href: "#home",
     },
     {
+      id: "2026-11-29-dn65-prevision-os-deben",
+      fecha: "2026-11-29",
+      texto: "Previsión: cuenta lo que os deben con fecha, el día que esperáis cobrarlo, y dice cuánto peor quedaría la caja si no llega.",
+      href: "#plan",
+    },
+    {
+      id: "2026-11-29-n5-diccionario-comercios",
+      fecha: "2026-11-29",
+      texto: "Clasificar: un comercio que no habéis clasificado nunca (Mercadona, Repsol, Iberdrola…) ya trae propuesta, con confianza media o baja.",
+      href: "#movements",
+    },
+    {
       id: "2026-11-29-n12-vuestra-inflacion",
       fecha: "2026-11-29",
       texto: "Análisis: «Vuestra inflación», cuánto os sube la vida frente al IPC y qué partidas suben (más compras o más caras). Se llena con los meses.",
