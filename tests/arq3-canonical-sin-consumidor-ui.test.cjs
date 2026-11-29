@@ -182,6 +182,8 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // ajuste-mes-ui.js, en la comprobación 3 de Cierre).
 // 141 → 142 (N10 · «Lo que el banco os va a mirar», 29/11/2026): canonical-solvencia.js, con consumidor real (renderDeudaPrestamo en
 // views/deuda.js lo pasa, como el comparador, a prestamo-deuda-ui.js).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 142 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 142);
+// 142 → 143 (N14 · «Eventos», 29/11/2026): canonical-eventos.js, con consumidor real (views/hoy-v2.js y app.js se lo pasan a
+// eventos-ui.js para la línea de Hoy › Mes).
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 143 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 143);
 });

@@ -1380,6 +1380,7 @@ const BACKUP_LOCAL_STORES = [
   "deuda-prestamo-saldar", // Deuda › Préstamo para saldar: condiciones simuladas
   "plan-anyo-pasado-descartados", // N9: los cargos del año pasado que el hogar marcó «Fue una vez»
   "ajuste-mes-aplicado", // N2: el último «Ajustar el mes siguiente» aplicado desde Cierre, para deshacerlo
+  "eventos-hogar", // N14: los eventos (Navidad, vacaciones…) y qué movimientos cuenta cada uno; no cambian partidas ni reales
   "gasto-variable-apartados", // PRV-01: conceptos que el hogar aparta de la medición del gasto variable
   "traspasos-descartados", // DAT-05: parejas de movimientos que el hogar dijo que no son un traspaso entre sus cuentas
   "mes-plantilla-nombres", // P-3: nombres de plantilla de mes
@@ -26061,7 +26062,7 @@ function renderHomeMonthGlance(asOfDate, plannedSaving) {
         ${row.note ? `<small>${escapeHtml(row.note)}</small>` : ""}
       </div>`,
     )
-    .join("");
+    .join("") + (typeof eventosEnCurso === "function" ? eventosEnCurso(isoLocalDate(new Date()), globalThis.FinanceCanonicalEventos).map((r) => `<div class="home-month-glance-row" data-evento-hoy="${escapeHtml(r.id)}"><span>Evento</span><strong>${escapeHtml(r.texto)}</strong></div>`).join("") : ""); // N14: los eventos en curso, también en el Hoy de siempre
   qs("homeMonthGlanceConfidence").textContent = glance.movementCount
     ? `${glance.reconciledCount} de ${glance.movementCount} movimientos clasificados este mes · confianza ${glance.confidenceLabel}.`
     : "Sin movimientos registrados este mes todavía.";

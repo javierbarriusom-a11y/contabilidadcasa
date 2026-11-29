@@ -14740,6 +14740,116 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
+// N14 (29/11/2026, D-N62): «Eventos». Reloj el 5/12/2026; movimientos INVENTADOS. Desde la ficha de un movimiento se crea «Navidad
+// FICTICIA» (1.200 €, del 1/12 al 7/1) y se le pone; otro se pone eligiéndolo. Hoy › Mes lo cuenta («… de 1.200 €, quedan N días»).
+// Poner y quitar no cambian partidas ni reales (se comparan antes y después). Quitar se deshace.
+test.describe("N14 · Eventos", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`crear un evento desde la ficha, contarlo en Hoy sin cambiar partidas ni reales, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 11, 5, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.evaluate(() => { try { localStorage.removeItem(storageKey("eventos-hogar")); } catch { /* sin almacén */ } });
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof eventoFichaHtml === "function" && typeof openMovementDetailRow === "function", null, { timeout: 20000 });
+      const huella = () => page.evaluate(() => JSON.stringify({ e: expenseActuals, i: incomeActuals, m: movementMappings }));
+      await page.evaluate(() => {
+        let balance = 5000;
+        const add = (date, amount, movement) => ({ date, month: date.slice(0, 7), movement, details: "", amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [add("2026-11-25", -300, "JUGUETERIA FICTICIA"), add("2026-12-03", -150, "CENA FICTICIA")]);
+        refreshMovementRollups();
+      });
+      const antes = await huella();
+      const abrir = (concepto) => page.evaluate((c) => openMovementDetailRow(baseData.transactions.find((row) => row.movement === c)), concepto);
+      await abrir("JUGUETERIA FICTICIA");
+      const ficha = page.locator("#movementDetailDialog");
+      await expect(ficha.locator("[data-ficha-evento]")).toBeVisible();
+      await ficha.locator("#movementDetailEvento").selectOption("__nuevo");
+      await ficha.locator("#fichaMovEventoNombre").fill("Navidad FICTICIA");
+      await ficha.locator("#fichaMovEventoDesde").fill("2026-12-01");
+      await ficha.locator("#fichaMovEventoHasta").fill("2027-01-07");
+      await ficha.locator("#fichaMovEventoPresupuesto").fill("1200");
+      await ficha.locator("[data-evento-crear]").click();
+      await expect(ficha.locator("#movementDetailEvento")).toHaveValue(/^evento-/);
+      await page.evaluate(() => qs("movementDetailDialog")?.close()); // Escape también deshace el último aviso
+      await abrir("CENA FICTICIA");
+      const id = await page.evaluate(() => FinanceEventosUi.leer().eventos[0].id);
+      await ficha.locator("#movementDetailEvento").selectOption(id);
+      await page.evaluate(() => qs("movementDetailDialog")?.close()); // Escape también deshace el último aviso
+      expect(await huella(), "poner en un evento no cambia partidas ni reales").toBe(antes);
+      const lineas = await page.evaluate(() => eventosEnCurso("2026-12-05").map((r) => r.texto));
+      expect(lineas).toHaveLength(1);
+      expect(lineas[0]).toMatch(/^Navidad FICTICIA: 450\s€ de 1\.200\s€, quedan 33 días\.$/);
+      await page.evaluate(() => { history.pushState(null, "", "#home"); setActiveView("home"); });
+      await expect(page.locator("[data-evento-hoy]").first()).toContainText(/Navidad FICTICIA: 450\s€ de 1\.200\s€, quedan 33 días\./);
+      // Quitar con deshacer.
+      await page.evaluate(() => { history.pushState(null, "", "#movements"); setActiveView("movements"); });
+      await abrir("CENA FICTICIA");
+      await ficha.locator("#movementDetailEvento").selectOption("");
+      expect(await page.evaluate(() => eventosEnCurso("2026-12-05")[0].gastado)).toBe(300);
+      // Con la ficha abierta (modal), el aviso queda detrás: se deshace al cerrarla (o, dentro, volviendo a elegir el evento).
+      await page.evaluate(() => qs("movementDetailDialog")?.close());
+      await page.locator("#undoToastButton").click();
+      expect(await page.evaluate(() => eventosEnCurso("2026-12-05")[0].gastado)).toBe(450);
+      expect(await huella(), "ni al quitar ni al deshacer").toBe(antes);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
+// N11 (29/11/2026, D-N62): Movimientos › «Buscar y sumar». Reloj el 20/11/2026; movimientos INVENTADOS: tres comidas en tres meses y
+// un traspaso con la misma palabra. Con la búsqueda, la franja suma lo encontrado (sin el traspaso), cuenta y da la media al mes; el
+// filtro de fechas rápido deja solo lo de este mes. Sin búsqueda, no hay franja.
+test.describe("N11 · Buscar y sumar", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`la búsqueda dice cuánto suma, sin traspasos, y filtra por fechas, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof movV2SumaHtml === "function", null, { timeout: 20000 });
+      await page.evaluate(() => {
+        let balance = 5000;
+        const add = (date, amount, movement) => ({ date, month: date.slice(0, 7), movement, details: "", amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        const traspaso = add("2026-11-12", -500, "COMIDAFICTICIA TRASPASO");
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [
+          add("2026-09-05", -30, "COMIDAFICTICIA SEPTIEMBRE"),
+          add("2026-10-07", -45, "COMIDAFICTICIA OCTUBRE"),
+          add("2026-11-03", -25, "COMIDAFICTICIA NOVIEMBRE"),
+          traspaso,
+        ]);
+        movementActionTypes[movementMappingKey(traspaso)] = { actionType: "transferencia_interna", updatedAt: new Date().toISOString() };
+        refreshMovementRollups();
+        movimientosV2Render();
+      });
+      await expect(page.locator("[data-mov-v2-suma]")).toHaveCount(0);
+      const buscar = page.locator("#movV2Buscar");
+      if (!(await buscar.isVisible())) await page.locator("[data-mov-v2-search]").click();
+      await buscar.fill("comidaficticia");
+      const suma = page.locator("[data-mov-v2-suma]");
+      await expect(suma).toBeVisible();
+      await expect(suma.locator("[data-mov-v2-suma-total]")).toHaveText(/^-100\s€$/);
+      await expect(suma).toContainText("3 movimientos");
+      await expect(suma).toContainText("de media al mes");
+      await expect(suma).toContainText("1 traspaso entre vuestras cuentas, sin sumar");
+      await expect(suma.locator("svg[role=img]")).toHaveAttribute("aria-label", /sep -30\s€, oct -45\s€, nov -25\s€/);
+      await suma.getByRole("button", { name: "Este mes" }).click();
+      await expect(page.locator("[data-mov-v2-suma-total]")).toHaveText(/^-25\s€$/);
+      await expect(page.locator("[data-mov-v2-suma]")).toContainText("1 movimiento");
+      await expect(page.locator("[data-mov-v2-suma]").getByRole("button", { name: "Este mes" })).toHaveAttribute("aria-pressed", "true");
+      await page.locator("[data-mov-v2-suma]").getByRole("button", { name: "Todo" }).click();
+      await buscar.fill("");
+      await expect(page.locator("[data-mov-v2-suma]")).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // N10 (29/11/2026, D-N62): Deuda › Préstamo › «Lo que el banco os va a mirar». Tarjeta INVENTADA en Contratos, dos ofertas INVENTADAS
 // e ingresos escritos a mano: el ratio hoy y con cada oferta frente al 35 %, de dónde salen los ingresos, la CIRBE sin informe y la
 // página para imprimir, sin el nombre de la tarjeta.

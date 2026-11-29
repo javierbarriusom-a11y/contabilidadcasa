@@ -1033,6 +1033,44 @@
       ]
     },
     {
+      "id": "buscar-y-sumar",
+      "verbo": "Buscar movimientos y ver cuánto suman, con la media al mes",
+      "sinonimos": [
+        "buscar",
+        "sumar",
+        "cuánto gastamos",
+        "total",
+        "restaurantes"
+      ],
+      "donde": "#movements › Buscar",
+      "origen": [
+        "N11",
+        "D-N62"
+      ],
+      "novedades": [
+        "2026-11-29-n11-buscar-y-sumar"
+      ]
+    },
+    {
+      "id": "eventos",
+      "verbo": "Saber cuánto cuesta un evento que cruza partidas (Navidad, unas vacaciones) poniéndole sus movimientos",
+      "sinonimos": [
+        "evento",
+        "navidad",
+        "vacaciones",
+        "boda",
+        "cuánto nos está costando"
+      ],
+      "donde": "#movements › ficha › Evento; #home › Mes",
+      "origen": [
+        "N14",
+        "D-N62"
+      ],
+      "novedades": [
+        "2026-11-29-n14-eventos"
+      ]
+    },
+    {
       "id": "reglas-lista",
       "verbo": "Ver y quitar las reglas de clasificación",
       "sinonimos": [

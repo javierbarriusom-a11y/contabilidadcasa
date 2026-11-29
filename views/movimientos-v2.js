@@ -22,6 +22,7 @@ const MOV_V2_ACCOUNT_LABELS = { caixabank: "CaixaBank", mediolanum: "Mediolanum"
 
 let movV2Filter = "todas";
 let movV2Search = "";
+let movV2Rango = "todo"; // N11: el filtro de fechas rápido de «Buscar y sumar» (mes · año · 12m · todo), solo con búsqueda
 let movV2SearchOpen = false;
 let movV2Limit = MOV_V2_PAGE;
 let movV2Shown = [];
@@ -243,9 +244,64 @@ function movV2Filtered(all) {
     if (movV2Filter === "sin-partida" && (item.partida || !Number(item.row.amount))) return false;
     if (movV2Filter !== "todas" && movV2Filter !== "sin-partida" && item.account !== movV2Filter) return false;
     if (!search) return true;
+    if (!movV2EnRango(item.row.date)) return false;
     const amount = Math.abs(Number(item.row.amount || 0));
     return normalizedText(`${item.row.movement} ${item.row.details} ${item.partida || ""} ${item.row.amount} ${money(amount, true)}`).includes(search);
   });
+}
+
+// N11 (29/11/2026, D-N62) · «Buscar y sumar»: con una búsqueda, la franja dice cuánto suma lo encontrado (con su signo), cuántos
+// movimientos y la media al mes, una barra por mes de los últimos 12 y un filtro de fechas rápido. Los traspasos entre vuestras
+// cuentas no suman (no son gasto ni ingreso). La lista sigue debajo para comprobar qué ha entrado («luz» también encuentra a una Luz).
+const MOV_V2_RANGOS = [["mes", "Este mes"], ["anyo", "Este año"], ["12m", "12 meses"], ["todo", "Todo"]];
+
+function movV2EnRango(fecha, hoy = isoLocalDate(new Date())) {
+  const f = String(fecha || "").slice(0, 10);
+  if (movV2Rango === "mes") return f.slice(0, 7) === hoy.slice(0, 7);
+  if (movV2Rango === "anyo") return f.slice(0, 4) === hoy.slice(0, 4);
+  if (movV2Rango === "12m") return f >= movV2MesMas(hoy.slice(0, 7), -11);
+  return true;
+}
+
+function movV2MesMas(k, n) {
+  const m = Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1 + n;
+  return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`;
+}
+
+function movV2Suma(items, hoy = isoLocalDate(new Date())) {
+  const traspaso = (row) => typeof movementIsInternalTransfer === "function" && movementIsInternalTransfer(row);
+  const cuentan = items.filter((item) => Number(item.row.amount) && !traspaso(item.row));
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const total = r2(cuentan.reduce((s, item) => s + Number(item.row.amount), 0));
+  const meses = [...new Set(cuentan.map((item) => String(item.row.date).slice(0, 7)))].sort();
+  const span = meses.length ? Math.max(1, (Number(meses.at(-1).slice(0, 4)) * 12 + Number(meses.at(-1).slice(5, 7))) - (Number(meses[0].slice(0, 4)) * 12 + Number(meses[0].slice(5, 7))) + 1) : 0;
+  const ultimos = Array.from({ length: 12 }, (_, i) => movV2MesMas(hoy.slice(0, 7), i - 11));
+  const porMes = ultimos.map((mes) => ({ mes, total: r2(cuentan.filter((item) => String(item.row.date).startsWith(mes)).reduce((s, item) => s + Number(item.row.amount), 0)) }));
+  return { n: cuentan.length, traspasos: items.length - cuentan.length, total, mediaMes: span ? r2(total / span) : 0, meses: span, porMes };
+}
+
+function movV2SumaHtml(filtered) {
+  if (!normalizedText(movV2Search)) return "";
+  const s = movV2Suma(filtered);
+  const mesCorto = (k) => ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][Number(k.slice(5, 7)) - 1];
+  const max = Math.max(1, ...s.porMes.map((m) => Math.abs(m.total)));
+  const barras = s.porMes.map((m, i) => {
+    const h = Math.round((Math.abs(m.total) / max) * 28);
+    return `<rect x="${i * 10}" y="${30 - h}" width="7" height="${Math.max(h, m.total ? 1 : 0)}" rx="1" fill="currentColor"${m.total > 0 ? ' opacity="0.55"' : ""}></rect>`;
+  }).join("");
+  const conDato = s.porMes.filter((m) => m.total);
+  const lectura = conDato.length ? `Por mes, de ${mesCorto(s.porMes[0].mes)} a ${mesCorto(s.porMes.at(-1).mes)}: ${conDato.map((m) => `${mesCorto(m.mes)} ${money(m.total, true)}`).join(", ")}.` : "Nada en los últimos 12 meses.";
+  const rangos = MOV_V2_RANGOS.map(([id, label]) => `<button type="button" class="mov-v2-chip${movV2Rango === id ? " is-active" : ""}" data-mov-v2-rango="${id}" aria-pressed="${movV2Rango === id}">${label}</button>`).join("");
+  return `<div class="mov-v2-card" data-mov-v2-suma style="padding:12px 16px;margin-bottom:12px">
+      <p role="status"><strong class="mov-v2-importe${s.total > 0 ? " is-pos" : ""}" data-mov-v2-suma-total>${escapeHtml(movV2Amount(s.total))}</strong> · ${s.n} ${s.n === 1 ? "movimiento" : "movimientos"}${s.meses > 1 ? ` · ${escapeHtml(money(s.mediaMes, true))} de media al mes` : ""}${s.traspasos ? ` · ${s.traspasos} ${s.traspasos === 1 ? "traspaso" : "traspasos"} entre vuestras cuentas, sin sumar` : ""}</p>
+      <svg viewBox="0 0 118 31" width="118" height="31" style="width:118px;height:31px;min-height:0;display:block;margin:6px 0" role="img" aria-label="${escapeHtml(lectura)}">${barras}</svg>
+      <div class="mov-v2-chips" role="group" aria-label="Fechas de la búsqueda">${rangos}</div>
+    </div>`;
+}
+
+function movV2ListaConSuma(all) {
+  const filtered = movV2Filtered(all);
+  return `${movV2SumaHtml(filtered)}${movV2List(filtered)}`;
 }
 
 function movV2Header(hasRows) {
@@ -486,6 +542,16 @@ function movV2BindOnce(root) {
     if (traspasoNo) return movV2TraspasoNo(traspasoNo.dataset.movV2TraspasoNo);
     const clasificar = event.target.closest("[data-mov-v2-clasificar]");
     if (clasificar) return globalThis.clasificarV2Open?.(clasificar); // rediseño A5, views/clasificar-v2.js
+    const rango = event.target.closest("[data-mov-v2-rango]");
+    if (rango) {
+      movV2Rango = rango.dataset.movV2Rango;
+      movV2Limit = MOV_V2_PAGE;
+      const list = qs("movimientosV2Filas");
+      if (list) list.innerHTML = movV2ListaConSuma(movV2AllRows());
+      list?.querySelector(`[data-mov-v2-rango="${movV2Rango}"]`)?.focus();
+      globalThis.FinanceMedidor?.anotar("movimientos-v2", "accion");
+      return;
+    }
     const filtro = event.target.closest("[data-mov-v2-filtro]");
     if (filtro) {
       movV2Filter = filtro.dataset.movV2Filtro;
@@ -518,7 +584,7 @@ function movV2BindOnce(root) {
     movV2Search = event.target.value;
     movV2Limit = MOV_V2_PAGE;
     const list = qs("movimientosV2Filas");
-    if (list) list.innerHTML = movV2List(movV2Filtered(movV2AllRows()));
+    if (list) list.innerHTML = movV2ListaConSuma(movV2AllRows());
   });
 }
 
@@ -551,7 +617,7 @@ function movimientosV2Render() {
         <input type="search" id="movV2Buscar" class="mov-v2-buscar${movV2SearchOpen || movV2Search ? " is-open" : ""}" placeholder="Buscar concepto, importe o partida" aria-label="Buscar concepto, importe o partida" value="${escapeHtml(movV2Search)}" />
         ${movV2Chips(all)}
       </div>
-      <div id="movimientosV2Filas">${movV2List(movV2Filtered(all))}</div>
+      <div id="movimientosV2Filas">${movV2ListaConSuma(all)}</div>
       ${movV2Cierre()}
       ${movV2DetailButton()}`;
   }

@@ -358,6 +358,7 @@ function hoyV2Month(asOf, plannedSaving, enlaceArea = false) {
     </div>
     <div class="hoy-v2-pace-legend"><span>día ${day} de ${daysInMonth}</span><span>${escapeHtml(money(plannedSaving))} irán a ahorro</span></div>
     ${real}
+    ${typeof eventosHoyHtml === "function" ? eventosHoyHtml(asOf, globalThis.FinanceCanonicalEventos) : ""}
     ${enlaceArea ? `<button type="button" class="hoy-v2-link hoy-v2-a-area" data-hoy-v2-area="mes">Detalle del mes ›</button>` : ""}
   </article>`;
 }
