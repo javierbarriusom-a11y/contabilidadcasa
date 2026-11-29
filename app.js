@@ -455,10 +455,8 @@ const viewTitles = {
     eyebrow: "Herramientas avanzadas · Fiscal",
     title: "Calculadoras y comparadores fiscales",
   },
-  "herramientas-patrimonio": {
-    eyebrow: "Herramientas avanzadas · Patrimonio e inversión",
-    title: "Comparadores de patrimonio e inversión",
-  },
+  "herramientas-patrimonio": { eyebrow: "Herramientas avanzadas · Patrimonio e inversión", title: "Comparadores de patrimonio e inversión" },
+  "patrimonio-resumen": { eyebrow: "Patrimonio · Resumen", title: "Patrimonio" }, // N3 (views/patrimonio-resumen.js)
   "herramientas-analizar": {
     eyebrow: "Herramientas avanzadas · Analizar",
     title: "Análisis de previsión",

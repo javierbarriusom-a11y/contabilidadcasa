@@ -74,7 +74,7 @@
     <link rel="stylesheet" href="mapa-pagos.css?v=20261011wp49a1" />
     <link rel="stylesheet" href="calma.css?v=20261029aparte1" />
     <link rel="stylesheet" href="datos.css?v=20261010wp45a1" />
-    <link rel="stylesheet" href="patrimonio.css?v=20261014wp46b2" />
+    <link rel="stylesheet" href="patrimonio.css?v=20261129n3" />
     <link rel="stylesheet" href="cierre-a11y.css?v=20261015d1" />
     <!-- Rediseño fase A: tema v2 detrás de bandera (?tema=v2). Va el último para poder redefinir tokens. -->
     <link rel="stylesheet" href="tema-v2.css?v=20261126r1b" />
@@ -208,6 +208,7 @@
 
               <!-- OPT-25 (fase 4, 11 sept. 2026): tercera categoría nueva — Patrimonio e inversión. -->
               <p class="advanced-nav-label" data-e17-nav-label="patrimonio">Patrimonio e inversión</p>
+              <a href="#patrimonio-resumen" data-e17-group="analysis">Patrimonio: resumen</a>
               <a href="#herramientas-patrimonio" data-e17-group="analysis">Comparadores de patrimonio e inversión</a>
 
               <p class="advanced-nav-label" data-e17-nav-label="analizar">Analizar</p>
@@ -2203,6 +2204,18 @@
             <div class="e19-insight" id="deudaCompararInsight" hidden></div>
 
             <p class="e19-kpi-note deuda-decidir-note">«Consolidar» se simula con la oferta que hayas introducido arriba, nunca con condiciones inventadas: sin TIN y plazo la tarjeta se queda sin cifras a propósito. La comisión de apertura se financia dentro del préstamo (se suma al principal), que es como suelen firmarse; todavía no se modela como pago aparte en el mes de la firma. El resto de gastos de una reunificación —cancelación anticipada de las deudas viejas, notaría, seguros vinculados— no se piden y por tanto no están en la cifra.</p>
+          </section>
+
+          <!-- N3 (D-N61 a, D-N65 c; 29/11/2026) · R3: Patrimonio › Resumen, la portada del destino Patrimonio, de PatrimonioDesktop.png y Patrimonio.png. La pinta views/patrimonio-resumen.js; solo lee. -->
+          <section class="view-section pat-res" id="patrimonio-resumen" hidden aria-labelledby="patrimonioResumenTitulo">
+            <div class="section-title">
+              <div>
+                <p class="panel-kicker e19-eyebrow">Patrimonio · Resumen</p>
+                <h2 class="e19-heading" id="patrimonioResumenTitulo">Patrimonio</h2>
+                <p class="e19-subtitle">¿Cuánto tenemos y debemos?</p>
+              </div>
+            </div>
+            <div id="patrimonioResumen"></div>
           </section>
 
           <section class="e19-deuda-decidir view-section" id="deuda-ruta" hidden>
@@ -8543,7 +8556,7 @@
     <script defer src="canonical-e9-bank-import.js?v=20260801e9b"></script>
     <script defer src="canonical-e11b-inbox.js?v=20260903a173a1"></script>
     <script defer src="canonical-receipt-ocr.js?v=20260903a173a1"></script>
-    <script defer src="e17-experience.js?v=20260821d1a1"></script>
+    <script defer src="e17-experience.js?v=20261129n3"></script>
     <script defer src="e18-health.js?v=20260828a1"></script>
     <script defer src="canonical-decisions.js?v=20261121dn23"></script>
     <script defer src="canonical-commit-barrier.js?v=20260718p05"></script>
@@ -8556,7 +8569,7 @@
     <script defer src="durable-outbox.js?v=20260731e1"></script>
     <script defer src="remote-save-queue.js?v=20260731e4h"></script>
     <script defer src="ux-settings.js?v=20261119priv4"></script>
-    <script defer src="novedades.js?v=20261129dn65"></script>
+    <script defer src="novedades.js?v=20261129n3"></script>
     <script defer src="ux-shell.js?v=20261128p2"></script>
     <script defer src="canonical-finding-test.js?v=20261003wp02a1"></script>
     <script defer src="finding-test-ui.js?v=20261003wp03a1"></script>
@@ -8686,7 +8699,7 @@
     <script defer src="p2-private-store.js?v=20260717a"></script>
     <script defer src="p2-export.js?v=20260829opt3a1"></script>
     <script defer src="views/cobertura-ajuste.js?v=20261019cobro"></script>
-    <script defer src="views/hoy-v2.js?v=20261129n8"></script>
+    <script defer src="views/hoy-v2.js?v=20261129n3"></script>
     <script defer src="views/deuda-simulador-v2.js?v=20261123duo01"></script>
     <script defer src="views/deuda-plan-v2.js?v=20261126tred5c"></script>
     <script defer src="views/componentes-v2.js?v=20261125tred4"></script>
@@ -8694,7 +8707,8 @@
     <script defer src="canonical-debt-offers.js?v=20261125tred5"></script>
     <script defer src="views/deuda-ofertas-v2.js?v=20261125tred5"></script>
     <script defer src="views/marco-v2.js?v=20261126r1b"></script>
-    <script defer src="views/navegacion-v2.js?v=20261128barra"></script>
+    <script defer src="views/navegacion-v2.js?v=20261129n3"></script>
+    <script defer src="views/patrimonio-resumen.js?v=20261129n3"></script>
     <script defer src="views/movimientos-v2.js?v=20261129n8"></script>
     <script defer src="views/importar-v2.js?v=20261116xda04b"></script>
     <script defer src="views/clasificar-v2.js?v=20261129n5"></script>
@@ -8722,7 +8736,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261113xda10pr3"></script>
-    <script defer src="app.js?v=20261129dn65"></script>
+    <script defer src="app.js?v=20261129n3"></script>
     <script defer src="p2-ui.js?v=20261119priv4"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {

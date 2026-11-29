@@ -372,8 +372,11 @@ function hoyV2Patrimonio(debtOutlook, enlaceArea = false) {
       ? `libre ${debtOutlook.libreDeDeudaLabel.split(" · ")[0]}${partial ? "*" : ""}`
       : "sin fecha estimable";
   const netWorth = typeof a14NetWorthToday === "function" ? a14NetWorthToday() : { calculable: false };
-  const net = netWorth.calculable
-    ? `<div class="hoy-v2-row"><span>Patrimonio neto</span><strong class="${netWorth.netWorthAfterDebt < 0 ? "is-negative" : ""}">${escapeHtml(money(netWorth.netWorthAfterDebt))}</strong></div>`
+  // N3 (29/11/2026): una sola cifra. Con activos declarados se enseña, como siempre, pero la cifra es la de Patrimonio › Resumen (WP-46:
+  // saldos + cartera + vivienda y otros − deuda, views/patrimonio-resumen.js), y la fila lleva allí.
+  const neto = netWorth.calculable ? globalThis.patrimonioNetoHoy?.()?.net ?? netWorth.netWorthAfterDebt : null;
+  const net = neto !== null && neto !== undefined
+    ? `<button type="button" class="hoy-v2-row hoy-v2-row-link" data-home-nav="patrimonio-resumen"><span>Patrimonio neto</span><strong class="${neto < 0 ? "is-negative" : ""}">${escapeHtml(money(neto))}</strong></button>`
     : "";
   const note = partial
     ? `<p class="hoy-v2-footnote">* Solo deudas con cuota: ${escapeHtml(debtOutlook.libreDeDeudaLabel.split(" · ").slice(1).join(" · "))}.</p>`

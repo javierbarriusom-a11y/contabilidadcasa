@@ -207,6 +207,7 @@ const files = [
   "canonical-adelantos.js",
   "canonical-inflacion-hogar.js",
   "canonical-comercios.js",
+  "views/patrimonio-resumen.js",
   "adelantos-ui.js",
   "anyo-pagina-ui.js",
   "eventos-ui.js",

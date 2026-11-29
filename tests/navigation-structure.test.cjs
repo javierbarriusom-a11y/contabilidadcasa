@@ -112,11 +112,12 @@ test("el menú avanzado tiene exactamente los enlaces esperados en cada grupo", 
   // principal (pasa a pestaña de Plan) y conserva aquí un enlace propio, que además resalta y abre
   // el desplegable cuando se está en esa pantalla.
   // 14/11/2026: Deuda › Préstamo para saldar (petición del hogar), quinta pestaña de Deuda: veintiséis y cuarenta y cuatro.
-  assert.equal(byGroup.analysis.length, 26, "Decidir, Analizar, Seguros, Fiscal, Segunda opinión, Patrimonio e Inversión suman veintiséis enlaces con Deuda › Préstamo");
+  // 29/11/2026: N3, Patrimonio › Resumen (la portada del destino Patrimonio), con su enlace en el clásico: veintisiete y cuarenta y cinco.
+  assert.equal(byGroup.analysis.length, 27, "Decidir, Analizar, Seguros, Fiscal, Segunda opinión, Patrimonio e Inversión suman veintisiete enlaces con Patrimonio › Resumen");
   // A17-1 añade el widget de solo lectura: treinta enlaces. OPT-25 añade Seguros, Fiscal, Segunda
   // opinión, Patrimonio y Análisis de previsión: treinta y cinco.
   // OPT-25 fase 6 añade «Continuidad, compartir y archivo» al grupo Datos; fase 7 añade el acceso
   // rápido a Laboratorio: treinta y siete, cierre del plan de 7 fases. I1 añade las 5 de
   // Inversión: cuarenta y dos.
-  assert.equal(links.length, 44, "cuarenta y cuatro enlaces en el menú avanzado con Deuda › Préstamo (14/11/2026)");
+  assert.equal(links.length, 45, "cuarenta y cinco enlaces en el menú avanzado con Patrimonio › Resumen (29/11/2026)");
 });

@@ -23,6 +23,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-29-n3-patrimonio-resumen",
+      fecha: "2026-11-29",
+      texto: "Patrimonio › Resumen: cuánto tenéis y debéis en una cifra, qué pesa más, el desglose, dentro de 10 años y la serie de cierres.",
+      href: "#patrimonio-resumen",
+    },
+    {
       id: "2026-11-29-dn65-prevision-os-deben",
       fecha: "2026-11-29",
       texto: "Previsión: cuenta lo que os deben con fecha, el día que esperáis cobrarlo, y dice cuánto peor quedaría la caja si no llega.",

@@ -52,7 +52,7 @@ test("R2 · el menú: buscador arriba, el destino actual marcado y su «Más» c
   const menu = Nav.menuHtml("deuda-contratos");
   assert.match(menu, /^<button type="button" class="nav-v2-buscar" data-e17-open="launcher"[^>]*>.*Buscar o hacer….*⌘K/);
   assert.equal((menu.match(/class="nav-v2-destino[ "]/g) || []).length, 5);
-  assert.match(menu, /data-destino="patrimonio"><a href="#deuda-ruta" aria-current="true">/);
+  assert.match(menu, /data-destino="patrimonio"><a href="#patrimonio-resumen" aria-current="true">/); // N3: Patrimonio entra por su Resumen
   assert.match(menu, /<a href="#deuda-contratos" aria-current="page">Contratos de deuda<\/a>/);
   assert.equal((menu.match(/class="nav-v2-mas"/g) || []).length, 1, "solo el «Más» del destino actual");
   const hoy = Nav.menuHtml("home");
@@ -74,7 +74,7 @@ test("R2 · cableado: contenedores, script, la llamada de setActiveView y los es
   assert.match(html, /<nav class="nav-destinos-v2" id="navDestinosV2" aria-label="Destinos" hidden><\/nav>\s*<nav class="side-nav"/);
   assert.match(html, /<nav class="nav-pie-v2" id="navPieV2" aria-label="Ajustes y ayuda" hidden><\/nav>/);
   assert.match(html, /<\/aside>\s*<!--[^]*?-->\s*<nav class="barra-destinos-v2" id="barraDestinosV2" aria-label="Destinos" hidden><\/nav>/);
-  assert.match(html, /<script defer src="views\/navegacion-v2\.js\?v=(?:20261127r2|20261128barra)"><\/script>/);
+  assert.match(html, /<script defer src="views\/navegacion-v2\.js\?v=(?:20261127r2|20261128barra|20261129n3)"><\/script>/);
   assert.match(app, /renderE17ViewGuide\(viewId\);\n  globalThis\.renderNavegacionV2\?\.\(viewId\);/);
   // El menú de siempre solo se esconde cuando los destinos se han pintado (si el script falla, se ve entero).
   assert.match(css, /\.sidebar:has\(> #navDestinosV2:not\(\[hidden\]\)\) \.side-nav > :is\(\.nav-section-label, \.nav-primary-link, \.e17-nav-actions\) \{\s*display: none;/);

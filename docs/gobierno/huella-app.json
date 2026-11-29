@@ -80,6 +80,10 @@
     {
       "version": "20261129dn65",
       "sha256": "d092867bc6b8e439dee7e42372c269606078db644d9b5221a336c80cfc58d184"
+    },
+    {
+      "version": "20261129n3",
+      "sha256": "f6d9b03b7a6c8ca557c2b8c30a60371abc135142516883fbe5deec00ae0e1c86"
     }
   ]
 }
