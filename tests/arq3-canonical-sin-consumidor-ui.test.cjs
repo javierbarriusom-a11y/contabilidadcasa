@@ -178,6 +178,10 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // (planV2CosteMensualHtml en views/plan-v2.js, en «Ritmo del mes» de Plan › Mes).
 // 139 → 140 (N9 · «El año pasado, este mes», 28/11/2026): canonical-anyo-pasado.js, con consumidor real (planV2AnyoModelo en
 // views/plan-v2.js, en Plan › Mes).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 140 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 140);
+// 140 → 141 (N2 · «Ajustar el mes siguiente con lo aprendido», 28/11/2026): canonical-ajuste-mes.js, con consumidor real (calcular en
+// ajuste-mes-ui.js, en la comprobación 3 de Cierre).
+// 141 → 142 (N10 · «Lo que el banco os va a mirar», 29/11/2026): canonical-solvencia.js, con consumidor real (renderDeudaPrestamo en
+// views/deuda.js lo pasa, como el comparador, a prestamo-deuda-ui.js).
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 142 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 142);
 });

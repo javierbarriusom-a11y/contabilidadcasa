@@ -44,6 +44,14 @@
     {
       "version": "20261128n1",
       "sha256": "5bbf623fb0c3660a26c3b731ef161b3eb0bb0946608bc6b21ded29fb988b9823"
+    },
+    {
+      "version": "20261128n2",
+      "sha256": "e7eb67c4ae8aebb82dbfd5ff42301dcbde7d6bd2a47265145983dc1dbc1d54aa"
+    },
+    {
+      "version": "20261129n10",
+      "sha256": "2d68770ca0271a0a1fd766e0a4a458dcbb03064ff62cbc8caf407821be3ec8fc"
     }
   ]
 }

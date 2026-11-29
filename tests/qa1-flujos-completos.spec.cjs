@@ -14740,6 +14740,117 @@ test.describe("D-N59 · coste mensual con los pagos repartidos", () => {
   }
 });
 
+// N10 (29/11/2026, D-N62): Deuda › Préstamo › «Lo que el banco os va a mirar». Tarjeta INVENTADA en Contratos, dos ofertas INVENTADAS
+// e ingresos escritos a mano: el ratio hoy y con cada oferta frente al 35 %, de dónde salen los ingresos, la CIRBE sin informe y la
+// página para imprimir, sin el nombre de la tarjeta.
+test.describe("N10 · Lo que el banco os va a mirar", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    test(`ratio hoy y con cada oferta, ingresos, CIRBE e imprimir para el banco, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#deuda-contratos");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+      await page.reload();
+      await page.fill("#deudaContratosAddEntity", "Tarjeta Secreta N10");
+      await page.selectOption("#deudaContratosAddType", "Préstamo");
+      await page.fill("#deudaContratosAddPrincipal", "4000");
+      await page.fill("#deudaContratosAddApr", "21");
+      await page.fill("#deudaContratosAddPayment", "150");
+      await page.fill("#deudaContratosAddInstallments", "36");
+      await page.locator('#deudaContratosAddForm button[type="submit"]').click();
+      await page.evaluate(() => { location.hash = "#deuda-prestamo"; });
+      await expect(page.locator("#prestamoResultado .pre-cuota")).toBeVisible({ timeout: 15000 });
+      await page.fill("#prestamoCapital", "4000");
+      await page.fill("#prestamoPlazo", "48");
+      await page.fill("#prestamoTin", "8.5");
+      await page.fill("#prestamoIngresos", "1000");
+      await page.locator("#prestamoOfertaB > summary").click();
+      await page.fill("#prestamoBNombre", "Banco Dos FICTICIO");
+      await page.fill("#prestamoBCapital", "4000");
+      await page.fill("#prestamoBPlazo", "48");
+      await page.fill("#prestamoBTin", "6.9");
+      const bloque = page.locator("#prestamoSolvencia");
+      await expect(bloque).toBeVisible({ timeout: 10000 });
+      await bloque.locator("summary").click();
+      const lineas = bloque.locator(".pre-impacto-linea");
+      await expect(lineas).toHaveCount(3);
+      // Las deudas de la demostración también cuentan: se comprueba la forma y que el ratio sea cuota ÷ ingresos.
+      const hoy = (await lineas.nth(0).textContent()).trim();
+      const m = hoy.match(/^([\d,]+) % Hoy: ([\d.,]+)\s€ al mes en deudas, por (debajo|encima) del 35 %\.$/);
+      expect(m, hoy).toBeTruthy();
+      const cuota = Number(m[2].replace(/\./g, "").replace(",", "."));
+      expect(Number(m[1].replace(",", "."))).toBeCloseTo((cuota / 1000) * 100, 0);
+      await expect(lineas.nth(1)).toContainText("Con ");
+      await expect(lineas.nth(2)).toContainText("Con Banco Dos FICTICIO");
+      await expect(bloque).toContainText("El 35 % es una referencia habitual, no una norma");
+      await expect(bloque.locator("[data-prestamo-solvencia-ingresos]")).toContainText("los que habéis escrito arriba");
+      await expect(bloque.locator("[data-prestamo-solvencia-cirbe]")).toContainText("No hay un informe de la CIRBE anotado");
+      const [impreso] = await Promise.all([page.waitForEvent("popup"), bloque.getByRole("button", { name: "Imprimir para el banco" }).click()]);
+      await expect(impreso.locator("h1")).toContainText("Solvencia del hogar a");
+      await expect(impreso.locator("table tbody tr")).toHaveCount(3);
+      expect(await impreso.content(), "lo impreso no lleva el nombre de la deuda").not.toContain("Tarjeta Secreta N10");
+      await impreso.close();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
+// N2 (28/11/2026, D-N61 a): Cierre › «Ajustar el mes siguiente con lo aprendido». Reloj el 2/11: Cierre enseña octubre. Reales
+// INVENTADOS de octubre: la primera partida de gasto con 300 € más de lo previsto. «Revisar ajuste» abre la hoja; aplicar cambia solo el
+// previsto de noviembre (ni reales ni firma) y se deshace entero desde la misma línea.
+test.describe("N2 · Ajustar el mes siguiente", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`revisar ajuste, qué ocurrirá, aplicar solo noviembre y deshacer, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 2, 9, 0, 0) });
+      await page.goto("/index.html#cierre");
+      await page.evaluate(() => { try { localStorage.removeItem(storageKey("ajuste-mes-aplicado")); } catch { /* sin almacén */ } });
+      await page.waitForFunction(() => typeof renderCierre === "function" && typeof ajusteMesEntradaHtml === "function" && document.querySelector("#cierreTitle")?.textContent.trim().length > 3, null, { timeout: 20000 });
+      const partida = await page.evaluate(() => {
+        const month = cuadroMandosAllMonths().find((item) => item.key === "2026-10");
+        const rows = planMesCollect(month);
+        const entry = rows.expense.find((e) => e.planned > 50 && e.sectionName !== "Financiaciones");
+        rows.expense.filter((e) => e.planned).forEach((e) => { expenseActuals[actualKeyForRow(e.row, month)] = e.planned; });
+        expenseActuals[actualKeyForRow(entry.row, month)] = entry.planned + 300;
+        const nov = cuadroMandosAllMonths().find((item) => item.key === "2026-11");
+        const enNov = planMesCollect(nov).expense.find((e) => seriesKeyForRow(e.row) === seriesKeyForRow(entry.row));
+        renderCierre();
+        return { key: seriesKeyForRow(entry.row), real: entry.planned + 300, novAntes: enNov.planned, reales: JSON.stringify(expenseActuals) };
+      });
+      const entrada = page.locator("[data-ajuste-mes-entrada]").first();
+      await expect(entrada).toContainText("¿Ajusto noviembre con lo aprendido? Puedes revisarlo antes.");
+      await entrada.getByRole("button", { name: "Revisar ajuste" }).click();
+      const hoja = page.locator("#ajusteMesDialogo");
+      await expect(hoja).toBeVisible();
+      await expect(hoja.locator("#ajmTitulo")).toHaveText("Ajustar noviembre con lo aprendido");
+      await expect(hoja.locator("[data-ajm-que]")).toContainText("Se cambia el previsto de");
+      await expect(hoja.locator("[data-ajm-que]")).toContainText("No cambia ningún real ni el cierre");
+      await hoja.getByRole("button", { name: "Ajustar noviembre", exact: true }).click();
+      await expect(hoja).toBeHidden();
+      const tras = await page.evaluate((key) => {
+        const nov = cuadroMandosAllMonths().find((item) => item.key === "2026-11");
+        return { nov: planMesCollect(nov).expense.find((e) => seriesKeyForRow(e.row) === key).planned, reales: JSON.stringify(expenseActuals), firmado: isClosedMonthKey("2026-10") };
+      }, partida.key);
+      expect(tras.nov, "noviembre toma lo real de octubre (un solo mes de historia en esta partida o cerca de la media)").not.toBe(partida.novAntes);
+      expect(tras.reales, "ningún real cambia").toBe(partida.reales);
+      expect(tras.firmado, "ajustar no firma").toBe(false);
+      await expect(page.locator("[data-ajuste-mes-entrada]").first()).toContainText("Noviembre ajustado con lo aprendido");
+      await page.locator("[data-ajuste-mes-entrada]").first().getByRole("button", { name: "Deshacer" }).click();
+      const deshecho = await page.evaluate((key) => planMesCollect(cuadroMandosAllMonths().find((item) => item.key === "2026-11")).expense.find((e) => seriesKeyForRow(e.row) === key).planned, partida.key);
+      expect(deshecho).toBe(partida.novAntes);
+      await expect(page.locator("[data-ajuste-mes-entrada]").first().getByRole("button", { name: "Revisar ajuste" })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // N1 (28/11/2026, D-N61 a): Cierre › Resolver diferencias, «Resolver por concepto». Datos FICTICIOS de octubre: tres recibos con el
 // mismo concepto y uno distinto. Una fila por concepto con el total, «Ver los 3» plegado, «Qué ocurrirá» en la ventana; clasificar los
 // tres de una vez y deshacer.

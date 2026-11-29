@@ -995,6 +995,44 @@
       ]
     },
     {
+      "id": "ajustar-mes-siguiente",
+      "verbo": "Ajustar el plan del mes siguiente con lo aprendido al cerrar",
+      "sinonimos": [
+        "ajustar",
+        "revisar ajuste",
+        "aprendido",
+        "mes siguiente",
+        "desvío"
+      ],
+      "donde": "#cierre › Lo previsto frente a lo real",
+      "origen": [
+        "N2",
+        "D-N61"
+      ],
+      "novedades": [
+        "2026-11-29-n2-ajuste-mes"
+      ]
+    },
+    {
+      "id": "solvencia-banco",
+      "verbo": "Ver lo que el banco mirará antes de pedir un préstamo: ratio de endeudamiento, ingresos y CIRBE",
+      "sinonimos": [
+        "ratio de endeudamiento",
+        "solvencia",
+        "banco",
+        "CIRBE",
+        "imprimir"
+      ],
+      "donde": "#deuda-prestamo › Lo que el banco os va a mirar",
+      "origen": [
+        "N10",
+        "D-N62"
+      ],
+      "novedades": [
+        "2026-11-29-n10-solvencia"
+      ]
+    },
+    {
       "id": "reglas-lista",
       "verbo": "Ver y quitar las reglas de clasificación",
       "sinonimos": [

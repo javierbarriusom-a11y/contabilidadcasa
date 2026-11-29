@@ -231,18 +231,18 @@ const HEAVY_RENDER_VIEWS = new Set([
 const VIEW_CHUNKS = {
   "presupuesto-mes": { src: "views/presupuesto-mes.js?v=20261105pulido1", rootId: "presupuestoMesRoot" },
   "estado-semana": { src: "views/estado-semana.js?v=20261125tre10", rootId: "estadoSemanaRoot" },
-  "deuda-comparar": { src: "views/deuda.js?v=20261126tred5c", rootId: "deuda-comparar" },
-  "deuda-ruta": { src: "views/deuda.js?v=20261126tred5c", rootId: "deuda-ruta" },
-  "deuda-prestamo": { src: "views/deuda.js?v=20261126tred5c", rootId: "deuda-prestamo" },
-  "deuda-contratos": { src: "views/deuda.js?v=20261126tred5c", rootId: "deuda-contratos" },
-  "deuda-simulador": { src: "views/deuda.js?v=20261126tred5c", rootId: "deuda-simulador" },
+  "deuda-comparar": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-comparar" },
+  "deuda-ruta": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-ruta" },
+  "deuda-prestamo": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-prestamo" },
+  "deuda-contratos": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-contratos" },
+  "deuda-simulador": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-simulador" },
   "inversion-cartera": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-cartera" },
   "inversion-rebalanceo": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-rebalanceo" },
   "inversion-fiscal": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-fiscal" },
   "inversion-jubilacion": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-jubilacion" },
   "inversion-apalancamiento": { src: "views/inversion.js?v=20260917i1a1", rootId: "inversion-apalancamiento" },
-  cierre: { src: "views/cierre.js?v=20261128n1", rootId: "cierre" },
-  conciliar: { src: "views/cierre.js?v=20261128n1", rootId: "conciliar" },
+  cierre: { src: "views/cierre.js?v=20261128n2", rootId: "cierre" },
+  conciliar: { src: "views/cierre.js?v=20261128n2", rootId: "conciliar" },
   analisis: { src: "views/analisis.js?v=20260922per4a1", rootId: "analisis" },
   "escenario-simular": { src: "views/escenarios.js?v=20261116xda10", rootId: "escenario-simular" },
   "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10", rootId: "escenario-aplicar" },
@@ -1379,6 +1379,7 @@ const BACKUP_LOCAL_STORES = [
   "deuda-oferta-reunificacion", // T-4/D-11: oferta de reunificación introducida a mano
   "deuda-prestamo-saldar", // Deuda › Préstamo para saldar: condiciones simuladas
   "plan-anyo-pasado-descartados", // N9: los cargos del año pasado que el hogar marcó «Fue una vez»
+  "ajuste-mes-aplicado", // N2: el último «Ajustar el mes siguiente» aplicado desde Cierre, para deshacerlo
   "gasto-variable-apartados", // PRV-01: conceptos que el hogar aparta de la medición del gasto variable
   "traspasos-descartados", // DAT-05: parejas de movimientos que el hogar dijo que no son un traspaso entre sus cuentas
   "mes-plantilla-nombres", // P-3: nombres de plantilla de mes

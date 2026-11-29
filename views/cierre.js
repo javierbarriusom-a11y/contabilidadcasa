@@ -1642,7 +1642,11 @@ function renderCierre() {
     else if (cierreActiveStep === 2) body.innerHTML = cierrePorClasificarRecuerdoHtml(cierreMesAnterior(currentMonthKey)) + cierreStep2Html(tasks, currentMonthKey);
     else if (sobresStepEntry && cierreActiveStep === sobresStepEntry.step) body.innerHTML = cierreStep3SobresHtml(sobresRows, currentMonthKey);
     else if (propuestoStepEntry && cierreActiveStep === propuestoStepEntry.step) body.innerHTML = cierreStepPropuestoHtml(propuestos);
-    else if (cierreActiveStep === firmStep) body.innerHTML = cierreStep3Html(accountRows, tasks, monthMovementCount, currentMonthKey, sobresRows) + `<article class="e19-card cierre-balances-card"><h3 class="escenario-motor-panel-title">Saldos que se guardarán</h3>${cierreBalancesHtml(pendingMonthCloseBalances(currentMonthKey), entries, currentMonthKey)}</article>`;
+    else if (cierreActiveStep === firmStep) {
+      // N2 (28/11/2026): «Ajustar el mes siguiente con lo aprendido» también en el Cierre de siempre, junto a la firma (no depende de ella).
+      const ajuste = typeof ajusteMesEntradaHtml === "function" ? ajusteMesEntradaHtml(currentMonthKey, globalThis.FinanceCanonicalAjusteMes) : "";
+      body.innerHTML = cierreStep3Html(accountRows, tasks, monthMovementCount, currentMonthKey, sobresRows) + `<article class="e19-card cierre-balances-card"><h3 class="escenario-motor-panel-title">Saldos que se guardarán</h3>${cierreBalancesHtml(pendingMonthCloseBalances(currentMonthKey), entries, currentMonthKey)}</article>` + (ajuste ? `<article class="e19-card"><h3 class="escenario-motor-panel-title">Ajustar el mes siguiente</h3>${ajuste}</article>` : "");
+    }
   }
 }
 

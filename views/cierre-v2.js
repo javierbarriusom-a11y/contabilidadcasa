@@ -205,7 +205,7 @@ function renderCierreV2(ctx) {
       <ol class="e19-card cierre-v2-pasos" aria-label="Comprobaciones del cierre de ${escapeHtml(mes)}">
         ${cierreV2PasoHtml({ numero: 1, estado: saldos.ok ? "ok" : "pendiente", titulo: `Saldos a ${cierreV2UltimoDia(ctx.monthKey)}`, texto: saldos.texto, accion: saldos.accion })}
         ${cierreV2PasoHtml({ numero: 2, estado: movimientos.ok ? "ok" : "pendiente", titulo: "Movimientos completos", texto: movimientos.texto, accion: movimientos.accion, aviso: movimientos.aviso })}
-        ${cierreV2PasoHtml({ numero: 3, estado: "info", titulo: "Lo previsto frente a lo real", texto: desvios.length ? `Las ${desvios.length === 1 ? "partida" : `${desvios.length} partidas`} de gasto que más se desviaron.` : "Para revisar antes de firmar.", cuerpo: cierreV2DesviosHtml(desvios, ctx.monthKey) })}
+        ${cierreV2PasoHtml({ numero: 3, estado: "info", titulo: "Lo previsto frente a lo real", texto: desvios.length ? `Las ${desvios.length === 1 ? "partida" : `${desvios.length} partidas`} de gasto que más se desviaron.` : "Para revisar antes de firmar.", cuerpo: cierreV2DesviosHtml(desvios, ctx.monthKey) + (typeof ajusteMesEntradaHtml === "function" ? ajusteMesEntradaHtml(ctx.monthKey, globalThis.FinanceCanonicalAjusteMes) : "") })}
       </ol>
       <aside class="cierre-v2-lado" aria-label="Firma">
         ${cierreV2ConfianzaHtml(confianza)}
