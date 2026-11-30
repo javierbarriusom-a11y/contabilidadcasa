@@ -15781,3 +15781,73 @@ test.describe("Deuda › Préstamo · probar la oferta en toda la app", () => {
     });
   }
 });
+
+// N26 (30/11/2026, D-N67): el informe para pegar, en Ajustes › Uso de la app. Movimientos inventados con nombres reconocibles: lo que se copia
+// son cuentas (uso, altura de Hoy, recibos y nombres reconocidos) y NINGÚN concepto ni importe; con el informe de otro dispositivo se suman.
+test.describe("N26 · Informe para pegar", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const etiqueta = viewport.width === 390 ? { tag: "@safari" } : {};
+    test(`plegado; copia solo cuentas, mide Hoy, suma el de otro dispositivo y rechaza lo que no es un informe, a ${viewport.width} px`, etiqueta, async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      // 1. Hoy se mide solo: tras pintarse, una muestra de altura de su área.
+      await page.goto("/index.html#home");
+      await page.waitForSelector("#hoyV2:not([hidden])", { timeout: 20000 });
+      await page.clock.runFor(2500);
+      const alturas = await page.evaluate(() => FinanceMedidor.normalize(JSON.parse(localStorage.getItem("medidor-utilidad") || "null")).alturas);
+      expect(alturas.length, "una muestra de Hoy").toBeGreaterThanOrEqual(1);
+      expect(alturas[0]).toMatchObject({ a: "hoy", w: viewport.width });
+      expect(alturas[0].h % 10, "redondeada a 10 px").toBe(0);
+      // 2. El informe, con movimientos que tienen nombre propio.
+      await page.goto("/index.html#ajustes");
+      await expect(page.locator("#ajustes-uso-app")).toBeAttached({ timeout: 15000 });
+      await abrirAreaDeAjustes(page, "#ajustes-uso-app");
+      await page.evaluate(() => {
+        const mov = (date, amount, movement, details = "") => ({ date, month: date.slice(0, 7), movement, details, amount, balance: null, account: "CaixaBank", source: "Extracto" });
+        const rows = [];
+        ["2026-08-05", "2026-09-05", "2026-10-05", "2026-11-05"].forEach((d, i) => rows.push(mov(d, -(41.3 + i), "RECIBO IBERDROLA CLIENTES SAU", `REF 99${i}`)));
+        rows.push(mov("2026-11-10", -25, "BIZUM ENVIADO", "A PEPA FICTICIA cena"), mov("2026-11-12", -63.7, "COMPRA TARJ. MERCADONA 1234 12/11"));
+        baseData.transactions = mergeTransactions(baseData.transactions || [], rows);
+        refreshMovementRollups();
+        render();
+      });
+      const card = page.locator("#informeUsoCard");
+      await card.scrollIntoViewIfNeeded();
+      await expect(card).not.toHaveAttribute("open", "");
+      await expect(page.locator("#informeUsoTexto")).toHaveCount(0);
+      await card.locator("summary").click();
+      const texto = page.locator("#informeUsoTexto");
+      await expect(texto).toBeVisible();
+      const valor = await texto.inputValue();
+      expect(valor.startsWith("FINANZAS-INFORME-1 {")).toBe(true);
+      const informe = JSON.parse(valor.slice("FINANZAS-INFORME-1 ".length));
+      expect(informe.dispositivos).toHaveLength(1);
+      expect(informe.dispositivos[0].hoy.some((h) => h.area === "hoy" && h.ancho === viewport.width)).toBe(true);
+      expect(informe.dispositivos[0].calidad.recibos.vivos, "el recibo de la luz").toBeGreaterThanOrEqual(1);
+      expect(informe.dispositivos[0].calidad.nombres.reconocidos, "«Iberdrola» y «Mercadona» reconocidos").toBeGreaterThanOrEqual(2);
+      expect(valor).not.toMatch(/FICTICIA|PEPA|IBERDROLA|MERCADONA|BIZUM|CaixaBank|41[.,]3|63[.,]7|REF 99|2026-0[89]-05/i);
+      await expect(page.locator("#informeUsoResumen")).toContainText("Va a copiarse: 1 dispositivo");
+      // 3. Copiar: con permiso, al portapapeles; sin él, queda seleccionado y lo dice.
+      await page.locator("#informeUsoCopiar").click();
+      await expect(page.locator("#informeUsoEstado")).toHaveText(/Copiado\. Pegadlo en la conversación\.|está seleccionado, copiadlo a mano\./);
+      // 4. Sumar el de otro dispositivo (aquí, el mismo texto) y rechazar lo que no es un informe.
+      await page.locator("#informeUsoOtro").fill("cualquier cosa");
+      await page.locator("#informeUsoSumar").click();
+      await expect(page.locator("#informeUsoSumaEstado")).toContainText("Eso no parece un informe de la app.");
+      await page.locator("#informeUsoOtro").fill(valor.slice(0, valor.length - 30));
+      await page.locator("#informeUsoSumar").click();
+      await expect(page.locator("#informeUsoSumaEstado")).toContainText("cortado");
+      await page.locator("#informeUsoOtro").fill(valor);
+      await page.locator("#informeUsoSumar").click();
+      await expect(page.locator("#informeUsoEtiqueta")).toHaveText("Informe sumado de 2 dispositivos");
+      const suma = JSON.parse((await texto.inputValue()).slice("FINANZAS-INFORME-1 ".length));
+      expect(suma.dispositivos).toHaveLength(2);
+      expect(await page.evaluate(() => localStorage.getItem("medidor-utilidad") || "")).not.toMatch(/FICTICIA|PEPA|IBERDROLA|MERCADONA/i);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});

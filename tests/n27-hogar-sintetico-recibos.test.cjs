@@ -198,16 +198,17 @@ test("N20 · el nombre limpio reconoce las compras con tarjeta y no inventa uno 
   assert.deepEqual([...nombres["nomina"]], [""], "un ingreso no tiene nombre de comercio");
 });
 
-test("LIMITACIÓN CONOCIDA N27-C · ningún «RECIBO …» (luz, móvil, seguro) recibe nombre limpio, aunque el comercio esté en el diccionario", async () => {
+test("N27-C (el hogar, 30/11: «sí a C») · un «RECIBO …» de una entidad del diccionario recibe nombre limpio; un Bizum o una transferencia, no", async () => {
   const { generateBankStatement } = await generador();
   const ctx = contexto();
   const { nombres } = medir(ctx, generateBankStatement({ seed: 1 }));
-  // El diccionario conoce Iberdrola, Movistar y Mapfre, pero `typeOf` marca como «recibo» cualquier concepto con esa palabra y N20 deja
-  // esos sin nombre (pensando en «un recibo a una persona»). Los recibos de la casa son justo los que se repiten cada mes.
-  assert.ok(ctx.FinanceCanonicalComercios.identificar("RECIBO IBERDROLA CLIENTES SAU"), "el diccionario sí conoce Iberdrola");
-  assert.ok(ctx.FinanceCanonicalComercios.identificar("RECIBO MOVISTAR FUSION"), "y Movistar");
-  assert.ok(ctx.FinanceCanonicalComercios.identificar("RECIBO MAPFRE FAMILIAR"), "y Mapfre");
-  assert.deepEqual([...nombres["luz"]], [""]);
-  assert.deepEqual([...nombres["movil-sube"]], [""]);
-  assert.deepEqual([...nombres["seguro-hogar"]], [""]);
+  // Antes de este cambio, `typeOf` marcaba como «recibo» cualquier concepto con esa palabra y N20 los dejaba sin nombre: 0 de 3 frente
+  // a 4 de 4 en compras con tarjeta, y son justo los que se repiten cada mes.
+  assert.deepEqual([...nombres["luz"]], ["Iberdrola"]);
+  assert.deepEqual([...nombres["movil-sube"]], ["Movistar"]);
+  assert.deepEqual([...nombres["seguro-hogar"]], ["Mapfre"]);
+  assert.deepEqual([...nombres["bizum-persona"]], [""], "sigue sin nombre: puede ser una persona");
+  const fila = (movement) => ({ movement, details: "", amount: -50, date: "2026-11-01" });
+  assert.equal(ctx.movV2NombreLimpio(fila("TRANSFERENCIA A MOVISTAR")), "", "una transferencia sigue sin nombre");
+  assert.equal(ctx.movV2NombreLimpio({ ...fila("RECIBO IBERDROLA CLIENTES SAU"), amount: 50 }), "", "un ingreso no tiene nombre de comercio");
 });

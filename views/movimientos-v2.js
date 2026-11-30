@@ -488,8 +488,8 @@ function movV2Tag(partida) {
 
 // N20 (29/11/2026, D-N66) · el nombre limpio del comercio: «COMPRA TARJ. MERCADONA 1234 08/11» se lee «Mercadona» en la lista. Se MUESTRA, no
 // se reescribe: el dato del banco no se toca (la huella de importación y los emparejados dependen de él), sigue en la ficha y, al pasar por
-// encima, en el título del nombre. Mismo criterio que el diccionario de Clasificar (N5): solo gastos, y no un Bizum, una transferencia o un
-// recibo a una persona, que no son un comercio aunque la palabra coincida. La búsqueda encuentra por los dos nombres.
+// encima, en el título del nombre. Mismo criterio que el diccionario de Clasificar (N5): solo gastos, y no un Bizum o una transferencia, que pueden ser a una persona
+// que se llama como un comercio (un recibo domiciliado sí: es siempre de una entidad, N27-C). La búsqueda encuentra por los dos nombres.
 const movV2NombresCache = new Map();
 
 function movV2NombreLimpio(row) {
@@ -499,7 +499,10 @@ function movV2NombreLimpio(row) {
   if (movV2NombresCache.has(texto)) return movV2NombresCache.get(texto);
   let nombre = "";
   try {
-    if (!globalThis.FinanceCanonicalPatternRules?.typeOf?.(row)) nombre = (comercios.identificar(row.movement) || comercios.identificar(texto))?.nombre || "";
+    // N27-C (30/11/2026, el hogar: «sí a C»): un «RECIBO IBERDROLA…» es una domiciliación de una entidad y sí lleva nombre; Bizum y
+    // transferencias no (pueden ser a una persona que se llama como un comercio).
+    const tipo = globalThis.FinanceCanonicalPatternRules?.typeOf?.(row);
+    if (!tipo || tipo === "recibo") nombre = (comercios.identificar(row.movement) || comercios.identificar(texto))?.nombre || "";
   } catch {
     nombre = "";
   }
