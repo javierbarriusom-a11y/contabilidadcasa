@@ -30,6 +30,8 @@ Decide el modo así:
 
 Objetivo: arrancar la sesión con contexto real del proyecto, sin tocar ningún archivo.
 
+0. **Primero `docs/ESTADO_VIVO.md`** (una página, menos de 150 líneas): dónde está `main`, qué espera al hogar, el siguiente número y los comandos que
+   fallan sin `npm ci`. Con eso se puede empezar; lo demás se abre solo si la tarea lo pide. **Al cerrar, actualízala** (sus líneas «ACTUALIZAR»).
 1. **Estado del proyecto**: lee `PROJECT_STATE.md`, sobre todo la(s) sección(es) más
    recientes bajo "Cierre de sesión — ..." (están en orden cronológico descendente, las
    últimas entradas arriba). Extrae: qué se hizo en la última sesión, qué pruebas pasaron,

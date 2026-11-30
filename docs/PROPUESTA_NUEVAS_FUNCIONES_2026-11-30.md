@@ -213,7 +213,7 @@ cabecera (R1) explica un flujo, no un término.
 
 **Ventana.** Diciembre, si el hogar confirma D-N67 e; si no, después del 14/1.
 
-### N32 · Archivar `PROJECT_STATE.md` y arrancar cada sesión con una página (P2 · S · PLIEGA)
+### N32 · Archivar `PROJECT_STATE.md` y arrancar cada sesión con una página (P2 · S · PLIEGA) · **HECHA el 30/11 (ver PROJECT_STATE; sin medir el «tiempo de arranque»)**
 
 **Problema.** Crítica 0, fila `PROJECT_STATE.md`. 959 KB y 289 entradas: no se puede leer entero, la regla de archivo (~100 entradas) está superada, y las entradas del 29/11
 están dentro de la cabecera del 27/11. Quien abre el documento por sus títulos no ve N19-N23.
