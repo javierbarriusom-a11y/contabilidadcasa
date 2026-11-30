@@ -15937,3 +15937,61 @@ test.describe("N34 · Eventos en bloque", () => {
     });
   }
 });
+
+// N28 (30/11/2026, D-N67 d): un solo detector de recibos. Reloj el 20/11/2026. Datos ficticios con ruido de banco (cifras y fechas en el
+// concepto, el mes en letras, un supermercado con muchas compras al mes y un recibo trimestral). Análisis y Movimientos dicen el mismo total.
+test.describe("N28 · Un solo detector de recibos", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`Análisis lee el mismo total que Movimientos, sin el supermercado, con lo trimestral aparte, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof movV2RecibosDatos === "function" && typeof setActiveView === "function", null, { timeout: 20000 });
+      const antes = await page.evaluate(() => {
+        let balance = 9000;
+        const add = (date, amount, movement, details = "") => ({ date, month: date.slice(0, 7), movement, details, amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        const meses = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+        const NOMBRE = ["JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE"];
+        const filas = [];
+        meses.forEach((m, i) => {
+          filas.push(add(`${m}-08`, -12.99, `COMPRA TARJ. NETFLIXFICTICIO.COM 45${i}2 08/${m.slice(5)}`));
+          filas.push(add(`${m}-04`, -85, `RECIBO COMUNIDADFICTICIA PROPIETARIOS ${NOMBRE[i]}`));
+          for (let k = 0; k < 9; k += 1) filas.push(add(`${m}-${String(1 + k * 2).padStart(2, "0")}`, -(15 + k * 3), `COMPRA TARJ. SUPERFICTICIO 77${k} ${m.slice(5)}`));
+        });
+        ["2026-02", "2026-05", "2026-08", "2026-11"].forEach((m) => filas.push(add(`${m}-10`, -60, "RECIBO AGUAFICTICIA CANAL")));
+        baseData.transactions = mergeTransactions(baseData.transactions || [], filas);
+        refreshMovementRollups();
+        movimientosV2Render();
+        return { plan: JSON.stringify({ c: customPlanningRows, o: seriesOverrides, m: movementMappings }) };
+      });
+      const resumen = await page.locator("#movV2Recibos summary").innerText();
+      const deMovimientos = /([\d.,]+)\s€ al mes/.exec(resumen)?.[1];
+      expect(deMovimientos, `resumen de Movimientos: ${resumen}`).toBeTruthy();
+      expect(resumen).toContain("2 recibos");
+      await page.evaluate(() => { history.pushState(null, "", "#analisis"); setActiveView("analisis"); });
+      const tarjeta = page.locator("#analisisSubscriptions");
+      await expect(tarjeta.locator("[data-analisis-recibos-total]")).toBeVisible({ timeout: 20000 });
+      const total = await tarjeta.locator("[data-analisis-recibos-total]").innerText();
+      expect(/Total detectado: ([\d.,]+)\s€\/mes/.exec(total)?.[1], "el mismo total que Movimientos").toBe(deMovimientos);
+      await expect(tarjeta.locator("[data-analisis-recibo]")).toHaveCount(2);
+      await expect(tarjeta).toContainText("NETFLIXFICTICIO");
+      await expect(tarjeta).toContainText("COMUNIDADFICTICIA");
+      await expect(tarjeta).not.toContainText("SUPERFICTICIO");
+      await expect(tarjeta.locator("[data-analisis-no-mensuales]")).toContainText("No son mensuales");
+      await expect(tarjeta).toContainText(/60\s€ cada 3 meses/);
+      await expect(tarjeta).toContainText(/240\s€\/año/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      // El enlace lleva a Movimientos, donde está la tarjeta con el mismo total.
+      await tarjeta.locator("[data-analisis-ir-recibos]").click();
+      await expect(page.locator("#movements")).toBeVisible();
+      await expect(page.locator("#movV2Recibos summary")).toContainText(new RegExp(`${deMovimientos.replace(/[.]/g, "\\.")}\\s€ al mes`));
+      // No toca nada: ni partidas, ni ajustes, ni mapeos.
+      const despues = await page.evaluate(() => JSON.stringify({ c: customPlanningRows, o: seriesOverrides, m: movementMappings }));
+      expect(despues).toBe(antes.plan);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});

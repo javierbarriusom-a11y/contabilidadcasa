@@ -1121,14 +1121,16 @@
         "subida de precio",
         "lo que pago cada mes"
       ],
-      "donde": "#movements › Recibos que se repiten (plegado, al pie de la bandeja)",
+      "donde": "#movements › Recibos que se repiten (plegado, al pie de la bandeja); #analisis › Recurrentes y suscripciones detectadas (el mismo total)",
       "origen": [
         "N19",
         "CAT-03",
-        "D-N66"
+        "D-N66",
+        "N28"
       ],
       "novedades": [
-        "2026-11-29-n19-recibos"
+        "2026-11-29-n19-recibos",
+        "2026-11-30-un-solo-total-recibos"
       ]
     },
     {

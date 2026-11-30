@@ -4,10 +4,15 @@
  * N19 (29/11/2026, D-N66) · «Recibos que se repiten». Qué os llega cada mes, cuánto es y cuál ha cambiado. Motor puro, sin DOM ni estado
  * global: recibe los gastos ya filtrados (sin traspasos entre cuentas propias) y el día de hoy.
  *
- * Por qué no es A16-3 (`detectRecurringSubscriptions`): esa detección agrupa por concepto **y por importe exacto** a propósito, así que
- * solo ve cuotas fijas (una plataforma, un gimnasio) y no ve lo que cambia cada mes (la luz, el gas, el móvil con consumo), que es lo
- * que más pesa. Aquí se agrupa solo por concepto, y la regla que importa es la de no confundir una variación normal con una subida:
- * un recibo cuyo importe ya variaba antes **no se marca como «ha subido»**; se dice que es variable.
+ * Por qué no es A16-3 (`detectRecurringSubscriptions`): esa detección agrupa por concepto **y por importe exacto** a propósito, así que no
+ * ve lo que cambia cada mes (la luz, el gas, el móvil con consumo), que es lo que más pesa. Y, medido el 30/11 (N28) con un extracto
+ * sintético escrito como un banco, tampoco ve casi nada de lo fijo: su clave conserva las cifras, así que una referencia o una fecha en
+ * el concepto («COMPRA TARJ. NETFLIX.COM 4512 08/11») parte cada mes en un grupo distinto (2 de 9 recibos reales). Aquí se agrupa solo
+ * por concepto, sin cifras, y la regla que importa es la de no confundir una variación normal con una subida: un recibo cuyo importe ya
+ * variaba antes **no se marca como «ha subido»**; se dice que es variable.
+ *
+ * Un recibo es UN cargo al mes. El comercio del día a día (el supermercado, la gasolinera) suma varias compras cada mes y parecería «un
+ * recibo que cambia cada mes»: se aparta por la media de cargos por mes con cargo (N28, medido en N27-A: pesaba un 20-45 % del total).
  */
 (function attachCanonicalRecibos(root, factory) {
   const api = factory();
@@ -26,6 +31,9 @@
   const SUBIDA_MIN = 1;
   /** Si los meses anteriores ya se apartaban más de esto de su media, el recibo es variable y no se compara. */
   const VARIABLE = 0.1;
+  /** Más de esto, de media, en los meses con cargo = consumo del día a día, no un recibo. Un recibo con un cargo extra suelto (una devolución
+   *  gestionada, un duplicado) sigue por debajo; el supermercado (8-12 al mes) y la gasolinera (2-4) quedan por encima. */
+  const MAX_CARGOS_MES = 1.5;
   /** Se considera que sigue llegando si su último cargo es del mes en curso o del anterior. */
   const MESES_PARA_PARAR = 1;
 
@@ -71,8 +79,9 @@
       const importe = Number(m?.amount);
       if (!m?.key || !isMes(mes) || !Number.isFinite(importe) || importe === 0) return;
       if (mes < desde || mes > hoyMes) return;
-      if (!grupos.has(m.key)) grupos.set(m.key, { key: m.key, label: "", ultima: "", porMes: new Map() });
+      if (!grupos.has(m.key)) grupos.set(m.key, { key: m.key, label: "", ultima: "", porMes: new Map(), cargosPorMes: new Map() });
       const g = grupos.get(m.key);
+      if (importe < 0) g.cargosPorMes.set(mes, (g.cargosPorMes.get(mes) || 0) + 1);
       if (String(m.date) >= g.ultima) { g.ultima = String(m.date); if (m.label) g.label = String(m.label); }
       g.porMes.set(mes, (g.porMes.get(mes) || 0) + -importe);
     });
@@ -87,6 +96,9 @@
       // Mensual: casi todos los meses entre el primero y el último tienen cargo (se tolera un hueco de cada cuatro).
       const tramo = mesesEntre(primero, ultimo) + 1;
       if (meses.length / tramo < 0.75) return;
+      // Consumo, no recibo: varias compras al mes del mismo comercio.
+      const cargos = meses.reduce((suma, mes) => suma + (g.cargosPorMes.get(mes) || 1), 0);
+      if (cargos / meses.length > MAX_CARGOS_MES) return;
       const totales = meses.map((mes) => round2(g.porMes.get(mes)));
       const reciente = totales.slice(-6);
       const base = {
@@ -97,6 +109,7 @@
         ultimo,
         ultimoImporte: totales.at(-1),
         mediaMes: round2(media(reciente)),
+        mesesVistos: meses,
       };
       base.anual = round2(base.mediaMes * 12);
       if (mesesEntre(ultimo, hoyMes) > MESES_PARA_PARAR) {
@@ -134,5 +147,5 @@
     };
   }
 
-  return { SCHEMA_ID, MIN_MESES, VENTANA, SUBIDA, SUBIDA_MIN, VARIABLE, recibos };
+  return { SCHEMA_ID, MIN_MESES, VENTANA, SUBIDA, SUBIDA_MIN, VARIABLE, MAX_CARGOS_MES, recibos };
 });
