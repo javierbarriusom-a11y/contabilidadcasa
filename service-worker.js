@@ -307,6 +307,8 @@ const SHELL_URLS = [
   "./views/importar-v2.js",
   "./views/clasificar-v2.js",
   "./views/huella-extracto.js",
+  "./informe-uso-motor.js",
+  "./views/informe-uso.js",
   "./views/copia-aviso.js",
   "./views/plegados-medidor.js",
   "./views/repaso-v2.js",

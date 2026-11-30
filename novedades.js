@@ -17,6 +17,18 @@
       href: "#home",
     },
     {
+      id: "2026-11-30-informe-para-pegar",
+      fecha: "2026-11-30",
+      texto: "Ajustes › Uso de la app: «Informe para pegar», solo cuentas (uso, altura de Hoy, recibos reconocidos), y suma el del otro dispositivo.",
+      href: "#ajustes",
+    },
+    {
+      id: "2026-11-30-nombre-limpio-recibos",
+      fecha: "2026-11-30",
+      texto: "Movimientos: un «RECIBO IBERDROLA…» se lee «Iberdrola»; los recibos de luz, móvil y seguro ya tienen nombre limpio.",
+      href: "#movements",
+    },
+    {
       id: "2026-11-30-repaso-hecho",
       fecha: "2026-11-30",
       texto: "Hoy: con el repaso de la semana hecho, una línea lo dice hasta el domingo, con los grupos clasificados y el % del gasto con partida.",

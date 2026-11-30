@@ -81,7 +81,7 @@ Se mide si el aviso sale alguna vez en los dos móviles reales (informe de N26).
 
 **Ventana.** Antes del cierre de noviembre. Es lo único de la lista que protege datos, no pantallas.
 
-### N26 · Informe de uso y calidad para pegar: la medida que falta (P1 · S-M)
+### N26 · Informe de uso y calidad para pegar: la medida que falta (P1 · S-M) · **HECHA el 30/11 (ver PROJECT_STATE)**
 
 **Problema.** Crítica 1 y 2. El medidor no sale del navegador, nadie sabe cuánto mide Hoy con datos reales, y N19/N20/N5 no se han contrastado.
 

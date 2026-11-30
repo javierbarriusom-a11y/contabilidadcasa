@@ -39,6 +39,9 @@
   const KEEP_TIEMPOS = 30;
   const EVENTOS = ["vista", "accion", "descarte", "deshecho"];
   const KEEP_CALIBRACION = 300;
+  // N26: las áreas de Hoy (las de HOY_V2_AREAS) y cuántas alturas se guardan.
+  const AREAS_HOY = ["hoy", "mes", "caja", "patrimonio", "seguimiento"];
+  const KEEP_ALTURAS = 40;
   const CONFIANZAS = ["alta", "media", "baja", "sin"];
   // XDA-05 (14/11/2026): de qué tipo es cada grupo que se aceptó sin propuesta, para saber qué señal le falta a la
   // propuesta (Bizum a una persona, transferencia, recibo, comercio que el hogar aún no tenía en ninguna regla o concepto
@@ -129,6 +132,8 @@
     { id: "salud-motor", nombre: "Salud del cálculo", accion: ["vez «Recalcular todo»", "veces «Recalcular todo»"], descarte: null, deshecho: null },
     { id: "seguimiento-plan", nombre: "Seguimiento del plan de deuda", accion: ["plan guardado o mes contestado", "planes guardados o meses contestados"], descarte: ["vez dejado de seguir", "veces dejado de seguir"], deshecho: null },
     { id: "hitos-deuda", nombre: "Cierre de las deudas saldadas", accion: ["paso de cierre marcado", "pasos de cierre marcados"], descarte: null, deshecho: null },
+    // N26: el informe para pegar. Vista = días en que se abrió; acción = informe copiado; descarte = informe del otro dispositivo sumado.
+    { id: "informe-uso", nombre: "Informe para pegar", accion: ["informe copiado", "informes copiados"], descarte: null, deshecho: null },
     { id: "ocultar-cifras", nombre: "Ocultar cifras", accion: ["vez ocultadas", "veces ocultadas"], descarte: ["vez enseñadas de nuevo", "veces enseñadas de nuevo"], deshecho: null },
   ];
 
@@ -142,7 +147,7 @@
   }
 
   function emptyStore() {
-    return { meses: {}, ultimaVista: {}, ultimaAccion: {}, claves: {}, tiempos: {}, calibracion: [], cierres: {}, novedades: {}, fallos: {}, desde: "" };
+    return { meses: {}, ultimaVista: {}, ultimaAccion: {}, claves: {}, tiempos: {}, calibracion: [], cierres: {}, novedades: {}, fallos: {}, alturas: [], desde: "" };
   }
 
   function normalize(raw) {
@@ -199,6 +204,13 @@
         .slice(0, KEEP_FICHEROS_FALLO)
         .map(([fichero, n]) => [fichero, Math.min(n, MAX_FALLOS)]);
       if (limpio.length) store.fallos[mes] = Object.fromEntries(limpio);
+    }
+    // N26: la altura de Hoy en este dispositivo (área, ancho, alto en px redondeado a 10, día). Solo números y el nombre de un área.
+    if (Array.isArray(raw.alturas)) {
+      store.alturas = raw.alturas
+        .filter((e) => e && AREAS_HOY.includes(e.a) && Number.isInteger(e.w) && e.w > 0 && e.w <= 4000 && Number.isInteger(e.h) && e.h > 0 && e.h <= 100000 && /^\d{4}-\d{2}-\d{2}$/.test(String(e.d || "")))
+        .map((e) => ({ a: e.a, w: e.w, h: e.h, d: e.d }))
+        .slice(-KEEP_ALTURAS);
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw.desde || ""))) store.desde = raw.desde;
     return store;
@@ -293,6 +305,16 @@
   }
 
   // Deshacer la regla es corregir la propuesta: ese grupo ya no cuenta como aceptado tal cual.
+  // N26: una muestra de la altura de Hoy en este dispositivo. Una por área, ancho y día (la última del día): repintar no la multiplica.
+  function registrarAltura(raw, { area = "", ancho = 0, px = 0, hoy = isoDate() } = {}) {
+    const store = normalize(raw);
+    const w = Math.round(Number(ancho));
+    const h = Math.round(Number(px) / 10) * 10;
+    if (!AREAS_HOY.includes(area) || !(w > 0 && w <= 4000) || !(h > 0 && h <= 100000)) return store;
+    store.alturas = [...store.alturas.filter((e) => !(e.a === area && e.w === w && e.d === hoy)), { a: area, w, h, d: hoy }].slice(-KEEP_ALTURAS);
+    return store;
+  }
+
   function corregirClasificacion(raw, i) {
     const store = normalize(raw);
     store.calibracion = store.calibracion.map((e) => (e.i === i ? { ...e, x: true } : e));
@@ -527,6 +549,14 @@
     if (globalThis.document?.getElementById("medidorUtilidadLista")) pintarInforme();
   }
 
+  // N26: lo llama Hoy tras pintarse (con el detalle cerrado: abierto, la altura no es la de Hoy).
+  function anotarAltura(area, elemento, { detalle = false } = {}) {
+    if (detalle || !elemento?.getBoundingClientRect) return;
+    const alto = elemento.getBoundingClientRect().height;
+    if (!(alto > 0)) return;
+    guardar(registrarAltura(leer(), { area, ancho: globalThis.innerWidth || 0, px: alto }));
+  }
+
   // XDA-05: lo llama Clasificar al aceptar un grupo; devuelve el número del registro, para marcarlo si se deshace.
   function anotarClasificacion(opciones = {}) {
     const store = registrarClasificacion(leer(), opciones);
@@ -722,5 +752,5 @@
     else init(document);
   }
 
-  return { STORAGE_KEY, FUNCIONES, TIPOS_SIN, ficheroDeFallo, registrarFallo, fraseFallos, PUERTA_GRUPOS, PUERTA_PCT, CIERRE_PAUSA_S, CIERRE_VISTAS, CIERRE_LINEA_BASE, normalize, registrar, opinarNovedad, opinionNovedad, fraseNovedades, opinar, opinion, registrarClasificacion, corregirClasificacion, calibracion, resumen, mesesGuardados, frase, registrarTiempoCierre, registrarFirmaCierre, cierre, fraseCierre, leer, anotar, anotarClasificacion, deshacerClasificacion: corregir, pintarInforme };
+  return { STORAGE_KEY, AREAS_HOY, registrarAltura, anotarAltura, FUNCIONES, TIPOS_SIN, ficheroDeFallo, registrarFallo, fraseFallos, PUERTA_GRUPOS, PUERTA_PCT, CIERRE_PAUSA_S, CIERRE_VISTAS, CIERRE_LINEA_BASE, normalize, registrar, opinarNovedad, opinionNovedad, fraseNovedades, opinar, opinion, registrarClasificacion, corregirClasificacion, calibracion, resumen, mesesGuardados, frase, registrarTiempoCierre, registrarFirmaCierre, cierre, fraseCierre, leer, anotar, anotarClasificacion, deshacerClasificacion: corregir, pintarInforme };
 });

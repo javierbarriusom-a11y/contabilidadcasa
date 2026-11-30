@@ -803,6 +803,11 @@ function hoyV2Render(model) {
     globalThis.FinanceMedidor?.anotar("hoy-v2", "vista"); // XGO-02
     globalThis.FinanceMedidor?.anotar(`hoy-area-${hoyV2AreaActual()}`, "vista"); // UND-23: el área abierta (un día cuenta una vez)
     if (root.querySelector("[data-hoy-v2-sin-grafico]")) globalThis.FinanceMedidor?.anotar("hoy-sin-grafico", "vista"); // UND-02: días en que salta
+    // N26: la altura de esta área en este dispositivo, cuando ya se ha pintado el gráfico (con el detalle cerrado). Va al informe para pegar.
+    globalThis.setTimeout?.(() => {
+      const casa = qs("home");
+      if (casa && casa.hidden === false) globalThis.FinanceMedidor?.anotarAltura?.(hoyV2AreaActual(), root, { detalle: casa.classList.contains(HOY_V2_DETAIL_CLASS) });
+    }, 1800);
     if (!hoyV2Measured) {
       hoyV2Measured = true;
       hoyV2PaintedAt = performance.now();

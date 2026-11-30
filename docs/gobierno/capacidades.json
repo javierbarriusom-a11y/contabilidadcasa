@@ -1168,7 +1168,8 @@
         "D-N66"
       ],
       "novedades": [
-        "2026-11-29-n20-nombre-limpio"
+        "2026-11-29-n20-nombre-limpio",
+        "2026-11-30-nombre-limpio-recibos"
       ]
     },
     {
@@ -2098,6 +2099,25 @@
       ],
       "novedades": [
         "2026-11-27-plan-2027"
+      ]
+    },
+    {
+      "id": "informe-para-pegar",
+      "verbo": "Copiar un informe de uso y calidad, solo cuentas, para pegarlo en la conversación o sumarlo con el del otro dispositivo",
+      "sinonimos": [
+        "informe",
+        "medidor",
+        "uso",
+        "pegar",
+        "sumar dispositivos",
+        "altura de Hoy"
+      ],
+      "donde": "#ajustes › Uso de la app",
+      "origen": [
+        "N26"
+      ],
+      "novedades": [
+        "2026-11-30-informe-para-pegar"
       ]
     }
   ],

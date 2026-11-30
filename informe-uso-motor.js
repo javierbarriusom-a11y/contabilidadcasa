@@ -1,0 +1,239 @@
+/**
+ * informe-uso-motor.js
+ *
+ * N26 (30/11/2026, D-N67 aprobada) · «Informe de uso y calidad para pegar». Motor puro, sin DOM, red ni almacenamiento: construye, lee y suma
+ * el informe que el hogar copia desde Ajustes › Uso de la app y pega en la conversación (o en el otro móvil, para sumar las dos mitades
+ * del medidor, que vive en el navegador de cada dispositivo).
+ *
+ * LA REGLA QUE IMPORTA: **solo agregados**. Ningún concepto, importe, nombre, comercio, referencia ni cuenta. Se garantiza por construcción y
+ * se comprueba dos veces:
+ *   - `construir` solo copia números, booleanos, fechas, ids de función de la lista blanca y nombres de área de la lista blanca;
+ *   - `soloAgregados` recorre el resultado y rechaza cualquier texto que no sea uno de esos. `aTexto` no emite nada que no lo pase.
+ * El repositorio es público: el informe no entra en él ni en ninguna petición de red; sale por el portapapeles y lo pega el hogar.
+ *
+ * «Sin datos aún» no es un veredicto: una función con pocas vistas se dice así y no se interpreta (regla de N17).
+ */
+(function attachInformeUsoMotor(root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.FinanceInformeUso = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function createInformeUsoMotor() {
+  "use strict";
+
+  const PREFIJO = "FINANZAS-INFORME-1";
+  const VERSION = 1;
+  const MAX_TEXTO = 40000;
+  const MAX_DISPOSITIVOS = 4;
+  /** Las vistas por debajo de esto no bastan para decir nada de una función. */
+  const MIN_VISTAS = 5;
+  const AREAS = Object.freeze(["hoy", "mes", "caja", "patrimonio", "seguimiento"]);
+  const CAMPOS_USO = ["vistas", "acciones", "diasAccion", "descartes", "deshechos"];
+  const RE_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+  const RE_MES = /^\d{4}-\d{2}$/;
+  const RE_ID = /^[a-z0-9-]{1,40}$/;
+
+  const entero = (v, max = 1e9) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.min(Math.floor(Number(v)), max) : 0);
+  const entOnull = (v, max = 1e9) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Math.min(Math.floor(Number(v)), max));
+  const triestado = (v) => (v === true ? true : v === false ? false : null);
+  const fechaOnada = (v) => (RE_FECHA.test(String(v || "")) ? String(v) : "");
+
+  function mediana(valores) {
+    if (!valores.length) return null;
+    const orden = [...valores].sort((a, b) => a - b);
+    const mid = Math.floor(orden.length / 2);
+    return orden.length % 2 ? orden[mid] : Math.round((orden[mid - 1] + orden[mid]) / 2);
+  }
+
+  /** Lo de Hoy medido en este dispositivo: por área y ancho, la mediana de las muestras (px redondeados a 10) y cuántas. */
+  function alturasPorArea(muestras) {
+    const grupos = new Map();
+    (Array.isArray(muestras) ? muestras : []).forEach((m) => {
+      if (!AREAS.includes(m?.a)) return;
+      const ancho = entero(m.w, 4000);
+      const px = entero(m.h, 100000);
+      if (!ancho || !px) return;
+      const clave = `${m.a}|${ancho}`;
+      if (!grupos.has(clave)) grupos.set(clave, { area: m.a, ancho, valores: [] });
+      grupos.get(clave).valores.push(px);
+    });
+    return [...grupos.values()]
+      .map((g) => ({ area: g.area, ancho: g.ancho, px: mediana(g.valores), n: g.valores.length }))
+      .sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area) || a.ancho - b.ancho);
+  }
+
+  function limpiarCalidad(c) {
+    if (!c || typeof c !== "object") return null;
+    const r = c.recibos && typeof c.recibos === "object" ? c.recibos : null;
+    const n = c.nombres && typeof c.nombres === "object" ? c.nombres : null;
+    return {
+      meses: entOnull(c.meses, 600),
+      movimientos: entOnull(c.movimientos),
+      pctPartida: entOnull(c.pctPartida, 100),
+      reglas: entOnull(c.reglas),
+      recibos: r ? { vivos: entero(r.vivos), subida: entero(r.subida), nuevo: entero(r.nuevo), variable: entero(r.variable), parados: entero(r.parados) } : null,
+      nombres: n ? { conceptos: entero(n.conceptos), reconocidos: entero(n.reconocidos), movimientos: entero(n.movimientos), movReconocidos: entero(n.movReconocidos) } : null,
+    };
+  }
+
+  /**
+   * @param {{ hoy: string, ids: string[], medidor: object, dispositivo?: object, calidad?: object }} entrada
+   *   `ids`: los ids de función que el medidor conoce (lista blanca). `medidor`: su almacén ya normalizado (`FinanceMedidor.normalize`).
+   *   `dispositivo`: { ancho, alto, instalada, nube, copiaDias }.
+   */
+  function construir({ hoy, ids = [], medidor = {}, dispositivo = {}, calidad = null } = {}) {
+    const blancos = new Set(ids.filter((id) => RE_ID.test(String(id))));
+    const uso = {};
+    Object.entries(medidor.meses || {}).forEach(([mes, porFuncion]) => {
+      if (!RE_MES.test(mes)) return;
+      const fila = {};
+      Object.entries(porFuncion || {}).forEach(([id, c]) => {
+        if (!blancos.has(id)) return;
+        const valores = CAMPOS_USO.map((k) => entero(c?.[k]));
+        if (valores.some(Boolean)) fila[id] = valores;
+      });
+      if (Object.keys(fila).length) uso[mes] = fila;
+    });
+    // Solo los dos últimos meses con datos: el informe es una foto, no un archivo.
+    const ultimos = Object.keys(uso).sort().slice(-2);
+    const usoRecortado = Object.fromEntries(ultimos.map((m) => [m, uso[m]]));
+    const informe = {
+      v: VERSION,
+      generado: fechaOnada(hoy),
+      uso: usoRecortado,
+      dispositivos: [{
+        ancho: entero(dispositivo.ancho, 4000),
+        alto: entero(dispositivo.alto, 4000),
+        instalada: triestado(dispositivo.instalada),
+        nube: triestado(dispositivo.nube),
+        copiaDias: entOnull(dispositivo.copiaDias, 36500),
+        desde: fechaOnada(medidor.desde),
+        hoy: alturasPorArea(medidor.alturas),
+        calidad: limpiarCalidad(calidad),
+      }],
+    };
+    return informe;
+  }
+
+  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "desde", "hoy", "calidad", "area", "px", "n",
+    "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos"]);
+
+  /**
+   * ¿Todo lo que lleva el informe es un número, un booleano, una fecha, un mes, una clave del esquema, un área de la lista blanca o un id
+   * de función de la lista blanca? (y nada más). Es la segunda comprobación de privacidad: no confía en `construir`.
+   */
+  function soloAgregados(informe, ids = []) {
+    const blancos = new Set(ids);
+    const mal = [];
+    const valor = (v, ruta) => {
+      if (v === null || typeof v === "boolean") return;
+      if (typeof v === "number") { if (!Number.isFinite(v) || v < 0) mal.push(ruta); return; }
+      if (typeof v === "string") {
+        if (!(v === "" || RE_FECHA.test(v) || (ruta.endsWith(".area") && AREAS.includes(v)))) mal.push(`${ruta} (texto)`);
+        return;
+      }
+      if (Array.isArray(v)) { v.forEach((x, i) => valor(x, `${ruta}[${i}]`)); return; }
+      if (typeof v === "object") {
+        Object.entries(v).forEach(([k, x]) => {
+          if (!CLAVES.has(k)) mal.push(`${ruta}.${k} (clave)`);
+          else if (k === "uso") uso(x);
+          else valor(x, `${ruta}.${k}`);
+        });
+        return;
+      }
+      mal.push(ruta);
+    };
+    const uso = (u) => {
+      Object.entries(u || {}).forEach(([mes, fila]) => {
+        if (!RE_MES.test(mes)) { mal.push(`uso.${mes} (mes)`); return; }
+        Object.entries(fila || {}).forEach(([id, valores]) => {
+          if (!RE_ID.test(id) || (ids.length && !blancos.has(id))) { mal.push(`uso.${mes}.${id} (función)`); return; }
+          if (!Array.isArray(valores) || valores.length !== CAMPOS_USO.length || valores.some((x) => !Number.isFinite(x) || x < 0)) mal.push(`uso.${mes}.${id} (cuentas)`);
+        });
+      });
+    };
+    valor(informe, "informe");
+    return { ok: mal.length === 0, mal };
+  }
+
+  function aTexto(informe, ids = []) {
+    const guarda = soloAgregados(informe, ids);
+    if (!guarda.ok) throw new Error(`El informe llevaría algo que no es un agregado: ${guarda.mal.slice(0, 3).join(", ")}`);
+    const texto = `${PREFIJO} ${JSON.stringify(informe)}`;
+    if (texto.length > MAX_TEXTO) throw new Error("El informe es demasiado largo.");
+    return texto;
+  }
+
+  /** Lee un texto pegado. Devuelve { ok, informe } o { ok: false, motivo }. Reconstruye el informe campo a campo: nada ajeno pasa. */
+  function leerTexto(texto, ids = []) {
+    const t = String(texto || "").trim();
+    if (!t.startsWith(PREFIJO)) return { ok: false, motivo: "Eso no parece un informe de la app." };
+    if (t.length > MAX_TEXTO) return { ok: false, motivo: "El informe es demasiado largo." };
+    let crudo;
+    try {
+      crudo = JSON.parse(t.slice(PREFIJO.length).trim());
+    } catch {
+      return { ok: false, motivo: "El informe está cortado o tiene caracteres de más: copiadlo entero." };
+    }
+    if (!crudo || crudo.v !== VERSION || !Array.isArray(crudo.dispositivos) || !crudo.dispositivos.length) return { ok: false, motivo: "Es de otra versión de la app." };
+    const blancos = new Set(ids);
+    const uso = {};
+    Object.entries(crudo.uso || {}).forEach(([mes, fila]) => {
+      if (!RE_MES.test(mes) || !fila || typeof fila !== "object") return;
+      const limpia = {};
+      Object.entries(fila).forEach(([id, valores]) => {
+        if (!RE_ID.test(id) || (ids.length && !blancos.has(id)) || !Array.isArray(valores)) return;
+        limpia[id] = CAMPOS_USO.map((_, i) => entero(valores[i]));
+      });
+      if (Object.keys(limpia).length) uso[mes] = limpia;
+    });
+    const dispositivos = crudo.dispositivos.slice(0, MAX_DISPOSITIVOS).map((d) => ({
+      ancho: entero(d?.ancho, 4000),
+      alto: entero(d?.alto, 4000),
+      instalada: triestado(d?.instalada),
+      nube: triestado(d?.nube),
+      copiaDias: entOnull(d?.copiaDias, 36500),
+      desde: fechaOnada(d?.desde),
+      hoy: (Array.isArray(d?.hoy) ? d.hoy : []).filter((h) => AREAS.includes(h?.area)).map((h) => ({ area: h.area, ancho: entero(h.ancho, 4000), px: entero(h.px, 100000), n: entero(h.n, 1000) })),
+      calidad: limpiarCalidad(d?.calidad),
+    }));
+    return { ok: true, informe: { v: VERSION, generado: fechaOnada(crudo.generado), uso, dispositivos } };
+  }
+
+  /** Suma dos informes: el uso se suma por mes y función; cada dispositivo conserva lo suyo (la calidad no se suma). */
+  function sumar(a, b) {
+    const uso = {};
+    [a, b].forEach((inf) => Object.entries(inf?.uso || {}).forEach(([mes, fila]) => {
+      uso[mes] ||= {};
+      Object.entries(fila).forEach(([id, valores]) => {
+        uso[mes][id] ||= CAMPOS_USO.map(() => 0);
+        valores.forEach((v, i) => { uso[mes][id][i] += entero(v); });
+      });
+    }));
+    const dispositivos = [...(a?.dispositivos || []), ...(b?.dispositivos || [])].slice(0, MAX_DISPOSITIVOS);
+    const generado = [a?.generado, b?.generado].filter(Boolean).sort().at(-1) || "";
+    return { v: VERSION, generado, uso, dispositivos };
+  }
+
+  /** Por función y mes: la tasa de acción (días de acción / vistas) o «sin datos aún» si hay menos de MIN_VISTAS vistas. */
+  function lecturaFuncion(valores) {
+    const [vistas, , diasAccion] = valores || [];
+    if (!(vistas >= MIN_VISTAS)) return { suficiente: false, vistas: entero(vistas), tasa: null };
+    return { suficiente: true, vistas, tasa: Math.min(100, Math.round((diasAccion / vistas) * 100)) };
+  }
+
+  /** Líneas para leer el informe antes de copiarlo (lo que va a salir, dicho en llano). */
+  function resumen(informe) {
+    const lineas = [];
+    const d = informe?.dispositivos || [];
+    lineas.push(d.length === 1 ? "1 dispositivo" : `${d.length} dispositivos`);
+    const meses = Object.keys(informe?.uso || {}).sort();
+    const funciones = new Set();
+    meses.forEach((m) => Object.keys(informe.uso[m]).forEach((id) => funciones.add(id)));
+    lineas.push(funciones.size ? `uso de ${funciones.size} ${funciones.size === 1 ? "función" : "funciones"} en ${meses.length === 1 ? "1 mes" : `${meses.length} meses`}` : "sin uso medido aún");
+    const alturas = d.flatMap((x) => x.hoy || []).length;
+    lineas.push(alturas ? `${alturas} ${alturas === 1 ? "altura" : "alturas"} de Hoy` : "sin alturas de Hoy aún (se miden al abrir Hoy)");
+    return lineas;
+  }
+
+  return { PREFIJO, VERSION, MIN_VISTAS, AREAS, construir, soloAgregados, aTexto, leerTexto, sumar, lecturaFuncion, resumen, alturasPorArea };
+});
