@@ -351,6 +351,7 @@ function movV2SumaHtml(filtered) {
       <p role="status"><strong class="mov-v2-importe${s.total > 0 ? " is-pos" : ""}" data-mov-v2-suma-total>${escapeHtml(movV2Amount(s.total))}</strong> · ${s.n} ${s.n === 1 ? "movimiento" : "movimientos"}${s.meses > 1 ? ` · ${escapeHtml(money(s.mediaMes, true))} de media al mes` : ""}${s.traspasos ? ` · ${s.traspasos} ${s.traspasos === 1 ? "traspaso" : "traspasos"} entre vuestras cuentas, sin sumar` : ""}</p>
       <svg viewBox="0 0 118 31" width="118" height="31" style="width:118px;height:31px;min-height:0;display:block;margin:6px 0" role="img" aria-label="${escapeHtml(lectura)}">${barras}</svg>
       <div class="mov-v2-chips" role="group" aria-label="Fechas de la búsqueda">${rangos}</div>
+      ${s.n && typeof globalThis.eventosAbrirBloque === "function" ? `<button type="button" class="e19-btn e19-btn-secondary" style="margin-top:8px" data-mov-v2-evento>Poner estos ${s.n} en un evento…</button>` : ""}
     </div>`;
 }
 
@@ -644,6 +645,11 @@ function movV2BindOnce(root) {
     }
     const fila = event.target.closest("[data-mov-v2-index]");
     if (fila) return movV2OpenDetail(fila.dataset.movV2Index);
+    // N34: lo encontrado, en un evento de una vez (con la lista a la vista y sin marcar lo que ya está en otro evento).
+    if (event.target.closest("[data-mov-v2-evento]")) {
+      globalThis.eventosAbrirBloque?.(movV2Filtered(movV2AllRows()).map((item) => item.row));
+      return;
+    }
     if (event.target.closest("[data-mov-v2-mas]")) {
       movV2Limit += MOV_V2_PAGE;
       return movimientosV2Render();

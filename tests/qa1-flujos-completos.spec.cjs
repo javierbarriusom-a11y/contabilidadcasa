@@ -15851,3 +15851,89 @@ test.describe("N26 · Informe para pegar", () => {
     });
   }
 });
+
+// N34 (30/11/2026, D-N67): poner varios movimientos en un evento desde «Buscar y sumar». Reloj el 20/11/2026 (sugiere «Navidad 2026»). Datos ficticios.
+// La hoja enseña la lista, deja quitar filas y el periodo, no marca lo que ya está en otro evento ni un ingreso, no toca las partidas, y se deshace.
+test.describe("N34 · Eventos en bloque", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`buscar, poner en «Navidad», quitar una fila, respetar lo de otro evento, deshacer, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#movements");
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof eventosAbrirBloque === "function" && typeof movV2SumaHtml === "function", null, { timeout: 20000 });
+      const antes = await page.evaluate(() => {
+        let balance = 5000;
+        const add = (date, amount, movement) => ({ date, month: date.slice(0, 7), movement, details: "", amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        const filas = [
+          add("2026-11-02", -30, "JUGUETEFICTICIO UNO"),
+          add("2026-11-05", -45, "JUGUETEFICTICIO DOS"),
+          add("2026-11-08", -25, "JUGUETEFICTICIO TRES"),
+          add("2026-11-09", -12, "JUGUETEFICTICIO CUATRO"),
+          add("2026-11-11", 8, "JUGUETEFICTICIO DEVOLUCION"),
+        ];
+        baseData.transactions = mergeTransactions(baseData.transactions || [], filas);
+        refreshMovementRollups();
+        movimientosV2Render();
+        // «Viaje» ya tiene la fila CUATRO.
+        const evento = { id: "viaje-1", nombre: "Viaje a la sierra", presupuesto: 0, desde: "2026-11-01", hasta: "2026-11-30" };
+        const cuatro = baseData.transactions.find((r) => r.movement === "JUGUETEFICTICIO CUATRO");
+        storageSet(storageKey("eventos-hogar"), JSON.stringify({ eventos: [evento], etiquetas: { [transactionIdentity(cuatro)]: "viaje-1" } }));
+        return { plan: JSON.stringify({ c: customPlanningRows, o: seriesOverrides, m: movementMappings }) };
+      });
+      const buscar = page.locator("#movV2Buscar");
+      if (!(await buscar.isVisible())) await page.locator("[data-mov-v2-search]").click();
+      await buscar.fill("jugueteficticio");
+      const boton = page.locator("[data-mov-v2-evento]");
+      await expect(boton).toBeVisible();
+      await expect(boton).toContainText("Poner estos 5 en un evento…");
+      await boton.click();
+      const hoja = page.locator("#eventoBloqueDialogo");
+      await expect(hoja).toBeVisible();
+      await expect(hoja.locator("[data-evento-bloque-fila]")).toHaveCount(5);
+      // Con el evento en curso («Viaje a la sierra») la fila CUATRO ya está en él (fija y marcada), el ingreso sin marcar y los tres gastos libres, marcados.
+      await expect(hoja.locator("[data-evento-bloque-fila]:checked")).toHaveCount(4);
+      await expect(hoja.locator("[data-evento-bloque-fila]:disabled")).toHaveCount(1);
+      await expect(hoja).toContainText("ya está en este evento");
+      await expect(hoja).toContainText("JUGUETEFICTICIO UNO");
+      await expect(hoja).not.toContainText("undefined");
+      await expect(hoja.locator("#eventoBloqueResumen")).toContainText("3 movimientos, 100 € en total · 1 ya estaban");
+      // Nuevo evento con la sugerencia de Navidad.
+      await hoja.locator("#eventoBloqueEvento").selectOption("__nuevo");
+      // Con un evento nuevo, lo que estaba en «Viaje» sale sin marcar y dice de dónde vendría.
+      await expect(hoja.locator("[data-evento-bloque-fila]:checked")).toHaveCount(3);
+      await expect(hoja).toContainText("ya está en «Viaje a la sierra»: se pasaría a este");
+      await expect(hoja.locator("#eventoBloqueResumen")).toContainText("3 movimientos, 100 € en total");
+      await expect(hoja.locator("#eventoBloqueNombre")).toHaveValue("Navidad 2026");
+      await expect(hoja.locator("#eventoBloqueDesdeEvento")).toHaveValue("2026-12-20");
+      await expect(hoja.locator("#eventoBloqueHastaEvento")).toHaveValue("2027-01-06");
+      // Se quita una fila a mano: el resumen lo recoge.
+      await hoja.locator('[data-evento-bloque-fila="2"]').uncheck();
+      await expect(hoja.locator("#eventoBloqueResumen")).toContainText(/2 movimientos/);
+      // Un periodo deja fuera lo de fuera.
+      await hoja.locator("#eventoBloqueDesde").fill("2026-11-05");
+      await expect(hoja.locator("[data-evento-bloque-fila]")).toHaveCount(4);
+      await hoja.locator("#eventoBloqueDesde").fill("");
+      await expect(hoja.locator("[data-evento-bloque-fila]")).toHaveCount(5);
+      await hoja.locator("#eventoBloqueAplicar").click();
+      await expect(hoja).toBeHidden();
+      await expect(page.locator("#undoToastMessage")).toContainText("movimientos puestos en «Navidad 2026». Sus partidas no cambian.");
+      const despues = await page.evaluate(() => {
+        const s = JSON.parse(storageGet(storageKey("eventos-hogar"), "null"));
+        return { eventos: s.eventos.map((e) => e.nombre), etiquetas: Object.values(s.etiquetas), plan: JSON.stringify({ c: customPlanningRows, o: seriesOverrides, m: movementMappings }) };
+      });
+      expect(despues.eventos).toEqual(["Viaje a la sierra", "Navidad 2026"]);
+      expect(despues.etiquetas.filter((id) => id !== "viaje-1")).toHaveLength(2);
+      expect(despues.etiquetas.filter((id) => id === "viaje-1"), "lo de otro evento no se tocó").toHaveLength(1);
+      expect(despues.plan, "ninguna partida ni real cambia").toBe(antes.plan);
+      // Deshacer: vuelve todo a como estaba, también el evento creado.
+      await page.$eval("#undoToast button", (button) => button.click());
+      const tras = await page.evaluate(() => { const s = JSON.parse(storageGet(storageKey("eventos-hogar"), "null")); return { eventos: s.eventos.map((e) => e.nombre), etiquetas: Object.values(s.etiquetas) }; });
+      expect(tras).toEqual({ eventos: ["Viaje a la sierra"], etiquetas: ["viaje-1"] });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
