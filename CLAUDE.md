@@ -1,5 +1,12 @@
 # Instrucciones del proyecto
 
+## Lectura de arranque
+
+Desde el **30 de noviembre de 2026** (N32; el hogar dio el visto bueno: «ok»), cada sesión empieza por **`docs/ESTADO_VIVO.md`**: una página con
+dónde está `main`, qué espera al hogar, el siguiente número y los comandos que fallan sin `npm ci`. `PROJECT_STATE.md` se abre después y solo en lo
+reciente (lo anterior al 15/11/2026 está archivado, sin resumir, en `docs/historial/`). Al cerrar una sesión se actualiza `ESTADO_VIVO.md` además de
+`PROJECT_STATE.md`. Esto no cambia ninguna decisión de las secciones siguientes.
+
 ## Publicación: este es el repositorio vivo
 
 Decisión del usuario del **10 de agosto de 2026**, que **invierte** la que estaba

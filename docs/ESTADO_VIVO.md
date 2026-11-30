@@ -1,0 +1,72 @@
+# Estado vivo · lectura de arranque (una página)
+
+> Creada el 30/11/2026 (N32, D-N67 f). **Se lee primero, en menos de cinco minutos.** Es un índice y un estado, no un historial: el detalle de cada
+> cosa está en `PROJECT_STATE.md` (lo reciente), en `docs/historial/` (lo archivado) y en `docs/rediseno/ESTADO.md` (la pantalla que se toque).
+> **Se actualiza al cerrar cada sesión** (las líneas marcadas «ACTUALIZAR»). Límite: menos de 150 líneas (`tests/n32-estado-vivo.test.cjs`).
+
+## 1. Dónde estamos (ACTUALIZAR)
+
+- **`main`:** `d45c992` (N28, #729), publicado: despliegue y «Published availability» en verde. Después, solo documentación (N32).
+- **Pruebas:** `npm test` **7.226/7.226** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32. **Siguiente decisión libre: D-N68.**
+  **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
+
+## 2. Qué espera al hogar (no se construye sin la respuesta)
+
+| Qué | Pregunta o hecho que falta | Bloquea |
+|---|---|---|
+| **D-N67 (b)** | ¿La app está añadida a la pantalla de inicio en los dos iPhones y la sincronización remota está activa? | **N25**, **N33** |
+| **N15** | Entrevista a quien consulta (¿qué miráis primero? ¿qué término no entendéis?) | N29, N31 |
+| **N18** | Decisión del **14/12** (Ajustes de 59 a ~25) | N17, N29 |
+| **N22** | Respuestas del banco, captura de impagos y «Lo hemos firmado» (= `PROJECT_STATE` 561) | el crédito |
+| **N17** | Cierre de diciembre y revisión de adopción del **14/1** | retirar lo que no se usa |
+| **N26** | Abrir Hoy en cada iPhone con la versión nueva y **pegar el informe** (Ajustes › Uso de la app › «Informe para pegar») | la medida real de todo lo demás |
+
+El informe de N26 es la única medida **real** que existe; todo lo medido con el hogar sintético (`tools/synthetic-bank-statement.mjs`) es con datos inventados.
+
+## 3. Lo que queda por hacer, en orden (propuesta del 30/11, §6)
+
+1. **N29** Hoy con techo de altura (necesita el informe de N26 y la entrevista de N15) · 2. **N31** «¿Qué es esto?» · 3. **N30** recibos de varios meses, ficha del comercio (tras medir N19
+   con datos reales; absorbe lo no mensual de A16-3) · 4. **N25** y **N33** (solo con la respuesta (b)).
+Detalle y el **backlog que se conserva** (P4 b, «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4, CAT-10/12/14/15, E10, el crédito, un tercer detector de recibos
+en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30.md` §3.
+**Cada conversación nueva:** analizar la app con espíritu crítico y proponer **10** funcionalidades, **al menos 3 que cierren, pliegan o retiren algo** (D-N62 c), midiendo antes con datos reales.
+
+## 4. Reglas que no se discuten
+
+- **Repositorio vivo:** `javierbarriusom-a11y/contabilidadcasa` (`CLAUDE.md`). Nunca a `finanzas-casa-def`.
+- **Publicar sin pedir permiso:** validar → actualizar `PROJECT_STATE.md` y `docs/rediseno/ESTADO.md` → commit y push a la rama de trabajo → PR **en borrador** → CI en verde → squash.
+  **Nunca push a `main`, nunca fusionar en rojo, nunca forzar un push.** Un cambio que borre datos, retire una pantalla en uso o cambie una cifra visible se consulta (o se avisa con una novedad).
+- **El usuario es consultor y CEO:** respuestas razonadas, detalladas y críticas; no darle la razón sin más; medir antes de proponer; decir los límites.
+- **GitHub:** solo `gh api` REST (el MCP está retirado; GraphQL y `gh pr` no funcionan).
+
+## 5. Cómo se publica, paso a paso (lo que falla si se olvida)
+
+1. `npm ci` **primero**. Sin él, `npm test` da ~7.175 con 11 fallos que son `esbuild` y Playwright sin instalar, no del producto.
+   Navegador: `export PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium` y `npx playwright test --project=e2e -g "…" --trace off`. **WebKit no está en el contenedor**
+   (el proyecto `safari` solo corre en el CI; el proyecto `e2e` ya cubre los tests `@safari` a 390 px en Chromium).
+2. `npm run verify` completo antes de publicar (no pasarlo por `grep`: oculta el código de salida).
+3. Tras un squash, la rama de trabajo queda «divergente»: `git fetch origin main && git merge -s ours origin/main` y push **sin forzar**.
+4. PR en borrador (`gh api -X POST repos/…/pulls` con `"draft":true`), esperar las 8 comprobaciones, `…/pulls/N/ccr/ready_for_review`, `PUT …/pulls/N/merge -f merge_method=squash`.
+5. Esperar **«Verify and deploy Pages»** sobre el commit nuevo; después `POST …/actions/workflows/330357796/dispatches -f ref=main` («Published availability») y comprobar que **su `head_sha` es el nuevo**
+   (el último run puede ser del anterior). Un fallo aislado de ejecutor («Test ended», SIGSEGV de Chromium) se relanza **una vez**, solo el trabajo fallido, y se dice.
+
+## 6. Guardianes que fallan con mensaje claro (qué hacer)
+
+| Guardián | Falla cuando | Se arregla |
+|---|---|---|
+| XGO-01 (`docs/gobierno/superficie.json`) | entra un titular o un plegado sin que salga otro | quitar uno, o `ACTUALIZAR_SUPERFICIE=1` si es un plegado decidido |
+| `docs/gobierno/capacidades.json` | una novedad no está en ninguna capacidad | añadir su id a la capacidad que toque |
+| `novedades.js` | texto de más de 140 caracteres, o no es la más reciente primero | acortar / reordenar |
+| CAT-17 (`docs/gobierno/huella-app.json`) | `app.js` cambia, **también la versión de una vista** que lleva dentro | subir `?v=` de `app.js` en `index.html` y `node tools/huella-app.mjs` |
+| ARQ-3 / ARQ-4 | un motor `canonical-*.js` nuevo (contador en **148**) o `app.js` por encima de su techo | registrar el motor / no tocar `app.js` |
+| Pruebas de versión | un `?v=` cambia y una prueba lo fija por regex | ampliar **la regex**, no quitar la prueba |
+| Medidor (XGO-02) | una función nueva sin entrada en `FUNCIONES` | añadirla en `medidor-utilidad.js` |
+
+## 7. Dónde está cada cosa
+
+- **Lo reciente:** `PROJECT_STATE.md` (87 entradas; **por encima de 120 se archiva** a `docs/historial/`). Índice de decisiones vigentes arriba del todo.
+- **Lo archivado:** `docs/historial/` (hasta el 14/11/2026). **Es un archivo, no un resumen: idéntico a lo que había.**
+- **El rediseño y cada pantalla:** `docs/rediseno/ESTADO.md` (manda sobre `HANDOFF.md`); **lo que hace la app:** `docs/gobierno/capacidades.json` (113 capacidades).
+- **Propuestas:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30.md` (la vigente) y las anteriores en `docs/`. **Traspasos:** `docs/traspasos/`.
+- **Datos:** viven en el navegador de cada dispositivo (`localStorage`); nada sale sin un toque. El informe de N26 lleva solo agregados.
