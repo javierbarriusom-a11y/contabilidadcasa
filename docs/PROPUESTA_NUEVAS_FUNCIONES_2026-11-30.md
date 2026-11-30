@@ -130,7 +130,7 @@ no lo definitivo. Que los números salgan buenos aquí no dice nada de los extra
 
 **Ventana.** Antes del cierre de noviembre.
 
-### N28 · Un solo detector de recibos: Análisis y Movimientos dicen lo mismo (P1 · S-M · PLIEGA)
+### N28 · Un solo detector de recibos: Análisis y Movimientos dicen lo mismo (P1 · S-M · PLIEGA) · **HECHA el 30/11 (ver PROJECT_STATE; con dos correcciones a esta ficha)**
 
 **Problema.** Crítica 3. Dos detectores, dos totales.
 
@@ -141,6 +141,8 @@ que el hogar vea desaparece, solo deja de haber dos cifras.
 
 **Comprobado antes.** `views/analisis.js` (líneas 257-336) usa A16-3; `app.js` (`decisionInboxItems`) también; `canonical-recibos.js` es de N19 y
 no lo usan ni Análisis ni la bandeja. **Falta medir** cuánto difieren los dos totales: primer paso del PR (con el hogar sintético de N27).
+
+**Corrección tras medir (30/11).** (1) El motivo no es que A16-3 «solo vea cuotas fijas»: se pierde también las fijas (gimnasio, Netflix, Spotify), porque su clave conserva las cifras del concepto. Midió **2 de 9 recibos (938 €/mes)** frente a **8 de 9 y ~1.650 €** de N19, que además contaba el supermercado y la gasolinera: por eso se arregló antes el motor (N27-A y N27-B) y después se unificó. (2) «A16-4 sigue, alimentada por el motor nuevo» **no se sostenía**: N19 solo ve recibos mensuales y el aviso de renovación solo dice algo útil con cadencias de más de un mes. A16-3 se queda con lo **no mensual** (y N30 lo absorberá). El aviso de gasto fantasma de **Hoy** sigue sobre A16-3: un tercer detector que queda en el backlog.
 
 **Pliega.** Una fuente de cifra y una tarjeta de Análisis. **Titulares:** el límite exacto lo da el inventario (0 o negativo).
 
@@ -296,6 +298,7 @@ respuestas del banco, captura de impagos y «Lo hemos firmado» = PROJECT_STATE 
 `views/navegacion-v2.js` y deberá numerarse 560); **R1 fase C** (Movimientos con su vista nueva, el título a 196/215 px del borde); **TRE-22** (Inversión: «¿Llegáis a vuestros objetivos?») y **TRE-23**;
 **R4 · Decidir**; **CAT-10** (Partidas, la pantalla más leída), **CAT-12** (la hoja de reglas, que ya existe como `reglas-lista`), **CAT-14** (auditoría del «enganchar al pintar»), **CAT-15** (medir toques y altura de título).
 **Pasan a esta tanda:** el resto de N24 → **N33**; las dos acciones de «Buscar y sumar» y «etiquetar eventos en bloque» → **N34**; CON-05 y A16-4 y los recibos no mensuales → **N30**.
+**Nuevo, de N28 (30/11):** unificar el aviso de gasto fantasma de **Hoy** (`ghostExpenseCandidatesResult` en `app.js`, bandeja de decisiones) con las «Ha subido» de N19: sigue sobre A16-3, un tercer detector igual de ciego al ruido del banco. Toca `app.js` (techo ARQ-4) y la bandeja de Hoy: se hace con permiso y con su medida; no antes de que el informe de N26 diga si el ruido es real en vuestro banco.
 **Siguen sin fecha:** «la Navidad pasada fueron…» (falta un año de datos), la medida de N5 (retirar si <30 % «tal cual» en dos cierres: **la mide ahora N26**), y la rama sobrante `claude/barra-r2-safari`, que borra el hogar.
 
 **Otros:** **E10** (la única entrega abierta del historial: falta la aceptación externa real de IA, hogar, push y PSD2; **push** no existe hoy como canal, y N25-N26 no lo pretenden). El crédito: pedir por escrito al banco el seguro opcional de la B, la finalidad

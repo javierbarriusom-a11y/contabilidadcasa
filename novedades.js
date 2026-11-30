@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-30-un-solo-total-recibos",
+      fecha: "2026-11-30",
+      texto: "Análisis: los recibos y su total son ya los de Movimientos (antes veía menos). Lo que se repite cada pocos meses sigue aparte.",
+      href: "#analisis",
+    },
+    {
       id: "2026-11-30-eventos-en-bloque",
       fecha: "2026-11-30",
       texto: "Movimientos: con una búsqueda, «Poner estos en un evento» (Navidad…) de una vez, con la lista a la vista y sin cambiar partidas.",

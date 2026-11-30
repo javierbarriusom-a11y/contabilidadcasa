@@ -178,8 +178,13 @@ function movV2ReglasHtml() {
 // entre vuestras cuentas. Lo que ya variaba cada mes (la luz) se dice «cambia cada mes» y no se marca como subida.
 let movV2RecibosAbiertos = false;
 
+// N28 (N27-B): el banco escribe a veces el mes en letras («RECIBO COMUNIDAD PROPIETARIOS NOVIEMBRE»): cada mes sería un concepto distinto y
+// ninguno llegaría a tres meses. Solo se quitan los nombres COMPLETOS de mes como palabra entera; las abreviaturas («mar», «may», «dic») no,
+// porque podrían ser parte de otro nombre y fusionarían conceptos distintos.
 function movV2RecibosClave(row) {
-  const limpio = (v) => normalizedText(v || "").replace(/[^a-z]+/g, " ").trim();
+  const limpio = (v) => normalizedText(v || "").replace(/[^a-z]+/g, " ")
+    .replace(/\b(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/g, " ")
+    .replace(/\s+/g, " ").trim();
   return `${Number(row.amount) < 0 ? "g" : "i"}|${limpio(row.movement)}|${limpio(row.details)}`;
 }
 

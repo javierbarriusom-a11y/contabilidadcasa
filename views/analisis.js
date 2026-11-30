@@ -299,33 +299,93 @@ function analisisInflacionHtml(r) {
     <p class="e19-kpi-note">Gastar más no siempre es inflación: si sube porque hay más cargos, son más compras, no más caras. ${r.sinComparar ? `${r.sinComparar} ${r.sinComparar === 1 ? "partida no tiene" : "partidas no tienen"} todavía meses que comparar.` : ""}</p>`;
 }
 
-function analisisSubscriptionsHtml(result) {
-  if (!result || !result.detected.length) {
-    return `<p class="e19-kpi-note">Sin cargos del mismo importe repetidos al menos ${result?.minMonths ?? 3} meses todavía.</p>`;
+// N28 (30/11/2026) · UN solo detector de recibos. Hasta hoy Análisis calculaba su propio «Total detectado» con A16-3 (cargos del MISMO
+// importe, agrupados con las cifras del concepto) y Movimientos › «Recibos que se repiten» el suyo con N19 (por concepto sin cifras). Medido
+// con un extracto sintético escrito como un banco (tools/synthetic-bank-statement.mjs, 30 semillas): A16-3 veía 2 de los 9 recibos reales
+// (938 €/mes) porque una referencia o una fecha en el concepto parte cada mes en un grupo distinto; N19, con el consumo del día a día
+// apartado, ve los 9 (1.209 €/mes de media frente a 1.208 € reales). Manda Movimientos (D-N67 d): Análisis lee los mismos recibos y el mismo
+// total, no calcula otros. A16-3 no se borra: sigue siendo el único que ve lo NO mensual (un cargo igual cada 2 o 3 meses), la base de los
+// avisos de renovación (A16-4) y del aviso de gasto fantasma de Hoy; aquí solo se le pide eso.
+function analisisRecibosDatos() {
+  try {
+    return typeof movV2RecibosDatos === "function" ? movV2RecibosDatos() : null;
+  } catch {
+    return null;
   }
+}
+
+// Los cargos que A16-3 ve con una cadencia regular de MÁS de un mes. Su «coste anual» ya no es importe × 12: es importe × 12 ÷ cadencia.
+function analisisNoMensuales(result) {
+  const advisor = window.FinanceCanonicalRenewalAdvisor;
+  const vacio = { detected: [], totalAnnualCost: 0 };
+  if (!result?.detected || !advisor?.inferCadence) return vacio;
+  const detected = result.detected
+    .map((item) => {
+      const cadence = advisor.inferCadence(item.monthsSeen);
+      if (!cadence || cadence.cadenceMonths <= 1) return null;
+      return { ...item, cadenceMonths: cadence.cadenceMonths, annualCost: Math.round((item.monthlyCost * 12 / cadence.cadenceMonths) * 100) / 100 };
+    })
+    .filter(Boolean);
+  return { detected, totalAnnualCost: Math.round(detected.reduce((sum, item) => sum + item.annualCost, 0) * 100) / 100 };
+}
+
+function analisisReciboFila(rec) {
+  const pct = String(rec.subidaPct).replace(".", ",");
+  const cambio = rec.subida
+    ? `<strong>Ha subido</strong>: de ${money(rec.antes, true)} a ${money(rec.ultimoImporte, true)} (+${pct} %)`
+    : rec.variable ? "Cambia cada mes" : `${money(rec.ultimoImporte, true)} cada mes`;
+  const nuevo = rec.nuevo ? " · <strong>Nuevo</strong>: lleva tres meses seguidos" : "";
+  return `<div class="analisis-subscription-item" data-analisis-recibo>
+      <div class="analisis-subscription-head"><strong>${escapeHtml(rec.label)}</strong><span>${money(rec.mediaMes, true)}/mes</span></div>
+      <small>${cambio}${nuevo} · ${money(rec.anual, true)}/año · visto ${rec.meses} meses</small>
+      <button type="button" class="secondary-button" data-analisis-repeat-subscription="${escapeHtml(rec.label)}" data-analisis-repeat-amount="${rec.ultimoImporte}" data-analisis-repeat-category="">Repetir hoy</button>
+    </div>`;
+}
+
+// `conEnlace`: solo con el tema v2 existe la tarjeta de Movimientos a la que se remite.
+function analisisRecibosHtml(r, conEnlace) {
+  if (!r?.recibos?.length) return "";
+  const tope = 20;
+  const filas = r.recibos.slice(0, tope).map(analisisReciboFila).join("");
+  const mas = r.recibos.length > tope ? `<p class="e19-kpi-note">y ${r.recibos.length - tope} más, de menos importe (entran en el total).</p>` : "";
+  const enlace = conEnlace ? ` <button type="button" class="link-button" data-home-nav="movements" data-analisis-ir-recibos>Verlos en Movimientos</button>` : "";
+  return `${filas}${mas}<p class="e19-kpi-note" data-analisis-recibos-total>Total detectado: ${money(r.totalMes, true)}/mes (${money(Math.round(r.totalMes * 12 * 100) / 100, true)}/año). Es el mismo total que «Recibos que se repiten» en Movimientos.${enlace}</p>`;
+}
+
+// Lo no mensual (A16-3 con cadencia de más de un mes): con su aviso de renovación (A16-4), fuera del total de arriba.
+function analisisSubscriptionsHtml(result) {
+  if (!result?.detected?.length) return "";
   const rows = result.detected
     .map((item) => {
       const advisory = analisisRenewalAdvisory(item);
       const advisoryClass = advisory?.action === "decidir-antes-de-renovar" ? " is-warn" : "";
       const advisoryHtml = advisory ? `<p class="e19-kpi-note${advisoryClass}">${escapeHtml(advisory.note)}</p>` : "";
       return `<div class="analisis-subscription-item">
-      <div class="analisis-subscription-head"><strong>${escapeHtml(item.label)}</strong><span>${money(item.monthlyCost, true)}/mes</span></div>
-      <small>${escapeHtml(item.category || "Sin categoría")} · visto ${item.sampleMonths} meses · ${money(item.annualCost, true)}/año · confianza ${escapeHtml(ANALISIS_SUBSCRIPTION_CONFIDENCE_LABEL[item.confidence] || item.confidence)}</small>
+      <div class="analisis-subscription-head"><strong>${escapeHtml(item.label)}</strong><span>${money(item.monthlyCost, true)} cada ${item.cadenceMonths} meses</span></div>
+      <small>${escapeHtml(item.category || "Sin categoría")} · visto ${item.sampleMonths} veces · ${money(item.annualCost, true)}/año · confianza ${escapeHtml(ANALISIS_SUBSCRIPTION_CONFIDENCE_LABEL[item.confidence] || item.confidence)}</small>
       ${advisoryHtml}
       <button type="button" class="secondary-button" data-analisis-repeat-subscription="${escapeHtml(item.label)}" data-analisis-repeat-amount="${item.monthlyCost}" data-analisis-repeat-category="${escapeHtml(item.category || "")}">Repetir hoy</button>
     </div>`;
     })
     .join("");
-  return `${rows}<p class="e19-kpi-note">Total detectado: ${money(result.totalMonthlyCost, true)}/mes (${money(result.totalAnnualCost, true)}/año). Candidatos a confirmar a mano: un mismo importe repetido no siempre es una suscripción real.</p>`;
+  return `<p class="e19-kpi-note" data-analisis-no-mensuales><strong>No son mensuales</strong>: el mismo importe cada pocos meses. No entran en el total de arriba; unos ${money(result.totalAnnualCost, true)} al año. Un mismo importe repetido no siempre es una suscripción real: confirmadlo a mano.</p>${rows}`;
 }
 
-// P8 (BACKLOG_CONTABILIDADCASA_2_0.md): "gasto fantasma" — sobre los mismos grupos que ya detectó
-// A16-3 (analisisSubscriptionsResult, arriba), sin recalcular nada: FinanceCanonicalGhostExpenseDetector
-// solo vincula grupos del mismo concepto con precio distinto para ver si el más reciente subió frente
-// al más antiguo. Sin candidatos, no hay nada que avisar — nunca una lista vacía.
-function analisisGhostExpenseCandidates(subscriptionsResult) {
-  if (!subscriptionsResult?.detected || !window.FinanceCanonicalGhostExpenseDetector?.ghostExpenseCandidates) return [];
-  return window.FinanceCanonicalGhostExpenseDetector.ghostExpenseCandidates(subscriptionsResult.detected).candidates;
+function analisisRecurrentesHtml(recibos, noMensuales, conEnlace) {
+  const html = `${analisisRecibosHtml(recibos, conEnlace)}${analisisSubscriptionsHtml(noMensuales)}`;
+  return html || `<p class="e19-kpi-note">Sin cargos repetidos al menos 3 meses todavía.</p>`;
+}
+
+// P8 (BACKLOG_CONTABILIDADCASA_2_0.md): "gasto fantasma" — avisa de lo que ha subido de precio sin que nadie lo confirmara. Desde N28 sale
+// de las subidas de los recibos de arriba (N19), que ven también los conceptos con cifras; el detector de P8 sigue alimentando el aviso
+// de Hoy (app.js · ghostExpenseCandidatesResult). Sin candidatos, no hay nada que avisar — nunca una lista vacía.
+function analisisGhostExpenseCandidates(recibos) {
+  return (recibos?.recibos || [])
+    .filter((rec) => rec.subida)
+    .map((rec) => ({
+      label: rec.label, fromAmount: rec.antes, toAmount: rec.ultimoImporte, increasePct: rec.subidaPct,
+      increaseAnnualAmount: Math.round((rec.ultimoImporte - rec.antes) * 12 * 100) / 100, sinceMonth: rec.ultimo,
+    }));
 }
 
 function analisisGhostExpenseNote(candidates) {
@@ -831,15 +891,16 @@ function renderAnalisis() {
   const inflacionEl = qs("analisisInflacion");
   if (inflacionEl) inflacionEl.innerHTML = analisisInflacionHtml(globalThis.inflacionHogarDatos?.(globalThis.FinanceCanonicalInflacionHogar) || null);
 
-  // A16-3: recurrentes de importe fijo (candidatos a suscripción), sobre todo el histórico visible.
+  // N28: los recibos son los de Movimientos (N19, un solo total); A16-3 solo aporta lo que se repite cada pocos meses.
+  const recibosDatos = analisisRecibosDatos();
   const subscriptionsResult = analisisSubscriptionsResult(baseData?.transactions || []);
   const subscriptionsEl = qs("analisisSubscriptions");
-  if (subscriptionsEl) subscriptionsEl.innerHTML = analisisSubscriptionsHtml(subscriptionsResult);
+  if (subscriptionsEl) subscriptionsEl.innerHTML = analisisRecurrentesHtml(recibosDatos, analisisNoMensuales(subscriptionsResult), document.documentElement.dataset.tema === "v2");
 
-  // P8: gasto fantasma — sobre los mismos grupos que acaba de calcular A16-3, sin repetir nada.
+  // P8: gasto fantasma — de las subidas de esos mismos recibos, sin repetir nada.
   const ghostExpenseNote = qs("analisisGhostExpenseNote");
   if (ghostExpenseNote) {
-    const note = analisisGhostExpenseNote(analisisGhostExpenseCandidates(subscriptionsResult));
+    const note = analisisGhostExpenseNote(analisisGhostExpenseCandidates(recibosDatos));
     ghostExpenseNote.innerHTML = note;
     ghostExpenseNote.hidden = !note;
   }

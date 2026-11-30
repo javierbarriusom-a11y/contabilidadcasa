@@ -10,6 +10,7 @@ const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
 const app = codigoApp("views/analisis.js");
 const html = read("index.html");
 const Forecast = require("../canonical-forecast.js");
+const RenewalAdvisor = require("../canonical-renewal-advisor.js");
 
 // A16-3 · Bloque 4: recurrentes/suscripciones detectadas en Análisis. Distinto de A-9 ("Qué se
 // repite", que compara el peso de un concepto entre trimestres): esto busca cargos de importe
@@ -46,11 +47,12 @@ function sandbox() {
   const context = {
     escapeHtml: (v) => String(v ?? ""),
     money: (v) => `${Number(v || 0).toFixed(2)} €`,
-    window: { FinanceCanonicalForecast: Forecast },
+    window: { FinanceCanonicalForecast: Forecast, FinanceCanonicalRenewalAdvisor: RenewalAdvisor },
+    openMonthCutoffKey: () => "2026-07",
     ANALISIS_SUBSCRIPTION_CONFIDENCE_LABEL: { high: "alta", medium: "media", low: "baja" },
   };
   vm.createContext(context);
-  ["movementKindFromAmount", "normalizedText", "movementMappingKey", "movementDisplayName", "analisisSubscriptionsResult", "analisisRenewalAdvisory", "analisisSubscriptionsHtml"]
+  ["movementKindFromAmount", "normalizedText", "movementMappingKey", "movementDisplayName", "analisisSubscriptionsResult", "analisisRenewalAdvisory", "analisisNoMensuales", "analisisSubscriptionsHtml"]
     .forEach((name) => vm.runInContext(extractFunction(name), context));
   return context;
 }
@@ -87,28 +89,37 @@ test("analisisSubscriptionsResult · movement + details distintos no se confunde
   assert.equal(result.detected.length, 0); // ninguno llega a 3 meses por separado
 });
 
-test("analisisSubscriptionsHtml · sin detecciones, explica el mínimo de meses en vez de dejarlo en blanco", () => {
+// N28 (30/11/2026): `analisisSubscriptionsHtml` ya no pinta los recibos mensuales (esos son los de Movimientos, N19, con un solo total):
+// pinta solo lo que A16-3 ve y N19 no, los cargos con cadencia de MÁS de un mes. Las pruebas de abajo lo fijan; la de «mismo total en las
+// dos pantallas» está en tests/n28-un-solo-detector.test.cjs.
+test("analisisSubscriptionsHtml · sin cargos no mensuales no pinta nada (el vacío lo dice el conjunto de la tarjeta)", () => {
   const ctx = sandbox();
-  const result = ctx.analisisSubscriptionsResult([]);
-  const output = ctx.analisisSubscriptionsHtml(result);
-  assert.match(output, /Sin cargos/);
-  assert.match(output, /3 meses/);
+  assert.equal(ctx.analisisSubscriptionsHtml(ctx.analisisSubscriptionsResult([])), "");
 });
 
-test("analisisSubscriptionsHtml · con detecciones, muestra coste mensual, anualizado, meses vistos y confianza", () => {
+test("analisisSubscriptionsHtml · un cargo trimestral muestra su importe por cadencia, su coste anual real (×4), la renovación y queda fuera del total mensual", () => {
+  const ctx = sandbox();
+  const transactions = ["2026-01", "2026-04", "2026-07"].map((month) => tx("AGUA CANAL", -60, month));
+  const output = ctx.analisisSubscriptionsHtml(ctx.analisisNoMensuales(ctx.analisisSubscriptionsResult(transactions)));
+  assert.match(output, /AGUA CANAL/);
+  assert.match(output, /60\.00 € cada 3 meses/);
+  assert.match(output, /240\.00 €\/año/, "60 € cada 3 meses son 240 € al año, no 720");
+  assert.match(output, /visto 3 veces/);
+  assert.match(output, /No son mensuales/);
+  assert.doesNotMatch(output, /Total detectado/, "lo no mensual no suma al total de los recibos");
+});
+
+test("analisisNoMensuales · un cargo mensual no entra: es de Movimientos (N19)", () => {
   const ctx = sandbox();
   const transactions = ["2026-05", "2026-06", "2026-07"].map((month) => tx("NETFLIX.COM", -12.99, month));
-  const output = ctx.analisisSubscriptionsHtml(ctx.analisisSubscriptionsResult(transactions));
-  assert.match(output, /NETFLIX\.COM/);
-  assert.match(output, /12\.99 €\/mes/);
-  assert.match(output, /155\.88 €\/año/);
-  assert.match(output, /visto 3 meses/);
-  assert.match(output, /Total detectado/);
+  assert.equal(ctx.analisisNoMensuales(ctx.analisisSubscriptionsResult(transactions)).detected.length, 0);
 });
 
-test("renderAnalisis pinta la tarjeta nueva, reutilizando baseData.transactions", () => {
+test("renderAnalisis pinta la tarjeta: los recibos de Movimientos (N19) y, aparte, lo no mensual de A16-3", () => {
   const source = extractFunction("renderAnalisis");
+  assert.match(source, /analisisRecibosDatos\(\)/);
   assert.match(source, /analisisSubscriptionsResult\(baseData\?\.transactions \|\| \[\]\)/);
+  assert.match(source, /analisisNoMensuales\(subscriptionsResult\)/);
   assert.match(source, /qs\("analisisSubscriptions"\)/);
 });
 

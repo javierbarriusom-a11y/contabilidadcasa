@@ -146,22 +146,50 @@ test("N19 · la luz (variable) se reconoce como «cambia cada mes» en casi toda
   assert.ok(variables / SEMILLAS.length >= 0.75, `solo ${variables} de ${SEMILLAS.length} semillas reconocen la luz como variable`);
 });
 
-test("LIMITACIÓN CONOCIDA N27-A · el comercio del día a día (supermercado, gasolinera) sale como «recibo» y pesa en el total", async () => {
+test("N27-A (arreglado en N28) · el comercio del día a día (supermercado, gasolinera) ya no sale como «recibo» y el total es el de los recibos reales", async () => {
   const { generateBankStatement } = await generador();
   const ctx = contexto();
-  let conFalsos = 0;
-  const pesos = [];
+  const desvios = [];
   for (const seed of SEMILLAS) {
-    const { vivos, r } = medir(ctx, generateBankStatement({ seed }));
-    const falsos = ["supermercado", "gasolinera"].filter((id) => vivos[id]);
-    if (falsos.length === 2) conFalsos += 1;
-    pesos.push(falsos.reduce((s, id) => s + vivos[id][0].mediaMes, 0) / r.totalMes);
+    const h = generateBankStatement({ seed });
+    const { vivos, r } = medir(ctx, h);
+    assert.equal(vivos["supermercado"], undefined, `semilla ${seed}: el supermercado suma 8-12 compras al mes, no es un recibo`);
+    assert.equal(vivos["gasolinera"], undefined, `semilla ${seed}: la gasolinera suma 2-4 compras al mes, no es un recibo`);
+    // El total del motor frente a la suma de lo que de verdad es recibo (media de los últimos seis meses de cada uno, como hace el motor).
+    const reales = Object.values(h.truth).filter((t) => t.esperado.recibo).map((t) => t.id);
+    const verdad = reales.reduce((suma, id) => suma + (vivos[id]?.[0]?.mediaMes || 0), 0);
+    desvios.push(Math.abs(r.totalMes - verdad) / verdad);
   }
-  // Hoy el motor suma por mes y por concepto: muchas compras al mes del mismo comercio son un «recibo que cambia cada mes». Si esto
-  // deja de ser cierto (p. ej. al exigir como mucho ~1,5 cargos por mes), esta prueba falla: actualizad PROJECT_STATE y N28.
-  assert.equal(conFalsos, SEMILLAS.length, "los dos comercios salen como recibo en todas las semillas");
-  const media = pesos.reduce((s, x) => s + x, 0) / pesos.length;
-  assert.ok(media > 0.2 && media < 0.45, `peso medio de lo falso en «lo que os llega cada mes»: ${(media * 100).toFixed(1)} %`);
+  // Lo único que puede separar el total de la verdad es un Bizum frecuente que cumple «casi todos los meses» (N27-D, medido abajo).
+  assert.ok(Math.max(...desvios) < 0.05, `desvío máximo del total frente a los recibos reales: ${(Math.max(...desvios) * 100).toFixed(1)} %`);
+});
+
+test("N28 · lo que sí es consumo no entra, pero un recibo con un cargo extra suelto sigue entrando (media de cargos por mes ≤ 1,5)", () => {
+  const R = require("../canonical-recibos.js");
+  const mov = (date, amount) => ({ key: "g|x", label: "X", date, amount });
+  const meses = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10"];
+  const conExtra = meses.flatMap((m, i) => (i === 2 ? [mov(`${m}-05`, -30), mov(`${m}-20`, -30)] : [mov(`${m}-05`, -30)]));
+  assert.equal(R.recibos(conExtra, "2026-11-20").recibos.length, 1, "un mes con dos cargos entre cinco: media 1,2");
+  const dosAlMes = meses.flatMap((m) => [mov(`${m}-05`, -20), mov(`${m}-20`, -20)]);
+  assert.equal(R.recibos(dosAlMes, "2026-11-20").recibos.length, 0, "dos compras cada mes: media 2, es consumo");
+});
+
+test("N27-B (arreglado en N28) · un recibo cuyo concepto lleva el mes en letras se detecta como uno solo", async () => {
+  const { generateBankStatement } = await generador();
+  const ctx = contexto();
+  for (const seed of SEMILLAS) {
+    const { vivos } = medir(ctx, generateBankStatement({ seed }));
+    assert.equal((vivos["comunidad-con-mes"] || []).length, 1, `semilla ${seed}: «RECIBO COMUNIDAD PROPIETARIOS <mes>» es un recibo`);
+  }
+});
+
+test("N28 · solo se quitan los meses escritos enteros: una abreviatura o una palabra que los contiene no fusiona conceptos distintos", () => {
+  const ctx = contexto();
+  const k = (movement) => ctx.movV2RecibosClave({ amount: -10, movement, details: "" });
+  assert.equal(k("RECIBO COMUNIDAD ENERO"), k("RECIBO COMUNIDAD DICIEMBRE"));
+  assert.equal(k("RECIBO COMUNIDAD NOVIEMBRE 2026"), k("RECIBO COMUNIDAD ABRIL 2027"));
+  assert.notEqual(k("PAGO MAR"), k("PAGO MAY"), "«mar» y «may» pueden ser parte de otro nombre");
+  assert.notEqual(k("MAYORISTA LUZ"), k("MAYOR LUZ"), "«mayo» dentro de otra palabra no se toca");
 });
 
 test("LIMITACIÓN CONOCIDA N27-D · un Bizum a una persona, la mitad de los meses, a veces sale como «recibo»", async () => {
@@ -175,15 +203,6 @@ test("LIMITACIÓN CONOCIDA N27-D · un Bizum a una persona, la mitad de los mese
   // Puede ser un alquiler de verdad (entonces acierta) o una cena que se repite (entonces no): la pantalla no puede saberlo. Se mide
   // para que se sepa que ocurre; no se afirma que sea un fallo.
   assert.ok(salen > 0 && salen < SEMILLAS.length, `${salen} de ${SEMILLAS.length} semillas`);
-});
-
-test("LIMITACIÓN CONOCIDA N27-B · un recibo cuyo concepto lleva el mes en letras no se detecta", async () => {
-  const { generateBankStatement } = await generador();
-  const ctx = contexto();
-  const { vivos, parados } = medir(ctx, generateBankStatement({ seed: 1 }));
-  // «RECIBO COMUNIDAD PROPIETARIOS NOVIEMBRE» → cada mes es un concepto distinto, ninguno llega a tres meses.
-  assert.equal(vivos["comunidad-con-mes"], undefined);
-  assert.equal(parados.has("comunidad-con-mes"), false);
 });
 
 test("N20 · el nombre limpio reconoce las compras con tarjeta y no inventa uno para una persona ni un ingreso", async () => {

@@ -187,13 +187,27 @@ test("wiring: decisionInboxItems añade el gasto fantasma como sexta fuente cuan
 
 // --- Análisis: analisisGhostExpenseCandidates / analisisGhostExpenseNote ----------------------
 
-test("analisisGhostExpenseCandidates · sin resultado de suscripciones, lista vacía", () => {
+test("analisisGhostExpenseCandidates · sin recibos, lista vacía", () => {
   const start = analisisSource.indexOf("function analisisGhostExpenseCandidates");
   const end = analisisSource.indexOf("\n}", start) + 2;
   const context = { window: {} };
   vm.createContext(context);
   vm.runInContext(analisisSource.slice(start, end), context);
   assert.deepEqual(Array.from(context.analisisGhostExpenseCandidates(null)), []);
+});
+
+test("analisisGhostExpenseCandidates (N28) · solo las subidas de los recibos, con lo de antes, lo de ahora y lo que suponen al año", () => {
+  const start = analisisSource.indexOf("function analisisGhostExpenseCandidates");
+  const end = analisisSource.indexOf("\n}", start) + 2;
+  const context = { window: {} };
+  vm.createContext(context);
+  vm.runInContext(analisisSource.slice(start, end), context);
+  const c = Array.from(context.analisisGhostExpenseCandidates({ recibos: [
+    { label: "Netflix", subida: true, antes: 12.99, ultimoImporte: 13.99, subidaPct: 7.7, ultimo: "2026-11" },
+    { label: "Spotify", subida: false, antes: null, ultimoImporte: 10.99, subidaPct: 0, ultimo: "2026-11" },
+  ] }));
+  assert.equal(c.length, 1);
+  assert.deepEqual({ ...c[0] }, { label: "Netflix", fromAmount: 12.99, toAmount: 13.99, increasePct: 7.7, increaseAnnualAmount: 12, sinceMonth: "2026-11" });
 });
 
 test("analisisGhostExpenseNote · sin candidatos, cadena vacía (nunca una lista vacía visible)", () => {
@@ -221,11 +235,11 @@ test("analisisGhostExpenseNote · con candidatos, lista cada uno con su subida",
   assert.match(html, /MES-2026-01/);
 });
 
-test("wiring: renderAnalisis calcula el resultado de suscripciones una vez y lo reutiliza para el aviso de gasto fantasma", () => {
-  const start = analisisSource.indexOf("const subscriptionsResult = analisisSubscriptionsResult(");
-  assert.ok(start >= 0, "debe reutilizar subscriptionsResult en vez de recalcular A16-3");
-  const block = analisisSource.slice(start, start + 700);
-  assert.match(block, /analisisGhostExpenseCandidates\(subscriptionsResult\)/);
+test("wiring (N28): renderAnalisis alimenta el aviso de gasto fantasma con las subidas de los recibos de Movimientos (N19), no con A16-3", () => {
+  const start = analisisSource.indexOf("const recibosDatos = analisisRecibosDatos(");
+  assert.ok(start >= 0, "debe leer los recibos de Movimientos una sola vez");
+  const block = analisisSource.slice(start, start + 1200);
+  assert.match(block, /analisisGhostExpenseCandidates\(recibosDatos\)/);
   assert.match(block, /qs\("analisisGhostExpenseNote"\)/);
 });
 
