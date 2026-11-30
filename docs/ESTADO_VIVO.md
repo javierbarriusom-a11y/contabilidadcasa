@@ -6,9 +6,9 @@
 
 ## 1. Dónde estamos (ACTUALIZAR)
 
-- **`main`:** `d45c992` (N28, #729), publicado: despliegue y «Published availability» en verde. Después, solo documentación (N32).
+- **`main`:** `d3a279b` (N32, #730), publicado: despliegue y «Published availability» en verde sobre ese commit. Después, solo documentación (la propuesta N35-N44).
 - **Pruebas:** `npm test` **7.226/7.226** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
-- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32. **Siguiente decisión libre: D-N68.**
+- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32. **D-N68 pedida (30/11, N35-N44, sin respuesta). Siguiente decisión libre: D-N69.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
 
 ## 2. Qué espera al hogar (no se construye sin la respuesta)
@@ -20,16 +20,17 @@
 | **N18** | Decisión del **14/12** (Ajustes de 59 a ~25) | N17, N29 |
 | **N22** | Respuestas del banco, captura de impagos y «Lo hemos firmado» (= `PROJECT_STATE` 561) | el crédito |
 | **N17** | Cierre de diciembre y revisión de adopción del **14/1** | retirar lo que no se usa |
-| **N26** | Abrir Hoy en cada iPhone con la versión nueva y **pegar el informe** (Ajustes › Uso de la app › «Informe para pegar») | la medida real de todo lo demás |
+| **N26** | Abrir Hoy en cada iPhone con la versión nueva y **pegar el informe** (Ajustes › Uso de la app › «Informe para pegar»). **Ya lleva `instalada`, `nube` y `copiaDias`: responde también D-N67 (b)** | la medida real de todo lo demás, **N25, N33, N29, N30, N38** |
+| **D-N68** | (a) N35-N44, (c) icono de cada iPhone y **no reinstalar sin copia**, (d) ¿alguien usa `?tema=clasico`?, (e) tocar `CLAUDE.md` por N41, (f) #702: rehacer o cerrar, (g) plegar Partidas tras el informe | N35-N44 |
 
 El informe de N26 es la única medida **real** que existe; todo lo medido con el hogar sintético (`tools/synthetic-bank-statement.mjs`) es con datos inventados.
 
-## 3. Lo que queda por hacer, en orden (propuesta del 30/11, §6)
+## 3. Lo que queda por hacer, en orden (propuestas del 30/11: N25-N34 y N35-N44)
 
 1. **N29** Hoy con techo de altura (necesita el informe de N26 y la entrevista de N15) · 2. **N31** «¿Qué es esto?» · 3. **N30** recibos de varios meses, ficha del comercio (tras medir N19
    con datos reales; absorbe lo no mensual de A16-3) · 4. **N25** y **N33** (solo con la respuesta (b)).
-Detalle y el **backlog que se conserva** (P4 b, «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4, CAT-10/12/14/15, E10, el crédito, un tercer detector de recibos
-en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30.md` §3.
+**Recomendado antes del informe:** solo **N37** (completar el informe), **N35**, **N36** y **N44**; el resto en cola. Detalle y el **backlog que se conserva** (P4 b, «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4, CAT-10/12/14/15, E10, el crédito, un tercer detector de recibos
+en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md` §3 (la vigente; incluye lo pendiente de N25-N34).
 **Cada conversación nueva:** analizar la app con espíritu crítico y proponer **10** funcionalidades, **al menos 3 que cierren, pliegan o retiren algo** (D-N62 c), midiendo antes con datos reales.
 
 ## 4. Reglas que no se discuten
@@ -68,5 +69,5 @@ en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2
 - **Lo reciente:** `PROJECT_STATE.md` (87 entradas; **por encima de 120 se archiva** a `docs/historial/`). Índice de decisiones vigentes arriba del todo.
 - **Lo archivado:** `docs/historial/` (hasta el 14/11/2026). **Es un archivo, no un resumen: idéntico a lo que había.**
 - **El rediseño y cada pantalla:** `docs/rediseno/ESTADO.md` (manda sobre `HANDOFF.md`); **lo que hace la app:** `docs/gobierno/capacidades.json` (113 capacidades).
-- **Propuestas:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30.md` (la vigente) y las anteriores en `docs/`. **Traspasos:** `docs/traspasos/`.
+- **Propuestas:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md` (la vigente) y las anteriores en `docs/`. **Traspasos:** `docs/traspasos/`.
 - **Datos:** viven en el navegador de cada dispositivo (`localStorage`); nada sale sin un toque. El informe de N26 lleva solo agregados.
