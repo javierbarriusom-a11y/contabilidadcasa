@@ -85,5 +85,57 @@
     return `${r.nombre}: ${euros(r.gastado)}${de}${pasado}${cola}.`;
   }
 
-  return { MAX_EVENTOS, normalizar, crear, resumen, frase };
+  /**
+   * N34 (30/11/2026, D-N67) · poner varios movimientos en un evento de una vez, desde una búsqueda y/o un periodo. Nada se asigna sin que
+   * quien lo hace vea la lista y pueda quitar filas: por fechas cae lo que no es del evento (el alquiler del 1/1), así que la selección
+   * por defecto es prudente y la decide quien aplica.
+   *
+   * Cada fila: { clave, fecha, importe, traspaso? }. `etiquetas`: clave → id del evento (lo guardado). `eventoId`: el destino.
+   * Devuelve, por fila, si se puede marcar y si va marcada de entrada:
+   *   - un traspaso entre cuentas propias no se ofrece (no es gasto ni ingreso);
+   *   - ya está en este evento → `estado: "ya"`, marcada y fija;
+   *   - está en OTRO evento → `estado: "otro"`, **sin marcar** (no se quita de donde está sin que se vea: hay que marcarla);
+   *   - un ingreso (importe positivo) → `estado: "ingreso"`, sin marcar (una devolución se puede marcar a mano: resta del evento);
+   *   - un gasto sin evento → `estado: "libre"`, marcado.
+   * `desde`/`hasta` (opcionales, AAAA-MM-DD, inclusivos) dejan fuera las filas de fuera del periodo.
+   */
+  function planBloque(filas = [], etiquetas = {}, eventoId = "", { desde = "", hasta = "" } = {}) {
+    const dentro = (f) => (!isDay(desde) || String(f.fecha) >= desde) && (!isDay(hasta) || String(f.fecha) <= hasta);
+    return (Array.isArray(filas) ? filas : [])
+      .filter((f) => f && f.clave && Number(f.importe) && !f.traspaso && dentro(f))
+      .map((f) => {
+        const actual = etiquetas[f.clave] || "";
+        const estado = actual && actual === eventoId ? "ya" : actual ? "otro" : Number(f.importe) > 0 ? "ingreso" : "libre";
+        return { clave: f.clave, fecha: String(f.fecha), importe: Number(f.importe), nombre: String(f.nombre ?? ""), estado, desde: actual, marcada: estado === "libre" || estado === "ya", fija: estado === "ya" };
+      });
+  }
+
+  /** Lo que ocurrirá al aplicar: cuántos se ponen, cuántos vienen de otro evento, cuánto suman (gasto positivo, devolución resta). */
+  function resumenBloque(plan = [], marcadas = new Set()) {
+    const elegidas = plan.filter((f) => !f.fija && marcadas.has(f.clave));
+    const yaEstan = plan.filter((f) => f.estado === "ya").length;
+    const suma = round2(-elegidas.reduce((s, f) => s + f.importe, 0)) + 0; // + 0: que no salga -0
+    return { poner: elegidas.length, deOtro: elegidas.filter((f) => f.estado === "otro").length, yaEstan, suma };
+  }
+
+  /** Aplica: devuelve las etiquetas nuevas y, para deshacer, lo que había antes en cada clave tocada ("" = nada). */
+  function aplicarBloque(etiquetas = {}, claves = [], eventoId = "") {
+    const nuevas = { ...etiquetas };
+    const antes = {};
+    (Array.isArray(claves) ? claves : []).forEach((c) => {
+      if (!c || !eventoId || nuevas[c] === eventoId) return;
+      antes[c] = nuevas[c] || "";
+      nuevas[c] = eventoId;
+    });
+    return { etiquetas: nuevas, antes, puestas: Object.keys(antes).length };
+  }
+
+  /** Deshacer: vuelve cada clave a lo que tenía. */
+  function deshacerBloque(etiquetas = {}, antes = {}) {
+    const vuelta = { ...etiquetas };
+    Object.entries(antes).forEach(([c, ev]) => { if (ev) vuelta[c] = ev; else delete vuelta[c]; });
+    return vuelta;
+  }
+
+  return { MAX_EVENTOS, normalizar, crear, resumen, frase, planBloque, resumenBloque, aplicarBloque, deshacerBloque };
 });

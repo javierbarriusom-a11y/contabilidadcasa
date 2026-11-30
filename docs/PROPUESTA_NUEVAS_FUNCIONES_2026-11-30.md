@@ -250,7 +250,7 @@ elegir por almacén; y «Published availability» se mira a mano (#719 falló en
 
 **Ventana.** Después de la respuesta sobre el remoto.
 
-### N34 · Navidad en bloque: etiquetar un evento con un periodo o una búsqueda (backlog «Buscar y sumar» + «eventos en bloque» · P1 · S-M)
+### N34 · Navidad en bloque: etiquetar un evento con un periodo o una búsqueda (backlog «Buscar y sumar» + «eventos en bloque» · P1 · S-M) · **HECHA el 30/11 (ver PROJECT_STATE; solo desde una búsqueda)**
 
 **Problema.** Estaba en el backlog sin fecha y ahora la tiene: **diciembre es el mes que más cuesta**, y «Eventos» (`eventos-ui.js`) hoy pide poner los movimientos **uno a uno**. Es el uso para
 el que existe y el que más cuesta hacer.

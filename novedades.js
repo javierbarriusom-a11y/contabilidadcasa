@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-11-30-eventos-en-bloque",
+      fecha: "2026-11-30",
+      texto: "Movimientos: con una búsqueda, «Poner estos en un evento» (Navidad…) de una vez, con la lista a la vista y sin cambiar partidas.",
+      href: "#movements",
+    },
+    {
       id: "2026-11-30-informe-para-pegar",
       fecha: "2026-11-30",
       texto: "Ajustes › Uso de la app: «Informe para pegar», solo cuentas (uso, altura de Hoy, recibos reconocidos), y suma el del otro dispositivo.",

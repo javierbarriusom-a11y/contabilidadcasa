@@ -133,6 +133,8 @@
     { id: "seguimiento-plan", nombre: "Seguimiento del plan de deuda", accion: ["plan guardado o mes contestado", "planes guardados o meses contestados"], descarte: ["vez dejado de seguir", "veces dejado de seguir"], deshecho: null },
     { id: "hitos-deuda", nombre: "Cierre de las deudas saldadas", accion: ["paso de cierre marcado", "pasos de cierre marcados"], descarte: null, deshecho: null },
     // N26: el informe para pegar. Vista = días en que se abrió; acción = informe copiado; descarte = informe del otro dispositivo sumado.
+    // N34: poner varios movimientos en un evento de una vez. Vista = hoja abierta; acción = movimientos puestos (una vez por aplicar); deshecho = deshacer.
+    { id: "eventos-bloque", nombre: "Eventos en bloque", accion: ["vez puestos en un evento", "veces puestos en un evento"], descarte: null, deshecho: ["vez deshecho", "veces deshecho"] },
     { id: "informe-uso", nombre: "Informe para pegar", accion: ["informe copiado", "informes copiados"], descarte: null, deshecho: null },
     { id: "ocultar-cifras", nombre: "Ocultar cifras", accion: ["vez ocultadas", "veces ocultadas"], descarte: ["vez enseñadas de nuevo", "veces enseñadas de nuevo"], deshecho: null },
   ];
