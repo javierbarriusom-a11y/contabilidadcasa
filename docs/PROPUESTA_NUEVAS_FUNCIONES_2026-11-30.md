@@ -109,7 +109,7 @@ reconocibles); suma de dos informes; e2e del botón. Se mide: informes pegados a
 
 **Ventana.** **Antes del cierre de noviembre**, para que ese cierre sea la primera medida real.
 
-### N27 · Hogar sintético con verdad conocida para los recibos y el nombre del comercio (P1 · S)
+### N27 · Hogar sintético con verdad conocida para los recibos y el nombre del comercio(P1 · S) · **HECHA el 30/11: hallazgos A-D en PROJECT_STATE**
 
 **Problema.** Crítica 1. Mientras el informe no llegue, N19 y N20 solo tienen pruebas con datos inventados a mano; no sabemos su precisión.
 
