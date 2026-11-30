@@ -310,3 +310,7 @@ Ofertas con su veredicto (TRE-D5a), y 5b (TRE-D5b, 26/11: lo que no eran ofertas
 las fases A y B de la segunda** (26/11, §2): el título a menos de 100 px en todas salvo Hoy (TRE-09) y Movimientos. **R2, la navegación
 de cinco destinos, hecha (27/11, §2).** Lo siguiente: R1, fase C (Movimientos, con su vista nueva); CAT-07 (el «+» de la barra, D-N52).
 **R3, Patrimonio › Resumen, hecha (29/11, N3, §2):** ya es la entrada de su destino.
+**30/11 · propuesta N25-N34 (sin adoptar, pide D-N67; `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30.md`).** No cambia este orden. **Corrige una cifra de partida de
+N15 y de Hoy:** los «11.400 px» de `OLA2_HOY_Y_CONSULTA.md` son de septiembre y **anteriores a «Hoy por áreas» (21/11)**, que reparte Hoy en cinco; con la demo pública
+Hoy mide 2.657 px a 390 px (sin movimientos, no vale para el hogar). La altura real de Hoy con los datos del hogar **no está medida**: la mide el informe de N26 y, con él,
+N29 decide si se pliega algo. Hasta entonces, no se tome el 11.400 como dato vigente.
