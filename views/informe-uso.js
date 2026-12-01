@@ -1,5 +1,5 @@
 // views/informe-uso.js · N26 (30/11/2026): Ajustes › Uso de la app › «Informe para pegar». Plegado y sin titular. Al abrirlo genera el informe de ESTE
-// dispositivo (informe-uso-motor.js): uso por función de los dos últimos meses, la altura de Hoy por área, y la calidad con los movimientos
+// dispositivo (informe-uso-motor.js): uso por función de los dos últimos meses, la altura de Hoy por área y la de Partidas, Cartera y Ajustes, los fallos de la app (solo el fichero) y la calidad con los movimientos
 // reales (recibos, nombres reconocidos, reglas, meses con datos, % con partida). SOLO agregados: ningún concepto, importe ni nombre. Nada sale de la
 // app sin el toque de «Copiar» y el informe no entra en el repositorio ni en ninguna petición de red. Con «Sumar el del otro dispositivo» se pega el
 // informe del segundo móvil y se obtiene uno solo (el medidor vive en el navegador de cada dispositivo). Solo funciones a nivel superior.
@@ -58,13 +58,18 @@ function informeUsoDispositivo() {
   } catch {
     instalada = null;
   }
-  const estado = typeof copiaAvisoEstado === "function" ? copiaAvisoEstado() : null;
+  // N37: los días desde la última copia descargada, SIEMPRE que conste (copiaAvisoEstado() devuelve null con una copia reciente o con la nube, y entonces
+  // el informe de N26 decía «sin dato» justo cuando la copia estaba al día).
+  const ultima = typeof scenarioSettings === "undefined" ? "" : scenarioSettings?.lastEmergencyBackupAt || "";
+  const cuando = ultima ? new Date(ultima).getTime() : NaN;
+  const copiaDias = Number.isFinite(cuando) ? Math.max(0, Math.floor((Date.now() - cuando) / 86400000)) : null;
   return {
     ancho: globalThis.innerWidth || 0,
     alto: globalThis.innerHeight || 0,
     instalada,
     nube: typeof remoteUser === "undefined" ? null : Boolean(remoteUser),
-    copiaDias: Number.isFinite(estado?.dias) ? estado.dias : null,
+    copiaDias,
+    clasico: typeof document === "undefined" ? null : document.documentElement?.dataset?.tema !== "v2", // N37: ¿este móvil usa el tema clásico?
   };
 }
 
@@ -107,6 +112,7 @@ function informeUsoPintar() {
     <textarea id="informeUsoTexto" class="huella-extracto-texto" readonly rows="8" spellcheck="false"></textarea>
     <div class="huella-extracto-acciones">
       <button type="button" class="e19-btn e19-btn-secondary" id="informeUsoCopiar">Copiar el informe</button>
+      ${typeof navigator !== "undefined" && typeof navigator.share === "function" ? '<button type="button" class="e19-btn e19-btn-secondary" id="informeUsoCompartir">Compartir…</button>' : ""}
       <span class="e19-kpi-note" id="informeUsoEstado" role="status" aria-live="polite"></span>
     </div>
     <label class="huella-extracto-etiqueta" for="informeUsoOtro">¿Tenéis otro dispositivo? Pegad aquí su informe y se suman</label>
@@ -140,6 +146,20 @@ async function informeUsoCopiar() {
   if (copiada) globalThis.FinanceMedidor?.anotar("informe-uso", "accion");
 }
 
+// N37: la hoja de compartir del sistema (solo si el navegador la ofrece). La app no envía nada: lo manda el hogar por donde elija, y cancelar no es un error.
+async function informeUsoCompartir() {
+  const campo = document.getElementById("informeUsoTexto");
+  const estado = document.getElementById("informeUsoEstado");
+  if (!campo || typeof navigator.share !== "function") return;
+  try {
+    await navigator.share({ title: "Informe de uso de Finanzas", text: campo.value });
+    if (estado) estado.textContent = "Compartido por donde hayáis elegido.";
+    globalThis.FinanceMedidor?.anotar("informe-uso", "accion");
+  } catch (error) {
+    if (estado) estado.textContent = error?.name === "AbortError" ? "" : "No se ha podido compartir: usad «Copiar el informe».";
+  }
+}
+
 function informeUsoSumar() {
   const motor = globalThis.FinanceInformeUso;
   const otro = document.getElementById("informeUsoOtro");
@@ -167,6 +187,7 @@ function setupInformeUso() {
   });
   card.addEventListener("click", (event) => {
     if (event.target?.closest?.("#informeUsoCopiar")) informeUsoCopiar();
+    else if (event.target?.closest?.("#informeUsoCompartir")) informeUsoCompartir();
     else if (event.target?.closest?.("#informeUsoSumar")) informeUsoSumar();
   });
 }

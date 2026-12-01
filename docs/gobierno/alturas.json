@@ -1,0 +1,39 @@
+{
+  "_que": "N38 · trinquete de altura por pantalla (docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md). Con el tema v2, a 390 px, con la demo pública (sin movimientos del hogar: es un SUELO, no la cifra real) y el reloj el 26/10/2026, el texto visible (caracteres) y la altura del documento (px, redondeada a 10) de ocho pantallas largas. Lo comprueba la e2e «N38 · Techo de altura por pantalla» de tests/qa1-flujos-completos.spec.cjs: el texto no puede crecer más de un 5 %, la altura más de un 12 %, y si el texto baja de un 90 % la base debe bajar (ACTUALIZAR_ALTURAS=1). tests/n38-alturas.test.cjs vigila la forma de este fichero. No mide ninguna cifra del hogar.",
+  "fecha": "2026-12-01",
+  "ancho": 390,
+  "base": {
+    "#home": {
+      "alto": 2480,
+      "caracteres": 1410
+    },
+    "#plan": {
+      "alto": 2610,
+      "caracteres": 1755
+    },
+    "#cierre": {
+      "alto": 2790,
+      "caracteres": 2722
+    },
+    "#deuda-prestamo": {
+      "alto": 2620,
+      "caracteres": 2361
+    },
+    "#analisis": {
+      "alto": 3380,
+      "caracteres": 3701
+    },
+    "#ajustes": {
+      "alto": 4750,
+      "caracteres": 4828
+    },
+    "#planificacion-partidas": {
+      "alto": 5310,
+      "caracteres": 14812
+    },
+    "#inversion-cartera": {
+      "alto": 8750,
+      "caracteres": 9370
+    }
+  }
+}

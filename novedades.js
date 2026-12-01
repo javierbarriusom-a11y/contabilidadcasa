@@ -17,6 +17,18 @@
       href: "#home",
     },
     {
+      id: "2026-12-01-lanzador-concepto",
+      fecha: "2026-12-01",
+      texto: "Buscar o abrir: escribid un comercio («mercadona») y os dice cuánto sumó en 12 meses y lo abre en Movimientos con la búsqueda puesta.",
+      href: "#home",
+    },
+    {
+      id: "2026-12-01-probar-copia",
+      fecha: "2026-12-01",
+      texto: "Ajustes › Datos: al elegir una copia, antes de restaurar, os dice cuántos movimientos lleva, hasta qué día y cuántos perderíais.",
+      href: "#ajustes",
+    },
+    {
       id: "2026-11-30-un-solo-total-recibos",
       fecha: "2026-11-30",
       texto: "Análisis: los recibos y su total son ya los de Movimientos (antes veía menos). Lo que se repite cada pocos meses sigue aparte.",

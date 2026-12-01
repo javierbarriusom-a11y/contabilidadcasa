@@ -1031,7 +1031,7 @@ function renderE17Launcher(query = "") {
   const captureHtml = answerHtml ? "" : e17QuickCaptureHtml(e17ParseQuickCaptureQuery(query));
   const matchesHtml = matches.length
     ? matches.map((item) => `<button type="button" data-e17-target="${escapeHtml(item.target)}"><strong>${escapeHtml(item.label)}</strong><span>${escapeHtml(item.keywords.split(" ").slice(0, 4).join(" · "))}</span></button>`).join("")
-    : answerHtml || captureHtml ? "" : "<p>No encuentro esa tarea. Prueba con deuda, movimientos, objetivos o conciliar.</p>";
+    : answerHtml || captureHtml ? "" : (typeof movV2LanzadorHtml === "function" && movV2LanzadorHtml(query)) || "<p>No encuentro esa tarea. Prueba con deuda, movimientos, objetivos o conciliar.</p>"; // N44: un concepto («mercadona») se busca en Movimientos
   results.innerHTML = answerHtml + captureHtml + matchesHtml;
 }
 
@@ -1860,7 +1860,7 @@ async function handleStateBackupSelection(event) {
     qs("cancelStateRestore").hidden = false;
     setStateBackupStatus(
       `Copia validada: ${escapeHtml(file.name)}`,
-      `Creada ${new Date(envelope.createdAt).toLocaleString("es-ES")}. Revisa el contenido antes de sustituir los datos actuales.${stateBackupSummaryMarkup(validation.summary)}`,
+      `Creada ${new Date(envelope.createdAt).toLocaleString("es-ES")}. Revisa el contenido antes de sustituir los datos actuales.${stateBackupSummaryMarkup(validation.summary)}${typeof copiaPruebaMarkup === "function" ? copiaPruebaMarkup(envelope) : ""}`, // N36
       "warning",
     );
   } catch (error) {

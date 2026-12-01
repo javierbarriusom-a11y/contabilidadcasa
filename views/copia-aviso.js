@@ -97,3 +97,32 @@ if (typeof document !== "undefined") {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupCopiaAviso);
   else setupCopiaAviso();
 }
+
+
+// N36 (1/12/2026) · «Probar la copia»: al elegir un fichero de copia, además de validarlo, dice cuántos movimientos lleva, hasta qué día llega y qué
+// diferencia hay con lo de ahora, ANTES de que nadie pulse «Restaurar» (la restauración sigue pidiendo confirmación y cancelar no cambia nada).
+// Solo lee: el cálculo es `FinanceSnapshotRestore.buildBackupComparison` (puro, con prueba). Devuelve "" si no puede decir nada.
+function copiaPruebaMarkup(envelope) {
+  const motor = globalThis.FinanceSnapshotRestore;
+  if (!motor?.buildBackupComparison) return "";
+  let c;
+  try {
+    c = motor.buildBackupComparison({ workbookData: typeof baseData === "undefined" ? null : baseData }, envelope?.payload || {});
+  } catch {
+    return "";
+  }
+  const dia = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—");
+  const plural = (n, uno, varios) => `${n.toLocaleString("es-ES")} ${n === 1 ? uno : varios}`;
+  let lineas;
+  if (c.sinMovimientos) {
+    lineas = ["Esta copia no lleva movimientos propios: usaría los del libro empaquetado de la app."];
+  } else {
+    lineas = [`<b>${plural(c.copia.n, "movimiento", "movimientos")}</b> en ${plural(c.copia.meses, "mes", "meses")}; el último es del <b>${dia(c.copia.ultimo)}</b>.`];
+    if (c.ahora) lineas.push(`Ahora tenéis ${plural(c.ahora.n, "movimiento", "movimientos")}; el último es del ${dia(c.ahora.ultimo)}.`);
+    if (c.posteriores > 0) lineas.push(`<b>Ojo:</b> restaurarla quitaría ${plural(c.posteriores, "movimiento posterior", "movimientos posteriores")} al último de la copia.`);
+    else if (c.ahora && c.delta > 0) lineas.push(`La copia tiene ${plural(c.delta, "movimiento", "movimientos")} que ahora no están.`);
+    else if (c.ahora && c.delta === 0) lineas.push("Tiene los mismos movimientos que ahora.");
+  }
+  globalThis.FinanceMedidor?.anotar("copia-prueba", "vista");
+  return `<div class="copia-prueba" role="status" data-copia-prueba>${lineas.map((l) => `<p>${l}</p>`).join("")}<p><i>Nada ha cambiado: solo se restaura si pulsáis «Confirmar restauración».</i></p></div>`;
+}

@@ -389,6 +389,9 @@ for (const scheme of ["light", "dark"]) {
     test.use({ colorScheme: scheme, viewport: { width: 390, height: 844 } });
     test("#planSeguimiento: sin fallos de contraste ni de accesibilidad", async ({ page }) => {
       const { arrancarEnCaliente } = require("./helpers/arranque-en-caliente.cjs");
+      // 1/12/2026: el seguimiento espera DIAS_GRACIA (5) días de cada mes antes de preguntar por el anterior; con la fecha real, esta prueba fallaba los días 1-5.
+      // Se fija el reloj a mitad de mes (no cambia ninguna aserción).
+      await page.clock.install({ time: new Date(2026, 11, 15, 10, 0, 0) });
       await arrancarEnCaliente(page, { viewport: { width: 390, height: 844 } });
       await page.evaluate(() => { location.hash = "#deuda-ruta"; });
       await page.locator("#planSeguimiento [data-seg-guardar]").click({ timeout: 20000 });
