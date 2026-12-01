@@ -9,7 +9,7 @@ Continuación del trabajo en `javierbarriusom-a11y/contabilidadcasa` (único rep
 - **D-N68 (a-g)**: ninguna respondida.
 
 ## 3. Datos y cifras clave
-- `main` en `f75713525b21542d1493a184ecb45dc9cde0855b` (#732). Antes: `25c02cc` (#731) y `d3a279b` (#730). Deploy y «Published availability» en verde con ese `head_sha`.
+- `main` en `046ec8fc7cb5a6372565f99390e4c85a95d6792f` (#733, este traspaso). Antes: `f757135` (#732), `25c02cc` (#731) y `d3a279b` (#730). Deploy y «Published availability» en verde con ese `head_sha`.
 - `npm run verify` completo en verde, **7.253/7.253** (eran 7.226). Superficie sin cambio: 190 titulares, Ajustes 59. Capacidades 114 → 115.
 - Alturas a 390 px con la demo, sin movimientos (un suelo, no cifras del hogar): Hoy 2.657 px · Plan 2.606 · Cierre 2.793 · Deuda › Préstamo 2.620 · Análisis 3.367 · Ajustes 4.754 · **Plan › Partidas 5.312 (14.798 caracteres, 5,4 veces Cierre)** · **Inversión › Cartera 8.747**.
 - Letra por debajo de 12 px: 7 % en Hoy, 15,6 % en Partidas (el recuento de hojas CSS, 82 declaraciones, exageraba).
@@ -31,6 +31,7 @@ Continuación del trabajo en `javierbarriusom-a11y/contabilidadcasa` (único rep
   - **N36**: al elegir una copia dice cuántos movimientos lleva, hasta qué día y cuántos se perderían.
   - **N38, solo el trinquete**: `docs/gobierno/alturas.json` y e2e.
 - Pruebas nuevas: `n35`, `n36`, `n37`, `n38`, `n44` y los e2e de N44 y N38.
+- `docs/traspasos/2026-12-01_traspaso_N35-N44_independientes.md` (#733): este documento.
 - Corrección de CI: 6 e2e con reloj fijo (DUO-D1 en qa1 y axe, WP-14/27, D-N57), sin tocar aserciones.
 
 ## 6. Propuestas de Claude pendientes de validar
@@ -50,11 +51,11 @@ Continuación del trabajo en `javierbarriusom-a11y/contabilidadcasa` (único rep
 - El sistema indicaba la rama `vibrant-curie-59fr7z`; se trabajó en `peaceful-mendel-nd4wgj` por indicación del usuario.
 
 ## 9. Preferencias de trabajo observadas
-Respuestas detalladas y críticas, con la medida y su límite. Corregir los errores propios abiertamente (el `grep` falló dos veces: lanzador y vista previa de la copia). Priorizar lo que no depende de él.
+Respuestas detalladas y críticas, con la medida y su límite. Corregir los errores propios abiertamente (el `grep` falló dos veces: lanzador y vista previa de la copia). Priorizar lo que no depende de él. Preguntó «¿cómo vamos?» durante una espera: conviene dar el estado en pocas líneas.
 
 ## 10. Prompt de arranque
 > Continúas el trabajo en `javierbarriusom-a11y/contabilidadcasa`, único repo vivo, rama `claude/peaceful-mendel-nd4wgj`. Lee primero `docs/ESTADO_VIVO.md`. Soy consultor y CEO: respuestas razonadas, detalladas y críticas, sin darme la razón sin más. Publicas sin pedir permiso (validar con `npm run verify`, actualizar `PROJECT_STATE.md` y `ESTADO_VIVO.md`, PR en borrador, squash con CI en verde, «Published availability» con el `head_sha` nuevo). Nunca push a `main`, nunca fusionar en rojo, nunca forzar push. Usa `gh api` REST. Tras un squash: `git fetch origin main && git merge -s ours origin/main`.
 >
-> Estado: `main` en `f757135` (#732). Hechas de N35-N44: N37, N35, N44, N36 y el trinquete de N38. En cola esperándome: N43 (#702), N41, el pliegue de Partidas, N39, N40 y N42. Siguiente decisión libre: D-N69. `PROJECT_STATE` 560 es de #702 y 561 de «Lo hemos firmado».
+> Estado: `main` en `046ec8f` (#733). Hechas de N35-N44: N37, N35, N44, N36 y el trinquete de N38. En cola esperándome: N43 (#702), N41, el pliegue de Partidas, N39, N40 y N42. Siguiente decisión libre: D-N69. `PROJECT_STATE` 560 es de #702 y 561 de «Lo hemos firmado».
 >
 > Primer paso: si he pegado el informe de N26 o contestado D-N68 (en especial (b), (e), (f) y (g)), actúa. Si no, haz el análisis crítico, mide antes de proponer (con datos reales si existen), presenta 10 propuestas nuevas (N45-N54, al menos 3 que cierren o plieguen algo), conserva el backlog (§3 de `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md`) y pídeme D-N69. Ojo: algunas pruebas e2e usan la fecha real; si fallan en `main` limpio, es la fecha, no tu cambio.
