@@ -720,3 +720,54 @@ function movimientosV2Render() {
 }
 
 globalThis.movimientosV2Render = movimientosV2Render;
+
+// N44 (1/12/2026) · el lanzador «Buscar o abrir» responde también a un concepto. Si lo escrito no encaja con ninguna tarea («mercadona», «luz»,
+// «dentista»), en vez de «No encuentro esa tarea» dice cuánto suman los últimos 12 meses de movimientos con ese concepto (el cálculo de N11, el mismo
+// `movV2Suma`: los traspasos entre vuestras cuentas no cuentan) y ofrece abrirlos en Movimientos con la búsqueda ya puesta. Solo lee; no cambia datos.
+// Devuelve "" si no hay nada que decir (el lanzador conserva entonces su mensaje de siempre).
+function movV2LanzadorHtml(query, hoy = isoLocalDate(new Date())) {
+  const termino = normalizedText(query).trim();
+  if (termino.length < 3 || !(baseData?.transactions || []).length) return "";
+  const desde = `${movV2MesMas(hoy.slice(0, 7), -11)}-01`;
+  const items = movV2AllRows().filter((item) => String(item.row.date).slice(0, 10) >= desde
+    && normalizedText(`${item.row.movement} ${item.row.details} ${movV2NombreLimpio(item.row)} ${item.partida || ""}`).includes(termino));
+  const nombre = escapeHtml(String(query).trim());
+  if (!items.length) return `<p>No encuentro esa tarea ni ningún movimiento de los últimos 12 meses con «${nombre}».</p>`;
+  const s = movV2Suma(items, hoy);
+  if (!s.n) return `<p>«${nombre}» solo aparece en traspasos entre vuestras cuentas, que no suman.</p>`;
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  return `<div class="e17-launcher-answer" data-e17-concepto-respuesta>
+    <strong>${escapeHtml(movV2Amount(s.total))} en los últimos 12 meses con «${nombre}»</strong>
+    <p>${plural(s.n, "movimiento", "movimientos")} · ${escapeHtml(movV2Amount(s.mediaMes))} de media al mes${s.traspasos ? ` · ${plural(s.traspasos, "traspaso", "traspasos")} entre vuestras cuentas no suman` : ""}.</p>
+    <button type="button" class="e19-btn e19-btn-secondary" data-e17-target="movements" data-e17-concepto="${nombre}">Ver los ${s.n} en Movimientos</button>
+  </div>`;
+}
+
+// Antes de que el lanzador navegue (este oyente va en fase de captura), deja puesta la búsqueda: en Movimientos v2 el estado de la lista; en el clásico, su caja.
+function movV2LanzadorEnlazar() {
+  if (globalThis.__movV2LanzadorEnlazado || typeof document?.addEventListener !== "function") return;
+  globalThis.__movV2LanzadorEnlazado = true;
+  document.addEventListener("click", (event) => {
+    const boton = event.target?.closest?.("[data-e17-concepto]");
+    if (!boton) return;
+    const termino = String(boton.dataset.e17Concepto || "");
+    movV2Search = termino;
+    movV2SearchOpen = true;
+    movV2Rango = "12m";
+    movV2Filter = "todas";
+    movV2Limit = MOV_V2_PAGE;
+    globalThis.FinanceMedidor?.anotar("lanzador-concepto", "accion");
+    globalThis.setTimeout(() => {
+      const clasica = document.getElementById("movementSearch");
+      if (clasica && document.documentElement.dataset.tema !== "v2") {
+        clasica.value = termino;
+        clasica.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }, 0);
+  }, true);
+}
+if (typeof document?.addEventListener === "function") {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", movV2LanzadorEnlazar);
+  else movV2LanzadorEnlazar();
+}
+

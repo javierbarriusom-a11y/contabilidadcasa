@@ -30,5 +30,30 @@
     };
   }
 
-  return { buildSnapshotPreview };
+  const RE_DIA = /^\d{4}-\d{2}-\d{2}/;
+
+  function resumenMovimientos(state) {
+    const lista = state?.workbookData?.transactions;
+    if (!Array.isArray(lista)) return null;
+    const fechas = lista.map((row) => String(row?.date || "").slice(0, 10)).filter((d) => RE_DIA.test(d)).sort();
+    return { n: lista.length, meses: new Set(fechas.map((d) => d.slice(0, 7))).size, ultimo: fechas.at(-1) || "", fechas };
+  }
+
+  // N36 · «Probar la copia»: qué recuperaría un fichero de copia frente a lo que hay ahora, SIN restaurar nada. Solo cuentas y fechas.
+  // `posteriores`: cuántos movimientos de ahora son posteriores al último de la copia (los que se perderían si se restaura).
+  function buildBackupComparison(current = {}, target = {}) {
+    const copia = resumenMovimientos(target);
+    const ahora = resumenMovimientos(current);
+    if (!copia) return { sinMovimientos: true };
+    const posteriores = ahora && copia.ultimo ? ahora.fechas.filter((d) => d > copia.ultimo).length : 0;
+    return {
+      sinMovimientos: false,
+      copia: { n: copia.n, meses: copia.meses, ultimo: copia.ultimo },
+      ahora: ahora ? { n: ahora.n, meses: ahora.meses, ultimo: ahora.ultimo } : null,
+      delta: ahora ? copia.n - ahora.n : null,
+      posteriores,
+    };
+  }
+
+  return { buildSnapshotPreview, buildBackupComparison };
 });

@@ -15995,3 +15995,94 @@ test.describe("N28 · Un solo detector de recibos", () => {
     });
   }
 });
+
+// N44 (1/12/2026): el lanzador «Buscar o abrir» responde a un concepto. Reloj el 20/11/2026; movimientos INVENTADOS: tres compras en tres meses,
+// una de hace más de un año (no suma) y un traspaso con la misma palabra. Un concepto que no es una tarea dice cuánto suman 12 meses, sin el traspaso;
+// «Ver los 3 en Movimientos» abre Movimientos con la búsqueda ya puesta; lo que no existe no inventa nada y no cambia ningún dato.
+test.describe("N44 · El lanzador responde a un concepto", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`concepto → total de 12 meses → abrir Movimientos con la búsqueda puesta, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
+      await page.goto("/index.html#home");
+      await page.waitForFunction(() => typeof mergeTransactions === "function" && typeof movV2LanzadorHtml === "function", null, { timeout: 20000 });
+      const antes = await page.evaluate(() => {
+        let balance = 5000;
+        const add = (date, amount, movement) => ({ date, month: date.slice(0, 7), movement, details: "", amount, balance: (balance += amount), accountId: "caixabank", account: "CaixaBank" });
+        const traspaso = add("2026-11-12", -500, "PANADERIAFICTICIA TRASPASO");
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [
+          add("2025-06-05", -90, "PANADERIAFICTICIA HACE UN ANYO"),
+          add("2026-09-05", -30, "PANADERIAFICTICIA SEPTIEMBRE"),
+          add("2026-10-07", -45, "PANADERIAFICTICIA OCTUBRE"),
+          add("2026-11-03", -25, "PANADERIAFICTICIA NOVIEMBRE"),
+          traspaso,
+        ]);
+        movementActionTypes[movementMappingKey(traspaso)] = { actionType: "transferencia_interna", updatedAt: new Date().toISOString() };
+        refreshMovementRollups();
+        return JSON.stringify({ c: customPlanningRows, o: seriesOverrides, m: movementMappings, n: baseData.transactions.length });
+      });
+      await page.evaluate(() => openE17Dialog("launcher"));
+      const campo = page.locator("#e17LauncherSearch");
+      await expect(campo).toBeVisible();
+      await campo.fill("panaderiaficticia");
+      const respuesta = page.locator("[data-e17-concepto-respuesta]");
+      await expect(respuesta).toBeVisible();
+      await expect(respuesta).toContainText(/-100\s€ en los últimos 12 meses/);
+      await expect(respuesta).toContainText("3 movimientos");
+      await expect(respuesta).toContainText("1 traspaso entre vuestras cuentas no suman");
+      await expect(page.locator("#e17LauncherResults")).not.toContainText("No encuentro esa tarea");
+      // Una palabra que no es nada: el mensaje de siempre, ampliado, y sin cifras inventadas.
+      await campo.fill("dentistaxyz");
+      await expect(page.locator("#e17LauncherResults")).toContainText("No encuentro esa tarea ni ningún movimiento de los últimos 12 meses con «dentistaxyz»");
+      await expect(page.locator("[data-e17-concepto-respuesta]")).toHaveCount(0);
+      // Una tarea sigue ganando a un concepto: «deuda» abre la tarea, no una búsqueda de movimientos.
+      await campo.fill("deuda");
+      await expect(page.locator("#e17LauncherResults [data-e17-target]").first()).toBeVisible();
+      await expect(page.locator("[data-e17-concepto-respuesta]")).toHaveCount(0);
+      await campo.fill("panaderiaficticia");
+      await respuesta.getByRole("button", { name: /Ver los 3 en Movimientos/ }).click();
+      await expect(page.locator("#movements")).toBeVisible();
+      await expect(page.locator("#e17LauncherDialog")).not.toHaveAttribute("open", "");
+      await expect(page.locator("#movV2Buscar, #movementSearch").first()).toHaveValue(/panaderiaficticia/i);
+      await expect(page.locator("[data-mov-v2-suma-total]")).toHaveText(/^-100\s€$/);
+      const despues = await page.evaluate(() => JSON.stringify({ c: customPlanningRows, o: seriesOverrides, m: movementMappings, n: baseData.transactions.length }));
+      expect(despues).toBe(antes);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
+// N38 · Techo de altura por pantalla (trinquete). Ocho pantallas a 390 px con la demo pública (sin movimientos) y el reloj el 26/10/2026: el texto
+// visible no puede crecer más de un 5 % sobre docs/gobierno/alturas.json y la altura, más de un 12 % (la tipografía del sistema cambia los píxeles, no
+// los caracteres). Si algo baja, el manifiesto debe bajar con ello (trinquete): ACTUALIZAR_ALTURAS=1 lo reescribe. Es un SUELO: con vuestros
+// movimientos cada pantalla mide más; sirve para ver cuándo una entrega la engorda sin querer.
+test.describe("N38 · Techo de altura por pantalla", () => {
+  test("ninguna de las ocho pantallas largas crece sobre su base, y la base baja cuando la pantalla baja", async ({ page }) => {
+    test.setTimeout(180000);
+    const alturas = require("./helpers/alturas.cjs");
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+    await page.setViewportSize({ width: alturas.ANCHO, height: 844 });
+    await page.clock.install({ time: new Date(...alturas.FECHA_FIJA) });
+    const medidas = await alturas.inventario(page);
+    const manifiesto = alturas.leerManifiesto();
+    if (process.env.ACTUALIZAR_ALTURAS === "1") {
+      require("node:fs").writeFileSync(alturas.MANIFIESTO, `${JSON.stringify({ ...manifiesto, base: medidas }, null, 2)}\n`);
+      return;
+    }
+    const fallos = [];
+    for (const ruta of alturas.RUTAS) {
+      const base = manifiesto.base[ruta];
+      const ahora = medidas[ruta];
+      if (!base) { fallos.push(`${ruta}: sin base en el manifiesto`); continue; }
+      if (ahora.caracteres > Math.ceil(base.caracteres * 1.05)) fallos.push(`${ruta}: el texto visible ha crecido de ${base.caracteres} a ${ahora.caracteres} caracteres (más de un 5 %): decid qué sale o plegadlo`);
+      if (ahora.alto > Math.ceil(base.alto * 1.12)) fallos.push(`${ruta}: la altura ha crecido de ${base.alto} a ${ahora.alto} px (más de un 12 %)`);
+      if (ahora.caracteres < Math.floor(base.caracteres * 0.9)) fallos.push(`${ruta}: el texto visible ha bajado de ${base.caracteres} a ${ahora.caracteres} caracteres: baja la base con ACTUALIZAR_ALTURAS=1 (trinquete)`);
+    }
+    expect(fallos, fallos.join("\n")).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+});

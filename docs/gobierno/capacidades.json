@@ -1882,10 +1882,12 @@
       ],
       "donde": "#ajustes › Datos",
       "origen": [
-        "DEC-41"
+        "DEC-41",
+        "N36"
       ],
       "novedades": [
-        "2026-11-18-copia-aviso"
+        "2026-11-18-copia-aviso",
+        "2026-12-01-probar-copia"
       ]
     },
     {
@@ -2121,6 +2123,25 @@
       ],
       "novedades": [
         "2026-11-30-informe-para-pegar"
+      ]
+    },
+    {
+      "id": "buscar-concepto-lanzador",
+      "verbo": "Escribir un comercio en «Buscar o abrir» y ver cuánto suma en 12 meses",
+      "sinonimos": [
+        "lanzador",
+        "buscar",
+        "concepto",
+        "comercio",
+        "mercadona",
+        "cuánto hemos gastado"
+      ],
+      "donde": "Cabecera › Buscar o abrir",
+      "origen": [
+        "N44"
+      ],
+      "novedades": [
+        "2026-12-01-lanzador-concepto"
       ]
     }
   ],

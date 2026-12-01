@@ -6,9 +6,9 @@
 
 ## 1. Dónde estamos (ACTUALIZAR)
 
-- **`main`:** `d3a279b` (N32, #730), publicado: despliegue y «Published availability» en verde sobre ese commit. Después, solo documentación (la propuesta N35-N44).
-- **Pruebas:** `npm test` **7.226/7.226** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
-- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32. **D-N68 pedida (30/11, N35-N44, sin respuesta). Siguiente decisión libre: D-N69.**
+- **`main`:** el de N35-N44 (1/12), publicado; ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
+- **Pruebas:** `npm test` **7.253/7.253** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). Siguiente decisión libre: D-N69.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
 
 ## 2. Qué espera al hogar (no se construye sin la respuesta)
@@ -29,7 +29,7 @@ El informe de N26 es la única medida **real** que existe; todo lo medido con el
 
 1. **N29** Hoy con techo de altura (necesita el informe de N26 y la entrevista de N15) · 2. **N31** «¿Qué es esto?» · 3. **N30** recibos de varios meses, ficha del comercio (tras medir N19
    con datos reales; absorbe lo no mensual de A16-3) · 4. **N25** y **N33** (solo con la respuesta (b)).
-**Recomendado antes del informe:** solo **N37** (completar el informe), **N35**, **N36** y **N44**; el resto en cola. Detalle y el **backlog que se conserva** (P4 b, «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4, CAT-10/12/14/15, E10, el crédito, un tercer detector de recibos
+**Hecho el 1/12 de N35-N44 (lo que no depende del hogar):** N37, N35, N44, N36 y el trinquete de N38. **En cola, esperando al hogar:** N43 (#702), N41 (tocar `CLAUDE.md`), el pliegue de Partidas (N38), N39, N40 (14/1) y N42 (mi voto: descartar). Detalle y el **backlog que se conserva** (P4 b, «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4, CAT-10/12/14/15, E10, el crédito, un tercer detector de recibos
 en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md` §3 (la vigente; incluye lo pendiente de N25-N34).
 **Cada conversación nueva:** analizar la app con espíritu crítico y proponer **10** funcionalidades, **al menos 3 que cierren, pliegan o retiren algo** (D-N62 c), midiendo antes con datos reales.
 

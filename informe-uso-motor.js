@@ -27,6 +27,10 @@
   /** Las vistas por debajo de esto no bastan para decir nada de una función. */
   const MIN_VISTAS = 5;
   const AREAS = Object.freeze(["hoy", "mes", "caja", "patrimonio", "seguimiento"]);
+  /** N37: las pantallas largas cuya altura se mide (lista blanca), como las áreas de Hoy. */
+  const RUTAS = Object.freeze(["partidas", "cartera", "ajustes"]);
+  /** N37: ficheros de la app donde hubo un fallo (solo el nombre del fichero, nunca el mensaje). Misma forma que el medidor. */
+  const RE_FICHERO = /^(?:otro|(?:views\/)?[\w.-]{1,60}\.js)$/;
   const CAMPOS_USO = ["vistas", "acciones", "diasAccion", "descartes", "deshechos"];
   const RE_FECHA = /^\d{4}-\d{2}-\d{2}$/;
   const RE_MES = /^\d{4}-\d{2}$/;
@@ -59,6 +63,36 @@
     return [...grupos.values()]
       .map((g) => ({ area: g.area, ancho: g.ancho, px: mediana(g.valores), n: g.valores.length }))
       .sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area) || a.ancho - b.ancho);
+  }
+
+  /** N37: la altura de Partidas, Cartera y Ajustes en este dispositivo, por ruta y ancho (mediana, y cuántas muestras). */
+  function pantallasPorRuta(muestras) {
+    const grupos = new Map();
+    (Array.isArray(muestras) ? muestras : []).forEach((m) => {
+      if (!RUTAS.includes(m?.r)) return;
+      const ancho = entero(m.w, 4000);
+      const px = entero(m.h, 100000);
+      if (!ancho || !px) return;
+      const clave = `${m.r}|${ancho}`;
+      if (!grupos.has(clave)) grupos.set(clave, { ruta: m.r, ancho, valores: [] });
+      grupos.get(clave).valores.push(px);
+    });
+    return [...grupos.values()]
+      .map((g) => ({ ruta: g.ruta, ancho: g.ancho, px: mediana(g.valores), n: g.valores.length }))
+      .sort((a, b) => RUTAS.indexOf(a.ruta) - RUTAS.indexOf(b.ruta) || a.ancho - b.ancho);
+  }
+
+  /** N37: los fallos por mes y fichero (los dos últimos meses). Solo cuentas y nombres de fichero de la app. */
+  function limpiarFallos(f) {
+    const salida = {};
+    Object.entries(f && typeof f === "object" ? f : {}).filter(([mes]) => RE_MES.test(mes)).sort().slice(-2).forEach(([mes, ficheros]) => {
+      const fila = {};
+      Object.entries(ficheros && typeof ficheros === "object" ? ficheros : {}).slice(0, 20).forEach(([fichero, n]) => {
+        if (RE_FICHERO.test(fichero) && entero(n)) fila[fichero] = entero(n, 10000);
+      });
+      if (Object.keys(fila).length) salida[mes] = fila;
+    });
+    return salida;
   }
 
   function limpiarCalidad(c) {
@@ -108,13 +142,16 @@
         copiaDias: entOnull(dispositivo.copiaDias, 36500),
         desde: fechaOnada(medidor.desde),
         hoy: alturasPorArea(medidor.alturas),
+        clasico: triestado(dispositivo.clasico),
+        pantallas: pantallasPorRuta(medidor.pantallas),
+        fallos: limpiarFallos(medidor.fallos),
         calidad: limpiarCalidad(calidad),
       }],
     };
     return informe;
   }
 
-  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "desde", "hoy", "calidad", "area", "px", "n",
+  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos",
     "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos"]);
 
   /**
@@ -128,7 +165,7 @@
       if (v === null || typeof v === "boolean") return;
       if (typeof v === "number") { if (!Number.isFinite(v) || v < 0) mal.push(ruta); return; }
       if (typeof v === "string") {
-        if (!(v === "" || RE_FECHA.test(v) || (ruta.endsWith(".area") && AREAS.includes(v)))) mal.push(`${ruta} (texto)`);
+        if (!(v === "" || RE_FECHA.test(v) || (ruta.endsWith(".area") && AREAS.includes(v)) || (ruta.endsWith(".ruta") && RUTAS.includes(v)))) mal.push(`${ruta} (texto)`);
         return;
       }
       if (Array.isArray(v)) { v.forEach((x, i) => valor(x, `${ruta}[${i}]`)); return; }
@@ -136,6 +173,7 @@
         Object.entries(v).forEach(([k, x]) => {
           if (!CLAVES.has(k)) mal.push(`${ruta}.${k} (clave)`);
           else if (k === "uso") uso(x);
+          else if (k === "fallos") fallos(x);
           else valor(x, `${ruta}.${k}`);
         });
         return;
@@ -148,6 +186,15 @@
         Object.entries(fila || {}).forEach(([id, valores]) => {
           if (!RE_ID.test(id) || (ids.length && !blancos.has(id))) { mal.push(`uso.${mes}.${id} (función)`); return; }
           if (!Array.isArray(valores) || valores.length !== CAMPOS_USO.length || valores.some((x) => !Number.isFinite(x) || x < 0)) mal.push(`uso.${mes}.${id} (cuentas)`);
+        });
+      });
+    };
+    const fallos = (f) => {
+      Object.entries(f || {}).forEach(([mes, fila]) => {
+        if (!RE_MES.test(mes)) { mal.push(`fallos.${mes} (mes)`); return; }
+        Object.entries(fila || {}).forEach(([fichero, n]) => {
+          if (!RE_FICHERO.test(fichero)) mal.push(`fallos.${mes}.${fichero} (fichero)`);
+          else if (!Number.isFinite(n) || n < 0) mal.push(`fallos.${mes}.${fichero} (cuenta)`);
         });
       });
     };
@@ -194,6 +241,9 @@
       copiaDias: entOnull(d?.copiaDias, 36500),
       desde: fechaOnada(d?.desde),
       hoy: (Array.isArray(d?.hoy) ? d.hoy : []).filter((h) => AREAS.includes(h?.area)).map((h) => ({ area: h.area, ancho: entero(h.ancho, 4000), px: entero(h.px, 100000), n: entero(h.n, 1000) })),
+      clasico: triestado(d?.clasico),
+      pantallas: (Array.isArray(d?.pantallas) ? d.pantallas : []).filter((h) => RUTAS.includes(h?.ruta)).map((h) => ({ ruta: h.ruta, ancho: entero(h.ancho, 4000), px: entero(h.px, 100000), n: entero(h.n, 1000) })),
+      fallos: limpiarFallos(d?.fallos),
       calidad: limpiarCalidad(d?.calidad),
     }));
     return { ok: true, informe: { v: VERSION, generado: fechaOnada(crudo.generado), uso, dispositivos } };
@@ -232,8 +282,13 @@
     lineas.push(funciones.size ? `uso de ${funciones.size} ${funciones.size === 1 ? "función" : "funciones"} en ${meses.length === 1 ? "1 mes" : `${meses.length} meses`}` : "sin uso medido aún");
     const alturas = d.flatMap((x) => x.hoy || []).length;
     lineas.push(alturas ? `${alturas} ${alturas === 1 ? "altura" : "alturas"} de Hoy` : "sin alturas de Hoy aún (se miden al abrir Hoy)");
+    const pantallas = d.flatMap((x) => x.pantallas || []).length;
+    lineas.push(pantallas ? `${pantallas} ${pantallas === 1 ? "altura" : "alturas"} de Partidas, Cartera o Ajustes` : "sin alturas de Partidas, Cartera ni Ajustes aún (se miden al abrirlas)");
+    const fallos = d.reduce((t, x) => t + Object.values(x.fallos || {}).reduce((u, fila) => u + Object.values(fila).reduce((a, n) => a + n, 0), 0), 0);
+    lineas.push(fallos ? `${fallos} ${fallos === 1 ? "fallo" : "fallos"} de la app (solo el fichero, nunca el mensaje)` : "ningún fallo de la app");
+    if (d.some((x) => x.clasico === true)) lineas.push("tema clásico en uso");
     return lineas;
   }
 
-  return { PREFIJO, VERSION, MIN_VISTAS, AREAS, construir, soloAgregados, aTexto, leerTexto, sumar, lecturaFuncion, resumen, alturasPorArea };
+  return { PREFIJO, VERSION, MIN_VISTAS, AREAS, RUTAS, construir, soloAgregados, aTexto, leerTexto, sumar, lecturaFuncion, resumen, alturasPorArea };
 });

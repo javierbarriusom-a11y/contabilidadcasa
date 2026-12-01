@@ -42,6 +42,9 @@
   // N26: las áreas de Hoy (las de HOY_V2_AREAS) y cuántas alturas se guardan.
   const AREAS_HOY = ["hoy", "mes", "caja", "patrimonio", "seguimiento"];
   const KEEP_ALTURAS = 40;
+  // N37: la altura de otras tres pantallas largas (id de la vista → nombre en el informe), medida igual que la de Hoy.
+  const PANTALLAS = Object.freeze({ "planificacion-partidas": "partidas", "inversion-cartera": "cartera", ajustes: "ajustes" });
+  const RUTAS_PANTALLA = Object.freeze(Object.values(PANTALLAS));
   const CONFIANZAS = ["alta", "media", "baja", "sin"];
   // XDA-05 (14/11/2026): de qué tipo es cada grupo que se aceptó sin propuesta, para saber qué señal le falta a la
   // propuesta (Bizum a una persona, transferencia, recibo, comercio que el hogar aún no tenía en ninguna regla o concepto
@@ -136,6 +139,8 @@
     // N34: poner varios movimientos en un evento de una vez. Vista = hoja abierta; acción = movimientos puestos (una vez por aplicar); deshecho = deshacer.
     { id: "eventos-bloque", nombre: "Eventos en bloque", accion: ["vez puestos en un evento", "veces puestos en un evento"], descarte: null, deshecho: ["vez deshecho", "veces deshecho"] },
     { id: "informe-uso", nombre: "Informe para pegar", accion: ["informe copiado", "informes copiados"], descarte: null, deshecho: null },
+    { id: "copia-prueba", nombre: "Probar una copia", accion: null, descarte: null, deshecho: null },
+    { id: "lanzador-concepto", nombre: "Buscar un concepto en el lanzador", accion: ["búsqueda abierta en Movimientos", "búsquedas abiertas en Movimientos"], descarte: null, deshecho: null },
     { id: "ocultar-cifras", nombre: "Ocultar cifras", accion: ["vez ocultadas", "veces ocultadas"], descarte: ["vez enseñadas de nuevo", "veces enseñadas de nuevo"], deshecho: null },
   ];
 
@@ -149,7 +154,7 @@
   }
 
   function emptyStore() {
-    return { meses: {}, ultimaVista: {}, ultimaAccion: {}, claves: {}, tiempos: {}, calibracion: [], cierres: {}, novedades: {}, fallos: {}, alturas: [], desde: "" };
+    return { meses: {}, ultimaVista: {}, ultimaAccion: {}, claves: {}, tiempos: {}, calibracion: [], cierres: {}, novedades: {}, fallos: {}, alturas: [], pantallas: [], desde: "" };
   }
 
   function normalize(raw) {
@@ -212,6 +217,13 @@
       store.alturas = raw.alturas
         .filter((e) => e && AREAS_HOY.includes(e.a) && Number.isInteger(e.w) && e.w > 0 && e.w <= 4000 && Number.isInteger(e.h) && e.h > 0 && e.h <= 100000 && /^\d{4}-\d{2}-\d{2}$/.test(String(e.d || "")))
         .map((e) => ({ a: e.a, w: e.w, h: e.h, d: e.d }))
+        .slice(-KEEP_ALTURAS);
+    }
+    // N37: lo mismo para Partidas, Cartera y Ajustes (ruta, ancho, alto en px redondeado a 10, día).
+    if (Array.isArray(raw.pantallas)) {
+      store.pantallas = raw.pantallas
+        .filter((e) => e && RUTAS_PANTALLA.includes(e.r) && Number.isInteger(e.w) && e.w > 0 && e.w <= 4000 && Number.isInteger(e.h) && e.h > 0 && e.h <= 100000 && /^\d{4}-\d{2}-\d{2}$/.test(String(e.d || "")))
+        .map((e) => ({ r: e.r, w: e.w, h: e.h, d: e.d }))
         .slice(-KEEP_ALTURAS);
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw.desde || ""))) store.desde = raw.desde;
@@ -314,6 +326,16 @@
     const h = Math.round(Number(px) / 10) * 10;
     if (!AREAS_HOY.includes(area) || !(w > 0 && w <= 4000) || !(h > 0 && h <= 100000)) return store;
     store.alturas = [...store.alturas.filter((e) => !(e.a === area && e.w === w && e.d === hoy)), { a: area, w, h, d: hoy }].slice(-KEEP_ALTURAS);
+    return store;
+  }
+
+  // N37: una muestra de la altura de una pantalla larga. Una por ruta, ancho y día.
+  function registrarPantalla(raw, { ruta = "", ancho = 0, px = 0, hoy = isoDate() } = {}) {
+    const store = normalize(raw);
+    const w = Math.round(Number(ancho));
+    const h = Math.round(Number(px) / 10) * 10;
+    if (!RUTAS_PANTALLA.includes(ruta) || !(w > 0 && w <= 4000) || !(h > 0 && h <= 100000)) return store;
+    store.pantallas = [...store.pantallas.filter((e) => !(e.r === ruta && e.w === w && e.d === hoy)), { r: ruta, w, h, d: hoy }].slice(-KEEP_ALTURAS);
     return store;
   }
 
@@ -559,6 +581,17 @@
     guardar(registrarAltura(leer(), { area, ancho: globalThis.innerWidth || 0, px: alto }));
   }
 
+  // N37: se mide sola al llegar a Partidas, Cartera o Ajustes (sin tocar app.js): pasado un momento, la altura de la vista activa.
+  function medirPantalla(doc = globalThis.document) {
+    const id = String(globalThis.location?.hash || "").replace("#", "").split("?")[0];
+    const ruta = PANTALLAS[id];
+    const vista = ruta ? doc?.getElementById?.(id) : null;
+    if (!vista || vista.hidden || !vista.getBoundingClientRect) return;
+    const alto = vista.getBoundingClientRect().height;
+    if (!(alto > 0)) return;
+    guardar(registrarPantalla(leer(), { ruta, ancho: globalThis.innerWidth || 0, px: alto }));
+  }
+
   // XDA-05: lo llama Clasificar al aceptar un grupo; devuelve el número del registro, para marcarlo si se deshace.
   function anotarClasificacion(opciones = {}) {
     const store = registrarClasificacion(leer(), opciones);
@@ -744,7 +777,11 @@
       mesElegido = event.target.value;
       pintarInforme(doc);
     });
-    globalThis.addEventListener?.("hashchange", () => pintarInforme(doc));
+    globalThis.addEventListener?.("hashchange", () => {
+      pintarInforme(doc);
+      globalThis.setTimeout?.(() => medirPantalla(doc), 1500);
+    });
+    globalThis.setTimeout?.(() => medirPantalla(doc), 3000);
     pintarInforme(doc);
   }
 
@@ -754,5 +791,5 @@
     else init(document);
   }
 
-  return { STORAGE_KEY, AREAS_HOY, registrarAltura, anotarAltura, FUNCIONES, TIPOS_SIN, ficheroDeFallo, registrarFallo, fraseFallos, PUERTA_GRUPOS, PUERTA_PCT, CIERRE_PAUSA_S, CIERRE_VISTAS, CIERRE_LINEA_BASE, normalize, registrar, opinarNovedad, opinionNovedad, fraseNovedades, opinar, opinion, registrarClasificacion, corregirClasificacion, calibracion, resumen, mesesGuardados, frase, registrarTiempoCierre, registrarFirmaCierre, cierre, fraseCierre, leer, anotar, anotarClasificacion, deshacerClasificacion: corregir, pintarInforme };
+  return { STORAGE_KEY, AREAS_HOY, RUTAS_PANTALLA, registrarAltura, anotarAltura, registrarPantalla, medirPantalla, FUNCIONES, TIPOS_SIN, ficheroDeFallo, registrarFallo, fraseFallos, PUERTA_GRUPOS, PUERTA_PCT, CIERRE_PAUSA_S, CIERRE_VISTAS, CIERRE_LINEA_BASE, normalize, registrar, opinarNovedad, opinionNovedad, fraseNovedades, opinar, opinion, registrarClasificacion, corregirClasificacion, calibracion, resumen, mesesGuardados, frase, registrarTiempoCierre, registrarFirmaCierre, cierre, fraseCierre, leer, anotar, anotarClasificacion, deshacerClasificacion: corregir, pintarInforme };
 });
