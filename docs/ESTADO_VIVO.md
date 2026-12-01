@@ -8,7 +8,7 @@
 
 - **`main`:** el de N35-N44 (1/12), publicado; ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
 - **Pruebas:** `npm test` **7.253/7.253** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
-- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). Siguiente decisión libre: D-N69.**
+- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). Siguiente decisión libre: D-N70.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
 
 ## 2. Qué espera al hogar (no se construye sin la respuesta)
@@ -18,7 +18,7 @@
 | **D-N67 (b)** | ¿La app está añadida a la pantalla de inicio en los dos iPhones y la sincronización remota está activa? | **N25**, **N33** |
 | **N15** | Entrevista a quien consulta (¿qué miráis primero? ¿qué término no entendéis?) | N29, N31 |
 | **N18** | Decisión del **14/12** (Ajustes de 59 a ~25) | N17, N29 |
-| **N22** | Respuestas del banco, captura de impagos y «Lo hemos firmado» (= `PROJECT_STATE` 561) | el crédito |
+| **N22 / N45 / D-N69** | Respuestas del banco, captura de impagos, «Lo hemos firmado» (= `PROJECT_STATE` 561) **y los datos del crédito: Bankinter (saldo, meses, TIN), pendientes, caja. Oferta en curso: 18.500 € a 72 m, TIN 8,50 %. Suelo 5.000 € solo del ejercicio** | el crédito |
 | **N17** | Cierre de diciembre y revisión de adopción del **14/1** | retirar lo que no se usa |
 | **N26** | Abrir Hoy en cada iPhone con la versión nueva y **pegar el informe** (Ajustes › Uso de la app › «Informe para pegar»). **Ya lleva `instalada`, `nube` y `copiaDias`: responde también D-N67 (b)** | la medida real de todo lo demás, **N25, N33, N29, N30, N38** |
 | **D-N68** | (a) N35-N44, (c) icono de cada iPhone y **no reinstalar sin copia**, (d) ¿alguien usa `?tema=clasico`?, (e) tocar `CLAUDE.md` por N41, (f) #702: rehacer o cerrar, (g) plegar Partidas tras el informe | N35-N44 |
