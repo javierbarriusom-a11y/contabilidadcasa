@@ -1694,6 +1694,8 @@ test.describe("WP-14 + WP-27 · cobros esperados y cargos que no llegaron", () =
   test("responder registra el real, se puede deshacer, «aún no» calla y se recuerda, y la baja anula la serie y se deshace", async ({ page }) => {
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
+    // 1/12/2026: reloj fijo (con la fecha real, esta prueba depende del mes en que corre); no cambia ninguna aserción.
+    await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto("/index.html?tema=clasico#home"); // con el tema clásico las preguntas siguen en la bandeja de Hoy
     await page.reload();
@@ -12609,6 +12611,9 @@ test.describe("DUO-D1 · Seguimiento del plan de deuda", () => {
       test.setTimeout(120000);
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
+      // 1/12/2026: el seguimiento espera DIAS_GRACIA (5) días de cada mes antes de preguntar por el anterior; con la fecha real, esta prueba fallaba los días 1-5.
+      // Se fija el reloj a mitad de mes (no cambia ninguna aserción).
+      await page.clock.install({ time: new Date(2026, 11, 15, 10, 0, 0) });
       await arrancarEnCaliente(page, { viewport });
       await page.evaluate(() => { location.hash = "#deuda-ruta"; });
       const seg = page.locator("#planSeguimiento");
@@ -14332,6 +14337,8 @@ test.describe("D-N57 · asignación flexible y nueva partida desde la ficha", ()
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
       await page.setViewportSize(viewport);
+      // 1/12/2026: con la fecha real, el 1/12 la ventana de los datos de ejemplo (2026) se queda sin meses por delante y esta prueba fallaba. Reloj fijo, sin cambiar aserciones.
+      await page.clock.install({ time: new Date(2026, 10, 20, 10, 0, 0) });
       await page.goto("/index.html#home");
       await page.waitForFunction(() => typeof gastoFlexPreparar === "function" && !document.getElementById("homeQuickExpenseOpen")?.disabled);
       const antes = await page.evaluate(() => ({ filas: customPlanningRows.length, reales: JSON.stringify(expenseActuals) }));
