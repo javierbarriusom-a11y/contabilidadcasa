@@ -69,5 +69,5 @@ en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2
 - **Lo reciente:** `PROJECT_STATE.md` (87 entradas; **por encima de 120 se archiva** a `docs/historial/`). Índice de decisiones vigentes arriba del todo.
 - **Lo archivado:** `docs/historial/` (hasta el 14/11/2026). **Es un archivo, no un resumen: idéntico a lo que había.**
 - **El rediseño y cada pantalla:** `docs/rediseno/ESTADO.md` (manda sobre `HANDOFF.md`); **lo que hace la app:** `docs/gobierno/capacidades.json` (113 capacidades).
-- **Propuestas:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md` (la vigente) y las anteriores en `docs/`. **Traspasos:** `docs/traspasos/`.
+- **Propuestas:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md` (la vigente) y las anteriores en `docs/`. **Traspasos:** `docs/traspasos/` (el último: `2026-12-01_traspaso_N35-N44_independientes.md`).
 - **Datos:** viven en el navegador de cada dispositivo (`localStorage`); nada sale sin un toque. El informe de N26 lleva solo agregados.
