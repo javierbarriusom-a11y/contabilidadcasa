@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-02-lote-series",
+      fecha: "2026-12-02",
+      texto: "Plan › Partidas › Series: «Varias partidas a la vez». Cuota de cada una hasta su último mes, vista previa, y deshacer el lote entero.",
+      href: "#planificacion-partidas",
+    },
+    {
       id: "2026-12-01-lanzador-concepto",
       fecha: "2026-12-01",
       texto: "Buscar o abrir: escribid un comercio («mercadona») y os dice cuánto sumó en 12 meses y lo abre en Movimientos con la búsqueda puesta.",

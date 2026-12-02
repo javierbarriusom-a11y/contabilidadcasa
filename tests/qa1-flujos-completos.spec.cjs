@@ -330,6 +330,52 @@ test.describe("QA-1 · editor de series en Planificación de partidas", () => {
   });
 });
 
+// Series recurrentes › «Varias partidas a la vez»: el calendario de varias partidas con vista previa y deshacer (cifras sintéticas).
+test.describe("QA-1 · lote de series en Planificación de partidas", () => {
+  test("@safari fija el calendario de dos partidas, lo previsualiza sin guardar y lo deshace a su estado exacto", async ({ page }) => {
+    const consoleErrors = [];
+    page.on("pageerror", (error) => consoleErrors.push(String(error)));
+    await page.goto("/index.html#planificacion-partidas");
+    await page.waitForLoadState("networkidle");
+    await page.selectOption("#seriesKind", "expense");
+    const filas = await page.locator("#seriesRow option").evaluateAll((items) => items.map((item) => item.value));
+    const meses = await page.locator("#seriesStartMonth option").evaluateAll((items) => items.map((item) => item.value));
+    expect(filas.length).toBeGreaterThan(1);
+    const antes = await page.evaluate(() => JSON.stringify(seriesOverrides));
+
+    await page.selectOption("#seriesAction", "lote");
+    await expect(page.locator("#seriesLote")).toBeVisible();
+    await expect(page.locator("#applySeriesChange")).toBeHidden();
+    await page.selectOption("#seriesStartMonth", meses[0]);
+    for (const [i, fila] of [filas[0], filas[1]].entries()) {
+      await page.selectOption("#seriesRow", fila);
+      await page.selectOption("#seriesEndMonth", meses[i + 1]);
+      await page.fill("#seriesPlannedAmount", String(10 * (i + 1)));
+      await page.click("#seriesLoteAdd");
+    }
+    await expect(page.locator("#seriesLoteList li")).toHaveCount(2);
+    await expect(page.locator("#seriesPreview")).toContainText("Vista previa");
+    expect(await page.evaluate(() => JSON.stringify(seriesOverrides)), "la vista previa no guarda nada").toBe(antes);
+
+    await page.click("#seriesLoteApply");
+    await expect(page.locator("#seriesEditorLog")).toContainText("Lote aplicado a 2 partidas");
+    const aplicado = await page.evaluate(([a, b, m0, m1, m2]) => ({
+      a0: seriesOverrides[`${a}|${m0}`], a2: seriesOverrides[`${a}|${m2}`],
+      b1: seriesOverrides[`${b}|${m1}`], b2: seriesOverrides[`${b}|${m2}`],
+    }), [filas[0], filas[1], meses[0], meses[1], meses[2]]);
+    expect(aplicado.a0.planned).toBe(10);
+    expect(aplicado.a2).toEqual({ deleted: true });
+    expect(aplicado.b1.planned).toBe(20);
+    expect(aplicado.b2.planned).toBe(20);
+
+    await page.click("#seriesLoteUndo");
+    await expect(page.locator("#seriesEditorLog")).toContainText("Lote deshecho");
+    expect(await page.evaluate(() => JSON.stringify(seriesOverrides)), "deshacer devuelve el estado exacto").toBe(antes);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordamiento horizontal").toBe(true);
+    expect(consoleErrors, `errores de página: ${consoleErrors.join(" | ")}`).toEqual([]);
+  });
+});
+
 // ARQ-6 (sesión 244): «Gobierno del dato» (asignación de titular + exportación con procedencia para el
 // asesor) y «E9 · Servicios opcionales» se montaban en #data-entry, que nunca se muestra desde el 15 de
 // agosto — invisibles desde entonces, y sin que arq6-controles-inalcanzables los detectara, porque

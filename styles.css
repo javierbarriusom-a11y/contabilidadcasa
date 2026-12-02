@@ -4360,6 +4360,10 @@ svg {
   background: #fbfcfd;
 }
 
+/* El fondo claro fijo dejaba el texto claro sobre blanco en el modo oscuro (axe: contraste 1,15). */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .data-import-log { background: var(--surface-soft); } }
+:root[data-theme="dark"] .data-import-log { background: var(--surface-soft); }
+
 .data-import-log.warning {
   border-left-color: var(--amber);
 }

@@ -45,7 +45,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261128p2" />
+    <link rel="stylesheet" href="styles.css?v=20261202lote" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -737,9 +737,20 @@
                     <option value="update">Cambiar importes</option>
                     <option value="delete">Eliminar serie en rango</option>
                     <option value="clear">Quitar ajustes del rango</option>
+                    <option value="lote">Varias partidas a la vez (calendario)</option>
                   </select>
                 </label>
                 <button id="applySeriesChange" type="button">Aplicar a la serie</button>
+              </div>
+              <div class="series-lote" id="seriesLote" hidden>
+                <p class="muted">Para cada partida: elige la serie, escribe su cuota en «Nuevo previsto», pon su <strong>último mes con cuota</strong> en «Hasta mes» y pulsa «Añadir al lote». «Desde mes» es el mismo para todas. No se guarda nada hasta «Aplicar el lote».</p>
+                <ul id="seriesLoteList"></ul>
+                <label class="series-lote-cola"><input id="seriesLoteTail" type="checkbox" checked /> <span>Poner a 0 los meses posteriores al último de cada partida</span></label>
+                <div class="series-lote-acciones">
+                  <button id="seriesLoteAdd" type="button">Añadir al lote</button>
+                  <button id="seriesLoteApply" type="button">Aplicar el lote</button>
+                  <button id="seriesLoteUndo" type="button" disabled>Deshacer el último lote</button>
+                </div>
               </div>
               <div class="series-preview" id="seriesPreview"></div>
               <div class="data-import-log" id="seriesEditorLog" role="status" aria-live="polite"></div>
@@ -8580,7 +8591,7 @@
     <script defer src="durable-outbox.js?v=20260731e1"></script>
     <script defer src="remote-save-queue.js?v=20260731e4h"></script>
     <script defer src="ux-settings.js?v=20261119priv4"></script>
-    <script defer src="novedades.js?v=20261201n44"></script>
+    <script defer src="novedades.js?v=20261202lote"></script>
     <script defer src="ux-shell.js?v=20261128p2"></script>
     <script defer src="canonical-finding-test.js?v=20261003wp02a1"></script>
     <script defer src="finding-test-ui.js?v=20261003wp03a1"></script>
@@ -8594,7 +8605,7 @@
     <script defer src="canonical-personal-allowance.js?v=20261004wp24a1"></script>
     <script defer src="canonical-card-cycles.js?v=20261005wp30b1"></script>
     <script defer src="canonical-card-purchases.js?v=20261005wp30c1"></script>
-    <script defer src="partidas-ui.js?v=20261128p4b"></script>
+    <script defer src="partidas-ui.js?v=20261202lote"></script>
     <script defer src="captura-ui.js?v=20261005wp30c1"></script>
     <script defer src="canonical-portfolio-valuation.js?v=20261028wp18"></script>
     <script defer src="canonical-portfolio-ledger.js?v=20261010wp48a1"></script>

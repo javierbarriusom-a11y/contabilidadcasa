@@ -1673,6 +1673,7 @@ function populateSeriesEditor() {
 function updateSeriesPreview() {
   const preview = qs("seriesPreview");
   if (!preview) return;
+  if (qs("seriesAction")?.value === "lote") return seriesLotePintar();
   const row = selectedSeriesRow();
   if (!row) {
     preview.textContent = "Selecciona una serie para ver el alcance del cambio.";
@@ -1734,3 +1735,151 @@ function applySeriesChange() {
     "seriesEditorLog",
   );
 }
+
+
+// ---- Series recurrentes · «Varias partidas a la vez» (lote) --------------------------------------------------------------
+// Fija, de una vez y con vista previa, el calendario de varias partidas: su cuota desde el mes de inicio hasta su último mes y,
+// si se pide, 0 en los meses siguientes (lo mismo que «Eliminar serie en rango»). Solo escribe «previsto»; nunca el «real» ni
+// meses cerrados (el desplegable de meses ya solo ofrece los abiertos). Deshacer restaura el estado exacto de cada mes tocado.
+let seriesLoteItems = [];
+let seriesLoteUndo = null;
+
+// Puro: de la lista de partidas del lote y los meses abiertos, los cambios exactos en `seriesOverrides`.
+function seriesLoteCambios(items, startKey, tail, months, overrideKey, overrides) {
+  const cambios = [];
+  const seen = new Set();
+  const indice = (key) => months.findIndex((month) => month.key === key);
+  const desde = indice(startKey);
+  if (desde < 0) return cambios;
+  items.forEach((item) => {
+    const hasta = indice(item.lastKey);
+    if (hasta < desde) return;
+    months.forEach((month, i) => {
+      if (i < desde) return;
+      const key = overrideKey(item.row, month);
+      if (seen.has(key)) return;
+      const previo = overrides[key];
+      let nuevo;
+      if (i <= hasta) {
+        nuevo = { ...(previo || {}), planned: item.planned };
+        delete nuevo.deleted;
+      } else if (tail) {
+        nuevo = { deleted: true };
+      } else return;
+      seen.add(key);
+      cambios.push({ key, monthKey: month.key, rowKey: item.key, previo, nuevo, cuota: i <= hasta });
+    });
+  });
+  return cambios;
+}
+
+function seriesLoteMostrarUi() {
+  const lote = qs("seriesLote");
+  if (!lote) return;
+  const activo = qs("seriesAction")?.value === "lote";
+  lote.hidden = !activo;
+  const aplicar = qs("applySeriesChange");
+  if (aplicar) aplicar.hidden = activo;
+  if (activo) seriesLotePintar();
+}
+
+function seriesLotePintar(mensajeVista = "") {
+  const lista = qs("seriesLoteList");
+  if (!lista) return;
+  lista.innerHTML = seriesLoteItems.length
+    ? seriesLoteItems
+        .map((item, i) => `<li>${escapeHtml(item.label)} · ${escapeHtml(money(item.planned))} hasta ${escapeHtml(item.lastLabel)} <button type="button" data-series-lote-quitar="${i}" aria-label="Quitar ${escapeHtml(item.label)} del lote">Quitar</button></li>`)
+        .join("")
+    : `<li class="muted">Todavía no hay ninguna partida en el lote.</li>`;
+  const deshacer = qs("seriesLoteUndo");
+  if (deshacer) deshacer.disabled = !seriesLoteUndo;
+  const preview = qs("seriesPreview");
+  if (!preview) return;
+  if (!seriesLoteItems.length) {
+    preview.textContent = mensajeVista || "Añade las partidas al lote para ver el cambio antes de guardarlo.";
+    return;
+  }
+  const months = selectableMonths();
+  const cambios = seriesLoteCambios(seriesLoteItems, qs("seriesStartMonth").value, qs("seriesLoteTail")?.checked, months, overrideKeyForRow, seriesOverrides);
+  const porMes = new Map();
+  const ultimo = months.findIndex((month) => month.key === seriesLoteItems.reduce((max, item) => (item.lastKey > max ? item.lastKey : max), ""));
+  seriesLoteItems.forEach((item) => {
+    months.slice(Math.max(0, months.findIndex((month) => month.key === qs("seriesStartMonth").value)), ultimo + 2).forEach((month) => {
+      const nuevo = cambios.find((cambio) => cambio.rowKey === item.key && cambio.monthKey === month.key);
+      const antes = Number(plannedValueForRowRaw(item.row, month) || 0);
+      const despues = nuevo ? (nuevo.nuevo.deleted ? 0 : Number(nuevo.nuevo.planned || 0)) : antes;
+      const acum = porMes.get(month.label) || { antes: 0, despues: 0 };
+      acum.antes += antes;
+      acum.despues += despues;
+      porMes.set(month.label, acum);
+    });
+  });
+  const filas = [...porMes.entries()]
+    .map(([mes, v]) => `<li>${escapeHtml(mes)}: ${escapeHtml(money(v.antes))} → <strong>${escapeHtml(money(v.despues))}</strong></li>`)
+    .join("");
+  preview.innerHTML = `<strong>Vista previa:</strong> ${seriesLoteItems.length} ${seriesLoteItems.length === 1 ? "partida" : "partidas"}: ${cambios.filter((c) => c.cuota).length} meses con su cuota nueva${qs("seriesLoteTail")?.checked ? ` y ${cambios.filter((c) => !c.cuota).length} meses posteriores a 0` : ""}. Suma de las partidas del lote, antes → después:<ul>${filas}</ul>`;
+}
+
+function seriesLoteAnadir() {
+  const row = selectedSeriesRow();
+  const planned = parseAmount(qs("seriesPlannedAmount").value);
+  const start = qs("seriesStartMonth").value;
+  const last = qs("seriesEndMonth").value;
+  if (!row) return showImportLog("No hay serie seleccionada", "Elige una partida antes de añadirla al lote.", "danger", "seriesEditorLog");
+  if (planned === null) return showImportLog("Falta el importe", "Escribe la cuota en «Nuevo previsto» (0 si no debe quedar nada).", "warning", "seriesEditorLog");
+  const months = selectableMonths();
+  if (months.findIndex((month) => month.key === last) < months.findIndex((month) => month.key === start)) {
+    return showImportLog("El último mes va antes del inicio", "«Hasta mes» es el último mes con cuota y no puede ser anterior a «Desde mes».", "warning", "seriesEditorLog");
+  }
+  const key = seriesKeyForRow(row);
+  seriesLoteItems = seriesLoteItems.filter((item) => item.key !== key);
+  seriesLoteItems.push({ key, row, label: displayLabelForRow(row), planned, lastKey: last, lastLabel: months.find((month) => month.key === last)?.label || last });
+  showImportLog("Añadida al lote", `${displayLabelForRow(row)}. Cuando estén todas, pulsa «Aplicar el lote»: hasta entonces no se guarda nada.`, "", "seriesEditorLog");
+  seriesLotePintar();
+}
+
+function seriesLoteAplicar() {
+  if (!seriesLoteItems.length) return showImportLog("El lote está vacío", "Añade al menos una partida.", "warning", "seriesEditorLog");
+  const cambios = seriesLoteCambios(seriesLoteItems, qs("seriesStartMonth").value, qs("seriesLoteTail")?.checked, selectableMonths(), overrideKeyForRow, seriesOverrides);
+  if (!cambios.length) return showImportLog("Sin cambios aplicados", "Revisa el mes de inicio y el último mes de cada partida.", "warning", "seriesEditorLog");
+  seriesLoteUndo = cambios.map(({ key, previo }) => ({ key, previo }));
+  cambios.forEach(({ key, nuevo }) => { seriesOverrides[key] = nuevo; });
+  const partidas = seriesLoteItems.length;
+  seriesLoteItems = [];
+  saveSeriesOverrides();
+  refreshAllSectionsAfterDataChange();
+  seriesLotePintar();
+  showImportLog(`Lote aplicado a ${partidas} ${partidas === 1 ? "partida" : "partidas"}`, `${cambios.length} meses modificados. «Deshacer el último lote» lo devuelve a como estaba (hasta que recargues la página; después, «Quitar ajustes del rango»). ${fullRefreshMessage()}`, "", "seriesEditorLog");
+}
+
+function seriesLoteDeshacer() {
+  if (!seriesLoteUndo) return showImportLog("Nada que deshacer", "No hay ningún lote aplicado en esta sesión.", "warning", "seriesEditorLog");
+  seriesLoteUndo.forEach(({ key, previo }) => {
+    if (previo === undefined) delete seriesOverrides[key];
+    else seriesOverrides[key] = previo;
+  });
+  const n = seriesLoteUndo.length;
+  seriesLoteUndo = null;
+  saveSeriesOverrides();
+  refreshAllSectionsAfterDataChange();
+  seriesLotePintar();
+  showImportLog("Lote deshecho", `${n} meses vuelven a su estado anterior. ${fullRefreshMessage()}`, "", "seriesEditorLog");
+}
+
+document.addEventListener("change", (event) => {
+  if (event.target?.id === "seriesAction") seriesLoteMostrarUi();
+  else if (event.target?.id === "seriesLoteTail" || event.target?.id === "seriesStartMonth") seriesLotePintar();
+});
+document.addEventListener("click", (event) => {
+  const objetivo = event.target instanceof Element ? event.target : null;
+  if (!objetivo) return;
+  const quitar = objetivo.closest("[data-series-lote-quitar]");
+  if (quitar) {
+    seriesLoteItems.splice(Number(quitar.getAttribute("data-series-lote-quitar")), 1);
+    return seriesLotePintar();
+  }
+  const id = objetivo.closest("button")?.id;
+  if (id === "seriesLoteAdd") seriesLoteAnadir();
+  else if (id === "seriesLoteApply") seriesLoteAplicar();
+  else if (id === "seriesLoteUndo") seriesLoteDeshacer();
+});
