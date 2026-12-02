@@ -103,7 +103,7 @@ test("estilos, versiones y Novedades", () => {
   assert.match(html, /views\/hoy-v2\.js\?v=(?:20261121areas|20261122und|20261123duo04|20261124duod1|20261124dn39|20261129n14|20261129n8|20261129n3|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36)/, "views/hoy-v2.js siguió a 20261121areas con Hoy por áreas");
   // tema-v2.css pasó a 20261121dec30 con la frase de la semana que viene (DEC-30) y novedades.js, también a 20261121dec45 (DEC-45).
   assert.match(html, /tema-v2\.css\?v=2026112(?:1(?:dec30|dec38c|dec38d|areas|d658)|2und|5tred1|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5b|6tred5c|6r1[ab])/); // y a 20261121dec38c y dec38d con DEC-38 a 195 px
-  assert.match(html, /novedades\.js\?v=(?:20261202lote|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261130n28|2026112(?:1(?:dec30|dec45|areas|dn27|dn28)|2und|5dn40|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5b|6tred5c|6r1a|7cat11|7r2b|7dn57b|8p3|8p2|8n4|8n9|8n1|9n2|9n10|9n11|9n14|9n13|9n8|9n6|9n12|9dn65|9n3))/);
+  assert.match(html, /novedades\.js\?v=(?:20261202caja|20261202lote|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261130n28|2026112(?:1(?:dec30|dec45|areas|dn27|dn28)|2und|5dn40|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5b|6tred5c|6r1a|7cat11|7r2b|7dn57b|8p3|8p2|8n4|8n9|8n1|9n2|9n10|9n11|9n14|9n13|9n8|9n6|9n12|9dn65|9n3))/);
   const novedad = require("../novedades.js").find((entry) => entry.id === "2026-11-30-repaso-hecho");
   assert.equal(novedad.fecha, "2026-11-30");
   assert.equal(novedad.href, "#home");

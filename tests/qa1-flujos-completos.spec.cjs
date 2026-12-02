@@ -14145,6 +14145,51 @@ test.describe("R1 · el marco común, primera parte", () => {
   });
 });
 
+// Deuda › Préstamo › «Pagar con mi caja» (2/12/2026): pagar de golpe sin pedir préstamo, con comisión por cancelar y el suelo DE ESTE
+// ejercicio. Tarjeta INVENTADA al 21 % dada de alta en Contratos; importes INVENTADOS.
+test.describe("Deuda › Préstamo · pagar con mi caja", () => {
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    test(`cuánto cuesta, cuánto ahorra y si respeta el suelo del ejercicio; sin importe no sale (${viewport.width} px)`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#deuda-contratos");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+      await page.reload();
+      await page.fill("#deudaContratosAddEntity", "Tarjeta Prueba");
+      await page.selectOption("#deudaContratosAddType", "Préstamo");
+      await page.fill("#deudaContratosAddPrincipal", "4000");
+      await page.fill("#deudaContratosAddApr", "21");
+      await page.fill("#deudaContratosAddPayment", "150");
+      await page.fill("#deudaContratosAddInstallments", "36");
+      await page.locator('#deudaContratosAddForm button[type="submit"]').click();
+      await page.evaluate(() => { location.hash = "#deuda-prestamo"; });
+      await expect(page.locator("#prestamoResultado .pre-cuota")).toBeVisible({ timeout: 15000 });
+      await expect(page.locator(".pre-caja-card")).toHaveCount(0);
+      await page.fill("#prestamoCapital", "6000");
+      await page.fill("#prestamoPlazo", "24");
+      await page.fill("#prestamoCajaImporte", "2000");
+      await page.fill("#prestamoCajaComision", "1");
+      const card = page.locator(".pre-caja-card");
+      await expect(card).toBeVisible({ timeout: 10000 });
+      await expect(card).toContainText("Pagar con mi caja, sin pedir préstamo");
+      await expect(card).toContainText("2.020"); // 2.000 € más el 1 % de comisión: lo que sale de la caja
+      await expect(card).toContainText(/Menor coste en intereses y comisiones/);
+      await expect(card).toContainText("Escribe tu caja de hoy y el suelo");
+      await page.fill("#prestamoCajaHoy", "8000");
+      await page.fill("#prestamoSuelo", "5000");
+      await expect(card).toContainText("lo respeta");
+      await page.fill("#prestamoSuelo", "6500");
+      await expect(card).toContainText("no lo respeta");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordamiento horizontal").toBe(true);
+      await page.fill("#prestamoCajaImporte", "");
+      await expect(page.locator(".pre-caja-card")).toHaveCount(0);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
 // Deuda › Préstamo para saldar · «Comparar con otra oferta» (26/11/2026, petición urgente del hogar). Tarjeta INVENTADA al 21 % dada de
 // alta en Contratos; dos ofertas INVENTADAS. Lo tecleado antes del primer pintado no se pierde (los oyentes, desde la carga).
 test.describe("Deuda › Préstamo · comparar dos ofertas", () => {

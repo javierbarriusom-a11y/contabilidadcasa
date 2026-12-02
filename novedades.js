@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-02-pagar-con-caja",
+      fecha: "2026-12-02",
+      texto: "Deuda › Préstamo: «Pagar con mi caja». Sin pedir nada, cuánto cuesta y ahorra pagar de golpe, y si respeta el suelo del cálculo.",
+      href: "#deuda-prestamo",
+    },
+    {
       id: "2026-12-02-lote-series",
       fecha: "2026-12-02",
       texto: "Plan › Partidas › Series: «Varias partidas a la vez». Cuota de cada una hasta su último mes, vista previa, y deshacer el lote entero.",
