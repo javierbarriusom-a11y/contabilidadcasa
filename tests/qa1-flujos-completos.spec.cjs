@@ -14169,6 +14169,8 @@ test.describe("Deuda › Préstamo · pagar con mi caja", () => {
       await expect(page.locator(".pre-caja-card")).toHaveCount(0);
       await page.fill("#prestamoCapital", "6000");
       await page.fill("#prestamoPlazo", "24");
+      await expect(page.locator("#prestamoCajaDetalle")).not.toHaveAttribute("open", "");
+      await page.locator("#prestamoCajaDetalle > summary").click();
       await page.fill("#prestamoCajaImporte", "2000");
       await page.fill("#prestamoCajaComision", "1");
       const card = page.locator(".pre-caja-card");

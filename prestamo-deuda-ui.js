@@ -718,6 +718,11 @@ function prestamoSyncControls() {
     desplegable.open = true;
     desplegable.dataset.abiertoUnaVez = "1";
   }
+  const cajaDetalle = qs("prestamoCajaDetalle");
+  if (cajaDetalle && Number(s.cashAmount) > 0 && !cajaDetalle.dataset.abiertoUnaVez) {
+    cajaDetalle.open = true;
+    cajaDetalle.dataset.abiertoUnaVez = "1";
+  }
   const keep = qs("prestamoSeguir");
   if (keep) keep.checked = s.keepPaying;
   const mortgage = qs("prestamoHipoteca");
