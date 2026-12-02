@@ -7,7 +7,8 @@
 ## 1. Dónde estamos (ACTUALIZAR)
 
 - **`main`:** el de N35-N44 (1/12), publicado; ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.256/7.256** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **Pruebas:** `npm test` **7.260/7.260** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **2/12 (noche):** la prueba intermitente «SVD-1 · se rescata una vez» era de la prueba (sembraba el almacenamiento con la app ya escribiendo); arreglada sembrando antes de arrancar. Ver `PROJECT_STATE.md`.
 - **2/12:** lote de series («Varias partidas a la vez», Plan › Partidas › Series recurrentes) construido a petición del hogar; ver `PROJECT_STATE.md` (2/12). Después, «Pagar con mi caja» en Deuda › Préstamo (sin préstamo, con comisión por cancelar y suelo **del ejercicio**, no el de la app).
 - **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). Siguiente decisión libre: D-N70.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
@@ -67,7 +68,7 @@ en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2
 
 ## 7. Dónde está cada cosa
 
-- **Lo reciente:** `PROJECT_STATE.md` (87 entradas; **por encima de 120 se archiva** a `docs/historial/`). Índice de decisiones vigentes arriba del todo.
+- **Lo reciente:** `PROJECT_STATE.md` (93 entradas; **por encima de 120 se archiva** a `docs/historial/`). Índice de decisiones vigentes arriba del todo.
 - **Lo archivado:** `docs/historial/` (hasta el 14/11/2026). **Es un archivo, no un resumen: idéntico a lo que había.**
 - **El rediseño y cada pantalla:** `docs/rediseno/ESTADO.md` (manda sobre `HANDOFF.md`); **lo que hace la app:** `docs/gobierno/capacidades.json` (113 capacidades).
 - **Propuestas:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md` (la vigente) y las anteriores en `docs/`. **Traspasos:** `docs/traspasos/` (el último: `2026-12-01_traspaso_N35-N44_independientes.md`).

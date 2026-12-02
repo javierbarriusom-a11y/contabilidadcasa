@@ -118,6 +118,15 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 2 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): SVD-1 «se rescata una vez», la prueba intermitente del CI
+
+- **Síntoma:** `tests/qa1-flujos-completos.spec.cjs` › «SVD-1 … lo que solo estaba guardado dentro del iframe se rescata una vez y pasa a la app» fallaba de vez en cuando en el CI (trozo 2/3 del proyecto e2e; #735 y la ejecución de `main` del squash de #737, que dejó deploy y publish «skipped»): `notes` llegaba `""` tras `page.reload()`.
+- **Reproducción:** en local, aislada, 3/3 en verde (como se dijo). Con la máquina cargada (8 procesos `yes` + `--workers=16`, 4 núcleos): **1/40, 1/80 y 5/200**.
+- **Causa (de la prueba, no de la app):** la prueba hacía `goto` → `localStorage.clear()` + `setItem` → `reload` con la app ya abierta. Bajo carga, el guardado de la **primera** carga (el estado de demo, `debtRoadmapState:demo-publico-anonimizado`, medido en 4 de los 5 fallos al arrancar el documento recargado) aterriza después del `setItem` y lo pisa. La app arranca con estado propio no vacío y el rescate —que por diseño solo actúa si la app no tiene estado— no se aplica; el iframe hidrata sin `notes` y devuelve `""`. La app hace lo que está diseñado; la prueba no ponía la situación real (iframe con datos de una versión anterior y app sin estado).
+- **Arreglo en la causa:** la prueba siembra con `addInitScript` (una sola vez por pestaña, solo en el marco superior) **antes de que arranque ningún script de la app**, y carga una sola vez, sin `reload`. Misma espera de 20 s, misma aserción, misma prueba; no se ha tocado la app ni su comportamiento (nada que avisar al hogar).
+- **Comprobación:** con la misma carga que daba 5/200, **200/200**. `npm run verify` completo en verde, `npm test` **7.260/7.260** tras `npm ci`.
+- **Observación, sin cambiar nada:** el rescate se salta en silencio si la app ya tiene *cualquier* clave en `debtRoadmapState` antes del primer `hydrate` (p. ej. `svdUltimaVisita`, que escribe el simulador nuevo al pulsar «Entendido»). En la práctica el iframe hidrata al cargar, antes de que nadie pulse nada, así que no se ha visto en uso real; si el hogar quiere, se endurece (fusionar el rescate con el estado de la app en vez de exigir estado vacío) como cambio aparte.
+
 ## Cierre de sesión — 2 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): lote de series («Varias partidas a la vez»)
 
 - **2/12 · Petición del hogar: «construye la mejora del lote».** El hogar pasó las seis financiaciones express (0 % de TIN, comisión de cancelación 0 €, comisiones ya pagadas; las cifras reales **no** van al repositorio) y pidió actualizar sus partidas «en la previsión y a futuro hasta el mes que toque».
