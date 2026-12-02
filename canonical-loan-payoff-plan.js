@@ -180,6 +180,7 @@
         remainingInstallments: 0,
       });
     });
+    if (!terms) return after;
     after.push({
       id: LOAN_ID,
       entity: "Préstamo nuevo",
@@ -208,6 +209,46 @@
       milestones: result.milestones,
       series: result.series,
     };
+  }
+
+
+  /**
+   * Pagar de golpe con la caja propia, sin pedir nada (2/12/2026, petición del hogar): el importe se reparte entre las deudas de la
+   * TAE más alta a la más baja (con la selección automática, solo las que cuestan algo; a mano, las elegidas), la comisión por
+   * cancelar antes se suma al coste y, si se dice la caja de hoy y el suelo DE ESTE EJERCICIO, se comprueba que no se baja de él.
+   * No es el suelo de la app: nada de aquí lo cambia.
+   */
+  function cashPlan(contracts, candidates, options, startMonthKey, today, engine) {
+    const amount = finite(options.cashAmount) ? Number(options.cashAmount) : 0;
+    if (!(amount > 0)) return null;
+    const feePct = finite(options.cashFeePct) ? Math.min(LIMITS.earlyFeeMax, Math.max(0, Number(options.cashFeePct))) : 0;
+    const selection = Array.isArray(options.cashSelection)
+      ? options.cashSelection.map(String)
+      : candidates.filter((row) => row.projected && row.aprPct !== null && row.aprPct > 0).map((row) => row.id);
+    const { allocations, leftover } = allocate(candidates, selection, amount, null);
+    const cancelled = allocations.filter((row) => row.amount > 0);
+    const applied = round2(cancelled.reduce((sum, row) => sum + row.amount, 0));
+    const fee = round2((applied * feePct) / 100);
+    const outflow = round2(applied + fee);
+    const after = portfolioAfter(contracts, allocations, null, "");
+    const result = engine.project(after, { startMonthKey, extraMonthly: 0 });
+    const path = pathSummary(result, fee);
+    const freed = round2(cancelled.reduce((sum, row) => sum + row.freedPayment, 0));
+    const saving = path && today && !path.beyondHorizon && !today.beyondHorizon ? round2(today.totalCost - path.totalCost) : null;
+    const cashToday = finite(options.cashToday) ? Number(options.cashToday) : null;
+    const floor = finite(options.floor) ? Number(options.floor) : null;
+    let floorCheck = null;
+    if (cashToday !== null && floor !== null) {
+      const left = round2(cashToday - outflow);
+      floorCheck = { cashToday, floor, left, ok: left >= floor, maxApplicable: Math.max(0, round2((cashToday - floor) / (1 + feePct / 100))) };
+    }
+    const warnings = [];
+    if (!cancelled.length) warnings.push("Ninguna deuda con coste que cancelar con ese importe.");
+    if (cancelled.some((row) => !(row.aprPct > 0))) warnings.push("Has incluido deudas sin intereses (0 %): pagarlas antes no ahorra nada, solo usa caja.");
+    if (cancelled.some((row) => !row.projected)) warnings.push("Alguna deuda cancelada no tenía cuota activa: la comparación no cuenta lo que ahorra.");
+    if (leftover > 0) warnings.push(`Sobran ${leftover} € del importe: no hay más deudas elegidas que cancelar.`);
+    if (floorCheck && !floorCheck.ok) warnings.push(`Con ese pago la caja quedaría en ${floorCheck.left} €, por debajo del suelo de ${floorCheck.floor} €: como mucho, ${floorCheck.maxApplicable} €.`);
+    return { amount, feePct, applied, fee, outflow, leftover, cancelled, allocations, freedPayments: freed, path, saving, floorCheck, warnings };
   }
 
   /**
@@ -265,7 +306,9 @@
     const earlyRepaid = loanRow ? loanRow.extraApplied : 0;
     const earlyFee = round2((earlyRepaid * earlyFeePct) / 100);
 
+    const cash = cashPlan(contracts, candidates, options, startMonthKey, pathSummary(today), engine);
     const paths = {
+      cash: cash ? cash.path : null,
       today: pathSummary(today),
       withLoan: pathSummary(withLoan, terms.openingFee),
       aggressive: pathSummary(aggressive, terms.openingFee + earlyFee),
@@ -351,6 +394,7 @@
       earlyRepaid,
       earlyFee,
       paths,
+      cash,
       checks,
       checksPassed: checks.filter((check) => check.pass).length,
       warnings,

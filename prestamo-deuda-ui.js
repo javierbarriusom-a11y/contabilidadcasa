@@ -17,6 +17,11 @@ const PRESTAMO_FIELDS = {
   earlyFeePct: { id: "prestamoComisionAnticipada" },
   extraMonthly: { id: "prestamoExtra" },
   monthlyIncome: { id: "prestamoIngresos" },
+  // 2/12/2026 · «Pagar con mi caja»: sin pedir préstamo, un pago de golpe a las deudas con coste. El suelo es el de ESTE ejercicio, no el de la app.
+  cashAmount: { id: "prestamoCajaImporte" },
+  cashFeePct: { id: "prestamoCajaComision" },
+  cashToday: { id: "prestamoCajaHoy" },
+  floor: { id: "prestamoSuelo" },
 };
 let prestamoState = null;
 let prestamoLastError = "";
@@ -36,6 +41,10 @@ function prestamoDefaults() {
     earlyFeePct: base.earlyFeePct,
     extraMonthly: base.extraMonthly,
     monthlyIncome: null,
+    cashAmount: 0,
+    cashFeePct: 0,
+    cashToday: null,
+    floor: null,
     keepPaying: base.keepPaying,
     includeMortgage: false,
     holder: "",
@@ -109,6 +118,10 @@ function prestamoLoad() {
     earlyFeePct: num(saved.earlyFeePct, defaults.earlyFeePct),
     extraMonthly: num(saved.extraMonthly, defaults.extraMonthly),
     monthlyIncome: num(saved.monthlyIncome, prestamoKnownIncome()),
+    cashAmount: num(saved.cashAmount, 0),
+    cashFeePct: num(saved.cashFeePct, 0),
+    cashToday: num(saved.cashToday, null),
+    floor: num(saved.floor, null),
     keepPaying: typeof saved.keepPaying === "boolean" ? saved.keepPaying : defaults.keepPaying,
     includeMortgage: saved.includeMortgage === true,
     holder: typeof saved.holder === "string" ? saved.holder.slice(0, 40) : "",
@@ -177,6 +190,10 @@ function prestamoOptions(todayKey) {
     keepPaying: s.keepPaying,
     earlyFeePct: s.earlyFeePct,
     monthlyIncome: s.monthlyIncome,
+    cashAmount: s.cashAmount,
+    cashFeePct: s.cashFeePct,
+    cashToday: s.cashToday,
+    floor: s.floor,
     includeMortgage: s.includeMortgage,
     holder: s.holder,
   };
@@ -331,6 +348,37 @@ function prestamoPathCard(title, path, note, tone) {
       </dl>
       <p class="pre-camino-nota">${escapeHtml(note)}</p>
     </div>`;
+}
+
+
+// 2/12/2026 · «Pagar con mi caja» (sin pedir préstamo): lo que cuesta, lo que ahorra, si respeta el suelo de este ejercicio y la menor de las
+// tres opciones por intereses y comisiones. Solo aparece si se escribe un importe; no es el suelo de la app y nada de aquí lo cambia.
+function prestamoCashHtml(result) {
+  const c = result && result.cash;
+  if (!c) return "";
+  const filas = c.allocations
+    .filter((row) => row.amount > 0)
+    .map((row) => `<li>${escapeHtml(row.label)} · ${money(row.amount, true)}${row.aprPct !== null ? ` · TAE ${escapeHtml(prestamoPct(row.aprPct))}` : ""}${row.full ? " · cancelada" : " · en parte"}</li>`)
+    .join("");
+  const opciones = [
+    ["seguir como hoy", result.paths.today],
+    ["pedir el préstamo (solo con sus cuotas)", result.paths.withLoan],
+    ["pagar con la caja", c.path],
+  ].filter(([, path]) => path && !path.beyondHorizon);
+  const mejor = opciones.length ? opciones.reduce((a, b) => (b[1].totalCost < a[1].totalCost ? b : a)) : null;
+  const f = c.floorCheck;
+  const suelo = f
+    ? `<p class="pre-camino-nota" role="status">Con ese pago la caja quedaría en <strong>${money(f.left, true)}</strong> (suelo de este ejercicio: ${money(f.floor, true)}): <strong>${f.ok ? "lo respeta" : `no lo respeta; como mucho ${money(f.maxApplicable, true)}`}</strong>.</p>`
+    : `<p class="pre-camino-nota">Escribe tu caja de hoy y el suelo de este ejercicio para comprobar que el pago no los cruza.</p>`;
+  return `<article class="e19-card pre-caja-card" aria-labelledby="prestamoCajaTitulo">
+      <p class="pre-camino-titulo" id="prestamoCajaTitulo">Pagar con mi caja, sin pedir préstamo</p>
+      <p>Pagas <strong>${money(c.applied, true)}</strong>${c.fee > 0 ? ` más ${money(c.fee, true)} de comisión por cancelar` : ""}: salen <strong>${money(c.outflow, true)}</strong> de la caja.${c.saving !== null ? ` Intereses que evitas frente a seguir como hoy: <strong>${money(c.saving, true)}</strong>${c.saving < 0 ? " (te cuesta más)" : ""}.` : ""}</p>
+      <ul>${filas || "<li>Ninguna deuda con coste que cancelar.</li>"}</ul>
+      ${suelo}
+      ${prestamoPathCard("Con mi caja", c.path, "Tras pagar de golpe, solo las cuotas que queden.", "same")}
+      ${mejor ? `<p class="pre-camino-nota"><strong>Menor coste en intereses y comisiones:</strong> ${escapeHtml(mejor[0])} (${money(mejor[1].totalCost, true)}). Es una cuenta de intereses: no incluye lo que rendiría tu caja si no la usaras.</p>` : ""}
+      ${c.warnings.length ? `<ul class="pre-avisos">${c.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul>` : ""}
+    </article>`;
 }
 
 // Deuda viva mes a mes de los cuatro caminos. Las etiquetas van en HTML (no dentro del SVG estirado) y el SVG lleva min-height: 0.
@@ -623,7 +671,7 @@ function prestamoResultHtml(result) {
   if (!result.ok) return `<article class="e19-card"><p class="e19-kpi-note" role="alert">${escapeHtml(result.error)}</p></article>`;
   // Sin nada que cancelar, comparar caminos sería pedir dinero para dejarlo parado: solo la oferta, el porqué y la elección.
   if (!result.cancelled.length) {
-    return `<div class="pre-columna-a">${prestamoOfferHtml(result)}${prestamoVerdictHtml(result)}</div><div class="pre-columna-b">${prestamoCancelHtml(result)}</div>`;
+    return `<div class="pre-columna-a">${prestamoOfferHtml(result)}${prestamoVerdictHtml(result)}</div><div class="pre-columna-b">${prestamoCancelHtml(result)}${prestamoCashHtml(result)}</div>`;
   }
   const caminos = `<article class="e19-card pre-caminos-card" aria-labelledby="prestamoCaminosTitulo">
       <h3 class="escenario-motor-panel-title" id="prestamoCaminosTitulo">Lo que cambia</h3>
@@ -635,7 +683,7 @@ function prestamoResultHtml(result) {
       </div>
     </article>`;
   return `<div class="pre-columna-a">${prestamoOfferHtml(result)}${prestamoVerdictHtml(result)}${prestamoChecksHtml(result)}</div>
-    <div class="pre-columna-b">${prestamoCancelHtml(result)}${caminos}${prestamoChartHtml(result)}${prestamoMilestonesHtml(result)}${prestamoNotesHtml(result)}</div>`;
+    <div class="pre-columna-b">${prestamoCancelHtml(result)}${caminos}${prestamoCashHtml(result)}${prestamoChartHtml(result)}${prestamoMilestonesHtml(result)}${prestamoNotesHtml(result)}</div>`;
 }
 
 function prestamoSyncControls() {
@@ -669,6 +717,11 @@ function prestamoSyncControls() {
   if (desplegable && prestamoOfferBReady(b) && !desplegable.dataset.abiertoUnaVez) {
     desplegable.open = true;
     desplegable.dataset.abiertoUnaVez = "1";
+  }
+  const cajaDetalle = qs("prestamoCajaDetalle");
+  if (cajaDetalle && Number(s.cashAmount) > 0 && !cajaDetalle.dataset.abiertoUnaVez) {
+    cajaDetalle.open = true;
+    cajaDetalle.dataset.abiertoUnaVez = "1";
   }
   const keep = qs("prestamoSeguir");
   if (keep) keep.checked = s.keepPaying;
@@ -880,8 +933,8 @@ function prestamoOnInput(event) {
   target.removeAttribute("aria-invalid");
   prestamoLastError = "";
   if (parsed.empty) {
-    if (key === "monthlyIncome") prestamoState.monthlyIncome = null;
-    else if (key === "extraMonthly" || key === "openingFeePct" || key === "earlyFeePct") prestamoState[key] = 0;
+    if (key === "monthlyIncome" || key === "cashToday" || key === "floor") prestamoState[key] = null;
+    else if (key === "extraMonthly" || key === "openingFeePct" || key === "earlyFeePct" || key === "cashAmount" || key === "cashFeePct") prestamoState[key] = 0;
     else return;
   } else {
     prestamoState[key] = field.integer ? Math.round(parsed.value) : parsed.value;

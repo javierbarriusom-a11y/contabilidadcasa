@@ -2160,6 +2160,23 @@
       "novedades": [
         "2026-12-02-lote-series"
       ]
+    },
+    {
+      "id": "pagar-con-caja",
+      "verbo": "Ver si compensa pagar deudas de golpe con mi caja, sin pedir préstamo",
+      "sinonimos": [
+        "amortizar con caja",
+        "pagar de golpe",
+        "cancelar deuda con ahorros",
+        "suelo del ejercicio"
+      ],
+      "donde": "#deuda-prestamo › Pagar con mi caja",
+      "origen": [
+        "N45"
+      ],
+      "novedades": [
+        "2026-12-02-pagar-con-caja"
+      ]
     }
   ],
   "noSonCapacidad": [

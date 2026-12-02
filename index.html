@@ -2445,6 +2445,22 @@
                   <label class="pre-campo"><span>Ingresos netos del hogar al mes (€)</span>
                     <input type="number" id="prestamoIngresos" min="0" step="10" inputmode="decimal" placeholder="para el ratio de deuda" /></label>
                 </div>
+                <details class="pre-oferta-b" id="prestamoCajaDetalle">
+                  <summary>Sin pedir préstamo: pagar de golpe con mi caja</summary>
+                  <p class="pre-ayuda" id="prestamoCajaGrupo">Se reparte entre las deudas con coste, de la más cara a la más barata. El suelo es el de este cálculo; no cambia el de la app.</p>
+                  <div class="pre-fila">
+                    <label class="pre-campo"><span>Importe a pagar con mi caja (€)</span>
+                      <input type="number" id="prestamoCajaImporte" min="0" step="10" inputmode="decimal" placeholder="0 = sin esta opción" /></label>
+                    <label class="pre-campo"><span>Comisión por cancelar esas deudas (%)</span>
+                      <input type="number" id="prestamoCajaComision" min="0" max="5" step="0.1" inputmode="decimal" placeholder="si la hay" /></label>
+                  </div>
+                  <div class="pre-fila">
+                    <label class="pre-campo"><span>Mi caja de hoy (€)</span>
+                      <input type="number" id="prestamoCajaHoy" min="0" step="10" inputmode="decimal" placeholder="para el suelo" /></label>
+                    <label class="pre-campo"><span>Suelo de este ejercicio (€)</span>
+                      <input type="number" id="prestamoSuelo" min="0" step="10" inputmode="decimal" placeholder="no baja de aquí" /></label>
+                  </div>
+                </details>
                 <label class="pre-casilla"><input type="checkbox" id="prestamoSeguir" /><span><strong>Plan agresivo:</strong> seguir pagando cada mes lo mismo que hoy y llevar la diferencia a la deuda más cara</span></label>
                 <label class="pre-casilla"><input type="checkbox" id="prestamoHipoteca" /><span>Contar la hipoteca</span></label>
                 <!-- 26/11/2026 (petición urgente del hogar): «Comparar con otra oferta». La segunda oferta pasa por el mismo motor, con las
@@ -8591,7 +8607,7 @@
     <script defer src="durable-outbox.js?v=20260731e1"></script>
     <script defer src="remote-save-queue.js?v=20260731e4h"></script>
     <script defer src="ux-settings.js?v=20261119priv4"></script>
-    <script defer src="novedades.js?v=20261202lote"></script>
+    <script defer src="novedades.js?v=20261202caja"></script>
     <script defer src="ux-shell.js?v=20261128p2"></script>
     <script defer src="canonical-finding-test.js?v=20261003wp02a1"></script>
     <script defer src="finding-test-ui.js?v=20261003wp03a1"></script>
@@ -8643,8 +8659,8 @@
     <script defer src="escenario-ui.js?v=20261124dn38"></script>
     <script defer src="canonical-loan-offers-compare.js?v=20261128n4"></script>
     <script defer src="canonical-solvencia.js?v=20261129n10"></script>
-    <script defer src="canonical-loan-payoff-plan.js?v=20261114pre1"></script>
-    <script defer src="prestamo-deuda-ui.js?v=20261129n10"></script>
+    <script defer src="canonical-loan-payoff-plan.js?v=20261202caja"></script>
+    <script defer src="prestamo-deuda-ui.js?v=20261202caja2"></script>
     <script defer src="canonical-payroll.js?v=20261008wp31a1"></script>
     <script defer src="nominas-ui.js?v=20261008wp31a1"></script>
     <script defer src="estados-ui.js?v=20261009wp37a1"></script>
