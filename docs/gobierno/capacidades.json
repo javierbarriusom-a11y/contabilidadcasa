@@ -2143,6 +2143,23 @@
       "novedades": [
         "2026-12-01-lanzador-concepto"
       ]
+    },
+    {
+      "id": "calendario-varias-partidas",
+      "verbo": "Cambiar el calendario de varias partidas de una vez, con vista previa y deshacer",
+      "sinonimos": [
+        "lote de series",
+        "varias partidas a la vez",
+        "cambiar cuotas de varias partidas",
+        "calendario de cuotas"
+      ],
+      "donde": "#planificacion-partidas › Series recurrentes › Varias partidas a la vez",
+      "origen": [
+        "N45"
+      ],
+      "novedades": [
+        "2026-12-02-lote-series"
+      ]
     }
   ],
   "noSonCapacidad": [
