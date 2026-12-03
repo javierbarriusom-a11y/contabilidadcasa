@@ -14524,6 +14524,45 @@ test.describe("D-N57 · asignación flexible y nueva partida desde la ficha", ()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
       expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
     });
+
+    test(`«Mi nombre para este movimiento» en la ficha: solo este, todos los del concepto y volver al banco, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#movements");
+      const ficha = await sembrarFicha(page);
+      const nombreDe = (movimiento) => page.evaluate((m) => fichaMovNombrePropio(baseData.transactions.find((row) => row.movement === m)), movimiento);
+      await ficha.locator("#fichaMovNombreAbrir").click();
+      await expect(ficha.locator("#fichaMovNombre")).toBeVisible();
+      await expect(ficha.locator("#fichaMovNombreCampo")).toBeFocused();
+      await ficha.locator("#fichaMovNombreGuardar").click();
+      await expect(ficha.locator("#fichaMovNombreError")).toContainText("Escribe un nombre");
+      await ficha.locator("#fichaMovNombreCampo").fill("Mi financiación");
+      await ficha.locator("#fichaMovNombreCampo").press("Enter");
+      await expect(ficha.locator("#fichaMovNombre")).toBeHidden();
+      await expect(ficha.locator("#movementDetailTitle")).toHaveText("Mi financiación");
+      await expect(ficha.locator("dl.movement-detail-fields")).toContainText("FINANCIE-OCTUBRE");
+      expect(await nombreDe("FINANCIE-OCTUBRE")).toBe("Mi financiación");
+      expect(await nombreDe("FINANCIE-AGOSTO"), "solo este: el de otro mes no cambia").toBe("");
+      expect(await page.evaluate(() => baseData.transactions.find((row) => row.movement === "FINANCIE-OCTUBRE").details), "el dato del banco intacto").toBe("Recibo entidad ficticia");
+      // Todos los del concepto, de cualquier mes.
+      await ficha.locator("#fichaMovNombreAbrir").click();
+      await ficha.locator("#fichaMovNombreTodos").check();
+      await ficha.locator("#fichaMovNombreCampo").fill("Financiación del coche");
+      await ficha.locator("#fichaMovNombreGuardar").click();
+      expect(await nombreDe("FINANCIE-AGOSTO")).toBe("Financiación del coche");
+      expect(await nombreDe("FINANCIE-OCTUBRE")).toBe("Financiación del coche");
+      const guardado = await page.evaluate(() => storageGet(storageKey("nombres-movimientos"), ""));
+      expect(guardado).toContain("Financiación del coche");
+      expect(await page.evaluate(() => BACKUP_LOCAL_STORES.includes("nombres-movimientos")), "va en la copia").toBe(true);
+      // Volver al nombre del banco.
+      await ficha.locator("#fichaMovNombreAbrir").click();
+      await ficha.locator("#fichaMovNombreQuitar").click();
+      expect(await nombreDe("FINANCIE-AGOSTO")).toBe("");
+      expect(await nombreDe("FINANCIE-OCTUBRE")).toBe("");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
   }
 });
 

@@ -1335,6 +1335,7 @@ function isActiveInMonth(monthStart, endDate) {
 const BACKUP_LOCAL_STORES = [
   "fiscal-data", // WP-23 PR-2: los datos fiscales que teclea el hogar (por declarante) para la campaña de fin de año
   "fiscal-done", // WP-23 PR-3: qué tareas de la campaña fiscal ha marcado el hogar como hechas y el día en que las marcó
+  "nombres-movimientos", // 3/12/2026: el nombre propio que el hogar le pone a un movimiento o a todos los de un concepto (solo se lee; el texto del banco no cambia)
   "forecast-bridge-snapshots", // WP-43: la previsión a 31/12 congelada en cada cierre firmado
   "statement-profiles-data", // WP-51: perfiles de lectura de extracto con nombre (separador, decimal, fechas, columnas) guardados por el hogar
   "housing-index-data", // WP-50: series de índice de vivienda y local tecleadas por el hogar, y qué inmuebles usan su estimación

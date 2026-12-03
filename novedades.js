@@ -19,7 +19,7 @@
     {
       id: "2026-12-03-renombrar-partida",
       fecha: "2026-12-03",
-      texto: "Movimientos: tocad un movimiento y cambiad su partida, o el nombre de la partida; se ve igual en todas las pantallas.",
+      texto: "Movimientos: tocad uno y cambiad su partida, el nombre de la partida o ponedle vuestro nombre al movimiento (el del banco no se toca).",
       href: "#movements",
     },
     {

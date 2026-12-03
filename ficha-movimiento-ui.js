@@ -171,7 +171,8 @@ function renderMovementDetailDialog() {
   // botón queda encendido para confirmarla. Sin tipo ni propuesta, nada que guardar hasta que se elija uno.
   const tipoInicial = action?.confirmed ? `${action.actionType}|${fichaMovRecurrenteValor(action)}` : action ? "" : "|";
   content.innerHTML = `
-    <h3 id="movementDetailTitle">${escapeHtml(nombre)}</h3>
+    <h3 id="movementDetailTitle">${escapeHtml(fichaMovNombrePropio(row) || nombre)}</h3>
+    ${fichaMovNombreHtml(row)}
     <dl class="movement-detail-fields">
       <div><dt>Fecha</dt><dd>${escapeHtml(formatIsoDate(row.date))}</dd></div>
       <div><dt>Fecha valor</dt><dd>${escapeHtml(formatIsoDate(row.valueDate))}</dd></div>
@@ -233,6 +234,7 @@ function renderMovementDetailDialog() {
   fichaMovDivisionEscuchas();
   fichaMovNuevaEscuchas(row, kind);
   fichaMovRenombrarEscuchas(kind);
+  fichaMovNombreEscuchas(row);
   qs("fichaMovDeshacer")?.addEventListener("click", fichaMovDeshacer);
   qs("fichaMovQuitarPatron")?.addEventListener("click", fichaMovQuitarPatron);
   qs("movementDetailViewReceipt")?.addEventListener("click", () => viewReceiptAttachment(row));
@@ -429,6 +431,158 @@ function fichaMovRenombrarEscuchas(kind) {
   qs("fichaMovRenombrarNombre")?.addEventListener("keydown", (event) => {
     if (event.key === "Enter") { event.preventDefault(); fichaMovRenombrarGuardar(kind); }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); fichaMovRenombrarAbrir(false); }
+  });
+}
+
+// «Mi nombre para este movimiento» (3/12/2026, el hogar: «al texto también»). Un nombre propio de visualización: lo que escribe el banco
+// no se toca (la huella de importación, los emparejados y las reglas dependen de ello) y sigue en la ficha («Movimiento») y al pasar
+// por encima en la lista. Va en la copia como almacén local (BACKUP_LOCAL_STORES, «nombres-movimientos»): { u: { [id del movimiento]: nombre },
+// c: { [concepto sin mes]: nombre } }. «Solo este» gana al del concepto; «Todos» vale también para los que vengan. Lo leen la lista de
+// Movimientos (y su búsqueda) y los eventos a través de movV2NombreLimpio(); el resto de pantallas siguen con el texto del banco.
+const FICHA_MOV_NOMBRES_STORE = "nombres-movimientos";
+let fichaMovNombresRaw = null;
+let fichaMovNombresDatos = { u: {}, c: {} };
+
+function fichaMovNombresLeer() {
+  let raw = "";
+  try { raw = storageGet(storageKey(FICHA_MOV_NOMBRES_STORE), "") || ""; } catch { raw = ""; }
+  if (raw === fichaMovNombresRaw) return fichaMovNombresDatos;
+  fichaMovNombresRaw = raw;
+  try {
+    const valor = raw ? JSON.parse(raw) : {};
+    const plano = (objeto) => (objeto && typeof objeto === "object" && !Array.isArray(objeto) ? objeto : {});
+    fichaMovNombresDatos = { u: plano(valor.u), c: plano(valor.c) };
+  } catch {
+    fichaMovNombresDatos = { u: {}, c: {} };
+  }
+  return fichaMovNombresDatos;
+}
+
+function fichaMovNombreClaveConcepto(row) {
+  return fichaMovSinMes(movementMappingKey(row));
+}
+
+// «solo este» | «concepto» | null: de dónde viene el nombre propio de un movimiento.
+function fichaMovNombreOrigen(row) {
+  const datos = fichaMovNombresLeer();
+  if (datos.u[transactionIdentity(row)]) return "solo";
+  if (datos.c[fichaMovNombreClaveConcepto(row)]) return "concepto";
+  return null;
+}
+
+function fichaMovNombrePropio(row) {
+  if (!row) return "";
+  const datos = fichaMovNombresLeer();
+  return String(datos.u[transactionIdentity(row)] || datos.c[fichaMovNombreClaveConcepto(row)] || "");
+}
+
+function fichaMovNombresGuardar(datos) {
+  const texto = JSON.stringify(datos);
+  storageSet(storageKey(FICHA_MOV_NOMBRES_STORE), texto);
+  fichaMovNombresRaw = null;
+  if (typeof queueRemoteSave === "function") queueRemoteSave();
+}
+
+function fichaMovNombreHtml(row) {
+  const grupo = fichaMovGrupo(row, movementKindFromAmount(row.amount), {});
+  const origen = fichaMovNombreOrigen(row);
+  const cuantos = grupo.total === 1 ? "por ahora solo está este" : fichaMovCuantos(grupo.total);
+  return `<button type="button" class="link-button ficha-mov-nueva-enlace" id="fichaMovNombreAbrir" aria-expanded="false" aria-controls="fichaMovNombre">${origen ? "Cambiar mi nombre para este movimiento" : "Ponerle mi nombre a este movimiento"}</button>
+    <div class="ficha-mov-nueva" id="fichaMovNombre" role="group" aria-labelledby="fichaMovNombreTitulo" hidden>
+      <span class="ficha-mov-nueva-titulo" id="fichaMovNombreTitulo">Mi nombre para este movimiento</span>
+      <label class="ficha-mov-campo"><span>Nombre</span><input id="fichaMovNombreCampo" type="text" maxlength="80" autocomplete="off" placeholder="Ej. Compra semanal" /></label>
+      <fieldset class="ficha-mov-alcance">
+        <legend>¿A qué movimientos?</legend>
+        <label><input type="radio" name="fichaMovNombreAlcance" value="uno" id="fichaMovNombreSolo" checked /><span>Solo a este movimiento</span></label>
+        <label><input type="radio" name="fichaMovNombreAlcance" value="todos" id="fichaMovNombreTodos" /><span>A todos los de este concepto (${cuantos}) y a los que vengan</span></label>
+      </fieldset>
+      <p class="e19-kpi-note" id="fichaMovNombreNota">Solo cambia cómo lo lees en Movimientos y en la búsqueda. Lo que dice el banco no se toca y sigue en «Movimiento».</p>
+      <p class="ficha-mov-error" id="fichaMovNombreError" role="alert" hidden></p>
+      <div class="ficha-mov-nueva-botones">
+        <button type="button" class="e19-btn e19-btn-secondary" id="fichaMovNombreCancelar">Cancelar</button>
+        ${origen ? `<button type="button" class="e19-btn e19-btn-secondary" id="fichaMovNombreQuitar">Volver al nombre del banco</button>` : ""}
+        <button type="button" class="e19-btn e19-btn-primary" id="fichaMovNombreGuardar">Guardar nombre</button>
+      </div>
+    </div>`;
+}
+
+function fichaMovNombreAbrir(abrir, row) {
+  const caja = qs("fichaMovNombre");
+  const enlace = qs("fichaMovNombreAbrir");
+  if (!caja || !enlace) return;
+  caja.hidden = !abrir;
+  enlace.setAttribute("aria-expanded", String(abrir));
+  const error = qs("fichaMovNombreError");
+  if (error) Object.assign(error, { hidden: true, textContent: "" });
+  qs("fichaMovNombreCampo")?.removeAttribute("aria-invalid");
+  if (abrir) {
+    const campo = qs("fichaMovNombreCampo");
+    const origen = fichaMovNombreOrigen(row);
+    if (campo) campo.value = fichaMovNombrePropio(row);
+    const radio = qs(origen === "concepto" ? "fichaMovNombreTodos" : "fichaMovNombreSolo");
+    if (radio) radio.checked = true;
+    campo?.focus();
+  } else enlace.focus();
+}
+
+function fichaMovNombreRefrescar(row, texto) {
+  const titulo = qs("movementDetailTitle");
+  if (titulo) titulo.textContent = fichaMovNombrePropio(row) || movementDisplayName(row);
+  const enlace = qs("fichaMovNombreAbrir");
+  if (enlace) enlace.textContent = fichaMovNombreOrigen(row) ? "Cambiar mi nombre para este movimiento" : "Ponerle mi nombre a este movimiento";
+  // «Volver al nombre del banco» existe solo mientras hay un nombre propio que quitar.
+  const quitar = qs("fichaMovNombreQuitar");
+  if (fichaMovNombreOrigen(row) && !quitar) {
+    const boton = document.createElement("button");
+    Object.assign(boton, { type: "button", className: "e19-btn e19-btn-secondary", id: "fichaMovNombreQuitar", textContent: "Volver al nombre del banco" });
+    boton.addEventListener("click", () => fichaMovNombreQuitar(row));
+    qs("fichaMovNombreGuardar")?.before(boton);
+  } else if (!fichaMovNombreOrigen(row)) quitar?.remove();
+  if (typeof movimientosV2Render === "function") movimientosV2Render();
+  announceStatus(texto);
+}
+
+function fichaMovNombreGuardar(row) {
+  const campo = qs("fichaMovNombreCampo");
+  const error = qs("fichaMovNombreError");
+  const nombre = String(campo?.value || "").trim().replace(/\s+/g, " ");
+  if (!nombre) {
+    if (error) Object.assign(error, { hidden: false, textContent: "Escribe un nombre, o pulsa «Volver al nombre del banco»." });
+    campo?.setAttribute("aria-invalid", "true");
+    campo?.setAttribute("aria-describedby", "fichaMovNombreError");
+    campo?.focus();
+    return;
+  }
+  const todos = qs("fichaMovNombreTodos")?.checked === true;
+  const datos = fichaMovNombresLeer();
+  const nuevo = { u: { ...datos.u }, c: { ...datos.c } };
+  if (todos) {
+    nuevo.c[fichaMovNombreClaveConcepto(row)] = nombre;
+    delete nuevo.u[transactionIdentity(row)]; // «todos» también manda sobre el suyo propio de este movimiento
+  } else nuevo.u[transactionIdentity(row)] = nombre;
+  fichaMovNombresGuardar(nuevo);
+  fichaMovNombreAbrir(false, row);
+  fichaMovNombreRefrescar(row, `Nombre guardado: «${nombre}»${todos ? ", para todos los de este concepto" : ", solo para este movimiento"}. El texto del banco no ha cambiado.`);
+}
+
+function fichaMovNombreQuitar(row) {
+  const datos = fichaMovNombresLeer();
+  const nuevo = { u: { ...datos.u }, c: { ...datos.c } };
+  delete nuevo.u[transactionIdentity(row)];
+  delete nuevo.c[fichaMovNombreClaveConcepto(row)];
+  fichaMovNombresGuardar(nuevo);
+  fichaMovNombreAbrir(false, row);
+  fichaMovNombreRefrescar(row, "Vuelve el nombre del banco (este movimiento y los de su concepto).");
+}
+
+function fichaMovNombreEscuchas(row) {
+  qs("fichaMovNombreAbrir")?.addEventListener("click", () => fichaMovNombreAbrir(qs("fichaMovNombre")?.hidden, row));
+  qs("fichaMovNombreCancelar")?.addEventListener("click", () => fichaMovNombreAbrir(false, row));
+  qs("fichaMovNombreGuardar")?.addEventListener("click", () => fichaMovNombreGuardar(row));
+  qs("fichaMovNombreQuitar")?.addEventListener("click", () => fichaMovNombreQuitar(row));
+  qs("fichaMovNombreCampo")?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); fichaMovNombreGuardar(row); }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); fichaMovNombreAbrir(false, row); }
   });
 }
 

@@ -2180,12 +2180,14 @@
     },
     {
       "id": "renombrar-partida-en-movimientos",
-      "verbo": "Cambiar el nombre de una partida desde un movimiento, con el cambio en todas las pantallas",
+      "verbo": "Cambiar el nombre de una partida, o ponerle nombre propio a un movimiento, desde su ficha",
       "sinonimos": [
         "renombrar partida",
         "editar nombre de partida",
         "reasignar partida",
-        "me he equivocado de partida"
+        "me he equivocado de partida",
+        "nombre del movimiento",
+        "renombrar movimiento"
       ],
       "donde": "#movements › ficha del movimiento › Partida",
       "origen": [
