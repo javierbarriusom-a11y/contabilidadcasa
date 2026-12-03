@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-03-prevision-aprende",
+      fecha: "2026-12-03",
+      texto: "Previsión: los cobros toman su día de los extractos, «Ajustar 12 meses» por partida y el gasto variable medido desde enero. Con deshacer.",
+      href: "#plan",
+    },
+    {
       id: "2026-12-03-me-fio-prevision",
       fecha: "2026-12-03",
       texto: "Plan › Previsión: «¿Me fío de la previsión?». Partida a partida, el plan frente a los extractos: importe, día y lo que no tiene partida.",

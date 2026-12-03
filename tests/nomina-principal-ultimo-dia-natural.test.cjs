@@ -12,6 +12,9 @@ const miembros = require("./helpers/miembros.cjs");
 // realidad en los meses que acaban en fin de semana (oct 2026: sáb 31 → vie 30; ene, feb y jul 2027).
 // Fechar el ingreso antes de lo real es lo menos prudente para «hasta cuándo llega el dinero».
 //
+// D-N70 b (3/12/2026): con día APRENDIDO de los extractos (2 de los 3 últimos meses completos), ese día gana a estas reglas
+// (canonical-timing.js, `learnedIncomeDay`; tests/n55-contraste-prevision.test.cjs). Sin historia, siguen valiendo tal cual:
+//
 // Lo que NO se cambia, y esta prueba también lo fija:
 // - persona 2: la app la fecha el 25 aunque cobra el 22, A PROPÓSITO (más prudente). No «corregirlo».
 // - Local: día 1.

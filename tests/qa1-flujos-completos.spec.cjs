@@ -6169,7 +6169,8 @@ test.describe("PRV-01 · gasto variable previsto frente a real", () => {
     // bajo, 1.676 € de media. La cuota de crédito sin partida (150 € al mes) no entra.
     await expect(medida).toContainText("Lo gastado de verdad en variable: 1.676 € al mes");
     await expect(medida).toContainText("Previsto: 1.750 €");
-    await expect(medida).toContainText("Solo es una medición");
+    // N58 (D-N12, aprobada el 3/12): lo medido se puede usar en la previsión desde enero, con «qué ocurrirá» (otro test).
+    await expect(medida.locator("[data-prevision-v2-variable-pedir]")).toBeVisible();
     await medida.locator("summary").click();
     // Lo que más pesa: primero el súper; las compras con tarjeta, como una línea más.
     const pesa = medida.locator("table").first().locator("tbody tr");
@@ -16321,24 +16322,90 @@ test.describe("N55 · ¿Me fío de la previsión?", () => {
       await expect(persona).toHaveCount(1);
       await expect(persona).toContainText("Entra 100 € al mes menos de lo previsto (optimista)");
       await expect(tabla.locator("tbody tr").filter({ hasText: "Gasto puntual de diciembre" })).toHaveCount(0);
+      // N57 (D-N70 b): el día del cobro se aprende de los extractos (27, 28 y 28: el más tardío), en toda la app.
+      const dia = await page.evaluate((key) => { const row = planningRowBySeriesKey("income", key); const month = forecastMonths()[0]; const t = incomeTimingForRow(row, month, plannedValueForRow(row, month)); return { day: t.day, source: t.source }; }, filas.ingreso.key);
+      expect(dia.day).toBe(28);
+      expect(dia.source).toContain("aprendido de los extractos");
+      await expect(persona).toContainText("aprendido de los extractos");
       // Lo sin partida: la misma cifra que la bandeja de Movimientos.
       await expect(seccion).toContainText("del gasto de los últimos 90 días no tiene partida");
       await expect(seccion.locator('[data-prevision-v2-nav="movements"]')).toBeVisible();
       // El cargo que se cobra el 3 y la previsión cuenta más tarde: «Usar el día 3» guarda su día de cargo.
       const cargo = tabla.locator("tbody tr").filter({ hasText: filas.gasto.label });
       await expect(cargo).toContainText("(optimista)");
-      await cargo.getByRole("button", { name: `Usar el día 3 para ${filas.gasto.label}` }).click();
+      await seccion.locator(".prev-v2-contraste-acciones").getByRole("button", { name: `Usar el día 3 para ${filas.gasto.label}` }).click();
       expect(await page.evaluate((key) => loadChargeDays().series[key]?.day, filas.gasto.key)).toBe(3);
       await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste table").first().locator("tbody tr").filter({ hasText: filas.gasto.label })).toHaveCount(0);
-      // «Todas las partidas» explica por qué importar no cambia la previsión y sigue abierto al repintar.
-      await page.locator("#planPrevisionV2 section.prev-v2-contraste summary").click();
-      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste")).toContainText("Por eso importar no cambia la previsión");
+      // «Todas las partidas» explica por qué importar no cambia los importes y sigue abierto al repintar.
+      await page.locator("#planPrevisionV2 section.prev-v2-contraste details.prev-v2-contraste-detalle > summary").click();
+      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste")).toContainText("ya se aprenden de los extractos");
       await page.evaluate(() => globalThis.previsionV2Render());
-      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste details")).toHaveAttribute("open", "");
-      // Solo mide: lo previsto sigue igual.
-      expect(await page.evaluate((key) => forecastMonths().slice(0, 3).map((month) => plannedValueForRow(planningRowBySeriesKey("income", key), month)), filas.ingreso.key)).toEqual(antes);
+      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste details.prev-v2-contraste-detalle")).toHaveAttribute("open", "");
+      // N55 fase 2 (D-N70 c): el gasto variable medido va dentro de «¿Me fío?».
+      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste .prev-v2-mefio-variable")).toHaveCount(1);
+      // Sin tocar nada, lo previsto sigue igual.
+      const previsto = () => page.evaluate((key) => forecastMonths().slice(0, 3).map((month) => plannedValueForRow(planningRowBySeriesKey("income", key), month)), filas.ingreso.key);
+      expect(await previsto()).toEqual(antes);
+      // N56 (D-N70 d): «Ajustar 12 meses» resta los 100 € al mes a lo previsto, conservando la diferencia de la extra; se deshace.
+      const ajustar = page.locator("#planPrevisionV2 section.prev-v2-contraste .prev-v2-contraste-acciones").getByRole("button", { name: `Ajustar ${filas.ingreso.label} a lo de los extractos, 12 meses` });
+      await ajustar.click();
+      const ajuste = page.locator("#planPrevisionV2 .prev-v2-ajuste");
+      await expect(ajuste).toContainText("Qué ocurrirá");
+      await expect(ajuste).toContainText("12 meses");
+      expect(await previsto(), "nada cambia hasta aplicar").toEqual(antes);
+      await ajuste.getByRole("button", { name: "Aplicar" }).click();
+      await expect(page.locator("#planPrevisionV2 .prev-v2-ajuste")).toContainText("Ajustado");
+      expect(await previsto()).toEqual(antes.map((valor) => valor - 100));
+      const mesTrece = await page.evaluate((key) => { const m = forecastMonths()[12]; return { planned: plannedValueForRow(planningRowBySeriesKey("income", key), m), sinOverride: !seriesOverrides[`${key}|${m.key}`] }; }, filas.ingreso.key);
+      expect(mesTrece.sinOverride, "el mes 13 no se toca").toBe(true);
+      await page.locator("#planPrevisionV2 .prev-v2-ajuste").getByRole("button", { name: "Deshacer" }).click();
+      expect(await previsto()).toEqual(antes);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
       expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
     });
   }
+});
+
+// N58 (D-N12 = D-N70 e, 3/12/2026): «Usar lo medido en la previsión desde enero». Movimientos INVENTADOS (13 meses de súper y compras).
+test.describe("N58 · el gasto variable medido, en la previsión desde enero", () => {
+  test("qué ocurrirá, aplicar desde enero sin tocar diciembre y deshacer", async ({ page }) => {
+    test.setTimeout(90000);
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+    await page.clock.install({ time: new Date(2026, 11, 3, 9, 0, 0) });
+    await page.goto("/index.html#plan");
+    await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+    await page.reload();
+    await expect(page.locator('[data-plan-tab="prevision"]')).toBeVisible({ timeout: 15000 });
+    await page.evaluate(() => {
+      const meses = ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+      const tx = [];
+      meses.forEach((m, i) => {
+        tx.push({ date: `${m}-03`, movement: "COMPRA SUPERMERCADO EJEMPLO", amount: -(900 + i * 4), month: m, category: "Alimentacion", accountId: "c1" });
+        tx.push({ date: `${m}-02`, movement: "COMPRA SUPERMERCADO EJEMPLO", amount: -620, month: m, category: "Alimentacion", accountId: "c1" });
+        tx.push({ date: `${m}-12`, movement: `COMPRA TIENDA ${i}`, amount: -500, month: m, category: "Otros gastos", accountId: "c1" });
+      });
+      baseData.transactions = mergeTransactions(baseData.transactions || [], tx);
+      refreshMovementRollups();
+      render();
+    });
+    await page.locator('[data-plan-tab="prevision"]').click();
+    const valores = () => page.evaluate(() => { const row = variableOperationalPlanningRow(); return forecastMonths().filter((m) => ["2026-12", "2027-01", "2027-07"].includes(m.key)).map((m) => plannedValueForRow(row, m)); });
+    const antes = await valores();
+    const medida = page.locator("#planPrevisionV2 section.prev-v2-variable");
+    await expect(medida).toBeVisible();
+    await medida.locator("[data-prevision-v2-variable-pedir]").click();
+    const aplicar = page.locator("#planPrevisionV2 .prev-v2-variable-aplicar");
+    await expect(aplicar).toContainText("Qué ocurrirá");
+    expect(await valores(), "nada cambia hasta aplicar").toEqual(antes);
+    await aplicar.getByRole("button", { name: "Aplicar" }).click();
+    await expect(page.locator("#planPrevisionV2 .prev-v2-variable-aplicar")).toContainText("Aplicado");
+    const despues = await valores();
+    expect(despues[0], "diciembre no se toca").toBe(antes[0]);
+    expect(despues[1]).not.toBe(antes[1]);
+    expect(despues[1]).toBeGreaterThan(antes[1]);
+    await page.locator("#planPrevisionV2 .prev-v2-variable-aplicar").getByRole("button", { name: "Deshacer" }).click();
+    expect(await valores()).toEqual(antes);
+    expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+  });
 });

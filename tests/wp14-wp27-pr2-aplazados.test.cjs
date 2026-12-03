@@ -116,7 +116,7 @@ test("la firma de fechas de gasto cambia cuando un cargo cambia de día y solo e
 
 // ---- cableado ----
 test("cableado: el motor recibe el aplazamiento de esperados-ui, el detector pregunta por la fecha original y la ejecución diaria se invalida", () => {
-  assert.match(app, /chargeDay: chargeDayForRow, deferral: expectedDeferralForRow \}\)\)/);
+  assert.match(app, /chargeDay: chargeDayForRow, deferral: expectedDeferralForRow(?:, learnedIncomeDay: [^}]*)? \}\)\)/);
   const ui = read("esperados-ui.js");
   assert.match(ui, /function expectedDeferralForRow\(row, month\)/);
   assert.match(ui, /isoLocalDate\(new Date\(\)\) < snooze\.until/, "solo mientras dura el aplazamiento");

@@ -163,5 +163,26 @@
     };
   }
 
-  return { SCHEMA_ID, DEFAULTS, contrast, median, dayVerdict };
+  /**
+   * N57 (D-N70 b, 3/12/2026): el día de un cobro aprendido de los extractos. Por mes, el día del movimiento mayor; con al menos
+   * MIN_MONTHS de los últimos MAX_MONTHS meses completos, el MÁS TARDÍO (prudencia: nunca se adelanta un cobro a su día más temprano).
+   * @param {Array<{ monthKey: string, amount: number, day?: number }>} observations
+   * @param {string[]} months
+   */
+  function learnedDay(observations = [], months = [], opts = {}) {
+    const options = { ...DEFAULTS, ...opts };
+    const window = [...new Set((Array.isArray(months) ? months : []).filter(monthOk))].sort().slice(-options.MAX_MONTHS);
+    const top = new Map();
+    (Array.isArray(observations) ? observations : []).forEach((item) => {
+      if (!item || !window.includes(item.monthKey) || !Number.isInteger(item.day) || item.day < 1 || item.day > 31) return;
+      const amount = Math.abs(num(item.amount));
+      const current = top.get(item.monthKey);
+      if (amount > 0 && (!current || amount > current.amount)) top.set(item.monthKey, { amount, day: item.day });
+    });
+    const days = [...top.values()].map((item) => item.day);
+    if (days.length < options.MIN_MONTHS) return null;
+    return { day: Math.max(...days), earliest: Math.min(...days), months: days.length };
+  }
+
+  return { SCHEMA_ID, DEFAULTS, contrast, median, dayVerdict, learnedDay };
 });

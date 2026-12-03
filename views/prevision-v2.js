@@ -1535,11 +1535,12 @@ function previsionV2GastoVariable(today) {
     });
     const completeMonths = engine.completeMonthsFrom(movements, today);
     // «La Mastercard la pagamos entera, NO revolving» (hogar, 14/11/2026, D-N12 pregunta 1): modo «total».
-    value = engine.recalibrate(movements, { completeMonths, plannedByMonth, subscriptionsByMonth, cardMode: "total", setAside: apartados, startMonthKey: engine.addMonths(today.slice(0, 7), 1) });
+    // N58 (D-N12 = D-N70 e, 3/12/2026): la proyección hasta el último mes del plan, para aplicarla desde enero.
+    value = engine.recalibrate(movements, { completeMonths, plannedByMonth, subscriptionsByMonth, cardMode: "total", setAside: apartados, startMonthKey: engine.addMonths(today.slice(0, 7), 1), endMonthKey: planMonths.at(-1)?.key || "" });
     // Para decir de dónde sale lo previsto: la fila de variable (con las asignaciones) y las filas de las tarjetas, en los mismos meses.
     const comparados = value.rows.slice(-12).map((row) => row.month).filter((month) => month in plannedByMonth);
     const media = (map) => (comparados.length ? round2(comparados.reduce((sum, month) => sum + (map[month] || 0), 0) / comparados.length) : null);
-    value = { ...value, plannedVariableAverage: media(plannedVariableByMonth), plannedCardAverage: media(plannedCardByMonth), cardPlanRows: cardRowsInPlan.length };
+    value = { ...value, plannedVariableAverage: media(plannedVariableByMonth), plannedCardAverage: media(plannedCardByMonth), cardPlanRows: cardRowsInPlan.length, plannedCardByMonth };
   } catch (error) {
     // Sin medición antes que una medición equivocada, pero diciéndolo: en silencio no se sabe si falta o si ha fallado (14/11).
     value = { error: String(error?.message || error || "error desconocido").slice(0, 160) };
@@ -1554,6 +1555,77 @@ function previsionV2Pct(value) {
 
 // 14/11/2026 (el hogar no la encontraba): tarjeta propia en Previsión, a la vista, y no dentro de la hoja de la insignia, que solo se
 // pinta con punto más bajo y confianza calculada. Si no puede medir, lo dice en una línea (decisión 4 del rediseño), nunca en blanco.
+// N58 (D-N12, aprobada el 3/12 en D-N70 e): «Gasto variable estimado» pasa a ser lo medido, con su estacionalidad, desde el enero
+// siguiente hasta el final del plan. Lo previsto en las filas de las tarjetas se resta (ya cuenta), y las asignaciones personales salen
+// del variable como siempre (plannedValueForRow). Primero «qué ocurrirá»; se deshace hasta recargar (después, Plan › Partidas › Series).
+let previsionV2VariableAplicar = null; // "pedido" | { cambios }
+function previsionV2MesCorto(key) {
+  return new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short", year: "numeric" });
+}
+function previsionV2VariableDesde(today) {
+  return `${Number(today.slice(0, 4)) + 1}-01`;
+}
+function previsionV2VariableCambios(m, today) {
+  const row = variableOperationalPlanningRow();
+  if (!row || !m?.projection?.length) return [];
+  const desde = previsionV2VariableDesde(today);
+  const meses = new Map(forecastMonths().map((month) => [month.key, month]));
+  return m.projection.filter((item) => item.month >= desde && meses.has(item.month)).map((item) => {
+    const month = meses.get(item.month);
+    const overrideKey = overrideKeyForRow(row, month);
+    const previo = seriesOverrides[overrideKey];
+    const antes = round2(previo?.planned !== undefined && previo?.planned !== "" ? Number(previo.planned || 0) : variableOperationalFormulaValue(month));
+    return { key: overrideKey, month: item.month, antes, despues: round2(Math.max(0, item.variable - (m.plannedCardByMonth?.[item.month] || 0))), previo };
+  });
+}
+function previsionV2VariableAplicarHtml(m, today) {
+  const cambios = previsionV2VariableCambios(m, today);
+  if (!cambios.length) return "";
+  if (previsionV2VariableAplicar?.cambios) {
+    return `<p class="e19-kpi-note prev-v2-variable-aplicar" role="status">Aplicado: el gasto variable de la previsión es ya el medido, desde ${escapeHtml(previsionV2MesCorto(cambios[0].month))} (${previsionV2VariableAplicar.cambios.length} meses). <button type="button" class="hoy-v2-link" data-prevision-v2-variable-deshacer>Deshacer</button> (hasta recargar).</p>`;
+  }
+  const yaAplicado = cambios.every((cambio) => Math.abs(cambio.antes - cambio.despues) < 1);
+  if (yaAplicado) return `<p class="e19-kpi-note prev-v2-variable-aplicar">La previsión ya usa el gasto variable medido desde ${escapeHtml(previsionV2MesCorto(cambios[0].month))} (lo decidisteis el 3/12, D-N12).</p>`;
+  if (previsionV2VariableAplicar !== "pedido") {
+    return `<p class="prev-v2-variable-aplicar"><button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-variable-pedir>Usar lo medido en la previsión desde enero</button></p>`;
+  }
+  const media = (lista) => round2(lista.reduce((sum, cambio) => sum + cambio.despues, 0) / lista.length);
+  const anyo = cambios.slice(0, 12);
+  const max = anyo.reduce((best, cambio) => (cambio.despues > best.despues ? cambio : best), anyo[0]);
+  const min = anyo.reduce((best, cambio) => (cambio.despues < best.despues ? cambio : best), anyo[0]);
+  return `<div class="prev-v2-variable-aplicar" role="status">
+      <p><strong>Qué ocurrirá:</strong> «Gasto variable estimado» pasa de ${money(anyo[0].antes)} a una media de ${money(media(anyo))} al mes el primer año (de ${money(min.despues)} en ${escapeHtml(previsionV2MesCorto(min.month))} a ${money(max.despues)} en ${escapeHtml(previsionV2MesCorto(max.month))}, por la estacionalidad), en ${cambios.length} meses hasta el final del plan. Las tarjetas y las asignaciones personales siguen aparte.</p>
+      <p><button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-variable-aplicar>Aplicar</button> <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-variable-cancelar>Cancelar</button></p>
+    </div>`;
+}
+function previsionV2VariableAplicarClick(event) {
+  const boton = event.target.closest("[data-prevision-v2-variable-pedir],[data-prevision-v2-variable-aplicar],[data-prevision-v2-variable-cancelar],[data-prevision-v2-variable-deshacer]");
+  if (!boton) return false;
+  const today = isoLocalDate(new Date());
+  if (boton.matches("[data-prevision-v2-variable-pedir]")) previsionV2VariableAplicar = "pedido";
+  else if (boton.matches("[data-prevision-v2-variable-cancelar]")) previsionV2VariableAplicar = null;
+  else if (boton.matches("[data-prevision-v2-variable-aplicar]")) {
+    const cambios = previsionV2VariableCambios(previsionV2GastoVariable(today), today);
+    cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
+    previsionV2VariableAplicar = { cambios: cambios.map(({ key, previo }) => ({ key, previo })) };
+    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    saveSeriesOverrides();
+    refreshAllSectionsAfterDataChange();
+  } else if (previsionV2VariableAplicar?.cambios) {
+    previsionV2VariableAplicar.cambios.forEach(({ key, previo }) => { if (previo === undefined) delete seriesOverrides[key]; else seriesOverrides[key] = previo; });
+    previsionV2VariableAplicar = null;
+    saveSeriesOverrides();
+    refreshAllSectionsAfterDataChange();
+    globalThis.announceStatus?.("Deshecho: el gasto variable vuelve a lo previsto antes.");
+  }
+  previsionV2VariableCache = { key: "", value: null };
+  previsionV2Render();
+  const foco = qs("planPrevisionV2")?.querySelector(".prev-v2-variable-aplicar button") || qs("prevV2VariableTitulo");
+  if (foco && foco.tagName !== "BUTTON") foco.setAttribute("tabindex", "-1");
+  foco?.focus?.();
+  return true;
+}
+
 function previsionV2GastoVariableHtml(today) {
   const m = previsionV2GastoVariable(today);
   if (!m) return "";
@@ -1606,7 +1678,7 @@ function previsionV2GastoVariableHtml(today) {
           <thead><tr><th scope="col">Mes</th><th scope="col">Variable</th><th scope="col">De la tarjeta</th><th scope="col">Repetidos sin partida</th><th scope="col">Extraordinario</th></tr></thead>
           <tbody>${filas}</tbody></table></div>
       </details>
-      <p class="e19-kpi-note">Solo es una medición: la previsión sigue con lo previsto. Recalcularla hasta 2036 con lo real está pendiente de vuestra decisión.</p>
+      ${previsionV2VariableAplicarHtml(m, today)}
     </section>`;
 }
 
@@ -1630,7 +1702,7 @@ function previsionV2ContrasteFilas(month) {
     section.rows.forEach((row) => {
       // El gasto variable estimado y las asignaciones personales no tienen un movimiento propio: los mide su tarjeta (PRV-01, arriba).
       if (isVariableOperationalRow(row) || row.personalAllowance) return;
-      filas.set(seriesKeyForRow(row), { row, kind: section.kind, value: round2(plannedValueForRow(row, month)) });
+      filas.set(seriesKeyForRow(row), { row, kind: section.kind, section: section.name, value: round2(plannedValueForRow(row, month)) });
     });
   });
   return filas;
@@ -1665,7 +1737,7 @@ function previsionV2Contraste(today) {
       const planned = Object.fromEntries(pasados.map((mes) => [mes.key, mes.filas.get(clave)?.value || 0]));
       const amount = actual?.value || 0;
       const timing = amount ? (base.kind === "income" ? incomeTimingForRow(actual.row, refMonth, amount) : expenseTimingForRow(actual.row, refMonth, amount)) : null;
-      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.confidence || "" } };
+      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.learned ? "learned" : timing?.confidence || "" } };
     });
     const monthSet = new Set(months);
     const observed = [];
@@ -1681,7 +1753,9 @@ function previsionV2Contraste(today) {
     });
     // Lo sin partida: la misma cifra que la bandeja de Movimientos (gasto de los últimos 90 días), para no dar dos porcentajes distintos.
     const meta = typeof clasV2Meta === "function" ? clasV2Meta() : null;
-    value = { ...engine.contrast({ months, nextMonthKey: refKey, rows, observed }), refLabel: refMonth.label || refKey, meta };
+    // N56: se puede ajustar lo que no es una cuota de deuda (esas mandan sus contratos, en Deuda).
+    const ajustables = new Set([...claves].filter((clave) => { const fila = actuales.get(clave); return fila && !normalizedText(fila.section || "").includes("financ"); }));
+    value = { ...engine.contrast({ months, nextMonthKey: refKey, rows, observed }), refKey, refLabel: refMonth.label || refKey, meta, ajustables };
   } catch (error) {
     value = { error: String(error?.message || error || "error desconocido").slice(0, 160) };
   }
@@ -1689,7 +1763,42 @@ function previsionV2Contraste(today) {
   return value;
 }
 
-const PREVISION_V2_CONTRASTE_ORIGEN = { rule: "regla de la casa", declared: "día indicado por vosotros", observed: "ya llegó", estimated: "estimado" };
+// N57 (D-N70 b, 3/12/2026): el día de cada cobro, aprendido de los extractos. Lo pide el motor de fechas (canonical-timing.js) por la
+// dependencia `learnedIncomeDay` que le pasa app.js; vale en toda la app (Hoy, Previsión, Escenarios). Se calcula una vez por pintado.
+let previsionV2DiasCobroCache = { key: "", map: new Map() };
+let previsionV2DiasCobroCalculando = false;
+function previsionV2DiaCobroAprendido(row) {
+  const engine = globalThis.FinanceCanonicalForecastContrast;
+  const meses = globalThis.FinanceCanonicalVariableRecalibration;
+  const transactions = typeof baseData !== "undefined" ? baseData?.transactions || [] : [];
+  if (!engine?.learnedDay || !meses || !transactions.length || previsionV2DiasCobroCalculando) return null;
+  const today = isoLocalDate(new Date());
+  const key = `${transactions.length}|${transactions[0]?.date || ""}|${transactions.at(-1)?.date || ""}|${Object.keys(movementMappings || {}).length}|${today}|${typeof applicationRenderRevision !== "undefined" ? applicationRenderRevision : ""}`;
+  if (previsionV2DiasCobroCache.key !== key) {
+    previsionV2DiasCobroCalculando = true;
+    const map = new Map();
+    try {
+      const months = meses.completeMonthsFrom(transactions.map((tx) => ({ date: tx.date })), today).slice(-3);
+      const set = new Set(months);
+      const porSerie = new Map();
+      transactions.forEach((tx) => {
+        const monthKeyValue = String(tx.month || tx.date || "").slice(0, 7);
+        if (!set.has(monthKeyValue) || !(Number(tx.amount) > 0)) return;
+        const mapping = mappingForMovement(tx);
+        if (!mapping?.row || mapping.split) return;
+        const serie = seriesKeyForRow(mapping.row);
+        if (!porSerie.has(serie)) porSerie.set(serie, []);
+        porSerie.get(serie).push({ monthKey: monthKeyValue, amount: Number(tx.amount), day: Number(String(tx.date || "").slice(8, 10)) || undefined });
+      });
+      porSerie.forEach((obs, serie) => { const aprendido = engine.learnedDay(obs, months); if (aprendido) map.set(serie, aprendido); });
+    } catch { /* sin aprendizaje antes que una fecha equivocada: las reglas de siempre */ }
+    previsionV2DiasCobroCalculando = false;
+    previsionV2DiasCobroCache = { key, map };
+  }
+  return previsionV2DiasCobroCache.map.get(seriesKeyForRow(row)) || null;
+}
+
+const PREVISION_V2_CONTRASTE_ORIGEN = { learned: "aprendido de los extractos", rule: "regla de la casa", declared: "día indicado por vosotros", observed: "ya llegó", estimated: "estimado" };
 
 function previsionV2ContrasteLectura(row) {
   const partes = [];
@@ -1707,14 +1816,98 @@ function previsionV2ContrasteLectura(row) {
   return partes.join(". ");
 }
 
+// N56 (D-N70 d, «12 meses»): «Ajustar» suma a lo previsto de una partida, en los 12 meses desde el en curso, lo que de media se ha
+// apartado el plan de los extractos (la diferencia, no el importe: una paga extra o un pago anual se conservan). Solo meses con
+// previsto. Primero «qué ocurrirá» y después aplicar; se deshace. Escribe donde escribe Partidas (`seriesOverrides`).
+const PREVISION_V2_AJUSTE_MESES = 12;
+let previsionV2AjustePendiente = null; // { key, kind, label, delta }
+let previsionV2AjusteHecho = null; // { label, cambios: [{ key, previo }] }
+
+function previsionV2AjusteCambios({ key, kind, delta }, refKey) {
+  const row = planningRowBySeriesKey(kind, key);
+  if (!row) return [];
+  return forecastMonths().filter((month) => month.key >= refKey).slice(0, PREVISION_V2_AJUSTE_MESES).map((month) => {
+    const antes = round2(plannedValueForRow(row, month));
+    if (!(antes > 0)) return null;
+    const overrideKey = overrideKeyForRow(row, month);
+    return { key: overrideKey, month: month.key, antes, despues: round2(Math.max(0, antes + delta)), previo: seriesOverrides[overrideKey] };
+  }).filter(Boolean);
+}
+
+function previsionV2AjusteHtml(c) {
+  if (previsionV2AjusteHecho) {
+    return `<p class="e19-kpi-note prev-v2-ajuste" role="status">Ajustado «${escapeHtml(previsionV2AjusteHecho.label)}» en ${previsionV2AjusteHecho.cambios.length} meses. La previsión ya lo usa; también se cambia en Plan › Partidas. <button type="button" class="hoy-v2-link" data-prevision-v2-ajuste-deshacer>Deshacer</button> (hasta recargar).</p>`;
+  }
+  const p = previsionV2AjustePendiente;
+  if (!p) return "";
+  const cambios = previsionV2AjusteCambios(p, c.refKey);
+  if (!cambios.length) return `<p class="e19-kpi-note prev-v2-ajuste" role="status">«${escapeHtml(p.label)}» no tiene previsto en los próximos ${PREVISION_V2_AJUSTE_MESES} meses: no hay nada que ajustar. <button type="button" class="hoy-v2-link" data-prevision-v2-ajuste-cancelar>Cerrar</button></p>`;
+  const primero = cambios[0];
+  const distintos = cambios.filter((cambio) => cambio.antes !== primero.antes).length;
+  const mes = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short", year: "numeric" });
+  return `<div class="prev-v2-ajuste" role="status">
+      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(p.label)}» pasa de ${money(primero.antes)} a ${money(primero.despues)} al mes (${p.delta > 0 ? "+" : "−"}${money(Math.abs(p.delta))}), de ${escapeHtml(mes(cambios[0].month))} a ${escapeHtml(mes(cambios.at(-1).month))}: ${cambios.length} meses.${distintos ? ` En ${distintos} ${distintos === 1 ? "mes" : "meses"} con otro importe (una extra, un pago anual) se suma la misma diferencia y lo demás se conserva.` : ""}</p>
+      <p><button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-ajuste-aplicar>Aplicar</button> <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-ajuste-cancelar>Cancelar</button></p>
+    </div>`;
+}
+
+function previsionV2AjusteClick(event) {
+  const pedir = event.target.closest("[data-prevision-v2-ajustar]");
+  const aplicar = event.target.closest("[data-prevision-v2-ajuste-aplicar]");
+  const cancelar = event.target.closest("[data-prevision-v2-ajuste-cancelar]");
+  const deshacer = event.target.closest("[data-prevision-v2-ajuste-deshacer]");
+  if (!pedir && !aplicar && !cancelar && !deshacer) return false;
+  previsionV2ContrasteAbierto = Boolean((pedir || aplicar || cancelar || deshacer).closest("details")) || previsionV2ContrasteAbierto;
+  if (pedir) {
+    previsionV2AjusteHecho = null;
+    previsionV2AjustePendiente = { key: pedir.dataset.previsionV2Ajustar, kind: pedir.dataset.kind, label: pedir.dataset.label, delta: Number(pedir.dataset.delta) };
+  } else if (cancelar) {
+    previsionV2AjustePendiente = null;
+    previsionV2AjusteHecho = null;
+  } else if (aplicar && previsionV2AjustePendiente) {
+    const refKey = isoLocalDate(new Date()).slice(0, 7);
+    const cambios = previsionV2AjusteCambios(previsionV2AjustePendiente, refKey);
+    cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
+    previsionV2AjusteHecho = { label: previsionV2AjustePendiente.label, cambios: cambios.map(({ key, previo }) => ({ key, previo })) };
+    previsionV2AjustePendiente = null;
+    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    saveSeriesOverrides();
+    refreshAllSectionsAfterDataChange();
+  } else if (deshacer && previsionV2AjusteHecho) {
+    previsionV2AjusteHecho.cambios.forEach(({ key, previo }) => { if (previo === undefined) delete seriesOverrides[key]; else seriesOverrides[key] = previo; });
+    previsionV2AjusteHecho = null;
+    saveSeriesOverrides();
+    refreshAllSectionsAfterDataChange();
+    globalThis.announceStatus?.("Ajuste deshecho: la partida vuelve a lo previsto antes.");
+  }
+  previsionV2ContrasteCache = { key: "", value: null };
+  previsionV2Render();
+  const foco = qs("planPrevisionV2")?.querySelector(".prev-v2-ajuste button") || qs("prevV2ContrasteTitulo");
+  foco?.setAttribute?.("tabindex", foco.tagName === "BUTTON" ? "0" : "-1");
+  foco?.focus?.();
+  return true;
+}
+
 function previsionV2ContrasteFila(row) {
   const dia = row.next.day ? `${row.next.day}<br><small>${escapeHtml(PREVISION_V2_CONTRASTE_ORIGEN[row.next.confidence] || row.next.source || "")}</small>` : "—";
   const real = row.days ? (row.days.earliest === row.days.latest ? String(row.days.earliest) : `${row.days.earliest}-${row.days.latest}`) : "—";
-  // Un cargo que la previsión cuenta más tarde de lo que se cobra: con un toque, el día más tardío visto pasa a ser su día de cargo (WP-08).
-  const usar = row.kind === "expense" && row.day?.verdict === "optimista" && row.days
-    ? `<br><button type="button" class="hoy-v2-link" data-prevision-v2-contraste-dia="${escapeHtml(row.key)}" data-dia="${row.days.latest}" data-label="${escapeHtml(row.label)}" aria-label="Usar el día ${row.days.latest} para ${escapeHtml(row.label)}">Usar el día ${row.days.latest}</button>`
-    : "";
-  return `<tr data-contraste-estado="${row.revisar ? "revisar" : "cuadra"}"><th scope="row">${escapeHtml(row.label)}<br><small>${row.kind === "income" ? "cobro" : "cargo"}</small></th><td>${money(row.plannedAvg)} → ${money(row.observedAvg)}</td><td>${dia}</td><td>${real}</td><td>${escapeHtml(previsionV2ContrasteLectura(row))}${usar}</td></tr>`;
+  return `<tr data-contraste-estado="${row.revisar ? "revisar" : "cuadra"}"><th scope="row">${escapeHtml(row.label)}<br><small>${row.kind === "income" ? "cobro" : "cargo"}</small></th><td>${money(row.plannedAvg)} → ${money(row.observedAvg)}</td><td>${dia}</td><td>${real}</td><td>${escapeHtml(previsionV2ContrasteLectura(row))}</td></tr>`;
+}
+
+// Las acciones van fuera de la tabla, en una lista: en el móvil la tabla se desplaza en horizontal y un botón en su última columna
+// quedaba fuera de alcance (e2e a 390 px, 3/12/2026).
+function previsionV2ContrasteAccionesHtml(rows, ajustables = new Set()) {
+  const items = rows.map((row) => {
+    // Un cargo que la previsión cuenta más tarde de lo que se cobra: con un toque, el día más tardío visto pasa a ser su día de cargo (WP-08).
+    const usar = row.kind === "expense" && row.day?.verdict === "optimista" && row.days
+      ? `<button type="button" class="hoy-v2-link" data-prevision-v2-contraste-dia="${escapeHtml(row.key)}" data-dia="${row.days.latest}" data-label="${escapeHtml(row.label)}" aria-label="Usar el día ${row.days.latest} para ${escapeHtml(row.label)}">Usar el día ${row.days.latest}</button>`
+      : "";
+    const ajustar = row.amount.verdict === "desviado" && row.observedMonths >= 2 && ajustables.has(row.key)
+      ? `<button type="button" class="hoy-v2-link" data-prevision-v2-ajustar="${escapeHtml(row.key)}" data-kind="${row.kind}" data-delta="${row.amount.gap}" data-label="${escapeHtml(row.label)}" aria-label="Ajustar ${escapeHtml(row.label)} a lo de los extractos, 12 meses">Ajustar 12 meses (${row.amount.gap > 0 ? "+" : "−"}${money(Math.abs(row.amount.gap))}/mes)</button>`
+      : "";
+    return usar || ajustar ? `<li><strong>${escapeHtml(row.label)}</strong>: ${[ajustar, usar].filter(Boolean).join(" · ")}</li>` : "";
+  }).filter(Boolean);
+  return items.length ? `<p class="e19-kpi-note prev-v2-contraste-acciones-titulo">Qué podéis hacer (se ve antes de aplicar y se deshace):</p><ul class="prev-v2-contraste-acciones">${items.join("")}</ul>` : "";
 }
 
 function previsionV2ContrasteTabla(rows, caption, refLabel) {
@@ -1735,6 +1928,21 @@ function previsionV2ContrasteClick(event) {
   qs("prevV2ContrasteTitulo")?.setAttribute("tabindex", "-1");
   qs("prevV2ContrasteTitulo")?.focus();
   return true;
+}
+
+/**
+ * N55 fase 2 (D-N70 c, 3/12/2026): «¿Me fío de la previsión?» reúne el contraste por partida y el gasto variable medido (PRV-01), que
+ * se mueve dentro (no se borra). La calidad del dato sigue en «Rango probable, calidad del dato y acierto», enlazada desde aquí.
+ * Sin contraste (sin extractos o sin meses completos), las dos piezas van sueltas como antes.
+ */
+function previsionV2MeFioHtml(today) {
+  const contraste = previsionV2ContrasteHtml(today);
+  const variable = previsionV2GastoVariableHtml(today);
+  if (!contraste.trim().startsWith("<section")) return `${variable}${contraste}`;
+  const cierre = contraste.lastIndexOf("</section>");
+  return `${contraste.slice(0, cierre)}<div class="prev-v2-mefio-variable">${variable}</div>
+      <p class="e19-kpi-note"><button type="button" class="hoy-v2-link" data-prevision-v2-nav="prevision">Calidad del dato y acierto de la caja</button></p>
+    ${contraste.slice(cierre)}`;
 }
 
 function previsionV2ContrasteHtml(today) {
@@ -1762,11 +1970,13 @@ function previsionV2ContrasteHtml(today) {
       <p>En ${escapeHtml(periodo)} (${c.months.length} meses completos), <strong>${s.revisar} de ${c.rows.length} partidas</strong> se apartan del plan${s.optimistas ? `, ${s.optimistas} de forma optimista` : ""}. ${efecto}</p>
       ${sinPartida}
       ${principal}
+      ${revisar.length ? previsionV2ContrasteAccionesHtml(revisar.slice(0, PREVISION_V2_CONTRASTE_TOP), c.ajustables) : ""}
+      ${previsionV2AjusteHtml(c)}
       <details class="prev-v2-contraste-detalle"${previsionV2ContrasteAbierto ? " open" : ""}><summary>Todas las partidas (${c.rows.length}) y por qué la previsión no cambia al importar</summary>
         ${previsionV2ContrasteTabla(c.rows, "Todas las partidas: plan frente a extractos", c.refLabel)}
-        <p class="e19-kpi-note">Los importes de los meses que vienen salen del plan (Partidas) y no de los extractos: un extracto escribe lo real del mes en que cae. Las fechas de las nóminas y del local siguen reglas de la casa (más tarde de lo real, por prudencia; las decidisteis el 1/10), que mandan sobre lo observado. Por eso importar no cambia la previsión. Corregirlo, partida a partida y con vuestro visto bueno, es lo siguiente (D-N70).</p>
+        <p class="e19-kpi-note">Los importes de los meses que vienen salen del plan (Partidas): un extracto escribe lo real del mes en que cae. Por eso, al importar, la cifra no se mueve sola: «Ajustar 12 meses» la acerca a lo real, partida a partida. Las fechas de los cobros, en cambio, ya se aprenden de los extractos (el día más tardío de los últimos 3 meses, con al menos 2; lo decidisteis el 3/12, D-N70); sin esa historia, siguen las reglas de la casa.</p>
       </details>
-      <p class="e19-kpi-note">Solo mide (salvo «Usar el día», que guarda el día de cargo): la previsión sigue con el plan. El gasto variable se mide en su tarjeta.</p>
+      <p class="e19-kpi-note">Mide; solo cambia algo con «Ajustar» o «Usar el día», y se deshace.</p>
     </section>`;
 }
 
@@ -2489,8 +2699,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
       ${semana ? `<p class="prev-v2-semana">${escapeHtml(semana)}</p>` : ""}
       <div class="prev-v2-comparar-bloque">${previsionV2VistaHtml()}${previsionV2CompararHtml(prueba, today)}</div>
     </article>
-    ${previsionV2GastoVariableHtml(today)}
-    ${previsionV2ContrasteHtml(today)}
+    ${previsionV2MeFioHtml(today)}
     ${previsionV2AnualHtml({ rows, today, floor, horizonte, prueba })}
     ${previsionV2ArregloHtml({ tramo, floor, today })}
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
@@ -2653,6 +2862,8 @@ function previsionV2Init() {
   box?.addEventListener("click", (event) => {
     if (previsionV2ApartarClick(event)) return;
     if (previsionV2ContrasteClick(event)) return;
+    if (previsionV2AjusteClick(event)) return;
+    if (previsionV2VariableAplicarClick(event)) return;
     const horizonte = event.target.closest("[data-prevision-v2-horizonte]");
     if (horizonte) {
       try { localStorage.setItem("prevision-v2-horizonte", horizonte.dataset.previsionV2Horizonte); } catch { /* sin guardar: vale para esta visita */ }
