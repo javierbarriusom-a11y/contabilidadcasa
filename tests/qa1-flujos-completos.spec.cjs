@@ -11582,12 +11582,20 @@ test.describe("SVD-1 · Simulador visual de deuda con los contratos reales", () 
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/index.html#deuda-simulador");
-    await page.evaluate(() => {
-      try { localStorage.clear(); localStorage.setItem("simulador-v2-modo", "anterior"); } catch { /* sin almacenamiento */ }
-      localStorage.setItem("planDeudaV5SinEntidad C", JSON.stringify({ notes: "Nota guardada solo en el simulador", cb_discount: "41" }));
+    // Se siembra antes de que arranque ningún script de la app, una sola vez, y sin una carga previa: si se sembrara con la app ya
+    // abierta (goto + clear + setItem + reload), el guardado de la primera carga (el estado de demo, que llega tarde bajo carga) pisaba
+    // lo sembrado, la app arrancaba con estado propio y el rescate —que solo actúa si la app no tiene estado— no se aplicaba (~1 de 40
+    // con la máquina cargada). Es la situación real: el iframe guardó algo en una versión anterior y la app aún no tiene estado.
+    await page.addInitScript(() => {
+      try {
+        if (window.top !== window || sessionStorage.getItem("svd1-sembrado")) return;
+        sessionStorage.setItem("svd1-sembrado", "1");
+        localStorage.clear();
+        localStorage.setItem("simulador-v2-modo", "anterior");
+        localStorage.setItem("planDeudaV5SinEntidad C", JSON.stringify({ notes: "Nota guardada solo en el simulador", cb_discount: "41" }));
+      } catch { /* sin almacenamiento */ }
     });
-    await page.reload();
+    await page.goto("/index.html#deuda-simulador");
     await expect.poll(async () => (await estadoApp(page)).notes, { timeout: 20000 }).toBe("Nota guardada solo en el simulador");
     expect((await estadoApp(page)).cb_discount).toBe("41");
     expect(pageErrors).toEqual([]);
