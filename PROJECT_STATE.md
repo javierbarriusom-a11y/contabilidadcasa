@@ -118,6 +118,22 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 3 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): renombrar la partida desde Movimientos
+
+**Petición del hogar** (captura de Movimientos): «permitir reasignar las partidas por si me he equivocado y poder editar los nombres. Que se actualice aquí y en todas las pantallas que sean necesarias».
+
+**Lo que ya existía (comprobado en el código, no se rehizo):** tocar una fila abre la ficha con el bloque «Partida» (selector, «+ Nueva partida», «solo este / todos los del concepto», «Guardar partida», «Deshacer», «Dividir»); y renombrar partidas ya se podía en Plan › Partidas (campo de nombre + «Guardar»). Lo que faltaba: **descubrirlo desde Movimientos** y **renombrar sin salir de la ficha**.
+
+**Hecho:**
+- Ficha de un movimiento › Partida: enlace **«Cambiar el nombre de esta partida»** (plegado, 0 titulares nuevos). Renombra la partida elegida en el selector con la misma mecánica de Plan › Partidas (`rowLabelOverrides`, y la etiqueta si es propia). La clave de la serie es `tipo|id`, no el nombre: **no se pierde ninguna regla, importe ni movimiento**. Rechaza vacío y un nombre que ya lleva otra partida del mismo tipo. Se ve en todas las pantallas porque todas leen `displayLabelForRow` (Movimientos, Plan, Clasificar, Cierre…).
+- Lista de Movimientos: una línea de pista («Toca un movimiento para cambiarle la partida (o el nombre de la partida)»).
+- Novedad `2026-12-03-renombrar-partida`; capacidad `renombrar-partida-en-movimientos`; versiones `ficha-movimiento-ui.js`/`movimientos-v2.js`/`novedades.js` a `20261203ren` (regex de versión ampliadas, ninguna prueba retirada).
+- Prueba e2e «Cambiar el nombre de esta partida» a 1440 y 390 px (vacío, duplicado, guardado, selector actualizado, Plan › Partidas con el nombre nuevo, sin desbordar); el techo N38 sigue en verde.
+
+**No hecho, a propósito:** renombrar el **texto del movimiento** (lo que escribe el banco). Es dato de importación (la huella y los emparejados dependen de él) y N20 ya lo muestra limpio sin tocarlo. Si el hogar se refería a eso, hay que decirlo: es un almacén nuevo (nombre propio por movimiento) con su persistencia y sincronización.
+
+**Cifras:** `npm test` 7.260/7.260 (la regla de versión ampliada); e2e de la ficha y N38 en verde; `npm run verify` completo en verde (tests, lint, typecheck, a11y, rendimiento, build, privacidad, smoke).
+
 ## Cierre de sesión — 2 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): lote de series («Varias partidas a la vez»)
 
 - **2/12 · Petición del hogar: «construye la mejora del lote».** El hogar pasó las seis financiaciones express (0 % de TIN, comisión de cancelación 0 €, comisiones ya pagadas; las cifras reales **no** van al repositorio) y pidió actualizar sus partidas «en la previsión y a futuro hasta el mes que toque».

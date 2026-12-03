@@ -7,7 +7,8 @@
 ## 1. Dónde estamos (ACTUALIZAR)
 
 - **`main`:** el de N35-N44 (1/12), publicado; ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.256/7.256** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **Pruebas:** `npm test` **7.260/7.260** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **3/12:** en la ficha de un movimiento, «Cambiar el nombre de esta partida» (rename en todas las pantallas) y una pista en la lista de Movimientos; ver `PROJECT_STATE.md` (3/12). Pendiente de preguntar al hogar: ¿también el texto del movimiento?
 - **2/12:** lote de series («Varias partidas a la vez», Plan › Partidas › Series recurrentes) construido a petición del hogar; ver `PROJECT_STATE.md` (2/12). Después, «Pagar con mi caja» en Deuda › Préstamo (sin préstamo, con comisión por cancelar y suelo **del ejercicio**, no el de la app).
 - **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). Siguiente decisión libre: D-N70.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.

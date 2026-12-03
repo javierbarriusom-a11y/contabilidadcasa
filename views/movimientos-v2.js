@@ -547,7 +547,8 @@ function movV2List(filtered) {
   const more = filtered.length > movV2Limit
     ? `<button type="button" class="e19-btn e19-btn-secondary mov-v2-mas" data-mov-v2-mas>Ver ${Math.min(MOV_V2_PAGE, filtered.length - movV2Limit)} más (quedan ${filtered.length - movV2Limit})</button>`
     : "";
-  return `<div class="mov-v2-tabla">
+  return `<p class="e19-kpi-note mov-v2-pista">Toca un movimiento para cambiarle la partida (o el nombre de la partida).</p>
+  <div class="mov-v2-tabla">
     <div class="mov-v2-cabecera mov-v2-solo-ancho" aria-hidden="true"><span>Fecha</span><span>Concepto</span><span>Cuenta</span><span>Partida</span><span>Importe</span></div>
     ${groups.map((group) => `<p class="mov-v2-dia">${escapeHtml(movV2DayLabel(group.date))}</p><ul class="mov-v2-grupo">${group.items.map(([item, index]) => movV2Row(item, index)).join("")}</ul>`).join("")}
   </div>${more}`;
