@@ -16269,3 +16269,57 @@ test.describe("N38 · Techo de altura por pantalla", () => {
     expect(pageErrors).toEqual([]);
   });
 });
+
+// N55 (3/12/2026, docs/PREVISION_FIABLE_2026-12-03.md) · «¿Me fío de la previsión?»: el plan frente a los extractos, partida a partida.
+// Solo mide: la previsión no cambia. Movimientos INVENTADOS: una nómina que llega 100 € por debajo del plan, y gastos sin partida.
+test.describe("N55 · ¿Me fío de la previsión?", () => {
+  test("contrasta el plan con los extractos por partida, dice lo que no tiene partida y no cambia la previsión", async ({ page }) => {
+    test.setTimeout(90000);
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+    await page.clock.install({ time: new Date(2026, 11, 3, 9, 0, 0) });
+    await page.goto("/index.html#plan");
+    await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+    await page.reload();
+    await expect(page.locator('[data-plan-tab="prevision"]')).toBeVisible({ timeout: 15000 });
+    // Sin extractos, una línea que dice qué hacer (ni titular ni desplegable nuevos: XGO-01).
+    await page.locator('[data-plan-tab="prevision"]').click();
+    await expect(page.locator("#planPrevisionV2 .prev-v2-contraste-pendiente")).toContainText("Importa los extractos");
+    const fila = await page.evaluate(() => {
+      const row = availableSeriesRows("income").find((item) => /persona b/i.test(displayLabelForRow(item)));
+      return { key: seriesKeyForRow(row), label: displayLabelForRow(row) };
+    });
+    const antes = await page.evaluate((key) => forecastMonths().slice(0, 3).map((month) => plannedValueForRow(planningRowBySeriesKey("income", key), month)), fila.key);
+    await page.evaluate(({ key, label }) => {
+      const tx = [];
+      [["2026-08", 28], ["2026-09", 27], ["2026-10", 28], ["2026-11", 28]].forEach(([m, d]) => {
+        tx.push({ date: `${m}-${d}`, movement: "NOMINA EMPRESA EJEMPLO", amount: 1900, month: m, category: "Nomina", accountId: "c1" });
+        tx.push({ date: `${m}-15`, movement: `COMPRA TIENDA ${m}`, amount: -250, month: m, category: "Otros gastos", accountId: "c1" });
+      });
+      baseData.transactions = mergeTransactions(baseData.transactions || [], tx);
+      movementMappings[movementMappingKey(tx[0])] = { kind: "income", rowKey: key, label, updatedAt: new Date().toISOString() };
+      saveMovementMappings();
+      refreshMovementRollups();
+      render();
+    }, fila);
+    await page.locator('[data-plan-tab="prevision"]').click();
+    const seccion = page.locator("#planPrevisionV2 section.prev-v2-contraste");
+    await expect(seccion).toBeVisible();
+    await expect(seccion).toContainText("¿Me fío de la previsión?");
+    await expect(seccion).toContainText("3 meses completos");
+    const persona = seccion.locator("table").first().locator("tbody tr").filter({ hasText: fila.label });
+    await expect(persona).toHaveCount(1);
+    await expect(persona).toContainText("Entra 100 € al mes menos de lo previsto (optimista)");
+    await expect(seccion).toContainText("de lo importado no tiene partida");
+    await expect(seccion.locator('[data-prevision-v2-nav="movements"]')).toBeVisible();
+    // «Todas las partidas» explica por qué importar no cambia la previsión y sigue abierto al repintar.
+    await seccion.locator("summary").click();
+    await expect(seccion).toContainText("Por eso importar no cambia la previsión");
+    await page.evaluate(() => globalThis.previsionV2Render());
+    await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste details")).toHaveAttribute("open", "");
+    // Solo mide: lo previsto sigue igual.
+    expect(await page.evaluate((key) => forecastMonths().slice(0, 3).map((month) => plannedValueForRow(planningRowBySeriesKey("income", key), month)), fila.key)).toEqual(antes);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+    expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+  });
+});

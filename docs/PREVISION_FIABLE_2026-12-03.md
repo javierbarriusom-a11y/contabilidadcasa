@@ -26,6 +26,7 @@ si al importar se acepta «usar el saldo del extracto» (WP-26, `registrar-ui.js
 **Dónde no le doy la razón al hogar (o solo a medias):**
 - **Que los ingresos «salgan iguales» es en parte correcto.** Una nómina fija debe salir igual. El problema no es el importe de la nómina, es **cuándo** llega y la **extra**.
 - **Las reglas del día 25 y del último día natural las decidió el hogar** (1/10/2026), por prudencia: es mejor que la previsión cuente el dinero tarde que pronto.
+  Está escrito en `tests/nomina-principal-ultimo-dia-natural.test.cjs`: «persona 2: la app la fecha el 25 **aunque cobra el 22, a propósito**». **El 25 que veis es vuestra propia regla**, no un fallo.
   Cambiarlas por «el día observado» gana precisión y **pierde prudencia**. Mi recomendación es un punto medio: el día **más tardío** de los últimos tres meses
   observados, nunca uno más temprano. **Se decide en D-N70 (b), no lo cambio solo.**
 - **Más extractos no arreglan nada si no tienen partida (C4).** La primera palanca es clasificar, no importar más.

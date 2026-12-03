@@ -1,0 +1,167 @@
+/**
+ * canonical-forecast-contrast.js
+ *
+ * N55 (3/12/2026, docs/PREVISION_FIABLE_2026-12-03.md) · «¿Me fío de la previsión?». Lo previsto frente a lo que dicen los extractos,
+ * partida a partida. Motor puro: ni DOM, ni almacenamiento, ni reloj. Solo MIDE; no cambia ninguna cifra de la previsión.
+ *
+ * Por qué hace falta: la previsión es «plan primero». Los importes de los meses futuros salen de la hoja del plan y las fechas de los
+ * cobros, de reglas fijas (`canonical-timing.js`). Los extractos escriben el real del mes en que caen y nada más, así que el hogar importa
+ * y «siempre salen los mismos importes». Esto le enseña dónde se aparta el plan de lo real y en qué dirección.
+ *
+ * Reglas:
+ *   · Se compara plan contra extracto EN LOS MISMOS MESES completos (el error del plan), nunca el extracto contra el mes que viene: así una
+ *     paga extra de diciembre, que no está en septiembre-noviembre, no se marca como error.
+ *   · Un mes sin movimiento de una partida cuenta como 0 € (si el plan lo cuenta y no llega, eso es justo lo que hay que ver).
+ *   · Importe: desviado si la diferencia media pasa de MIN_EUR y de MIN_PCT de lo mayor entre previsto y real.
+ *   · Día: con al menos MIN_MONTHS meses observados. Un cobro contado ANTES del primer día en que ha llegado es «optimista» (cuenta dinero
+ *     que aún no hay); contado el día más tardío observado o después, «prudente». En un cargo es al revés.
+ *   · Dirección del importe: un cobro con menos real que previsto, o un cargo con más, es «optimista».
+ */
+(function attachCanonicalForecastContrast(root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.FinanceCanonicalForecastContrast = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function canonicalForecastContrastFactory() {
+  "use strict";
+
+  const SCHEMA_ID = "finance-forecast-contrast/v1";
+  const DEFAULTS = Object.freeze({ MIN_EUR: 20, MIN_PCT: 0.05, MIN_MONTHS: 2, MAX_MONTHS: 3 });
+
+  function num(value) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function round2(value) {
+    return Math.round((num(value) + Number.EPSILON) * 100) / 100;
+  }
+
+  function median(values) {
+    const sorted = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  function monthOk(key) {
+    return /^\d{4}-\d{2}$/.test(String(key || ""));
+  }
+
+  function dayVerdict(kind, day, earliest, latest) {
+    if (!Number.isInteger(day) || !Number.isInteger(earliest) || !Number.isInteger(latest)) return null;
+    if (kind === "income") {
+      if (day < earliest) return { verdict: "optimista", days: earliest - day };
+      if (day >= latest) return { verdict: "prudente", days: day - latest };
+      return { verdict: "dentro", days: 0 };
+    }
+    if (day > latest) return { verdict: "optimista", days: day - latest };
+    if (day <= earliest) return { verdict: "prudente", days: earliest - day };
+    return { verdict: "dentro", days: 0 };
+  }
+
+  function amountVerdict(kind, plannedAvg, observedAvg, monthsObserved, options) {
+    const gap = round2(observedAvg - plannedAvg);
+    if (!monthsObserved && plannedAvg > 0) return { verdict: "no-aparece", gap, direction: kind === "income" ? "optimista" : "prudente" };
+    if (plannedAvg <= 0 && observedAvg > 0) return { verdict: "fuera-del-plan", gap, direction: kind === "income" ? "prudente" : "optimista" };
+    const limit = Math.max(options.MIN_EUR, options.MIN_PCT * Math.max(plannedAvg, observedAvg));
+    if (Math.abs(gap) < limit) return { verdict: "cuadra", gap, direction: null };
+    const optimistic = kind === "income" ? gap < 0 : gap > 0;
+    return { verdict: "desviado", gap, direction: optimistic ? "optimista" : "prudente" };
+  }
+
+  /**
+   * @param {{
+   *   months?: string[],
+   *   nextMonthKey?: string,
+   *   rows?: Array<{ key: string, label: string, kind: "income"|"expense", planned?: Record<string, number>,
+   *     next?: { amount?: number, day?: number, source?: string, confidence?: string } }>,
+   *   observed?: Array<{ key: string, monthKey: string, amount: number, day?: number }>,
+   *   unmapped?: { income?: number, expense?: number, count?: number },
+   * }} input
+   * @param {Partial<typeof DEFAULTS>} [opts]
+   */
+  function contrast(input = {}, opts = {}) {
+    const options = { ...DEFAULTS, ...opts };
+    const months = [...new Set((Array.isArray(input.months) ? input.months : []).filter(monthOk))].sort().slice(-options.MAX_MONTHS);
+    const gate = { ok: months.length >= options.MIN_MONTHS, months: months.length, minMonths: options.MIN_MONTHS };
+    const monthSet = new Set(months);
+    // Por partida y mes: la suma y el día del movimiento mayor (el que «es» el cobro o el cargo de ese mes).
+    const byKey = new Map();
+    (Array.isArray(input.observed) ? input.observed : []).forEach((item) => {
+      if (!item || !monthSet.has(item.monthKey)) return;
+      const amount = Math.abs(num(item.amount));
+      if (!amount) return;
+      if (!byKey.has(item.key)) byKey.set(item.key, new Map());
+      const perMonth = byKey.get(item.key);
+      const current = perMonth.get(item.monthKey) || { amount: 0, top: 0, day: null };
+      current.amount += amount;
+      if (amount > current.top && Number.isInteger(item.day)) {
+        current.top = amount;
+        current.day = item.day;
+      }
+      perMonth.set(item.monthKey, current);
+    });
+
+    const rows = (Array.isArray(input.rows) ? input.rows : []).map((row) => {
+      const kind = row.kind === "income" ? "income" : "expense";
+      const perMonth = byKey.get(row.key) || new Map();
+      const plannedAvg = months.length ? round2(months.reduce((sum, month) => sum + Math.abs(num(row.planned?.[month])), 0) / months.length) : 0;
+      const observedAvg = months.length ? round2(months.reduce((sum, month) => sum + (perMonth.get(month)?.amount || 0), 0) / months.length) : 0;
+      const observedMonths = months.filter((month) => perMonth.has(month));
+      const days = observedMonths.map((month) => perMonth.get(month).day).filter((day) => Number.isInteger(day));
+      const amountInfo = amountVerdict(kind, plannedAvg, observedAvg, observedMonths.length, options);
+      const next = row.next || {};
+      const nextDay = Number.isInteger(next.day) ? next.day : null;
+      const dayInfo = days.length >= options.MIN_MONTHS && nextDay !== null && num(next.amount) > 0 ? dayVerdict(kind, nextDay, Math.min(...days), Math.max(...days)) : null;
+      const revisar = gate.ok && (amountInfo.verdict !== "cuadra" || dayInfo?.verdict === "optimista");
+      return {
+        key: row.key,
+        label: String(row.label || row.key || ""),
+        kind,
+        plannedAvg,
+        observedAvg,
+        observedMonths: observedMonths.length,
+        typicalAmount: round2(median(observedMonths.map((month) => perMonth.get(month).amount)) || 0),
+        amount: amountInfo,
+        days: days.length ? { earliest: Math.min(...days), latest: Math.max(...days), typical: median(days) } : null,
+        next: { amount: round2(Math.abs(num(next.amount))), day: nextDay, source: String(next.source || ""), confidence: String(next.confidence || "") },
+        day: dayInfo,
+        revisar,
+        // Lo que pesa: la desviación de importe al mes, y un cobro contado antes de llegar pesa todo su importe (la caja de esos días).
+        peso: round2(Math.abs(amountInfo.gap) + (dayInfo?.verdict === "optimista" ? Math.abs(num(next.amount)) : 0)),
+      };
+    }).filter((row) => row.plannedAvg > 0 || row.observedAvg > 0 || row.next.amount > 0);
+
+    rows.sort((a, b) => Number(b.revisar) - Number(a.revisar) || b.peso - a.peso || a.label.localeCompare(b.label, "es"));
+
+    const sumGap = (kind) => round2(rows.filter((row) => row.kind === kind && row.amount.verdict !== "cuadra").reduce((sum, row) => sum + row.amount.gap, 0));
+    const ingresos = sumGap("income");
+    const gastos = sumGap("expense");
+    const mapped = rows.reduce((sum, row) => sum + row.observedAvg * months.length, 0);
+    const sinPartida = Math.abs(num(input.unmapped?.income)) + Math.abs(num(input.unmapped?.expense));
+    return {
+      schemaId: SCHEMA_ID,
+      months,
+      nextMonthKey: String(input.nextMonthKey || ""),
+      gate,
+      rows,
+      summary: {
+        revisar: rows.filter((row) => row.revisar).length,
+        cuadran: rows.filter((row) => !row.revisar).length,
+        optimistas: rows.filter((row) => row.revisar && (row.amount.direction === "optimista" || row.day?.verdict === "optimista")).length,
+        // Lo real menos lo previsto, al mes: en los cobros (negativo = entra menos de lo que el plan cuenta) y en los cargos (positivo = sale más).
+        desvioIngresosMes: ingresos,
+        desvioGastosMes: gastos,
+        // Efecto en la caja de cada mes: positivo, la realidad deja más de lo que el plan cuenta.
+        efectoCajaMes: round2(ingresos - gastos),
+      },
+      unmapped: {
+        euros: round2(sinPartida),
+        count: Math.max(0, Math.round(num(input.unmapped?.count))),
+        share: mapped + sinPartida > 0 ? round2(sinPartida / (mapped + sinPartida)) : 0,
+      },
+    };
+  }
+
+  return { SCHEMA_ID, DEFAULTS, contrast, median, dayVerdict };
+});

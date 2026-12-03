@@ -2196,6 +2196,25 @@
       "novedades": [
         "2026-12-03-renombrar-partida"
       ]
+    },
+    {
+      "id": "me-fio-prevision",
+      "verbo": "Contrastar la previsión con los extractos, partida a partida: importe, día y lo que no tiene partida",
+      "sinonimos": [
+        "me fio",
+        "fiable",
+        "previsión no cambia",
+        "plan frente a real",
+        "extractos",
+        "día de cobro"
+      ],
+      "donde": "#plan › Previsión › ¿Me fío de la previsión?",
+      "origen": [
+        "N55"
+      ],
+      "novedades": [
+        "2026-12-03-me-fio-prevision"
+      ]
     }
   ],
   "noSonCapacidad": [

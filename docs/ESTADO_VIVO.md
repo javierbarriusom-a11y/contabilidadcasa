@@ -7,11 +7,12 @@
 ## 1. Dónde estamos (ACTUALIZAR)
 
 - **`main`:** el de N35-N44 (1/12), publicado; ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.260/7.260** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **Pruebas:** `npm test` **7.269/7.269** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **3/12 (tarde):** **previsión fiable**: diagnóstico (`docs/PREVISION_FIABLE_2026-12-03.md`: la previsión es «plan primero», cinco causas) y **N55** «¿Me fío de la previsión?» en Plan › Previsión (solo mide). **Propuesta N55-N64 por casos de uso** y **D-N70 pedida** (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-03_N55-N64.md`, la vigente). Motores `canonical-*`: **149**.
 - **3/12:** en la ficha de un movimiento, «Cambiar el nombre de esta partida» (rename en todas las pantallas) y una pista en la lista de Movimientos; ver `PROJECT_STATE.md` (3/12). Y «mi nombre para este movimiento» (alias de visualización, el dato del banco intacto; almacén `nombres-movimientos` en la copia).
 - **2/12 (noche):** la prueba intermitente «SVD-1 · se rescata una vez» era de la prueba (sembraba el almacenamiento con la app ya escribiendo); arreglada sembrando antes de arrancar. Ver `PROJECT_STATE.md`.
 - **2/12:** lote de series («Varias partidas a la vez», Plan › Partidas › Series recurrentes) construido a petición del hogar; ver `PROJECT_STATE.md` (2/12). Después, «Pagar con mi caja» en Deuda › Préstamo (sin préstamo, con comisión por cancelar y suelo **del ejercicio**, no el de la app).
-- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). Siguiente decisión libre: D-N70.**
+- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). D-N70 pedida (3/12, N55-N64, fechas de cobros, D-N12). Siguiente decisión libre: D-N71.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
 
 ## 2. Qué espera al hogar (no se construye sin la respuesta)
@@ -24,6 +25,7 @@
 | **N22 / N45 / D-N69** | Respuestas del banco, captura de impagos, «Lo hemos firmado» (= `PROJECT_STATE` 561) **y los datos del crédito: Bankinter (saldo, meses, TIN), pendientes, caja. Oferta en curso: 18.500 € a 72 m, TIN 8,50 %. Suelo 5.000 € solo del ejercicio** | el crédito |
 | **N17** | Cierre de diciembre y revisión de adopción del **14/1** | retirar lo que no se usa |
 | **N26** | Abrir Hoy en cada iPhone con la versión nueva y **pegar el informe** (Ajustes › Uso de la app › «Informe para pegar»). **Ya lleva `instalada`, `nube` y `copiaDias`: responde también D-N67 (b)** | la medida real de todo lo demás, **N25, N33, N29, N30, N38** |
+| **D-N70** | (a) N55-N64; (b) fechas de cobros aprendidas y extra con su línea (N57); (c) N55 absorbe calidad y gasto variable; (d) N56 escribe el importe típico (¿12 meses?); (e) **D-N12**, recálculo del variable; (f) ¿qué es el ingreso del día 1? | N56, N57, N58, N61 |
 | **D-N68** | (a) N35-N44, (c) icono de cada iPhone y **no reinstalar sin copia**, (d) ¿alguien usa `?tema=clasico`?, (e) tocar `CLAUDE.md` por N41, (f) #702: rehacer o cerrar, (g) plegar Partidas tras el informe | N35-N44 |
 
 El informe de N26 es la única medida **real** que existe; todo lo medido con el hogar sintético (`tools/synthetic-bank-statement.mjs`) es con datos inventados.
@@ -51,7 +53,7 @@ en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2
    (el proyecto `safari` solo corre en el CI; el proyecto `e2e` ya cubre los tests `@safari` a 390 px en Chromium).
 2. `npm run verify` completo antes de publicar (no pasarlo por `grep`: oculta el código de salida).
 3. Tras un squash, la rama de trabajo queda «divergente»: `git fetch origin main && git merge -s ours origin/main` y push **sin forzar**.
-4. PR en borrador (`gh api -X POST repos/…/pulls` con `"draft":true`), esperar las 8 comprobaciones, `…/pulls/N/ccr/ready_for_review`, `PUT …/pulls/N/merge -f merge_method=squash`.
+4. PR en borrador (`gh api -X POST repos/…/pulls` con `"draft":true`), esperar todas las comprobaciones (contarlas en el PR), `…/pulls/N/ccr/ready_for_review`, `PUT …/pulls/N/merge -f merge_method=squash`.
 5. Esperar **«Verify and deploy Pages»** sobre el commit nuevo; después `POST …/actions/workflows/330357796/dispatches -f ref=main` («Published availability») y comprobar que **su `head_sha` es el nuevo**
    (el último run puede ser del anterior). Un fallo aislado de ejecutor («Test ended», SIGSEGV de Chromium) se relanza **una vez**, solo el trabajo fallido, y se dice.
 
@@ -72,5 +74,5 @@ en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2
 - **Lo reciente:** `PROJECT_STATE.md` (93 entradas; **por encima de 120 se archiva** a `docs/historial/`). Índice de decisiones vigentes arriba del todo.
 - **Lo archivado:** `docs/historial/` (hasta el 14/11/2026). **Es un archivo, no un resumen: idéntico a lo que había.**
 - **El rediseño y cada pantalla:** `docs/rediseno/ESTADO.md` (manda sobre `HANDOFF.md`); **lo que hace la app:** `docs/gobierno/capacidades.json` (113 capacidades).
-- **Propuestas:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md` (la vigente) y las anteriores en `docs/`. **Traspasos:** `docs/traspasos/` (el último: `2026-12-01_traspaso_N35-N44_independientes.md`).
+- **Propuestas:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-03_N55-N64.md` (la vigente; su §3 conserva N45-N54 y el §3 de N35-N44) y las anteriores en `docs/`. **Traspasos:** `docs/traspasos/` (el último: `2026-12-01_traspaso_N35-N44_independientes.md`).
 - **Datos:** viven en el navegador de cada dispositivo (`localStorage`); nada sale sin un toque. El informe de N26 lleva solo agregados.

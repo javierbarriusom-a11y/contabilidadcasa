@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-03-me-fio-prevision",
+      fecha: "2026-12-03",
+      texto: "Plan › Previsión: «¿Me fío de la previsión?». Partida a partida, el plan frente a los extractos: importe, día y lo que no tiene partida.",
+      href: "#plan",
+    },
+    {
       id: "2026-12-03-renombrar-partida",
       fecha: "2026-12-03",
       texto: "Movimientos: tocad uno y cambiad su partida, el nombre de la partida o ponedle vuestro nombre al movimiento (el del banco no se toca).",
