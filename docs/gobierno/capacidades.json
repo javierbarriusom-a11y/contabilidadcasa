@@ -2177,6 +2177,23 @@
       "novedades": [
         "2026-12-02-pagar-con-caja"
       ]
+    },
+    {
+      "id": "renombrar-partida-en-movimientos",
+      "verbo": "Cambiar el nombre de una partida desde un movimiento, con el cambio en todas las pantallas",
+      "sinonimos": [
+        "renombrar partida",
+        "editar nombre de partida",
+        "reasignar partida",
+        "me he equivocado de partida"
+      ],
+      "donde": "#movements › ficha del movimiento › Partida",
+      "origen": [
+        "peticion-hogar-2026-12-03"
+      ],
+      "novedades": [
+        "2026-12-03-renombrar-partida"
+      ]
     }
   ],
   "noSonCapacidad": [

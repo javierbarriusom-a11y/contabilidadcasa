@@ -14488,6 +14488,42 @@ test.describe("D-N57 · asignación flexible y nueva partida desde la ficha", ()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
       expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
     });
+
+    test(`«Cambiar el nombre de esta partida» en la ficha de un movimiento, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#movements");
+      const ficha = await sembrarFicha(page);
+      const claves = await ficha.locator("#movementDetailPartida option").evaluateAll((list) => list.map((o) => o.value).filter(Boolean));
+      expect(claves.length).toBeGreaterThanOrEqual(2);
+      await ficha.locator("#movementDetailPartida").selectOption(claves[0]);
+      await ficha.locator("#fichaMovRenombrarAbrir").click();
+      await expect(ficha.locator("#fichaMovRenombrar")).toBeVisible();
+      await expect(ficha.locator("#fichaMovRenombrarNombre")).toBeFocused();
+      await ficha.locator("#fichaMovRenombrarNombre").fill("");
+      await ficha.locator("#fichaMovRenombrarGuardar").click();
+      await expect(ficha.locator("#fichaMovRenombrarError")).toHaveText("Ponle un nombre a la partida.");
+      // Un nombre que ya lleva otra partida se rechaza.
+      const otra = await page.evaluate((key) => displayLabelForRow(rowForSeriesKey(key)), claves[1]);
+      await ficha.locator("#fichaMovRenombrarNombre").fill(otra);
+      await ficha.locator("#fichaMovRenombrarGuardar").click();
+      await expect(ficha.locator("#fichaMovRenombrarError")).toContainText("Ya hay otra partida");
+      await ficha.locator("#fichaMovRenombrarNombre").fill("Partida renombrada 3D");
+      await ficha.locator("#fichaMovRenombrarNombre").press("Enter");
+      await expect(ficha.locator("#fichaMovRenombrar")).toBeHidden();
+      await expect(ficha.locator("#movementDetailPartida option:checked")).toContainText("Partida renombrada 3D");
+      const visto = await page.evaluate((key) => ({
+        etiqueta: displayLabelForRow(rowForSeriesKey(key)),
+        guardado: JSON.parse(localStorage.getItem(storageKey("rowLabelOverrides")) || "{}")[key] || null,
+        enPlan: document.querySelector(`[data-partidas-label-key="${key}"]`)?.value || null,
+      }), claves[0]);
+      expect(visto.etiqueta).toBe("Partida renombrada 3D");
+      expect(visto.guardado || visto.etiqueta).toBe("Partida renombrada 3D");
+      if (visto.enPlan !== null) expect(visto.enPlan).toBe("Partida renombrada 3D");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
   }
 });
 

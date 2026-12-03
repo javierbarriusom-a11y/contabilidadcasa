@@ -192,6 +192,7 @@ function renderMovementDetailDialog() {
         <select id="movementDetailPartida" data-elegir-partida data-elegir-nueva="#fichaMovNuevaAbrir">${movementMappingOptions(kind, mapping?.row ? seriesKeyForRow(mapping.row) : "")}</select>
       </label>
       ${fichaMovNuevaHtml(kind)}
+      ${fichaMovRenombrarHtml()}
       ${fichaMovAlcanceHtml({ prefijo: "movementDetail", idTodos: "movementDetailRemember", todos: reglaPartida, grupo: grupoPartida, nombre, conFirmados: true })}
       <p class="ficha-mov-error" id="movementDetailError" role="alert" hidden></p>
       ${fichaMovAvisoHtml(row, "partida")}
@@ -231,6 +232,7 @@ function renderMovementDetailDialog() {
   };
   fichaMovDivisionEscuchas();
   fichaMovNuevaEscuchas(row, kind);
+  fichaMovRenombrarEscuchas(kind);
   qs("fichaMovDeshacer")?.addEventListener("click", fichaMovDeshacer);
   qs("fichaMovQuitarPatron")?.addEventListener("click", fichaMovQuitarPatron);
   qs("movementDetailViewReceipt")?.addEventListener("click", () => viewReceiptAttachment(row));
@@ -338,6 +340,95 @@ function fichaMovNuevaEscuchas(row, kind) {
   qs("fichaMovNuevaNombre")?.addEventListener("keydown", (event) => {
     if (event.key === "Enter") { event.preventDefault(); fichaMovNuevaCrear(row, kind); }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); fichaMovNuevaAbrir(false, kind); }
+  });
+}
+
+// «Cambiar el nombre de esta partida» (3/12/2026, petición del hogar desde Movimientos: «reasignar las partidas por si me he equivocado y
+// poder editar los nombres»). Renombra la partida ELEGIDA en el selector con la misma mecánica que Plan › Partidas (rowLabelOverrides y,
+// si es propia, su etiqueta): la clave de la serie es `tipo|id`, no depende del nombre, así que no se pierde ninguna regla ni importe.
+// Se ve en todas partes porque todas leen displayLabelForRow. No toca el texto del banco ni los movimientos.
+function fichaMovRenombrarHtml() {
+  return `<button type="button" class="link-button ficha-mov-nueva-enlace" id="fichaMovRenombrarAbrir" aria-expanded="false" aria-controls="fichaMovRenombrar">Cambiar el nombre de esta partida</button>
+      <div class="ficha-mov-nueva" id="fichaMovRenombrar" role="group" aria-labelledby="fichaMovRenombrarTitulo" hidden>
+        <span class="ficha-mov-nueva-titulo" id="fichaMovRenombrarTitulo">Nombre de la partida elegida</span>
+        <label class="ficha-mov-campo"><span>Nombre</span><input id="fichaMovRenombrarNombre" type="text" maxlength="60" autocomplete="off" /></label>
+        <p class="e19-kpi-note" id="fichaMovRenombrarNota">Cambia el nombre en todas las pantallas y en sus meses. No cambia importes ni reglas ni movimientos.</p>
+        <p class="ficha-mov-error" id="fichaMovRenombrarError" role="alert" hidden></p>
+        <div class="ficha-mov-nueva-botones">
+          <button type="button" class="e19-btn e19-btn-secondary" id="fichaMovRenombrarCancelar">Cancelar</button>
+          <button type="button" class="e19-btn e19-btn-primary" id="fichaMovRenombrarGuardar">Guardar nombre</button>
+        </div>
+      </div>`;
+}
+
+function fichaMovRenombrarAbrir(abrir) {
+  const caja = qs("fichaMovRenombrar");
+  const enlace = qs("fichaMovRenombrarAbrir");
+  if (!caja || !enlace) return;
+  const error = qs("fichaMovRenombrarError");
+  const fallo = (texto) => { if (error) Object.assign(error, { hidden: !texto, textContent: texto }); };
+  fallo("");
+  qs("fichaMovRenombrarNombre")?.removeAttribute("aria-invalid");
+  const actual = rowForSeriesKey(qs("movementDetailPartida")?.value || "");
+  if (abrir && !actual) {
+    caja.hidden = false;
+    enlace.setAttribute("aria-expanded", "true");
+    fallo("Elige primero la partida que quieres renombrar.");
+    return;
+  }
+  caja.hidden = !abrir;
+  enlace.setAttribute("aria-expanded", String(abrir));
+  if (abrir) {
+    const campo = qs("fichaMovRenombrarNombre");
+    if (campo) campo.value = displayLabelForRow(actual);
+    campo?.focus();
+    campo?.select?.();
+  } else enlace.focus();
+}
+
+function fichaMovRenombrarGuardar(kind) {
+  const campo = qs("fichaMovRenombrarNombre");
+  const error = qs("fichaMovRenombrarError");
+  const fallo = (texto) => {
+    if (error) Object.assign(error, { hidden: false, textContent: texto });
+    campo?.setAttribute("aria-invalid", "true");
+    campo?.setAttribute("aria-describedby", "fichaMovRenombrarError");
+    campo?.focus();
+  };
+  const clave = qs("movementDetailPartida")?.value || "";
+  const row = rowForSeriesKey(clave);
+  if (!row) return fallo("Elige primero la partida que quieres renombrar.");
+  const label = String(campo?.value || "").trim().replace(/\s+/g, " ");
+  if (!label) return fallo("Ponle un nombre a la partida.");
+  const actual = displayLabelForRow(row);
+  if (label === actual) return fichaMovRenombrarAbrir(false);
+  const repetida = availableSeriesRows(row.kind).find((item) => seriesKeyForRow(item) !== clave && normalizedText(displayLabelForRow(item)) === normalizedText(label));
+  if (repetida) return fallo(`Ya hay otra partida «${displayLabelForRow(repetida)}» en ${repetida.sectionName}: con el mismo nombre no sabrías cuál es cuál.`);
+  if (label === row.label) delete rowLabelOverrides[clave];
+  else rowLabelOverrides[clave] = label;
+  if (row.custom) {
+    customPlanningRows.filter((item) => seriesKeyForRow(item) === clave).forEach((item) => { item.label = label; });
+    saveCustomPlanningRows();
+  }
+  saveRowLabelOverrides();
+  refreshAllSectionsAfterDataChange();
+  const select = qs("movementDetailPartida");
+  if (select) {
+    select.innerHTML = movementMappingOptions(kind, clave);
+    select.value = clave;
+  }
+  fichaMovRenombrarAbrir(false);
+  fichaMovSincroniza("partida");
+  announceStatus(`Partida renombrada: «${actual}» ahora es «${label}», en todas las pantallas.`);
+}
+
+function fichaMovRenombrarEscuchas(kind) {
+  qs("fichaMovRenombrarAbrir")?.addEventListener("click", () => fichaMovRenombrarAbrir(qs("fichaMovRenombrar")?.hidden));
+  qs("fichaMovRenombrarCancelar")?.addEventListener("click", () => fichaMovRenombrarAbrir(false));
+  qs("fichaMovRenombrarGuardar")?.addEventListener("click", () => fichaMovRenombrarGuardar(kind));
+  qs("fichaMovRenombrarNombre")?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); fichaMovRenombrarGuardar(kind); }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); fichaMovRenombrarAbrir(false); }
   });
 }
 

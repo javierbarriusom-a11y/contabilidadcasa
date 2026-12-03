@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-03-renombrar-partida",
+      fecha: "2026-12-03",
+      texto: "Movimientos: tocad un movimiento y cambiad su partida, o el nombre de la partida; se ve igual en todas las pantallas.",
+      href: "#movements",
+    },
+    {
       id: "2026-12-02-pagar-con-caja",
       fecha: "2026-12-02",
       texto: "Deuda › Préstamo: «Pagar con mi caja». Sin pedir nada, cuánto cuesta y ahorra pagar de golpe, y si respeta el suelo del cálculo.",
