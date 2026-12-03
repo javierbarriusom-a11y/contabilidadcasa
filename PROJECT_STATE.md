@@ -118,6 +118,27 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 3 de diciembre de 2026, noche (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): D-N70 respondida; N57, N56, N58 y N55 fase 2
+
+**D-N70 del hogar:** «a sí, b sí, c sí, d 12 meses, e sí». **(f) (qué es el ingreso del día 1) sigue sin respuesta.** D-N12 queda resuelta (sí, desde enero).
+
+**Hecho:**
+- **N57 (D-N70 b), fechas de cobro aprendidas:** un cobro con partida en al menos 2 de los últimos 3 meses completos se fecha el **día más tardío** de esos meses (el del movimiento mayor de cada mes). Ese día **gana a las reglas fijas** (local 1, persona 2 el 25, último día natural, extra el 15 de diciembre). Sin ese historial, las reglas de siempre. `canonical-forecast-contrast.js` · `learnedDay` (puro). `canonical-timing.js` acepta la dependencia `learnedIncomeDay`. `app.js` cambia **una línea** (la de `timingEngine`, sin añadir ninguna: ARQ-4 intacto). La vista la sirve con `previsionV2DiaCobroAprendido` (en caché y con guarda de reentrada). En «¿Me fío?», origen «aprendido de los extractos». **Pendiente de N57: la paga extra como línea propia** (toca la forma del plan; no se hace a ciegas sin (f)).
+- **N56 (D-N70 d), «Ajustar 12 meses»:** en una partida desviada con 2 o más meses observados (no en financiación), suma la **desviación media al mes** a lo previsto de los 12 meses siguientes, desde el mes en curso. Solo toca los meses con previsto > 0, nunca por debajo de 0, y conserva la forma del plan (una extra sigue siendo extra). Primero enseña «qué ocurrirá» mes a mes; después Aplicar/Cancelar y «Deshacer» hasta recargar. **Aparto de la letra de la propuesta:** no escribe la mediana («importe típico») plana, sino la desviación media, porque escribir un importe plano borraría la estacionalidad del plan (extras, recibos anuales).
+- **N58 (D-N12 = D-N70 e):** «Usar lo medido en la previsión desde enero» escribe en «Gasto variable estimado» la proyección de PRV-01 menos la tarjeta que ya prevé el plan (`max(0, proyección − tarjeta prevista)`), desde el enero siguiente. Diciembre no se toca. Con «qué ocurrirá», Aplicar/Cancelar, «Deshacer» y el estado «ya aplicado».
+- **N55 fase 2 (D-N70 c):** la tarjeta del gasto variable va **dentro** de «¿Me fío de la previsión?», con un enlace a «Calidad del dato y acierto de la caja». Las barras de calidad siguen en su página de detalle: se mueven, no se borran, y el tema clásico conserva sus funciones.
+- **A 390 px**, los botones «Ajustar» y «Usar el día» van en una lista bajo la tabla: dentro de la tabla desplazable la cabecera fija los tapaba.
+
+**Pruebas:** 2 nuevas de N57 en `tests/n55-contraste-prevision.test.cjs` (11 en total). Regex de cableado ampliadas, ninguna retirada:
+- `nd3`, `ntc1` y `wp14`: aceptan la dependencia nueva.
+- `prv01`: «¿Me fío?» y la medición. La comprobación «solo mide» se **acota a la medición**: aplicar es un toque aparte. «Pendiente de vuestra decisión» pasa a «lo decidisteis el 3/12, D-N12».
+
+Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/Deshacer, pliegue) y N58 (reloj al 3/12: diciembre intacto, enero cambia, Deshacer); además pasan las de PRV-01. **Cifras:** `npm test` **7.271/7.271** (dos veces, la segunda tras los docs); `npm run verify` completo en verde; **80/80 e2e** de Previsión (N55, N58, PRV-01, XGO-01, FX-10, DEC-30, cobros, nómina, D-N65, CAT-11, préstamo), a 390 y 1280/1440 px.
+
+**Comprobado en el código:** la caché del día aprendido cambia al importar (movimientos, última fecha, mapeos, revisión de pintado), así que no reproduce el «no cambia al subir extractos». `views/prevision-v2.js` se carga también con `?tema=clasico`: las dos versiones fechan igual. «Deshacer» (N56 y N58) restaura el override previo exacto, o lo borra si no había.
+
+**Lo que cuestiono:** N57 quita prudencia **a propósito** (decisión del hogar). Si un mes la nómina llega antes, el día más tardío lo absorbe. Si llega más tarde que nunca, la previsión vuelve a ser optimista ese mes, y «¿Me fío?» lo marcará. La extra de diciembre, mientras vaya sumada a la nómina, se fecha con la nómina.
+
 ## Cierre de sesión — 3 de diciembre de 2026, tarde (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): previsión fiable (diagnóstico y N55) y propuesta N55-N64
 
 **Petición del hogar:** «No se están actualizando correctamente las previsiones: siempre salen los mismos importes aunque vaya subiendo ficheros de movimientos… me pone que cobro el día 25 de diciembre, pero hay ingresos planificados para el día 1 (extra…). Haz un plan para que las previsiones sean más fidedignas y una pantalla o sección para hacer foco. Y un análisis crítico de la app agrupando por casos de uso, no solo plegando». **No trae D-N69 ni las cifras del crédito.**

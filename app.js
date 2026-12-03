@@ -6005,7 +6005,7 @@ function isPrePayrollIncomeRow(row) {
 // inyectan las utilidades de fecha y texto y los movimientos importados. Se crea al primer uso.
 let timingEngineInstance = null;
 function timingEngine() {
-  return (timingEngineInstance ||= window.FinanceCanonicalTiming.createTimingEngine({ displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel, transactions: () => baseData?.transactions || [], chargeDay: chargeDayForRow, deferral: expectedDeferralForRow }));
+  return (timingEngineInstance ||= window.FinanceCanonicalTiming.createTimingEngine({ displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel, transactions: () => baseData?.transactions || [], chargeDay: chargeDayForRow, deferral: expectedDeferralForRow, learnedIncomeDay: (row) => globalThis.previsionV2DiaCobroAprendido?.(row) || null }));
 }
 // Almacenes locales de WP-08 (`charge-days`) y WP-24 (`personal-allowances`), en la copia y la nube. La previsión los
 // consulta fila a fila en cada mes: se releen solo si cambió el texto guardado (también al llegar de la nube o de una copia).

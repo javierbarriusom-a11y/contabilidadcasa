@@ -55,6 +55,7 @@
    *   transactions: () => Array<any>,
    *   chargeDay?: (row: any) => ({ day: number | "eom", source?: string } | null),
    *   deferral?: (row: any, month: any) => ({ date: string } | null),
+   *   learnedIncomeDay?: (row: any) => ({ day: number, months: number } | null),
    * }} deps
    */
   function createTimingEngine(deps) {
@@ -119,6 +120,14 @@
     function incomeTimingBase(row, month, amount) {
       const label = normalizedText(displayLabelForRow(row));
       const date = dateFromMonthKey(month.key);
+      // N57 (D-N70 b, 3/12/2026, «a sí, b sí»): el día aprendido de los extractos (el más tardío de los últimos 3 meses completos, con al
+      // menos 2) gana a las reglas fijas de abajo. Cuenta como regla (`confidence: "rule"`): sigue siendo una fecha segura para preguntar
+      // «¿ha llegado?» y para aplazar. Sin `learnedIncomeDay` o sin historia, todo es como antes (los 493 casos de WP-07).
+      const learned = deps.learnedIncomeDay ? deps.learnedIncomeDay(row) : null;
+      if (learned && Number.isInteger(learned.day) && learned.day >= 1 && learned.day <= 31) {
+        const day = Math.min(learned.day, monthEndDate(date).getDate());
+        return { day, date: isoLocalDate(new Date(date.getFullYear(), date.getMonth(), day, 12)), source: `día aprendido de los extractos (${learned.months} meses)`, label: dateWithMonthLabel(date, day), confidence: "rule", role: isMainPayrollIncomeRow(row) ? "main-payroll" : "", learned: true };
+      }
       if (label.includes("local")) {
         return { day: 1, date: isoLocalDate(new Date(date.getFullYear(), date.getMonth(), 1, 12)), source: "regla local", label: dateWithMonthLabel(date, 1), confidence: "rule", role: "" };
       }

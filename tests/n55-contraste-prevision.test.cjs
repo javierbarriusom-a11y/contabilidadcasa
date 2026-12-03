@@ -120,3 +120,41 @@ test("N55 · el día de un mes es el del movimiento mayor (una devolución peque
   const r = C.contrast({ months: ["2026-10", "2026-11"], rows: [{ key: "x", label: "X", kind: "expense", planned: { "2026-10": 520, "2026-11": 500 }, next: { amount: 500, day: 10 } }], observed });
   assert.deepEqual(r.rows[0].days, { earliest: 10, latest: 11, typical: 10.5 });
 });
+
+// N57 (D-N70 b, 3/12/2026): el día de un cobro aprendido de los extractos gana a las reglas fijas, con al menos 2 de 3 meses.
+test("N57 · learnedDay: el más tardío de los últimos 3 meses completos, con al menos 2; el movimiento mayor de cada mes", () => {
+  const obs = [
+    { monthKey: "2026-08", amount: 2000, day: 30 },
+    { monthKey: "2026-09", amount: 2000, day: 22 },
+    { monthKey: "2026-10", amount: 2000, day: 24 },
+    { monthKey: "2026-10", amount: 50, day: 29 },
+    { monthKey: "2026-11", amount: 2000, day: 23 },
+  ];
+  assert.deepEqual(C.learnedDay(obs, ["2026-08", "2026-09", "2026-10", "2026-11"]), { day: 24, earliest: 22, months: 3 });
+  assert.equal(C.learnedDay(obs.slice(0, 2), ["2026-10", "2026-11"]), null, "sin 2 meses dentro de la ventana, nada");
+});
+
+test("N57 · con día aprendido, el motor de fechas lo usa en vez de la regla (también el local y la extra de diciembre); sin él, la regla", () => {
+  const base = timing([]);
+  assert.equal(base.incomeTimingForRow({ label: "Local" }, { key: "2026-12" }, 800).day, 1);
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const engine = T.createTimingEngine({
+    displayLabelForRow: (row) => row.label,
+    normalizedText: (v) => String(v || "").toLowerCase(),
+    dateFromMonthKey: (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1, 12),
+    monthEndDate: (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0, 12),
+    lastBusinessDayOfMonth: (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0, 12),
+    isoLocalDate: (d) => iso(d instanceof Date ? d : new Date(d)),
+    localDateFromIso: (v) => (v ? new Date(`${String(v).slice(0, 10)}T12:00:00`) : null),
+    shortDate: (d) => iso(d),
+    dateWithMonthLabel: (d, day) => `${day}`,
+    transactions: () => [],
+    learnedIncomeDay: (row) => (row.label === "Local" ? { day: 4, months: 3 } : row.label === "Paga extra" ? { day: 31, months: 2 } : null),
+  });
+  const local = engine.incomeTimingForRow({ label: "Local" }, { key: "2026-12" }, 800);
+  assert.deepEqual([local.day, local.confidence, local.learned], [4, "rule", true]);
+  assert.match(local.source, /aprendido de los extractos \(3 meses\)/);
+  assert.equal(engine.incomeTimingForRow({ label: "Paga extra" }, { key: "2027-02" }, 1800).day, 28, "un 31 en febrero cae en su último día");
+  assert.equal(engine.incomeTimingForRow({ label: "Otra" }, { key: "2026-12" }, 10).day, 8, "sin aprendizaje, la estimación de siempre");
+});

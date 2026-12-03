@@ -2199,7 +2199,7 @@
     },
     {
       "id": "me-fio-prevision",
-      "verbo": "Contrastar la previsión con los extractos, partida a partida: importe, día y lo que no tiene partida",
+      "verbo": "Contrastar la previsión con los extractos y acercarla a lo real: importe por partida, día de los cobros y gasto variable",
       "sinonimos": [
         "me fio",
         "fiable",
@@ -2213,7 +2213,8 @@
         "N55"
       ],
       "novedades": [
-        "2026-12-03-me-fio-prevision"
+        "2026-12-03-me-fio-prevision",
+        "2026-12-03-prevision-aprende"
       ]
     }
   ],

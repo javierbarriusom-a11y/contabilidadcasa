@@ -100,6 +100,10 @@
     {
       "version": "20261203nom",
       "sha256": "6ad155475ed0604db7e18fa2d511b140f23eae233ca598ce6fb0ac98d085d948"
+    },
+    {
+      "version": "20261203n57",
+      "sha256": "1f1aae329b58f69568c210a649a5e066da1de56c1467197ca7cea78a11d9144a"
     }
   ]
 }
