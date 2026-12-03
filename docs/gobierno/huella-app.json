@@ -96,6 +96,10 @@
     {
       "version": "20261201n36",
       "sha256": "51d7e709abc1bc8c0d9c8d9681209c8fcff29fbcc62cbf5f5d660692884fbc0e"
+    },
+    {
+      "version": "20261203nom",
+      "sha256": "6ad155475ed0604db7e18fa2d511b140f23eae233ca598ce6fb0ac98d085d948"
     }
   ]
 }

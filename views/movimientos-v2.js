@@ -499,6 +499,9 @@ function movV2Tag(partida) {
 const movV2NombresCache = new Map();
 
 function movV2NombreLimpio(row) {
+  // 3/12/2026: el nombre que el hogar le puso (ficha › «Mi nombre para este movimiento») manda sobre el del diccionario y vale para ingresos.
+  const propio = typeof globalThis.fichaMovNombrePropio === "function" ? globalThis.fichaMovNombrePropio(row) : "";
+  if (propio) return propio;
   const comercios = globalThis.FinanceCanonicalComercios;
   if (!comercios?.identificar || !row || !(Number(row.amount) < 0)) return "";
   const texto = `${row.movement || ""} ${row.details || ""}`.trim();
