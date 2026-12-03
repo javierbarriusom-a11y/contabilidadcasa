@@ -213,6 +213,7 @@ const SHELL_URLS = [
   "./canonical-inflacion-hogar.js",
   "./canonical-comercios.js",
   "./canonical-recibos.js",
+  "./canonical-forecast-contrast.js",
   "./views/patrimonio-resumen.js",
   "./adelantos-ui.js",
   "./anyo-pagina-ui.js",

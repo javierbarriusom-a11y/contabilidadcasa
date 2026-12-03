@@ -153,7 +153,7 @@ test("cableado: el motor carga, Previsión lo usa en la hoja del porqué y no es
   assert.match(build, /"canonical-variable-recalibration\.js",/);
   assert.match(sw, /"\.\/canonical-variable-recalibration\.js",/);
   // 14/11 (el hogar no la encontraba): tarjeta propia en Previsión, no dentro de la hoja de la insignia.
-  assert.match(vista, /\$\{previsionV2GastoVariableHtml\(today\)\}\s*\n\s*\$\{previsionV2AnualHtml\(/);
+  assert.match(vista, /\$\{previsionV2GastoVariableHtml\(today\)\}\s*\n\s*(?:\$\{previsionV2ContrasteHtml\(today\)\}\s*\n\s*)?\$\{previsionV2AnualHtml\(/); // N55: el contraste, justo debajo
   const hoja = vista.slice(vista.indexOf("function previsionV2ConfianzaHojaHtml("), vista.indexOf("function previsionV2ConfianzaHojaHtml(") + 3000);
   assert.doesNotMatch(hoja, /previsionV2GastoVariableHtml/);
   const bloque = vista.slice(vista.indexOf("function previsionV2GastoVariable("), vista.indexOf("function previsionV2ConfianzaHojaHtml("));
