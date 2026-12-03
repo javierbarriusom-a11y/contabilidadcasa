@@ -1623,6 +1623,19 @@ function previsionV2ContrasteMes(key, index) {
   return { key, label, index };
 }
 
+function previsionV2ContrasteFilas(month) {
+  const filas = new Map();
+  planningSectionsForMonth(null, month).forEach((section) => {
+    if (section.kind !== "income" && section.kind !== "expense") return;
+    section.rows.forEach((row) => {
+      // El gasto variable estimado y las asignaciones personales no tienen un movimiento propio: los mide su tarjeta (PRV-01, arriba).
+      if (isVariableOperationalRow(row) || row.personalAllowance) return;
+      filas.set(seriesKeyForRow(row), { row, kind: section.kind, value: round2(plannedValueForRow(row, month)) });
+    });
+  });
+  return filas;
+}
+
 function previsionV2Contraste(today) {
   const engine = globalThis.FinanceCanonicalForecastContrast;
   const meses = globalThis.FinanceCanonicalVariableRecalibration;
@@ -1637,27 +1650,25 @@ function previsionV2Contraste(today) {
     const planIndex = new Map(planMonths.map((month, index) => [month.key, index]));
     // Solo meses completos de extracto que estén en el plan: antes del plan no hay previsto con el que comparar.
     const months = meses.completeMonthsFrom(transactions.map((row) => ({ date: row.date })), today).filter((month) => planIndex.has(month)).slice(-3);
-    const nextKey = meses.addMonths(today.slice(0, 7), 1);
+    // El mes de referencia es el EN CURSO (el hogar pregunta por «el 25 de diciembre» a primeros de diciembre).
+    const refKey = today.slice(0, 7);
     const start = modelStartDate();
-    const forecastIndex = Math.max(0, (Number(nextKey.slice(0, 4)) - start.getFullYear()) * 12 + Number(nextKey.slice(5, 7)) - 1 - start.getMonth());
-    const nextMonth = planningMonthForDate(dateFromMonthKey(nextKey), forecastIndex);
-    const pastMonths = months.map((month) => sourcePlanningMonthForMonth(previsionV2ContrasteMes(month, planIndex.get(month))));
-    const rows = [];
-    planningSectionsForMonth(null, nextMonth).forEach((section) => {
-      if (section.kind !== "income" && section.kind !== "expense") return;
-      section.rows.forEach((row) => {
-        // El gasto variable estimado y las asignaciones personales no tienen un movimiento propio: los mide su tarjeta (PRV-01, arriba).
-        if (isVariableOperationalRow(row) || row.personalAllowance) return;
-        const planned = {};
-        pastMonths.forEach((month) => { planned[month.key] = isPlanningRowDeleted(row, month, section.name) ? 0 : plannedValueForRow(row, month); });
-        const amount = round2(plannedValueForRow(row, nextMonth));
-        const timing = amount ? (section.kind === "income" ? incomeTimingForRow(row, nextMonth, amount) : expenseTimingForRow(row, nextMonth, amount)) : null;
-        rows.push({ key: seriesKeyForRow(row), label: displayLabelForRow(row), kind: section.kind, planned, next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.confidence || "" } });
-      });
+    const forecastIndex = Math.max(0, (Number(refKey.slice(0, 4)) - start.getFullYear()) * 12 + Number(refKey.slice(5, 7)) - 1 - start.getMonth());
+    const refMonth = planningMonthForDate(dateFromMonthKey(refKey), forecastIndex);
+    // Lo previsto de cada mes pasado, con las partidas de ESE mes (una partida de un solo mes no cuenta en los demás).
+    const pasados = months.map((month) => ({ key: month, filas: previsionV2ContrasteFilas(sourcePlanningMonthForMonth(previsionV2ContrasteMes(month, planIndex.get(month)))) }));
+    const actuales = previsionV2ContrasteFilas(refMonth);
+    const claves = new Set([...actuales.keys(), ...pasados.flatMap((mes) => [...mes.filas.keys()])]);
+    const rows = [...claves].map((clave) => {
+      const actual = actuales.get(clave);
+      const base = actual || pasados.map((mes) => mes.filas.get(clave)).find(Boolean);
+      const planned = Object.fromEntries(pasados.map((mes) => [mes.key, mes.filas.get(clave)?.value || 0]));
+      const amount = actual?.value || 0;
+      const timing = amount ? (base.kind === "income" ? incomeTimingForRow(actual.row, refMonth, amount) : expenseTimingForRow(actual.row, refMonth, amount)) : null;
+      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.confidence || "" } };
     });
     const monthSet = new Set(months);
     const observed = [];
-    const unmapped = { income: 0, expense: 0, count: 0 };
     transactions.forEach((tx) => {
       const monthKeyValue = String(tx.month || tx.date || "").slice(0, 7);
       const amount = Number(tx.amount || 0);
@@ -1666,18 +1677,11 @@ function previsionV2Contraste(today) {
       const mapping = mappingForMovement(tx);
       if (mapping?.split) {
         mapping.split.forEach((part) => { if (part.row) observed.push({ key: seriesKeyForRow(part.row), monthKey: monthKeyValue, amount: Math.abs(Number(part.amount || 0)), day }); });
-        return;
-      }
-      if (mapping?.row) {
-        observed.push({ key: seriesKeyForRow(mapping.row), monthKey: monthKeyValue, amount: Math.abs(amount), day });
-        return;
-      }
-      if (typeof adelantoEsCobro === "function" && adelantoEsCobro(tx)) return;
-      if (typeof movementIsInternalTransfer === "function" && movementIsInternalTransfer(tx)) return;
-      unmapped[amount > 0 ? "income" : "expense"] += Math.abs(amount);
-      unmapped.count += 1;
+      } else if (mapping?.row) observed.push({ key: seriesKeyForRow(mapping.row), monthKey: monthKeyValue, amount: Math.abs(amount), day });
     });
-    value = { ...engine.contrast({ months, nextMonthKey: nextKey, rows, observed, unmapped }), nextLabel: nextMonth.label || nextKey };
+    // Lo sin partida: la misma cifra que la bandeja de Movimientos (gasto de los últimos 90 días), para no dar dos porcentajes distintos.
+    const meta = typeof clasV2Meta === "function" ? clasV2Meta() : null;
+    value = { ...engine.contrast({ months, nextMonthKey: refKey, rows, observed }), refLabel: refMonth.label || refKey, meta };
   } catch (error) {
     value = { error: String(error?.message || error || "error desconocido").slice(0, 160) };
   }
@@ -1685,7 +1689,7 @@ function previsionV2Contraste(today) {
   return value;
 }
 
-const PREVISION_V2_CONTRASTE_ORIGEN = { rule: "regla de la casa", declared: "día indicado por vosotros", observed: "movimiento real", estimated: "estimado" };
+const PREVISION_V2_CONTRASTE_ORIGEN = { rule: "regla de la casa", declared: "día indicado por vosotros", observed: "ya llegó", estimated: "estimado" };
 
 function previsionV2ContrasteLectura(row) {
   const partes = [];
@@ -1698,22 +1702,39 @@ function previsionV2ContrasteLectura(row) {
   if (d?.verdict === "optimista") partes.push(row.kind === "income"
     ? `Cuenta el cobro el día ${row.next.day} y ha llegado ${rango}: ${d.days} ${d.days === 1 ? "día" : "días"} antes de lo real (optimista)`
     : `Cuenta el cargo el día ${row.next.day} y se ha cobrado ${rango}: ${d.days} ${d.days === 1 ? "día" : "días"} tarde (optimista)`);
-  else if (d?.verdict === "prudente" && d.days >= 3) partes.push(`Cuenta el día ${row.next.day}, ${d.days} días más ${row.kind === "income" ? "tarde" : "pronto"} que lo real (prudente)`);
+  else if (d?.verdict === "prudente" && d.days >= 3) partes.push(`Cuenta el día ${row.next.day} y ${row.kind === "income" ? "llega" : "se cobra"} ${rango}: ${d.days} días más ${row.kind === "income" ? "tarde" : "pronto"} (prudente)`);
   if (!partes.length) return row.observedMonths < 2 && row.plannedAvg > 0 ? "Poca historia para opinar" : "Cuadra";
   return partes.join(". ");
 }
 
 function previsionV2ContrasteFila(row) {
-  const dia = row.next.day ? `${row.next.day} · ${escapeHtml(PREVISION_V2_CONTRASTE_ORIGEN[row.next.confidence] || row.next.source || "")}` : "—";
+  const dia = row.next.day ? `${row.next.day}<br><small>${escapeHtml(PREVISION_V2_CONTRASTE_ORIGEN[row.next.confidence] || row.next.source || "")}</small>` : "—";
   const real = row.days ? (row.days.earliest === row.days.latest ? String(row.days.earliest) : `${row.days.earliest}-${row.days.latest}`) : "—";
-  const dif = row.amount.verdict === "cuadra" ? "—" : `${row.amount.gap > 0 ? "+" : "−"}${money(Math.abs(row.amount.gap))}`;
-  return `<tr data-contraste-estado="${row.revisar ? "revisar" : "cuadra"}"><th scope="row">${escapeHtml(row.label)}<br><small>${row.kind === "income" ? "cobro" : "cargo"}</small></th><td>${money(row.plannedAvg)}</td><td>${money(row.observedAvg)}</td><td>${dif}</td><td>${dia}</td><td>${real}</td><td>${escapeHtml(previsionV2ContrasteLectura(row))}</td></tr>`;
+  // Un cargo que la previsión cuenta más tarde de lo que se cobra: con un toque, el día más tardío visto pasa a ser su día de cargo (WP-08).
+  const usar = row.kind === "expense" && row.day?.verdict === "optimista" && row.days
+    ? `<br><button type="button" class="hoy-v2-link" data-prevision-v2-contraste-dia="${escapeHtml(row.key)}" data-dia="${row.days.latest}" data-label="${escapeHtml(row.label)}" aria-label="Usar el día ${row.days.latest} para ${escapeHtml(row.label)}">Usar el día ${row.days.latest}</button>`
+    : "";
+  return `<tr data-contraste-estado="${row.revisar ? "revisar" : "cuadra"}"><th scope="row">${escapeHtml(row.label)}<br><small>${row.kind === "income" ? "cobro" : "cargo"}</small></th><td>${money(row.plannedAvg)} → ${money(row.observedAvg)}</td><td>${dia}</td><td>${real}</td><td>${escapeHtml(previsionV2ContrasteLectura(row))}${usar}</td></tr>`;
 }
 
-function previsionV2ContrasteTabla(rows, caption, nextLabel) {
+function previsionV2ContrasteTabla(rows, caption, refLabel) {
   return `<div class="table-wrap"><table class="e19-table prev-v2-contraste-tabla"><caption class="sr-only">${escapeHtml(caption)}</caption>
-    <thead><tr><th scope="col">Partida</th><th scope="col">Plan al mes</th><th scope="col">Extractos al mes</th><th scope="col">Diferencia</th><th scope="col">Día que cuenta en ${escapeHtml(nextLabel)}</th><th scope="col">Día en los extractos</th><th scope="col">Lectura</th></tr></thead>
+    <thead><tr><th scope="col">Partida</th><th scope="col">Plan → extractos, al mes</th><th scope="col">Día que cuenta en ${escapeHtml(refLabel)}</th><th scope="col">Día en los extractos</th><th scope="col">Lectura</th></tr></thead>
     <tbody>${rows.map(previsionV2ContrasteFila).join("")}</tbody></table></div>`;
+}
+
+/** N55: «Usar el día N» de un cargo que la previsión cuenta tarde. Es el día de cargo de siempre (WP-08): se cambia en Plan › Partidas. */
+function previsionV2ContrasteClick(event) {
+  const boton = event.target.closest("[data-prevision-v2-contraste-dia]");
+  if (!boton || typeof saveChargeDays !== "function") return false;
+  const aviso = `Guardado: «${boton.dataset.label}» se carga el día ${boton.dataset.dia}. La previsión ya lo usa; se cambia en Plan › Partidas.`;
+  previsionV2ContrasteAbierto = Boolean(boton.closest("details"));
+  globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+  saveChargeDays([[boton.dataset.previsionV2ContrasteDia, boton.dataset.dia, "declarado"]], aviso);
+  globalThis.announceStatus?.(aviso);
+  qs("prevV2ContrasteTitulo")?.setAttribute("tabindex", "-1");
+  qs("prevV2ContrasteTitulo")?.focus();
+  return true;
 }
 
 function previsionV2ContrasteHtml(today) {
@@ -1730,11 +1751,11 @@ function previsionV2ContrasteHtml(today) {
     ? "Los cobros y cargos con partida cuadran con el plan."
     : `Con lo que tiene partida, la realidad deja <strong>${money(Math.abs(s.efectoCajaMes))} al mes ${s.efectoCajaMes > 0 ? "más" : "menos"}</strong> de lo que el plan cuenta${s.efectoCajaMes < 0 ? " (la previsión es optimista)" : " (la previsión es prudente)"}.`;
   const revisar = c.rows.filter((row) => row.revisar);
-  const sinPartida = c.unmapped.count
-    ? `<p class="e19-kpi-note"><strong>${Math.round(c.unmapped.share * 100)} % de lo importado no tiene partida</strong> (${c.unmapped.count} ${c.unmapped.count === 1 ? "movimiento" : "movimientos"}, ${money(c.unmapped.euros)} en ${c.months.length} meses): eso no mueve la previsión. <button type="button" class="hoy-v2-link" data-prevision-v2-nav="movements">Ponerles partida</button></p>`
+  const sinPartida = c.meta && c.meta.pct < 100
+    ? `<p class="e19-kpi-note"><strong>El ${100 - c.meta.pct} % del gasto de los últimos 90 días no tiene partida</strong> (la cifra de la bandeja de Movimientos): eso no mueve la previsión. <button type="button" class="hoy-v2-link" data-prevision-v2-nav="movements">Ponerles partida</button></p>`
     : "";
   const principal = revisar.length
-    ? previsionV2ContrasteTabla(revisar.slice(0, PREVISION_V2_CONTRASTE_TOP), "Partidas a revisar: plan frente a extractos", c.nextLabel)
+    ? previsionV2ContrasteTabla(revisar.slice(0, PREVISION_V2_CONTRASTE_TOP), "Partidas a revisar: plan frente a extractos", c.refLabel)
     : `<p>Ninguna partida se aparta del plan en estos meses.</p>`;
   return `<section class="e19-card prev-v2-contraste" aria-labelledby="prevV2ContrasteTitulo">
       <p class="e19-eyebrow" id="prevV2ContrasteTitulo">¿Me fío de la previsión? · plan frente a extractos</p>
@@ -1742,10 +1763,10 @@ function previsionV2ContrasteHtml(today) {
       ${sinPartida}
       ${principal}
       <details class="prev-v2-contraste-detalle"${previsionV2ContrasteAbierto ? " open" : ""}><summary>Todas las partidas (${c.rows.length}) y por qué la previsión no cambia al importar</summary>
-        ${previsionV2ContrasteTabla(c.rows, "Todas las partidas: plan frente a extractos", c.nextLabel)}
-        <p class="e19-kpi-note">Los importes de los meses que vienen salen del plan (Partidas) y no de los extractos: un extracto escribe lo real del mes en que cae. Las fechas de las nóminas y del local siguen reglas de la casa (más tarde de lo real, por prudencia), que mandan sobre lo observado. Por eso importar no cambia la previsión. Corregirlo, partida a partida y con vuestro visto bueno, es lo siguiente (D-N70).</p>
+        ${previsionV2ContrasteTabla(c.rows, "Todas las partidas: plan frente a extractos", c.refLabel)}
+        <p class="e19-kpi-note">Los importes de los meses que vienen salen del plan (Partidas) y no de los extractos: un extracto escribe lo real del mes en que cae. Las fechas de las nóminas y del local siguen reglas de la casa (más tarde de lo real, por prudencia; las decidisteis el 1/10), que mandan sobre lo observado. Por eso importar no cambia la previsión. Corregirlo, partida a partida y con vuestro visto bueno, es lo siguiente (D-N70).</p>
       </details>
-      <p class="e19-kpi-note">Solo mide: la previsión sigue con el plan. El gasto variable se mide en su tarjeta.</p>
+      <p class="e19-kpi-note">Solo mide (salvo «Usar el día», que guarda el día de cargo): la previsión sigue con el plan. El gasto variable se mide en su tarjeta.</p>
     </section>`;
 }
 
@@ -2631,6 +2652,7 @@ function previsionV2Init() {
   });
   box?.addEventListener("click", (event) => {
     if (previsionV2ApartarClick(event)) return;
+    if (previsionV2ContrasteClick(event)) return;
     const horizonte = event.target.closest("[data-prevision-v2-horizonte]");
     if (horizonte) {
       try { localStorage.setItem("prevision-v2-horizonte", horizonte.dataset.previsionV2Horizonte); } catch { /* sin guardar: vale para esta visita */ }

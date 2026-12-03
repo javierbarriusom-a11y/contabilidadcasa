@@ -36,11 +36,12 @@ si al importar se acepta «usar el saldo del extracto» (WP-26, `registrar-ui.js
 Va en **Plan › Previsión**, bajo el gasto variable. Se construye con los motores que ya existen. **No cambia ninguna cifra.** Partida a partida enseña:
 
 - **Lo previsto frente a lo de los extractos en los últimos 3 meses completos**: cuánto se ha desviado el plan de media al mes, en euros.
-- **Para el mes que viene:** lo que la previsión cuenta y **en qué día**, con su origen (regla de la casa, día indicado, estimación del día 8, movimiento real).
+- **Para el mes en curso** (diciembre, el que pregunta el hogar): lo que la previsión cuenta y **en qué día**, con su origen (regla de la casa, día indicado, estimación del día 8, movimiento real).
   Al lado, el día en que de verdad llegó en los extractos.
 - **La dirección del error**, en palabras: «**optimista**» (cuenta un cobro antes de que llegue, o un cargo después) o «**prudente**» (al revés).
 - **Lo que el plan cuenta y no aparece** en los extractos (o le falta la partida), y **lo que aparece y el plan no cuenta**.
-- **Cuánto de lo importado no tiene partida** (C4), con el enlace para clasificarlo.
+- **Cuánto del gasto no tiene partida** (C4), con la misma cifra que la bandeja de Movimientos y el enlace para clasificarlo.
+- En un **cargo que la previsión cuenta más tarde** de lo que se cobra, «Usar el día N» guarda su día de cargo (WP-08, ya aprobado): es la única escritura, y solo con un toque.
 
 Es la respuesta directa a «me pone que cobro el 25». Si en los extractos la nómina llega el 28, lo dice. Si la regla es más prudente que la realidad,
 también lo dice, y entonces no es un error.

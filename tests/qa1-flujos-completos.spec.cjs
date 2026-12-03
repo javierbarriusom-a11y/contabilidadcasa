@@ -16271,55 +16271,74 @@ test.describe("N38 · Techo de altura por pantalla", () => {
 });
 
 // N55 (3/12/2026, docs/PREVISION_FIABLE_2026-12-03.md) · «¿Me fío de la previsión?»: el plan frente a los extractos, partida a partida.
-// Solo mide: la previsión no cambia. Movimientos INVENTADOS: una nómina que llega 100 € por debajo del plan, y gastos sin partida.
+// Solo mide (salvo «Usar el día», el día de cargo de WP-08). Movimientos INVENTADOS: una nómina que llega 100 € por debajo del plan, un
+// cargo que se cobra antes del día que cuenta la previsión, una partida de un solo mes (no se marca en los demás) y gastos sin partida.
 test.describe("N55 · ¿Me fío de la previsión?", () => {
-  test("contrasta el plan con los extractos por partida, dice lo que no tiene partida y no cambia la previsión", async ({ page }) => {
-    test.setTimeout(90000);
-    const pageErrors = [];
-    page.on("pageerror", (error) => pageErrors.push(String(error)));
-    await page.clock.install({ time: new Date(2026, 11, 3, 9, 0, 0) });
-    await page.goto("/index.html#plan");
-    await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
-    await page.reload();
-    await expect(page.locator('[data-plan-tab="prevision"]')).toBeVisible({ timeout: 15000 });
-    // Sin extractos, una línea que dice qué hacer (ni titular ni desplegable nuevos: XGO-01).
-    await page.locator('[data-plan-tab="prevision"]').click();
-    await expect(page.locator("#planPrevisionV2 .prev-v2-contraste-pendiente")).toContainText("Importa los extractos");
-    const fila = await page.evaluate(() => {
-      const row = availableSeriesRows("income").find((item) => /persona b/i.test(displayLabelForRow(item)));
-      return { key: seriesKeyForRow(row), label: displayLabelForRow(row) };
-    });
-    const antes = await page.evaluate((key) => forecastMonths().slice(0, 3).map((month) => plannedValueForRow(planningRowBySeriesKey("income", key), month)), fila.key);
-    await page.evaluate(({ key, label }) => {
-      const tx = [];
-      [["2026-08", 28], ["2026-09", 27], ["2026-10", 28], ["2026-11", 28]].forEach(([m, d]) => {
-        tx.push({ date: `${m}-${d}`, movement: "NOMINA EMPRESA EJEMPLO", amount: 1900, month: m, category: "Nomina", accountId: "c1" });
-        tx.push({ date: `${m}-15`, movement: `COMPRA TIENDA ${m}`, amount: -250, month: m, category: "Otros gastos", accountId: "c1" });
+  for (const viewport of [{ width: 390, height: 844, tag: " @safari" }, { width: 1440, height: 900, tag: "" }]) {
+    test(`contrasta el plan con los extractos por partida (mes en curso), dice lo sin partida y no cambia la previsión, a ${viewport.width} px${viewport.tag}`, async ({ page }) => {
+      test.setTimeout(120000);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.clock.install({ time: new Date(2026, 11, 3, 9, 0, 0) });
+      await page.goto("/index.html#plan");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+      await page.reload();
+      await expect(page.locator('[data-plan-tab="prevision"]')).toBeVisible({ timeout: 15000 });
+      // Sin extractos, una línea que dice qué hacer (ni titular ni desplegable nuevos: XGO-01).
+      await page.locator('[data-plan-tab="prevision"]').click();
+      await expect(page.locator("#planPrevisionV2 .prev-v2-contraste-pendiente")).toContainText("Importa los extractos");
+      const filas = await page.evaluate(() => {
+        const ingreso = availableSeriesRows("income").find((item) => /persona b/i.test(displayLabelForRow(item)));
+        const gasto = availableSeriesRows("expense").find((item) => !isVariableOperationalRow(item) && plannedValueForRow(item, forecastMonths()[0]) > 50 && !/trastero|parking|psicolog/i.test(displayLabelForRow(item)));
+        return { ingreso: { key: seriesKeyForRow(ingreso), label: displayLabelForRow(ingreso) }, gasto: { key: seriesKeyForRow(gasto), label: displayLabelForRow(gasto), importe: plannedValueForRow(gasto, forecastMonths()[0]) } };
       });
-      baseData.transactions = mergeTransactions(baseData.transactions || [], tx);
-      movementMappings[movementMappingKey(tx[0])] = { kind: "income", rowKey: key, label, updatedAt: new Date().toISOString() };
-      saveMovementMappings();
-      refreshMovementRollups();
-      render();
-    }, fila);
-    await page.locator('[data-plan-tab="prevision"]').click();
-    const seccion = page.locator("#planPrevisionV2 section.prev-v2-contraste");
-    await expect(seccion).toBeVisible();
-    await expect(seccion).toContainText("¿Me fío de la previsión?");
-    await expect(seccion).toContainText("3 meses completos");
-    const persona = seccion.locator("table").first().locator("tbody tr").filter({ hasText: fila.label });
-    await expect(persona).toHaveCount(1);
-    await expect(persona).toContainText("Entra 100 € al mes menos de lo previsto (optimista)");
-    await expect(seccion).toContainText("de lo importado no tiene partida");
-    await expect(seccion.locator('[data-prevision-v2-nav="movements"]')).toBeVisible();
-    // «Todas las partidas» explica por qué importar no cambia la previsión y sigue abierto al repintar.
-    await seccion.locator("summary").click();
-    await expect(seccion).toContainText("Por eso importar no cambia la previsión");
-    await page.evaluate(() => globalThis.previsionV2Render());
-    await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste details")).toHaveAttribute("open", "");
-    // Solo mide: lo previsto sigue igual.
-    expect(await page.evaluate((key) => forecastMonths().slice(0, 3).map((month) => plannedValueForRow(planningRowBySeriesKey("income", key), month)), fila.key)).toEqual(antes);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
-    expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
-  });
+      const antes = await page.evaluate((key) => forecastMonths().slice(0, 3).map((month) => plannedValueForRow(planningRowBySeriesKey("income", key), month)), filas.ingreso.key);
+      await page.evaluate(({ ingreso, gasto }) => {
+        const tx = [];
+        [["2026-08", 28], ["2026-09", 27], ["2026-10", 28], ["2026-11", 28]].forEach(([m, d]) => {
+          tx.push({ date: `${m}-${d}`, movement: "NOMINA EMPRESA EJEMPLO", amount: 1900, month: m, category: "Nomina", accountId: "c1" });
+          tx.push({ date: `${m}-03`, movement: "RECIBO EJEMPLO DOMICILIADO", amount: -gasto.importe, month: m, category: "Otros gastos", accountId: "c1" });
+          tx.push({ date: `${m}-15`, movement: `COMPRA TIENDA ${m}`, amount: -250, month: m, category: "Otros gastos", accountId: "c1" });
+        });
+        baseData.transactions = mergeTransactions(baseData.transactions || [], tx);
+        movementMappings[movementMappingKey(tx[0])] = { kind: "income", rowKey: ingreso.key, label: ingreso.label, updatedAt: new Date().toISOString() };
+        movementMappings[movementMappingKey(tx[1])] = { kind: "expense", rowKey: gasto.key, label: gasto.label, updatedAt: new Date().toISOString() };
+        saveMovementMappings();
+        // Una partida de un solo mes (diciembre): en septiembre-noviembre no existe, así que no puede salir «no aparece».
+        customPlanningRows.push({ id: "custom-expense-n55", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Gasto puntual de diciembre", monthKey: "2026-12", plannedValue: 300 });
+        refreshMovementRollups();
+        render();
+      }, filas);
+      await page.locator('[data-plan-tab="prevision"]').click();
+      const seccion = page.locator("#planPrevisionV2 section.prev-v2-contraste");
+      await expect(seccion).toBeVisible();
+      await expect(seccion).toContainText("¿Me fío de la previsión?");
+      await expect(seccion).toContainText("3 meses completos");
+      const tabla = seccion.locator("table").first();
+      await expect(tabla.locator("thead")).toContainText(/Día que cuenta en dic/i);
+      const persona = tabla.locator("tbody tr").filter({ hasText: filas.ingreso.label });
+      await expect(persona).toHaveCount(1);
+      await expect(persona).toContainText("Entra 100 € al mes menos de lo previsto (optimista)");
+      await expect(tabla.locator("tbody tr").filter({ hasText: "Gasto puntual de diciembre" })).toHaveCount(0);
+      // Lo sin partida: la misma cifra que la bandeja de Movimientos.
+      await expect(seccion).toContainText("del gasto de los últimos 90 días no tiene partida");
+      await expect(seccion.locator('[data-prevision-v2-nav="movements"]')).toBeVisible();
+      // El cargo que se cobra el 3 y la previsión cuenta más tarde: «Usar el día 3» guarda su día de cargo.
+      const cargo = tabla.locator("tbody tr").filter({ hasText: filas.gasto.label });
+      await expect(cargo).toContainText("(optimista)");
+      await cargo.getByRole("button", { name: `Usar el día 3 para ${filas.gasto.label}` }).click();
+      expect(await page.evaluate((key) => loadChargeDays().series[key]?.day, filas.gasto.key)).toBe(3);
+      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste table").first().locator("tbody tr").filter({ hasText: filas.gasto.label })).toHaveCount(0);
+      // «Todas las partidas» explica por qué importar no cambia la previsión y sigue abierto al repintar.
+      await page.locator("#planPrevisionV2 section.prev-v2-contraste summary").click();
+      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste")).toContainText("Por eso importar no cambia la previsión");
+      await page.evaluate(() => globalThis.previsionV2Render());
+      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste details")).toHaveAttribute("open", "");
+      // Solo mide: lo previsto sigue igual.
+      expect(await page.evaluate((key) => forecastMonths().slice(0, 3).map((month) => plannedValueForRow(planningRowBySeriesKey("income", key), month)), filas.ingreso.key)).toEqual(antes);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
 });

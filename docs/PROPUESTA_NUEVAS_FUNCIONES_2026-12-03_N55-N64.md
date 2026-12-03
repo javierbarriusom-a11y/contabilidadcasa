@@ -7,7 +7,7 @@
 
 ## 0. Análisis crítico: la app está ordenada por motores, no por preguntas
 
-**Lo medido (código y gobierno, no uso real):** **118 capacidades** (`docs/gobierno/capacidades.json`) y **190 titulares** visibles (`superficie.json`).
+**Lo medido (código y gobierno, no uso real):** **119 capacidades** (118 + la de N55) (`docs/gobierno/capacidades.json`) y **190 titulares** visibles (`superficie.json`).
 **Solo Plan › Previsión reúne unas 20 capacidades**: punto más bajo, rango probable, banda de caja, acierto de la caja, puente de por qué cambió, qué ha cambiado,
 panel del día, lo que viene, de verdad libre, arreglo del descubierto, días de cargo, mapa de pagos, capas, hasta 2036, pruebas de estrés, plan B,
 cobertura, supuestos, gasto variable y ritmo. Cada auditoría añadió un motor y su tarjeta. **Nadie ha vuelto a preguntar qué quiere saber el hogar al abrir la pantalla.**
