@@ -525,7 +525,29 @@ function renderAcceleratedDebtPlan() {
     </div>`;
 }
 
+// N46 · D-N74 C4 (4/12/2026, el hogar: «lo que creas que sea mejor»): «Plan deuda óptimo» se retira. Enseñaba cifras escritas en el código
+// (DEBT_LIQUIDATION_ASSUMPTIONS: saldos, quitas, una demanda) que no son las del hogar, y la app ya la daba por sustituida por Deuda › Plan.
+// Se retira como se acordó (redirigir sin borrar código): la pantalla y su enlace siguen, pero en lugar del plan dice dónde está lo de
+// ahora. Para volver atrás basta con poner esta constante a false.
+const DEBT_LIQUIDATION_RETIRADA = true;
+
+function debtLiquidationRetiradaPintar(section) {
+  [...section.children].forEach((child) => { if (!child.matches("[data-debt-liquidation-retirada]")) child.hidden = true; });
+  if (section.querySelector("[data-debt-liquidation-retirada]")) return;
+  const aviso = document.createElement("div");
+  aviso.className = "debt-liquidation-retirada";
+  aviso.dataset.debtLiquidationRetirada = "";
+  aviso.innerHTML = `<p><strong>Esta pantalla se ha retirado.</strong> Enseñaba un plan con cifras de ejemplo, no las vuestras.</p>
+    <p>Vuestro plan de deuda, con vuestros contratos, está en <a href="#deuda-ruta">Deuda › Plan</a>.</p>`;
+  section.prepend(aviso);
+}
+
 function renderDebtLiquidationPlan() {
+  const section = qs("debt-liquidation-plan");
+  if (DEBT_LIQUIDATION_RETIRADA && section) {
+    debtLiquidationRetiradaPintar(section);
+    return;
+  }
   if (!qs("debtPlanKpis")) return;
   const assumptions = DEBT_LIQUIDATION_ASSUMPTIONS;
   const best = buildLiquidationScenario({ label: "Óptimo base" });

@@ -194,7 +194,10 @@
     const rawStep = (max - min - 2 * pad) / (count - 1) || 1;
     const unit = 10 ** Math.floor(Math.log10(Math.abs(rawStep)));
     const tickValues = Array.from({ length: count }, (_, at) => Math.round((min + pad + rawStep * at) / unit) * unit)
-      .filter((value, at, all) => all.indexOf(value) === at && value >= min && value <= max);
+      .filter((value, at, all) => all.indexOf(value) === at && value >= min && value <= max)
+      // La etiqueta «hoy» va abajo, junto al borde: si hoy está a la izquierda, la marca del eje que cae en esa esquina se pisaba con ella
+      // («0 €» sobre «hoy», captura del hogar del 4/12/2026). Esa marca se quita; las otras dos siguen dando la escala.
+      .filter((value) => !(today !== null && xAt(today) < 15 && yAt(value) > 90));
     const overlay = [
       `<div class="ck-eje-y" aria-hidden="true">${tickValues.map((value) => `<span style="top:${yAt(value)}%">${esc(format(value))}</span>`).join("")}</div>`,
       thresholdValue === null ? "" : `<span class="ck-umbral-etiqueta" aria-hidden="true" style="top:${yAt(thresholdValue)}%">${esc(threshold.label || "suelo")} ${esc(format(thresholdValue))}</span>`,

@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-04-n46-retirada",
+      fecha: "2026-12-04",
+      texto: "«Plan deuda óptimo» (Versiones anteriores) se retira: enseñaba cifras de ejemplo, no las vuestras. Vuestro plan está en Deuda › Plan.",
+      href: "#deuda-ruta",
+    },
+    {
       id: "2026-12-04-que-es-esto",
       fecha: "2026-12-04",
       texto: "Hoy y Previsión: «suelo», «colchón», «de verdad libre» y otros términos llevan puntos debajo; tocadlos y os dice qué significan.",
