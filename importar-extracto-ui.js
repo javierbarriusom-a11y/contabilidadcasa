@@ -319,6 +319,7 @@ function datosImportarApply(session, { motivo }) {
   // deshacer el lote no podría devolverlos, porque nunca se llegaron a guardar. Se fuerza aquí,
   // sobre los datos tal cual están, antes de fotografiar nada.
   if (baseData?.metadata?.sourceWorkbookStatus !== "Leído desde la app") refreshMovementRollups();
+  const previsionAntes = globalThis.previsionV2ImportacionFoto?.() || null; // N59: la previsión antes de incorporar (solo lee)
   const beforeState = appStatePayload({ includeCanonical: false });
   movementMappings = { ...movementMappings }; // el «antes» guarda esta referencia: sin copia, las reglas del lote seguían al deshacerlo
 
@@ -381,8 +382,9 @@ function datosImportarApply(session, { motivo }) {
   saveLocalSnapshot();
   queueRemoteSave();
   refreshAllSectionsAfterDataChange();
+  const prevision = globalThis.previsionV2ImportacionEfecto?.(previsionAntes, incoming, Boolean(balance)) || null; // N59 (D-N71)
 
-  return { imported: incoming.length, nuevos: incoming.length - yaEstaban, yaEstaban, duplicadosDescartados, capturasSustituidas, nuevasReglas, nuevosIgnorados, appliedActuals, batchId: batch.id, balance, confirmadosSolos: confirmadosSolos.length };
+  return { prevision, imported: incoming.length, nuevos: incoming.length - yaEstaban, yaEstaban, duplicadosDescartados, capturasSustituidas, nuevasReglas, nuevosIgnorados, appliedActuals, batchId: batch.id, balance, confirmadosSolos: confirmadosSolos.length };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -721,6 +723,7 @@ function datosImportarSuccessMarkup(result) {
       <strong>Importación confirmada</strong>
       <p>${result.imported} ${result.imported === 1 ? "movimiento incorporado" : "movimientos incorporados"} de «${escapeHtml(result.fileName)}». ${result.nuevasReglas} ${result.nuevasReglas === 1 ? "regla nueva aprendida" : "reglas nuevas aprendidas"}${result.nuevosIgnorados ? `, ${result.nuevosIgnorados} ${result.nuevosIgnorados === 1 ? "movimiento marcado" : "movimientos marcados"} para ignorar en el futuro` : ""}${result.duplicadosDescartados ? `, ${result.duplicadosDescartados} ${result.duplicadosDescartados === 1 ? "duplicado descartado" : "duplicados descartados"}` : ""}${result.capturasSustituidas ? `, ${result.capturasSustituidas} ${result.capturasSustituidas === 1 ? "captura a mano sustituida" : "capturas a mano sustituidas"} por su fila del banco` : ""}.${result.balance ? ` Saldo de ${escapeHtml(result.balance.account)}: ${money(result.balance.value, true)} a ${formatIsoDate(result.balance.date)}.` : ""}${result.confirmadosSolos ? ` ${result.confirmadosSolos} ${result.confirmadosSolos === 1 ? "cobro o cargo esperado se ha confirmado solo" : "cobros y cargos esperados se han confirmado solos"}: estaban por su importe y en su fecha (los veréis en la bandeja, con «No era esto»).` : ""} Puedes deshacer este lote con «Deshacer último lote», en Registrar › Importar extracto.</p>
     </div>
+    ${globalThis.previsionV2ImportacionHtml?.(result.prevision) || ""}
     <button type="button" class="e19-btn e19-btn-secondary" id="${datosImportarTarget().importarOtroId}">Importar otro fichero</button>`;
 }
 

@@ -74,6 +74,7 @@
       "sinonimos": [
         "día de cargo",
         "día de cobro",
+        "qué ha movido el extracto",
         "cuándo se cobra",
         "fecha del recibo"
       ],
@@ -2214,7 +2215,8 @@
       ],
       "novedades": [
         "2026-12-03-me-fio-prevision",
-        "2026-12-03-prevision-aprende"
+        "2026-12-03-prevision-aprende",
+        "2026-12-04-que-ha-movido"
       ]
     }
   ],

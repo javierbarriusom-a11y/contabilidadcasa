@@ -166,6 +166,6 @@ test("cableado: Movimientos, el repaso, Importar, WP-36 y WP-41; estilos en el t
   // El repaso pasó a 20261118dec41 con el aviso de la copia de seguridad en su «Listo» (DEC-41), a 20261120dec22 con el enlace del aviso del domingo (DEC-22) y a 20261120dec23 con los grupos clasificados de cada repaso (DEC-23).
   assert.match(html, /views\/repaso-v2\.js\?v=(?:20261120dec23|20261121foco)/);
   ["canonical-ledger-coverage.js", "cobertura-ui.js", "views/importar-v2.js", "anomalias-ui.js", "sombra-ui.js"].forEach((f) => {
-    assert.match(html, new RegExp(`${f.replace(/[./]/g, "\\$&")}\\?v=20261116xda04b`), f);
+    assert.match(html, new RegExp(`${f.replace(/[./]/g, "\\$&")}\\?v=(?:20261116xda04b${f === "views/importar-v2.js" ? "|20261204n59" : ""})`), f); // 4/12: N59, «qué ha movido este extracto» en Importar v2
   });
 });

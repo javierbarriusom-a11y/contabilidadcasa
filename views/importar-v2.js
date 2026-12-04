@@ -356,6 +356,7 @@ function impV2Success(result) {
     <span class="mov-v2-av is-pos" aria-hidden="true">${impV2Icon('<path d="m5 12.5 4.5 4.5L19 7.5"></path>')}</span>
     <h3>${result.yaEstaban ? `${result.nuevos} ${result.nuevos === 1 ? "movimiento nuevo importado" : "movimientos nuevos importados"}` : `${result.imported} ${result.imported === 1 ? "movimiento importado" : "movimientos importados"}`}</h3>
     <p class="mov-v2-meta">De «${escapeHtml(result.fileName || "")}».${result.yaEstaban ? ` ${result.yaEstaban} ${result.yaEstaban === 1 ? "ya estaba" : "ya estaban"} en la app y no se han repetido.` : ""}${result.duplicadosDescartados ? ` ${result.duplicadosDescartados} ${result.duplicadosDescartados === 1 ? "duplicado descartado" : "duplicados descartados"}.` : ""}${result.capturasSustituidas ? ` ${result.capturasSustituidas} ${result.capturasSustituidas === 1 ? "anotado a mano sustituido" : "anotados a mano sustituidos"} por su fila del banco.` : ""}${result.balance ? ` Saldo de ${escapeHtml(result.balance.account)}: ${escapeHtml(money(result.balance.value, true))}.` : ""} Lo que no tiene partida te espera en la bandeja de Movimientos.</p>
+    ${globalThis.previsionV2ImportacionHtml?.(result.prevision) || ""}
     <div class="imp-v2-acciones">
       <button type="button" class="e19-btn e19-btn-primary" data-imp-v2-nav="movements">Ver en Movimientos</button>
       <button type="button" class="e19-btn e19-btn-secondary" data-imp-v2-deshacer>Deshacer</button>

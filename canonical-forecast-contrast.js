@@ -184,5 +184,60 @@
     return { day: Math.max(...days), earliest: Math.min(...days), months: days.length };
   }
 
-  return { SCHEMA_ID, DEFAULTS, contrast, median, dayVerdict, learnedDay };
+  /**
+   * N59 (D-N71, 4/12/2026) · «Qué ha movido este extracto». Al confirmar una importación: cuánto se ha movido la previsión (el punto
+   * más bajo de los próximos días y el saldo al final del horizonte, antes y después) y, movimiento a movimiento, por qué lo importado
+   * mueve o no lo que viene. Un extracto solo escribe el real del mes en que cae: lo que no tiene partida no cuenta, un mes pasado
+   * completa su real y un mes firmado no cambia. Lo que sí mueve el futuro: el saldo de partida del extracto y los días de cobro
+   * aprendidos (N57). Los importes de los meses que vienen salen del plan (se acercan a lo real con «Ajustar 12 meses», N56).
+   * @param {{
+   *   before?: { low?: number, lowDate?: string, end?: number } | null,
+   *   after?: { low?: number, lowDate?: string, end?: number } | null,
+   *   movements?: Array<{ monthKey: string, amount: number, mapped?: boolean, closed?: boolean }>,
+   *   currentMonth?: string,
+   *   balance?: boolean,
+   *   learnedBefore?: Record<string, number>,
+   *   learnedAfter?: Record<string, number>,
+   * }} input
+   */
+  function importEffect(input = {}, opts = {}) {
+    const minEur = Number.isFinite(opts.MIN_EUR) ? opts.MIN_EUR : 1;
+    const before = input.before || null;
+    const after = input.after || null;
+    const delta = (key) => (before && after && Number.isFinite(Number(before[key])) && Number.isFinite(Number(after[key])) ? round2(num(after[key]) - num(before[key])) : null);
+    const lowDelta = delta("low");
+    const endDelta = delta("end");
+    const current = monthOk(input.currentMonth) ? input.currentMonth : "";
+    const bucket = () => ({ count: 0, euros: 0 });
+    const counts = { sinPartida: bucket(), firmado: bucket(), pasado: bucket(), enCurso: bucket(), futuro: bucket() };
+    (Array.isArray(input.movements) ? input.movements : []).forEach((item) => {
+      if (!item || !monthOk(item.monthKey)) return;
+      const id = !item.mapped ? "sinPartida" : item.closed ? "firmado" : current && item.monthKey < current ? "pasado" : item.monthKey === current ? "enCurso" : "futuro";
+      counts[id].count += 1;
+      counts[id].euros = round2(counts[id].euros + Math.abs(num(item.amount)));
+    });
+    const learnedBefore = input.learnedBefore || {};
+    const learnedAfter = input.learnedAfter || {};
+    const fechas = Object.keys(learnedAfter).filter((key) => learnedBefore[key] !== learnedAfter[key])
+      .map((key) => ({ key, from: Number.isInteger(learnedBefore[key]) ? learnedBefore[key] : null, to: learnedAfter[key] }))
+      .sort((a, b) => a.key.localeCompare(b.key));
+    const moved = [lowDelta, endDelta].some((value) => value !== null && Math.abs(value) >= minEur);
+    const total = Object.values(counts).reduce((sum, item) => sum + item.count, 0);
+    return {
+      schemaId: `${SCHEMA_ID}#import-effect`,
+      measured: lowDelta !== null,
+      moved,
+      lowDelta,
+      endDelta,
+      after: after ? { low: round2(num(after.low)), lowDate: String(after.lowDate || ""), end: round2(num(after.end)) } : null,
+      counts,
+      total,
+      saldo: Boolean(input.balance),
+      fechas,
+      // Movimientos que no pueden mover lo que viene (todo lo importado salvo el mes en curso, que cuenta como su real).
+      sinEfecto: counts.sinPartida.count + counts.firmado.count + counts.pasado.count,
+    };
+  }
+
+  return { SCHEMA_ID, DEFAULTS, contrast, median, dayVerdict, learnedDay, importEffect };
 });

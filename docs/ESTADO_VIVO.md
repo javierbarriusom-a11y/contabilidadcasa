@@ -7,13 +7,14 @@
 ## 1. Dónde estamos (ACTUALIZAR)
 
 - **`main`:** el de N35-N44 (1/12), publicado; ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.271/7.271** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **Pruebas:** `npm test` **7.273/7.273** tras `npm ci`. Superficie: **190 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **4/12:** **D-N71 respondida** (N59 sí; N56 se queda con la desviación media). Hecha **N59**, «qué ha movido este extracto»: al importar, cuánto cambia la previsión y, si no, por qué. Siguiente decisión libre: **D-N72**.
 - **3/12 (noche):** **D-N70 respondida** (a, b, c sí; d 12 meses; e sí = D-N12 resuelta; **(f) sin respuesta**). Hechas **N57** (día de cobro aprendido, el más tardío de 3 meses), **N56** («Ajustar 12 meses»), **N58** (gasto variable medido desde enero) y **N55 fase 2** (variable dentro de «¿Me fío?»). Pendiente de N57: la extra como línea propia.
 - **3/12 (tarde):** **previsión fiable**: diagnóstico (`docs/PREVISION_FIABLE_2026-12-03.md`: la previsión es «plan primero», cinco causas) y **N55** «¿Me fío de la previsión?» en Plan › Previsión (solo mide). **Propuesta N55-N64 por casos de uso** y **D-N70 pedida** (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-03_N55-N64.md`, la vigente). Motores `canonical-*`: **149**.
 - **3/12:** en la ficha de un movimiento, «Cambiar el nombre de esta partida» (rename en todas las pantallas) y una pista en la lista de Movimientos; ver `PROJECT_STATE.md` (3/12). Y «mi nombre para este movimiento» (alias de visualización, el dato del banco intacto; almacén `nombres-movimientos` en la copia).
 - **2/12 (noche):** la prueba intermitente «SVD-1 · se rescata una vez» era de la prueba (sembraba el almacenamiento con la app ya escribiendo); arreglada sembrando antes de arrancar. Ver `PROJECT_STATE.md`.
 - **2/12:** lote de series («Varias partidas a la vez», Plan › Partidas › Series recurrentes) construido a petición del hogar; ver `PROJECT_STATE.md` (2/12). Después, «Pagar con mi caja» en Deuda › Préstamo (sin préstamo, con comisión por cancelar y suelo **del ejercicio**, no el de la app).
-- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). D-N70 respondida (3/12) salvo (f). Siguiente decisión libre: D-N71.**
+- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). D-N70 respondida (3/12) salvo (f); D-N71 respondida (4/12). Siguiente decisión libre: D-N72.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
 
 ## 2. Qué espera al hogar (no se construye sin la respuesta)

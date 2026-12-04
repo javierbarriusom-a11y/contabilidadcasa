@@ -1,6 +1,6 @@
 # Propuesta · nuevas funciones N55-N64, análisis por casos de uso y el backlog que se conserva (3/12/2026)
 
-> **Estado:** **D-N70 respondida el 3/12** («a sí, b sí, c sí, d 12 meses, e sí»; (f) sin respuesta). Hechas: N55 (fases 1 y 2), N56, N57 (salvo la extra como línea propia) y N58. Siguen N59-N64.
+> **Estado:** **D-N70 respondida el 3/12** («a sí, b sí, c sí, d 12 meses, e sí»; (f) sin respuesta). Hechas: N55 (fases 1 y 2), N56, N57 (salvo la extra como línea propia), N58 y, con D-N71 (4/12), **N59**. Siguen N60-N64.
 > Antes: propuesta, pendiente de **D-N70**. Sigue a N45-N54 (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-01_N45-N54.md`) y a N35-N44, cuyo **§3 sigue vigente**.
 > Reglas: diez por sesión. **Al menos tres cierran, pliegan o retiran algo** (D-N62 c): aquí son **cuatro**, marcadas con ✂ (N60, N61, N62 y N64).
 > D-N53 (sin superficie nueva hasta el 14/1): ninguna añade un titular neto. La sección de N55 usa el formato de tarjeta con antetítulo, que no cuenta como titular.

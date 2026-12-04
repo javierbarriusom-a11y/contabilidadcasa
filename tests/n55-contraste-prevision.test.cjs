@@ -158,3 +158,42 @@ test("N57 · con día aprendido, el motor de fechas lo usa en vez de la regla (t
   assert.equal(engine.incomeTimingForRow({ label: "Paga extra" }, { key: "2027-02" }, 1800).day, 28, "un 31 en febrero cae en su último día");
   assert.equal(engine.incomeTimingForRow({ label: "Otra" }, { key: "2026-12" }, 10).day, 8, "sin aprendizaje, la estimación de siempre");
 });
+
+// N59 (D-N71, 4/12/2026): «Qué ha movido este extracto».
+test("N59 · importEffect: por qué lo importado mueve o no lo que viene, movimiento a movimiento", () => {
+  const r = C.importEffect({
+    before: { low: 1200, lowDate: "2026-12-30", end: 5000 },
+    after: { low: 1200, lowDate: "2026-12-30", end: 5000 },
+    currentMonth: "2026-12",
+    movements: [
+      { monthKey: "2026-11", amount: -80, mapped: true },
+      { monthKey: "2026-11", amount: -45.5, mapped: false },
+      { monthKey: "2026-12", amount: -20, mapped: false },
+      { monthKey: "2026-12", amount: 2000, mapped: true },
+      { monthKey: "2026-10", amount: -10, mapped: true, closed: true },
+      { monthKey: "mal", amount: 5, mapped: true },
+    ],
+  });
+  assert.equal(r.measured, true);
+  assert.equal(r.moved, false);
+  assert.deepEqual(r.counts.sinPartida, { count: 2, euros: 65.5 });
+  assert.deepEqual(r.counts.pasado, { count: 1, euros: 80 });
+  assert.deepEqual(r.counts.firmado, { count: 1, euros: 10 });
+  assert.deepEqual(r.counts.enCurso, { count: 1, euros: 2000 });
+  assert.equal(r.total, 5, "lo que no trae mes no cuenta");
+  assert.equal(r.sinEfecto, 4);
+});
+
+test("N59 · importEffect: el saldo del extracto y un día de cobro aprendido mueven la previsión; sin medida, no opina", () => {
+  const r = C.importEffect({
+    before: { low: 1200, end: 5000 },
+    after: { low: 950.4, lowDate: "2026-12-27", end: 4800 },
+    balance: true,
+    learnedBefore: { nomina: 25, local: 1 },
+    learnedAfter: { nomina: 28, local: 1, extra: 15 },
+  });
+  assert.deepEqual([r.moved, r.lowDelta, r.endDelta, r.saldo], [true, -249.6, -200, true]);
+  assert.deepEqual(r.fechas, [{ key: "extra", from: null, to: 15 }, { key: "nomina", from: 25, to: 28 }]);
+  const sin = C.importEffect({ after: { low: 1 } });
+  assert.deepEqual([sin.measured, sin.moved, sin.lowDelta], [false, false, null]);
+});
