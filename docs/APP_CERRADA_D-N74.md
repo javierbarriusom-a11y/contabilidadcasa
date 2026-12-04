@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | A1 | La app instalada en el iPhone, la nube activa y una copia de 30 días o menos | Informe de N26: `instalada: true`, `nube: true`, `copiaDias` ≤ 30 | El hogar, 5 minutos (N25 publicada: Ajustes › Datos trae los pasos). **Orden: copia → pantalla de inicio → entrar en la nube** | ❌ En una pestaña de Safari, sin copia |
 | A2 | La restauración probada una vez | Elegir la copia en Ajustes › Datos; «Probar la copia» (N36) dice cuántos movimientos tiene y hasta qué día llega, sin restaurar nada | El hogar, 2 minutos | ❌ |
-| A3 | La forma de entrar de la segunda persona, probada | **Corregido el 4/12:** el «enlace de solo lectura» (A19-1) no enseña la app, solo una vista redactada para un asesor. La vía es **invitarla al hogar compartido con el rol «Solo lectura»** (Ajustes) y que entre con su cuenta en su iPhone. **Nunca se ha probado de verdad (E10)** | El hogar invita; Claude revisa antes qué ve y qué no | ⏳ Decidida (solo consulta); **es el mayor riesgo de la lista** |
+| A3 | La forma de entrar de la segunda persona, probada | **Corregido el 4/12:** el «enlace de solo lectura» (A19-1) no enseña la app, solo una vista redactada para un asesor. La vía es **invitarla al hogar compartido con el rol «Solo lectura»** (Ajustes) y que entre con su cuenta en su iPhone. **Nunca se ha probado de verdad (E10)**. **Revisado en el código el 4/12:** la invitación tampoco comparte los datos (la RLS de cada tabla financiera es `auth.uid() = user_id`; el rol «Solo lectura» solo deja ver el hogar y sus miembros). Con su propia cuenta vería una app vacía. **Decisión del 4/12 (delegada en Claude): opción 1**, que entre en un dispositivo con la sesión del hogar, con tres condiciones: (1) el hogar abre antes Ajustes una vez, para que nada se suba al entrar ella; (2) la primera vez, con el móvil del hogar al lado y sin cambios a medio hacer; (3) regla «mirar, no tocar». Compartir de verdad con su cuenta va a «Después de enseñarla» | El hogar, con las tres condiciones | ⏳ Decidida la vía; **sigue siendo el mayor riesgo de la lista** |
 
 ## B. Las cifras son de fiar (bloqueante: enseñar una cifra mala quema la app)
 
@@ -31,9 +31,9 @@
 |---|---|---|---|---|
 | B1 | **≥ 90 %** del gasto de los 3 últimos meses con partida | El dato «con partida» del informe de N26 | El hogar clasifica. **No hace falta código** (comprobado el 4/12): Movimientos ya dice «faltan X €; bastan los N conceptos que más suman» y Clasificar los ordena por importe; al clasificar, «Recordar también por palabras» crea la regla. Las «reglas en bloque» que propuso Claude **no se construyen**: el hogar retiró «aceptar en bloque» el 13/11 | ❌ 76 %, 0 reglas |
 | B2 | La previsión contrastada: en «¿Me fío?», las 10 partidas que más pesan, ajustadas o con desviación ≤ 10 % | El contraste de N55 y «Ajustar 12 meses» (N56) | El hogar, unos 15 minutos con la pantalla | ⏳ |
-| B3 | El ingreso del día 1 resuelto | Respuesta a **D-N70 (f)** y, si es la paga extra, su línea propia (resto de N57) | El hogar responde, Claude construye | ❌ Sin respuesta |
+| B3 | El ingreso del día 1 resuelto | Respuesta a **D-N70 (f)** y, si es la paga extra, su línea propia (resto de N57) | El hogar responde, Claude construye | ❌ Falta el nombre: en la Previsión del 4/12 la marca azul de principios de enero es la que hay que tocar para saber qué cobro es |
 | B4 | El saldo cuadra con el banco el día que se enseña | Extracto importado hace 7 días o menos; la línea de N59 dice «el saldo pasa a ser el del extracto» | El hogar | ⏳ Se comprueba ese día |
-| B5 | Noviembre cerrado y firmado | Cierre del mes firmado; la carta del mes sin «por clasificar» | El hogar | ❓ Por confirmar |
+| B5 | Noviembre cerrado y firmado | Cierre del mes firmado; la carta del mes sin «por clasificar» | El hogar | ✅ «Noviembre ya está firmado» (el hogar, 4/12) |
 
 ## C. Se entiende sin explicaciones (bloqueante: es para la segunda persona)
 
@@ -42,7 +42,7 @@
 | C1 | **Prueba de los cinco minutos:** abre la app sin explicación y responde «¿cómo vamos este mes?», «¿llegamos?» y «¿qué hay que hacer?» | Se mira y se apunta dónde duda (la entrevista de N15, en directo) | El hogar, o un ensayo con ojos nuevos | ❌ |
 | C2 | Sin jerga sin explicar: «partida», «suelo», «colchón», «devengado», «de verdad libre», «firmado»… | Cada término de Hoy y Previsión con su «¿qué es esto?» de una línea (**N31**) | Claude; **el hogar revisa los cinco textos** | ⏳ **Hecho el 4/12** (N31: disponible, suelo, reserva protegida y colchón en Hoy; suelo, de verdad libre y partida en la Previsión: los que se ven sin abrir el detalle; «devengado» y «firmado» no salen ahí). Pasa a ✅ cuando el hogar dé por buenos los textos o C1 no tropiece con ninguno |
 | C3 | Ajustes reducido de 59 a unos 25 titulares | La decisión del **14/12** (N18) | El hogar decide, Claude ejecuta | ⏳ 14/12 |
-| C4 | Ninguna pantalla con cifras que no sean del hogar | Retirar «Plan deuda óptimo» (**N46**, cifras fijas en el código) y revisar que no quede otra | Claude, **con el «sí» expreso a retirar N46** (retira una pantalla: se confirma antes) | ❌ |
+| C4 | Ninguna pantalla con cifras que no sean del hogar | Retirar «Plan deuda óptimo» (**N46**, cifras fijas en el código) y revisar que no quede otra | Claude, **con el «sí» expreso a retirar N46** (retira una pantalla: se confirma antes) | ⏳ **N46 retirada el 4/12** (decisión delegada en Claude: «lo que creas que sea mejor»), reversible: la pantalla solo dice que se ha retirado y lleva a Deuda › Plan. **Queda otra:** «Detalle visual» (`#visual-detail`) suma al presupuesto del mes un escenario de deuda acelerada que lee las mismas cifras fijas de N46. Pendiente de la decisión del hogar |
 
 ## D. Estable (no bloquea el primer vistazo, sí darla por cerrada)
 
@@ -57,13 +57,15 @@
 2. **Las 10 propuestas de cada conversación (D-N62 c) son puntos de esta lista o recortes**, no funciones nuevas, hasta que se declare cerrada.
 3. **Se declara «cerrada»** cuando A, B y C estén en ✅ y D1 haya pasado su ventana de dos semanas. Ese día se enseña.
 
+**Arreglo de fallo del 4/12 (regla E1):** en el gráfico de la Previsión, la etiqueta más baja del eje («0 €» o la que tocara) se pisaba con «hoy» en la esquina; ya no se pinta cuando choca.
+
 ## Reparto y orden
 
-- **Lo que hace Claude:** ~~C2 (N31)~~ hecho el 4/12; C4 (N46, tras el «sí»), B3 (cuando llegue D-N70 f) y revisar en el código qué ve un «Solo lectura» antes de A3. B1 no necesita código.
-- **Lo que hace el hogar (unas 2-3 horas en total):** A1, A2 y A3 (10 minutos), B1 (clasificar: lo más largo), B2, B4, B5, C1 y la decisión de C3 (14/12).
+- **Lo que hace Claude:** ~~C2 (N31)~~ y ~~N46~~ hechos el 4/12; el resto de C4 (`#visual-detail`, tras la decisión del hogar), B3 (cuando llegue D-N70 f) y revisar en el código qué ve un «Solo lectura» antes de A3. B1 no necesita código.
+- **Lo que hace el hogar (unas 2-3 horas en total):** A1, A2 y A3 (10 minutos), B1 (clasificar: lo más largo), B2, B4, ~~B5~~, C1 y la decisión de C3 (14/12).
 - **El cuello de botella es el tiempo del hogar, no el código:** si B1 y C1 no tienen su rato reservado, la fecha pasa al 10/1 aunque el código esté.
 
 ## Después de enseñarla (aparcado por la regla E)
 
-El crédito y N64 (D-N69), N33 (dos móviles), N60, N62, N63, N29, N30 y el resto del backlog de las propuestas N25-N64. No se borra nada: se retoma
+El crédito y N64 (D-N69), N33 (dos móviles), compartir los datos con la cuenta de la segunda persona (A3 opción 2; hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), N60, N62, N63, N29, N30 y el resto del backlog de las propuestas N25-N64. No se borra nada: se retoma
 cuando la app esté cerrada.

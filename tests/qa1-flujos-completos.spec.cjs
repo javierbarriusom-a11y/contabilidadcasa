@@ -16637,3 +16637,31 @@ test.describe("N31 · ¿qué es esto?", () => {
     });
   }
 });
+
+// N46 · «Plan deuda óptimo» retirado (D-N74 C4, 4/12/2026): enseñaba un plan con cifras de ejemplo escritas en el código. La pantalla
+// sigue existiendo (reversible con DEBT_LIQUIDATION_RETIRADA), pero solo dice que se ha retirado y lleva a Deuda › Plan.
+test.describe("N46 · Plan deuda óptimo retirado", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`la pantalla vieja no enseña cifras de ejemplo y lleva a Deuda, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#debt-liquidation-plan");
+      const seccion = page.locator("#debt-liquidation-plan");
+      const aviso = seccion.locator("[data-debt-liquidation-retirada]");
+      await expect(aviso).toBeVisible({ timeout: 20000 });
+      await expect(aviso).toContainText("Esta pantalla se ha retirado");
+      await expect(aviso).toContainText("cifras de ejemplo, no las vuestras");
+      // Nada del plan viejo a la vista: ni KPI, ni tablas, ni cifras en euros.
+      await expect(seccion.locator("#debtPlanKpis")).toBeHidden();
+      expect(await seccion.locator("table:visible").count()).toBe(0);
+      expect(await seccion.evaluate((el) => /\d[\d.]*\s?€/.test(el.innerText))).toBe(false);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+      await aviso.getByRole("link", { name: "Deuda › Plan" }).click();
+      await expect(page).toHaveURL(/#deuda-ruta$/);
+      await expect(page.locator("#deuda-ruta")).toBeVisible({ timeout: 15000 });
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
