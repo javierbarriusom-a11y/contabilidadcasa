@@ -1878,7 +1878,8 @@
       "sinonimos": [
         "copia",
         "backup",
-        "exportar"
+        "exportar",
+        "pantalla de inicio"
       ],
       "donde": "#ajustes › Datos",
       "origen": [
@@ -1887,7 +1888,8 @@
       ],
       "novedades": [
         "2026-11-18-copia-aviso",
-        "2026-12-01-probar-copia"
+        "2026-12-01-probar-copia",
+        "2026-12-04-pestana-safari"
       ]
     },
     {

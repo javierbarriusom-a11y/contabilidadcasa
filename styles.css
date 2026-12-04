@@ -13465,6 +13465,25 @@ input[data-amount-input][aria-invalid="true"] {
   font-size: 14px;
 }
 
+/* N25 · la app en una pestaña de Safari del iPhone: los pasos para la pantalla de inicio, a todo el ancho del aviso. */
+.copia-aviso-pasos {
+  flex: 1 1 100%;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.copia-aviso-como {
+  flex: 1 1 100%;
+  font-size: 14px;
+}
+
+.copia-aviso-como summary {
+  padding: 12px 0; /* 44 px de toque sin perder el triángulo del desplegable (display: flex lo quitaba) */
+  line-height: 20px;
+  cursor: pointer;
+}
+
 /* DEC-38 · paso 3 (21/11/2026): por debajo de 260 px (390 px con el zoom al 200 %, 195 px), menos margen a los lados de la
    pantalla y los botones de la guía de primeros pasos de Hoy, uno debajo de otro y a todo el ancho. */
 @media (max-width: 259px) {

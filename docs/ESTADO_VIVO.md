@@ -6,8 +6,9 @@
 
 ## 1. Dónde estamos (ACTUALIZAR)
 
-- **`main`:** N59 publicado (`ff7385f`, #743, 4/12); N61 en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.276/7.276** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **`main`:** N61 publicado (`7a1b0b9`, #744, 4/12) y N59 (`ff7385f`, #743); N25 en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
+- **Pruebas:** `npm test` **7.281/7.281** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **4/12 (mediodía):** primer **informe de N26** (un iPhone: pestaña de Safari, nube activa, sin copia; el uso, de un solo día, no se interpreta). **D-N73 respondida** («1 no la había usado, 2 sí N25, 3 de momento solo lo uso yo hasta que la app esté cerrada para enseñarla»). Hecha **N25**: aviso de la pestaña de Safari en Hoy y Ajustes, con «Descargar copia ahora», los pasos para la pantalla de inicio y `persist()` una vez. Siguiente decisión libre: **D-N74**.
 - **4/12 (tarde):** **D-N72 respondida** («N61 sí»). Hecha **N61**, Previsión en tres preguntas (¿Llego?, ¿Por qué ha cambiado?, ¿Me fío?); plan B y mapa de pagos, en «Más herramientas» plegado (se abre si salta el plan B). 390 px: 4.806 → 3.016 px de alto, superficie −2 titulares (Plan › Previsión de 3 a 1; 188 en total). Siguiente decisión libre: **D-N73**.
 - **4/12:** **D-N71 respondida** (N59 sí; N56 se queda con la desviación media). Hecha **N59**, «qué ha movido este extracto»: al importar, cuánto cambia la previsión y, si no, por qué. Siguiente decisión libre: **D-N72**.
 - **3/12 (noche):** **D-N70 respondida** (a, b, c sí; d 12 meses; e sí = D-N12 resuelta; **(f) sin respuesta**). Hechas **N57** (día de cobro aprendido, el más tardío de 3 meses), **N56** («Ajustar 12 meses»), **N58** (gasto variable medido desde enero) y **N55 fase 2** (variable dentro de «¿Me fío?»). Pendiente de N57: la extra como línea propia.
@@ -15,19 +16,19 @@
 - **3/12:** en la ficha de un movimiento, «Cambiar el nombre de esta partida» (rename en todas las pantallas) y una pista en la lista de Movimientos; ver `PROJECT_STATE.md` (3/12). Y «mi nombre para este movimiento» (alias de visualización, el dato del banco intacto; almacén `nombres-movimientos` en la copia).
 - **2/12 (noche):** la prueba intermitente «SVD-1 · se rescata una vez» era de la prueba (sembraba el almacenamiento con la app ya escribiendo); arreglada sembrando antes de arrancar. Ver `PROJECT_STATE.md`.
 - **2/12:** lote de series («Varias partidas a la vez», Plan › Partidas › Series recurrentes) construido a petición del hogar; ver `PROJECT_STATE.md` (2/12). Después, «Pagar con mi caja» en Deuda › Préstamo (sin préstamo, con comisión por cancelar y suelo **del ejercicio**, no el de la app).
-- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). D-N70 respondida (3/12) salvo (f); D-N71 y D-N72 respondidas (4/12). Siguiente decisión libre: D-N73.**
+- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). D-N70 respondida (3/12) salvo (f); D-N71, D-N72 y D-N73 respondidas (4/12). Siguiente decisión libre: D-N74.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
 
 ## 2. Qué espera al hogar (no se construye sin la respuesta)
 
 | Qué | Pregunta o hecho que falta | Bloquea |
 |---|---|---|
-| **D-N67 (b)** | ¿La app está añadida a la pantalla de inicio en los dos iPhones y la sincronización remota está activa? | **N25**, **N33** |
+| ~~D-N67 (b)~~ | **Respondida el 4/12** con el informe de N26 y D-N73: un solo iPhone en uso (hasta enseñar la app «cerrada»), **en una pestaña de Safari**, con la nube activa y sin copia descargada. N25 hecha; N33 espera a un segundo móvil | — |
 | **N15** | Entrevista a quien consulta (¿qué miráis primero? ¿qué término no entendéis?) | N29, N31 |
 | **N18** | Decisión del **14/12** (Ajustes de 59 a ~25) | N17, N29 |
 | **N22 / N45 / D-N69** | Respuestas del banco, captura de impagos, «Lo hemos firmado» (= `PROJECT_STATE` 561) **y los datos del crédito: Bankinter (saldo, meses, TIN), pendientes, caja. Oferta en curso: 18.500 € a 72 m, TIN 8,50 %. Suelo 5.000 € solo del ejercicio** | el crédito |
 | **N17** | Cierre de diciembre y revisión de adopción del **14/1** | retirar lo que no se usa |
-| **N26** | Abrir Hoy en cada iPhone con la versión nueva y **pegar el informe** (Ajustes › Uso de la app › «Informe para pegar»). **Ya lleva `instalada`, `nube` y `copiaDias`: responde también D-N67 (b)** | la medida real de todo lo demás, **N25, N33, N29, N30, N38** |
+| **N26** | **Primer informe recibido el 4/12** (un móvil, un día: el uso aún no se interpreta, `MIN_VISTAS` 5). **Repetirlo hacia el 18-20/12** con dos semanas de uso normal | la medida de uso: **N29, N30, N38, N60, N62** |
 | **D-N70 (f)** | ¿Qué es el ingreso del día 1? (a-e respondidas el 3/12) | la extra como línea propia (resto de N57) |
 | **D-N68** | (a) N35-N44, (c) icono de cada iPhone y **no reinstalar sin copia**, (d) ¿alguien usa `?tema=clasico`?, (e) tocar `CLAUDE.md` por N41, (f) #702: rehacer o cerrar, (g) plegar Partidas tras el informe | N35-N44 |
 

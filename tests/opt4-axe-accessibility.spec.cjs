@@ -2865,3 +2865,28 @@ for (const scheme of ["light", "dark"]) {
     });
   });
 }
+
+// N25 (4/12/2026): el aviso de la pestaña de Safari en Hoy (simulada con navigator.standalone = false), con los pasos abiertos, en claro y en oscuro.
+for (const scheme of ["light", "dark"]) {
+  test.describe(`N25 · aviso de la pestaña de Safari en modo ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+    test("Hoy: el aviso, su botón y sus pasos, sin fallos de contraste ni de accesibilidad", async ({ page }) => {
+      await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, "standalone", { configurable: true, get: () => false }); });
+      await page.goto("/index.html#home");
+      await page.waitForFunction(() => typeof copiaAvisoHoyHtml === "function" && typeof render === "function", null, { timeout: 20000 });
+      await page.evaluate(() => {
+        const hoy = isoLocalDate(new Date());
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [{ date: hoy, month: hoy.slice(0, 7), movement: "SUPER FICTICIO", details: "", amount: -12, balance: null, account: "CaixaBank", source: "Extracto" }]);
+        delete scenarioSettings.lastEmergencyBackupAt;
+        render();
+      });
+      const aviso = page.locator('#home [data-copia-aviso="hoy"]');
+      await expect(aviso).toBeVisible({ timeout: 15000 });
+      await aviso.locator(".copia-aviso-como summary").click();
+      await page.mouse.move(0, 0);
+      const results = await new AxeBuilder({ page }).include('#home [data-copia-aviso="hoy"]').analyze();
+      const fallos = results.violations.flatMap((violation) => violation.nodes.map((node) => `${violation.id}: ${node.target.join(" ")} ${node.any[0]?.data?.contrastRatio ?? ""}`));
+      expect(fallos, fallos.slice(0, 5).join("\n")).toEqual([]);
+    });
+  });
+}

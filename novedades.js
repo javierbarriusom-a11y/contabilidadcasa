@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-04-pestana-safari",
+      fecha: "2026-12-04",
+      texto: "Desde una pestaña de Safari en el iPhone, Hoy y Ajustes lo avisan, con «Descargar copia ahora» y cómo añadir la app a la pantalla de inicio.",
+      href: "#ajustes",
+    },
+    {
       id: "2026-12-04-prevision-tres-preguntas",
       fecha: "2026-12-04",
       texto: "Previsión en tres preguntas: ¿Llego?, ¿Por qué ha cambiado? y ¿Me fío? Plan B y Mapa de pagos, en «Más herramientas»; se abre si salta el B.",

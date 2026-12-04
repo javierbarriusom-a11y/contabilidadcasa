@@ -118,6 +118,28 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 4 de diciembre de 2026, mediodía (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): primer informe de N26, D-N73 y N25
+
+**Informe de N26 (un iPhone, pegado en la conversación; no entra en el repositorio):** la app se usa **desde una pestaña de Safari** (no instalada), con la **nube activa** y **sin ninguna copia descargada**; el medidor de ese Safari empezó el mismo día, así que **el uso no se interpreta** (una visita; `MIN_VISTAS` 5). Sí sirve lo que no depende del uso: instalación, nube, copia, alturas de Hoy y Ajustes, calidad del dato (reglas por palabras: ninguna).
+
+**D-N73 del hogar:** «1 no la había usado, 2 sí construye N25, 3 de momento solo lo uso ya hasta que la app esté cerrada para enseñarla a mi mujer». Lectura: no hubo borrado de Safari (era la primera vez en ese navegador); **un solo móvil** en uso, así que **N33 espera**; D-N67 (b) queda respondida.
+
+**Hecho (N25):** si la app está en una pestaña de Safari de iOS (`navigator.standalone === false`; la propiedad solo existe allí):
+- **Hoy**, debajo de los extractos atrasados, el aviso ámbar de DEC-41: el riesgo (iOS borra lo que guarda una web sin abrir en siete días, salvo en la pantalla de inicio), si la nube tiene los datos o solo el iPhone, la copia («no consta ninguna» o la fecha), **«Descargar copia ahora»** y «Cómo añadirla a la pantalla de inicio» (tres pasos, en un desplegable). **Solo si falta una copia de 30 días o menos**; al descargar, se va.
+- **Ajustes › Datos**, siempre que esté en una pestaña: la misma línea con los pasos a la vista, **en lugar** de la de DEC-41 (una sola línea).
+- El tercer paso dice lo que faltaba en la propuesta: **la app instalada guarda sus datos aparte de Safari** (con nube, se vuelve a entrar; sin nube, se restaura la copia, porque empieza vacía).
+- `navigator.storage.persist()` **una vez** (no se repite con el permiso concedido); el informe de N26 lleva `persistente` (true, false o null). En WebKit no garantiza nada: protegen la copia y la pantalla de inicio.
+
+**Se aparta de la propuesta:** en Hoy, condicionado a la copia (si no, una línea fija cada día para quien elige seguir en Safari, como el hogar hasta enseñar la app); en Ajustes, sustituye a DEC-41 en vez de sumarse.
+
+**Cómo:** todo en `views/copia-aviso.js` (`FinanceCopiaAviso.pestana`, puro; `copiaAvisoHoyHtml`, `copiaPedirPersistencia`, `copiaPersistente`); `views/hoy-v2.js` +1 línea; `informe-uso-motor.js` y `views/informe-uso.js` (`persistente`); `styles.css` (los pasos y el desplegable con 44 px de toque). `app.js` no cambia. Versiones a `20261204n25`: `views/copia-aviso.js`, `views/hoy-v2.js`, `informe-uso-motor.js`, `views/informe-uso.js`, `styles.css`, `novedades.js`. Novedad `2026-12-04-pestana-safari` en la capacidad `copia-seguridad` (sinónimo «pantalla de inicio»). Titulares: 0.
+
+**Pruebas:** `tests/n25-pestana-safari.test.cjs` (5); e2e «N25» a 390 (`@safari`) y 1440 px con `navigator.standalone` simulado (sin pestaña, nada; con ella, el aviso, sus pasos, la descarga que lo quita y Ajustes con la fecha de la copia y sin botón); axe claro/oscuro. Regex de versión ampliadas (styles.css, novedades.js, views/hoy-v2.js y el orden de Hoy en `redis-hoy2-repaso`); ninguna retirada.
+
+**Cifras:** `npm test` **7.281/7.281**; `npm run verify` completo en verde; **e2e 69/69** (Hoy, N25, DEC-41, N26, N37, N36, XGO-01, DEC-38, Uso de la app, copia) con `dist` recién construido; axe N25 2/2.
+
+**Lo que cuestiono:** el CI corre WebKit de escritorio, donde `navigator.standalone` no existe: la rama de iOS solo se prueba simulada. Y el aviso no sabe si el hogar **eligió** seguir en Safari: con una copia al mes, en Hoy no molesta; en Ajustes queda siempre.
+
 ## Cierre de sesión — 4 de diciembre de 2026, tarde (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N61 «Previsión en tres preguntas» (D-N72)
 
 **D-N72 del hogar:** «N61 sí».
