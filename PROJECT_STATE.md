@@ -118,6 +118,34 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 4 de diciembre de 2026, tarde (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N61 «Previsión en tres preguntas» (D-N72)
+
+**D-N72 del hogar:** «N61 sí».
+
+**Hecho (N61):** Plan › Previsión (tema v2) se lee en tres regiones con nombre, en este orden:
+- **¿Llego?**: horizonte, cifra principal, gráfico (con «Comparar con»), arreglo, anual, traspaso, cargos y lo que viene.
+- **¿Por qué ha cambiado?**: «qué ha cambiado desde tu visita» (sale de la cifra principal; no se pinta dos veces), ritmo y supuestos.
+- **¿Me fío?**: N55 con el gasto variable, y el enlace a «Rango probable, calidad del dato y acierto de la caja» (antes al pie). Abajo queda solo «Ver todo el detalle».
+- **«Más herramientas de previsión»**: el plan B (WP-38) y el mapa de pagos grandes (WP-49) entran en un desplegable antes del puente.
+  - Plegado por defecto; se abre con un toque, desde el aviso del plan B en Cierre y desde «ver el mapa».
+  - Se abre solo cuando el plan B **pasa** a «salta», y el resumen lo dice («⚠ se cumple vuestro plan B»). Cerrado a mano con el aviso puesto, un repintado no lo reabre.
+  - `renderPlanB` avisa al desplegable después de pintar (el desplegable se pinta antes que el plan B en `renderPlanPrevision`).
+  - Sin la v2 (tema clásico o «Ver todo el detalle»), las dos tarjetas vuelven a su sitio. **No se retira nada.**
+- **De paso, un fallo de N55:** la tabla del contraste («¿Me fío?») no tenía CSS propio y heredaba `min-width: 1120px`; ahora cabe a ≥ 900 px y en móvil se desplaza dentro de su tarjeta.
+- **Corrección de N59:** el sinónimo «qué ha movido el extracto» estaba en la capacidad `dia-de-cargo`; pasa a `me-fio-prevision`. Plan B y mapa, con «donde» en «Más herramientas».
+
+**Medido (hogar sintético, datos inventados):** 390 px de 4.806 a 3.016 px de alto; 1440 px de 3.081 a 2.356. **XGO-01:** Plan › Previsión de 3 a 1 titulares y de 8 a 6 plegados; **188** titulares en total, `base` de 180 a 178 (trinquete).
+
+**Desviaciones de la propuesta:** «~20 tarjetas» eran ~6 bloques v2 y 2 tarjetas de siempre (las ~20 son capacidades). «Comparar con» se queda junto al gráfico (dibuja sobre él). Los títulos de pregunta son `<p>` con `aria-labelledby` en su `<section>`, no `h2/h3`, para no sumar titulares: el lector de pantalla las anuncia como regiones, pero no se salta entre ellas como entre titulares.
+
+**Cómo:** `views/prevision-v2.js` (`previsionV2Html`, `previsionV2Herramientas`, `previsionV2AbrirHerramienta`), `contingencia-ui.js` (aviso de Cierre y `renderPlanB`), `tema-v2.css`. `app.js` solo cambia de versión (huella CAT-17). Versiones a `20261204n61`: `tema-v2.css`, `contingencia-ui.js`, `views/prevision-v2.js`, `novedades.js`, `app.js`. Novedad `2026-12-04-prevision-tres-preguntas` en «noSonCapacidad» (reordena, no añade).
+
+**Pruebas:** `tests/n61-tres-preguntas.test.cjs` (3); e2e «N61 · previsión en tres preguntas» a 390 (`@safari`) y 1440 px; axe «N61» claro/oscuro. Las e2e y axe de WP-38, WP-49, XUX-02, cargos cada N meses y P1 abren el desplegable como lo haría el hogar (`tests/helpers/herramientas-prevision.cjs`); PRV-01 sigue el nuevo sitio de «¿Me fío?»; regex de versión ampliadas; ninguna retirada.
+
+**Cifras:** CIFRAS_PENDIENTES
+
+**Lo que cuestiono:** un plan B plegado se mira menos. Por eso se abre solo al saltar, pero si nadie entra en Previsión ese mes, la única red sigue siendo el aviso de Cierre. Y una incidencia de método: dos tandas e2e locales probaron código viejo porque Playwright reutilizaba un servidor huérfano de una ejecución cortada (`reuseExistingServer: true`); antes de una tanda, comprobar que no queda `serve-dist.py` vivo.
+
 ## Cierre de sesión — 4 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N59 «Qué ha movido este extracto» (D-N71)
 
 **D-N71 del hogar:** «N59 sí, N56 vale con desviación media». N56 queda como está: suma la desviación media y conserva la estacionalidad del plan.

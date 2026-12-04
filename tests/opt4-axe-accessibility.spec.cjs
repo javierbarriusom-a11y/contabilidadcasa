@@ -2845,3 +2845,23 @@ for (const scheme of ["light", "dark"]) {
     expect(results.violations, results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`).join("\n")).toEqual([]);
   });
 }
+
+// N61 (D-N72, 4/12/2026): las tres preguntas de la Previsión v2 (regiones con nombre) y «Más herramientas de previsión», abierto, en claro y en oscuro.
+for (const scheme of ["light", "dark"]) {
+  test.describe(`N61 · Previsión en tres preguntas en modo ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+    test("Plan › Previsión: las tres preguntas y «Más herramientas» abierto, sin fallos de contraste ni de accesibilidad", async ({ page }) => {
+      await page.goto("/index.html#plan");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+      await page.reload();
+      await page.locator('[data-plan-tab="prevision"]').click();
+      await expect(page.locator("#planPrevisionV2 section.prev-v2-pregunta").first()).toBeVisible({ timeout: 15000 });
+      await abrirHerramientasPrevision(page);
+      await expect(page.locator("#planBCard")).toBeVisible();
+      await page.mouse.move(0, 0);
+      const results = await new AxeBuilder({ page }).include("#planPrevisionV2").include("#prevV2Herramientas > summary").analyze();
+      const fallos = results.violations.flatMap((violation) => violation.nodes.map((node) => `${violation.id}: ${node.target.join(" ")} ${node.any[0]?.data?.contrastRatio ?? ""}`));
+      expect(fallos, fallos.slice(0, 5).join("\n")).toEqual([]);
+    });
+  });
+}

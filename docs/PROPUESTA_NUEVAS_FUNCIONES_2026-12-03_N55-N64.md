@@ -88,7 +88,7 @@ y de la lista de Herramientas. **Hipótesis que se mide antes de construir** con
 (hasta 2036, mapa de pagos, plan B, pruebas de estrés) pasa a «Más herramientas de previsión». **Menos titulares, no solo más plegados:** se mide con XGO-01 y DEC-40 antes y después.
 **Hecho 4/12 (D-N72).** Las «~20 tarjetas» eran en realidad ~6 bloques v2 y 2 tarjetas de siempre (las ~20 son capacidades). Plan B y mapa de pagos, en
 «Más herramientas» (se abre solo si salta el plan B y desde sus enlaces); «Comparar con» **se queda** junto al gráfico porque dibuja sobre él, y «Hasta 2036» es un
-horizonte del selector, no una tarjeta. Medido con el hogar sintético: 390 px de 4.806 a 3.016 px de alto; 1440 px de 3.081 a 2.356; titulares de 2 a 0.
+horizonte del selector, no una tarjeta. Medido con el hogar sintético: 390 px de 4.806 a 3.016 px de alto; 1440 px de 3.081 a 2.356. XGO-01: Plan › Previsión de 3 a 1 titulares y de 8 a 6 plegados (188 titulares en total).
 
 ## 2. Orden recomendado
 
