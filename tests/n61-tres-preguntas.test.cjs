@@ -39,6 +39,8 @@ test("«Más herramientas»: plan B y mapa dentro, vuelven a su sitio sin la v2,
   assert.match(render, /previsionV2Herramientas\(true\)/);
   assert.match(vista, /previsionV2AbrirHerramienta\("mapaPagosCard"\)/, "el enlace al mapa abre el desplegable");
   assert.match(read("contingencia-ui.js"), /\[data-planb-aviso-ver\][\s\S]{0,160}previsionV2AbrirHerramienta\?\.\("planBCard"\)/, "el aviso de Cierre abre el plan B");
+  // El desplegable se pinta antes que el plan B (renderPlanPrevision): renderPlanB lo avisa después, si no, nunca sabría que salta.
+  assert.match(read("contingencia-ui.js"), /if \(qs\("prevV2Herramientas"\)\) globalThis\.previsionV2Herramientas\?\.\(true\);/);
 });
 
 test("estilos en el tema v2: la tabla del contraste cabe en escritorio y en móvil se desplaza dentro de su tarjeta", () => {

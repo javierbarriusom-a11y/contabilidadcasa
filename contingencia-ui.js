@@ -234,6 +234,8 @@ function renderPlanB(engine, force = false) {
   } catch (error) {
     console.error(`renderPlanB: ${error.message}`);
   }
+  // N61: con la Previsión v2, el plan B vive en «Más herramientas», que se pinta antes que él: aquí ya se sabe si salta (su resumen y si se abre).
+  if (qs("prevV2Herramientas")) globalThis.previsionV2Herramientas?.(true);
 }
 
 // WP-38 PR-2 (docs/WP38_DISENO.md §4, vía 3): el aviso del plan B también en Cierre, que se abre cada mes, para que el plan no dependa de que alguien entre a
