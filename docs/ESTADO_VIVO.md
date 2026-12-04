@@ -6,8 +6,9 @@
 
 ## 1. Dónde estamos (ACTUALIZAR)
 
-- **`main`:** N61 publicado (`7a1b0b9`, #744, 4/12) y N59 (`ff7385f`, #743); N25 en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.281/7.281** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **`main`:** N25 publicada (`7b26593`, #745, 4/12), N61 (`7a1b0b9`, #744) y N59 (`ff7385f`, #743); D-N74 en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
+- **Pruebas:** `npm test` **7.284/7.284** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **4/12 (noche): D-N74 respondida («Ok a lo que propones»). Hay lista de «app cerrada» y CONGELACIÓN:** `docs/APP_CERRADA_D-N74.md`. Solo se construye lo que está en ella, más arreglos de fallos; el crédito queda fuera; la segunda persona solo consulta (enlace de solo lectura); objetivo **22/12**, reserva **10/1**; umbrales 90 % con partida y 10 % de desviación. **Siguiente decisión libre: D-N75.**
 - **4/12 (mediodía):** primer **informe de N26** (un iPhone: pestaña de Safari, nube activa, sin copia; el uso, de un solo día, no se interpreta). **D-N73 respondida** («1 no la había usado, 2 sí N25, 3 de momento solo lo uso yo hasta que la app esté cerrada para enseñarla»). Hecha **N25**: aviso de la pestaña de Safari en Hoy y Ajustes, con «Descargar copia ahora», los pasos para la pantalla de inicio y `persist()` una vez. Siguiente decisión libre: **D-N74**.
 - **4/12 (tarde):** **D-N72 respondida** («N61 sí»). Hecha **N61**, Previsión en tres preguntas (¿Llego?, ¿Por qué ha cambiado?, ¿Me fío?); plan B y mapa de pagos, en «Más herramientas» plegado (se abre si salta el plan B). 390 px: 4.806 → 3.016 px de alto, superficie −2 titulares (Plan › Previsión de 3 a 1; 188 en total). Siguiente decisión libre: **D-N73**.
 - **4/12:** **D-N71 respondida** (N59 sí; N56 se queda con la desviación media). Hecha **N59**, «qué ha movido este extracto»: al importar, cuánto cambia la previsión y, si no, por qué. Siguiente decisión libre: **D-N72**.
@@ -16,7 +17,7 @@
 - **3/12:** en la ficha de un movimiento, «Cambiar el nombre de esta partida» (rename en todas las pantallas) y una pista en la lista de Movimientos; ver `PROJECT_STATE.md` (3/12). Y «mi nombre para este movimiento» (alias de visualización, el dato del banco intacto; almacén `nombres-movimientos` en la copia).
 - **2/12 (noche):** la prueba intermitente «SVD-1 · se rescata una vez» era de la prueba (sembraba el almacenamiento con la app ya escribiendo); arreglada sembrando antes de arrancar. Ver `PROJECT_STATE.md`.
 - **2/12:** lote de series («Varias partidas a la vez», Plan › Partidas › Series recurrentes) construido a petición del hogar; ver `PROJECT_STATE.md` (2/12). Después, «Pagar con mi caja» en Deuda › Préstamo (sin préstamo, con comisión por cancelar y suelo **del ejercicio**, no el de la app).
-- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). D-N70 respondida (3/12) salvo (f); D-N71, D-N72 y D-N73 respondidas (4/12). Siguiente decisión libre: D-N74.**
+- **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). D-N70 respondida (3/12) salvo (f); D-N71, D-N72 y D-N73 respondidas (4/12). D-N74 respondida (4/12, noche): la lista de «app cerrada». Siguiente decisión libre: D-N75.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
 
 ## 2. Qué espera al hogar (no se construye sin la respuesta)
@@ -34,13 +35,18 @@
 
 El informe de N26 es la única medida **real** que existe; todo lo medido con el hogar sintético (`tools/synthetic-bank-statement.mjs`) es con datos inventados.
 
-## 3. Lo que queda por hacer, en orden (propuestas del 30/11: N25-N34 y N35-N44)
+## 3. Lo que queda por hacer, en orden
+
+**Desde el 4/12 manda `docs/APP_CERRADA_D-N74.md` (congelación, regla E).** De Claude: C2 (N31), C4 (N46, con el «sí» expreso), las reglas sugeridas de B1 y B3 (tras D-N70 f).
+Del hogar: A1-A3, B1 (clasificar), B2, B4, B5, C1 y C3 (14/12). Lo de abajo queda **aparcado** («Después de enseñarla») salvo lo que la lista recoge.
+
+**Aparcado (propuestas del 30/11: N25-N34 y N35-N44):**
 
 1. **N29** Hoy con techo de altura (necesita el informe de N26 y la entrevista de N15) · 2. **N31** «¿Qué es esto?» · 3. **N30** recibos de varios meses, ficha del comercio (tras medir N19
    con datos reales; absorbe lo no mensual de A16-3) · 4. **N25** y **N33** (solo con la respuesta (b)).
 **Hecho el 1/12 de N35-N44 (lo que no depende del hogar):** N37, N35, N44, N36 y el trinquete de N38. **En cola, esperando al hogar:** N43 (#702), N41 (tocar `CLAUDE.md`), el pliegue de Partidas (N38), N39, N40 (14/1) y N42 (mi voto: descartar). Detalle y el **backlog que se conserva** (P4 b, «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4, CAT-10/12/14/15, E10, el crédito, un tercer detector de recibos
 en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-11-30_N35-N44.md` §3 (la vigente; incluye lo pendiente de N25-N34).
-**Cada conversación nueva:** analizar la app con espíritu crítico y proponer **10** funcionalidades, **al menos 3 que cierren, pliegan o retiren algo** (D-N62 c), midiendo antes con datos reales.
+**Cada conversación nueva:** las **10** propuestas (D-N62 c) son, **hasta declarar la app cerrada, puntos de la lista D-N74 o recortes** (regla E2), no funciones nuevas.
 
 ## 4. Reglas que no se discuten
 
