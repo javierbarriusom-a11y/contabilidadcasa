@@ -136,7 +136,7 @@ entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-es
 
 **Pruebas:** `tests/n25-pestana-safari.test.cjs` (5); e2e «N25» a 390 (`@safari`) y 1440 px con `navigator.standalone` simulado (sin pestaña, nada; con ella, el aviso, sus pasos, la descarga que lo quita y Ajustes con la fecha de la copia y sin botón); axe claro/oscuro. Regex de versión ampliadas (styles.css, novedades.js, views/hoy-v2.js y el orden de Hoy en `redis-hoy2-repaso`); ninguna retirada.
 
-**Cifras:** CIFRAS_N25
+**Cifras:** `npm test` **7.281/7.281**; `npm run verify` completo en verde; **e2e 69/69** (Hoy, N25, DEC-41, N26, N37, N36, XGO-01, DEC-38, Uso de la app, copia) con `dist` recién construido; axe N25 2/2.
 
 **Lo que cuestiono:** el CI corre WebKit de escritorio, donde `navigator.standalone` no existe: la rama de iOS solo se prueba simulada. Y el aviso no sabe si el hogar **eligió** seguir en Safari: con una copia al mes, en Hoy no molesta; en Ajustes queda siempre.
 
