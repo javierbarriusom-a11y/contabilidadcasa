@@ -142,7 +142,7 @@ entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-es
 
 **Pruebas:** `tests/n61-tres-preguntas.test.cjs` (3); e2e «N61 · previsión en tres preguntas» a 390 (`@safari`) y 1440 px; axe «N61» claro/oscuro. Las e2e y axe de WP-38, WP-49, XUX-02, cargos cada N meses y P1 abren el desplegable como lo haría el hogar (`tests/helpers/herramientas-prevision.cjs`); PRV-01 sigue el nuevo sitio de «¿Me fío?»; regex de versión ampliadas; ninguna retirada.
 
-**Cifras:** CIFRAS_PENDIENTES
+**Cifras:** `npm test` **7.276/7.276**; `npm run verify` completo en verde; **e2e locales con `dist` recién construido: 21/21** (WP-38, WP-49, XUX-02, cargos cada N meses, P1, N61, N55, N58, N59, PRV-01) y **126/126** (Previsión, FX-, XPR, DEC-30, XGO-01/02, WP-43, WP-28, WP-14, WP-30, aviso del plan B en Cierre, Hoy por áreas); **axe 12/12** (WP-38, WP-49, hover, cargos, N61).
 
 **Lo que cuestiono:** un plan B plegado se mira menos. Por eso se abre solo al saltar, pero si nadie entra en Previsión ese mes, la única red sigue siendo el aviso de Cierre. Y una incidencia de método: dos tandas e2e locales probaron código viejo porque Playwright reutilizaba un servidor huérfano de una ejecución cortada (`reuseExistingServer: true`); antes de una tanda, comprobar que no queda `serve-dist.py` vivo.
 

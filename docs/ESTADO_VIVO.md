@@ -6,8 +6,8 @@
 
 ## 1. Dónde estamos (ACTUALIZAR)
 
-- **`main`:** el de N35-N44 (1/12), publicado; ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.273/7.273** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **`main`:** N59 publicado (`ff7385f`, #743, 4/12); N61 en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
+- **Pruebas:** `npm test` **7.276/7.276** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
 - **4/12 (tarde):** **D-N72 respondida** («N61 sí»). Hecha **N61**, Previsión en tres preguntas (¿Llego?, ¿Por qué ha cambiado?, ¿Me fío?); plan B y mapa de pagos, en «Más herramientas» plegado (se abre si salta el plan B). 390 px: 4.806 → 3.016 px de alto, superficie −2 titulares (Plan › Previsión de 3 a 1; 188 en total). Siguiente decisión libre: **D-N73**.
 - **4/12:** **D-N71 respondida** (N59 sí; N56 se queda con la desviación media). Hecha **N59**, «qué ha movido este extracto»: al importar, cuánto cambia la previsión y, si no, por qué. Siguiente decisión libre: **D-N72**.
 - **3/12 (noche):** **D-N70 respondida** (a, b, c sí; d 12 meses; e sí = D-N12 resuelta; **(f) sin respuesta**). Hechas **N57** (día de cobro aprendido, el más tardío de 3 meses), **N56** («Ajustar 12 meses»), **N58** (gasto variable medido desde enero) y **N55 fase 2** (variable dentro de «¿Me fío?»). Pendiente de N57: la extra como línea propia.
