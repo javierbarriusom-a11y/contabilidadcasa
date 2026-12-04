@@ -16521,3 +16521,65 @@ test.describe("N61 · previsión en tres preguntas", () => {
     });
   }
 });
+
+// N25 (4/12/2026; D-N67 b, con el informe de N26: la app se usa desde una pestaña de Safari, con nube y sin copia). En una pestaña de Safari
+// del iPhone (`navigator.standalone === false`, simulado), Hoy avisa si falta una copia reciente, con «Descargar copia ahora» y los pasos para
+// la pantalla de inicio; al descargar, se va. Ajustes lo sigue diciendo, con la fecha de la copia. Fuera de una pestaña de iOS, nada. Movimiento inventado.
+test.describe("N25 · la app en una pestaña de Safari", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`Hoy avisa sin copia, «Descargar copia ahora» la descarga y se va; Ajustes sigue con los pasos; sin pestaña de iOS, nada, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      const conDatos = () => page.evaluate(() => {
+        const hoy = isoLocalDate(new Date());
+        baseData.transactions = mergeTransactions(baseData.transactions || [], [{ date: hoy, month: hoy.slice(0, 7), movement: "SUPER FICTICIO", details: "", amount: -12, balance: null, account: "CaixaBank", source: "Extracto" }]);
+        delete scenarioSettings.lastEmergencyBackupAt;
+        render();
+      });
+
+      // Sin pestaña de iOS (Chromium no tiene navigator.standalone): nada en Hoy.
+      await page.goto("/index.html#home");
+      await page.waitForFunction(() => typeof copiaAvisoHoyHtml === "function" && typeof render === "function", null, { timeout: 20000 });
+      await conDatos();
+      await expect(page.locator("#home .hoy-v2-hero")).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('#home [data-copia-aviso="hoy"]')).toHaveCount(0);
+
+      // En una pestaña de Safari del iPhone.
+      await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, "standalone", { configurable: true, get: () => false }); });
+      await page.reload();
+      await page.waitForFunction(() => typeof copiaAvisoHoyHtml === "function" && typeof render === "function", null, { timeout: 20000 });
+      await conDatos();
+      const aviso = page.locator('#home [data-copia-aviso="hoy"]');
+      await expect(aviso).toBeVisible({ timeout: 15000 });
+      await expect(aviso).toContainText("Estáis usando la app desde una pestaña de Safari");
+      await expect(aviso).toContainText("No consta ninguna copia descargada desde este navegador.");
+      await expect(aviso.locator("h1, h2, h3, h4")).toHaveCount(0);
+      const como = aviso.locator(".copia-aviso-como");
+      await como.locator("summary").click();
+      await expect(como.locator(".copia-aviso-pasos li")).toHaveCount(3);
+      await expect(como).toContainText("«Añadir a pantalla de inicio»");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+      const descarga = page.waitForEvent("download");
+      await aviso.getByRole("button", { name: "Descargar copia ahora" }).click();
+      await descarga;
+      await expect(page.locator('#home [data-copia-aviso="hoy"]')).toHaveCount(0);
+      await expect(page.locator("#home .copia-aviso-hecho")).toContainText("Copia descargada");
+
+      // Ajustes lo sigue diciendo (una sola línea, en lugar de la de DEC-41), con la fecha de la copia y los pasos, sin botón.
+      await page.goto("/index.html#ajustes");
+      await expect(page.locator("#copiaAvisoAjustes")).toBeAttached({ timeout: 15000 });
+      await abrirAreaDeAjustes(page, "#copiaAvisoAjustes");
+      await page.evaluate(() => copiaAvisoPintarAjustes());
+      const enAjustes = page.locator('#copiaAvisoAjustes [data-copia-aviso="ajustes"][data-copia-pestana]');
+      await expect(enAjustes).toBeVisible();
+      await expect(page.locator("#copiaAvisoAjustes .copia-aviso")).toHaveCount(1);
+      await expect(enAjustes).toContainText("Última copia descargada: hoy.");
+      await expect(enAjustes.locator(".copia-aviso-pasos li")).toHaveCount(3);
+      await expect(enAjustes.locator("[data-copia-aviso-descargar]")).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});

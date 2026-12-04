@@ -61,6 +61,11 @@ Convención de siempre: **P1/P2**, **S/M/L** (un PR cada una salvo que se diga),
 
 ### N25 · Datos a salvo en el iPhone: persistencia pedida y aviso si se usa desde Safari (P1 · S)
 
+> **Hecha el 4/12/2026** (D-N73, tras el informe de N26: un iPhone en una pestaña de Safari, con nube y sin copia). **Se aparta en dos cosas:** en Hoy solo
+> sale si falta una copia de 30 días o menos (si no, sería una línea fija cada día para quien elige seguir en Safari); en Ajustes sale siempre que la app esté
+> en una pestaña, en lugar de la línea de DEC-41 (una sola). Y dice el paso que faltaba: la app instalada guarda sus datos **aparte** de Safari (con nube, se
+> vuelve a entrar; sin nube, se restaura la copia).
+
 **Problema.** Crítica 4. La app vive en el navegador de dos iPhones y hoy no pide almacenamiento persistente ni sabe si está instalada.
 
 **Qué es.** (1) Al arrancar, pedir `navigator.storage.persist()` una vez y guardar el resultado. (2) Un aviso **solo si aplica**, una línea en

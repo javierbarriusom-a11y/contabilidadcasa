@@ -41,7 +41,38 @@
       : { nivel: "aviso", dias, texto: `${hace} Conviene descargar otra: los datos viven en este navegador.` };
   }
 
-  const api = { DIAS_AVISO, DIAS_URGENTE, estado };
+  /**
+   * N25 (D-N67 b, respondida con el informe de N26 del 4/12/2026: la app se usa desde una pestaña de Safari, con la nube activa y sin
+   * ninguna copia descargada). Qué decir cuando la app vive en una pestaña de Safari del iPhone: iOS borra lo que guarda una web que no se
+   * abre en siete días, salvo que esté en la pantalla de inicio. `pestanaIos`: `navigator.standalone === false` (la propiedad solo existe
+   * en el Safari de iOS y iPadOS; vale true si se abre desde el icono). Devuelve null si no aplica.
+   *   · `enHoy`: true solo si además no hay copia de 30 días o menos (en Hoy, lo que pide hacer algo; en Ajustes, siempre).
+   *   · la app instalada guarda sus datos APARTE de Safari: con nube, se vuelve a entrar y bajan; sin nube, se restaura la copia.
+   * @param {{ pestanaIos?: boolean, nube?: boolean, ultimaCopia?: string, hayDatos?: boolean, hoy?: Date }} [input]
+   */
+  function pestana({ pestanaIos = false, nube = false, ultimaCopia = "", hayDatos = false, hoy = new Date() } = {}) {
+    if (!pestanaIos || !hayDatos) return null;
+    const cuando = ultimaCopia ? new Date(ultimaCopia).getTime() : NaN;
+    const dias = Number.isFinite(cuando) ? Math.max(0, Math.floor((hoy.getTime() - cuando) / DIA_MS)) : null;
+    const copiaVieja = dias === null || dias > DIAS_AVISO;
+    const riesgo = "Estáis usando la app desde una pestaña de Safari: si pasa una semana sin abrirla, el iPhone puede borrar lo que guarda en él.";
+    const red = nube
+      ? "La nube tiene vuestros datos; una copia descargada no depende de ella."
+      : "Ahora mismo vuestros datos solo están en este iPhone.";
+    const copia = dias === null
+      ? "No consta ninguna copia descargada desde este navegador."
+      : dias === 0 ? "Última copia descargada: hoy." : `Última copia descargada: hace ${dias} ${dias === 1 ? "día" : "días"}.`;
+    const pasos = [
+      "Descargad antes una copia.",
+      "En Safari, «Compartir» (el cuadrado con la flecha) › «Añadir a pantalla de inicio» › «Añadir».",
+      nube
+        ? "Abridla desde el icono y entrad otra vez en la nube: la app instalada guarda sus datos aparte de Safari y los baja de ahí."
+        : "Abridla desde el icono y restaurad la copia en Ajustes › Datos: la app instalada guarda sus datos aparte de Safari y empieza vacía.",
+    ];
+    return { nivel: copiaVieja && !nube ? "urgente" : "aviso", dias, copiaVieja, enHoy: copiaVieja, texto: `${riesgo} ${red}`, copia, pasos };
+  }
+
+  const api = { DIAS_AVISO, DIAS_URGENTE, estado, pestana };
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.FinanceCopiaAviso = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
@@ -55,8 +86,48 @@ function copiaAvisoEstado() {
   return globalThis.FinanceCopiaAviso?.estado({ ultimaCopia: settings.lastEmergencyBackupAt || "", nube, hayDatos: transacciones.length > 0 }) || null;
 }
 
-// La línea, o "" si no hay nada que decir. `donde` solo distingue el medidor (Ajustes o repaso).
+// N25: ¿la app está en una pestaña de Safari de iOS? (`navigator.standalone` solo existe allí; false = pestaña, true = desde el icono.)
+function copiaPestanaIos() {
+  try {
+    return typeof navigator !== "undefined" && navigator.standalone === false;
+  } catch {
+    return false;
+  }
+}
+
+function copiaPestanaEstado() {
+  const settings = typeof scenarioSettings === "undefined" ? {} : scenarioSettings || {};
+  const transacciones = typeof baseData === "undefined" ? [] : baseData?.transactions || [];
+  const nube = typeof remoteUser !== "undefined" && Boolean(remoteUser);
+  return globalThis.FinanceCopiaAviso?.pestana({ pestanaIos: copiaPestanaIos(), nube, ultimaCopia: settings.lastEmergencyBackupAt || "", hayDatos: transacciones.length > 0 }) || null;
+}
+
+// N25: la línea de la pestaña de Safari. En Hoy, corta y solo si falta una copia reciente; en Ajustes, con la última copia y los pasos a la vista.
+function copiaPestanaHtml(aviso, donde) {
+  const pasos = `<ol class="copia-aviso-pasos">${aviso.pasos.map((paso) => `<li>${escapeHtml(paso)}</li>`).join("")}</ol>`;
+  const boton = aviso.copiaVieja ? '<button type="button" class="e19-btn e19-btn-secondary" data-copia-aviso-descargar>Descargar copia ahora</button>' : "";
+  const cuerpo = donde === "hoy"
+    ? `<p>${escapeHtml(aviso.texto)} ${escapeHtml(aviso.copia)}</p>${boton}<details class="copia-aviso-como"><summary>Cómo añadirla a la pantalla de inicio</summary>${pasos}</details>`
+    : `<p>${escapeHtml(aviso.texto)} ${escapeHtml(aviso.copia)} <b>Añadidla a la pantalla de inicio:</b></p>${boton}${pasos}`;
+  return `<div class="copia-aviso copia-aviso-pestana${aviso.nivel === "urgente" ? " is-urgente" : ""}" role="status" data-copia-aviso="${escapeHtml(donde)}" data-copia-pestana>${cuerpo}</div>`;
+}
+
+// N25: lo que pinta Hoy (views/hoy-v2.js), o "".
+function copiaAvisoHoyHtml() {
+  const aviso = copiaPestanaEstado();
+  if (!aviso?.enHoy) return "";
+  globalThis.FinanceMedidor?.anotar("copia-aviso", "vista");
+  return copiaPestanaHtml(aviso, "hoy");
+}
+
+// La línea, o "" si no hay nada que decir. `donde` solo distingue el medidor (Ajustes o repaso). En Ajustes, si la app está en una pestaña de
+// Safari de iOS, la línea de N25 sustituye a la de DEC-41 (ya dice lo de la copia): una sola línea.
 function copiaAvisoHtml(donde = "ajustes") {
+  const pestana = donde === "ajustes" ? copiaPestanaEstado() : null;
+  if (pestana) {
+    if (pestana.copiaVieja) globalThis.FinanceMedidor?.anotar("copia-aviso", "vista");
+    return copiaPestanaHtml(pestana, "ajustes");
+  }
   const aviso = copiaAvisoEstado();
   if (!aviso) return "";
   globalThis.FinanceMedidor?.anotar("copia-aviso", "vista");
@@ -80,7 +151,10 @@ function setupCopiaAviso() {
       if (typeof downloadStateBackup === "function") downloadStateBackup();
       globalThis.FinanceMedidor?.anotar("copia-aviso", "accion");
       const caja = boton.closest(".copia-aviso");
-      if (caja && !copiaAvisoEstado()) caja.outerHTML = '<p class="copia-aviso-hecho" role="status">Copia descargada. Guardadla fuera del móvil (correo, nube, ordenador).</p>';
+      if (caja?.dataset.copiaPestana !== undefined) {
+        // N25: en Hoy, con la copia ya descargada, la línea se va; en Ajustes se repinta (sigue diciendo lo de la pantalla de inicio).
+        if (caja.dataset.copiaAviso === "hoy" && !copiaPestanaEstado()?.enHoy) caja.outerHTML = '<p class="copia-aviso-hecho" role="status">Copia descargada. Guardadla fuera del móvil (correo, nube, ordenador).</p>';
+      } else if (caja && !copiaAvisoEstado()) caja.outerHTML = '<p class="copia-aviso-hecho" role="status">Copia descargada. Guardadla fuera del móvil (correo, nube, ordenador).</p>';
       copiaAvisoPintarAjustes();
       return;
     }
@@ -91,6 +165,36 @@ function setupCopiaAviso() {
     if (String(location.hash || "").startsWith("#ajustes")) copiaAvisoPintarAjustes();
   });
   copiaAvisoPintarAjustes();
+  copiaPedirPersistencia();
+}
+
+// N25: pedir al navegador, una vez, que no borre lo que guarda la app (`navigator.storage.persist()`), y apuntar lo que responde en este
+// dispositivo (el informe de N26 lo lleva). En el Safari de iOS no garantiza nada: lo que protege es la copia y la pantalla de inicio.
+const COPIA_PERSISTENTE_CLAVE = "finanzas-almacen-persistente";
+
+function copiaPersistente() {
+  try {
+    const valor = globalThis.localStorage?.getItem(COPIA_PERSISTENTE_CLAVE);
+    return valor === "1" ? true : valor === "0" ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+function copiaPedirPersistencia() {
+  const almacen = typeof navigator !== "undefined" ? navigator.storage : null;
+  if (!almacen?.persist || copiaPersistente() === true) return;
+  const apuntar = (concedido) => {
+    try {
+      globalThis.localStorage?.setItem(COPIA_PERSISTENTE_CLAVE, concedido ? "1" : "0");
+    } catch {
+      // sin almacenamiento: el informe dirá «sin dato»
+    }
+  };
+  Promise.resolve(almacen.persisted ? almacen.persisted() : false)
+    .then((ya) => (ya ? true : almacen.persist()))
+    .then((concedido) => apuntar(Boolean(concedido)))
+    .catch(() => {});
 }
 
 if (typeof document !== "undefined") {

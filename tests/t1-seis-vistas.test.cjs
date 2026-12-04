@@ -65,5 +65,5 @@ test("T-1 · viaja en el shell offline versionado", () => {
   const worker = read("service-worker.js");
   assert.match(worker, /20260821-d1a1/);
   assert.match(html, VERSION_APP_RE);
-  assert.match(html, /e17-experience\.js\?v=(?:20260821d1a1|20261129n3|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36)/);
+  assert.match(html, /e17-experience\.js\?v=(?:20260821d1a1|20261129n3|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261204n25)/);
 });

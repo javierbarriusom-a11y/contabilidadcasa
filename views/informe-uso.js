@@ -69,6 +69,7 @@ function informeUsoDispositivo() {
     instalada,
     nube: typeof remoteUser === "undefined" ? null : Boolean(remoteUser),
     copiaDias,
+    persistente: globalThis.copiaPersistente?.() ?? null, // N25 (views/copia-aviso.js): lo que respondió navigator.storage.persist()
     clasico: typeof document === "undefined" ? null : document.documentElement?.dataset?.tema !== "v2", // N37: ¿este móvil usa el tema clásico?
   };
 }

@@ -112,7 +112,7 @@
   /**
    * @param {{ hoy: string, ids: string[], medidor: object, dispositivo?: object, calidad?: object }} entrada
    *   `ids`: los ids de función que el medidor conoce (lista blanca). `medidor`: su almacén ya normalizado (`FinanceMedidor.normalize`).
-   *   `dispositivo`: { ancho, alto, instalada, nube, copiaDias }.
+   *   `dispositivo`: { ancho, alto, instalada, nube, copiaDias, persistente }.
    */
   function construir({ hoy, ids = [], medidor = {}, dispositivo = {}, calidad = null } = {}) {
     const blancos = new Set(ids.filter((id) => RE_ID.test(String(id))));
@@ -140,6 +140,7 @@
         instalada: triestado(dispositivo.instalada),
         nube: triestado(dispositivo.nube),
         copiaDias: entOnull(dispositivo.copiaDias, 36500),
+        persistente: triestado(dispositivo.persistente), // N25: ¿el navegador concedió almacenamiento persistente? (null: no se pudo pedir)
         desde: fechaOnada(medidor.desde),
         hoy: alturasPorArea(medidor.alturas),
         clasico: triestado(dispositivo.clasico),
@@ -151,7 +152,7 @@
     return informe;
   }
 
-  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos",
+  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "persistente", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos",
     "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos"]);
 
   /**
@@ -239,6 +240,7 @@
       instalada: triestado(d?.instalada),
       nube: triestado(d?.nube),
       copiaDias: entOnull(d?.copiaDias, 36500),
+      persistente: triestado(d?.persistente),
       desde: fechaOnada(d?.desde),
       hoy: (Array.isArray(d?.hoy) ? d.hoy : []).filter((h) => AREAS.includes(h?.area)).map((h) => ({ area: h.area, ancho: entero(h.ancho, 4000), px: entero(h.px, 100000), n: entero(h.n, 1000) })),
       clasico: triestado(d?.clasico),

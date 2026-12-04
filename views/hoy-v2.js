@@ -742,6 +742,7 @@ function hoyV2AreaPanel(area, model, hoy, asOf, coverage) {
         ${hoyV2Decisions(model.todayRead, [...hoyV2AvisosPrevision(hoy), ...(typeof svdPropuestasHoy === "function" ? svdPropuestasHoy(hoy) : []), ...(typeof seguimientoPlanHoy === "function" ? seguimientoPlanHoy(hoy) : []), ...(model.decisions || [])])}
         ${hoyV2Repaso()}
         ${hoyV2ExtractosAtrasados(hoy)}
+        ${globalThis.copiaAvisoHoyHtml?.() || ""}
         ${hoyV2Esperados()}
         ${typeof hitoDeudaHoyHtml === "function" ? hitoDeudaHoyHtml(hoy) : ""}
       </div>
