@@ -55,7 +55,7 @@ también lo dice, y entonces no es un error.
 | **F2 · N56** | **«Usar lo de los extractos»** por partida: el importe típico (mediana de 3 meses) en los meses futuros (override de serie) y el día observado como día de cargo (gastos). Vista previa, «qué ocurrirá» y deshacer. Generaliza N2, que solo toca un mes. | **Sí, a petición** | D-N70 (d) = 12 meses | **Hecho 3/12** (suma la desviación media, no la mediana plana: conserva la estacionalidad) |
 | **F3 · N57** | **Fechas de ingresos aprendidas**: el día más tardío de los últimos 3 meses en vez de la regla fija; paga extra como línea propia con su mes y su día. Toca `canonical-timing.js` y su prueba de orden. | Sí | **D-N70 (b)** = sí | **Hecho 3/12** el día aprendido; **la extra como línea propia, pendiente** (D-N70 f) |
 | **F4 · N58** | **Recalcular el gasto variable** con PRV-01 (lo real, con estacionalidad) desde enero | Sí, a petición | **D-N12** = sí (3/12) | **Hecho 3/12**: botón «Usar lo medido desde enero», con deshacer |
-| **F5 · N59** | **Al importar, decir qué movió la previsión** y qué no (y por qué: sin partida, mes pasado, regla fija) | No | — | Propuesta |
+| **F5 · N59** | **Al importar, decir qué movió la previsión** y qué no (y por qué: sin partida, mes pasado, regla fija) | No | — | **Hecho 4/12** (D-N71) |
 | **F6** | **Medir el acierto**: backtest de caja a fin de mes (WP-12) tras 3 cierres. Objetivos: error de caja a fin de mes **< 5 %**, **≥ 70 %** del gasto con día conocido, **≥ 90 %** de los euros con partida | No | — | El medidor existe; falta historia |
 
 **Orden recomendado:** F1 (hecha), después **C4 (clasificar)**, que es gratis. Luego F2, que es lo que más mueve la cifra y no exige cambiar reglas. F3 y F4 cuando el hogar

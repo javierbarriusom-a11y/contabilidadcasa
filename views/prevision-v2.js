@@ -1767,7 +1767,8 @@ function previsionV2Contraste(today) {
 // dependencia `learnedIncomeDay` que le pasa app.js; vale en toda la app (Hoy, Previsión, Escenarios). Se calcula una vez por pintado.
 let previsionV2DiasCobroCache = { key: "", map: new Map() };
 let previsionV2DiasCobroCalculando = false;
-function previsionV2DiaCobroAprendido(row) {
+/** N57: el día aprendido de cada serie de cobro (serie → { day, earliest, months }), en caché mientras no cambien los datos. */
+function previsionV2DiasCobroMapa() {
   const engine = globalThis.FinanceCanonicalForecastContrast;
   const meses = globalThis.FinanceCanonicalVariableRecalibration;
   const transactions = typeof baseData !== "undefined" ? baseData?.transactions || [] : [];
@@ -1795,8 +1796,106 @@ function previsionV2DiaCobroAprendido(row) {
     previsionV2DiasCobroCalculando = false;
     previsionV2DiasCobroCache = { key, map };
   }
-  return previsionV2DiasCobroCache.map.get(seriesKeyForRow(row)) || null;
+  return previsionV2DiasCobroCache.map;
 }
+
+function previsionV2DiaCobroAprendido(row) {
+  return previsionV2DiasCobroMapa()?.get(seriesKeyForRow(row)) || null;
+}
+
+// N59 (D-N71, 4/12/2026) · «Qué ha movido este extracto». Lo llama datosImportarApply (importar-extracto-ui.js) antes y después de
+// incorporar un extracto: la foto de la previsión (el punto más bajo de los próximos 90 días y el saldo a un año, de la misma línea
+// diaria que pinta Previsión) y los días de cobro aprendidos. Solo lee. Las dos pantallas de «importado» (la de siempre y la nueva)
+// enseñan la misma línea.
+const PREVISION_V2_IMPORT_DIAS = 90;
+
+function previsionV2ImportacionFoto() {
+  try {
+    const contract = globalThis.FinanceCanonicalForecastContract;
+    const rows = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.rows || [] : [];
+    const today = isoLocalDate(new Date());
+    const low = contract && rows.length ? contract.lowPoint(rows, { from: today, to: previsionV2AddDays(today, PREVISION_V2_IMPORT_DIAS) }) : null;
+    const hastaUnAnyo = rows.filter((row) => row?.date && row.date <= previsionV2AddDays(today, 365)).at(-1);
+    const learned = {};
+    (previsionV2DiasCobroMapa() || new Map()).forEach((value, serie) => { learned[serie] = value.day; });
+    return { low: low ? low.value : null, lowDate: low?.date || "", end: hastaUnAnyo ? Number(hastaUnAnyo.total) : null, learned };
+  } catch {
+    return null;
+  }
+}
+
+function previsionV2ImportacionEfecto(antes, incoming = [], balance = false) {
+  const engine = globalThis.FinanceCanonicalForecastContrast;
+  if (!engine?.importEffect) return null;
+  try {
+    const despues = previsionV2ImportacionFoto();
+    const foto = (f) => (f && f.low !== null && f.end !== null ? f : null);
+    const effect = engine.importEffect({
+      before: foto(antes),
+      after: foto(despues),
+      currentMonth: isoLocalDate(new Date()).slice(0, 7),
+      balance,
+      learnedBefore: antes?.learned || {},
+      learnedAfter: despues?.learned || {},
+      movements: (incoming || []).map((tx) => {
+        const monthKeyValue = String(tx.month || tx.date || "").slice(0, 7);
+        return { monthKey: monthKeyValue, amount: Number(tx.amount), mapped: Boolean(mappingForMovement(tx)?.row), closed: typeof isSignedClosedMonthKey === "function" && isSignedClosedMonthKey(monthKeyValue) };
+      }),
+    });
+    effect.fechas = effect.fechas.map((item) => {
+      const row = planningRowBySeriesKey("income", item.key);
+      return { ...item, label: row ? displayLabelForRow(row) : item.key };
+    });
+    return effect;
+  } catch {
+    return null;
+  }
+}
+
+/** La línea de N59 y su lista de porqués. Sin titular (XGO-01): un párrafo, una lista y dos enlaces. */
+function previsionV2ImportacionHtml(e) {
+  if (!e || !e.total) return "";
+  const n = (count, uno, varios) => `${count} ${count === 1 ? uno : varios}`;
+  const signo = (value) => `${value < 0 ? "baja" : "sube"} ${money(Math.abs(value))}`;
+  const today = isoLocalDate(new Date());
+  const cabeza = !e.measured
+    ? "<strong>Qué ha movido en la previsión:</strong> no se ha podido medir la cifra (abrid Plan › Previsión una vez); esto es lo que cuenta de lo importado:"
+    : e.moved
+      ? `<strong>La previsión ha cambiado:</strong> el punto más bajo de los próximos ${PREVISION_V2_IMPORT_DIAS} días ${e.lowDelta ? signo(e.lowDelta) : "queda igual"}${e.after?.lowDate ? ` (${money(e.after.low)} el ${escapeHtml(previsionV2Fecha(e.after.lowDate, today))})` : ""} y el saldo a un año ${e.endDelta ? signo(e.endDelta) : "queda igual"}. Por qué:`
+      : "<strong>La previsión no ha cambiado, y es lo esperado:</strong>";
+  const items = [];
+  if (e.saldo) items.push("El saldo de partida pasa a ser el del extracto: es lo que más mueve lo que viene.");
+  e.fechas.forEach((item) => items.push(item.from ? `«${escapeHtml(item.label)}» se cobra ahora el día ${item.to} (antes, el ${item.from}): aprendido de los extractos.` : `«${escapeHtml(item.label)}» pasa a cobrarse el día ${item.to}: aprendido de los extractos.`));
+  if (e.counts.enCurso.count) items.push(`${n(e.counts.enCurso.count, "movimiento con partida", "movimientos con partida")} de este mes (${money(e.counts.enCurso.euros)}): cuentan como lo real del mes.`);
+  if (e.counts.pasado.count) items.push(`${n(e.counts.pasado.count, "movimiento", "movimientos")} de meses ya pasados (${money(e.counts.pasado.euros)}): completan lo real de esos meses; no cambian lo que viene.`);
+  if (e.counts.firmado.count) items.push(`${n(e.counts.firmado.count, "movimiento", "movimientos")} de meses ya firmados: no cambian nada.`);
+  if (e.counts.sinPartida.count) items.push(`<strong>${n(e.counts.sinPartida.count, "movimiento sin partida", "movimientos sin partida")} (${money(e.counts.sinPartida.euros)}):</strong> no cuentan para la previsión hasta que tengan partida. <button type="button" class="hoy-v2-link" data-imp-prevision-nav="movements">Ponerles partida</button>`);
+  items.push("Los importes de los meses que vienen salen del plan, no del extracto. Para acercarlos a lo real, «Ajustar 12 meses» partida a partida.");
+  return `<div class="prev-v2-importacion" role="status"><p class="e19-kpi-note">${cabeza}</p><ul class="prev-v2-importacion-lista">${items.map((item) => `<li>${item}</li>`).join("")}</ul>
+    <p class="e19-kpi-note"><button type="button" class="hoy-v2-link" data-imp-prevision-nav="prevision">${previsionV2Active() ? "Ver «¿Me fío de la previsión?»" : "Ver la previsión"}</button></p></div>`;
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (event) => {
+    const boton = event.target.closest?.("[data-imp-prevision-nav]");
+    if (!boton) return;
+    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    if (boton.dataset.impPrevisionNav === "movements") {
+      history.pushState(null, "", "#movements");
+      setActiveView("movements", { focus: true });
+      return;
+    }
+    history.pushState(null, "", "#plan");
+    setActiveView("plan");
+    if (typeof setPlanTab === "function") setPlanTab("prevision");
+    previsionV2Render();
+    const titulo = qs("prevV2ContrasteTitulo");
+    titulo?.setAttribute("tabindex", "-1");
+    titulo?.scrollIntoView?.({ block: "start" });
+    titulo?.focus?.({ preventScroll: true });
+  });
+}
+
 
 const PREVISION_V2_CONTRASTE_ORIGEN = { learned: "aprendido de los extractos", rule: "regla de la casa", declared: "día indicado por vosotros", observed: "ya llegó", estimated: "estimado" };
 
@@ -1948,7 +2047,7 @@ function previsionV2MeFioHtml(today) {
 function previsionV2ContrasteHtml(today) {
   const c = previsionV2Contraste(today);
   if (!c) return "";
-  const pendiente = (texto) => `<p class="prev-v2-variable prev-v2-variable-pendiente prev-v2-contraste-pendiente">${texto}</p>`;
+  const pendiente = (texto) => `<p class="prev-v2-variable prev-v2-variable-pendiente prev-v2-contraste-pendiente" id="prevV2ContrasteTitulo">${texto}</p>`; // N59: el enlace de Importar cae aquí también
   if (c.error) return pendiente(`¿Me fío de la previsión? No se ha podido contrastar con los extractos (${escapeHtml(c.error)}).`);
   if (c.empty) return pendiente("¿Me fío de la previsión? Importa los extractos de vuestras cuentas para contrastar el plan, partida a partida, con lo que de verdad pasa.");
   if (!c.gate.ok) return pendiente(`¿Me fío de la previsión? Para contrastar el plan con los extractos hacen falta ${c.gate.minMonths} meses completos de extracto dentro del plan y hay ${c.gate.months}.`);

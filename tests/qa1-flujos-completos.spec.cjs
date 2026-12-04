@@ -16409,3 +16409,41 @@ test.describe("N58 · el gasto variable medido, en la previsión desde enero", (
     expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
   });
 });
+
+// N59 (D-N71, 4/12/2026): «Qué ha movido este extracto». Al importar, cuánto ha cambiado la previsión y, si no, por qué. Datos FICTICIOS.
+test.describe("N59 · qué ha movido este extracto", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`la línea tras importar dice qué mueve la previsión y lleva a «¿Me fío?», a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.clock.install({ time: new Date(2026, 11, 4, 9, 0, 0) });
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#registrar");
+      await abrirImportarRegistrar(page);
+      const v2 = page.locator("#importarV2");
+      await expect(v2.locator(".imp-v2-fuente")).toBeVisible({ timeout: 15000 });
+      const csv = ["Fecha;Concepto;Importe;Saldo", "20/11/2026;TIENDA FICTICIA UNO;-40,00;5000,00", "02/12/2026;TIENDA FICTICIA DOS;-25,50;4974,50", "03/12/2026;TIENDA FICTICIA TRES;-10,00;4964,50"].join("\n");
+      await page.setInputFiles("#registrarImportFileInput", { name: "extracto.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+      await expect(v2.locator(".imp-v2-lineas")).toContainText("3 líneas reconocidas", { timeout: 15000 });
+      await v2.locator("#importarV2Cuenta").selectOption("CaixaBank");
+      await v2.locator("[data-imp-v2-importar]").click();
+      await page.click("#operationConfirmSubmit");
+      await expect(v2).toContainText("3 movimientos importados", { timeout: 15000 });
+      const linea = v2.locator(".prev-v2-importacion");
+      await expect(linea).toBeVisible();
+      // El extracto trae saldo: el de partida pasa a ser el suyo, y eso es lo que mueve la previsión; lo demás no tiene partida.
+      await expect(linea).toContainText("La previsión ha cambiado: el punto más bajo de los próximos 90 días");
+      await expect(linea).toContainText("El saldo de partida pasa a ser el del extracto");
+      await expect(linea).toContainText("3 movimientos sin partida (76 €)");
+      // La pantalla del asistente de siempre pinta la misma línea.
+      expect(await page.evaluate(() => datosImportarSuccessMarkup({ ...datosImportarLastResult, fileName: "x.csv" }))).toContain("prev-v2-importacion");
+      await expect(linea).toContainText("Los importes de los meses que vienen salen del plan");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+      await linea.locator("[data-imp-prevision-nav='prevision']").click();
+      await expect(page).toHaveURL(/#plan$/);
+      await expect(page.locator("#prevV2ContrasteTitulo")).toBeVisible({ timeout: 15000 });
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});

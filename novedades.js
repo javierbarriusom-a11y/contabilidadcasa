@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-04-que-ha-movido",
+      fecha: "2026-12-04",
+      texto: "Al importar un extracto, una línea dice cuánto ha cambiado la previsión y, si no cambia, por qué: sin partida, mes pasado o firmado.",
+      href: "#datos-importar",
+    },
+    {
       id: "2026-12-03-prevision-aprende",
       fecha: "2026-12-03",
       texto: "Previsión: los cobros toman su día de los extractos, «Ajustar 12 meses» por partida y el gasto variable medido desde enero. Con deshacer.",

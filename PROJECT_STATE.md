@@ -118,6 +118,44 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 4 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N59 «Qué ha movido este extracto» (D-N71)
+
+**D-N71 del hogar:** «N59 sí, N56 vale con desviación media». N56 queda como está: suma la desviación media y conserva la estacionalidad del plan.
+
+**Hecho (N59):** al confirmar una importación, en las dos pantallas de «importado» (Importar v2 y el asistente de siempre) aparece una línea con su lista de porqués.
+- **Si la previsión cambia:** «La previsión ha cambiado: el punto más bajo de los próximos 90 días sube/baja X € (Y € el día D) y el saldo a un año sube/baja Z €». Debajo, por qué.
+- **Si no cambia:** «La previsión no ha cambiado, y es lo esperado», y debajo, por qué.
+- **Los porqués**, movimiento a movimiento:
+  - el saldo de partida pasa a ser el del extracto (WP-26);
+  - un día de cobro aprendido que cambia (N57), «antes el 25, ahora el 28»;
+  - lo que tiene partida y es del mes en curso cuenta como su real;
+  - lo de meses pasados completa su real y no cambia lo que viene;
+  - lo de meses firmados no cambia nada;
+  - lo **sin partida** no cuenta hasta tenerla («Ponerles partida», a Movimientos);
+  - siempre: los importes de los meses que vienen salen del plan, y se acercan con «Ajustar 12 meses».
+- **Enlace** a «¿Me fío de la previsión?». La línea corta de «¿Me fío?» (pocos meses de extracto) lleva ahora el mismo `id`, para que el enlace caiga siempre en ella. En el tema clásico, el enlace dice «Ver la previsión».
+
+**Cómo:**
+- `canonical-forecast-contrast.js` · `importEffect`, puro: la clasificación y el antes/después. Va en el motor existente, así que no hay motor nuevo (ARQ-3 sigue en 149).
+- En la vista (`views/prevision-v2.js`), `previsionV2ImportacionFoto` lee la misma línea diaria que pinta Previsión (`canonicalDailyEngineRuns.active`) y los días aprendidos (`previsionV2DiasCobroMapa`, extraído de N57). `previsionV2ImportacionEfecto` y `previsionV2ImportacionHtml` arman la línea.
+- `datosImportarApply` hace la foto antes de incorporar y la vuelve a hacer después del repintado; el motor diario se recalcula dentro del mismo `render()`. **Solo lee:** no escribe nada fuera del lote de siempre.
+- Si la línea diaria aún no tenía filas (recién cargada la app sin pasar por un gráfico), lo dice («no se ha podido medir la cifra») y da igualmente los porqués.
+- **`app.js`:** solo cambia de versión (huella CAT-17 regenerada).
+- **Versiones:** `importar-extracto-ui.js`, `views/importar-v2.js`, `views/prevision-v2.js`, el motor y `novedades.js`, todos a `20261204n59`.
+- **Novedad** `2026-12-04-que-ha-movido`, dentro de la capacidad `me-fio-prevision`.
+
+**Pruebas:**
+- 2 nuevas en `tests/n55-contraste-prevision.test.cjs` (13 en total).
+- e2e «N59» a 390 (`@safari`) y 1440 px: importa un extracto inventado con saldo; la línea dice que la previsión cambia por el saldo y que los 3 movimientos no tienen partida; la pantalla de siempre pinta lo mismo; el enlace lleva a «¿Me fío?».
+- Regex de versión ampliadas (dec22, dec23, dec30, dec45, hoy-por-areas, fx10, xgo02, xda04); ninguna retirada.
+
+**Cifras:**
+- `npm test` **7.273/7.273**.
+- `npm run verify` completo en verde.
+- **130/130 e2e** de Importar, extracto, WP-53, XDA, PRV-01, Previsión, N55, N58 y N59.
+
+**Lo que cuestiono:** la cifra del punto más bajo a 90 días puede moverse por el saldo aunque ningún movimiento tenga partida. Es correcto, porque el saldo es la mayor palanca, y la línea lo dice primero. Pero un hogar que importa sin aceptar el saldo del extracto verá «no ha cambiado» casi siempre, mientras la clasificación siga en ~71 %. **N59 no arregla eso: lo hace visible.**
+
 ## Cierre de sesión — 3 de diciembre de 2026, noche (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): D-N70 respondida; N57, N56, N58 y N55 fase 2
 
 **D-N70 del hogar:** «a sí, b sí, c sí, d 12 meses, e sí». **(f) (qué es el ingreso del día 1) sigue sin respuesta.** D-N12 queda resuelta (sí, desde enero).
