@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-04-prevision-tres-preguntas",
+      fecha: "2026-12-04",
+      texto: "Previsión en tres preguntas: ¿Llego?, ¿Por qué ha cambiado? y ¿Me fío? Plan B y Mapa de pagos, en «Más herramientas»; se abre si salta el B.",
+      href: "#plan",
+    },
+    {
       id: "2026-12-04-que-ha-movido",
       fecha: "2026-12-04",
       texto: "Al importar un extracto, una línea dice cuánto ha cambiado la previsión y, si no cambia, por qué: sin partida, mes pasado o firmado.",

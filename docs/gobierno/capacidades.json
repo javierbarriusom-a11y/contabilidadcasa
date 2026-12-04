@@ -74,7 +74,6 @@
       "sinonimos": [
         "día de cargo",
         "día de cobro",
-        "qué ha movido el extracto",
         "cuándo se cobra",
         "fecha del recibo"
       ],
@@ -190,7 +189,7 @@
         "emergencia",
         "qué hacer si"
       ],
-      "donde": "#plan › Previsión › Plan B",
+      "donde": "#plan › Previsión › Más herramientas › Plan B",
       "origen": [
         "WP-38"
       ],
@@ -851,7 +850,7 @@
         "ibi",
         "apartar"
       ],
-      "donde": "#plan › Previsión › Mapa de pagos",
+      "donde": "#plan › Previsión › Más herramientas › Mapa de pagos",
       "origen": [
         "WP-49",
         "P1"
@@ -2207,7 +2206,8 @@
         "previsión no cambia",
         "plan frente a real",
         "extractos",
-        "día de cobro"
+        "día de cobro",
+        "qué ha movido el extracto"
       ],
       "donde": "#plan › Previsión › ¿Me fío de la previsión?",
       "origen": [
@@ -2304,6 +2304,10 @@
     {
       "novedad": "2026-11-28-partidas-un-solo-gasto",
       "porque": "Medición (P4 b, D-N58): cuenta lo que ya existe para decidir si se construye juntarlas, sin capacidad nueva todavía"
+    },
+    {
+      "novedad": "2026-12-04-prevision-tres-preguntas",
+      "porque": "Reordena la Previsión (N61, D-N72) en tres preguntas y pliega Plan B y Mapa de pagos: no añade ni retira capacidad"
     }
   ]
 }

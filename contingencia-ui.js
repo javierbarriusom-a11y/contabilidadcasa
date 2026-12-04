@@ -234,6 +234,8 @@ function renderPlanB(engine, force = false) {
   } catch (error) {
     console.error(`renderPlanB: ${error.message}`);
   }
+  // N61: con la Previsión v2, el plan B vive en «Más herramientas», que se pinta antes que él: aquí ya se sabe si salta (su resumen y si se abre).
+  if (qs("prevV2Herramientas")) globalThis.previsionV2Herramientas?.(true);
 }
 
 // WP-38 PR-2 (docs/WP38_DISENO.md §4, vía 3): el aviso del plan B también en Cierre, que se abre cada mes, para que el plan no dependa de que alguien entre a
@@ -352,7 +354,7 @@ function attachPlanB(doc) {
   doc.addEventListener("click", (event) => {
     const target = event.target;
     // El botón del aviso de Cierre está fuera de la tarjeta: abre Plan › Previsión, donde vive el plan completo.
-    if (target?.closest?.("[data-planb-aviso-ver]")) { setActiveView("plan", { focus: true }); setPlanTab("prevision"); return; }
+    if (target?.closest?.("[data-planb-aviso-ver]")) { setActiveView("plan", { focus: true }); setPlanTab("prevision"); globalThis.previsionV2AbrirHerramienta?.("planBCard"); return; } // N61: con la v2, el plan B está en «Más herramientas»
     if (!inCard(target)) return;
     if (target.closest("[data-planb-editar]")) { planBStart(planBLoad()); return; }
     if (target.closest('[data-estado-accion="planb-empezar"]')) { planBStart(planBEngine().defaultPlan()); return; }

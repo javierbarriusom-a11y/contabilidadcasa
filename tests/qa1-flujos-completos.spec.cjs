@@ -31,6 +31,7 @@ const { cronometro, informarSiFalla } = require("./helpers/cronometro-pasos.cjs"
 // TRE-D1: las pruebas de los controles de siempre de Deuda › Plan entran en «todo el detalle»; las de la vista nueva lo desactivan.
 const { deudaDeSiempre, deudaPlanNueva, deudaContratosNueva, deudaOfertasNueva } = require("./helpers/deuda-plan-nueva.cjs");
 test.beforeEach(async ({ page }) => { await deudaDeSiempre(page); });
+const { abrirHerramientasPrevision } = require("./helpers/herramientas-prevision.cjs"); // N61: Plan B y Mapa, en «Más herramientas»
 
 // Funciones en prueba con interruptor propio: desde el 29/10/2026 nacen encendidas. Las pruebas que recorren «apagada» y «encendida»
 // empiezan con ella apagada, como haría el hogar al apagarla; después la encienden con su interruptor. Solo si aún no hay elección,
@@ -2608,6 +2609,7 @@ test.describe("WP-38 · plan B del hogar", () => {
     await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
     await page.reload();
     await page.locator('[data-plan-tab="prevision"]').click();
+    await abrirHerramientasPrevision(page);
     const card = page.locator("#planBCard");
     await expect(card).toBeVisible({ timeout: 15000 });
     return card;
@@ -3916,6 +3918,7 @@ test.describe("WP-49 · mapa anual de pagos grandes", () => {
     await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
     await page.reload();
     await page.locator('[data-plan-tab="prevision"]').click();
+    await abrirHerramientasPrevision(page);
     const card = page.locator("#mapaPagosCard");
     await expect(card).toBeVisible({ timeout: 15000 });
     return card;
@@ -9913,6 +9916,7 @@ test.describe("XUX-02 · Ver cómo quedaría", () => {
       const abrirPlanB = async () => {
         await page.goto("/index.html#plan");
         await page.locator('[data-plan-tab="prevision"]').click();
+        await abrirHerramientasPrevision(page);
         await expect(page.locator("#planBCuerpo [data-estado='vacio']")).toBeVisible({ timeout: 15000 });
       };
       await abrirPlanB();
@@ -11172,6 +11176,7 @@ test.describe("Cargos cada N meses en la previsión", () => {
         setActiveView("plan");
       });
       await page.locator('[data-plan-tab="prevision"]').click();
+      await abrirHerramientasPrevision(page);
       const mapa = page.locator("#mapaPagosCuerpo");
       const item = mapa.locator(".mpg-item", { hasText: "SEGURO SEMESTRAL FICTICIO" });
       await expect(item).toHaveCount(2); // 14/03/2027 y 14/09/2027, los dos dentro de la ventana nov-2026 … oct-2027
@@ -14912,6 +14917,7 @@ test.describe("P1 · apartar cada mes", () => {
       await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
       await page.reload();
       await abrirPlanPrevision(page);
+      await abrirHerramientasPrevision(page);
       const card = page.locator("#mapaPagosCard");
       await expect(card).toBeVisible({ timeout: 15000 });
       await page.evaluate(() => {
@@ -16443,6 +16449,74 @@ test.describe("N59 · qué ha movido este extracto", () => {
       await linea.locator("[data-imp-prevision-nav='prevision']").click();
       await expect(page).toHaveURL(/#plan$/);
       await expect(page.locator("#prevV2ContrasteTitulo")).toBeVisible({ timeout: 15000 });
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
+
+// N61 (D-N72, 4/12/2026): la Previsión v2 en tres preguntas —¿Llego?, ¿Por qué ha cambiado?, ¿Me fío?— y el plan B (WP-38) y el mapa
+// de pagos grandes (WP-49) en «Más herramientas de previsión», plegado. No se retira nada: se abre con un toque, se abre solo cuando el
+// plan B pasa a «salta» (y no vuelve a abrirse si lo cerráis con el aviso puesto) y con el tema de siempre todo sigue en su sitio.
+// Plan INVENTADO, sembrado en el almacén con el motor real.
+test.describe("N61 · previsión en tres preguntas", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`tres preguntas, «Más herramientas» plegado que se abre si salta el plan B, y el tema de siempre igual, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#plan");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+      await page.reload();
+      const v2 = await abrirPlanPrevision(page);
+
+      // Las tres preguntas, en este orden, cada una como región con su nombre.
+      const preguntas = v2.locator("section.prev-v2-pregunta");
+      await expect(preguntas.first()).toBeVisible({ timeout: 15000 });
+      const nombres = await preguntas.evaluateAll((list) => list.map((s) => document.getElementById(s.getAttribute("aria-labelledby"))?.textContent.trim()));
+      expect(nombres.filter((n) => ["¿Llego?", "¿Por qué ha cambiado?", "¿Me fío?"].includes(n))).toEqual(nombres);
+      expect(nombres[0]).toBe("¿Llego?");
+      expect(nombres).toContain("¿Me fío?");
+      await expect(v2.locator("#prevV2PreguntaLlego").locator("xpath=..").locator(".prev-v2-hero")).toHaveCount(1);
+      await expect(v2.locator("[data-prevision-v2-nav=\"prevision\"]", { hasText: "Rango probable, calidad del dato y acierto de la caja" })).toBeVisible();
+
+      // «Más herramientas»: plegado, con el plan B y el mapa dentro; un toque lo abre.
+      const pliegue = page.locator("#prevV2Herramientas");
+      await expect(pliegue).toBeVisible();
+      expect(await pliegue.evaluate((d) => d.open)).toBe(false);
+      await expect(pliegue.locator(":scope > summary")).toHaveText("Más herramientas de previsión · plan B del hogar y mapa anual de pagos grandes");
+      await expect(pliegue.locator("#planBCard")).toHaveCount(1);
+      await expect(pliegue.locator("#mapaPagosCard")).toHaveCount(1);
+      await expect(page.locator("#planBCard")).toBeHidden();
+      await pliegue.locator(":scope > summary").click();
+      await expect(page.locator("#planBCard")).toBeVisible();
+      await expect(page.locator("#mapaPagosCard")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+
+      // Un plan B firmado que salta con la previsión de hoy: el resumen lo dice y se abre solo.
+      await page.evaluate(() => {
+        const engine = FinanceCanonicalContingencyPlan;
+        const plan = engine.sign(engine.normalizePlan({ trigger: { mode: "amount", amount: 99999999, consecutive: 2, horizon: 6 }, actions: [{ kind: "cut-discretionary", pct: 20, months: 3 }] }), { signers: ["Ana", "Luis"], today: "2026-12-04" }).plan;
+        storageSet(storageKey("contingency-plan"), JSON.stringify(plan));
+      });
+      await page.reload();
+      await abrirPlanPrevision(page);
+      await expect(pliegue.locator(":scope > summary")).toContainText("⚠ se cumple vuestro plan B", { timeout: 15000 });
+      expect(await pliegue.evaluate((d) => d.open), "con el plan B saltando, se abre solo").toBe(true);
+      await expect(page.locator("#planBCuerpo [data-planb-status]")).toHaveAttribute("data-planb-status", "triggered");
+      // Cerrado a mano, un repintado no lo vuelve a abrir.
+      await pliegue.locator(":scope > summary").click();
+      expect(await pliegue.evaluate((d) => d.open)).toBe(false);
+      await page.evaluate(() => renderPlanPrevision());
+      expect(await pliegue.evaluate((d) => d.open), "cerrado con el aviso puesto, sigue cerrado").toBe(false);
+      await expect(pliegue.locator(":scope > summary")).toContainText("⚠ se cumple vuestro plan B");
+
+      // Con el tema de siempre no hay desplegable: el plan B y el mapa, en su sitio.
+      await page.goto("/index.html?tema=clasico#plan");
+      await page.locator('[data-plan-tab="prevision"]').click();
+      await expect(page.locator("#planBCard")).toBeVisible({ timeout: 15000 });
+      await expect(page.locator("#mapaPagosCard")).toBeVisible();
+      await expect(page.locator("#prevV2Herramientas")).toHaveCount(0);
       expect(pageErrors).toEqual([]);
     });
   }
