@@ -26,6 +26,28 @@
       ]
     },
     {
+      "id": "que-es-esto",
+      "verbo": "Saber qué significa un término de Hoy o de la Previsión",
+      "sinonimos": [
+        "qué es",
+        "qué significa",
+        "glosario",
+        "suelo",
+        "colchón",
+        "reserva protegida",
+        "de verdad libre",
+        "partida"
+      ],
+      "donde": "#home y #plan › Previsión › los términos con puntos debajo",
+      "origen": [
+        "N31",
+        "D-N74"
+      ],
+      "novedades": [
+        "2026-12-04-que-es-esto"
+      ]
+    },
+    {
       "id": "ver-novedades",
       "verbo": "Ver qué ha cambiado en la app y qué versión usáis",
       "sinonimos": [

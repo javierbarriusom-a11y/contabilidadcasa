@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-04-que-es-esto",
+      fecha: "2026-12-04",
+      texto: "Hoy y Previsión: «suelo», «colchón», «de verdad libre» y otros términos llevan puntos debajo; tocadlos y os dice qué significan.",
+      href: "#home",
+    },
+    {
       id: "2026-12-04-pestana-safari",
       fecha: "2026-12-04",
       texto: "Desde una pestaña de Safari en el iPhone, Hoy y Ajustes lo avisan, con «Descargar copia ahora» y cómo añadir la app a la pantalla de inicio.",

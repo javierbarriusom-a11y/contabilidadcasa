@@ -13,7 +13,7 @@
 |---|---|
 | (a) La lista y la regla de congelación (E1 y E2) | **Sí**, las dos |
 | (b) El crédito | **Fuera** de la lista: va a «Después de enseñarla» (depende de cifras de terceros, D-N69 a) |
-| (c) La segunda persona | **Solo consulta**, con el enlace de solo lectura que ya existe. N33 (dos móviles escribiendo) queda fuera |
+| (c) La segunda persona | **Solo consulta**. N33 (dos móviles escribiendo) queda fuera. *Corrección del 4/12: lo que se le dijo al hogar («el enlace de solo lectura que ya existe») no enseña la app; la vía es la invitación «Solo lectura» al hogar compartido (ver A3)* |
 | (d) Fecha | **Objetivo 22/12/2026**; **reserva 10/1/2027** si B1 o C1 no llegan. No se enseña con cifras dudosas |
 | (e) Umbrales | **90 %** del gasto de los 3 últimos meses con partida; **10 %** de desviación como máximo en las partidas que más pesan |
 
@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | A1 | La app instalada en el iPhone, la nube activa y una copia de 30 días o menos | Informe de N26: `instalada: true`, `nube: true`, `copiaDias` ≤ 30 | El hogar, 5 minutos (N25 publicada: Ajustes › Datos trae los pasos). **Orden: copia → pantalla de inicio → entrar en la nube** | ❌ En una pestaña de Safari, sin copia |
 | A2 | La restauración probada una vez | Elegir la copia en Ajustes › Datos; «Probar la copia» (N36) dice cuántos movimientos tiene y hasta qué día llega, sin restaurar nada | El hogar, 2 minutos | ❌ |
-| A3 | La forma de entrar de la segunda persona, probada | Enlace de solo lectura (ya existe), abierto una vez en su iPhone | El hogar | ⏳ Decidida (solo consulta); falta probarla |
+| A3 | La forma de entrar de la segunda persona, probada | **Corregido el 4/12:** el «enlace de solo lectura» (A19-1) no enseña la app, solo una vista redactada para un asesor. La vía es **invitarla al hogar compartido con el rol «Solo lectura»** (Ajustes) y que entre con su cuenta en su iPhone. **Nunca se ha probado de verdad (E10)** | El hogar invita; Claude revisa antes qué ve y qué no | ⏳ Decidida (solo consulta); **es el mayor riesgo de la lista** |
 
 ## B. Las cifras son de fiar (bloqueante: enseñar una cifra mala quema la app)
 
@@ -40,7 +40,7 @@
 | # | Criterio | Cómo se comprueba | Quién | Hoy (4/12) |
 |---|---|---|---|---|
 | C1 | **Prueba de los cinco minutos:** abre la app sin explicación y responde «¿cómo vamos este mes?», «¿llegamos?» y «¿qué hay que hacer?» | Se mira y se apunta dónde duda (la entrevista de N15, en directo) | El hogar, o un ensayo con ojos nuevos | ❌ |
-| C2 | Sin jerga sin explicar: «partida», «suelo», «colchón», «devengado», «de verdad libre», «firmado»… | Cada término de Hoy y Previsión con su «¿qué es esto?» de una línea (**N31**) | Claude | ❌ |
+| C2 | Sin jerga sin explicar: «partida», «suelo», «colchón», «devengado», «de verdad libre», «firmado»… | Cada término de Hoy y Previsión con su «¿qué es esto?» de una línea (**N31**) | Claude; **el hogar revisa los cinco textos** | ⏳ **Hecho el 4/12** (N31: disponible, suelo, reserva protegida y colchón en Hoy; suelo, de verdad libre y partida en la Previsión: los que se ven sin abrir el detalle; «devengado» y «firmado» no salen ahí). Pasa a ✅ cuando el hogar dé por buenos los textos o C1 no tropiece con ninguno |
 | C3 | Ajustes reducido de 59 a unos 25 titulares | La decisión del **14/12** (N18) | El hogar decide, Claude ejecuta | ⏳ 14/12 |
 | C4 | Ninguna pantalla con cifras que no sean del hogar | Retirar «Plan deuda óptimo» (**N46**, cifras fijas en el código) y revisar que no quede otra | Claude, **con el «sí» expreso a retirar N46** (retira una pantalla: se confirma antes) | ❌ |
 
@@ -59,7 +59,7 @@
 
 ## Reparto y orden
 
-- **Lo que hace Claude (dos o tres sesiones):** C2 (N31), C4 (N46, tras el «sí») y B3 (cuando llegue D-N70 f). B1 no necesita código.
+- **Lo que hace Claude:** ~~C2 (N31)~~ hecho el 4/12; C4 (N46, tras el «sí»), B3 (cuando llegue D-N70 f) y revisar en el código qué ve un «Solo lectura» antes de A3. B1 no necesita código.
 - **Lo que hace el hogar (unas 2-3 horas en total):** A1, A2 y A3 (10 minutos), B1 (clasificar: lo más largo), B2, B4, B5, C1 y la decisión de C3 (14/12).
 - **El cuello de botella es el tiempo del hogar, no el código:** si B1 y C1 no tienen su rato reservado, la fecha pasa al 10/1 aunque el código esté.
 

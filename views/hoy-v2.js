@@ -117,6 +117,10 @@ function hoyV2ChartSvg(points, floor, nextIncomeDate) {
   </figure>`;
 }
 
+// N31 (D-N74 C2): «¿qué es esto?» en el término (views/que-es.js). Sin ese fichero, el texto sale tal cual.
+const hoyV2QueEs = (id, texto) => (typeof queEs === "function" ? queEs(id, texto) : texto);
+const hoyV2QueEsEn = (html, id, palabra) => (typeof queEsEn === "function" ? queEsEn(html, id, palabra) : html);
+
 function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoLocalDate(new Date()), dataAge, coverage }) {
   const margin = window.FinanceCanonicalHomeMargin?.build({
     balances, liquidityFloor: state?.liquidityFloor, caixaMinimum: agentCaixaFloor(),
@@ -134,7 +138,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
   if (margin?.status !== "ok") {
     const reason = margin?.missing?.length ? `Falta el ${margin.missing.join(" y el ")}.` : "No se puede calcular todavía.";
     return `<article class="hoy-v2-card hoy-v2-hero">
-      <p class="hoy-v2-kicker">${kicker}</p>
+      <p class="hoy-v2-kicker">${hoyV2QueEs("disponible", kicker)}</p>
       <p class="hoy-v2-figure">—</p>
       <p class="hoy-v2-sentence">${escapeHtml(reason)}</p>
       ${coberturaAjusteAvisoHtml(e6CoverageSettings(), "hoy-v2-warning")}
@@ -144,7 +148,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
   const { today, endOfMonth: eom, spendable } = margin;
   const sentence = [
     saldosViejos && !cobroPasado ? `Con los saldos del ${escapeHtml(hoyV2DayMonth(asOf))}.` : "",
-    `Sin bajar del suelo de ${escapeHtml(money(today.floor))}.`,
+    `Sin bajar del ${hoyV2QueEs("suelo", "suelo")} de ${escapeHtml(money(today.floor))}.`,
     payday ? (payday.days ? `Cobráis en <strong>${payday.days} ${payday.days === 1 ? "día" : "días"}</strong>, el ${escapeHtml(hoyV2DayMonth(payday.nextIncomeDate))}.` : "Cobráis <strong>hoy</strong>.") : "",
   ].filter(Boolean).join(" ");
   const cobroAviso = cobroPasado
@@ -166,7 +170,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     // «según el plan» y el motor diario; debajo, el margen sobre el suelo. Antes decía solo el margen con la etiqueta
     // «Fin de noviembre», que se leía como saldo.
     eom.available ? `<div class="hoy-v2-stat hoy-v2-stat-prevision${eom.margin < 0 ? " is-danger" : ""}"><div class="hoy-v2-stat-cabecera"><span>Fin de ${escapeHtml(eom.monthLabel)}</span>${hoyV2ConfianzaHtml()}</div><strong>${escapeHtml(money(eom.projected))}</strong><small>${escapeHtml(eom.margin < 0 ? `${money(Math.abs(eom.margin))} por debajo del suelo` : `${money(eom.margin)} sobre el suelo`)}</small></div>` : "",
-    `<div class="hoy-v2-stat is-${escapeHtml(reserveStatus)}"><span>Reserva protegida</span><strong>${escapeHtml(money(protectedReserve))}</strong><small>${escapeHtml(reserveWord)}</small></div>`,
+    `<div class="hoy-v2-stat is-${escapeHtml(reserveStatus)}"><span>${hoyV2QueEs("reserva", "Reserva protegida")}</span><strong>${escapeHtml(money(protectedReserve))}</strong><small>${escapeHtml(reserveWord)}</small></div>`,
   ].join("");
   const chart = hoyV2ChartSvg(hoyV2Trajectory(asOf, balances?.total, payday?.nextIncomeDate), today.floor, payday?.nextIncomeDate) || hoyV2SinGraficoHtml();
   const provenance = [
@@ -177,7 +181,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
   return `<article class="hoy-v2-card hoy-v2-hero${spendable.value < 0 ? " is-negative" : ""}">
     <div class="hoy-v2-hero-head">
       <div>
-        <p class="hoy-v2-kicker">${kicker}</p>
+        <p class="hoy-v2-kicker">${hoyV2QueEs("disponible", kicker)}</p>
         <p class="hoy-v2-figure">${escapeHtml(money(spendable.value))}</p>
         <p class="hoy-v2-sentence">${sentence}</p>
         ${cobroAviso}
@@ -234,7 +238,7 @@ function hoyV2DecisionRow(item, index) {
   return `<li class="hoy-v2-decision">
     <span class="hoy-v2-rank" aria-hidden="true">${index + 1}</span>
     <div class="hoy-v2-decision-body">
-      <strong>${escapeHtml(item.title)}</strong>
+      <strong>${hoyV2QueEsEn(escapeHtml(item.title), "colchon", "colchón")}</strong>
       <p>${escapeHtml(detail)}</p>
     </div>
     <span class="hoy-v2-level is-${level.tone}">${level.label}</span>
