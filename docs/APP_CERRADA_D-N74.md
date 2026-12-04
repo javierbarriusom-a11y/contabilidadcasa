@@ -1,0 +1,69 @@
+# D-N74 · «App cerrada»: la lista contra la que se trabaja hasta enseñarla
+
+> **Aprobada por el hogar el 4/12/2026**, entera y tal como se propuso: «Ok a lo que propones» a las cinco preguntas (a)-(e).
+> **Desde ese día solo se construye lo que está en esta lista, más los arreglos de fallos** (regla E). Toda idea nueva va a la sección
+> «Después de enseñarla», al final. Este documento se actualiza (columna «Hoy») cada vez que un punto cambie de estado.
+
+**Qué significa «cerrada»:** no que tenga todo, sino que **deja de cambiar** y que lo que se enseña es estable y cierto.
+**Para quién:** el hogar la enseña a la segunda persona, que **solo consultará** (respuesta c).
+
+## Las respuestas del 4/12
+
+| Pregunta | Respuesta |
+|---|---|
+| (a) La lista y la regla de congelación (E1 y E2) | **Sí**, las dos |
+| (b) El crédito | **Fuera** de la lista: va a «Después de enseñarla» (depende de cifras de terceros, D-N69 a) |
+| (c) La segunda persona | **Solo consulta**, con el enlace de solo lectura que ya existe. N33 (dos móviles escribiendo) queda fuera |
+| (d) Fecha | **Objetivo 22/12/2026**; **reserva 10/1/2027** si B1 o C1 no llegan. No se enseña con cifras dudosas |
+| (e) Umbrales | **90 %** del gasto de los 3 últimos meses con partida; **10 %** de desviación como máximo en las partidas que más pesan |
+
+## A. Los datos están a salvo (bloqueante)
+
+| # | Criterio | Cómo se comprueba | Quién | Hoy (4/12) |
+|---|---|---|---|---|
+| A1 | La app instalada en el iPhone, la nube activa y una copia de 30 días o menos | Informe de N26: `instalada: true`, `nube: true`, `copiaDias` ≤ 30 | El hogar, 5 minutos (N25 publicada: Ajustes › Datos trae los pasos). **Orden: copia → pantalla de inicio → entrar en la nube** | ❌ En una pestaña de Safari, sin copia |
+| A2 | La restauración probada una vez | Elegir la copia en Ajustes › Datos; «Probar la copia» (N36) dice cuántos movimientos tiene y hasta qué día llega, sin restaurar nada | El hogar, 2 minutos | ❌ |
+| A3 | La forma de entrar de la segunda persona, probada | Enlace de solo lectura (ya existe), abierto una vez en su iPhone | El hogar | ⏳ Decidida (solo consulta); falta probarla |
+
+## B. Las cifras son de fiar (bloqueante: enseñar una cifra mala quema la app)
+
+| # | Criterio | Cómo se comprueba | Quién | Hoy (4/12) |
+|---|---|---|---|---|
+| B1 | **≥ 90 %** del gasto de los 3 últimos meses con partida | El dato «con partida» del informe de N26 | El hogar clasifica; Claude prepara reglas por palabras sugeridas para aceptarlas en bloque | ❌ 76 %, 0 reglas |
+| B2 | La previsión contrastada: en «¿Me fío?», las 10 partidas que más pesan, ajustadas o con desviación ≤ 10 % | El contraste de N55 y «Ajustar 12 meses» (N56) | El hogar, unos 15 minutos con la pantalla | ⏳ |
+| B3 | El ingreso del día 1 resuelto | Respuesta a **D-N70 (f)** y, si es la paga extra, su línea propia (resto de N57) | El hogar responde, Claude construye | ❌ Sin respuesta |
+| B4 | El saldo cuadra con el banco el día que se enseña | Extracto importado hace 7 días o menos; la línea de N59 dice «el saldo pasa a ser el del extracto» | El hogar | ⏳ Se comprueba ese día |
+| B5 | Noviembre cerrado y firmado | Cierre del mes firmado; la carta del mes sin «por clasificar» | El hogar | ❓ Por confirmar |
+
+## C. Se entiende sin explicaciones (bloqueante: es para la segunda persona)
+
+| # | Criterio | Cómo se comprueba | Quién | Hoy (4/12) |
+|---|---|---|---|---|
+| C1 | **Prueba de los cinco minutos:** abre la app sin explicación y responde «¿cómo vamos este mes?», «¿llegamos?» y «¿qué hay que hacer?» | Se mira y se apunta dónde duda (la entrevista de N15, en directo) | El hogar, o un ensayo con ojos nuevos | ❌ |
+| C2 | Sin jerga sin explicar: «partida», «suelo», «colchón», «devengado», «de verdad libre», «firmado»… | Cada término de Hoy y Previsión con su «¿qué es esto?» de una línea (**N31**) | Claude | ❌ |
+| C3 | Ajustes reducido de 59 a unos 25 titulares | La decisión del **14/12** (N18) | El hogar decide, Claude ejecuta | ⏳ 14/12 |
+| C4 | Ninguna pantalla con cifras que no sean del hogar | Retirar «Plan deuda óptimo» (**N46**, cifras fijas en el código) y revisar que no quede otra | Claude, **con el «sí» expreso a retirar N46** (retira una pantalla: se confirma antes) | ❌ |
+
+## D. Estable (no bloquea el primer vistazo, sí darla por cerrada)
+
+| # | Criterio | Cómo se comprueba | Hoy (4/12) |
+|---|---|---|---|
+| D1 | Cero fallos en el informe de N26 durante 2 semanas de uso normal | `fallos: {}` en el informe del 18-20/12 | ✅ Un solo día; falta la ventana |
+| D2 | El tema clásico queda como red, escondido | Nadie lo usa (N40); se queda como salida de emergencia | ✅ `clasico: false` |
+
+## E. La regla de congelación
+
+1. **Solo se construye lo que está en esta lista, más los arreglos de fallos.** Lo demás va a «Después de enseñarla».
+2. **Las 10 propuestas de cada conversación (D-N62 c) son puntos de esta lista o recortes**, no funciones nuevas, hasta que se declare cerrada.
+3. **Se declara «cerrada»** cuando A, B y C estén en ✅ y D1 haya pasado su ventana de dos semanas. Ese día se enseña.
+
+## Reparto y orden
+
+- **Lo que hace Claude (dos o tres sesiones):** C2 (N31), C4 (N46, tras el «sí»), las reglas sugeridas de B1 y B3 (cuando llegue D-N70 f).
+- **Lo que hace el hogar (unas 2-3 horas en total):** A1, A2 y A3 (10 minutos), B1 (clasificar: lo más largo), B2, B4, B5, C1 y la decisión de C3 (14/12).
+- **El cuello de botella es el tiempo del hogar, no el código:** si B1 y C1 no tienen su rato reservado, la fecha pasa al 10/1 aunque el código esté.
+
+## Después de enseñarla (aparcado por la regla E)
+
+El crédito y N64 (D-N69), N33 (dos móviles), N60, N62, N63, N29, N30 y el resto del backlog de las propuestas N25-N64. No se borra nada: se retoma
+cuando la app esté cerrada.

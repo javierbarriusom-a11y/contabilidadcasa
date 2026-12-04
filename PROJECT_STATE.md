@@ -118,6 +118,15 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 4 de diciembre de 2026, noche (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): D-N74, la lista de «app cerrada» y la congelación
+
+- **El hogar, a las cinco preguntas de D-N74: «Ok a lo que propones».** (a) Sí a la lista A1-D2 y a la regla de congelación (E1 y E2); (b) **el crédito, fuera**; (c) la segunda persona **solo consulta**, con el enlace de solo lectura que ya existe (N33 queda fuera); (d) **objetivo 22/12, reserva 10/1** si B1 o C1 no llegan; (e) umbrales **90 %** del gasto de 3 meses con partida y **10 %** de desviación en las partidas que más pesan.
+- **Guardada en `docs/APP_CERRADA_D-N74.md`**, con quién hace cada punto y su estado de hoy (A1 ❌ pestaña de Safari sin copia; B1 ❌ 76 % y 0 reglas; B3 ❌ falta D-N70 f; B5 ❓; C2 y C4 ❌; C3 ⏳ 14/12; D1 y D2 ✅ con un solo día). **Desde hoy solo se construye lo que está en ella, más arreglos de fallos**; las 10 propuestas de cada conversación (D-N62 c) pasan a ser puntos de la lista o recortes (E2). Lo demás queda en «Después de enseñarla», sin borrar nada.
+- **C4 (retirar N46, «Plan deuda óptimo») retira una pantalla:** se pide el «sí» expreso antes de tocarla, aunque la lista esté aprobada.
+- **N25 publicada y comprobada:** «Verify and deploy Pages» en verde sobre `7b26593` (#745) y «Published availability» lanzada a mano, en verde sobre el mismo commit.
+- **Pruebas:** `tests/dn74-app-cerrada.test.cjs` (nueva) fija que la lista existe con sus puntos, la regla E y las respuestas, y que `ESTADO_VIVO.md` la manda leer. Sin cambios de código de la app. `npm run verify` en verde, **7.284/7.284**.
+- **Siguiente decisión libre: D-N75.**
+
 ## Cierre de sesión — 4 de diciembre de 2026, mediodía (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): primer informe de N26, D-N73 y N25
 
 **Informe de N26 (un iPhone, pegado en la conversación; no entra en el repositorio):** la app se usa **desde una pestaña de Safari** (no instalada), con la **nube activa** y **sin ninguna copia descargada**; el medidor de ese Safari empezó el mismo día, así que **el uso no se interpreta** (una visita; `MIN_VISTAS` 5). Sí sirve lo que no depende del uso: instalación, nube, copia, alturas de Hoy y Ajustes, calidad del dato (reglas por palabras: ninguna).
