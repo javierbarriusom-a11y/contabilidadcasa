@@ -7,7 +7,8 @@
 ## 1. Dónde estamos (ACTUALIZAR)
 
 - **`main`:** N25 publicada (`7b26593`, #745, 4/12), N61 (`7a1b0b9`, #744) y N59 (`ff7385f`, #743); D-N74 en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.284/7.284** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **Pruebas:** `npm test` **7.287/7.287** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **4/12 (noche, 2): C2 hecho (N31 «¿Qué es esto?»: seis términos de Hoy y Previsión).** B1 no necesita código. **A3: el enlace A19-1 no enseña la app; la vía es invitar al hogar compartido con «Solo lectura», sin probar nunca (E10).**
 - **4/12 (noche): D-N74 respondida («Ok a lo que propones»). Hay lista de «app cerrada» y CONGELACIÓN:** `docs/APP_CERRADA_D-N74.md`. Solo se construye lo que está en ella, más arreglos de fallos; el crédito queda fuera; la segunda persona solo consulta (enlace de solo lectura); objetivo **22/12**, reserva **10/1**; umbrales 90 % con partida y 10 % de desviación. **Siguiente decisión libre: D-N75.**
 - **4/12 (mediodía):** primer **informe de N26** (un iPhone: pestaña de Safari, nube activa, sin copia; el uso, de un solo día, no se interpreta). **D-N73 respondida** («1 no la había usado, 2 sí N25, 3 de momento solo lo uso yo hasta que la app esté cerrada para enseñarla»). Hecha **N25**: aviso de la pestaña de Safari en Hoy y Ajustes, con «Descargar copia ahora», los pasos para la pantalla de inicio y `persist()` una vez. Siguiente decisión libre: **D-N74**.
 - **4/12 (tarde):** **D-N72 respondida** («N61 sí»). Hecha **N61**, Previsión en tres preguntas (¿Llego?, ¿Por qué ha cambiado?, ¿Me fío?); plan B y mapa de pagos, en «Más herramientas» plegado (se abre si salta el plan B). 390 px: 4.806 → 3.016 px de alto, superficie −2 titulares (Plan › Previsión de 3 a 1; 188 en total). Siguiente decisión libre: **D-N73**.
@@ -37,7 +38,7 @@ El informe de N26 es la única medida **real** que existe; todo lo medido con el
 
 ## 3. Lo que queda por hacer, en orden
 
-**Desde el 4/12 manda `docs/APP_CERRADA_D-N74.md` (congelación, regla E).** De Claude: C2 (N31), C4 (N46, con el «sí» expreso), las reglas sugeridas de B1 y B3 (tras D-N70 f).
+**Desde el 4/12 manda `docs/APP_CERRADA_D-N74.md` (congelación, regla E).** De Claude: ~~C2 (N31)~~ hecho, C4 (N46, con el «sí» expreso), B3 (tras D-N70 f) y comprobar A3 (invitación «Solo lectura»). B1 no necesita código (Movimientos ya dice cuántos conceptos bastan).
 Del hogar: A1-A3, B1 (clasificar), B2, B4, B5, C1 y C3 (14/12). Lo de abajo queda **aparcado** («Después de enseñarla») salvo lo que la lista recoge.
 
 **Aparcado (propuestas del 30/11: N25-N34 y N35-N44):**

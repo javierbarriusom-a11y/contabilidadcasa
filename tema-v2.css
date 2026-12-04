@@ -7877,3 +7877,44 @@
 :root[data-tema="v2"] #advancedNav :is(a[href="#data-entry"], a[href="#update-data"], a[href="#herramientas-datos"]) {
   display: none;
 }
+
+/* N31 · «¿Qué es esto?» (D-N74 C2, 4/12/2026; views/que-es.js): el término con un subrayado de puntos, que se lee como el resto de la
+   frase (mismo tamaño, peso y color), y su definición de una línea debajo. Sin fondo ni borde de botón: es texto que se puede tocar. */
+:root[data-tema="v2"] .que-es {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+:root[data-tema="v2"] .que-es[aria-expanded="true"] {
+  text-decoration-style: solid;
+}
+
+:root[data-tema="v2"] .que-es:focus-visible {
+  outline: 2px solid var(--e19-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+:root[data-tema="v2"] .que-es-def {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--e19-accent);
+  background: var(--e19-accent-soft);
+  color: var(--e19-ink, inherit);
+  font-size: var(--e19-text-sm);
+  line-height: 1.4;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}

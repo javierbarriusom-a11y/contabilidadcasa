@@ -2890,3 +2890,21 @@ for (const scheme of ["light", "dark"]) {
     });
   });
 }
+
+// N31 (D-N74 C2, 4/12/2026): «¿Qué es esto?» en la cifra de Hoy, con la definición del suelo abierta, en claro y en oscuro.
+for (const scheme of ["light", "dark"]) {
+  test.describe(`N31 · ¿qué es esto? en modo ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+    test("Hoy: los términos con puntos y una definición abierta, sin fallos de contraste ni de accesibilidad", async ({ page }) => {
+      await page.goto("/index.html#home");
+      const hero = page.locator("#home .hoy-v2-hero");
+      await expect(hero).toBeVisible({ timeout: 20000 });
+      await hero.locator('button[data-que-es="suelo"]').first().click();
+      await expect(hero.locator(".que-es-def")).toBeVisible();
+      await page.mouse.move(0, 0);
+      const results = await new AxeBuilder({ page }).include("#home .hoy-v2-hero").analyze();
+      const fallos = results.violations.flatMap((violation) => violation.nodes.map((node) => `${violation.id}: ${node.target.join(" ")} ${node.any[0]?.data?.contrastRatio ?? ""}`));
+      expect(fallos, fallos.slice(0, 5).join("\n")).toEqual([]);
+    });
+  });
+}

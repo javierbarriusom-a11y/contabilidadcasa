@@ -141,6 +141,8 @@
     { id: "informe-uso", nombre: "Informe para pegar", accion: ["informe copiado", "informes copiados"], descarte: null, deshecho: null },
     { id: "copia-prueba", nombre: "Probar una copia", accion: null, descarte: null, deshecho: null },
     { id: "lanzador-concepto", nombre: "Buscar un concepto en el lanzador", accion: ["búsqueda abierta en Movimientos", "búsquedas abiertas en Movimientos"], descarte: null, deshecho: null },
+    // N31 (D-N74 C2): «¿Qué es esto?» en los términos de Hoy y la Previsión. Acción = una definición abierta. Si en dos cierres no se toca, se retira.
+    { id: "que-es", nombre: "¿Qué es esto?", accion: ["definición abierta", "definiciones abiertas"], descarte: null, deshecho: null },
     { id: "ocultar-cifras", nombre: "Ocultar cifras", accion: ["vez ocultadas", "veces ocultadas"], descarte: ["vez enseñadas de nuevo", "veces enseñadas de nuevo"], deshecho: null },
   ];
 

@@ -486,6 +486,9 @@ function previsionV2Lectura(row, floor, today, rango = null) {
   return `${previsionV2Fecha(row.date, today)}: ${previsionV2Saldo(Number(row.total), row.date, today)} previstos · ${margen < 0 ? `${margenDicho} por debajo del suelo` : `${margenDicho} sobre el suelo`}${dia ? ` · rango probable ${money(dia.low)} – ${money(dia.high)}` : ""}.`;
 }
 
+// N31 (D-N74 C2): «¿qué es esto?» en el término (views/que-es.js). Sin ese fichero, el texto sale tal cual.
+const previsionV2QueEs = (id, texto) => (typeof queEs === "function" ? queEs(id, texto) : texto);
+
 function previsionV2HeroHtml({ tramo, horizonte, floor, today, confianza = null, cambios = null }) {
   const contract = globalThis.FinanceCanonicalForecastContract;
   const low = contract.lowPoint(tramo, {});
@@ -495,7 +498,7 @@ function previsionV2HeroHtml({ tramo, horizonte, floor, today, confianza = null,
   const margenSaid = contract.roundForHorizon(Math.abs(margen), said.daysAhead);
   const finAno = tramo.find((row) => row.date === `${today.slice(0, 4)}-12-31`);
   const inicial = previsionV2SueloInicial();
-  const suelo = `${inicial ? "suelo inicial" : "suelo"}`;
+  const suelo = previsionV2QueEs("suelo", inicial ? "suelo inicial" : "suelo"); // N31 (D-N74 C2): «¿qué es esto?»
   const frase = [
     margen < 0
       ? `<strong class="prev-v2-bajo">${escapeHtml(money(margenSaid))} por debajo del ${suelo}</strong> de ${escapeHtml(money(floor))}.`
@@ -2048,7 +2051,7 @@ function previsionV2ContrasteHtml(today) {
   if (!c) return "";
   const pendiente = (texto) => `<p class="prev-v2-variable prev-v2-variable-pendiente prev-v2-contraste-pendiente" id="prevV2ContrasteTitulo">${texto}</p>`; // N59: el enlace de Importar cae aquí también
   if (c.error) return pendiente(`¿Me fío de la previsión? No se ha podido contrastar con los extractos (${escapeHtml(c.error)}).`);
-  if (c.empty) return pendiente("¿Me fío de la previsión? Importa los extractos de vuestras cuentas para contrastar el plan, partida a partida, con lo que de verdad pasa.");
+  if (c.empty) return pendiente(`¿Me fío de la previsión? Importa los extractos de vuestras cuentas para contrastar el plan, ${previsionV2QueEs("partida", "partida")} a partida, con lo que de verdad pasa.`);
   if (!c.gate.ok) return pendiente(`¿Me fío de la previsión? Para contrastar el plan con los extractos hacen falta ${c.gate.minMonths} meses completos de extracto dentro del plan y hay ${c.gate.months}.`);
   const mes = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short" });
   const periodo = `${mes(c.months[0])}–${mes(c.months.at(-1))}`;
@@ -2065,7 +2068,7 @@ function previsionV2ContrasteHtml(today) {
     : `<p>Ninguna partida se aparta del plan en estos meses.</p>`;
   return `<section class="e19-card prev-v2-contraste" aria-labelledby="prevV2ContrasteTitulo">
       <p class="e19-eyebrow" id="prevV2ContrasteTitulo">¿Me fío de la previsión? · plan frente a extractos</p>
-      <p>En ${escapeHtml(periodo)} (${c.months.length} meses completos), <strong>${s.revisar} de ${c.rows.length} partidas</strong> se apartan del plan${s.optimistas ? `, ${s.optimistas} de forma optimista` : ""}. ${efecto}</p>
+      <p>En ${escapeHtml(periodo)} (${c.months.length} meses completos), <strong>${s.revisar} de ${c.rows.length} ${previsionV2QueEs("partida", "partidas")}</strong> se apartan del plan${s.optimistas ? `, ${s.optimistas} de forma optimista` : ""}. ${efecto}</p>
       ${sinPartida}
       ${principal}
       ${revisar.length ? previsionV2ContrasteAccionesHtml(revisar.slice(0, PREVISION_V2_CONTRASTE_TOP), c.ajustables) : ""}
@@ -2305,8 +2308,8 @@ function previsionV2LibreHtml({ tramo, floor, margen, margenSaid, today }) {
     if (devengados.length > 3) partes.push(`${devengados.length - 3} más`);
     if (porFuera > 0.5) partes.push(`${money(contract.roundDifference(porFuera))} por lo que no está en el plan: ${fuera.map((item) => `${item.label} (${money(item.part)} el ${cuando(item.date)})`).join(", ")}`);
     const cifra = libre >= 0
-      ? `<strong>De verdad libre: ${escapeHtml(money(libre))}.</strong>`
-      : `<strong>De verdad libre: nada.</strong> Lo que viene se come lo libre y faltarían ${escapeHtml(money(-libre))}.`;
+      ? `<strong>${previsionV2QueEs("libre", "De verdad libre")}: ${escapeHtml(money(libre))}.</strong>`
+      : `<strong>${previsionV2QueEs("libre", "De verdad libre")}: nada.</strong> Lo que viene se come lo libre y faltarían ${escapeHtml(money(-libre))}.`;
     const apartar = prov.monthly > 0.5 ? `Apartando unos ${escapeHtml(money(previsionV2HaciaArriba(prov.monthly)))} al mes, esos pagos no tocarán el colchón. ` : "";
     return `<div class="prev-v2-libre${libre < 0 ? " is-bad" : ""}">
       <p>${cifra} De los ${escapeHtml(money(margenSaid))} sobre el suelo, ${escapeHtml(money(ya))} ya son de lo que viene y el plan aún no descuenta: ${escapeHtml(partes.join("; "))}.</p>

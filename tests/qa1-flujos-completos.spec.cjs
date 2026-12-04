@@ -6362,7 +6362,8 @@ test.describe("XPR-08 · de verdad libre en la Previsión nueva", () => {
       await expect(libre).toContainText(/Seguro FICTICIO de la casa \(600\s€ el 15 mar 2027; van 8 de 12 meses: 400\s€\)/);
       await expect(libre).toContainText(/300\s€ por lo que no está en el plan: Seguro FICTICIO del coche \(300\s€ el 5 dic\)/);
       await expect(libre).toContainText(/Apartando unos 50\s€ al mes, esos pagos no tocarán el colchón/);
-      await expect(libre.locator("button")).toHaveText("Ver el mapa de pagos grandes");
+      await expect(libre.locator("button[data-prevision-v2-mapa]")).toHaveText("Ver el mapa de pagos grandes"); // N31: «De verdad libre» es ahora también un botón («¿qué es esto?»)
+      await expect(libre.locator('button[data-que-es="libre"]')).toHaveText("De verdad libre");
       // «Ver el mapa de pagos grandes» lleva a la tarjeta del mapa, en esta misma pantalla, con el foco en su título.
       await libre.locator("[data-prevision-v2-mapa]").click();
       await expect(page.locator("#mapaPagosTitulo")).toBeFocused();
@@ -16579,6 +16580,59 @@ test.describe("N25 · la app en una pestaña de Safari", () => {
       await expect(enAjustes.locator(".copia-aviso-pasos li")).toHaveCount(3);
       await expect(enAjustes.locator("[data-copia-aviso-descargar]")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
+
+// N31 · «¿Qué es esto?» (D-N74 C2, 4/12/2026): los términos de Hoy y de la Previsión llevan un subrayado de puntos y, al tocarlos, una
+// línea debajo; otro toque la esconde. Tocar el término no navega ni abre la tarjeta que lo contiene.
+test.describe("N31 · ¿qué es esto?", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`Hoy y la Previsión explican «suelo», «disponible» y «reserva protegida» al tocarlos, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#home");
+      const hero = page.locator("#home .hoy-v2-hero");
+      await expect(hero).toBeVisible({ timeout: 20000 });
+
+      for (const [id, texto] of [["suelo", "El mínimo de dinero"], ["disponible", "Lo que podéis gastar sin bajar del suelo"], ["reserva", "La reserva operativa"]]) {
+        const termino = hero.locator(`button[data-que-es="${id}"]`).first();
+        await expect(termino).toHaveAttribute("aria-expanded", "false");
+        await termino.click();
+        await expect(termino).toHaveAttribute("aria-expanded", "true");
+        const def = page.locator(`#${await termino.getAttribute("aria-controls")}`);
+        await expect(def).toBeVisible();
+        await expect(def).toContainText(texto);
+        await expect(page).toHaveURL(/#home$/);
+        await termino.click();
+        await expect(termino).toHaveAttribute("aria-expanded", "false");
+        await expect(def).toHaveCount(0);
+      }
+      // «Decidir esta semana»: con la demo, «Construir colchón antes de acelerar» lleva el término en el título, sin navegar al tocarlo.
+      const colchon = page.locator('#home .hoy-v2-decision button[data-que-es="colchon"]').first();
+      await expect(colchon).toBeVisible();
+      await colchon.click();
+      await expect(page.locator(`#${await colchon.getAttribute("aria-controls")}`)).toContainText("Cuántos meses de gasto normal");
+      await expect(page).toHaveURL(/#home$/);
+      // Con el teclado, igual que con el dedo.
+      const suelo = hero.locator('button[data-que-es="suelo"]').first();
+      await suelo.focus();
+      await page.keyboard.press("Enter");
+      await expect(suelo).toHaveAttribute("aria-expanded", "true");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+
+      await page.goto("/index.html#plan");
+      const v2 = await abrirPlanPrevision(page);
+      const sueloPrev = v2.locator('.prev-v2-hero button[data-que-es="suelo"]');
+      await expect(sueloPrev).toBeVisible({ timeout: 15000 });
+      await sueloPrev.click();
+      await expect(v2.locator(".que-es-def")).toContainText("por debajo del cual no queréis bajar");
+      expect(await v2.locator(".que-es-def").evaluate((el) => el.tagName), "una línea, no un titular (XGO-01)").toBe("P");
+      const medido = await page.evaluate(() => FinanceMedidor.resumen(FinanceMedidor.leer(), "que-es"));
+      expect(medido.acciones, "cada definición abierta se anota en el medidor").toBeGreaterThanOrEqual(6);
       expect(pageErrors).toEqual([]);
     });
   }
