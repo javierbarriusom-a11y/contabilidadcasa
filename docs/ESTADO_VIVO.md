@@ -37,7 +37,7 @@ El informe de N26 es la única medida **real** que existe; todo lo medido con el
 
 ## 3. Lo que queda por hacer, en orden
 
-**Desde el 4/12 manda `docs/APP_CERRADA_D-N74.md` (congelación, regla E).** De Claude: C2 (N31), C4 (N46, con el «sí» expreso), las reglas sugeridas de B1 y B3 (tras D-N70 f).
+**Desde el 4/12 manda `docs/APP_CERRADA_D-N74.md` (congelación, regla E).** De Claude: C2 (N31), C4 (N46, con el «sí» expreso) y B3 (tras D-N70 f). B1 no necesita código (Movimientos ya dice cuántos conceptos bastan).
 Del hogar: A1-A3, B1 (clasificar), B2, B4, B5, C1 y C3 (14/12). Lo de abajo queda **aparcado** («Después de enseñarla») salvo lo que la lista recoge.
 
 **Aparcado (propuestas del 30/11: N25-N34 y N35-N44):**

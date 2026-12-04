@@ -29,7 +29,7 @@
 
 | # | Criterio | Cómo se comprueba | Quién | Hoy (4/12) |
 |---|---|---|---|---|
-| B1 | **≥ 90 %** del gasto de los 3 últimos meses con partida | El dato «con partida» del informe de N26 | El hogar clasifica; Claude prepara reglas por palabras sugeridas para aceptarlas en bloque | ❌ 76 %, 0 reglas |
+| B1 | **≥ 90 %** del gasto de los 3 últimos meses con partida | El dato «con partida» del informe de N26 | El hogar clasifica. **No hace falta código** (comprobado el 4/12): Movimientos ya dice «faltan X €; bastan los N conceptos que más suman» y Clasificar los ordena por importe; al clasificar, «Recordar también por palabras» crea la regla. Las «reglas en bloque» que propuso Claude **no se construyen**: el hogar retiró «aceptar en bloque» el 13/11 | ❌ 76 %, 0 reglas |
 | B2 | La previsión contrastada: en «¿Me fío?», las 10 partidas que más pesan, ajustadas o con desviación ≤ 10 % | El contraste de N55 y «Ajustar 12 meses» (N56) | El hogar, unos 15 minutos con la pantalla | ⏳ |
 | B3 | El ingreso del día 1 resuelto | Respuesta a **D-N70 (f)** y, si es la paga extra, su línea propia (resto de N57) | El hogar responde, Claude construye | ❌ Sin respuesta |
 | B4 | El saldo cuadra con el banco el día que se enseña | Extracto importado hace 7 días o menos; la línea de N59 dice «el saldo pasa a ser el del extracto» | El hogar | ⏳ Se comprueba ese día |
@@ -59,7 +59,7 @@
 
 ## Reparto y orden
 
-- **Lo que hace Claude (dos o tres sesiones):** C2 (N31), C4 (N46, tras el «sí»), las reglas sugeridas de B1 y B3 (cuando llegue D-N70 f).
+- **Lo que hace Claude (dos o tres sesiones):** C2 (N31), C4 (N46, tras el «sí») y B3 (cuando llegue D-N70 f). B1 no necesita código.
 - **Lo que hace el hogar (unas 2-3 horas en total):** A1, A2 y A3 (10 minutos), B1 (clasificar: lo más largo), B2, B4, B5, C1 y la decisión de C3 (14/12).
 - **El cuello de botella es el tiempo del hogar, no el código:** si B1 y C1 no tienen su rato reservado, la fecha pasa al 10/1 aunque el código esté.
 
