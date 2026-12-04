@@ -3,6 +3,7 @@ const { AxeBuilder } = require("@axe-core/playwright");
 // TRE-D1: lo de siempre de Deuda › Plan, en «todo el detalle»; la vista nueva tiene su propia prueba (deudaPlanNueva).
 const { deudaDeSiempre, deudaPlanNueva, deudaContratosNueva, deudaOfertasNueva } = require("./helpers/deuda-plan-nueva.cjs");
 test.beforeEach(async ({ page }) => { await deudaDeSiempre(page); });
+const { abrirHerramientasPrevision } = require("./helpers/herramientas-prevision.cjs"); // N61: Plan B y Mapa, en «Más herramientas»
 
 // Rediseño A4 (PR-2): con el tema v2, Registrar › Importar extracto enseña Importar v2 y el asistente de cuatro pasos
 // queda tras «Ver el asistente de siempre». Las pruebas que recorren ese asistente lo abren antes, como haría el hogar.
@@ -888,6 +889,7 @@ for (const scheme of ["light", "dark"]) {
       await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
       await page.reload();
       await page.locator('[data-plan-tab="prevision"]').click();
+      await abrirHerramientasPrevision(page);
       const card = page.locator("#planBCard");
       await expect(card).toBeVisible({ timeout: 15000 });
       const body = card.locator("#planBCuerpo");
@@ -984,6 +986,7 @@ for (const scheme of ["light", "dark"]) {
       await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
       await page.reload();
       await page.locator('[data-plan-tab="prevision"]').click();
+      await abrirHerramientasPrevision(page);
       const boton = page.locator('#planBCuerpo [data-estado-accion="planb-empezar"]');
       await expect(boton).toBeVisible({ timeout: 15000 });
       await boton.hover();
@@ -1456,6 +1459,7 @@ for (const scheme of ["light", "dark"]) {
       await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
       await page.reload();
       await page.locator('[data-plan-tab="prevision"]').click();
+      await abrirHerramientasPrevision(page);
       const card = page.locator("#mapaPagosCard");
       await expect(card).toBeVisible({ timeout: 15000 });
       const fmt = (results) => results.violations.flatMap((violation) => violation.nodes.map((node) => `${violation.id}: ${node.target.join(" ")} ${node.any[0]?.data?.contrastRatio ?? ""}`));
@@ -1963,6 +1967,7 @@ for (const scheme of ["light", "dark"]) {
         setActiveView("plan");
       });
       await page.locator('[data-plan-tab="prevision"]').click();
+      await abrirHerramientasPrevision(page);
       const item = page.locator("#mapaPagosCuerpo .mpg-item", { hasText: "SEGURO SEMESTRAL FICTICIO" }).first();
       await item.locator("summary").click();
       await expect(item.locator("[data-mapa-pagos-plan]")).toBeVisible();

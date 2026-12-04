@@ -352,7 +352,7 @@ function attachPlanB(doc) {
   doc.addEventListener("click", (event) => {
     const target = event.target;
     // El botón del aviso de Cierre está fuera de la tarjeta: abre Plan › Previsión, donde vive el plan completo.
-    if (target?.closest?.("[data-planb-aviso-ver]")) { setActiveView("plan", { focus: true }); setPlanTab("prevision"); return; }
+    if (target?.closest?.("[data-planb-aviso-ver]")) { setActiveView("plan", { focus: true }); setPlanTab("prevision"); globalThis.previsionV2AbrirHerramienta?.("planBCard"); return; } // N61: con la v2, el plan B está en «Más herramientas»
     if (!inCard(target)) return;
     if (target.closest("[data-planb-editar]")) { planBStart(planBLoad()); return; }
     if (target.closest('[data-estado-accion="planb-empezar"]')) { planBStart(planBEngine().defaultPlan()); return; }

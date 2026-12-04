@@ -4039,7 +4039,8 @@
    Lo de siempre (tabla de meses, plan B, puente, mapa de pagos) se oculta mientras la v2 está pintada y vuelve con
    «Ver todo el detalle». Si el script no pinta, nada se oculta. */
 /* Solo se pliega lo que C2 sustituye: la tabla de meses con su leyenda, sus hitos y el desglose del peor mes. El plan B y el
-   mapa de pagos siguen a la vista debajo: son funciones en uso y esconderlas sería casi retirarlas. El puente de WP-43 (8/11/2026,
+   mapa de pagos siguieron a la vista debajo hasta N61 (D-N72, 4/12/2026): desde entonces van en «Más herramientas de previsión»,
+   plegado y a un toque, que se abre solo si el plan B salta (no se retiran: los mismos enlaces llevan a ellos). El puente de WP-43 (8/11/2026,
    decisión del hogar: «sí, mueve el puente del 31/12 a «Por qué»») no se esconde: se pinta dentro de la hoja «Por qué» de C2. */
 :root[data-tema="v2"] .e19-plan-prevision.prevision-v2-on > .section-title,
 :root[data-tema="v2"] .e19-plan-prevision.prevision-v2-on > .plan-prevision-table-wrap,
@@ -4052,6 +4053,84 @@
 :root[data-tema="v2"] .prev-v2 {
   display: grid;
   gap: 14px;
+}
+
+/* N61 · la Previsión en tres preguntas: cada una agrupa sus tarjetas con el mismo espacio que antes tenían sueltas. */
+:root[data-tema="v2"] .prev-v2-pregunta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* una tabla ancha se desplaza dentro de su tarjeta, no ensancha la pregunta */
+  gap: 14px;
+  min-width: 0;
+}
+
+/* N55 · «¿Me fío de la previsión?» (4/12/2026, con N61): la tarjeta no tenía estilo propio y su tabla de 5 columnas la desbordaba en
+   escritorio; mismo margen que la del gasto variable y la tabla con su propio desplazamiento. */
+:root[data-tema="v2"] .prev-v2-contraste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 8px;
+  padding: 14px 20px;
+}
+
+:root[data-tema="v2"] .prev-v2-contraste p {
+  margin: 0;
+}
+
+:root[data-tema="v2"] .prev-v2-contraste .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* El `table { min-width: 1120px }` genérico de styles.css desbordaba la tabla incluso a 1440 px: en escritorio cabe entera y la
+   lectura parte en líneas. En el móvil sigue como estaba: se desplaza dentro de su tarjeta, con filas de una línea. */
+@media (min-width: 900px) {
+  :root[data-tema="v2"] .prev-v2-contraste-tabla {
+    width: 100%;
+    min-width: 0;
+  }
+
+  :root[data-tema="v2"] .prev-v2-contraste-tabla td:last-child {
+    min-width: 22ch;
+    white-space: normal;
+    text-align: left;
+  }
+}
+
+:root[data-tema="v2"] .prev-v2-porque {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 20px;
+}
+
+:root[data-tema="v2"] .prev-v2-contraste .prev-v2-variable {
+  padding: 8px 0 0;
+}
+
+:root[data-tema="v2"] .prev-v2-pregunta-titulo {
+  margin: 10px 0 -4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--e19-muted);
+}
+
+:root[data-tema="v2"] .prev-v2-herramientas {
+  padding: 14px 20px;
+  margin-top: 14px;
+}
+
+:root[data-tema="v2"] .prev-v2-herramientas > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+:root[data-tema="v2"] .prev-v2-herramientas-cuerpo {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
 }
 
 :root[data-tema="v2"] .prev-v2-horizontes {

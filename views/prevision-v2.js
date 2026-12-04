@@ -508,7 +508,7 @@ function previsionV2HeroHtml({ tramo, horizonte, floor, today, confianza = null,
   return `<div class="prev-v2-hero${margen < 0 ? " is-bad" : ""}">
     <div class="prev-v2-hero-cabecera"><p class="e19-eyebrow">Punto más bajo ${escapeHtml(horizonte.titulo)}</p>${previsionV2InsigniaHtml(confianza)}</div>
     <p class="prev-v2-cifra">${said.approximate ? "<small>unos</small> " : ""}${escapeHtml(money(said.value))} <span class="prev-v2-cuando">${escapeHtml(said.when)}</span></p>
-    ${previsionV2CambioHtml(cambios, { today, horizonte })}
+    ${cambios === false ? "" : previsionV2CambioHtml(cambios, { today, horizonte })}
     <p class="prev-v2-frase">${frase}</p>
     ${inicial ? `<p class="e19-kpi-note prev-v2-suelo-inicial">No habéis fijado vuestro suelo: la app usa ${escapeHtml(money(floor))} de inicio. <button type="button" class="hoy-v2-link" data-prevision-v2-suelo>Fijar el suelo</button></p>` : ""}
     ${avisoCuenta}
@@ -2040,8 +2040,7 @@ function previsionV2MeFioHtml(today) {
   if (!contraste.trim().startsWith("<section")) return `${variable}${contraste}`;
   const cierre = contraste.lastIndexOf("</section>");
   return `${contraste.slice(0, cierre)}<div class="prev-v2-mefio-variable">${variable}</div>
-      <p class="e19-kpi-note"><button type="button" class="hoy-v2-link" data-prevision-v2-nav="prevision">Calidad del dato y acierto de la caja</button></p>
-    ${contraste.slice(cierre)}`;
+    ${contraste.slice(cierre)}`; // N61: el enlace a la calidad del dato va al pie de «¿Me fío?», con o sin contraste
 }
 
 function previsionV2ContrasteHtml(today) {
@@ -2789,27 +2788,98 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
   // DEC-30: con las filas del plan, no las de una prueba. Debajo del gráfico y del panel del día: dentro del titular empujaba el
   // gráfico fuera de la primera pantalla (a 1440 × 900, y en el móvil).
   const semana = previsionV2SemanaFrase(rows, today);
+  // N61 (D-N72, 4/12/2026): la Previsión en tres preguntas, por este orden: ¿Llego? (la cifra, el gráfico y lo que lo arregla o lo que
+  // viene), ¿Por qué ha cambiado? (el mes al ritmo real y los supuestos que más pesan) y ¿Me fío? (N55 con el gasto variable y la
+  // calidad). Lo demás (plan B y mapa anual de pagos) pasa a «Más herramientas de previsión», plegado (previsionV2Herramientas).
+  // Las preguntas son antetítulos, no titulares (XGO-01): ordenan sin añadir superficie. Una pregunta sin nada debajo no sale.
+  const pregunta = (id, texto, cuerpo) => (cuerpo.trim() ? `<section class="prev-v2-pregunta" aria-labelledby="prevV2Pregunta${id}">
+      <p class="prev-v2-pregunta-titulo" id="prevV2Pregunta${id}">${texto}</p>
+      ${cuerpo}
+    </section>` : "");
+  // «Qué ha cambiado desde tu visita» (FX-40) con su hoja y el puente del fin de año (WP-43) dejan la cifra principal y abren esta pregunta.
+  const cambioHtml = previsionV2CambioHtml(cambios, { today, horizonte });
+  const porQue = `${cambioHtml ? `<div class="e19-card prev-v2-porque">${cambioHtml}</div>` : ""}
+    ${previsionV2RitmoHtml({ rows, today })}
+    ${previsionV2SupuestosHtml({ rows, today })}`;
+  const meFio = previsionV2MeFioHtml(today);
   return `${segmentado}
+    <section class="prev-v2-pregunta" aria-labelledby="prevV2PreguntaLlego">
+    <p class="prev-v2-pregunta-titulo" id="prevV2PreguntaLlego">¿Llego?</p>
     <article class="e19-card prev-v2-card con-dia">
-      ${previsionV2HeroHtml({ tramo, horizonte, floor, today, confianza: previsionV2Confianza(tramo, today), cambios })}
+      ${previsionV2HeroHtml({ tramo, horizonte, floor, today, confianza: previsionV2Confianza(tramo, today), cambios: false })}
       ${previsionV2GraficoHtml({ puntos, floor, today, horizonte, prueba, hitos: hitos.hitos, rango })}
       <div class="prev-v2-dia-hueco">${previsionV2DiaHtml(previsionV2Ultimo, previsionV2DiaElegido(previsionV2Ultimo))}</div>
       <div class="prev-v2-atajos-hueco">${previsionV2AtajosHtml(previsionV2Ultimo, previsionV2DiaElegido(previsionV2Ultimo))}</div>
       ${semana ? `<p class="prev-v2-semana">${escapeHtml(semana)}</p>` : ""}
       <div class="prev-v2-comparar-bloque">${previsionV2VistaHtml()}${previsionV2CompararHtml(prueba, today)}</div>
     </article>
-    ${previsionV2MeFioHtml(today)}
     ${previsionV2AnualHtml({ rows, today, floor, horizonte, prueba })}
     ${previsionV2ArregloHtml({ tramo, floor, today })}
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
-    ${previsionV2RitmoHtml({ rows, today })}
     ${previsionV2LoQueVieneHtml({ hitos, today })}
-    ${previsionV2SupuestosHtml({ rows, today })}
+    </section>
+    ${pregunta("PorQue", "¿Por qué ha cambiado?", porQue)}
+    ${pregunta("MeFio", "¿Me fío?", `${meFio}
+      <p class="e19-kpi-note prev-v2-calidad"><button type="button" class="hoy-v2-link" data-prevision-v2-nav="prevision">Rango probable, calidad del dato y acierto de la caja</button></p>`)}
     <p class="prev-v2-mas">
-      <button type="button" class="hoy-v2-link" data-prevision-v2-nav="prevision">Rango probable, calidad del dato y acierto</button>
       <button type="button" class="hoy-v2-link" data-prevision-v2-detalle>Ver todo el detalle</button>
     </p>`;
+}
+
+// N61 · «Más herramientas de previsión»: con la v2 pintada, el plan B (WP-38) y el mapa anual de pagos grandes (WP-49) entran en un
+// desplegable, sin tocar su contenido ni a quien los pinta (contingencia-ui.js, mapa-pagos-ui.js: los buscan por id). Sin la v2 (tema
+// clásico o «Ver todo el detalle») vuelven a su sitio de siempre. Si el plan B salta, el desplegable lo dice en su resumen y se abre.
+const PREVISION_V2_HERRAMIENTAS = ["planBCard", "mapaPagosCard"];
+let previsionV2HerramientasAbierto = false;
+let previsionV2HerramientasSaltaba = false; // se abre solo al pasar a «salta»: si lo cerráis con el aviso puesto, no se reabre en cada repintado
+
+function previsionV2Herramientas(on) {
+  const plegable = qs("prevV2Herramientas");
+  const tarjetas = PREVISION_V2_HERRAMIENTAS.map((id) => qs(id)).filter(Boolean);
+  const puente = qs("puenteCard");
+  if (!on) {
+    if (!plegable) return false;
+    const [planB, mapa] = [qs("planBCard"), qs("mapaPagosCard")];
+    if (planB && puente) puente.before(planB);
+    if (mapa && puente) puente.after(mapa);
+    plegable.remove();
+    return false;
+  }
+  if (!tarjetas.length || !puente) return false;
+  let details = plegable;
+  if (!details) {
+    details = document.createElement("details");
+    details.id = "prevV2Herramientas";
+    details.className = "e19-card prev-v2-herramientas";
+    details.innerHTML = `<summary></summary><div class="prev-v2-herramientas-cuerpo"></div>`;
+    details.addEventListener("toggle", () => { previsionV2HerramientasAbierto = details.open; });
+    puente.before(details);
+  }
+  const cuerpo = details.querySelector(".prev-v2-herramientas-cuerpo");
+  tarjetas.forEach((tarjeta) => { if (tarjeta.parentElement !== cuerpo) cuerpo.appendChild(tarjeta); });
+  const salta = Boolean(qs("planBCuerpo")?.querySelector('[data-planb-status="triggered"]'));
+  const resumen = `Más herramientas de previsión · plan B del hogar y mapa anual de pagos grandes${salta ? " · ⚠ se cumple vuestro plan B" : ""}`;
+  const summary = details.querySelector("summary");
+  if (summary.textContent !== resumen) summary.textContent = resumen;
+  if ((salta && !previsionV2HerramientasSaltaba) || previsionV2HerramientasAbierto) details.open = true;
+  previsionV2HerramientasSaltaba = salta;
+  return true;
+}
+
+/** Abre «Más herramientas» y lleva a una de sus tarjetas (el aviso del plan B en Cierre, el enlace al mapa de pagos). */
+function previsionV2AbrirHerramienta(id, reintento = false) {
+  previsionV2HerramientasAbierto = true; // si aún no está pintado, el siguiente pintado lo abre
+  const details = qs("prevV2Herramientas");
+  if (details) details.open = true;
+  else if (!reintento && typeof requestAnimationFrame === "function") requestAnimationFrame(() => previsionV2AbrirHerramienta(id, true));
+  const tarjeta = qs(id);
+  const titulo = tarjeta?.querySelector("h3");
+  if (!tarjeta) return false;
+  tarjeta.scrollIntoView({ block: "start" });
+  titulo?.setAttribute("tabindex", "-1");
+  titulo?.focus({ preventScroll: true });
+  return true;
 }
 
 /** Lo llama renderPlanPrevision() (app.js). Devuelve true si ha pintado la v2. */
@@ -2822,6 +2892,7 @@ function previsionV2Render() {
     panel.classList.remove("prevision-v2-on");
     box.hidden = true;
     box.innerHTML = "";
+    previsionV2Herramientas(false);
     globalThis.renderPuentePrevision?.(globalThis.FinanceCanonicalForecastBridge); // vuelve la tarjeta del puente, con su contenido
     return false;
   }
@@ -2831,6 +2902,7 @@ function previsionV2Render() {
   box.hidden = false;
   previsionV2CursorAlDia(box);
   panel.classList.add("prevision-v2-on");
+  previsionV2Herramientas(true);
   globalThis.renderPuentePrevision?.(globalThis.FinanceCanonicalForecastBridge); // el puente de WP-43, dentro de «Por qué»
   previsionV2AnotaVista();
   return true;
@@ -3080,12 +3152,7 @@ function previsionV2Init() {
       return;
     }
     if (event.target.closest("[data-prevision-v2-mapa]")) {
-      const mapa = qs("mapaPagosCard");
-      if (mapa) {
-        mapa.scrollIntoView({ block: "start" });
-        mapa.querySelector("h3")?.setAttribute("tabindex", "-1");
-        mapa.querySelector("h3")?.focus({ preventScroll: true });
-      }
+      previsionV2AbrirHerramienta("mapaPagosCard"); // N61: el mapa vive en «Más herramientas»
       globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
       return;
     }
