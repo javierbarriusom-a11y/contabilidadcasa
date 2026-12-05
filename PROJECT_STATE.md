@@ -118,6 +118,13 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 5 de diciembre de 2026, noche (2) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): preparación de la fase B de la Agenda y hoja para el hogar
+
+- **El hogar: «sí, sigue con la preparación de la fase B y hazme un artefacto sencillo con el que poder darte respuesta, no tengo claro lo que tengo que hacer».**
+- **Hoja para el hogar:** artefacto privado «Hoja del hogar 22/12» (claude.ai): las seis tareas suyas (A1, A2, B1, B2, C1 y B4 el día) con sus pasos y casillas, la cuenta atrás al 22/12 y las preguntas B3 y D-N75 (b)-(d) con la recomendación marcada; «Copiar mis respuestas» da el texto para pegar en el chat. Las casillas se guardan solo en su navegador.
+- **Fase B, preparación (tras `?agenda=1`, solo lectura):** el detalle de cada línea de la Agenda enseña su partida, sus tres últimos reales y el contraste (día prudente, en línea u optimista; importe fuera del 10 % de la mediana). La identidad se resuelve en la capa de la Agenda (nombre frente a las partidas del mes; si no es una sola, «Sin historial»), **sin tocar el motor ni `app.js`**: la previsión del 22/12 queda intacta. `canonical-ocurrencias.js` gana `resolverSerie`, `ultimosReales` y `contraste`.
+- **Pruebas:** `tests/n65-agenda.test.cjs` 8 → 12; la e2e «N65 · Agenda» inyecta tres reales inventados y comprueba «Los últimos» y el juicio del día. `views/prevision-v2.js?v=20261205n65b`. `npm run verify` (cifra en el PR).
+
 ## Cierre de sesión — 5 de diciembre de 2026, noche (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N65 fase A, la Agenda de movimientos futuros tras `?agenda=1` (D-N75 a = opción 2)
 
 - **El hogar: «opción 2: construye la fase A tras ?agenda=1».** Excepción expresa a la congelación D-N74, acotada: sin la bandera la Previsión es la de siempre.

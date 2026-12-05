@@ -173,5 +173,57 @@
     return Number(dias) > 30 ? "mes" : "semana";
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes });
+  // ---- Preparación de la fase B (5/12/2026, el hogar: «sí, sigue con la preparación de la fase B») ------------------------------
+  // Sigue siendo solo lectura. El evento del motor no lleva la partida de la que sale; en vez de tocar el motor (y la previsión
+  // que se enseña el 22/12), la identidad se resuelve aquí: el nombre de la línea frente a las partidas del plan de ese mes. Si el
+  // nombre no señala UNA sola partida, no se adivina: sin partida, sin historial.
+
+  /** La clave de la partida si exactamente una candidata tiene ese nombre; si no, "". candidatos: [{ label, key }]. */
+  function resolverSerie(label, candidatos) {
+    const nombre = text(label).toLowerCase();
+    if (!nombre) return "";
+    const claves = [...new Set((Array.isArray(candidatos) ? candidatos : []).filter((c) => text(c?.label).toLowerCase() === nombre).map((c) => text(c.key)).filter(Boolean))];
+    return claves.length === 1 ? claves[0] : "";
+  }
+
+  /** Los últimos N movimientos reales (antes de hoy), del más reciente al más antiguo. movs: [{ date, amount }]. */
+  function ultimosReales(movs, options = {}) {
+    const hoy = text(options.today);
+    const n = Math.max(1, Number(options.n) || 3);
+    return (Array.isArray(movs) ? movs : [])
+      .map((m) => ({ date: text(m?.date).slice(0, 10), amount: round2(Math.abs(Number(m?.amount || 0))) }))
+      .filter((m) => /^\d{4}-\d{2}-\d{2}$/.test(m.date) && (!hoy || m.date < hoy) && m.amount >= 0.5)
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+      .slice(0, n);
+  }
+
+  function mediana(values) {
+    const v = values.slice().sort((a, b) => a - b);
+    if (!v.length) return 0;
+    const mid = Math.floor(v.length / 2);
+    return v.length % 2 ? v[mid] : round2((v[mid - 1] + v[mid]) / 2);
+  }
+
+  /**
+   * El día y el importe previstos frente a los últimos reales. Día: «prudente» si la previsión cuenta el cobro más tarde (o el cargo
+   * antes) que todos los reales; «optimista» al revés; «en línea» dentro del rango. Importe: cuánto se aparta de la mediana de los
+   * reales y si pasa del 10 % (el umbral de la lista D-N74, criterio B2). Con menos de dos reales no se juzga: se enseñan y ya.
+   */
+  function contraste(item, reales, options = {}) {
+    const umbral = Number(options.umbral) || 0.10;
+    const lista = Array.isArray(reales) ? reales : [];
+    if (lista.length < 2 || !item) return { juzga: false, dias: lista.map((r) => Number(r.date.slice(8, 10))), lectura: "", desvio: null, fuera: false, mediana: null };
+    const dias = lista.map((r) => Number(r.date.slice(8, 10)));
+    const previsto = Number(text(item.date).slice(8, 10));
+    const min = Math.min(...dias);
+    const max = Math.max(...dias);
+    let lectura = "en línea";
+    if (item.kind === "income") lectura = previsto > max ? "prudente" : previsto < min ? "optimista" : "en línea";
+    else lectura = previsto < min ? "prudente" : previsto > max ? "optimista" : "en línea";
+    const med = mediana(lista.map((r) => r.amount));
+    const desvio = med > 0 ? round2((Number(item.amount) - med) / med) : null;
+    return { juzga: true, dias, lectura, desvio, fuera: desvio !== null && Math.abs(desvio) > umbral, mediana: med };
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste });
 });
