@@ -123,6 +123,7 @@ entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-es
 - **Corrección de Claude:** el 4/12 dijo que el «Presupuesto mensual recomendado» de Versiones anteriores › Cuadro de mandos (`#visual-detail`) enseñaba las cifras fijas de N46. **No es así:** `acceleratedDebtTargets` lee `DEBT_LIQUIDATION_ASSUMPTIONS`, pero filtra por CaixaBank y Bankinter y las constantes anonimizadas solo tienen «Entidad A» y «Entidad B»: 0 deudas objetivo, comprobado en el navegador con la demo. Lo único que no es dato del hogar es el reparto de «Colchón deuda» y «Hucha Coche» (regla fija del código).
 - **El hogar: «no lo toques y corrige lista».** C4 ✅; la regla del reparto, a «Después de enseñarla». Sin código.
 - **B3:** en la captura del hogar, el 1/1 «el plan no mueve nada»; la subida de principios de enero es del día siguiente. Falta su nombre.
+- **Cobro de fecha y cuantía inciertas (5/12):** criterio de prudencia, como los activos contingentes: fuera del plan base hasta que sea seguro o llegue en un extracto; ni ponderado (un valor esperado de un cobro de todo o nada es una cifra que nunca llega) ni movido de mes. Lo hace el hogar en Plan › Partidas (B2). Verlo «con y sin» necesitaría un evento de ingreso en los escenarios (hoy no existe): «Después de enseñarla».
 - **Pruebas:** solo documentación; `npm test` en verde.
 
 ## Cierre de sesión — 4 de diciembre de 2026, noche (3) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N46 retirada (D-N74 C4), el eje del gráfico, B5 y A3 decidida
