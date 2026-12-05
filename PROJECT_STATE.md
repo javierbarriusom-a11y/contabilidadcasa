@@ -118,6 +118,15 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 5 de diciembre de 2026, noche (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N65 fase A, la Agenda de movimientos futuros tras `?agenda=1` (D-N75 a = opción 2)
+
+- **El hogar: «opción 2: construye la fase A tras ?agenda=1».** Excepción expresa a la congelación D-N74, acotada: sin la bandera la Previsión es la de siempre.
+- **Hecho:** `canonical-ocurrencias.js` (motor puro, solo lectura: del tramo del motor diario saca cada cobro y pago con su día, por qué ese día en palabras, certeza, saldo después y si cruza el suelo; el gasto variable por semana y los traspasos solo contados; filtros y agrupación por semana o mes). En `views/prevision-v2.js`, con `?agenda=1`, la Agenda sustituye a «Lo que viene en 90 días» en ¿Llego?: ventana 7/30/90 días o 12 meses, Todo/Cobros/Pagos, «día estimado», «desde el umbral», búsqueda; cada línea despliega su porqué, «Ver ese día en el gráfico» y «¿Sabes el día? Ponlo en su partida». No guarda nada. Estilos en `agenda.css`.
+- **Desviaciones de la propuesta:** detalle desplegado en la lista (no hoja lateral) y sin «los tres últimos reales», que espera a la fase B (el evento del motor no lleva la clave de su partida). Ver `docs/rediseno/ESTADO.md` §2.
+- **Guardianes:** ARQ-3 149 → 150; `views/prevision-v2.js?v=20261205n65` (ampliadas las tres regex que lo fijan); `app.js` sin tocar (CAT-17 intacto); sin novedad (va tras bandera) ni superficie nueva por defecto.
+- **Cómo probarlo:** abrir la app con `?agenda=1` al final de la dirección (p. ej. `…/contabilidadcasa/?agenda=1`) y Plan › Previsión.
+- **Pruebas:** `tests/n65-agenda.test.cjs` (8) y e2e «N65 · Agenda» a 390 y 1440 px, en verde en local; `npm run verify` (cifra en el PR).
+
 ## Cierre de sesión — 5 de diciembre de 2026, tarde (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): refactor de la Previsión diseñado (Agenda de movimientos futuros, N65-N74) y D-N75 pedida
 
 - **Encargo:** refactor de las previsiones que aplique a toda la app, empezando por un dashboard para revisar los movimientos futuros, ver su fecha y ajustarla; y las 10 propuestas de cada conversación con el backlog conservado.

@@ -1,0 +1,127 @@
+/* N65 fase A (D-N75 a = opción 2, 5/12/2026) · Agenda de movimientos futuros en Plan › Previsión, solo con ?agenda=1
+   (views/prevision-v2.js previsionV2AgendaHtml). Mismo lenguaje que «Lo que viene» (prev-v2-viene-*), al que sustituye con la bandera. */
+:root[data-tema="v2"] .prev-v2-agenda {
+  padding: 14px 20px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-titulo {
+  margin: 0 0 4px;
+  font-size: var(--e19-text-lg, 1.125rem);
+  font-weight: 600;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-frase {
+  margin: 0 0 10px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-controles {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-busca {
+  display: grid;
+  gap: 4px;
+  max-width: 320px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-busca input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--e19-border);
+  border-radius: 8px;
+  font: inherit;
+  background: var(--e19-surface, transparent);
+  color: inherit;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-grupo {
+  margin-top: 12px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-lista-items {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-item {
+  border-top: 1px solid var(--e19-border);
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-item.is-bajo {
+  border-left: 3px solid var(--e19-danger, #b42318);
+  padding-left: 6px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-linea {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-linea:focus-visible {
+  outline: 2px solid var(--e19-focus, currentColor);
+  outline-offset: 2px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-dia {
+  color: var(--e19-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-que,
+:root[data-tema="v2"] .prev-v2-agenda-cifras {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-que small,
+:root[data-tema="v2"] .prev-v2-agenda-cifras small {
+  display: block;
+  color: var(--e19-muted);
+  font-size: var(--e19-text-xs);
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-cifras {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-importe.is-pos {
+  color: var(--e19-success);
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-detalle {
+  padding: 0 0 10px 80px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-detalle p {
+  margin: 4px 0;
+}
+
+@media (max-width: 480px) {
+  :root[data-tema="v2"] .prev-v2-agenda {
+    padding: 12px 14px;
+  }
+
+  :root[data-tema="v2"] .prev-v2-agenda-linea {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+
+  :root[data-tema="v2"] .prev-v2-agenda-detalle {
+    padding-left: 0;
+  }
+}

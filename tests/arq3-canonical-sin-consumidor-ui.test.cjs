@@ -194,6 +194,8 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // 147 → 148 (N19 · «Recibos que se repiten», 29/11/2026): canonical-recibos.js, con consumidor real (views/movimientos-v2.js).
 // 148 → 149 (N55 · «¿Me fío de la previsión?», 3/12/2026): canonical-forecast-contrast.js, con consumidor real (previsionV2Contraste
 // en views/prevision-v2.js, en Plan › Previsión).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 149 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 149);
+// 149 → 150 (N65 fase A · Agenda de movimientos futuros, 5/12/2026, D-N75 a = opción 2): canonical-ocurrencias.js, con consumidor real
+// (previsionV2AgendaDatos en views/prevision-v2.js, en Plan › Previsión con ?agenda=1).
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 150 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 150);
 });
