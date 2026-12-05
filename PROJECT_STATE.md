@@ -118,6 +118,14 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 5 de diciembre de 2026, tarde (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): refactor de la Previsión diseñado (Agenda de movimientos futuros, N65-N74) y D-N75 pedida
+
+- **Encargo:** refactor de las previsiones que aplique a toda la app, empezando por un dashboard para revisar los movimientos futuros, ver su fecha y ajustarla; y las 10 propuestas de cada conversación con el backlog conservado.
+- **Hecho, solo documentación:** `docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md`. Diagnóstico: el futuro se enseña en siete sitios (Lo que viene, panel del día, cobros esperados, ¿Me fío?, mapa de pagos, XPR-11, Partidas) sin un objeto común; los eventos se derivan de partida × mes y no tienen identidad. Lo que ya existe y abarata: el importe por ocurrencia (`seriesOverrides`, clave partida × mes), el día por partida (`charge-days`), la fecha temporal por ocurrencia (aplazamiento PR-2) y la confianza de cada fecha. Falta solo la fecha y el estado de una ocurrencia concreta (un almacén `ocurrencias-previstas`) y la pantalla. Propuesta: capa fina de «ocurrencia prevista» sobre el motor (sin reescribirlo; prueba de oro: con el almacén vacío, el tramo sale idéntico), la Agenda en ¿Llego? sustituyendo «Lo que viene», fases A-E, y N65-N74.
+- **No se construye nada:** no está en la lista de D-N74 y es la pantalla que se enseña el 22/12. **D-N75 pedida:** (a) cuándo (recomendado desde el 23/12; aceptable la fase A tras `?agenda=1`), (b) el modelo, (c) lo incierto fuera del plan por defecto, (d) cuáles de N65-N74, (e) B3 (febrero o principios de enero).
+- **B3, sin código:** el nombre del cobro del 2/1 se lee en Plan › Previsión › ¿Llego? › «Lo que viene en 90 días» (desde 150 €).
+- **Pruebas:** solo documentación; `npm test` tras `npm ci` (cifra en el PR).
+
 ## Cierre de sesión — 5 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): C4 cerrado sin código y B3 acotado
 
 - **Corrección de Claude:** el 4/12 dijo que el «Presupuesto mensual recomendado» de Versiones anteriores › Cuadro de mandos (`#visual-detail`) enseñaba las cifras fijas de N46. **No es así:** `acceleratedDebtTargets` lee `DEBT_LIQUIDATION_ASSUMPTIONS`, pero filtra por CaixaBank y Bankinter y las constantes anonimizadas solo tienen «Entidad A» y «Entidad B»: 0 deudas objetivo, comprobado en el navegador con la demo. Lo único que no es dato del hogar es el reparto de «Colchón deuda» y «Hucha Coche» (regla fija del código).
