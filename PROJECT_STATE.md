@@ -118,6 +118,13 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 5 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): C4 cerrado sin código y B3 acotado
+
+- **Corrección de Claude:** el 4/12 dijo que el «Presupuesto mensual recomendado» de Versiones anteriores › Cuadro de mandos (`#visual-detail`) enseñaba las cifras fijas de N46. **No es así:** `acceleratedDebtTargets` lee `DEBT_LIQUIDATION_ASSUMPTIONS`, pero filtra por CaixaBank y Bankinter y las constantes anonimizadas solo tienen «Entidad A» y «Entidad B»: 0 deudas objetivo, comprobado en el navegador con la demo. Lo único que no es dato del hogar es el reparto de «Colchón deuda» y «Hucha Coche» (regla fija del código).
+- **El hogar: «no lo toques y corrige lista».** C4 ✅; la regla del reparto, a «Después de enseñarla». Sin código.
+- **B3:** en la captura del hogar, el 1/1 «el plan no mueve nada»; la subida de principios de enero es del día siguiente. Falta su nombre.
+- **Pruebas:** solo documentación; `npm test` en verde.
+
 ## Cierre de sesión — 4 de diciembre de 2026, noche (3) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N46 retirada (D-N74 C4), el eje del gráfico, B5 y A3 decidida
 
 - **Encargo:** «lo que creas que sea mejor, razónamelo» sobre A3, la meta de la barra y C4; después, «noviembre ya está firmado» con una captura de la Previsión.
