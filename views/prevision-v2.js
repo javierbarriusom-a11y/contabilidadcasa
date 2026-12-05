@@ -2440,6 +2440,218 @@ function previsionV2LoQueVieneHtml({ hitos: datos, today }) {
   </details>`;
 }
 
+// ---- N65 fase A · Agenda de movimientos futuros (D-N75 a = opción 2, 5/12/2026) ----------------------------------------------
+// Solo con `?agenda=1` en la dirección: sin la bandera, la Previsión es exactamente la de siempre (con «Lo que viene en 90 días»).
+// Con ella, la Agenda ocupa el sitio de «Lo que viene»: cada cobro y pago de la ventana con su día, por qué ese día, su certeza y el
+// saldo después. Solo lectura: el cálculo es canonical-ocurrencias.js sobre las mismas filas del gráfico, y no guarda nada (la
+// ventana y los filtros duran hasta recargar). Cambiar una fecha o un importe desde aquí es la fase B
+// (docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md §4).
+
+const PREVISION_V2_AGENDA_MAX = 60; // líneas pintadas como mucho; el resto se afina con los filtros
+let previsionV2Agenda = { dias: 30, tipo: "todo", revisar: false, grandes: false, busca: "", abierta: "" };
+let previsionV2AgendaUltimo = null; // { rows, today, floor } de la última vez que se pintó, para repintar solo la lista al buscar
+
+function previsionV2AgendaActiva() {
+  try {
+    return new URLSearchParams(globalThis.location?.search || "").get("agenda") === "1" && Boolean(globalThis.FinanceCanonicalOcurrencias);
+  } catch {
+    return false;
+  }
+}
+
+function previsionV2AgendaDatos() {
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  if (!O || !previsionV2AgendaUltimo) return null;
+  const { rows, today, floor } = previsionV2AgendaUltimo;
+  const datos = O.build(rows, { today, dias: previsionV2Agenda.dias, floor });
+  const filtrados = O.filtrar(datos.items, {
+    tipo: previsionV2Agenda.tipo,
+    revisar: previsionV2Agenda.revisar,
+    desde: previsionV2Agenda.grandes ? previsionV2Umbral() : 0,
+    busca: previsionV2Agenda.busca,
+  });
+  return { O, datos, filtrados, today, floor };
+}
+
+function previsionV2AgendaDia(iso, today) {
+  const corto = new Date(`${iso}T12:00:00`).toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "");
+  return `${corto} ${previsionV2Fecha(iso, today).replace(/ \d{4}$/, "")}`;
+}
+
+function previsionV2AgendaGrupoTitulo(clave, modo, today) {
+  if (modo === "semana") return previsionV2Semana(clave, today);
+  const texto = new Date(Number(clave.slice(0, 4)), Number(clave.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
+  const abierta = previsionV2Agenda.abierta === item.id;
+  const ingreso = item.kind === "income";
+  const detalleId = `prevV2AgendaDetalle${index}`;
+  const certeza = item.certeza === "cierto" ? "● día conocido" : "◐ día estimado";
+  const aviso = item.cruzaSuelo ? " · queda por debajo del suelo" : "";
+  const margen = item.saldoDespues - floor;
+  const margenTexto = `${money(Math.abs(Math.round(margen)))} ${margen < 0 ? "por debajo del suelo" : "sobre el suelo"}`;
+  const enGrafico = previsionV2Ultimo?.puntos?.some((row) => row.date === item.date); // el panel del día solo fija días pintados
+  const acciones = [
+    enGrafico ? `<button type="button" class="hoy-v2-link" data-prevision-v2-agenda-dia="${escapeHtml(item.date)}">Ver ese día en el gráfico</button>` : "",
+    !ingreso && item.certeza === "probable"
+      ? `<button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas" aria-label="¿Sabes el día de ${escapeHtml(item.label)}? Ponlo en su partida">¿Sabes el día? Ponlo en su partida</button>`
+      : `<button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas">Abrir Plan › Partidas</button>`,
+  ].filter(Boolean).join(" · ");
+  return `<li class="prev-v2-agenda-item${item.bajoSuelo ? " is-bajo" : ""}">
+      <button type="button" class="prev-v2-agenda-linea" data-prevision-v2-agenda-item="${escapeHtml(item.id)}" aria-expanded="${abierta}" aria-controls="${detalleId}">
+        <span class="prev-v2-agenda-dia">${mismoDia ? "" : escapeHtml(previsionV2AgendaDia(item.date, today))}</span>
+        <span class="prev-v2-agenda-que">${escapeHtml(item.label)}<small>${escapeHtml(certeza + aviso)}</small></span>
+        <span class="prev-v2-agenda-cifras"><strong class="prev-v2-agenda-importe${ingreso ? " is-pos" : ""}">${ingreso ? "+" : "−"}${escapeHtml(money(item.amount))}</strong><small>saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}</small></span>
+      </button>
+      <div class="prev-v2-agenda-detalle" id="${detalleId}"${abierta ? "" : " hidden"}>
+        <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
+        <p><strong>Después:</strong> saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}, ${escapeHtml(margenTexto)}.</p>
+        <p class="e19-kpi-note">${acciones}</p>
+        <p class="e19-kpi-note">En prueba: la fecha y el importe se cambian, de momento, en su partida (Plan › Partidas).</p>
+      </div>
+    </li>`;
+}
+
+function previsionV2AgendaListaHtml() {
+  const d = previsionV2AgendaDatos();
+  if (!d) return "";
+  const { O, datos, filtrados, today, floor } = d;
+  if (!datos.items.length) {
+    return `<p class="e19-kpi-note">Ningún cobro ni pago con día en los próximos ${datos.dias} días${datos.variableTotal >= 1 ? `; solo el gasto del día a día, unos ${escapeHtml(money(Math.round(datos.variableTotal)))}` : ""}.</p>`;
+  }
+  if (!filtrados.length) {
+    return `<p class="e19-kpi-note">Nada con estos filtros en ${datos.dias} días. <button type="button" class="hoy-v2-link" data-prevision-v2-agenda-limpiar>Quitar los filtros</button></p>`;
+  }
+  const modo = O.modoPara(datos.dias);
+  const variablePorSemana = new Map(datos.variable.map((v) => [v.semana, v.amount]));
+  const conVariable = modo === "semana" && previsionV2Agenda.tipo !== "cobros" && !previsionV2Agenda.revisar && !previsionV2Agenda.busca.trim() && !previsionV2Agenda.grandes;
+  let pintadas = 0;
+  let index = 0;
+  const bloques = O.agrupar(filtrados, modo).map((grupo) => {
+    const visibles = grupo.items.slice(0, Math.max(0, PREVISION_V2_AGENDA_MAX - pintadas));
+    pintadas += visibles.length;
+    if (!visibles.length) return "";
+    const titulo = previsionV2AgendaGrupoTitulo(grupo.clave, modo, today);
+    const variable = conVariable ? variablePorSemana.get(grupo.clave) : 0;
+    return `<div class="prev-v2-agenda-grupo">
+      <p class="prev-v2-viene-semana-titulo"><span>${escapeHtml(titulo)}</span><strong class="prev-v2-viene-importe${grupo.neto >= 0 ? " is-pos" : ""}">${escapeHtml(previsionV2ConSigno(grupo.neto))}</strong></p>
+      <ul class="prev-v2-agenda-lista-items" aria-label="${escapeHtml(titulo)}">${visibles.map((item, at) => previsionV2AgendaItemHtml(item, index++, { today, floor, mismoDia: at > 0 && visibles[at - 1].date === item.date })).join("")}</ul>
+      ${variable >= 1 ? `<p class="e19-kpi-note prev-v2-agenda-variable">Y el gasto del día a día, unos ${escapeHtml(money(Math.round(variable)))} esa semana (sin día fijo).</p>` : ""}
+    </div>`;
+  }).join("");
+  const resto = filtrados.length - pintadas;
+  return `${bloques}${resto > 0 ? `<p class="e19-kpi-note">Y ${resto} más: afinad con los filtros o la búsqueda.</p>` : ""}`;
+}
+
+function previsionV2AgendaHtml({ rows, today, floor }) {
+  previsionV2AgendaUltimo = { rows, today, floor };
+  const d = previsionV2AgendaDatos();
+  if (!d) return "";
+  const { O, datos } = d;
+  const variable = datos.variableTotal >= 1 ? `, más unos ${money(Math.round(datos.variableTotal))} del día a día` : "";
+  const justo = datos.masJusto
+    ? ` El momento más justo, el ${previsionV2Fecha(datos.masJusto.date, today)}: ${money(Math.abs(Math.round(datos.masJusto.margen)))} ${datos.masJusto.margen < 0 ? "por debajo del suelo" : "sobre el suelo"}.`
+    : "";
+  const frase = `En los próximos ${datos.dias === 365 ? "12 meses" : `${datos.dias} días`} entran ${money(datos.entra)} y salen ${money(datos.sale)}${variable}.${justo}`;
+  const segmento = (titulo, id, opciones, actual, attr) => `<div class="prev-v2-opcion"><span class="prev-v2-comparar-titulo" id="${id}">${titulo}</span><div class="registrar-mes-filters" role="group" aria-labelledby="${id}">${opciones
+    .map(([valor, texto]) => `<button type="button" class="registrar-mes-filter${String(valor) === String(actual) ? " is-active" : ""}" data-prevision-v2-agenda-${attr}="${valor}" aria-pressed="${String(valor) === String(actual)}">${escapeHtml(texto)}</button>`)
+    .join("")}</div></div>`;
+  const ventanas = segmento("Ventana", "prevV2AgendaVentana", O.VENTANAS.map((n) => [n, n === 365 ? "12 meses" : `${n} días`]), previsionV2Agenda.dias, "dias");
+  const tipos = segmento("Qué", "prevV2AgendaTipo", [["todo", "Todo"], ["cobros", "Cobros"], ["pagos", "Pagos"]], previsionV2Agenda.tipo, "tipo");
+  const estimados = datos.items.filter((item) => item.certeza === "probable").length;
+  const interruptor = (attr, activo, texto) => `<button type="button" class="registrar-mes-filter${activo ? " is-active" : ""}" data-prevision-v2-agenda-${attr} aria-pressed="${activo}">${escapeHtml(texto)}</button>`;
+  const filtros = `<div class="prev-v2-opcion"><span class="prev-v2-comparar-titulo" id="prevV2AgendaFiltros">Solo</span><div class="registrar-mes-filters" role="group" aria-labelledby="prevV2AgendaFiltros">${interruptor("revisar", previsionV2Agenda.revisar, `Día estimado (${estimados})`)}${interruptor("grandes", previsionV2Agenda.grandes, `Desde ${money(previsionV2Umbral())}`)}</div></div>`;
+  const busca = `<div class="prev-v2-agenda-busca"><label for="prevV2AgendaBusca">Buscar por nombre</label><input type="search" id="prevV2AgendaBusca" data-prevision-v2-agenda-busca value="${escapeHtml(previsionV2Agenda.busca)}" autocomplete="off" /></div>`;
+  return `<section class="e19-card prev-v2-agenda" aria-labelledby="prevV2AgendaTitulo">
+    <p class="e19-eyebrow">En prueba · solo lectura</p>
+    <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo">Agenda de movimientos futuros</p>
+    <p class="prev-v2-agenda-frase">${escapeHtml(frase)}</p>
+    <div class="prev-v2-agenda-controles">${ventanas}${tipos}${filtros}${busca}</div>
+    <div class="prev-v2-agenda-lista" aria-live="polite">${previsionV2AgendaListaHtml()}</div>
+    ${datos.traspasos ? `<p class="e19-kpi-note">No salen ${datos.traspasos === 1 ? "un traspaso" : `${datos.traspasos} traspasos`} entre vuestras cuentas: no cambian el total.</p>` : ""}
+    <p class="e19-kpi-note">Son las mismas cifras del gráfico: la agenda no cambia la previsión. Tocad una línea para ver por qué ese día.</p>
+  </section>`;
+}
+
+function previsionV2AgendaRepintaLista() {
+  const lista = qs("planPrevisionV2")?.querySelector(".prev-v2-agenda-lista");
+  if (lista) lista.innerHTML = previsionV2AgendaListaHtml();
+}
+
+/** Los toques de la Agenda; devuelve true si el clic era suyo. */
+function previsionV2AgendaClick(event) {
+  const box = qs("planPrevisionV2");
+  const repinta = (selector) => {
+    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    previsionV2Render();
+    if (selector) qs("planPrevisionV2")?.querySelector(selector)?.focus();
+  };
+  const dias = event.target.closest("[data-prevision-v2-agenda-dias]");
+  if (dias) {
+    previsionV2Agenda = { ...previsionV2Agenda, dias: Number(dias.dataset.previsionV2AgendaDias), abierta: "" };
+    repinta(`[data-prevision-v2-agenda-dias="${dias.dataset.previsionV2AgendaDias}"]`);
+    return true;
+  }
+  const tipo = event.target.closest("[data-prevision-v2-agenda-tipo]");
+  if (tipo) {
+    previsionV2Agenda = { ...previsionV2Agenda, tipo: tipo.dataset.previsionV2AgendaTipo };
+    repinta(`[data-prevision-v2-agenda-tipo="${tipo.dataset.previsionV2AgendaTipo}"]`);
+    return true;
+  }
+  if (event.target.closest("[data-prevision-v2-agenda-revisar]")) {
+    previsionV2Agenda = { ...previsionV2Agenda, revisar: !previsionV2Agenda.revisar };
+    repinta("[data-prevision-v2-agenda-revisar]");
+    return true;
+  }
+  if (event.target.closest("[data-prevision-v2-agenda-grandes]")) {
+    previsionV2Agenda = { ...previsionV2Agenda, grandes: !previsionV2Agenda.grandes };
+    repinta("[data-prevision-v2-agenda-grandes]");
+    return true;
+  }
+  if (event.target.closest("[data-prevision-v2-agenda-limpiar]")) {
+    previsionV2Agenda = { ...previsionV2Agenda, tipo: "todo", revisar: false, grandes: false, busca: "" };
+    repinta("#prevV2AgendaBusca");
+    return true;
+  }
+  const item = event.target.closest("[data-prevision-v2-agenda-item]");
+  if (item) {
+    const id = item.dataset.previsionV2AgendaItem;
+    const abrir = previsionV2Agenda.abierta !== id;
+    // Solo una abierta a la vez: se cierran las demás sin repintar (el foco se queda en la línea tocada).
+    box?.querySelectorAll("[data-prevision-v2-agenda-item]").forEach((boton) => {
+      const esta = boton === item && abrir;
+      boton.setAttribute("aria-expanded", String(esta));
+      const detalle = document.getElementById(boton.getAttribute("aria-controls"));
+      if (detalle) detalle.hidden = !esta;
+    });
+    previsionV2Agenda = { ...previsionV2Agenda, abierta: abrir ? id : "" };
+    if (abrir) globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    return true;
+  }
+  const dia = event.target.closest("[data-prevision-v2-agenda-dia]");
+  if (dia) {
+    previsionV2Dia = { date: dia.dataset.previsionV2AgendaDia, fijado: true };
+    previsionV2PintaDia();
+    if (box) previsionV2CursorAlDia(box);
+    const grafico = box?.querySelector(".prev-v2-card");
+    grafico?.scrollIntoView({ block: "start" });
+    box?.querySelector('[data-ck-id="prevision-v2"] .ck-scrub')?.focus({ preventScroll: true });
+    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    return true;
+  }
+  return false;
+}
+
+/** Buscar repinta solo la lista: el campo conserva el foco y el cursor. */
+function previsionV2AgendaInput(event) {
+  const campo = event.target.closest?.("[data-prevision-v2-agenda-busca]");
+  if (!campo) return;
+  previsionV2Agenda = { ...previsionV2Agenda, busca: campo.value, abierta: "" };
+  previsionV2AgendaRepintaLista();
+}
+
 // ---- FX-51 · Con estos supuestos (PR-2, 9/11/2026) ----------------------------------------------------------------------
 // Los supuestos generales del plan, vistos desde la Previsión: su valor y cuánto quitaría cada uno si sale peor (el mismo cálculo
 // que Ajustes › Supuestos: canonical-forecast-contract.js assumptionImpacts, con la entrada de la línea del plan). El Euribor se
@@ -2820,7 +3032,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2ArregloHtml({ tramo, floor, today })}
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
-    ${previsionV2LoQueVieneHtml({ hitos, today })}
+    ${previsionV2AgendaActiva() ? previsionV2AgendaHtml({ rows, today, floor }) : previsionV2LoQueVieneHtml({ hitos, today })}
     </section>
     ${pregunta("PorQue", "¿Por qué ha cambiado?", porQue)}
     ${pregunta("MeFio", "¿Me fío?", `${meFio}
@@ -3033,7 +3245,9 @@ function previsionV2Init() {
     previsionV2Render();
     qs("prevV2Guardado")?.focus();
   });
+  box?.addEventListener("input", previsionV2AgendaInput); // N65 fase A: buscar en la Agenda (solo con ?agenda=1)
   box?.addEventListener("click", (event) => {
+    if (previsionV2AgendaClick(event)) return; // N65 fase A
     if (previsionV2ApartarClick(event)) return;
     if (previsionV2ContrasteClick(event)) return;
     if (previsionV2AjusteClick(event)) return;

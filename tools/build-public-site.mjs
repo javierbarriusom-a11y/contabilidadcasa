@@ -15,6 +15,7 @@ const destination = process.env.BUILD_PUBLIC_SITE_DEST
 const files = [
   "index.html",
   "styles.css",
+  "agenda.css",
   "p2.css",
   "design-tokens.css",
   "fiscal-campana.css",
@@ -213,6 +214,7 @@ const files = [
   "canonical-comercios.js",
   "canonical-recibos.js",
   "canonical-forecast-contrast.js",
+  "canonical-ocurrencias.js",
   "views/patrimonio-resumen.js",
   "adelantos-ui.js",
   "anyo-pagina-ui.js",

@@ -1,0 +1,141 @@
+// N65 fase A (D-N75 a = opción 2, 5/12/2026) · la «Agenda de movimientos futuros», solo con ?agenda=1. El motor
+// (canonical-ocurrencias.js) es de solo lectura sobre las filas del motor diario: estas pruebas usan un tramo inventado (ninguna
+// cifra del hogar) y fijan el cableado que garantiza que, sin la bandera, la Previsión es la de siempre.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const O = require("../canonical-ocurrencias.js");
+
+const root = path.join(__dirname, "..");
+const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
+
+// Un tramo como el de canonical-daily-engine.js buildRows: points[0] es la apertura y points[i + 1] el saldo tras events[i].
+function fila(date, apertura, eventos) {
+  let total = apertura;
+  const points = [{ eventId: "opening", total: apertura, beforeTotal: apertura }];
+  eventos.forEach((e) => {
+    const antes = total;
+    if (e.kind === "income") total += e.amount;
+    else if (e.kind === "outflow") total -= e.amount;
+    points.push({ eventId: e.label, total, beforeTotal: antes });
+  });
+  return { date, total, events: eventos, points };
+}
+
+function tramo() {
+  return [
+    fila("2027-01-01", 1000, []),
+    fila("2027-01-02", 1000, [
+      { kind: "income", label: "Cobro A", amount: 500, confidence: "rule", source: "regla local", field: "income" },
+      { kind: "outflow", label: "Súper", amount: 20, confidence: "estimated", source: "estimación alisada 1-15", field: "variableOperationalSpend" },
+    ]),
+    fila("2027-01-08", 1480, [
+      { kind: "outflow", label: "Seguro del coche", amount: 400, confidence: "estimated", source: "estimación alisada 1-15", field: "fixedCoreSpend" },
+      { kind: "transfer", label: "A la hucha", amount: 100, confidence: "rule", source: "regla", field: "saving" },
+    ]),
+    fila("2027-01-20", 1080, [
+      { kind: "outflow", label: "Recibo grande", amount: 900, confidence: "declared", source: "día de cargo indicado", field: "fixedCoreSpend" },
+    ]),
+    fila("2027-02-25", 180, [
+      { kind: "income", label: "Nómina B", amount: 1200, confidence: "rule", source: "día aprendido de los extractos (3 meses)", field: "income" },
+    ]),
+  ];
+}
+
+test("build: una ocurrencia por cobro o pago con día, con su saldo después, sin el gasto variable ni los traspasos", () => {
+  const r = O.build(tramo(), { today: "2027-01-01", dias: 30, floor: 300 });
+  assert.equal(r.schema, "finance-canonical-ocurrencias/v1");
+  assert.deepEqual(r.items.map((i) => i.label), ["Cobro A", "Seguro del coche", "Recibo grande"], "la nómina del 25/2 cae fuera de 30 días");
+  const [cobro, seguro, recibo] = r.items;
+  assert.equal(cobro.saldoDespues, 1500);
+  assert.equal(seguro.saldoDespues, 1080);
+  assert.equal(recibo.saldoDespues, 180);
+  assert.equal(r.entra, 500);
+  assert.equal(r.sale, 1300);
+  assert.equal(r.variableTotal, 20, "el gasto variable se suma aparte, por semana");
+  assert.deepEqual(r.variable, [{ semana: "2026-12-28", amount: 20 }]);
+  assert.equal(r.traspasos, 1, "los traspasos solo se cuentan: no cambian el total");
+});
+
+test("build: certeza, por qué ese día en palabras, y quién cruza el suelo", () => {
+  const r = O.build(tramo(), { today: "2027-01-01", dias: 90, floor: 300 });
+  const por = Object.fromEntries(r.items.map((i) => [i.label, i]));
+  assert.equal(por["Cobro A"].certeza, "cierto");
+  assert.match(por["Cobro A"].porQue, /regla de la casa: el día 1/);
+  assert.equal(por["Seguro del coche"].certeza, "probable");
+  assert.match(por["Seguro del coche"].porQue, /día estimado/);
+  assert.match(por["Recibo grande"].porQue, /el día que indicasteis/);
+  assert.match(por["Nómina B"].porQue, /aprendido de los extractos[\s\S]*más tardío/);
+  assert.equal(por["Recibo grande"].cruzaSuelo, true, "pasa de 1.080 a 180 con el suelo en 300");
+  assert.equal(por["Recibo grande"].bajoSuelo, true);
+  assert.equal(por["Seguro del coche"].cruzaSuelo, false);
+  assert.deepEqual(r.masJusto, { date: "2027-01-20", total: 180, margen: -120 });
+});
+
+test("build: ventana desconocida → 30 días; identidad estable y única aunque se repita el nombre en el mes", () => {
+  const filas = [fila("2027-01-05", 100, [
+    { kind: "outflow", label: "Cuota", amount: 10, confidence: "rule", source: "regla", field: "fixedCoreSpend" },
+    { kind: "outflow", label: "Cuota", amount: 10, confidence: "rule", source: "regla", field: "fixedCoreSpend" },
+  ])];
+  const r = O.build(filas, { today: "2027-01-01", dias: 45 });
+  assert.equal(r.dias, 30);
+  assert.deepEqual(r.items.map((i) => i.id), ["outflow|Cuota|2027-01", "outflow|Cuota|2027-01|2"]);
+  assert.deepEqual(O.build(null, { today: "2027-01-01" }).items, [], "sin filas, sin agenda (y sin fallo)");
+});
+
+test("filtrar y agrupar: cobros, pagos, día estimado, desde un importe, búsqueda sin tildes; por semana o por mes", () => {
+  const { items } = O.build(tramo(), { today: "2027-01-01", dias: 90, floor: 0 });
+  assert.deepEqual(O.filtrar(items, { tipo: "cobros" }).map((i) => i.label), ["Cobro A", "Nómina B"]);
+  assert.deepEqual(O.filtrar(items, { tipo: "pagos", revisar: true }).map((i) => i.label), ["Seguro del coche"]);
+  assert.deepEqual(O.filtrar(items, { desde: 600 }).map((i) => i.label), ["Recibo grande", "Nómina B"]);
+  assert.deepEqual(O.filtrar(items, { busca: "NOMINA" }).map((i) => i.label), ["Nómina B"]);
+  const meses = O.agrupar(items, "mes");
+  assert.deepEqual(meses.map((g) => [g.clave, g.neto]), [["2027-01", -800], ["2027-02", 1200]]);
+  assert.deepEqual(O.agrupar(items, "semana").map((g) => g.clave), ["2026-12-28", "2027-01-04", "2027-01-18", "2027-02-22"]);
+  assert.equal(O.modoPara(30), "semana");
+  assert.equal(O.modoPara(90), "mes");
+});
+
+test("solo lectura: el motor no escribe en las filas que recibe", () => {
+  const filas = tramo();
+  const antes = JSON.stringify(filas);
+  O.build(filas, { today: "2027-01-01", dias: 365, floor: 300 });
+  assert.equal(JSON.stringify(filas), antes);
+  assert.doesNotMatch(read("canonical-ocurrencias.js"), /localStorage|storageSet|document\./, "ni almacenamiento ni pantalla");
+});
+
+test("la bandera: sin ?agenda=1, «Lo que viene en 90 días» como siempre; con ella, la Agenda en su sitio", () => {
+  const vista = read("views/prevision-v2.js");
+  assert.match(vista, /new URLSearchParams\(globalThis\.location\?\.search \|\| ""\)\.get\("agenda"\) === "1"/);
+  assert.match(vista, /\$\{previsionV2AgendaActiva\(\) \? previsionV2AgendaHtml\(\{ rows, today, floor \}\) : previsionV2LoQueVieneHtml\(\{ hitos, today \}\)\}/);
+  const fn = vista.slice(vista.indexOf("function previsionV2AgendaHtml("), vista.indexOf("function previsionV2AgendaRepintaLista("));
+  assert.match(fn, /En prueba · solo lectura/);
+  assert.match(fn, /la agenda no cambia la previsión/);
+  // Ni guarda nada ni toca el plan: ventana y filtros viven hasta recargar.
+  const agenda = vista.slice(vista.indexOf("// ---- N65 fase A"), vista.indexOf("// ---- FX-51"));
+  assert.doesNotMatch(agenda, /localStorage\.setItem|storageSet|saveChargeDays|seriesOverrides/);
+  assert.match(vista, /box\?\.addEventListener\("input", previsionV2AgendaInput\)/);
+  assert.match(vista, /if \(previsionV2AgendaClick\(event\)\) return; \/\/ N65 fase A/);
+});
+
+test("accesibilidad: cada línea es un botón que despliega su detalle, con aria-expanded y aria-controls; la búsqueda tiene etiqueta", () => {
+  const vista = read("views/prevision-v2.js");
+  assert.match(vista, /class="prev-v2-agenda-linea" data-prevision-v2-agenda-item="[^"]*" aria-expanded="\$\{abierta\}" aria-controls="\$\{detalleId\}"/);
+  assert.match(vista, /<label for="prevV2AgendaBusca">Buscar por nombre<\/label><input type="search" id="prevV2AgendaBusca"/);
+  assert.match(vista, /aria-live="polite">\$\{previsionV2AgendaListaHtml\(\)\}/);
+  const css = read("agenda.css");
+  assert.match(css, /\.prev-v2-agenda-linea \{[\s\S]*?min-height: 44px/);
+  assert.match(css, /\.prev-v2-agenda-item\.is-bajo \{[\s\S]*?border-left/, "bajo el suelo: borde además del texto, no solo color");
+});
+
+test("registro: el motor y la hoja de estilos se cargan, van en la caché sin conexión y en el sitio publicado", () => {
+  const html = read("index.html");
+  assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=20261205n65"><\/script>/);
+  assert.ok(html.indexOf("canonical-ocurrencias.js?v=") < html.indexOf("views/prevision-v2.js?v="), "el motor antes de la vista");
+  assert.match(html, /<link rel="stylesheet" href="agenda\.css\?v=20261205n65" \/>/);
+  assert.match(read("service-worker.js"), /"\.\/canonical-ocurrencias\.js"/);
+  assert.match(read("service-worker.js"), /"\.\/agenda\.css"/);
+  assert.match(read("tools/build-public-site.mjs"), /"canonical-ocurrencias\.js"/);
+  assert.match(read("tools/build-public-site.mjs"), /"agenda\.css"/);
+});

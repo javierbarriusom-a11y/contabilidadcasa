@@ -16523,6 +16523,64 @@ test.describe("N61 · previsión en tres preguntas", () => {
   }
 });
 
+// N65 fase A (D-N75 a = opción 2, 5/12/2026): la Agenda de movimientos futuros, solo con ?agenda=1, en el sitio de «Lo que viene en 90 días».
+// Solo lectura: líneas con su día, por qué ese día y el saldo después; filtros y búsqueda. Sin la bandera, todo como siempre. Con la demo.
+test.describe("N65 · Agenda de movimientos futuros (?agenda=1)", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`la agenda sustituye a «Lo que viene» solo con la bandera, despliega el porqué y filtra, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html#plan");
+      await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+
+      // Sin la bandera: «Lo que viene en 90 días», como siempre, y ni rastro de la agenda.
+      await page.reload();
+      let v2 = await abrirPlanPrevision(page);
+      await expect(v2.locator(".prev-v2-viene")).toHaveCount(1, { timeout: 15000 });
+      await expect(v2.locator(".prev-v2-agenda")).toHaveCount(0);
+
+      // Con la bandera: la agenda en su sitio.
+      await page.goto("/index.html?agenda=1#plan");
+      v2 = await abrirPlanPrevision(page);
+      const agenda = v2.locator(".prev-v2-agenda");
+      await expect(agenda).toBeVisible({ timeout: 15000 });
+      await expect(v2.locator(".prev-v2-viene")).toHaveCount(0);
+      await expect(agenda.locator("#prevV2AgendaTitulo")).toHaveText("Agenda de movimientos futuros");
+      await expect(agenda.locator(".prev-v2-agenda-frase")).toContainText("En los próximos 30 días entran");
+
+      // Una línea se despliega con el porqué de su día y el saldo después; el foco sigue en ella.
+      await agenda.locator('[data-prevision-v2-agenda-dias="90"]').click();
+      const lineas = agenda.locator(".prev-v2-agenda-linea");
+      expect(await lineas.count(), "con la demo hay cobros y pagos en 90 días").toBeGreaterThan(0);
+      const primera = lineas.first();
+      await primera.click();
+      await expect(primera).toHaveAttribute("aria-expanded", "true");
+      const detalle = page.locator(`#${await primera.getAttribute("aria-controls")}`);
+      await expect(detalle).toBeVisible();
+      await expect(detalle).toContainText("Por qué ese día:");
+      await expect(detalle).toContainText("Después: saldo");
+      await primera.click();
+      await expect(detalle).toBeHidden();
+
+      // Filtros: solo cobros → todas las cifras con «+»; una búsqueda sin resultados ofrece quitar los filtros.
+      await agenda.locator('[data-prevision-v2-agenda-tipo="cobros"]').click();
+      const importes = await v2.locator(".prev-v2-agenda-importe").allTextContents();
+      expect(importes.every((t) => t.trim().startsWith("+")), "solo cobros").toBe(true);
+      await v2.locator("#prevV2AgendaBusca").fill("zzzz-no-existe");
+      await expect(v2.locator(".prev-v2-agenda-lista")).toContainText("Nada con estos filtros");
+      await expect(v2.locator("#prevV2AgendaBusca"), "buscar no pierde el foco").toBeFocused();
+      await v2.locator("[data-prevision-v2-agenda-limpiar]").click();
+      expect(await v2.locator(".prev-v2-agenda-linea").count()).toBeGreaterThan(0);
+      await v2.locator('[data-prevision-v2-agenda-dias="365"]').click();
+      await expect(v2.locator(".prev-v2-agenda-frase")).toContainText("En los próximos 12 meses");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
+
 // N25 (4/12/2026; D-N67 b, con el informe de N26: la app se usa desde una pestaña de Safari, con nube y sin copia). En una pestaña de Safari
 // del iPhone (`navigator.standalone === false`, simulado), Hoy avisa si falta una copia reciente, con «Descargar copia ahora» y los pasos para
 // la pantalla de inicio; al descargar, se va. Ajustes lo sigue diciendo, con la fecha de la copia. Fuera de una pestaña de iOS, nada. Movimiento inventado.

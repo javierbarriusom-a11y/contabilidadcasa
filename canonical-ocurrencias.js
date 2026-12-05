@@ -1,0 +1,177 @@
+(function attachCanonicalOcurrencias(root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.FinanceCanonicalOcurrencias = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function createCanonicalOcurrencias() {
+  "use strict";
+
+  // N65 fase A (D-N75 a = opción 2, 5/12/2026; docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md): la «Agenda de movimientos
+  // futuros». Convierte el tramo del motor diario (filas por día con sus eventos y el saldo tras cada uno, `points`) en una lista de
+  // ocurrencias previstas: qué entra o sale, qué día, por qué ese día (en palabras), con qué certeza y cómo queda el saldo después.
+  //
+  // Es una capa de SOLO LECTURA encima del motor: no calcula fechas ni importes (eso sigue en canonical-timing.js y el plan) y no
+  // escribe nada. Con o sin ella, la previsión es la misma. Las acciones (mover una fecha «solo esta vez», marcar incierto…) son la
+  // fase B y necesitan decisión.
+
+  const SCHEMA_ID = "finance-canonical-ocurrencias/v1";
+  const VARIABLE_FIELD = "variableOperationalSpend";
+  const VENTANAS = Object.freeze([7, 30, 90, 365]);
+
+  const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  const text = (value) => String(value ?? "").trim();
+
+  function addDays(iso, days) {
+    const date = new Date(`${iso}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  }
+
+  /** El lunes de la semana de un día (AAAA-MM-DD). */
+  function lunes(iso) {
+    const date = new Date(`${iso}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+    return date.toISOString().slice(0, 10);
+  }
+
+  /**
+   * Por qué la previsión pone ese día, en palabras del hogar. Lee el `source` que deja canonical-timing.js (y el motor diario) y,
+   * si no lo reconoce, la confianza. El texto no inventa: si no sabe, dice «previsto por el plan».
+   */
+  function porQueFecha(source, confidence) {
+    const s = text(source).toLowerCase();
+    if (s.startsWith("día aprendido")) return "aprendido de los extractos: el día más tardío de los últimos meses, por prudencia";
+    if (s === "regla local") return "regla de la casa: el día 1";
+    if (s === "regla salario día 25") return "regla de la casa: el día 25, a propósito más tarde de lo habitual";
+    if (s === "regla nómina principal") return "regla de la casa: el último día del mes";
+    if (s === "regla bono diciembre" || s === "regla bonus") return "regla de la casa para las pagas extra";
+    if (s === "regla gasto fin de mes") return "regla de la casa: a fin de mes";
+    if (s.startsWith("estimación alisada")) return "día estimado: sin día conocido, la app lo pone el 8";
+    if (s === "movimiento real identificado") return "visto en un extracto";
+    if (s === "día de cargo propuesto y aceptado") return "el día que aceptasteis para este recibo";
+    if (s === "día de cargo indicado") return "el día que indicasteis para este recibo";
+    if (confidence === "observed") return "visto en los extractos";
+    if (confidence === "declared") return "el día que indicasteis";
+    if (confidence === "rule") return "regla de la casa";
+    if (confidence === "estimated") return "día estimado";
+    return "previsto por el plan";
+  }
+
+  /** Cierto: día conocido (regla, indicado, aprendido o visto). Probable: día estimado. */
+  function certeza(confidence) {
+    return ["observed", "declared", "rule"].includes(confidence) ? "cierto" : "probable";
+  }
+
+  /**
+   * Las ocurrencias de la ventana [today, today + dias] a partir de las filas diarias. El gasto variable no es una ocurrencia (no
+   * tiene día): se suma por semana. Las transferencias entre cuentas no cambian el total: solo se cuentan.
+   */
+  function build(rows, options = {}) {
+    const today = text(options.today);
+    const dias = VENTANAS.includes(Number(options.dias)) ? Number(options.dias) : 30;
+    const floor = Number(options.floor) || 0;
+    const hasta = addDays(today, dias);
+    const tramo = (Array.isArray(rows) ? rows : []).filter((row) => row && row.date >= today && row.date <= hasta && Number.isFinite(Number(row.total)));
+    const items = [];
+    const variable = new Map();
+    let traspasos = 0;
+    let masJusto = null;
+    const porId = new Map();
+    tramo.forEach((row) => {
+      const events = Array.isArray(row.events) ? row.events : [];
+      const points = Array.isArray(row.points) ? row.points : [];
+      // points[0] es la apertura del día; points[i + 1] es el saldo tras events[i] (canonical-daily-engine.js buildRows).
+      points.forEach((point) => {
+        const total = Number(point?.total);
+        if (Number.isFinite(total) && (!masJusto || total < masJusto.total)) masJusto = { date: row.date, total: round2(total), margen: round2(total - floor) };
+      });
+      events.forEach((event, index) => {
+        const amount = round2(Math.abs(Number(event?.amount || 0)));
+        if (!(amount >= 0.5)) return;
+        if (event.kind === "transfer") { traspasos += 1; return; }
+        if (event.field === VARIABLE_FIELD) {
+          const clave = lunes(row.date);
+          variable.set(clave, round2((variable.get(clave) || 0) + amount));
+          return;
+        }
+        const point = points[index + 1] || {};
+        const despues = Number.isFinite(Number(point.total)) ? round2(Number(point.total)) : round2(Number(row.total));
+        const antes = Number.isFinite(Number(point.beforeTotal)) ? Number(point.beforeTotal) : despues;
+        const label = text(event.label) || "Sin nombre";
+        const kind = event.kind === "income" ? "income" : "outflow";
+        // Identidad estable entre repintados: nombre, mes y tipo (y un ordinal si se repite en el mismo mes). La fase B la cambia por
+        // la clave de la partida (`serie|AAAA-MM`), que el evento del motor aún no lleva.
+        const base = `${kind}|${label}|${row.date.slice(0, 7)}`;
+        const n = (porId.get(base) || 0) + 1;
+        porId.set(base, n);
+        items.push({
+          id: n > 1 ? `${base}|${n}` : base,
+          date: row.date,
+          label,
+          kind,
+          amount,
+          confidence: text(event.confidence) || "estimated",
+          source: text(event.source),
+          certeza: certeza(event.confidence),
+          porQue: porQueFecha(event.source, event.confidence),
+          saldoDespues: despues,
+          bajoSuelo: despues < floor - 0.5,
+          cruzaSuelo: antes >= floor - 0.5 && despues < floor - 0.5,
+        });
+      });
+    });
+    const entra = round2(items.filter((item) => item.kind === "income").reduce((sum, item) => sum + item.amount, 0));
+    const sale = round2(items.filter((item) => item.kind === "outflow").reduce((sum, item) => sum + item.amount, 0));
+    const variableTotal = round2([...variable.values()].reduce((sum, value) => sum + value, 0));
+    return {
+      schema: SCHEMA_ID,
+      desde: today,
+      hasta,
+      dias,
+      floor,
+      items,
+      entra,
+      sale,
+      variable: [...variable.entries()].map(([semana, amount]) => ({ semana, amount })),
+      variableTotal,
+      traspasos,
+      masJusto,
+    };
+  }
+
+  /** Filtros combinables: tipo (todo, cobros, pagos), solo lo de día estimado, desde un importe y una búsqueda por nombre. */
+  function filtrar(items, filtros = {}) {
+    const tipo = ["cobros", "pagos"].includes(filtros.tipo) ? filtros.tipo : "todo";
+    const desde = Number(filtros.desde) || 0;
+    const busca = text(filtros.busca).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    return (Array.isArray(items) ? items : []).filter((item) => {
+      if (tipo === "cobros" && item.kind !== "income") return false;
+      if (tipo === "pagos" && item.kind !== "outflow") return false;
+      if (filtros.revisar && item.certeza !== "probable") return false;
+      if (desde > 0 && item.amount < desde) return false;
+      if (busca && !item.label.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(busca)) return false;
+      return true;
+    });
+  }
+
+  /** Por semana (lunes) o por mes (AAAA-MM), en orden, con el neto de cada grupo. */
+  function agrupar(items, modo = "semana") {
+    const grupos = new Map();
+    (Array.isArray(items) ? items : []).forEach((item) => {
+      const clave = modo === "mes" ? item.date.slice(0, 7) : lunes(item.date);
+      if (!grupos.has(clave)) grupos.set(clave, []);
+      grupos.get(clave).push(item);
+    });
+    return [...grupos.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([clave, lista]) => ({
+      clave,
+      items: lista,
+      neto: round2(lista.reduce((sum, item) => sum + (item.kind === "income" ? 1 : -1) * item.amount, 0)),
+    }));
+  }
+
+  /** Semana para 7 y 30 días; mes para 90 días y 12 meses. */
+  function modoPara(dias) {
+    return Number(dias) > 30 ? "mes" : "semana";
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes });
+});
