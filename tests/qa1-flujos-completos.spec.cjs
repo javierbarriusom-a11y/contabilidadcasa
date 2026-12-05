@@ -16561,6 +16561,27 @@ test.describe("N65 · Agenda de movimientos futuros (?agenda=1)", () => {
       await expect(detalle).toBeVisible();
       await expect(detalle).toContainText("Por qué ese día:");
       await expect(detalle).toContainText("Después: saldo");
+      // Preparación de la fase B: la partida y sus últimos reales, o por qué no los hay (nunca un historial adivinado).
+      await expect(detalle).toContainText(/Los últimos:|Sin historial|Sin movimientos de esta partida/);
+      // Con tres movimientos reales inventados para cada partida (la demo no trae ninguno clasificado), el detalle los enseña y juzga el día.
+      await page.evaluate(() => {
+        const hoy = new Date();
+        const dia = (meses) => { const d = new Date(hoy.getFullYear(), hoy.getMonth() - meses, 15); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-15`; };
+        globalThis.previsionV2AgendaRealesMapa = () => ({ get: () => [{ date: dia(1), amount: -100 }, { date: dia(2), amount: -100 }, { date: dia(3), amount: -100 }] });
+      });
+      await agenda.locator('[data-prevision-v2-agenda-dias="90"]').click();
+      const otra = v2.locator(".prev-v2-agenda-linea").first();
+      await otra.click();
+      const detalleOtra = page.locator(`#${await otra.getAttribute("aria-controls")}`);
+      await expect(detalleOtra).toContainText("Los últimos:");
+      await expect(detalleOtra).toContainText(/prudente|Conviene revisarlo|dentro de lo habitual|Sin historial/);
+      await otra.click();
+      await page.reload();
+      v2 = await abrirPlanPrevision(page);
+      await expect(v2.locator(".prev-v2-agenda")).toBeVisible({ timeout: 15000 });
+      await v2.locator('[data-prevision-v2-agenda-dias="90"]').click();
+      await primera.click();
+      await expect(primera).toHaveAttribute("aria-expanded", "true");
       await primera.click();
       await expect(detalle).toBeHidden();
 

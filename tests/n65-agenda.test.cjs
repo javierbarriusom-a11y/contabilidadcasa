@@ -131,11 +131,62 @@ test("accesibilidad: cada línea es un botón que despliega su detalle, con aria
 
 test("registro: el motor y la hoja de estilos se cargan, van en la caché sin conexión y en el sitio publicado", () => {
   const html = read("index.html");
-  assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=20261205n65"><\/script>/);
+  assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=20261205n65b?"><\/script>/);
   assert.ok(html.indexOf("canonical-ocurrencias.js?v=") < html.indexOf("views/prevision-v2.js?v="), "el motor antes de la vista");
   assert.match(html, /<link rel="stylesheet" href="agenda\.css\?v=20261205n65" \/>/);
   assert.match(read("service-worker.js"), /"\.\/canonical-ocurrencias\.js"/);
   assert.match(read("service-worker.js"), /"\.\/agenda\.css"/);
   assert.match(read("tools/build-public-site.mjs"), /"canonical-ocurrencias\.js"/);
   assert.match(read("tools/build-public-site.mjs"), /"agenda\.css"/);
+});
+
+// Preparación de la fase B (5/12/2026): partida de cada línea, últimos reales y contraste, sin tocar el motor.
+test("resolverSerie: solo con una partida inequívoca; si el nombre se repite en dos partidas, no se adivina", () => {
+  const candidatos = [{ label: "Seguro del coche", key: "s1" }, { label: "Luz", key: "s2" }, { label: "Luz", key: "s3" }, { label: "Agua", key: "s4" }, { label: "Agua", key: "s4" }];
+  assert.equal(O.resolverSerie("seguro del coche", candidatos), "s1", "sin distinguir mayúsculas");
+  assert.equal(O.resolverSerie("Luz", candidatos), "", "dos partidas con el mismo nombre: sin partida");
+  assert.equal(O.resolverSerie("Agua", candidatos), "s4", "la misma partida dos veces cuenta como una");
+  assert.equal(O.resolverSerie("Gas", candidatos), "");
+  assert.equal(O.resolverSerie("", candidatos), "");
+});
+
+test("ultimosReales: los tres más recientes antes de hoy, en positivo y del más nuevo al más viejo", () => {
+  const movs = [
+    { date: "2026-09-28", amount: -400 }, { date: "2026-11-27", amount: -410 }, { date: "2026-10-29", amount: -405 },
+    { date: "2026-08-30", amount: -399 }, { date: "2026-12-06", amount: -420 }, { date: "mal", amount: -1 },
+  ];
+  assert.deepEqual(O.ultimosReales(movs, { today: "2026-12-05" }), [
+    { date: "2026-11-27", amount: 410 }, { date: "2026-10-29", amount: 405 }, { date: "2026-09-28", amount: 400 },
+  ]);
+  assert.deepEqual(O.ultimosReales(undefined, { today: "2026-12-05" }), []);
+});
+
+test("contraste: prudente u optimista según sea cobro o cargo, y el importe fuera del 10 % de la lista D-N74", () => {
+  const reales = [{ date: "2026-11-27", amount: 1000 }, { date: "2026-10-29", amount: 1000 }, { date: "2026-09-28", amount: 1000 }];
+  const cobro = (date, amount = 1000) => ({ kind: "income", date, amount });
+  const cargo = (date, amount = 1000) => ({ kind: "outflow", date, amount });
+  assert.equal(O.contraste(cobro("2027-01-30"), reales).lectura, "prudente", "un cobro contado más tarde que todos los reales");
+  assert.equal(O.contraste(cobro("2027-01-20"), reales).lectura, "optimista", "un cobro contado antes de lo que suele llegar");
+  assert.equal(O.contraste(cobro("2027-01-28"), reales).lectura, "en línea");
+  assert.equal(O.contraste(cargo("2027-01-08"), reales).lectura, "prudente", "un cargo contado antes");
+  assert.equal(O.contraste(cargo("2027-01-31"), reales).lectura, "optimista", "un cargo contado después de cuando se carga");
+  const r = O.contraste(cobro("2027-01-28", 1150), reales);
+  assert.equal(r.mediana, 1000);
+  assert.equal(r.desvio, 0.15);
+  assert.equal(r.fuera, true);
+  assert.equal(O.contraste(cobro("2027-01-28", 1080), reales).fuera, false, "un 8 % queda dentro");
+  const uno = O.contraste(cobro("2027-01-20"), reales.slice(0, 1));
+  assert.equal(uno.juzga, false, "con un solo real no se juzga");
+  assert.deepEqual(uno.dias, [27]);
+});
+
+test("la vista: la historia sale en el detalle y marca «conviene revisarlo», sin tocar el motor diario ni app.js", () => {
+  const vista = read("views/prevision-v2.js");
+  const agenda = vista.slice(vista.indexOf("// ---- N65 fase A"), vista.indexOf("// ---- FX-51"));
+  assert.match(agenda, /O\.resolverSerie\(item\.label, previsionV2AgendaCandidatos\(item\.kind, item\.date\.slice\(0, 7\)\)\)/);
+  assert.match(agenda, /\$\{previsionV2AgendaHistoriaHtml\(item, historia, today\)\}/);
+  assert.match(agenda, / · conviene revisarlo/);
+  assert.match(agenda, /if \(!mapping\?\.row \|\| mapping\.split\) return;/, "los movimientos repartidos no cuentan como de una partida");
+  assert.doesNotMatch(agenda, /localStorage\.setItem|storageSet|saveChargeDays|seriesOverrides\[/);
+  assert.doesNotMatch(read("canonical-daily-input.js") + read("canonical-daily-engine.js"), /seriesKey/, "el motor diario no cambia");
 });

@@ -2484,12 +2484,91 @@ function previsionV2AgendaGrupoTitulo(clave, modo, today) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+
+// Preparación de la fase B (5/12/2026): de qué partida sale cada línea y sus últimos movimientos reales. Sin tocar el motor: el
+// nombre de la línea frente a las partidas del plan de ese mes (FinanceCanonicalOcurrencias.resolverSerie); los reales, como N55
+// (previsionV2DiasCobroMapa): los movimientos de los extractos asignados a una partida, sin los repartidos. Solo lee.
+let previsionV2AgendaRealesCache = { key: "", map: new Map() };
+let previsionV2AgendaCandidatosCache = new Map(); // «kind|AAAA-MM» → [{ label, key }], se vacía en cada pintado de la agenda
+
+function previsionV2AgendaRealesMapa() {
+  const transactions = typeof baseData !== "undefined" ? baseData?.transactions || [] : [];
+  if (!transactions.length || typeof mappingForMovement !== "function") return new Map();
+  const key = `${transactions.length}|${transactions[0]?.date || ""}|${transactions.at(-1)?.date || ""}|${Object.keys(typeof movementMappings !== "undefined" ? movementMappings || {} : {}).length}|${typeof applicationRenderRevision !== "undefined" ? applicationRenderRevision : ""}`;
+  if (previsionV2AgendaRealesCache.key === key) return previsionV2AgendaRealesCache.map;
+  const map = new Map();
+  try {
+    transactions.forEach((tx) => {
+      const mapping = mappingForMovement(tx);
+      if (!mapping?.row || mapping.split) return;
+      const serie = seriesKeyForRow(mapping.row);
+      if (!map.has(serie)) map.set(serie, []);
+      map.get(serie).push({ date: String(tx.date || "").slice(0, 10), amount: Number(tx.amount) });
+    });
+  } catch { /* sin historial antes que uno equivocado */ }
+  previsionV2AgendaRealesCache = { key, map };
+  return map;
+}
+
+function previsionV2AgendaCandidatos(kind, monthKeyValue) {
+  const clave = `${kind}|${monthKeyValue}`;
+  if (previsionV2AgendaCandidatosCache.has(clave)) return previsionV2AgendaCandidatosCache.get(clave);
+  let lista = [];
+  try {
+    const month = (typeof monthByKey === "function" ? monthByKey(monthKeyValue) : null)
+      || (typeof cuadroMandosAllMonths === "function" ? cuadroMandosAllMonths().find((item) => item.key === monthKeyValue) : null);
+    if (month) {
+      lista = planningSectionsForMonth(kind === "income" ? "income" : "expense", month)
+        .flatMap((section) => section.rows.map((row) => ({ label: displayLabelForRow(row), key: seriesKeyForRow(row) })));
+    }
+  } catch { lista = []; }
+  previsionV2AgendaCandidatosCache.set(clave, lista);
+  return lista;
+}
+
+/** La partida, sus últimos reales y el contraste de una línea (todo puede salir vacío: entonces no se dice nada que no se sepa). */
+function previsionV2AgendaHistoria(item, today) {
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  const serie = O.resolverSerie(item.label, previsionV2AgendaCandidatos(item.kind, item.date.slice(0, 7)));
+  const reales = serie ? O.ultimosReales(previsionV2AgendaRealesMapa().get(serie), { today, n: 3 }) : [];
+  return { serie, reales, contraste: O.contraste(item, reales) };
+}
+
+function previsionV2AgendaRevisar(historia) {
+  return historia.contraste.juzga && (historia.contraste.lectura === "optimista" || historia.contraste.fuera);
+}
+
+function previsionV2AgendaHistoriaHtml(item, historia, today) {
+  const { serie, reales, contraste } = historia;
+  if (!serie) return `<p class="e19-kpi-note">Sin historial: esta línea no se ha podido unir a una sola partida del plan.</p>`;
+  if (!reales.length) return `<p class="e19-kpi-note">Sin movimientos de esta partida en los extractos. Si los hay, puede que falte clasificarlos.</p>`;
+  const ingreso = item.kind === "income";
+  const lista = reales.map((r) => `${previsionV2Fecha(r.date, today).replace(/ \d{4}$/, "")} ${ingreso ? "+" : "−"}${money(r.amount)}`).join(" · ");
+  const lineas = [`<p><strong>Los últimos:</strong> ${escapeHtml(lista)}.</p>`];
+  if (contraste.juzga) {
+    const dias = `días ${contraste.dias.join(", ")}`;
+    const verbo = ingreso ? "suele llegar" : "se suele cargar";
+    const frase = contraste.lectura === "prudente"
+      ? `El día previsto es prudente: lo cuenta ${ingreso ? "más tarde" : "antes"} de lo que ${verbo} (${dias}).`
+      : contraste.lectura === "optimista"
+        ? `Conviene revisarlo: la previsión lo cuenta ${ingreso ? "antes" : "más tarde"} de lo que ${verbo} (${dias}).`
+        : `El día previsto cae dentro de lo habitual (${dias}).`;
+    lineas.push(`<p>${escapeHtml(frase)}</p>`);
+    if (contraste.fuera) {
+      const pct = Math.round(Math.abs(contraste.desvio) * 100);
+      lineas.push(`<p>${escapeHtml(`El importe previsto se aparta un ${pct} % de lo habitual (unos ${money(contraste.mediana)}). Se ajusta en «¿Me fío?» › «Ajustar 12 meses».`)}</p>`);
+    }
+  }
+  return lineas.join("");
+}
+
 function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   const abierta = previsionV2Agenda.abierta === item.id;
   const ingreso = item.kind === "income";
+  const historia = previsionV2AgendaHistoria(item, today);
   const detalleId = `prevV2AgendaDetalle${index}`;
   const certeza = item.certeza === "cierto" ? "● día conocido" : "◐ día estimado";
-  const aviso = item.cruzaSuelo ? " · queda por debajo del suelo" : "";
+  const aviso = `${item.cruzaSuelo ? " · queda por debajo del suelo" : ""}${previsionV2AgendaRevisar(historia) ? " · conviene revisarlo" : ""}`;
   const margen = item.saldoDespues - floor;
   const margenTexto = `${money(Math.abs(Math.round(margen)))} ${margen < 0 ? "por debajo del suelo" : "sobre el suelo"}`;
   const enGrafico = previsionV2Ultimo?.puntos?.some((row) => row.date === item.date); // el panel del día solo fija días pintados
@@ -2507,6 +2586,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
       </button>
       <div class="prev-v2-agenda-detalle" id="${detalleId}"${abierta ? "" : " hidden"}>
         <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
+        ${previsionV2AgendaHistoriaHtml(item, historia, today)}
         <p><strong>Después:</strong> saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}, ${escapeHtml(margenTexto)}.</p>
         <p class="e19-kpi-note">${acciones}</p>
         <p class="e19-kpi-note">En prueba: la fecha y el importe se cambian, de momento, en su partida (Plan › Partidas).</p>
@@ -2515,6 +2595,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
 }
 
 function previsionV2AgendaListaHtml() {
+  previsionV2AgendaCandidatosCache = new Map(); // el plan puede haber cambiado desde el último pintado
   const d = previsionV2AgendaDatos();
   if (!d) return "";
   const { O, datos, filtrados, today, floor } = d;
