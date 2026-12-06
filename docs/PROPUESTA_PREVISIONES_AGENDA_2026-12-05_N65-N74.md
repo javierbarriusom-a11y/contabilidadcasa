@@ -211,6 +211,8 @@ simulación (pasa a acción real con «Simular» al lado) y la doble entrada de 
 | **(d)** | De N65-N74, ¿cuáles sí? | N65, N66, N68, N69 y N72 primero; N67 y N74 después; N70 y N73 con el informe de N26; N71 solo con A1 resuelto |
 | **(e)** | (Pendiente de ayer, B3) ¿El cobro de fecha y cuantía inciertas es la subida de **febrero** o la de **principios de enero**? Si es enero, B3 se cierra sin línea propia de la extra; si es febrero, falta el nombre del cobro del 2/1, que se lee en «Lo que viene en 90 días» | — |
 
+**Respuestas del hogar (5-6/12):** (a) **opción 2** (fase A tras `?agenda=1`, hecha en #750; la preparación de la fase B, en #751); (b) **sí**; (c) **sí**; (d) **las diez**, N65-N74; (e) «no lo sé, míralo conmigo» (se mira con la hoja del hogar). Las fases B (acciones), C, D y E, **desde el 23/12**: cambian cifras de la pantalla que se enseña.
+
 ## 8. Lo que cuestiono de mi propia propuesta
 
 - **«Refactor» suena a reescribir el motor, y no lo propongo.** El motor diario y `canonical-timing.js` están cubiertos por cientos de pruebas y por

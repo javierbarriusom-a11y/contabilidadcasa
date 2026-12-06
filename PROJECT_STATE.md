@@ -118,6 +118,22 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 6 de diciembre de 2026 (2) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): respuestas del hogar, D-N75 respondida y la lista D-N74 casi cerrada
+
+- **Respuestas del hogar (texto de la hoja):** B3 «no lo sé, míralo conmigo»; D-N75 (b) sí; (c) sí; (d) N65, N66, N68, N69, N72, N67, N74, N70, N73, N71 (las diez); hechas A1, A2, B1, C1; pendientes B2 y B4.
+- **Lista D-N74:** A1, A2, B1 y C1 en ✅ **según el hogar** (el informe de N26 del 18-20/12 los confirma: instalada, nube, copia, «con partida»); C2 en ✅ por su propio criterio (C1 sin tropiezos). Quedan B3 (con el hogar), B2 y B4 el 21/12, C3 (decisión del 14/12) y la ventana de dos semanas de D1. **La fecha del 22/12 se mantiene; no se puede adelantar:** C3 y el informe de D1 caen el 14 y el 18-20/12.
+- **B3, con el hogar:** la hoja le pide tres datos de la Agenda (`?agenda=1` › 90 días › Cobros): nombre y «Por qué ese día» del cobro de principios de enero, y nombre del cobro grande de febrero. Hipótesis: el de enero es el alquiler del local, que N57 movió del día 1 al aprendido; entonces B3 se cierra sin línea propia de la extra.
+- **D-N75 respondida:** las fases B (acciones: fecha e importe «solo esta vez / desde este mes», «Marcar como incierto» y la línea «si llega»), C, D y E se construyen **desde el 23/12**, en el orden de la propuesta §6.
+- **Pruebas:** solo documentación; `npm test` (cifra en el PR).
+
+## Cierre de sesión — 6 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): B2 pospuesto a medias
+
+- **El hogar, sobre la hoja (captura de B2): «me queda solo si lo podemos posponer, genial y continua».**
+- **Decisión (delegada en Claude, con su porqué):** B2 se parte. «Ajustar 12 meses» en las 10 partidas que más pesan, a «Después de enseñarla» (afina importes; lo que se enseña es si llegáis, y ahí manda el saldo real de B4). **Sacar el cobro de fecha y cuantía inciertas (ponerlo a 0) y mirar que ningún punto quede bajo el suelo no se posponen:** se hacen el 21/12, justo después de importar el extracto (B4), en unos 5 minutos. Es el riesgo que B2 existe para evitar.
+- **Hoja del hogar** (artefacto): B2 y B4 pasan a «el día antes», en ese orden (B4 primero).
+- **Sin marcar nada como hecho:** «me queda solo» puede querer decir que A1, A2, B1 y C1 están hechas; se espera el texto de «Copiar mis respuestas», que lo dice, y que trae B3 y D-N75 (b)-(d).
+- **Pruebas:** solo documentación; `npm test` (cifra en el PR).
+
 ## Cierre de sesión — 5 de diciembre de 2026, noche (2) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): preparación de la fase B de la Agenda y hoja para el hogar
 
 - **El hogar: «sí, sigue con la preparación de la fase B y hazme un artefacto sencillo con el que poder darte respuesta, no tengo claro lo que tengo que hacer».**
