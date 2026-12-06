@@ -7,7 +7,8 @@
 ## 1. Dónde estamos (ACTUALIZAR)
 
 - **`main`:** N31 publicada (`31ae03d`, #747, 4/12), la lista D-N74 (`7e50611`, #746), N25 (`7b26593`, #745), N61 (`7a1b0b9`, #744) y N59 (`ff7385f`, #743); N46 retirada en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
-- **Pruebas:** `npm test` **7.289/7.289** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **Pruebas:** `npm test` **7.301/7.301** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **6/12 (3): arreglada la caída de Chromium al cerrar una prueba ya pasada** (la que tumbó el despliegue de #752, «Test ended»): el helper `navegador-resiliente.cjs` cierra él el contexto y, si el navegador entero se cae con la prueba ya en verde, deja un aviso y la siguiente lo relanza; si la prueba había fallado, falla igual. Sin cambios en la app.
 - **6/12 (2): respuestas del hogar (hoja).** **Hechas A1, A2, B1 y C1** (según el hogar; el informe de N26 del 18-20/12 lo confirma) y, por su criterio, **C2**. **D-N75 respondida entera:** (b) sí, (c) sí, (d) las diez (N65-N74). Las acciones de la Agenda, desde el 23/12 (cambian cifras). **B3:** «míralo conmigo»: la hoja le pide tres datos de la Agenda. Quedan: B3, B2+B4 el 21/12, C3 el 14/12 y la ventana de D1. **Siguiente decisión libre: D-N76.**
 - **6/12: B2 pospuesto a medias** (el hogar: «me queda solo [B2], si lo podemos posponer, genial»): «Ajustar 12 meses» después de enseñarla; el cobro incierto a 0 y el vistazo al suelo, el 21/12 tras B4. La hoja del hogar, actualizada. **Falta su texto de «Copiar mis respuestas»** (B3, D-N75 b-d y qué tareas ha hecho): no se marca nada como hecho sin él.
 - **5/12: refactor de la Previsión.** Propuesta `docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md` (#750) y **D-N75 (a) respondida: «opción 2»**. Hecha la **fase A de N65**: la Agenda de movimientos futuros, **solo con `?agenda=1`** (sin la bandera la Previsión no cambia), solo lectura, en el sitio de «Lo que viene»: día, por qué ese día, certeza y saldo después, con filtros y búsqueda. Motor `canonical-ocurrencias.js` (**150**). **Después, preparación de la fase B** (también tras la bandera, solo lectura): cada línea con su partida, sus tres últimos reales y si el día es prudente u optimista y el importe se aparta más del 10 %. **Hoja para el hogar** (artefacto «Hoja del hogar 22/12»: sus tareas paso a paso y las preguntas, con «Copiar mis respuestas»). Pendiente: D-N75 (b)-(e). B3: el nombre del cobro del 2/1 se lee en «Lo que viene en 90 días» (o en la Agenda). **Siguiente decisión libre: D-N76.**
@@ -72,7 +73,8 @@ en Hoy, la rama `claude/barra-r2-safari`…): `docs/PROPUESTA_NUEVAS_FUNCIONES_2
 3. Tras un squash, la rama de trabajo queda «divergente»: `git fetch origin main && git merge -s ours origin/main` y push **sin forzar**.
 4. PR en borrador (`gh api -X POST repos/…/pulls` con `"draft":true`), esperar todas las comprobaciones (contarlas en el PR), `…/pulls/N/ccr/ready_for_review`, `PUT …/pulls/N/merge -f merge_method=squash`.
 5. Esperar **«Verify and deploy Pages»** sobre el commit nuevo; después `POST …/actions/workflows/330357796/dispatches -f ref=main` («Published availability») y comprobar que **su `head_sha` es el nuevo**
-   (el último run puede ser del anterior). Un fallo aislado de ejecutor («Test ended», SIGSEGV de Chromium) se relanza **una vez**, solo el trabajo fallido, y se dice.
+   (el último run puede ser del anterior). Un fallo aislado de ejecutor (SIGSEGV de Chromium) se relanza **una vez**, solo el trabajo fallido, y se dice. Desde el 6/12 la caída entre pruebas o al cerrar
+   una ya pasada no debería tumbar nada (queda un `::warning`); si vuelve a salir «Test ended» en rojo, es una caída **dentro** de la prueba: mirarla.
 
 ## 6. Guardianes que fallan con mensaje claro (qué hacer)
 

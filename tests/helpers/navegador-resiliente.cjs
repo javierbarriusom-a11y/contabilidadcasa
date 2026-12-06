@@ -8,9 +8,17 @@
 // desconectado y el error es el de navegador cerrado. Nada más se reintenta: si el navegador se cae DURANTE una prueba,
 // esa prueba falla como siempre; si el relanzado vuelve a fallar, el error sale tal cual; y ninguna prueba se salta ni
 // se repite. Cada relanzamiento queda en el registro del CI como aviso (`::warning`), con el título de la prueba.
+//
+// 6/12/2026: la misma caída puede llegar medio segundo antes, mientras Playwright cierra el contexto de una prueba que ya
+// ha terminado («browserContext.close: Test ended.», despliegue de #752). Entonces el cierre lo hace este fichero: si
+// falla porque el navegador entero se ha caído Y la prueba ya había pasado todo lo suyo, queda como aviso, no como fallo,
+// y la siguiente relanza el navegador como arriba. Si la prueba había fallado, o el navegador sigue vivo, o el error es
+// otro, sale tal cual. Lo que la prueba comprobaba ya estaba comprobado: no se reintenta ni se salta nada.
 const base = require("@playwright/test");
 
 const NAVEGADOR_CERRADO = /Target page, context or browser has been closed|Browser has been closed|browser has disconnected/i;
+// Al cerrar el contexto, Playwright pone como mensaje del error el motivo del cierre («Test ended.» o el del tiempo agotado).
+const CIERRE_INTERRUMPIDO = /Test ended\.|Test timeout of \d+ms exceeded\./;
 let cierreEsperado = false;
 
 // Para la prueba que comprueba el propio relanzamiento: su cierre es a propósito y no debe salir como aviso.
@@ -59,11 +67,27 @@ const test = base.test.extend({
   // elemento de al lado (el radio de «bola de nieve» en vez del de «avalancha», la barra de arriba, la tarjeta). En el CI de #692,
   // #693 y #694 colgó «plan óptimo · pregunta antes», TRE-D3c y las de Plan › Previsión. `page.emulateMedia` sí lo aplica: se pide
   // lo mismo que ya dice la configuración, en cada página que se abre.
-  context: async ({ context, browserName }, use) => {
+  context: async ({ context, browserName }, use, testInfo) => {
     if (pideMenosMovimiento(browserName)) {
       context.on("page", (nueva) => { nueva.emulateMedia({ reducedMotion: "reduce" }).catch(() => {}); });
     }
     await use(context);
+    // El cierre de Playwright que viene detrás (fixture `context`) no hace nada con un contexto ya cerrado o cerrándose.
+    try {
+      await context.close({ reason: testInfo.status === "timedOut" ? `Test timeout of ${testInfo.timeout}ms exceeded.` : "Test ended." });
+    } catch (error) {
+      const mensaje = String(error?.message);
+      const delNavegador = error?.name === "TargetClosedError" || NAVEGADOR_CERRADO.test(mensaje) || CIERRE_INTERRUMPIDO.test(mensaje);
+      const navegador = context.browser();
+      if (navegador?.isConnected()) {
+        // La desconexión y el error del cierre llegan por la misma vía, en un orden que no está garantizado.
+        await new Promise((listo) => { const t = setTimeout(listo, 2000); navegador.once("disconnected", () => { clearTimeout(t); listo(); }); });
+      }
+      if (testInfo.status !== "passed" || !delNavegador || navegador?.isConnected()) throw error;
+      const prueba = testInfo.titlePath.slice(1).join(" › ");
+      const linea = `${browserName} se cayó al cerrar «${prueba}», que ya había pasado; la siguiente lo relanzará (tests/helpers/navegador-resiliente.cjs).`;
+      console.warn(cierreEsperado ? linea : `::warning title=Navegador caído al cerrar::${linea}`);
+    }
   },
   page: async ({ page, browserName }, use) => {
     if (pideMenosMovimiento(browserName)) await page.emulateMedia({ reducedMotion: "reduce" });
