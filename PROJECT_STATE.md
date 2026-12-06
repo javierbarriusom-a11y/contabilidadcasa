@@ -118,6 +118,14 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 6 de diciembre de 2026 (2) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): respuestas del hogar, D-N75 respondida y la lista D-N74 casi cerrada
+
+- **Respuestas del hogar (texto de la hoja):** B3 «no lo sé, míralo conmigo»; D-N75 (b) sí; (c) sí; (d) N65, N66, N68, N69, N72, N67, N74, N70, N73, N71 (las diez); hechas A1, A2, B1, C1; pendientes B2 y B4.
+- **Lista D-N74:** A1, A2, B1 y C1 en ✅ **según el hogar** (el informe de N26 del 18-20/12 los confirma: instalada, nube, copia, «con partida»); C2 en ✅ por su propio criterio (C1 sin tropiezos). Quedan B3 (con el hogar), B2 y B4 el 21/12, C3 (decisión del 14/12) y la ventana de dos semanas de D1. **La fecha del 22/12 se mantiene; no se puede adelantar:** C3 y el informe de D1 caen el 14 y el 18-20/12.
+- **B3, con el hogar:** la hoja le pide tres datos de la Agenda (`?agenda=1` › 90 días › Cobros): nombre y «Por qué ese día» del cobro de principios de enero, y nombre del cobro grande de febrero. Hipótesis: el de enero es el alquiler del local, que N57 movió del día 1 al aprendido; entonces B3 se cierra sin línea propia de la extra.
+- **D-N75 respondida:** las fases B (acciones: fecha e importe «solo esta vez / desde este mes», «Marcar como incierto» y la línea «si llega»), C, D y E se construyen **desde el 23/12**, en el orden de la propuesta §6.
+- **Pruebas:** solo documentación; `npm test` (cifra en el PR).
+
 ## Cierre de sesión — 6 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): B2 pospuesto a medias
 
 - **El hogar, sobre la hoja (captura de B2): «me queda solo si lo podemos posponer, genial y continua».**
