@@ -1734,13 +1734,19 @@ function previsionV2Contraste(today) {
     const pasados = months.map((month) => ({ key: month, filas: previsionV2ContrasteFilas(sourcePlanningMonthForMonth(previsionV2ContrasteMes(month, planIndex.get(month)))) }));
     const actuales = previsionV2ContrasteFilas(refMonth);
     const claves = new Set([...actuales.keys(), ...pasados.flatMap((mes) => [...mes.filas.keys()])]);
+    // N56 con la mediana (D-N76, 6/12/2026): lo previsto en los próximos 12 meses, que es lo que «Ajustar 12 meses» cambia.
+    const proximos = forecastMonths().filter((month) => month.key >= refKey).slice(0, PREVISION_V2_AJUSTE_MESES);
+    const futuro = (kind, clave) => {
+      const fila = planningRowBySeriesKey(kind, clave);
+      return fila ? proximos.map((month) => round2(plannedValueForRow(fila, month))) : [];
+    };
     const rows = [...claves].map((clave) => {
       const actual = actuales.get(clave);
       const base = actual || pasados.map((mes) => mes.filas.get(clave)).find(Boolean);
       const planned = Object.fromEntries(pasados.map((mes) => [mes.key, mes.filas.get(clave)?.value || 0]));
       const amount = actual?.value || 0;
       const timing = amount ? (base.kind === "income" ? incomeTimingForRow(actual.row, refMonth, amount) : expenseTimingForRow(actual.row, refMonth, amount)) : null;
-      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.learned ? "learned" : timing?.confidence || "" } };
+      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, future: futuro(base.kind, clave), next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.learned ? "learned" : timing?.confidence || "" } };
     });
     const monthSet = new Set(months);
     const observed = [];
@@ -1905,9 +1911,11 @@ const PREVISION_V2_CONTRASTE_ORIGEN = { learned: "aprendido de los extractos", r
 function previsionV2ContrasteLectura(row) {
   const partes = [];
   const a = row.amount;
-  if (a.verdict === "no-aparece") partes.push(`El plan cuenta ${money(row.plannedAvg)} al mes y no aparece en los extractos (¿le falta la partida?)`);
-  else if (a.verdict === "fuera-del-plan") partes.push(`${row.kind === "income" ? "Llegan" : "Salen"} ${money(row.observedAvg)} al mes y el plan no lo cuenta`);
+  if (a.verdict === "no-aparece") partes.push(`El plan cuenta ${money(row.plannedTypical ?? row.plannedAvg)} al mes y no aparece en los extractos (¿le falta la partida?)`);
+  else if (a.verdict === "fuera-del-plan") partes.push(`${row.kind === "income" ? "Llegan" : "Salen"} ${money(row.observedTypical ?? row.observedAvg)} al mes y el plan no lo cuenta`);
   else if (a.verdict === "desviado") partes.push(`${row.kind === "income" ? "Entra" : "Sale"} ${money(Math.abs(a.gap))} al mes ${a.gap > 0 ? "más" : "menos"} de lo previsto (${a.direction})`);
+  // D-N76: lo previsto de aquí en adelante, frente al mes típico de los extractos (lo que cambia «Ajustar 12 meses»).
+  if (row.ajuste && a.verdict !== "desviado") partes.push(`De aquí en adelante el plan cuenta ${money(row.ajuste.futuroTipico)} al mes y lo habitual en los extractos es ${money(row.ajuste.real)}`);
   const d = row.day;
   const rango = row.days ? (row.days.earliest === row.days.latest ? `el día ${row.days.earliest}` : `entre el ${row.days.earliest} y el ${row.days.latest}`) : "";
   if (d?.verdict === "optimista") partes.push(row.kind === "income"
@@ -1918,9 +1926,12 @@ function previsionV2ContrasteLectura(row) {
   return partes.join(". ");
 }
 
-// N56 (D-N70 d, «12 meses»): «Ajustar» suma a lo previsto de una partida, en los 12 meses desde el en curso, lo que de media se ha
-// apartado el plan de los extractos (la diferencia, no el importe: una paga extra o un pago anual se conservan). Solo meses con
-// previsto. Primero «qué ocurrirá» y después aplicar; se deshace. Escribe donde escribe Partidas (`seriesOverrides`).
+// N56 (D-N70 d, «12 meses»): «Ajustar» suma a lo previsto de una partida, en los 12 meses desde el en curso, la diferencia entre el mes
+// típico de esos 12 meses y el mes típico de los extractos (la diferencia, no el importe: una paga extra o un pago anual se conservan).
+// Solo meses con previsto. Primero «qué ocurrirá» y después aplicar; se deshace. Escribe donde escribe Partidas (`seriesOverrides`).
+// D-N76 (6/12/2026): mediana, no media, y frente a lo previsto de aquí en adelante, no frente al plan de los meses pasados. Con la
+// media, la extra de impuestos del local (dos meses al año, en su misma partida) se sumaba a cada mes; y como lo pasado no cambiaba
+// al aplicar, el botón seguía proponiendo la misma suma. Ahora, aplicado una vez, deja de salir (canonical-forecast-contrast.js).
 const PREVISION_V2_AJUSTE_MESES = 12;
 let previsionV2AjustePendiente = null; // { key, kind, label, delta }
 let previsionV2AjusteHecho = null; // { label, cambios: [{ key, previo }] }
@@ -1993,7 +2004,7 @@ function previsionV2AjusteClick(event) {
 function previsionV2ContrasteFila(row) {
   const dia = row.next.day ? `${row.next.day}<br><small>${escapeHtml(PREVISION_V2_CONTRASTE_ORIGEN[row.next.confidence] || row.next.source || "")}</small>` : "—";
   const real = row.days ? (row.days.earliest === row.days.latest ? String(row.days.earliest) : `${row.days.earliest}-${row.days.latest}`) : "—";
-  return `<tr data-contraste-estado="${row.revisar ? "revisar" : "cuadra"}"><th scope="row">${escapeHtml(row.label)}<br><small>${row.kind === "income" ? "cobro" : "cargo"}</small></th><td>${money(row.plannedAvg)} → ${money(row.observedAvg)}</td><td>${dia}</td><td>${real}</td><td>${escapeHtml(previsionV2ContrasteLectura(row))}</td></tr>`;
+  return `<tr data-contraste-estado="${row.revisar ? "revisar" : "cuadra"}"><th scope="row">${escapeHtml(row.label)}<br><small>${row.kind === "income" ? "cobro" : "cargo"}</small></th><td>${money(row.plannedTypical ?? row.plannedAvg)} → ${money(row.observedTypical ?? row.observedAvg)}</td><td>${dia}</td><td>${real}</td><td>${escapeHtml(previsionV2ContrasteLectura(row))}</td></tr>`;
 }
 
 // Las acciones van fuera de la tabla, en una lista: en el móvil la tabla se desplaza en horizontal y un botón en su última columna
@@ -2004,8 +2015,9 @@ function previsionV2ContrasteAccionesHtml(rows, ajustables = new Set()) {
     const usar = row.kind === "expense" && row.day?.verdict === "optimista" && row.days
       ? `<button type="button" class="hoy-v2-link" data-prevision-v2-contraste-dia="${escapeHtml(row.key)}" data-dia="${row.days.latest}" data-label="${escapeHtml(row.label)}" aria-label="Usar el día ${row.days.latest} para ${escapeHtml(row.label)}">Usar el día ${row.days.latest}</button>`
       : "";
-    const ajustar = row.amount.verdict === "desviado" && row.observedMonths >= 2 && ajustables.has(row.key)
-      ? `<button type="button" class="hoy-v2-link" data-prevision-v2-ajustar="${escapeHtml(row.key)}" data-kind="${row.kind}" data-delta="${row.amount.gap}" data-label="${escapeHtml(row.label)}" aria-label="Ajustar ${escapeHtml(row.label)} a lo de los extractos, 12 meses">Ajustar 12 meses (${row.amount.gap > 0 ? "+" : "−"}${money(Math.abs(row.amount.gap))}/mes)</button>`
+    // D-N76: la diferencia entre lo previsto de aquí en adelante y el mes típico real; después de aplicarla, deja de salir.
+    const ajustar = row.ajuste && ajustables.has(row.key)
+      ? `<button type="button" class="hoy-v2-link" data-prevision-v2-ajustar="${escapeHtml(row.key)}" data-kind="${row.kind}" data-delta="${row.ajuste.delta}" data-label="${escapeHtml(row.label)}" aria-label="Ajustar ${escapeHtml(row.label)} a lo de los extractos, 12 meses">Ajustar 12 meses (${row.ajuste.delta > 0 ? "+" : "−"}${money(Math.abs(row.ajuste.delta))}/mes)</button>`
       : "";
     return usar || ajustar ? `<li><strong>${escapeHtml(row.label)}</strong>: ${[ajustar, usar].filter(Boolean).join(" · ")}</li>` : "";
   }).filter(Boolean);
@@ -2014,7 +2026,7 @@ function previsionV2ContrasteAccionesHtml(rows, ajustables = new Set()) {
 
 function previsionV2ContrasteTabla(rows, caption, refLabel) {
   return `<div class="table-wrap"><table class="e19-table prev-v2-contraste-tabla"><caption class="sr-only">${escapeHtml(caption)}</caption>
-    <thead><tr><th scope="col">Partida</th><th scope="col">Plan → extractos, al mes</th><th scope="col">Día que cuenta en ${escapeHtml(refLabel)}</th><th scope="col">Día en los extractos</th><th scope="col">Lectura</th></tr></thead>
+    <thead><tr><th scope="col">Partida</th><th scope="col">Plan → extractos, mes típico</th><th scope="col">Día que cuenta en ${escapeHtml(refLabel)}</th><th scope="col">Día en los extractos</th><th scope="col">Lectura</th></tr></thead>
     <tbody>${rows.map(previsionV2ContrasteFila).join("")}</tbody></table></div>`;
 }
 

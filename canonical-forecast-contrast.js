@@ -12,7 +12,12 @@
  *   · Se compara plan contra extracto EN LOS MISMOS MESES completos (el error del plan), nunca el extracto contra el mes que viene: así una
  *     paga extra de diciembre, que no está en septiembre-noviembre, no se marca como error.
  *   · Un mes sin movimiento de una partida cuenta como 0 € (si el plan lo cuenta y no llega, eso es justo lo que hay que ver).
- *   · Importe: desviado si la diferencia media pasa de MIN_EUR y de MIN_PCT de lo mayor entre previsto y real.
+ *   · Importe: desviado si la diferencia entre el mes TÍPICO previsto y el mes TÍPICO real (la mediana de los meses, D-N76) pasa de
+ *     MIN_EUR y de MIN_PCT de lo mayor de los dos. Con la media, una extra de dos veces al año clasificada en la misma partida (la de
+ *     impuestos del local) se repartía en todos los meses y «Ajustar 12 meses» la sumaba a cada uno (6/12/2026).
+ *   · «Ajustar 12 meses» (N56) mira lo previsto DE AQUÍ EN ADELANTE (`row.future`), no el plan de los meses pasados: lleva el mes típico
+ *     de los próximos 12 al mes típico real. Después de aplicarlo, la diferencia es 0 y no se puede sumar dos veces. Sin historia real en
+ *     la mayoría de los meses (una partida de extras, de dos meses al año) no propone nada: nunca borra una extra.
  *   · Día: con al menos MIN_MONTHS meses observados. Un cobro contado ANTES del primer día en que ha llegado es «optimista» (cuenta dinero
  *     que aún no hay); contado el día más tardío observado o después, «prudente». En un cargo es al revés.
  *   · Dirección del importe: un cobro con menos real que previsto, o un cargo con más, es «optimista».
@@ -59,11 +64,11 @@
     return { verdict: "dentro", days: 0 };
   }
 
-  function amountVerdict(kind, plannedAvg, observedAvg, monthsObserved, options) {
-    const gap = round2(observedAvg - plannedAvg);
-    if (!monthsObserved && plannedAvg > 0) return { verdict: "no-aparece", gap, direction: kind === "income" ? "optimista" : "prudente" };
-    if (plannedAvg <= 0 && observedAvg > 0) return { verdict: "fuera-del-plan", gap, direction: kind === "income" ? "prudente" : "optimista" };
-    const limit = Math.max(options.MIN_EUR, options.MIN_PCT * Math.max(plannedAvg, observedAvg));
+  function amountVerdict(kind, plannedTypical, observedTypical, monthsObserved, options) {
+    const gap = round2(observedTypical - plannedTypical);
+    if (!monthsObserved && plannedTypical > 0) return { verdict: "no-aparece", gap, direction: kind === "income" ? "optimista" : "prudente" };
+    if (plannedTypical <= 0 && observedTypical > 0) return { verdict: "fuera-del-plan", gap, direction: kind === "income" ? "prudente" : "optimista" };
+    const limit = Math.max(options.MIN_EUR, options.MIN_PCT * Math.max(plannedTypical, observedTypical));
     if (Math.abs(gap) < limit) return { verdict: "cuadra", gap, direction: null };
     const optimistic = kind === "income" ? gap < 0 : gap > 0;
     return { verdict: "desviado", gap, direction: optimistic ? "optimista" : "prudente" };
@@ -73,13 +78,28 @@
    * @param {{
    *   months?: string[],
    *   nextMonthKey?: string,
-   *   rows?: Array<{ key: string, label: string, kind: "income"|"expense", planned?: Record<string, number>,
+   *   rows?: Array<{ key: string, label: string, kind: "income"|"expense", planned?: Record<string, number>, future?: number[],
    *     next?: { amount?: number, day?: number, source?: string, confidence?: string } }>,
    *   observed?: Array<{ key: string, monthKey: string, amount: number, day?: number }>,
    *   unmapped?: { income?: number, expense?: number, count?: number },
    * }} input
    * @param {Partial<typeof DEFAULTS>} [opts]
    */
+  /**
+   * N56 con la mediana (D-N76): cuánto sumar a cada uno de los próximos meses para que el mes típico previsto sea el mes típico real.
+   * `future`: lo previsto en cada uno de los próximos meses (solo cuentan los que tienen previsto). Null si no hay nada que ajustar.
+   */
+  function ajusteFuturo(observedTypical, future, observedMonths, opts = {}) {
+    const options = { ...DEFAULTS, ...opts };
+    const previstos = (Array.isArray(future) ? future : []).map((value) => Math.abs(num(value))).filter((value) => value > 0);
+    const real = Math.abs(num(observedTypical));
+    if (!previstos.length || !(real > 0) || observedMonths < options.MIN_MONTHS) return null;
+    const futuroTipico = round2(median(previstos));
+    const delta = round2(real - futuroTipico);
+    const limit = Math.max(options.MIN_EUR, options.MIN_PCT * Math.max(futuroTipico, real));
+    return Math.abs(delta) < limit ? null : { futuroTipico, real: round2(real), delta };
+  }
+
   function contrast(input = {}, opts = {}) {
     const options = { ...DEFAULTS, ...opts };
     const months = [...new Set((Array.isArray(input.months) ? input.months : []).filter(monthOk))].sort().slice(-options.MAX_MONTHS);
@@ -108,27 +128,34 @@
       const plannedAvg = months.length ? round2(months.reduce((sum, month) => sum + Math.abs(num(row.planned?.[month])), 0) / months.length) : 0;
       const observedAvg = months.length ? round2(months.reduce((sum, month) => sum + (perMonth.get(month)?.amount || 0), 0) / months.length) : 0;
       const observedMonths = months.filter((month) => perMonth.has(month));
+      // El mes típico (D-N76): la mediana de los meses comparados; un mes sin movimiento cuenta como 0 €.
+      const plannedTypical = months.length ? round2(median(months.map((month) => Math.abs(num(row.planned?.[month])))) || 0) : 0;
+      const observedTypical = months.length ? round2(median(months.map((month) => perMonth.get(month)?.amount || 0)) || 0) : 0;
       const days = observedMonths.map((month) => perMonth.get(month).day).filter((day) => Number.isInteger(day));
-      const amountInfo = amountVerdict(kind, plannedAvg, observedAvg, observedMonths.length, options);
+      const amountInfo = amountVerdict(kind, plannedTypical, observedTypical, observedMonths.length, options);
+      const ajuste = gate.ok ? ajusteFuturo(observedTypical, row.future, observedMonths.length, options) : null;
       const next = row.next || {};
       const nextDay = Number.isInteger(next.day) ? next.day : null;
       const dayInfo = days.length >= options.MIN_MONTHS && nextDay !== null && num(next.amount) > 0 ? dayVerdict(kind, nextDay, Math.min(...days), Math.max(...days)) : null;
-      const revisar = gate.ok && (amountInfo.verdict !== "cuadra" || dayInfo?.verdict === "optimista");
+      const revisar = gate.ok && (amountInfo.verdict !== "cuadra" || dayInfo?.verdict === "optimista" || Boolean(ajuste));
       return {
         key: row.key,
         label: String(row.label || row.key || ""),
         kind,
         plannedAvg,
         observedAvg,
+        plannedTypical,
+        observedTypical,
         observedMonths: observedMonths.length,
         typicalAmount: round2(median(observedMonths.map((month) => perMonth.get(month).amount)) || 0),
         amount: amountInfo,
+        ajuste,
         days: days.length ? { earliest: Math.min(...days), latest: Math.max(...days), typical: median(days) } : null,
         next: { amount: round2(Math.abs(num(next.amount))), day: nextDay, source: String(next.source || ""), confidence: String(next.confidence || "") },
         day: dayInfo,
         revisar,
         // Lo que pesa: la desviación de importe al mes, y un cobro contado antes de llegar pesa todo su importe (la caja de esos días).
-        peso: round2(Math.abs(amountInfo.gap) + (dayInfo?.verdict === "optimista" ? Math.abs(num(next.amount)) : 0)),
+        peso: round2(Math.max(Math.abs(amountInfo.gap), Math.abs(ajuste?.delta || 0)) + (dayInfo?.verdict === "optimista" ? Math.abs(num(next.amount)) : 0)),
       };
     }).filter((row) => row.plannedAvg > 0 || row.observedAvg > 0 || row.next.amount > 0);
 
@@ -239,5 +266,5 @@
     };
   }
 
-  return { SCHEMA_ID, DEFAULTS, contrast, median, dayVerdict, learnedDay, importEffect };
+  return { SCHEMA_ID, DEFAULTS, contrast, ajusteFuturo, median, dayVerdict, learnedDay, importEffect };
 });
