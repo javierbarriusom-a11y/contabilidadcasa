@@ -16388,6 +16388,9 @@ test.describe("N55 · ¿Me fío de la previsión?", () => {
       await ajuste.getByRole("button", { name: "Aplicar" }).click();
       await expect(page.locator("#planPrevisionV2 .prev-v2-ajuste")).toContainText("Ajustado");
       expect(await previsto()).toEqual(antes.map((valor) => valor - 100));
+      // D-N76: aplicado una vez, lo previsto de aquí en adelante ya es el mes típico real y el botón deja de salir (antes volvía a sumar).
+      await page.evaluate(() => globalThis.previsionV2Render());
+      await expect(page.locator("#planPrevisionV2 section.prev-v2-contraste [data-prevision-v2-ajustar]")).toHaveCount(0);
       const mesTrece = await page.evaluate((key) => { const m = forecastMonths()[12]; return { planned: plannedValueForRow(planningRowBySeriesKey("income", key), m), sinOverride: !seriesOverrides[`${key}|${m.key}`] }; }, filas.ingreso.key);
       expect(mesTrece.sinOverride, "el mes 13 no se toca").toBe(true);
       await page.locator("#planPrevisionV2 .prev-v2-ajuste").getByRole("button", { name: "Deshacer" }).click();
