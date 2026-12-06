@@ -118,6 +118,14 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 6 de diciembre de 2026 (3) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): la caída de Chromium al cerrar una prueba ya pasada
+
+- **Qué pasó:** el despliegue de #752 (solo documentación) cayó en `e2e en Chromium (2/3)`: «una partida de un solo mes con regla: el movimiento del mes siguiente cuenta en su mes», con un único error, `browserContext.close: Test ended.`, y la caída conocida del 29/10 («SEGV_MAPERR 0x1b0», hilo principal del navegador). Se relanzó una vez el trabajo y pasó.
+- **Causa:** la prueba había pasado (≈3 s, lo normal); el navegador se cayó **mientras Playwright cerraba su contexto**. `tests/helpers/navegador-resiliente.cjs` solo cubría la caída entre pruebas (al crear el contexto de la siguiente); medio segundo antes, el error se lo apuntaba la prueba que acababa. Mismo patrón que «DEC-22» en el despliegue 1529 (29/11).
+- **Arreglo (solo pruebas):** el `context` del helper cierra él el contexto al acabar. Si el cierre falla, el navegador entero está desconectado **y** la prueba había pasado, queda un `::warning` («Navegador caído al cerrar») y la siguiente relanza el navegador por la vía de octubre. Si la prueba había fallado, el navegador sigue vivo o el error es otro, sale tal cual; nada se reintenta ni se salta, y Chromium sigue sin reintentos. Cerrar dos veces es inocuo en Playwright 1.62 (`close()` sale si el contexto ya se cierra).
+- **Prueba nueva:** E2E «Navegador que se cae al cerrar una prueba ya pasada» (en serie): tumba el navegador de verdad (CDP `Browser.crash`) al empezar el cierre; sin el arreglo falla igual que en el CI, con él pasa y la de detrás abre la app. Comprobado también a mano que una caída **en mitad** de una prueba sigue en rojo y que un fallo normal conserva su captura y su traza.
+- **Pruebas:** `npm test` 7.301/7.301; `lint` y `typecheck` limpios; e2e «Navegador que se cae» 4/4; e2e grupo 2/3 en local (el del fallo) 167/167; `npm run verify` completo en verde.
+
 ## Cierre de sesión — 6 de diciembre de 2026 (2) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): respuestas del hogar, D-N75 respondida y la lista D-N74 casi cerrada
 
 - **Respuestas del hogar (texto de la hoja):** B3 «no lo sé, míralo conmigo»; D-N75 (b) sí; (c) sí; (d) N65, N66, N68, N69, N72, N67, N74, N70, N73, N71 (las diez); hechas A1, A2, B1, C1; pendientes B2 y B4.

@@ -10737,6 +10737,31 @@ test.describe("Navegador que se cae entre pruebas", () => {
   });
 });
 
+// 6/12/2026: la misma caída de Chromium («SEGV_MAPERR 0x1b0»), pero medio segundo antes: mientras Playwright cerraba el
+// contexto de una prueba que ya había pasado («una partida de un solo mes con regla…», despliegue de #752). Fallaba con
+// «browserContext.close: Test ended.» sin que nada suyo hubiera fallado. Aquí se tumba el navegador de verdad (CDP
+// `Browser.crash`, el hilo principal, como la caída real) justo al empezar ese cierre: la prueba tiene que acabar en verde
+// y la de detrás, relanzar el navegador y abrir la app. En serie: mismo navegador.
+test.describe("Navegador que se cae al cerrar una prueba ya pasada", () => {
+  test.describe.configure({ mode: "serial" });
+  test("todo comprobado, y el navegador se cae mientras se cierra el contexto", async ({ page, context, browser }) => {
+    await page.goto("/index.html#hoy");
+    await expect(page.locator("#mainContent")).toBeAttached({ timeout: 20000 });
+    require("./helpers/navegador-resiliente.cjs").marcarCierreEsperado();
+    const cdp = await browser.newBrowserCDPSession();
+    const cerrar = context.close.bind(context);
+    context.close = async (options) => {
+      cdp.send("Browser.crash").catch(() => {});
+      return cerrar(options);
+    };
+  });
+  test("la prueba siguiente relanza el navegador y abre la app", async ({ page, browser }) => {
+    expect(browser.isConnected()).toBe(true);
+    await page.goto("/index.html#hoy");
+    await expect(page.locator("#mainContent")).toBeAttached({ timeout: 20000 });
+  });
+});
+
 // Ensayo del cierre con historial (29/10/2026): el hogar vuelve a importar el mes entero y la revisión decía «Importar 26
 // movimientos» cuando solo 4 eran nuevos (los idénticos se funden sin repetirse). Ahora cuenta los nuevos y dice cuántos ya
 // estaban; ninguno se repite. Movimientos INVENTADOS.
