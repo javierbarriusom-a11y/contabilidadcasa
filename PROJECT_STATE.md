@@ -118,6 +118,13 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 6 de diciembre de 2026 (5) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): D-N77, se enseña el 12/12
+
+- **El hogar: «adelantemos todo lo del 22/12».** Revisada la lista: se puede adelantar todo menos D1 (dos semanas de uso sin fallos, que acaba hacia el 18/12). El bloque D ya decía que «no bloquea el primer vistazo»; la regla E3 lo contradecía.
+- **D-N77 respondida («1 sí, 2 fuera, 3 el sábado 12»):** (1) enseñarla y darla por cerrada se separan: **se enseña el sábado 12/12** con A, B y C en ✅ y un informe de N26 del 10-11/12 sin fallos; **se declara cerrada hacia el 22/12** con D1. (2) **C3 fuera de esta vuelta** (riesgo alto, valor bajo para quien solo consulta). (3) Fecha, el 12/12. Si el informe trae un fallo, vuelta al 22/12.
+- **Calendario:** hoy, B3 de la hoja y A3; 7-10/12, uso normal con las cifras corregidas; 10-11/12, informe de N26, extracto (B4) y suelo (B2); 12/12, se enseña. La hoja del hogar, con la cuenta atrás al 12/12 y las tareas nuevas (A3 e informe).
+- **Pruebas:** solo documentación. **Siguiente decisión libre: D-N78.**
+
 ## Cierre de sesión — 6 de diciembre de 2026 (4) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): B3 resuelto y D-N76, «¿Me fío?» y «Ajustar 12 meses» con la mediana
 
 - **B3 (datos del hogar, desde la Agenda):** el cobro de principios de enero es el **alquiler del local**, con el día aprendido de los extractos (N57): la fecha está bien. La Agenda lo marcó «conviene revisarlo» porque su importe se apartaba mucho del habitual. **Causa:** la extra de impuestos del local (dos veces al año) está clasificada en la misma partida; «Ajustar 12 meses» (N56) usaba la **media** de los 3 meses completos y la repartió en todos los meses que vienen. El cobro grande de febrero es el **cobro de fecha y cuantía inciertas** (B2: a 0 en el plan base).

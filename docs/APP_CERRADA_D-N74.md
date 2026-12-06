@@ -14,7 +14,7 @@
 | (a) La lista y la regla de congelación (E1 y E2) | **Sí**, las dos |
 | (b) El crédito | **Fuera** de la lista: va a «Después de enseñarla» (depende de cifras de terceros, D-N69 a) |
 | (c) La segunda persona | **Solo consulta**. N33 (dos móviles escribiendo) queda fuera. *Corrección del 4/12: lo que se le dijo al hogar («el enlace de solo lectura que ya existe») no enseña la app; la vía es la invitación «Solo lectura» al hogar compartido (ver A3)* |
-| (d) Fecha | **Objetivo 22/12/2026**; **reserva 10/1/2027** si B1 o C1 no llegan. No se enseña con cifras dudosas |
+| (d) Fecha | **Objetivo 22/12/2026**; **reserva 10/1/2027** si B1 o C1 no llegan. No se enseña con cifras dudosas. **D-N77 (6/12): se enseña el sábado 12/12/2026** y el 22/12 pasa a ser el día de declararla «cerrada» (cuando D1 cumpla su ventana) |
 | (e) Umbrales | **90 %** del gasto de los 3 últimos meses con partida; **10 %** de desviación como máximo en las partidas que más pesan |
 
 ## A. Los datos están a salvo (bloqueante)
@@ -41,7 +41,7 @@
 |---|---|---|---|---|
 | C1 | **Prueba de los cinco minutos:** abre la app sin explicación y responde «¿cómo vamos este mes?», «¿llegamos?» y «¿qué hay que hacer?» | Se mira y se apunta dónde duda (la entrevista de N15, en directo) | El hogar, o un ensayo con ojos nuevos | ✅ **Hecho según el hogar (6/12)**, sin dudas apuntadas en la hoja |
 | C2 | Sin jerga sin explicar: «partida», «suelo», «colchón», «devengado», «de verdad libre», «firmado»… | Cada término de Hoy y Previsión con su «¿qué es esto?» de una línea (**N31**) | Claude; **el hogar revisa los cinco textos** | ✅ **Hecho el 4/12** (N31: disponible, suelo, reserva protegida y colchón en Hoy; suelo, de verdad libre y partida en la Previsión: los que se ven sin abrir el detalle; «devengado» y «firmado» no salen ahí). Pasa a ✅ cuando el hogar dé por buenos los textos o C1 no tropiece con ninguno **6/12: ✅ por su criterio: C1 pasó sin tropezar con ningún término.** |
-| C3 | Ajustes reducido de 59 a unos 25 titulares | La decisión del **14/12** (N18) | El hogar decide, Claude ejecuta | ⏳ 14/12 |
+| C3 | Ajustes reducido de 59 a unos 25 titulares | La decisión del **14/12** (N18) | El hogar decide, Claude ejecuta | ➡️ **Fuera de esta vuelta (D-N77, 6/12):** la segunda persona solo consulta y no entra en Ajustes; tocar muchas pantallas justo antes de enseñarla es el mayor riesgo. Pasa a «Después de enseñarla»; la decisión de N18 sigue pendiente, sin fecha |
 | C4 | Ninguna pantalla con cifras que no sean del hogar | Retirar «Plan deuda óptimo» (**N46**, cifras fijas en el código) y revisar que no quede otra | Claude, **con el «sí» expreso a retirar N46** (retira una pantalla: se confirma antes) | ✅ **N46 retirada el 4/12** (decisión delegada en Claude), reversible: la pantalla solo dice que se ha retirado y lleva a Deuda › Plan. **Revisado que no quede otra (5/12):** el «Presupuesto mensual recomendado» de Versiones anteriores › Cuadro de mandos (`#visual-detail`) lee esas constantes, pero no casa ninguna (busca CaixaBank y Bankinter; en el código solo quedan «Entidad A» y «Entidad B») y no llega a pantalla ninguna cifra de ejemplo (comprobado en el navegador con la demo: 0 deudas objetivo). *Corrección: el 4/12 Claude dijo que sí las enseñaba.* Lo demás sale del plan del hogar, salvo «Colchón deuda» y «Hucha Coche», un reparto del excedente con una regla fija del código: no es una cifra ajena, sino un «recomendado» que nadie decidió. **El hogar, 5/12: «no lo toques»** |
 
 ## D. Estable (no bloquea el primer vistazo, sí darla por cerrada)
@@ -55,13 +55,14 @@
 
 1. **Solo se construye lo que está en esta lista, más los arreglos de fallos.** Lo demás va a «Después de enseñarla».
 2. **Las 10 propuestas de cada conversación (D-N62 c) son puntos de esta lista o recortes**, no funciones nuevas, hasta que se declare cerrada.
-3. **Se declara «cerrada»** cuando A, B y C estén en ✅ y D1 haya pasado su ventana de dos semanas. Ese día se enseña.
+3. **Se declara «cerrada»** cuando A, B y C estén en ✅ y D1 haya pasado su ventana de dos semanas. ~~Ese día se enseña.~~ **D-N77 (6/12, el hogar: «1 sí, 2 fuera, 3 el sábado 12»):** enseñarla y darla por cerrada se separan, como ya decía el bloque D («no bloquea el primer vistazo»). **Se enseña el sábado 12/12** con A, B y C en ✅ (C3 fuera) y un informe de N26 del 10-11/12 sin fallos; **se declara cerrada hacia el 22/12**, con D1 cumplido. Si el informe del 10-11/12 trae un fallo, se vuelve al 22/12 sin discutirlo.
 
 **Arreglo de fallo del 4/12 (regla E1):** en el gráfico de la Previsión, la etiqueta más baja del eje («0 €» o la que tocara) se pisaba con «hoy» en la esquina; ya no se pinta cuando choca.
 
 ## Reparto y orden
 
 - **Lo que hace Claude:** ~~C2 (N31)~~ y ~~N46~~ hechos el 4/12; B3 (cuando llegue D-N70 f) y revisar en el código qué ve un «Solo lectura» antes de A3. B1 no necesita código.
+- **Calendario de D-N77:** hoy, B3 de la hoja (corregir el local y el cobro de febrero, que es B2 a medias) y A3 (10 minutos); del 7 al 10/12, uso normal con las cifras corregidas; el 10-11/12, el informe de N26 («Copiar el informe» en Ajustes › Uso de la app), el extracto (B4) y mirar el suelo (B2); **el 12/12, se enseña**.
 - **Lo que hace el hogar (unas 2-3 horas en total):** A1, A2 y A3 (10 minutos), B1 (clasificar: lo más largo), B2, B4, ~~B5~~, C1 y la decisión de C3 (14/12).
 - **El cuello de botella es el tiempo del hogar, no el código:** si B1 y C1 no tienen su rato reservado, la fecha pasa al 10/1 aunque el código esté.
 
