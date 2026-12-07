@@ -118,6 +118,14 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 7 de diciembre de 2026 (3) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N86, la comprobación de versión corre sola tras cada despliegue
+
+- **Por qué:** N85 (#757) comprobaba qué versión sirve el sitio, pero solo cada 6 horas o a mano; tras una fusión no avisaba. El hogar pidió cerrarlo.
+- **Hecho:** `.github/workflows/pages.yml`: trabajo nuevo `availability` tras `deploy` (no en PR) que llama a `availability.yml` con `expected_sha` y `after_deploy: true`. `availability.yml`: disparador `workflow_call` y entrada `after_deploy` (también en `workflow_dispatch`); con ella, un desajuste tras desplegar es un fallo, no un aviso (el run de Pages seguiría «en curso» y el chequeo avisaría siempre). Permisos del trabajo: `contents: read`, `actions: read`. Detalle y límites: propuesta §10.6. **Sin cambios en la app.**
+- **Comprobado en local** (texto real del paso, con `curl`, `gh` y `sleep` simulados): cinco casos de `after_deploy` (coincide; otra versión aunque «en curso» → fallo; sin la marca, en curso → aviso; desplegado y otra versión → fallo; sin despliegue → aviso), salidas 0, 1, 0, 1 y 0. Pruebas que leen `pages.yml` (26) en verde.
+- **Sin probar hasta fusionar:** el trabajo solo corre en `main` (GitHub valida su sintaxis y permisos al abrir el PR). El primer caso real es el despliegue de esta fusión: si sale en rojo, se mira el sitio a mano.
+- **Pruebas:** `npm run verify` completo en verde (exit 0), `npm test` **7.307/7.307**. **Siguiente decisión libre: D-N78.**
+
 ## Cierre de sesión — 7 de diciembre de 2026 (2) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N85, «Published availability» comprueba qué versión sirve
 
 - **Por qué:** al fusionar #756 se dio el `head_sha` del workflow de disponibilidad como prueba de que el sitio servía el commit nuevo. No lo era: el workflow solo comprobaba que el sitio respondía y tenía sus ficheros. Desde este contenedor no se puede leer el sitio (el proxy rechaza `github.io`), así que la comprobación tiene que ser del propio workflow.

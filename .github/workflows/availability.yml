@@ -9,6 +9,22 @@ on:
         description: "Commit completo que debe estar publicado (vacío: el de la rama desde la que se lanza; en main, su último commit)"
         required: false
         default: ""
+      after_deploy:
+        description: "Lo lanzáis justo tras un despliegue ya terminado: un desajuste es un fallo, no un aviso"
+        type: boolean
+        required: false
+        default: false
+  # N86: lo llama `pages.yml` justo después de `deploy` (ver allí).
+  workflow_call:
+    inputs:
+      expected_sha:
+        type: string
+        required: false
+        default: ""
+      after_deploy:
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -38,6 +54,7 @@ jobs:
         env:
           SITE_URL: https://javierbarriusom-a11y.github.io/contabilidadcasa
           EXPECTED_SHA: ${{ inputs.expected_sha || github.sha }}
+          AFTER_DEPLOY: ${{ inputs.after_deploy == true && 'true' || 'false' }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
@@ -57,6 +74,11 @@ jobs:
             echo "Intento $try de 10: publicada ${got:0:7}, esperada ${EXPECTED_SHA:0:7}"
             if [ "$try" -lt 10 ]; then sleep 30; fi
           done
+          # N86: llamado desde pages.yml tras `deploy`, el despliegue acaba de terminar bien (y su propio run sigue «en curso»): desajuste = fallo.
+          if [ "$AFTER_DEPLOY" = "true" ]; then
+            echo "::error::Tras desplegar ${EXPECTED_SHA:0:7}, el sitio sirve ${got:0:7}."
+            exit 1
+          fi
           row=$(gh api "repos/$REPO/actions/runs?head_sha=$EXPECTED_SHA&per_page=50" --jq '[.workflow_runs[] | select(.name == "Verify and deploy Pages")][0] | [(.status // ""), (.conclusion // "")] | @tsv' 2>/dev/null || true)
           status="${row%%$'\t'*}"
           conclusion="${row#*$'\t'}"
