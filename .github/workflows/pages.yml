@@ -216,3 +216,16 @@ jobs:
       - name: Deploy verified artifact
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # N86 (7/12/2026): tras desplegar, comprobar que el sitio sirve de verdad este commit (antes solo lo miraba, cada 6 horas o a mano,
+  # `availability.yml`). Un desajuste aquí es un fallo (`after_deploy`): el despliegue ya terminó bien. No deshace nada: solo avisa en rojo.
+  availability:
+    if: github.event_name != 'pull_request'
+    needs: deploy
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/availability.yml
+    with:
+      expected_sha: ${{ github.sha }}
+      after_deploy: true
