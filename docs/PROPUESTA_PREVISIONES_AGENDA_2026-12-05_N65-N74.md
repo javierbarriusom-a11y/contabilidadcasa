@@ -238,3 +238,47 @@ simulación (pasa a acción real con «Simular» al lado) y la doble entrada de 
   el crédito, el tercer detector de recibos en Hoy y la rama `claude/barra-r2-safari`. PRV-02, PRV-05 y SUS-01, dentro de N56-N58.
 - **«Después de enseñarla» de D-N74:** el crédito y N64, N33, el «con y sin» de un cobro incierto (→ N67), la regla fija de «Colchón deuda» y «Hucha Coche»,
   compartir los datos con la cuenta de la segunda persona (A3 opción 2), el fallo de `ensureOwnership` al abrir Ajustes, N60, N62, N63, N29, N30.
+
+## 10. Lo que enseñó B3 (6/12) y las diez propuestas siguientes (N75-N84) — 7/12/2026
+
+> Solo documentación. **Nada de esto se construye antes de declarar la app cerrada (D-N74, regla E2):** son propuestas de «Después de enseñarla», salvo el fallo E1 de 10.1 si se confirma.
+> Sin cifras del hogar: lo que hay de ellas está en la hoja privada del hogar. El §9 sigue vigente; N75-N84 se **suman** a él.
+
+### 10.1 Lo que se vio al corregir B3 (diseño, no datos)
+
+Hipótesis leídas en el código, **pendientes de confirmar** con las capturas del 8/12 (hoja del hogar, bloque «Martes 8/12»; hasta entonces, freno a «Ajustar 12 meses» en otras filas, «Usar lo medido…desde enero», «Usar el día N» y «Apartar»):
+
+1. **La cifra de cabecera de «¿Me fío?» es retrospectiva:** compara el plan de los meses pasados con lo real. Ajustar el futuro **no la mueve**, y eso invita a pulsar más botones para «arreglarla».
+2. **«Ajustar» da por hecho que el futuro será como los últimos tres meses** y no dice qué pasa con el suelo. Una sola fila de ingresos puede proponer un ajuste mayor que el total de la cabecera. Si el plan lleva un cambio deliberado, o ese dinero entra con otra partida, el botón lo destruye.
+3. **Posible fallo E1 (ventana):** `previsionV2AjusteCambios` escribe `PREVISION_V2_AJUSTE_MESES` = 12 meses desde el mes en curso. Si el plan sigue después, **lo posterior queda como estaba** (el Local volvería a su importe antiguo a partir de diciembre de 2027). Se confirma con la Agenda en «12 meses» › Cobros. **No bloquea el 12/12** si lo que se enseña no pasa de noviembre de 2027.
+4. **El orden de los botones importa:** N58 resta la tarjeta prevista **en el momento de aplicar**; si luego se ajustan las filas de tarjeta, el variable no se recalcula.
+5. **Variable «previsto frente a real» no compara un mes típico:** lo real es la media recortada de 12 meses (con las compras de tarjeta y lo sin partida); lo previsto es la fila de variable **más** las filas de tarjeta. La frase «La previsión ya usa el gasto variable medido…» dice si 2027 ya lleva lo medido (comparación solo del pasado) o no (agujero vivo).
+6. **Dos tarjetas de la misma entidad pueden verse cruzadas** (la liquidación cae en la fila de otra persona: una baja a 0 y la otra sube): neto pequeño, pero la tabla lo enseña como dos errores grandes. Salen además en la comparación del variable: **no se suman las dos cifras**.
+
+### 10.2 Las diez propuestas (N75-N84)
+
+Evitan lo ya decidido en D-N75 (d): N65-N74 siguen su orden desde el 23/12. Las tres primeras son de **seguridad**: habrían evitado el riesgo de arriba.
+
+| # | Propuesta | UX/UI | Por qué |
+|---|---|---|---|
+| **N75** | **Vista previa «qué pasará con el suelo»** antes de todo «Aplicar» | En «Qué ocurrirá», dos mini-gráficos antes/después (punto más bajo, saldo a 12 meses) y un semáforo con texto («baja el suelo en X»); «Aplicar» pasa a verde/ámbar/rojo y, en rojo, pide un segundo toque | Hoy se aplica a ciegas. Es la prioridad 1: el mismo cálculo que ya hace N59 al importar |
+| **N76** | **Libro de ajustes** | Lista cronológica en Plan › Previsión (plegada): qué botón, cuándo, antes/después; «Deshacer» por fila, **también tras recargar** | «Ajustar» solo se deshace hasta recargar; después, mes a mes a mano |
+| **N77** | **Alcance visible del ajuste** | En «Qué ocurrirá», selector «hasta: noviembre 2027 / el final del plan» y chips con los meses que **no** se tocan (extras, puntuales) | Cierra el fallo de ventana y hace explícito lo que hoy es implícito |
+| **N78** | **Naturaleza de la partida** (fija, estacional, puntual, incierta) | Etiqueta en cada fila de Plan › Partidas y en la Agenda; «Ajustar» solo toca lo fijo y lo estacional | Resuelve de raíz la extra bianual, el cobro incierto y los ajustes que destruyen un cobro anual; base de N67 |
+| **N79** | **Banda de incertidumbre en el gráfico** | Línea probable + banda prudente/optimista, con la certeza de cada partida; leyenda de tres chips; sin banda, sin dato (no se inventa) | Una línea única da una falsa precisión; es lo que se enseña a quien solo consulta |
+| **N80** | **Tarjetas por titular** | Ajustes › Tarjetas: cada liquidación se asigna a su titular con una regla, y una línea «compras / liquidado» por tarjeta | Arregla la asignación cruzada y deja un solo sitio donde se mira cada tarjeta |
+| **N81** | **Borrador de previsión** | Modo «Probar cambios»: banda ámbar fija arriba, los ajustes se acumulan, se comparan con la oficial y solo se aplican con «Aplicar los N cambios» (todo o nada, con «Descartar») | Varios ajustes juntos sin riesgo de dejar la previsión a medias; de N81 se podría dejar solo N75 + N76 |
+| **N82** | **Ficha de consulta de una página** | Una pantalla estática «Próximos 90 días»: cuánto entra, cuánto sale, el momento más justo y la certeza; sin botones que escriban; en `?consulta=1` | Es lo que mira la segunda persona (D-N74 c). Depende de que A3 opción 2 (compartir datos) llegue |
+| **N83** | **Vista calendario de la Agenda** | Cuadrícula mensual con el saldo por día en mapa de calor; al tocar un día, su lista | Complemento visual de N65. **Mi voto: descartar o dejar la última**: aporta poco sobre la Agenda y el gráfico |
+| **N84** | **Ritmo del mes** | En Hoy: «Llevas X sobre/bajo lo previsto en variable» a mitad de mes, con el ritmo por semana frente a lo previsto; sin alarma roja salvo cruzar el suelo | El hogar ve el error del variable cuando ya pasó; aquí se ve mientras pasa |
+
+### 10.3 Orden, límites y lo que cuestiono
+
+- **Orden propuesto cuando toque:** N75 → N76 → N77 (juntas: un solo cambio en «Ajustar») → N78 → N80 → N79 → N81 → N84 → N82 → N83.
+- N75 y N76 reutilizan motores que ya existen (N59 y `seriesOverrides`): son las baratas. N79 y N81 son grandes; pido decidir **después de ver N75 en uso**.
+- **Cuestiono N81 y N83:** N81 duplica en parte N75 + N76; N83 duplica la Agenda. No las defendería en una conversación de recortes.
+- Ninguna toca `app.js` si se hace como N61/N65: en `views/prevision-v2.js`.
+
+### 10.4 D-N78 (se pide el 8/12, tras el diagnóstico, no antes)
+
+Qué se enseña el 12/12: **(a)** tal cual, **(b)** solo Hoy (antes hay que **comprobar** que Hoy no enseña ninguna cifra que salga de la previsión: sin comprobar), **(c)** esperar al 22/12 (regla E3: «no se enseña con cifras dudosas»). **(a)** solo si: el variable queda explicado, la fila de Hacienda se entiende como lo que es, el Local sale a su importe en la Agenda y no se enseña nada posterior a noviembre de 2027 (o el fallo de ventana está arreglado). Provisional: **(c)** salvo que las capturas desmonten el riesgo.

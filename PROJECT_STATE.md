@@ -118,6 +118,14 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 7 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): lo que enseñó B3 y las diez propuestas N75-N84 (solo documentación)
+
+- **Por qué:** el hogar corrigió B3 y «¿Me fío?» siguió enseñando una cabecera grande, una fila de ingresos con un ajuste mayor que el total, el gasto variable muy por encima de lo previsto y dos tarjetas cruzadas. **Se diagnostica antes de recomendar ningún «Ajustar» más** y no se cambia código (D-N74, regla E).
+- **Hecho (documentación):** `docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md` §10: seis hipótesis leídas en el código (cabecera retrospectiva; «Ajustar» sin ver el suelo; **posible fallo E1: la ventana de 12 meses deja lo posterior como estaba**; el orden de los botones con N58; qué compara «previsto frente a real» del variable; tarjetas cruzadas), las **diez propuestas N75-N84** (vista previa del suelo, libro de ajustes, alcance del ajuste, naturaleza de la partida, banda de incertidumbre, tarjetas por titular, borrador, ficha de consulta, calendario, ritmo del mes) y D-N78. El §9 sigue vigente. Todas en «Después de enseñarla».
+- **Hoja del hogar (privada, fuera del repositorio):** freno visible a los botones que escriben y bloque «Martes 8/12» con tres capturas (Agenda tras B3, «Qué hay dentro» del variable, la fila de Hacienda y las dos tarjetas). Recordatorio programado para el 8/12.
+- **Sin confirmar (no se afirma):** si el fallo de ventana es real, qué es la fila de Hacienda, si el variable ya usa lo medido y si Hoy depende de la previsión. **D-N78** (qué se enseña el 12/12: tal cual, solo Hoy o esperar al 22/12) se pide el 8/12 con las capturas.
+- **Pruebas:** solo documentación; `npm run verify` completo en verde (exit 0), `npm test` **7.307/7.307**. **Siguiente decisión libre: D-N78.**
+
 ## Cierre de sesión — 6 de diciembre de 2026 (5) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): D-N77, se enseña el 12/12
 
 - **El hogar: «adelantemos todo lo del 22/12».** Revisada la lista: se puede adelantar todo menos D1 (dos semanas de uso sin fallos, que acaba hacia el 18/12). El bloque D ya decía que «no bloquea el primer vistazo»; la regla E3 lo contradecía.
