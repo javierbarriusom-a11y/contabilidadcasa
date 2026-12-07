@@ -118,6 +118,13 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 7 de diciembre de 2026 (2) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N85, «Published availability» comprueba qué versión sirve
+
+- **Por qué:** al fusionar #756 se dio el `head_sha` del workflow de disponibilidad como prueba de que el sitio servía el commit nuevo. No lo era: el workflow solo comprobaba que el sitio respondía y tenía sus ficheros. Desde este contenedor no se puede leer el sitio (el proxy rechaza `github.io`), así que la comprobación tiene que ser del propio workflow.
+- **Hecho:** `.github/workflows/availability.yml`, un paso nuevo que compara el `version` de `version.json` (el `GITHUB_SHA` del despliegue) con el commit esperado (`expected_sha` al lanzarlo a mano; por defecto, el de la rama; en `main`, su último commit), con 10 reintentos de 30 s. Rojo solo si el despliegue de ese commit terminó en `success`, `failure` o `timed_out` y el sitio sirve otra versión; aviso, sin rojo, si el despliegue sigue en curso, no se encuentra o se canceló. Permiso nuevo: `actions: read`. Detalle y límites en `docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md` §10.5. **Sin cambios en la app.**
+- **Comprobado:** el texto real del paso, con `curl`, `gh` y `sleep` simulados, en siete casos (coincide; sin despliegue; en curso; desplegado con otra versión; fallido; cancelado; sha inválido): salidas 0, 0, 0, 1, 1, 0 y 1, como se diseñó.
+- **Pruebas:** `npm run verify` completo en verde (exit 0), `npm test` **7.307/7.307**; las pruebas del workflow en GitHub (rama, con `expected_sha`) se anotan en el PR. **Siguiente decisión libre: D-N78.**
+
 ## Cierre de sesión — 7 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): lo que enseñó B3 y las diez propuestas N75-N84 (solo documentación)
 
 - **Por qué:** el hogar corrigió B3 y «¿Me fío?» siguió enseñando una cabecera grande, una fila de ingresos con un ajuste mayor que el total, el gasto variable muy por encima de lo previsto y dos tarjetas cruzadas. **Se diagnostica antes de recomendar ningún «Ajustar» más** y no se cambia código (D-N74, regla E).

@@ -4,9 +4,15 @@ on:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: "Commit completo que debe estar publicado (vacío: el de la rama desde la que se lanza; en main, su último commit)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   check:
@@ -24,3 +30,49 @@ jobs:
           grep -q '<main id="mainContent"' "$RUNNER_TEMP/site-index.html"
           grep -Eq '"?publicDemo"?:\s*(true|!0)' "$RUNNER_TEMP/site-data.js"
           grep -q '"version"' "$RUNNER_TEMP/site-version.json"
+      # N85 (7/12/2026): lo de arriba solo prueba que el sitio responde y tiene sus ficheros; no dice QUÉ versión sirve. `version.json` lleva el
+      # `GITHUB_SHA` del despliegue (tools/build-public-site.mjs), así que se compara con el commit esperado. Rojo solo si el despliegue de ese
+      # commit terminó bien y el sitio sigue sirviendo otro: mientras el despliegue está en curso (unos 25 minutos tras cada fusión) o no se
+      # encuentra, es un aviso y no un fallo. Cinco minutos de reintentos cubren el retraso de la caché de Pages.
+      - name: Check the published version is the expected commit
+        env:
+          SITE_URL: https://javierbarriusom-a11y.github.io/contabilidadcasa
+          EXPECTED_SHA: ${{ inputs.expected_sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::expected_sha debe ser un commit completo de 40 caracteres hexadecimales: $EXPECTED_SHA"
+            exit 1
+          fi
+          got=""
+          for try in 1 2 3 4 5 6 7 8 9 10; do
+            curl --fail --silent --show-error --location --max-time 30 --header 'Cache-Control: no-cache' "$SITE_URL/version.json?t=$(date +%s)" --output "$RUNNER_TEMP/live-version.json"
+            got=$(jq -r '.version // ""' "$RUNNER_TEMP/live-version.json")
+            if [ "$got" = "$EXPECTED_SHA" ]; then
+              echo "Publicada la versión esperada: ${EXPECTED_SHA:0:7}"
+              exit 0
+            fi
+            echo "Intento $try de 10: publicada ${got:0:7}, esperada ${EXPECTED_SHA:0:7}"
+            if [ "$try" -lt 10 ]; then sleep 30; fi
+          done
+          row=$(gh api "repos/$REPO/actions/runs?head_sha=$EXPECTED_SHA&per_page=50" --jq '[.workflow_runs[] | select(.name == "Verify and deploy Pages")][0] | [(.status // ""), (.conclusion // "")] | @tsv' 2>/dev/null || true)
+          status="${row%%$'\t'*}"
+          conclusion="${row#*$'\t'}"
+          if [ -z "$status" ]; then
+            echo "::warning::No se encontró el despliegue de ${EXPECTED_SHA:0:7}: no se puede saber si la versión publicada (${got:0:7}) es la esperada."
+            exit 0
+          fi
+          if [ "$status" != "completed" ]; then
+            echo "::warning::El despliegue de ${EXPECTED_SHA:0:7} sigue en curso ($status): publicada todavía ${got:0:7}."
+            exit 0
+          fi
+          case "$conclusion" in
+            success|failure|timed_out)
+              echo "::error::El despliegue de ${EXPECTED_SHA:0:7} terminó en $conclusion y el sitio sirve ${got:0:7}."
+              exit 1 ;;
+            *)
+              echo "::warning::El despliegue de ${EXPECTED_SHA:0:7} terminó en $conclusion (no es un fallo de disponibilidad): publicada ${got:0:7}."
+              exit 0 ;;
+          esac
