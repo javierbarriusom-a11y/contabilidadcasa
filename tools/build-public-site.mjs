@@ -303,6 +303,8 @@ const files = [
   "views/estado-semana.js",
   "views/deuda.js",
   "views/inversion.js",
+  "views/inversion-v3.js",
+  "rediseno-v3.css",
   "views/cierre.js",
   "views/analisis.js",
   "views/escenarios.js",

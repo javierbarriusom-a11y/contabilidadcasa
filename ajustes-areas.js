@@ -53,6 +53,15 @@
     });
   }
 
+  // R5 (V3, 8/12/2026): con ?v3=1 y en el escritorio, el submenú es vertical (lo anuncia a los lectores de pantalla).
+  function orientar(doc) {
+    const lista = doc.getElementById("ajustesAreas");
+    if (!lista) return;
+    const v3 = doc.documentElement?.dataset?.v3 === "1" && doc.documentElement?.dataset?.tema === "v2";
+    const ancho = Boolean(root.matchMedia?.("(min-width: 861px)")?.matches);
+    lista.setAttribute("aria-orientation", v3 && ancho ? "vertical" : "horizontal");
+  }
+
   function elegir(doc, area, opciones) {
     guardar(valida(area));
     aplicar(doc, area, opciones);
@@ -94,6 +103,12 @@
     envolver(root.Element?.prototype, "scrollIntoView");
     envolver(root.HTMLElement?.prototype, "focus");
     aplicar(doc, leer());
+    orientar(doc);
+    try {
+      root.matchMedia?.("(min-width: 861px)")?.addEventListener?.("change", () => orientar(doc));
+    } catch {
+      /* sin matchMedia: se queda horizontal */
+    }
     doc.addEventListener("click", (event) => {
       const tab = event.target?.closest?.("[data-ajustes-area-tab]");
       if (tab) {
@@ -106,10 +121,12 @@
     }, true);
     doc.addEventListener("keydown", (event) => {
       const tab = event.target?.closest?.("[data-ajustes-area-tab]");
-      if (!tab || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+      // R5 (V3): en el escritorio con ?v3=1 la fila es un submenú vertical; arriba y abajo hacen lo mismo que izquierda y derecha.
+      if (!tab || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
       const i = AREAS.indexOf(tab.dataset.ajustesAreaTab);
-      const j = event.key === "Home" ? 0 : event.key === "End" ? AREAS.length - 1 : (i + (event.key === "ArrowRight" ? 1 : -1) + AREAS.length) % AREAS.length;
+      const adelante = event.key === "ArrowRight" || event.key === "ArrowDown";
+      const j = event.key === "Home" ? 0 : event.key === "End" ? AREAS.length - 1 : (i + (adelante ? 1 : -1) + AREAS.length) % AREAS.length;
       elegir(doc, AREAS[j], { foco: true });
     });
   }
@@ -119,5 +136,5 @@
     else iniciar(root.document);
   }
 
-  return { AREAS, CLAVE, valida, areaDe, mostrar, iniciar };
+  return { AREAS, CLAVE, valida, areaDe, mostrar, iniciar, orientar };
 });

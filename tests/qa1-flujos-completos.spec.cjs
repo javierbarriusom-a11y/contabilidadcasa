@@ -16772,3 +16772,112 @@ test.describe("N46 · Plan deuda óptimo retirado", () => {
     });
   }
 });
+
+// R5 · Ajustes con submenú (V3, 8/12/2026, «Construir tras bandera, estrenar el 13»): con ?v3=1, en el escritorio las áreas son un
+// submenú vertical y se ve una sola; sin la bandera, todo a la vista como siempre (D-N29); en el móvil, las pestañas de siempre.
+test.describe("R5 · Ajustes con submenú (solo con ?v3=1)", () => {
+  test("a 1440 px con la bandera: submenú vertical, una sola área, arriba/abajo cambia de área", async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html?v3=1#ajustes");
+    const menu = page.locator("#ajustesAreas");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await expect(menu).toHaveAttribute("aria-orientation", "vertical");
+    await expect(page.locator("#ajustesAnchors")).toBeHidden();
+    await page.locator("#ajustesArea-cuentas").click();
+    await expect(page.locator("#ajustes-hogar")).toBeVisible();
+    await expect(page.locator("#ajustes-laboratorio")).toBeHidden();
+    const caja = await menu.boundingBox();
+    const grupo = await page.locator("#ajustes-hogar").boundingBox();
+    expect(grupo.x, "los grupos, a la derecha del submenú").toBeGreaterThan(caja.x + caja.width);
+    await page.locator("#ajustesArea-cuentas").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("#ajustesArea-plan")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#ajustes-operacion")).toBeVisible();
+    await expect(page.locator("#ajustes-hogar")).toBeHidden();
+    await page.locator("#ajustesArea-todo").click();
+    await expect(page.locator("#ajustes-laboratorio")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
+    // La bandera dura la pestaña: recargar sin ella la conserva; ?v3=0 la quita.
+    await page.goto("/index.html#ajustes");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await page.goto("/index.html?v3=0#ajustes");
+    await expect(page.locator("#ajustes-hogar")).toBeVisible({ timeout: 15000 });
+    await expect(menu).toBeHidden();
+    expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+  });
+
+  test("a 1440 px sin la bandera: como siempre, todo a la vista y sin submenú", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html#ajustes");
+    await expect(page.locator("#ajustes-hogar")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("#ajustesAreas")).toBeHidden();
+    await expect(page.locator("#ajustesAnchors")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.dataset.v3 || null)).toBeNull();
+  });
+
+  test("a 390 px con la bandera: las pestañas de siempre, en horizontal", enSafari({ width: 390 }), async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/index.html?v3=1#ajustes");
+    const menu = page.locator("#ajustesAreas");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await expect(menu).toHaveAttribute("aria-orientation", "horizontal");
+    expect(await menu.evaluate((el) => getComputedStyle(el).flexDirection)).toBe("row");
+  });
+});
+
+// D2 · Inversión con el diseño (V3, D-N87: solo con ?v3=1): la cabecera encima de la Cartera de siempre, con la cifra, lo aportado
+// frente al mercado, el reparto frente a la política y tres accesos; sin la bandera, escondida.
+test.describe("D2 · Inversión con el diseño (solo con ?v3=1)", () => {
+  const sembrar = (page) => page.evaluate(() => {
+    const p = (id, type, costBasis, currentValue, asOf) => ({ id, type, label: id, quantity: 0, costBasis, currentValue, asOf, acquisitionDate: "2024-01-10", provenance: "declared", contributions: [] });
+    scenarioSettings.portfolioPositions = [p("a", "fondo", 30000, 34800, "2026-12-05"), p("b", "etf", 9000, 8900, "2026-12-05")];
+    scenarioSettings.portfolioTargets = { fondo: 70, etf: 30 };
+    globalThis.FinanceInversionV3.pintar();
+  });
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px con la bandera: cifra, reparto, accesos y sin desbordar`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#inversion-cartera");
+      const caja = page.locator("#inversionV3");
+      await expect(caja).toBeVisible({ timeout: 15000 });
+      await expect(caja).toContainText("Aún no hay posiciones");
+      await sembrar(page);
+      await expect(caja.locator(".inv3-cifra-grande")).toHaveText("43.700 €");
+      await expect(caja).toContainText("Reparto frente a la política");
+      await expect(caja.locator(".inv3-acceso")).toHaveCount(3);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
+      await caja.locator('[data-inv3-ir="valoracionCard"]').click();
+      await expect(page).toHaveURL(/#inversion-cartera$/);
+      await expect(page.locator("#valoracionCard")).toBeInViewport();
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+
+  test("a 1440 px sin la bandera: la Cartera de siempre, sin cabecera", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html?v3=0#inversion-cartera");
+    await expect(page.locator("#valoracionCard")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("#inversionV3")).toBeHidden();
+  });
+});
+
+// R1 fase C · Movimientos (V3, D-N87: solo con ?v3=1): el título lo primero, sin la tira de cinco cifras encima y sin recuadro.
+test.describe("R1 fase C · Movimientos (solo con ?v3=1)", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: con la bandera sin tira y el título arriba; sin ella, como siempre`, enSafari(viewport), async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#movements");
+      const titulo = page.locator("#movimientosV2 h1, #movimientosV2 h2").first();
+      await expect(titulo).toBeVisible({ timeout: 15000 });
+      await expect(page.locator("#topbarStatusStrip")).toBeHidden();
+      expect((await titulo.boundingBox()).y, "el título, arriba").toBeLessThan(110);
+      await page.goto("/index.html?v3=0#movements");
+      await expect(titulo).toBeVisible({ timeout: 15000 });
+      if (viewport.width > 860) await expect(page.locator("#topbarStatusStrip")).toBeVisible();
+    });
+  }
+});
