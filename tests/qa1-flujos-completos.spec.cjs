@@ -17081,3 +17081,33 @@ test.describe("N98 · Qué hemos cambiado", () => {
     });
   }
 });
+
+// N106 (8/12/2026, solo con ?v3=1): «?» abre la hoja de atajos; «g m» lleva a Movimientos; escribiendo en un campo, nada.
+test.describe("N106 · Atajos de teclado", () => {
+  test("a 1440 px: la hoja, g+letra y «/»; en un campo no navega; sin bandera, «?» no hace nada", async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html?v3=1#home");
+    await expect(page.locator("#anadirMenuV2")).toBeVisible({ timeout: 15000 });
+    await page.locator("body").press("?");
+    const hoja = page.locator("#atajosDialog");
+    await expect(hoja).toBeVisible();
+    await expect(hoja.locator("tr", { hasText: "Ir a Movimientos" })).toBeVisible();
+    expect(await hoja.evaluate((d) => d.querySelector(".atajos-tabla").getBoundingClientRect().width <= d.getBoundingClientRect().width)).toBe(true);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("g");
+    await page.keyboard.press("m");
+    await expect(page).toHaveURL(/#movements$/);
+    await page.keyboard.press("/");
+    await expect(page.locator("#e17LauncherDialog")).toBeVisible();
+    await page.keyboard.type("g p");
+    await expect(page).toHaveURL(/#movements$/);
+    await expect(page.locator("#e17LauncherSearch")).toHaveValue("g p");
+    await page.goto("/index.html?v3=0#home");
+    await expect(page.locator("#anadirMenuV2")).toBeVisible({ timeout: 15000 });
+    await page.locator("body").press("?");
+    await expect(page.locator("#atajosDialog")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+});

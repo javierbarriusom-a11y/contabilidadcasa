@@ -205,6 +205,7 @@ const SHELL_URLS = [
   "./me-lo-puedo-permitir.js",
   "./ajustes-areas.js",
   "./ajustes-buscador.js",
+  "./atajos.js",
   "./escenario-ui.js",
   "./canonical-loan-payoff-plan.js",
   "./canonical-loan-offers-compare.js",

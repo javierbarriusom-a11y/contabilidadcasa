@@ -132,7 +132,7 @@
 - **Riesgo:** escribe en el plan: se enseña «Qué ocurrirá» antes y se deshace.
 - **Voto:** **media-alta**.
 
-### N106 · Mapa de teclado en el escritorio (y «?» para verlo)
+### N106 · Mapa de teclado en el escritorio (y «?» para verlo) · **HECHA el 8/12 (tras `?v3=1`): globales y «?»; sin J/K ni «E»**
 - **Sección:** toda la app en el escritorio.
 - **Problema:** el escritorio se usa para las sesiones largas (cierre, clasificar, importar) y todo va a golpe de ratón; los atajos que existen
   (⌘K, flechas en pestañas) no se descubren.
