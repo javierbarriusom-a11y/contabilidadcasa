@@ -55,6 +55,9 @@ const EXCLUDED = {
   "datos-importar-borrador": "bandeja de importación a medio revisar; se rehace subiendo el fichero",
   "datos-importar-historial-huellas": "aviso de «ya subiste este fichero» durante 7 días en este dispositivo",
   "laboratorio-rejected-writes": "registro de diagnóstico de escrituras rechazadas en Laboratorio",
+  // V3 (tras ?v3=1), de este dispositivo a propósito.
+  "atajos-apagados": "preferencia de teclado de este dispositivo (N106): apagar los atajos de una letra para quien usa un lector de pantalla",
+  "historial-cambios": "«Qué hemos cambiado» (N98): lo que se editó en este dispositivo y su valor de antes; subirlo a la copia sería tocar app.js y lo que cuenta, los valores, ya va en la copia",
 };
 
 const SOURCES = [
