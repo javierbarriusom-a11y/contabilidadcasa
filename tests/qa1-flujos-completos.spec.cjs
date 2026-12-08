@@ -16921,3 +16921,34 @@ test.describe("N103 · Solo mirar", () => {
     });
   }
 });
+
+test.describe("N102 · El buscador encuentra cualquier ajuste", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: «exportar» lleva a su área y enfoca la tarjeta; sin bandera no sale`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#home");
+      await expect(page.locator("#e17LauncherSearch")).toBeAttached({ timeout: 15000 });
+      await page.locator("body").press("Control+k");
+      await page.fill("#e17LauncherSearch", "tae");
+      await expect(page.locator("#e17LauncherResults .ajb-grupo button strong")).toHaveText(["Cuentas remuneradas"]);
+      await page.fill("#e17LauncherSearch", "exportar");
+      const boton = page.locator("#e17LauncherResults .ajb-grupo button").first();
+      await expect(boton).toContainText("Exportar");
+      await expect(boton).toContainText("Datos y avisos");
+      await boton.click();
+      await expect(page).toHaveURL(/#ajustes$/);
+      await expect(page.locator("#ajustes")).toHaveAttribute("data-ajustes-area", "datos");
+      await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("#ajustes-datos")))).toBe(true);
+      await page.goto("/index.html?v3=0#home");
+      await expect(page.locator("#e17LauncherSearch")).toBeAttached({ timeout: 15000 });
+      await page.locator("body").press("Control+k");
+      await page.fill("#e17LauncherSearch", "tae");
+      await expect(page.locator("#e17LauncherResults button").first()).toBeVisible();
+      await expect(page.locator("#e17LauncherResults .ajb-grupo")).toHaveCount(0);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});

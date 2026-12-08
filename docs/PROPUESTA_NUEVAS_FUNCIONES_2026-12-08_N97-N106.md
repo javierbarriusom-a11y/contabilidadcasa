@@ -85,7 +85,7 @@
 - **Riesgo:** bajo; solo lee hasta guardar.
 - **Voto:** **alta** para cuando se retome Clasificar.
 
-### N102 · El buscador ⌘K encuentra cualquier ajuste
+### N102 · El buscador ⌘K encuentra cualquier ajuste · **HECHA el 8/12 (tras `?v3=1`): el índice se lee del DOM; Intro no elige el primero (el lanzador no lo hace con nada), se llega con Tab**
 - **Sección:** el buscador «Buscar o hacer…» (mejora de `buscar-concepto-lanzador`, que ya encuentra pantallas y conceptos).
 - **Problema:** Ajustes tiene 59 titulares en siete áreas; con R5 se ve una sola área a la vez, así que encontrar «TAE» o «colchón» exige saber en
   qué área vive.

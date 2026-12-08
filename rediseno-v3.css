@@ -362,3 +362,25 @@
   font-size: 14px;
 }
 
+
+/* N102: el buscador ⌘K encuentra las tarjetas de Ajustes; su bloque, con un rótulo pequeño encima. */
+:root[data-tema="v2"][data-v3="1"] .ajb-grupo {
+  display: grid;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--e19-border);
+}
+
+:root[data-tema="v2"][data-v3="1"] .ajb-titulo {
+  margin: 0;
+  color: var(--e19-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root[data-tema="v2"][data-v3="1"] .ajb-grupo:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
