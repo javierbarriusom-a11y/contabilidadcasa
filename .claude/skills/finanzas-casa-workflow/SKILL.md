@@ -71,6 +71,9 @@ Objetivo: arrancar la sesión con contexto real del proyecto, sin tocar ningún 
    - En qué quedó la última sesión.
    - Qué es lo siguiente según el backlog.
    - Estado de Git (limpio / cambios pendientes / rama y si hay algo sin publicar).
+5 bis. **Diez grandes funcionalidades nuevas** (`CLAUDE.md`, D-N80, 8/12/2026): en cada conversación nueva, análisis crítico de la app y
+   diez propuestas nuevas, numeradas tras la última `N`, con sección, problema, diseño UX/UI, qué retira, dependencias, riesgo y voto propio, guardadas
+   en `docs/PROPUESTA_NUEVAS_FUNCIONES_<fecha>_Nxx-Nyy.md`. Durante una congelación se proponen igual, pero no se construyen sin el «sí» del hogar.
 6. **Propuesta de plan**: antes de escribir o modificar ningún archivo de código o
    documentación, propone un plan breve (qué se va a abordar en esta sesión y en qué
    orden) y espera confirmación o ajuste del usuario. No empieces a implementar hasta que

@@ -27,8 +27,14 @@ test("las respuestas del hogar quedan escritas: crédito fuera, solo consulta, 2
   assert.match(t, /«sí» expreso a retirar N46/, "C4 retira una pantalla: se confirma antes");
 });
 
-test("la página de arranque manda a la lista y aplica la regla E2 a las 10 propuestas", () => {
+// E2 la retiró el usuario el 8/12 (D-N80): las 10 propuestas son funcionalidades nuevas, pero la regla 1 (solo se construye la lista) sigue.
+test("la página de arranque manda a la lista; las 10 propuestas son nuevas (D-N80) y no se construyen sin el «sí» del hogar", () => {
   const vivo = leer("docs/ESTADO_VIVO.md");
   assert.match(vivo, /docs\/APP_CERRADA_D-N74\.md/);
-  assert.match(vivo, /puntos de la lista D-N74 o recortes/);
+  assert.match(vivo, /D-N80/);
+  assert.match(vivo, /no se construye ninguna sin el «sí» del hogar/);
+  const lista = leer("docs/APP_CERRADA_D-N74.md");
+  assert.match(lista, /Retirada por el usuario el 8\/12 \(D-N80\)/);
+  assert.match(lista, /Solo se construye lo que está en esta lista, más los arreglos de fallos/, "la regla 1 sigue");
+  assert.match(leer("CLAUDE.md"), /## Cada conversación nueva: análisis crítico y diez grandes funcionalidades/);
 });

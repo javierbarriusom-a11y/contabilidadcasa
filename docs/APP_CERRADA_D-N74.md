@@ -54,7 +54,7 @@
 ## E. La regla de congelación
 
 1. **Solo se construye lo que está en esta lista, más los arreglos de fallos.** Lo demás va a «Después de enseñarla».
-2. **Las 10 propuestas de cada conversación (D-N62 c) son puntos de esta lista o recortes**, no funciones nuevas, hasta que se declare cerrada.
+2. ~~Las 10 propuestas de cada conversación (D-N62 c) son puntos de esta lista o recortes, no funciones nuevas, hasta que se declare cerrada.~~ **Retirada por el usuario el 8/12 (D-N80):** las 10 propuestas de cada conversación son **funcionalidades nuevas** (regla permanente en `CLAUDE.md`); van a «Después de enseñarla» y no se construye ninguna sin el «sí» del hogar (la regla 1 sigue).
 3. **Se declara «cerrada»** cuando A, B y C estén en ✅ y D1 haya pasado su ventana de dos semanas. ~~Ese día se enseña.~~ **D-N77 (6/12, el hogar: «1 sí, 2 fuera, 3 el sábado 12»):** enseñarla y darla por cerrada se separan, como ya decía el bloque D («no bloquea el primer vistazo»). **Se enseña el sábado 12/12** con A, B y C en ✅ (C3 fuera) y un informe de N26 del 10-11/12 sin fallos; **se declara cerrada hacia el 22/12**, con D1 cumplido. Si el informe del 10-11/12 trae un fallo, se vuelve al 22/12 sin discutirlo.
 
 **Arreglo de fallo del 4/12 (regla E1):** en el gráfico de la Previsión, la etiqueta más baja del eje («0 €» o la que tocara) se pisaba con «hoy» en la esquina; ya no se pinta cuando choca.
@@ -70,5 +70,7 @@
 
 **El refactor de la Previsión, la «Agenda de movimientos futuros» y N65-N74** (encargo del 5/12, `docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md`). **D-N75 (a) respondida el 5/12: «opción 2»:** la fase A (solo lectura) se construye ya, **solo con `?agenda=1`**, sin tocar lo que se enseña; las fases B-E, después de enseñarla, el crédito y N64 (D-N69), N33 (dos móviles), ver un cobro incierto «con y sin» en la Previsión (hoy los escenarios no tienen ingreso extraordinario), la regla fija de «Colchón deuda» y «Hucha Coche» del Cuadro de mandos antiguo (quitarla o que la decida el hogar), compartir los datos con la cuenta de la segunda persona (A3 opción 2; hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), N60, N62, N63, N29, N30 y el resto del backlog de las propuestas N25-N64. No se borra nada: se retoma
 cuando la app esté cerrada.
+
+**8/12:** se suman las **diez propuestas N87-N96** (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-08_N87-N96.md`: bancos conectados, bandeja única, de dónde sale cada cifra, previsión anclada al último saldo, diario de decisiones, documentos, la Renta en la Agenda, resumen semanal para compartir, modo esencial y metas con fecha).
 
 **7/12:** se suman las **diez propuestas N75-N84** (`docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md` §10: vista previa del suelo, libro de ajustes, alcance del ajuste, naturaleza de la partida, banda de incertidumbre, tarjetas por titular, borrador, ficha de consulta, calendario, ritmo del mes). **Posible fallo E1 sin confirmar:** «Ajustar 12 meses» escribe solo 12 meses y deja lo posterior como estaba; se confirma el 8/12 con la Agenda en «12 meses» y, si es real, se arregla como fallo.
