@@ -118,6 +118,15 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 8 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): capturas del hogar y las diez tareas N65-N74 preparadas (solo documentación)
+
+- **Por qué:** el hogar mandó las capturas de B3 y marcó las diez de D-N75 (d), y pidió «generarlas» si no afectaba al diagnóstico. **Sí afecta:** D-N75 (a) fijó el 23/12 para las fases B-E y rige la congelación D-N74 (regla E).
+- **Hecho:** `docs/TAREAS_N65-N74_DESDE_2026-12-23.md`: las diez tareas con entregable, criterio de aceptación, dependencias y condición del 8/12, en el orden de D-N75 (d); reglas comunes; **D-N79 respondida («sí, N75 y N77 antes de N66»)**. **Sin cambios en la app.**
+- **Lo que enseñaron las capturas** (sin cifras del hogar; leído en capturas y en el código, **sin probar**): Hoy lleva cifras de la previsión, así que D-N78 (b) no evita la previsión; la Agenda enseña un mes más de los que escribe «Ajustar 12 meses» (candidato E1); B3 queda en pausa porque la extra de un mes no estaba en la hoja; el variable medido es sobre todo gasto de tarjeta, con error mensual alto; la fila de Hacienda parece solo pasado; las salidas del plan no cuadran con lo medido; la Agenda marca el 8/12 por debajo del suelo.
+- **N86 verificada en real:** el trabajo `availability` corrió tras `deploy` en la fusión de #758 (`9c4bdd0`) y salió en verde: «Publicada la versión esperada: 9c4bdd0».
+- **Pendiente:** del hogar (tabla «Partidas a revisar», resto de «Qué hay dentro», real del ingreso con extras, Agenda › Pagos › 30 días, fecha del último extracto). **D-N78** sigue sin responder (provisional: esperar al 22/12). **Siguiente decisión libre: D-N80.**
+- **Pruebas:** `npm run verify` completo en verde (exit 0) sobre la entrada del 8/12; tras anotar D-N79 (solo documentación), `npm test` **7.307/7.307** (exit 0).
+
 ## Cierre de sesión — 7 de diciembre de 2026 (3) (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): N86, la comprobación de versión corre sola tras cada despliegue
 
 - **Por qué:** N85 (#757) comprobaba qué versión sirve el sitio, pero solo cada 6 horas o a mano; tras una fusión no avisaba. El hogar pidió cerrarlo.
