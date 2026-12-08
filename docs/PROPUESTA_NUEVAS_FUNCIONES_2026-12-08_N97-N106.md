@@ -96,7 +96,7 @@
 - **Dependencias:** R5 graduada (13/12).
 - **Voto:** **alta**, pequeña.
 
-### N103 · «Solo mirar»: un candado de escritura para este dispositivo
+### N103 · «Solo mirar»: un candado de escritura para este dispositivo · **HECHA el 8/12: sin punto único de escritura, envolviendo localStorage, IndexedDB y fetch solo con el candado puesto**
 - **Sección:** Ajustes › Hogar y cuentas, y la marca FC (un candado visible).
 - **Problema:** A3 opción 1 deja entrar a la segunda persona con la sesión del hogar bajo la norma «mirar, no tocar». Una norma no evita un toque
   en un campo; una edición suya se sincroniza como si fuera del hogar.
@@ -109,7 +109,7 @@
 - **Riesgo:** que un guardado se escape por una ruta no cubierta; mitigado con una prueba que recorre todas las vistas con el candado puesto.
 - **Voto:** **la primera** de esta lista: ataca el mayor riesgo de la lista D-N74 sin servidor ni cambios de RLS.
 
-### N104 · Inversión: la valoración del 1 de enero, guardada sola
+### N104 · Inversión: la valoración del 1 de enero, guardada sola · **HECHA el 8/12 (tras `?v3=1`), sin guardar nada nuevo: la serie de WP-15 ya tenía las fechas**
 - **Sección:** Inversión › Cartera (y D2 tras `?v3=1`).
 - **Problema:** el diseño de Inversión pide «Este año» (aportado y mercado del año); la app no lo puede dar porque no guarda la valoración de cada
   posición al empezar el año. Hoy D2 tiene que decir «Desde que empezasteis».

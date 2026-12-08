@@ -16881,3 +16881,43 @@ test.describe("R1 fase C · Movimientos (solo con ?v3=1)", () => {
     });
   }
 });
+
+// N103 · «Solo mirar» (8/12/2026): se pone en Ajustes con ?v3=1 y, una vez puesto, manda con bandera o sin ella: nada se guarda en el
+// dispositivo (localStorage ni IndexedDB) ni se sube; no se puede escribir en los campos; se quita solo con su PIN.
+test.describe("N103 · Solo mirar", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: poner, no guarda nada, manda sin bandera y se quita con el PIN`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#ajustes");
+      await abrirAreaDeAjustes(page, "#ajustes-hogar");
+      await expect(page.locator("#soloMirarCard")).toBeVisible({ timeout: 15000 });
+      await page.fill("#soloMirarPinPoner", "12");
+      await page.locator("[data-solo-mirar-poner] button").click();
+      await expect(page.locator("[data-solo-mirar-poner] .solo-mirar-error")).toHaveText("Escribe 4 cifras.");
+      await page.fill("#soloMirarPinPoner", "1234");
+      await page.locator("[data-solo-mirar-poner] button").click();
+      await expect(page.locator("#soloMirarFranja")).toBeVisible({ timeout: 15000 });
+      const antes = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+      expect(await page.evaluate(() => { try { localStorage.setItem("x", "1"); return "escrito"; } catch (e) { return e.name; } })).toBe("NotAllowedError");
+      expect(await page.evaluate(() => fetch("https://txlpeozcnpfzscotxhzu.supabase.co/rest/v1/x", { method: "POST" }).then(() => "enviado", (e) => e.name))).toBe("NotAllowedError");
+      const campo = page.locator("#ajustes input[type='text']:visible").first();
+      await campo.click();
+      await page.keyboard.type("hola");
+      await expect(campo).toHaveValue("");
+      expect(await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])))).toBe(antes);
+      await page.goto("/index.html?v3=0#home");
+      await expect(page.locator("#soloMirarFranja")).toBeVisible({ timeout: 15000 });
+      await page.fill("#soloMirarPinQuitar", "0000");
+      await page.locator("[data-solo-mirar-quitar] button").click();
+      await expect(page.locator("[data-solo-mirar-quitar] .solo-mirar-error")).toHaveText("Ese no es el PIN.");
+      await page.fill("#soloMirarPinQuitar", "1234");
+      await page.locator("[data-solo-mirar-quitar] button").click();
+      await expect(page.locator("#soloMirarFranja")).toHaveCount(0, { timeout: 15000 });
+      await page.waitForFunction(() => globalThis.FinanceSoloMirar && globalThis.FinanceSoloMirar.activo() === false, null, { timeout: 15000 });
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});

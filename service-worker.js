@@ -345,6 +345,8 @@ const SHELL_URLS = [
   "./views/deuda.js",
   "./views/inversion.js",
   "./views/inversion-v3.js",
+  "./solo-mirar.js",
+  "./solo-mirar.css",
   "./rediseno-v3.css",
   "./views/cierre.js",
   "./views/analisis.js",

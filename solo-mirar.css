@@ -1,0 +1,61 @@
+/* N103 · «Solo mirar» (8/12/2026, solo-mirar.js). Hoja aparte de rediseno-v3.css: la franja sale siempre que el candado esté puesto, con
+   la bandera o sin ella, y en los dos temas. La tarjeta para ponerlo solo existe con ?v3=1 (la pinta solo-mirar.js). */
+:root[data-solo-mirar] .solo-mirar-franja {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  background: var(--e19-warning-soft, #fbf1dc);
+  color: var(--e19-warning-badge-ink, #5e3c00);
+  border-bottom: 1px solid var(--e19-warning-soft-border, #ebd7a8);
+  font-size: 14px;
+}
+
+:root[data-solo-mirar] .solo-mirar-icono {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0; /* styles.css da 350 px de alto mínimo a todo svg */
+}
+
+:root[data-solo-mirar] .solo-mirar-texto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.solo-mirar-quitar,
+.solo-mirar-poner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.solo-mirar-quitar input,
+.solo-mirar-poner input {
+  width: 6ch;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.solo-mirar-error {
+  flex-basis: 100%;
+  min-height: 1em;
+  font-size: 13px;
+}
+
+:root[data-solo-mirar] input:not(.solo-mirar-quitar input),
+:root[data-solo-mirar] textarea,
+:root[data-solo-mirar] select {
+  cursor: not-allowed;
+}
