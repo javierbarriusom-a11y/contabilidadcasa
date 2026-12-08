@@ -17042,3 +17042,34 @@ test.describe("N100 · Del cobro a la decisión", () => {
     });
   }
 });
+
+// N98 (8/12/2026, solo con ?v3=1): «Qué hemos cambiado» anota la reserva operativa con su valor de antes y «Volver a…» la deja como estaba.
+test.describe("N98 · Qué hemos cambiado", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: arrancar no anota nada; un cambio sale con su antes y se deshace; sin bandera no hay tarjeta`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#ajustes");
+      await abrirAreaDeAjustes(page, "#historialCard");
+      const card = page.locator("#historialCard");
+      await expect(card).toBeVisible({ timeout: 15000 });
+      await expect(card.locator(".hist-cuerpo")).toContainText("Aún no habéis cambiado nada");
+      await abrirAreaDeAjustes(page, "#ajustesReserve");
+      await page.fill("#ajustesReserve", "1500");
+      await page.locator("#ajustesReserve").blur();
+      await abrirAreaDeAjustes(page, "#historialCard");
+      const linea = card.locator(".hist-linea", { hasText: "reserva operativa" });
+      await expect(linea).toContainText("Supuestos y ajustes › reserva operativa: 0 € → 1.500 €");
+      await linea.locator("[data-hist-volver]").click();
+      await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem(storageKey("scenarioSettings"))).operatingReserve)).toBe(0);
+      await expect(page.locator("#ajustesReserve")).toHaveValue("");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.goto("/index.html?v3=0#ajustes");
+      await expect(page.locator("#ajustes-datos")).toBeAttached({ timeout: 15000 });
+      await expect(page.locator("#historialCard")).toHaveCount(0);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});

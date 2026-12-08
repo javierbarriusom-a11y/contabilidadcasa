@@ -118,6 +118,14 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+Las tres del 15 de noviembre de 2026 (de la 472 a la 474) se movieron igual, sin resumir, a
+[`docs/historial/PROJECT_STATE_2026-11-15.md`](docs/historial/PROJECT_STATE_2026-11-15.md) el 8 de diciembre de 2026, al llegar a 120.
+
+## Cierre de sesión — 8 de diciembre de 2026 (7): «sigue con todo lo que puedas sin mí» → N98 «Qué hemos cambiado» (tras `?v3=1`)
+
+- **El hogar (21:15): «sigue con todo lo que puedas sin mi».** Se leen como el «sí» a construir, tras la bandera, el resto de N97-N106 y lo siguiente del backlog que no dependa de él, un PR por bloque.
+- **N98 · «Qué hemos cambiado»** (`historial.js`, tarjeta en Ajustes › Datos y avisos, solo con `?v3=1`). Cada edición del plan (previsto por partida y mes, nombres, partidas añadidas), presupuestos, supuestos y ajustes, reglas de Clasificar, contratos de deuda y saldos, con su valor de antes: «Plan › Luz · dic 2026 › previsto: 85 € → 110 €» y «Volver a 85 €». **Sin tocar `app.js`:** toda escritura pasa por `localStorage.setItem`; con la bandera se envuelve y se compara antes/después hoja a hoja. **Deshacer no escribe por su cuenta:** cambia la hoja en el objeto vivo de la app y llama a su propio `save…()` (guarda, sube a la nube y repinta como cualquier edición); en los ajustes de primer nivel cambia también `state`, porque `saveScenarioSettings` los copia de ahí; si el guardado lo recalcula desde otro sitio, lo dice («cámbialo allí») en vez de dejarlo a medias; si la hoja cambió después, pide una segunda pulsación. **Ruido fuera, medido en la demo:** la primera carga escribía ~460 hojas (crear los almacenes, normalizar) y cada cambio de saldo arrastraba 4 hojas de `forecastAssumptions`; ahora solo se anota tras el primer toque o tecla, crear un almacén no cuenta y se ignoran sellos, registros, `forecastAssumptions` y huellas. Lo mismo en 2 minutos se funde; más de 12 hojas a la vez, una línea de resumen sin deshacer. Límite 90 días o 2.000 líneas. **Se aparta de la propuesta:** no viaja en la copia ni en la nube (sería tocar `app.js`; es de este dispositivo y lo dice), no hay acceso desde la ficha de cada elemento ni atajo `Z`, y los saldos de cuentas no se deshacen desde aquí (no tienen guardado propio). Pruebas: `npm test` **7.340/7.340**, e2e «N98» (390 `@safari` y 1440), lint y typecheck limpios.
+
 ## Cierre de sesión — 8 de diciembre de 2026 (6): D-N87, la bandera `?v3=1`: Ajustes (R5), Inversión (D2) y Movimientos (R1 C); N97-N106; N104, N103, N102, N101 y N100
 
 - **Encargo del hogar (8/12):** «revisa el diseño de todas las pantallas aplicando el estilo visual» del canvas de Claude Design enlazado y «haz todas las funcionalidades del backlog». **Comprobado:** ese canvas es el mismo «Finanzas Casa · Rediseño» de `docs/rediseno/referencias/` (mismos colores, uno a uno, y las mismas pantallas; el ancla `#page-…` no lleva a ninguna página, el canvas no tiene). No hay estilo nuevo que extraer: lo que falta es terminar las pantallas que aún no lo siguen (Inversión D2, Decidir R4, Ajustes R5, Movimientos R1 fase C, CAT-07). Los datos del hogar no son accesibles desde aquí (dispositivo y nube con RLS): las decisiones «con datos» usan el informe de N26, las capturas del 8/12 y el diagnóstico.
@@ -1969,50 +1977,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Validación:**
   - `npm run verify` en verde, salida 0: `npm test` 6.662/6.662; lint, tipos, accesibilidad, rendimiento, build, privacidad y smoke;
   - 62 e2e de Clasificar, Movimientos, Importar, Repaso y Cierre en verde (Chromium). **Sin pasar aquí en WebKit:** las tres pruebas nuevas llevan `@safari` y las ejecuta el CI.
-
-## Cierre de sesión — 15 de noviembre de 2026 (474): Deuda › Contratos detecta las financiaciones en los recibos («hazlo tú por mí directamente»); respuestas del hogar; despliegue de #623
-
-- **Respuestas del hogar (15/11, sin importes aquí):**
-  - el pago aplazado de los servicios financieros son mensualidades antiguas diferidas, sin intereses, de las que queda poco;
-  - el servicio legal **no se repite**: se aparta de la medición y no se proyecta;
-  - **ya no aplazan compras** («queremos dejar de hacerlo»);
-  - piden que las financiaciones se den de alta en Contratos por ellos.
-- **Por qué no se puede «por ellos» del todo:** sus datos viven en su navegador (y en su copia), no en el repositorio, y los recibos no traen ni el capital pendiente ni la TAE. Sin capital, un contrato se lee como liquidado. Lo que sí se puede hacer es que la app lea los recibos y deje el alta a un toque.
-- **«Detectadas en vuestros recibos»** (tarjeta nueva encima de la tabla de Contratos; motor puro `canonical-debt-receipts.js`, nº 130 de ARQ-3):
-  - agrupa las cuotas de crédito (partida de Financiaciones o, sin partida, la categoría que pone la app al importar) por entidad y referencia de contrato, sin las liquidaciones de tarjeta que se pagan enteras;
-  - de cada una dice: nombre legible (de «ECITC», «BANKINTER CONS», «LIQUID.VISA ORO», «SERV.FINANCIER»…), cuota de ahora (mediana de los tres últimos meses), último recibo, meses con recibo, si sigue viva y si ya está en Contratos;
-  - el alta pide el capital pendiente; la TAE puede quedar por confirmar; con «Deshacer»; guarda `provenance: "receipts"`, `source: "movimientos"` y `receiptKey`.
-- **Contratos de ejemplo:** si aún están (Entidad A, B y C, sin corregir), la tarjeta lo avisa —cuentan en Ruta, Préstamo y Hoy como si fueran del hogar— y los quita con un toque y «Deshacer».
-- **Despliegue de #623** (`main` `f281442`, fusionado a las 09:34Z con su CI 1426 en verde): ejecución **1427**, en verde a las 10:27Z. «Published availability» **348** (a mano), en verde.
-- `canonical-debt-receipts.js?v=20261116rec1`, `views/deuda.js?v=20261116rec1`, `styles.css?v=20261116rec1`; añadido a la caché offline y al sitio público.
-- **Pruebas:**
-  - `tests/rec-recibos-deuda.test.cjs` (6);
-  - e2e «Deuda › Contratos · detectadas en vuestros recibos» (detecta, pide el capital, da de alta con y sin TAE, quita los de ejemplo, a 390 px);
-  - axe de la tarjeta en claro y en oscuro.
-- **Validación:**
-  - `npm test` 6.644/6.644;
-  - lint, tipos, accesibilidad, rendimiento, build, privacidad y smoke en verde;
-  - 13 e2e de Deuda y XGO-01 en verde.
-
-## Cierre de sesión — 15 de noviembre de 2026 (473): «Apartar» en «Lo que más pesa»; la tarjeta del gasto variable ya no se sale de su sitio; respuestas del hogar sobre los servicios financieros y el traspaso a la sociedad
-
-- **Respuestas del hogar (15/11, sin importes aquí):** el «recibo entidad de financiación» de los servicios financieros es **pago aplazado de compras con tarjeta, sin intereses**, con compras antiguas que terminan en unos meses (no revolving); la app ya lo trata como cuota por su categoría. El traspaso a la sociedad es **un servicio legal pagado a principios de año**: no es consumo del día a día.
-- **«Apartar»:** en «Qué hay dentro › Lo que más pesa», cada concepto (salvo la línea de tarjeta) lleva un botón «Apartar»: deja de contar en la medición y en la detección de lo repetido, y sale listado en «Apartados por vosotros» con lo que suma y en cuántos meses, con «Devolver». Solo cambia la medición, nunca la previsión. Se guarda por concepto en `gasto-variable-apartados` (en este navegador y en la copia: añadida a `BACKUP_LOCAL_STORES`). El motor recibe `setAside` y devuelve `setAside`.
-- **Arreglo de maquetación encontrado al probarlo:** la tabla de «Qué hay dentro» ensanchaba la tarjeta, el texto se cortaba a la derecha y la columna del botón quedaba fuera de la vista. La tarjeta pasa a una sola columna `minmax(0, 1fr)` y la tabla se desplaza dentro de su caja.
-- `canonical-variable-recalibration.js?v=20261116prv01e`, `views/prevision-v2.js?v=20261116prv01e`, `tema-v2.css?v=20261116prv01e`.
-- **Pruebas:** `tests/prv01-gasto-variable.test.cjs` (apartar quita el concepto de la base y lo lista); e2e «Apartar quita un concepto de la medición, persiste al recargar y Devolver lo trae de vuelta».
-- **Validación:** `npm test` 6.638/6.638; lint, tipos, accesibilidad, rendimiento, build, privacidad y smoke en verde; 49 e2e de Previsión y PRV-01 en verde.
-- **Pendiente del hogar:** si el servicio legal se repite cada año (si sí, en el recálculo irá como gasto anual en su mes); dar de alta en Deuda › Contratos las financiaciones con su capital, cuota, TAE y fecha de fin; D-N12 (cuándo aplicar el recálculo).
-
-## Cierre de sesión — 15 de noviembre de 2026 (472): «lo que más pesa» del hogar: las cuotas de créditos sin partida no son gasto variable; la tarjeta Carrefour con el mes cortado; despliegue de #622
-
-- **Captura del hogar (15/11, sin importes aquí)** de «Lo que más pesa»: primero las liquidaciones de tarjeta; después, varios **recibos de créditos sin partida** (financiación de El Corte Inglés, Financiera El Corte Inglés, Bankinter Consumer, una Visa Oro, CaixaBank Payments y un «recibo entidad de financiación» de unos servicios financieros), un Bizum con partida, un traspaso a una sociedad y una liquidación «FINANCIE-DICIEMBR».
-- **Dos fallos de la medición que destapa:**
-  1. **El banco corta el mes** («FINANCIE-DICIEMBR», también «SEPTIEMB» o «NOVIEMBR»): el patrón pedía el nombre entero y esa liquidación de la tarjeta Carrefour no se reconocía. Ahora vale el principio del nombre del mes.
-  2. **Las cuotas de créditos sin partida contaban como gasto variable**, y eran una parte grande de la cifra. Ahora, sin partida ni tipo puestos a mano, decide la categoría que la app ya pone al importar (`classifyTransaction`): «Creditos antiguos», «Refinanciacion» y «Coche» cuentan como **cuota**; «Traspasos/ahorro», como **traspaso**. Lo puesto a mano manda. En «Qué hay dentro», una línea con la media de las cuotas de deuda que se han quitado.
-- **Lectura para el hogar (en la conversación, con sus cifras):** sin esas cuotas, el consumo real queda muy por encima de lo que prevé su plan (casi cero) y bastante por debajo de la primera cifra. Y las cuotas de esas financiaciones son mucho mayores que la del préstamo de la pestaña Préstamo: hay que darlas de alta en Deuda › Contratos (capital, cuota y TAE) para que la simulación del préstamo las vea.
-- **Pendiente del hogar:** confirmar qué es el «recibo entidad de financiación» de los servicios financieros (préstamo o tarjeta) y si el traspaso a la sociedad es gasto o no.
-- **Despliegue de #622** (`main` `57ecfeb`, fusionado a las 22:40Z con su CI en verde): ejecución **1424**, en verde a las 23:33Z. «Published availability» **346** (a mano).
-- `views/prevision-v2.js?v=20261116prv01d`.
-- **Pruebas:** `tests/prv01-gasto-variable.test.cjs` (el patrón con el mes cortado; la categoría decide la cuota sin partida; la línea de cuotas); e2e de PRV-01 con una cuota de crédito sin partida que no entra y un «FINANCIE-DICIEMBR» que cuenta como tarjeta.
-- **Validación:** `npm run verify` 6.637/6.637 (lint, tipos, accesibilidad, rendimiento, build, privacidad y smoke); e2e de PRV-01 en verde.

@@ -384,3 +384,57 @@
   padding-top: 0;
   border-top: 0;
 }
+
+/* N98: «Qué hemos cambiado» (Ajustes › Datos): una lista por día, la hora a la izquierda y «Volver a…» a la derecha. */
+:root[data-tema="v2"][data-v3="1"] .hist-dia {
+  margin: 14px 0 4px;
+  color: var(--e19-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root[data-tema="v2"][data-v3="1"] .hist-lista {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-tema="v2"][data-v3="1"] .hist-linea {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--e19-border);
+}
+
+:root[data-tema="v2"][data-v3="1"] .hist-hora {
+  color: var(--e19-muted);
+  font-family: var(--e19-font-mono);
+  font-size: 13px;
+}
+
+:root[data-tema="v2"][data-v3="1"] .hist-que {
+  overflow-wrap: anywhere;
+}
+
+:root[data-tema="v2"][data-v3="1"] .hist-aviso {
+  display: block;
+  color: var(--e19-warning-badge-ink);
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  :root[data-tema="v2"][data-v3="1"] .hist-linea {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  :root[data-tema="v2"][data-v3="1"] .hist-volver {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

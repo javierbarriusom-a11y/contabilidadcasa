@@ -8,6 +8,7 @@
 
 - **`main`:** N31 publicada (`31ae03d`, #747, 4/12), la lista D-N74 (`7e50611`, #746), N25 (`7b26593`, #745), N61 (`7a1b0b9`, #744) y N59 (`ff7385f`, #743); N46 retirada en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
 - **Pruebas:** `npm test` **7.307/7.307** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **8/12 (11): N98 hecha (tras `?v3=1`).** Ajustes › Datos y avisos › «Qué hemos cambiado»: cada edición con su valor de antes y «Volver a…». Es de este dispositivo (no va en la copia).
 - **8/12 (10): N100 hecha (tras `?v3=1`).** En Plan › Previsión › «Lo que viene», la paga extra o un cobro suelto lleva «¿y los 1.800 € de más?» / «¿qué hacemos con él?», que abre la escalera del próximo euro con ese importe escrito.
 - **8/12 (9): N101 hecha (tras `?v3=1`).** Al marcar «Recordar también por palabras», Clasificar dice también cuántos movimientos que ya tienen partida pasarían a la nueva y cuántos se quedan (su regla manda).
 - **8/12 (8): N102 hecha (tras `?v3=1`).** El buscador ⌘K encuentra las tarjetas de Ajustes («tae», «reserva», «exportar», «nombres») y lleva a su área con el primer campo enfocado. Sin la bandera, el buscador de siempre.
