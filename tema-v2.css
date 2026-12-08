@@ -84,6 +84,12 @@
 /* ---------- Oscuro: el sistema lo pide y el hogar no ha forzado claro ---------- */
 @media (prefers-color-scheme: dark) {
   :root[data-tema="v2"]:not([data-theme="light"]) {
+    /* N115 (a): colores de TEXTO con contraste ≥ 4,6:1 en oscuro (ver el bloque «N115 (a)» al final). */
+    --v2-texto-positivo: #48a976;
+    --v2-texto-negativo: #d88078;
+    --v2-texto-kicker: #32aa83;
+    --v2-texto-ok: #5fc08a;
+    --v2-texto-sobre-teal: var(--e19-accent-ink);
     --bg: #111614;
     --surface: #1a201d;
     --surface-soft: #202724;
@@ -140,6 +146,12 @@
 
 /* ---------- Oscuro forzado desde Personalizar ---------- */
 :root[data-tema="v2"][data-theme="dark"] {
+  /* N115 (a): colores de TEXTO con contraste ≥ 4,6:1 en oscuro. */
+  --v2-texto-positivo: #48a976;
+  --v2-texto-negativo: #d88078;
+  --v2-texto-kicker: #32aa83;
+  --v2-texto-ok: #5fc08a;
+  --v2-texto-sobre-teal: var(--e19-accent-ink);
   --bg: #111614;
   --surface: #1a201d;
   --surface-soft: #202724;
@@ -7918,3 +7930,61 @@
   text-transform: none;
   letter-spacing: normal;
 }
+
+/* ---------- N115 (a) · contraste y letra mínima (8/12/2026, D-N88 c) ----------
+   Medido con axe (color-contrast) en 14 pantallas del tema v2, claro y oscuro, a 390 y 1440 px: 134 nodos en 26 combinaciones por
+   debajo de 4,5:1, y 9 tipos de texto por debajo de 11 px. Arreglo SOLO del v2 (el clásico es la red, D-N74 D2) y sin tocar los tokens
+   compartidos de fondo (--teal, --red y --green pintan también botones con texto blanco): los colores de TEXTO salen de tres tokens
+   propios, con el mismo tono y más luz en oscuro (≥ 4,6:1 sobre --surface, --surface-soft y --e19-accent-soft). Desviación anotada en
+   docs/rediseno/ESTADO.md §4. Lo vigila tests/n115-contraste-v2.spec.cjs. */
+:root[data-tema="v2"] {
+  --v2-texto-positivo: #1a7447;
+  --v2-texto-negativo: var(--red);
+  --v2-texto-kicker: var(--teal);
+  --v2-texto-sobre-ink: var(--surface);
+  --v2-texto-ok: #1a7447;
+  --v2-texto-sobre-teal: #ffffff;
+}
+
+/* En oscuro, estos tokens se redefinen en los dos bloques de oscuro de arriba (N115 a). */
+
+/* Las filas de bloque de Partidas pintan sus cifras en blanco sobre azul: esas siguen con su color. */
+:root[data-tema="v2"] .positive:not(.visual-section-row > *) { color: var(--v2-texto-positivo); }
+:root[data-tema="v2"] .negative:not(.visual-section-row > *) { color: var(--v2-texto-negativo); }
+:root[data-tema="v2"] .panel-kicker:not(.e19-home .e6-coverage-card .panel-kicker, .e19-registrar-recalc .panel-kicker) { color: var(--v2-texto-kicker); }
+:root[data-tema="v2"] .p2-kicker.p2-kicker { color: var(--v2-texto-kicker); }
+
+/* Botones con fondo de tinta: en oscuro la tinta es clara, así que el texto blanco quedaba a 1,2:1. */
+:root[data-tema="v2"] :is(.visual-bulk-edit-grid button, .secondary-button.emphasis, .scenario-buttons button.active, .project-form button, #downloadCsv, .concept-editor button, button[data-partidas-add-row], .data-form button, .state-safety-actions button:first-child, .laboratorio-retirada-note) {
+  color: var(--v2-texto-sobre-ink);
+}
+:root[data-tema="v2"] .laboratorio-retirada-title { color: color-mix(in srgb, var(--v2-texto-sobre-ink) 78%, transparent); }
+
+/* Fondos de tabla fijos (#fafbfc, #edf3f5) que no cambiaban con el oscuro. */
+:root[data-tema="v2"] :is(.visual-line-row:nth-child(even) td:first-child, .prevision-table tbody tr:nth-child(even):not(.prevision-group-row) td:first-child, .prevision-monthly-table .prevision-fila-detalle td) {
+  background: var(--surface-soft);
+}
+:root[data-tema="v2"] thead th { background: var(--surface-soft); color: var(--muted); }
+
+/* Texto secundario sobre fondos teñidos. */
+:root[data-tema="v2"] :is(.e19-registrar-recalc-item span, .e9-activation-card p) { color: var(--e19-ink); opacity: 1; }
+/* Las cifras del resumen de Partidas van en un recuadro más oscuro que la tarjeta: el gris de la regla de A1b quedaba a 3,8:1. Misma
+   cadena de :not() que esa regla, para ganarle. */
+:root[data-tema="v2"] .e19-planificacion-partidas :is(.planificacion-partidas-summary, .planificacion-partidas-simulador) .asesor-decision-stat span:not([class*="badge"]):not([class*="chip"]):not([class*="pill"]) { color: var(--e19-ink); opacity: 1; }
+:root[data-tema="v2"] .transfer-adjusted-section .visual-calculated-label small { color: #ffffff; opacity: 1; }
+:root[data-tema="v2"] :is(.planificacion-partidas-summary, .e19-deuda-decidir, .e19-escenario-motor) .deuda-ruta-check.is-ok {
+  color: var(--v2-texto-ok);
+  background: color-mix(in srgb, var(--e19-success) 10%, var(--e19-surface-soft));
+}
+:root[data-tema="v2"] .planificacion-partidas-summary .deuda-ruta-check.is-neutral { color: var(--e19-muted); background: var(--e19-surface-soft); }
+:root[data-tema="v2"] .e19-badge-success { color: var(--e19-accent-ink); }
+/* Fondo --e19-accent con texto blanco: en oscuro el acento es claro (1,8:1). --e19-accent-ink es blanco en claro y tinta en oscuro. */
+:root[data-tema="v2"] :is(.e19-deuda-decidir .deuda-decidir-tab.is-active, .e19-cierre .cierre-step.is-active .cierre-step-index, .datos-importar-steps li.is-active span, .datos-importar-row-actions .e19-btn.is-active) { color: var(--e19-accent-ink); }
+/* Botones con fondo --teal: en oscuro el verde es claro y el blanco quedaba a 3,4:1. */
+:root[data-tema="v2"] :is(.series-form button, #ajustesArea-cuentas) { color: var(--v2-texto-sobre-teal); }
+:root[data-tema="v2"] .e19-kpi-note a { color: inherit; text-decoration: underline; }
+
+/* Letra mínima de 11 px en todo lo que se lee o se toca. */
+:root[data-tema="v2"] .e19-badge { font-size: 11px; }
+:root[data-tema="v2"] .pre-impacto-signo { font-size: 11px; }
+:root[data-tema="v2"] small { font-size: max(11px, 0.8em); }
