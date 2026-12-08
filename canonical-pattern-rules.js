@@ -193,9 +193,9 @@
    * N101 (8/12/2026) · Lo que la regla nueva haría con lo que YA tiene partida, para decirlo antes de guardarla. Una regla por
    * palabras pierde ante la del concepto exacto y ante «solo este movimiento» (`single`, `split`, `dictionary`): esos se quedan.
    * Gana a la coincidencia de nombre (`exact`). Ante otra regla por palabras, manda `best`. Solo cuenta lo que cambiaría de partida.
-   * @param {object} rule la regla nueva (de `rulesOf`)
+   * @param {any} rule la regla nueva (de `rulesOf`)
    * @param {Array<Record<string, any>>} rows los movimientos que ya tienen partida (los sin partida los cuenta `preview`)
-   * @param {{ current: (row: any) => ({ rowKey: string, source: string, patternKey?: string } | null), rules?: object[] }} opciones
+   * @param {{ current?: (row: any) => ({ rowKey: string, source: string, patternKey?: string } | null), rules?: any[] }} [opciones]
    * @returns {{ cambian: Array<{ row: any, from: string, por?: string }>, quedan: Array<{ row: any, from: string, source: string }> }}
    */
   function collisions(rule, rows, { current, rules = [] } = {}) {
