@@ -8,6 +8,7 @@
 
 - **`main`:** N31 publicada (`31ae03d`, #747, 4/12), la lista D-N74 (`7e50611`, #746), N25 (`7b26593`, #745), N61 (`7a1b0b9`, #744) y N59 (`ff7385f`, #743); N46 retirada en su PR. Antes, el de N35-N44 (1/12); ver `PROJECT_STATE.md` (entrada del 1/12). Antes: `25c02cc` (propuesta N35-N44, #731) y `d3a279b` (N32, #730).
 - **Pruebas:** `npm test` **7.307/7.307** tras `npm ci`. Superficie: **188 titulares**, Ajustes 59 (D-N53: sin superficie nueva hasta el 14/1).
+- **8/12 (16): N97 se mide antes de construirse.** El informe de N26 lleva desde hoy «Hoy con cifras al abrir: X s de mediana» (solo números). Si en el iPhone pasa de 1,5 s, se construye; si no, se descarta. En el contenedor, 1,2 s (CPU 1x) y 4,6 s (4x), sin datos del hogar: no decide.
 - **8/12 (15): N105 hecha (tras `?v3=1`).** Un mes antes de que acabe un préstamo, Hoy avisa de la cuota que se libera: «¿Y si la pasamos a la siguiente deuda?» la prueba en el camino a deuda cero, «Subir el ahorro» lleva al Plan, «Dejarla libre» lo calla.
 - **8/12 (14): N99 hecha (tras `?v3=1`).** «¿Me lo puedo permitir?» deja apuntar la compra; a los 30 días, Hoy pregunta si sigue en pie con la previsión de ese día.
 - **8/12 (13): N106 hecha (tras `?v3=1`).** En el escritorio, «?» enseña los atajos: g+h/m/p/t/d/a para ir a cada sección, «/» buscar, «n» añadir.

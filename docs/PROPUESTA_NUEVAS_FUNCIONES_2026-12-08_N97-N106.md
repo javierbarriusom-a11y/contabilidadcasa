@@ -25,7 +25,7 @@
 
 ## 1. Las diez
 
-### N97 · Hoy instantáneo: la última Hoy, pintada al abrir
+### N97 · Hoy instantáneo: la última Hoy, pintada al abrir · **8/12: NO construida; primero se mide en el iPhone (el informe de N26 lleva ya el arranque). En el contenedor: 1,2 s a CPU 1x y 4,6 s a 4x en visita repetida, sin datos del hogar**
 - **Sección:** Hoy (arranque de la app).
 - **Problema:** `app.js` tiene ~32.000 líneas y Hoy se pinta cuando todo ha cargado; en un iPhone desde la pantalla de inicio hay un hueco en blanco
   o de esqueleto cada vez que se abre, que es justo cuando se quiere la respuesta («¿vamos bien?»).
