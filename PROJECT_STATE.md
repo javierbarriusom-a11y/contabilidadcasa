@@ -118,6 +118,13 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 8 de diciembre de 2026 (4): D-N86, se levanta el freno de «Usar lo medido…» (solo documentación)
+
+- **D-N86 respondida** («sí, levanta el freno de "Usar lo medido"»). Antes, leído el código (`views/prevision-v2.js`, N58): escribe «Gasto variable estimado» con lo medido desde el enero siguiente **hasta el final del plan** (no tiene el problema del mes trece, H2), **resta lo que el plan ya pone en las filas de las tarjetas** (no cuenta la tarjeta dos veces) y enseña «Qué ocurrirá» antes de «Aplicar»; se deshace hasta recargar (después, en Plan › Partidas › Series). Pasos dados al hogar: copia completa, captura de «¿Llego?» antes y después sin recargar. **El freno sigue** en «Ajustar», «Usar el día N» y «Apartar».
+- **Hoja del hogar 12/12** (artefacto privado) actualizada: el punto 2 del freno, levantado; **B3 en pausa** con sus pasos viejos (ponían la extra de junio mal: es de 1.500, no de 1.100) y sin «Ajustar».
+- Pendientes del hogar: D-N85 (reconsiderar D-N78) y qué es «Hacienda-Otros ingresos». **Siguiente decisión libre: D-N87.**
+- Pruebas: `npm test` **7.312/7.312** (solo documentación).
+
 ## Cierre de sesión — 8 de diciembre de 2026 (3): diagnóstico de la previsión con las capturas y N90 (arreglo E1, D-N81)
 
 - **Capturas del hogar recibidas** (seis) y la hoja «Hoja de diagnóstico 8/12» (artefacto privado) con sus respuestas. **Diagnóstico** en `docs/DIAGNOSTICO_PREVISION_2026-12-08.md`, sin cifras ni nombres: la previsión a 12 meses es **optimista de forma estructural** (el plan no recoge el gasto que se paga con tarjeta y cuenta de aquí en adelante un cobro mensual muy por encima de lo que llega); juntos, del orden de todo el ahorro previsto. H3, H4 y H6 confirmadas; **H5 descartada** (esa fila es el mayor ingreso inflado); **H7 explicada**: veinte pagos sin día conocido se ponen el día 8 por convención (`canonical-timing.js`) y hoy es 8; y con el saldo de hoy y el extracto de hace seis días, lo ya cobrado puede restarse dos veces. B3 se puede hacer ya a mano (extras del local en junio y noviembre; no hay extra en diciembre).

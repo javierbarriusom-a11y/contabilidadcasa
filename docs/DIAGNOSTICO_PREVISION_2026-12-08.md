@@ -36,7 +36,7 @@ arregla N90 (D-N81).
 1. **El hogar:** decir qué es el cobro de la fila de Hacienda y, si no va a subir, corregir su plan a lo que llega (a mano en Plan ›
    Partidas, sin «Ajustar»).
 2. **El hogar:** B3 a mano: el local, el importe de siempre cada mes y los extras en junio y noviembre.
-3. **Decisión (D-N86):** levantar el freno solo para «Usar lo medido en la previsión desde enero», que es la corrección del gasto diario.
+3. **D-N86 respondida el 8/12: sí.** levantar el freno solo para «Usar lo medido en la previsión desde enero», que es la corrección del gasto diario.
    Sin N75 (vista previa del suelo) se aplica a ciegas: por eso, con una captura de «¿Llego?» antes y otra después, **sin recargar entre
    medias** (se deshace hasta recargar). Ojo: **no** añadir además la tarjeta como partida, porque el variable medido ya la incluye
    (contaría dos veces).
