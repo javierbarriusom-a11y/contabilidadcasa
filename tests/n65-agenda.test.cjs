@@ -131,7 +131,7 @@ test("accesibilidad: cada línea es un botón que despliega su detalle, con aria
 
 test("registro: el motor y la hoja de estilos se cargan, van en la caché sin conexión y en el sitio publicado", () => {
   const html = read("index.html");
-  assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=20261205n65b?"><\/script>/);
+  assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=(?:20261208n90|20261205n65b?)"><\/script>/);
   assert.ok(html.indexOf("canonical-ocurrencias.js?v=") < html.indexOf("views/prevision-v2.js?v="), "el motor antes de la vista");
   assert.match(html, /<link rel="stylesheet" href="agenda\.css\?v=20261205n65" \/>/);
   assert.match(read("service-worker.js"), /"\.\/canonical-ocurrencias\.js"/);

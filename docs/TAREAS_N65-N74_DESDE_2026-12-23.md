@@ -25,6 +25,8 @@ Visto en las capturas del hogar y en el código; **no probado** en la app.
 
 **Pendiente del hogar para cerrar el diagnóstico** (hoja, bloque «Martes 8/12»): tabla «Partidas a revisar»; resto de la tabla mensual de «Qué hay dentro»; el real de los últimos doce meses del ingreso con extras y cuándo llega cada extra; Agenda › Pagos › 30 días; fecha del último extracto y saldo real de hoy.
 
+**8/12 (tarde): llegaron las capturas.** Veredictos en `docs/DIAGNOSTICO_PREVISION_2026-12-08.md` §1: H3, H4 y H6 confirmadas; H5 descartada (es el mayor ingreso inflado); H7 explicada y con N90 hecha como arreglo E1. B3 ya se puede hacer a mano (extras en junio y noviembre).
+
 ## 2. Reglas comunes a las diez
 
 - **Un PR por tarea**, con `npm run verify` completo y las guardias de siempre (XGO-01, capacidades, medidor XGO-02, CAT-17, ARQ-3 con `canonical-ocurrencias.js` en el contador de motores).
@@ -95,4 +97,4 @@ Las tareas de seguridad de §10.2 de la propuesta (N75, N76, N77) **no estaban**
 
 ## 5. Qué se enseña el 12/12
 
-**D-N78 sigue sin responder.** Provisional **(c), esperar al 22/12**: «solo Hoy» (b) no evita la previsión (H1) y «tal cual» (a) enseña un saldo final no explicado (H6) y un aviso de suelo sin validar (H7).
+**D-N78 respondida el 8/12: (a) «tal cual», antes del diagnóstico.** Con él (la previsión a 12 meses no se sostiene con lo medido) se pide reconsiderar: **D-N85**. Mi recomendación sigue siendo **(c), esperar al 22/12**: «solo Hoy» (b) no evita la previsión (H1) y «tal cual» (a) enseña un saldo final no explicado (H6) y un aviso de suelo sin validar (H7).

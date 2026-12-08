@@ -225,5 +225,38 @@
     return { juzga: true, dias, lectura, desvio, fuera: desvio !== null && Math.abs(desvio) > umbral, mediana: med };
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste });
+  /**
+   * N90 (D-N81, 8/12/2026, arreglo E1 de H7): de cuándo es la previsión. Solo lee: no cambia ninguna cifra. Devuelve desde qué saldo y
+   * qué extracto parte, y dos avisos que el hogar no podía ver: (1) los pagos sin día conocido que la app pone el día 8 por convención
+   * («estimación alisada», canonical-timing.js) en la fecha que se esté explicando —si el punto más bajo cae un día 8, suele ser por eso—, y
+   * (2) los pagos previstos para hoy cuando el extracto es anterior a hoy: si alguno ya se cobró, el saldo de hoy ya lo descuenta y la
+   * previsión lo resta otra vez. rows: filas del motor diario ({ date, events }); fecha: el día que se explica (punto más bajo o momento
+   * más justo).
+   */
+  function anclaje(rows, options = {}) {
+    const today = text(options.today);
+    const saldo = /^\d{4}-\d{2}-\d{2}/.test(text(options.balanceDate)) ? text(options.balanceDate).slice(0, 10) : "";
+    const extracto = /^\d{4}-\d{2}-\d{2}/.test(text(options.lastMovement)) ? text(options.lastMovement).slice(0, 10) : "";
+    const fecha = text(options.fecha);
+    const lista = Array.isArray(rows) ? rows : [];
+    const pagos = (date, filtro) => {
+      const row = lista.find((item) => item && item.date === date);
+      const eventos = (row?.events || []).filter((event) => event && event.kind === "outflow" && Number(event.amount) > 0 && filtro(event));
+      return { n: eventos.length, importe: round2(eventos.reduce((sum, event) => sum + Number(event.amount), 0)) };
+    };
+    const alisado = (event) => text(event.source).toLowerCase().startsWith("estimación alisada");
+    const dia8 = fecha ? pagos(fecha, alisado) : { n: 0, importe: 0 };
+    const hoy = today && extracto && extracto < today ? pagos(today, (event) => text(event.confidence || "estimated") === "estimated") : { n: 0, importe: 0 };
+    const dias = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+    return {
+      saldo: saldo || null,
+      extracto: extracto || null,
+      diasExtracto: extracto && today ? Math.max(0, dias(extracto, today)) : null,
+      fecha: fecha || null,
+      dia8,
+      hoy,
+    };
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, anclaje });
 });
