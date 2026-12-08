@@ -96,7 +96,7 @@
 - **Dependencias:** R5 graduada (13/12).
 - **Voto:** **alta**, pequeña.
 
-### N103 · «Solo mirar»: un candado de escritura para este dispositivo
+### N103 · «Solo mirar»: un candado de escritura para este dispositivo · **HECHA el 8/12: sin punto único de escritura, envolviendo localStorage, IndexedDB y fetch solo con el candado puesto**
 - **Sección:** Ajustes › Hogar y cuentas, y la marca FC (un candado visible).
 - **Problema:** A3 opción 1 deja entrar a la segunda persona con la sesión del hogar bajo la norma «mirar, no tocar». Una norma no evita un toque
   en un campo; una edición suya se sincroniza como si fuera del hogar.
