@@ -206,6 +206,7 @@ const files = [
   "ajustes-buscador.js",
   "atajos.js",
   "lista-espera.js",
+  "cuota-liberada.js",
   "escenario-ui.js",
   "canonical-loan-payoff-plan.js",
   "canonical-loan-offers-compare.js",

@@ -515,3 +515,25 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* N105: la cuota que se libera (Hoy y Deuda › Ruta). */
+:root[data-tema="v2"][data-v3="1"] .cuota-liberada {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+:root[data-tema="v2"][data-v3="1"] .cuota-liberada-titulo {
+  margin: 0;
+}
+
+:root[data-tema="v2"][data-v3="1"] .cuota-liberada-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:root[data-tema="v2"][data-v3="1"] .cuota-liberada-ruta ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

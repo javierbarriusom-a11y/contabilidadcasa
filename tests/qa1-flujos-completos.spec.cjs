@@ -17144,3 +17144,29 @@ test.describe("N99 · Lista de espera de compras", () => {
     expect(pageErrors).toEqual([]);
   });
 });
+
+// N105 (8/12/2026, solo con ?v3=1): un préstamo INVENTADO que acaba el mes que viene avisa en Hoy y «¿Y si la pasamos…?» lo prueba en el camino.
+test.describe("N105 · La cuota que se libera", () => {
+  test("a 390 px: aviso en Hoy, prueba en «Camino a deuda cero» con la cuota como extra y la lista en Deuda › Ruta", { tag: "@safari" }, async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: new Date(2026, 11, 8, 10, 0, 0) });
+    await page.goto("/index.html?v3=1#home");
+    await expect(page.locator("#hoyV2")).toBeVisible({ timeout: 15000 });
+    await page.evaluate(() => {
+      const antes = escenarioMotorDebtOptions;
+      window.escenarioMotorDebtOptions = () => [...antes(), { id: "coche-inventado", entity: "Banco INVENTADO", type: "Préstamo", currentPrincipal: 470, currentPayment: 240, scheduledPayment: 240, remainingInstallments: 2, apr: 5, paymentStatus: "active" }];
+      render();
+    });
+    const aviso = page.locator("#cuotaLiberadaHoy .cuota-liberada");
+    await expect(aviso).toContainText("El mes que viene se paga la última cuota de Banco INVENTADO", { timeout: 15000 });
+    await expect(aviso).toContainText("se liberan 240 €/mes desde febrero de 2027");
+    await aviso.locator('[data-cuota-liberada="deuda"]').click();
+    await expect(page).toHaveURL(/#deuda-ruta$/);
+    await expect(page.locator("#caminoDeudaExtra")).toHaveValue("240", { timeout: 15000 });
+    await expect(page.locator("#caminoDeudaExtra")).toBeVisible();
+    await expect(page.locator("#cuotaLiberadaRuta")).toContainText("Banco INVENTADO");
+    expect(pageErrors).toEqual([]);
+  });
+});

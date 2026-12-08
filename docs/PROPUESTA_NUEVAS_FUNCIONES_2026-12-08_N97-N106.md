@@ -121,7 +121,7 @@
 - **Riesgo:** casi nulo.
 - **Voto:** **alta**, y con fecha: tiene que estar antes del 1/1/2027 o se pierde un año.
 
-### N105 · La cuota que se libera: cuando acaba un préstamo, la app propone a dónde va
+### N105 · La cuota que se libera: cuando acaba un préstamo, la app propone a dónde va · **HECHA el 8/12 (tras `?v3=1`): aviso en Hoy y línea en el camino a deuda cero; sin escribir en el plan ni línea en la Agenda (tras su bandera)**
 - **Sección:** Deuda › Plan y la Agenda (mejora de `camino-deuda-cero`, que dice cuándo acaba cada contrato pero no qué pasa después).
 - **Problema:** el mes en que termina un préstamo, su cuota desaparece del plan y el dinero se diluye en el gasto variable sin que nadie decida.
 - **UX/UI:** en la Agenda, el mes de la última cuota lleva una línea «Se liberan 240 €/mes desde marzo». Un mes antes, en Hoy: «El mes que viene
