@@ -125,7 +125,7 @@ test("integración · el motor se carga antes que Clasificar y app.js, y va en l
   // La ficha pasó a 20261119dat07 con «Dividir en varias partidas» (DAT-07).
   assert.ok(/ficha-movimiento-ui\.js\?v=(?:20261203nom|20261203ren|20261119dat07|20261127dn57|20261128p2|20261129n14|20261129n8)/.test(html)); // y a 20261127dn57 con «+ Nueva partida» (D-N57)
   // Clasificar pasó a 20261118dec18 con la meta del 95 % en la bandeja (DEC-18, clasV2Meta).
-  assert.ok(/views\/clasificar-v2\.js\?v=(?:20261120dec14|20261128p2|20261129n5)/.test(html));
+  assert.ok(/views\/clasificar-v2\.js\?v=(?:20261120dec14|20261128p2|20261129n5|20261208n101)/.test(html));
 });
 
 test("CLA-03 · propone la partida del movimiento ya clasificado que más se parece, y dice cuánto se fía", () => {
@@ -157,4 +157,34 @@ test("integración · todas las reglas por palabras se ven y se quitan en Movimi
   assert.match(quitar, /delete movementMappings\[key\];/);
   assert.match(quitar, /applyMovementMappingsToActuals\(\);/, "los reales se recalculan al quitarla");
   assert.match(quitar, /movementMappings\[key\] = antes;/, "se deshace");
+});
+
+// N101 (8/12/2026, solo con ?v3=1): lo que la regla nueva haría con lo que YA tiene partida.
+test("N101 · collisions: gana a la coincidencia de nombre y a una regla con menos palabras; pierde ante el concepto exacto", () => {
+  const motor = require("../canonical-pattern-rules.js");
+  const nueva = motor.rulesOf({ "patron|expense|amazon prime": { kind: "expense", rowKey: "suscripciones", patron: { palabras: ["amazon", "prime"] } } })[0];
+  const vieja = motor.rulesOf({ "patron|expense|amazon": { kind: "expense", rowKey: "compras", patron: { palabras: ["amazon"] } } })[0];
+  const fila = (movement, amount = -9.99) => ({ movement, amount, details: "" });
+  const a = fila("AMAZON PRIME ES 1"), b = fila("AMAZON PRIME ES 2"), c = fila("AMAZON PRIME ES 3"), d = fila("AMAZON PRIME ES 4"), e = fila("MERCADONA");
+  const actual = new Map([
+    [a, { rowKey: "compras", source: "pattern", patternKey: vieja.key }],
+    [b, { rowKey: "ocio", source: "exact" }],
+    [c, { rowKey: "compras", source: "dictionary" }],
+    [d, { rowKey: "suscripciones", source: "dictionary" }],
+    [e, { rowKey: "super", source: "dictionary" }],
+  ]);
+  const r = motor.collisions(nueva, [a, b, c, d, e], { current: (row) => actual.get(row) || null, rules: [vieja] });
+  assert.deepEqual(r.cambian.map((x) => [x.row, x.from]), [[a, "compras"], [b, "ocio"]], "más palabras gana; el nombre parecido cede");
+  assert.deepEqual(r.quedan.map((x) => [x.row, x.source]), [[c, "dictionary"]], "la regla del concepto exacto manda; lo que ya va a esa partida no cuenta");
+  const masLarga = motor.rulesOf({ "patron|expense|amazon prime es": { kind: "expense", rowKey: "compras", patron: { palabras: ["amazon", "prime", "es"] } } })[0];
+  const r2 = motor.collisions(nueva, [a], { current: () => ({ rowKey: "compras", source: "pattern", patternKey: masLarga.key }), rules: [masLarga] });
+  assert.equal(r2.cambian.length, 0);
+  assert.equal(r2.quedan[0].source, "pattern", "la otra regla, más concreta, sigue mandando");
+});
+
+test("N101 · Clasificar lo dice tras la bandera, sin tocar la frase de siempre", () => {
+  const clas = fs.readFileSync(path.join(__dirname, "..", "views", "clasificar-v2.js"), "utf8");
+  assert.match(clas, /function clasV2PatronChoques\(group\) \{\n  const motor = globalThis\.FinanceCanonicalPatternRules;\n  const v3 = document\.documentElement\?\.dataset\?\.v3 === "1"/);
+  assert.match(clas, /id="clasificarV2PatronChoques" role="status"\$\{choques \? "" : " hidden"\}/);
+  assert.match(clas, /De los que ya tienen partida y también encajan: /);
 });

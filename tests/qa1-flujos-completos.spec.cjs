@@ -16780,3 +16780,273 @@ test.describe("N46 · Plan deuda óptimo retirado", () => {
     });
   }
 });
+
+// R5 · Ajustes con submenú (V3, 8/12/2026, «Construir tras bandera, estrenar el 13»): con ?v3=1, en el escritorio las áreas son un
+// submenú vertical y se ve una sola; sin la bandera, todo a la vista como siempre (D-N29); en el móvil, las pestañas de siempre.
+test.describe("R5 · Ajustes con submenú (solo con ?v3=1)", () => {
+  test("a 1440 px con la bandera: submenú vertical, una sola área, arriba/abajo cambia de área", async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html?v3=1#ajustes");
+    const menu = page.locator("#ajustesAreas");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await expect(menu).toHaveAttribute("aria-orientation", "vertical");
+    await expect(page.locator("#ajustesAnchors")).toBeHidden();
+    await page.locator("#ajustesArea-cuentas").click();
+    await expect(page.locator("#ajustes-hogar")).toBeVisible();
+    await expect(page.locator("#ajustes-laboratorio")).toBeHidden();
+    const caja = await menu.boundingBox();
+    const grupo = await page.locator("#ajustes-hogar").boundingBox();
+    expect(grupo.x, "los grupos, a la derecha del submenú").toBeGreaterThan(caja.x + caja.width);
+    await page.locator("#ajustesArea-cuentas").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("#ajustesArea-plan")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#ajustes-operacion")).toBeVisible();
+    await expect(page.locator("#ajustes-hogar")).toBeHidden();
+    await page.locator("#ajustesArea-todo").click();
+    await expect(page.locator("#ajustes-laboratorio")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
+    // La bandera dura la pestaña: recargar sin ella la conserva; ?v3=0 la quita.
+    await page.goto("/index.html#ajustes");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await page.goto("/index.html?v3=0#ajustes");
+    await expect(page.locator("#ajustes-hogar")).toBeVisible({ timeout: 15000 });
+    await expect(menu).toBeHidden();
+    expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+  });
+
+  test("a 1440 px sin la bandera: como siempre, todo a la vista y sin submenú", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html#ajustes");
+    await expect(page.locator("#ajustes-hogar")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("#ajustesAreas")).toBeHidden();
+    await expect(page.locator("#ajustesAnchors")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.dataset.v3 || null)).toBeNull();
+  });
+
+  test("a 390 px con la bandera: las pestañas de siempre, en horizontal", enSafari({ width: 390 }), async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/index.html?v3=1#ajustes");
+    const menu = page.locator("#ajustesAreas");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await expect(menu).toHaveAttribute("aria-orientation", "horizontal");
+    expect(await menu.evaluate((el) => getComputedStyle(el).flexDirection)).toBe("row");
+  });
+});
+
+// D2 · Inversión con el diseño (V3, D-N87: solo con ?v3=1): la cabecera encima de la Cartera de siempre, con la cifra, lo aportado
+// frente al mercado, el reparto frente a la política y tres accesos; sin la bandera, escondida.
+test.describe("D2 · Inversión con el diseño (solo con ?v3=1)", () => {
+  const sembrar = (page) => page.evaluate(() => {
+    const p = (id, type, costBasis, currentValue, asOf) => ({ id, type, label: id, quantity: 0, costBasis, currentValue, asOf, acquisitionDate: "2024-01-10", provenance: "declared", contributions: [] });
+    scenarioSettings.portfolioPositions = [p("a", "fondo", 30000, 34800, "2026-12-05"), p("b", "etf", 9000, 8900, "2026-12-05")];
+    scenarioSettings.portfolioTargets = { fondo: 70, etf: 30 };
+    globalThis.FinanceInversionV3.pintar();
+  });
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px con la bandera: cifra, reparto, accesos y sin desbordar`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#inversion-cartera");
+      const caja = page.locator("#inversionV3");
+      await expect(caja).toBeVisible({ timeout: 15000 });
+      await expect(caja).toContainText("Aún no hay posiciones");
+      await sembrar(page);
+      await expect(caja.locator(".inv3-cifra-grande")).toHaveText("43.700 €");
+      await expect(caja).toContainText("Reparto frente a la política");
+      await expect(caja.locator(".inv3-acceso")).toHaveCount(3);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
+      await caja.locator('[data-inv3-ir="valoracionCard"]').click();
+      await expect(page).toHaveURL(/#inversion-cartera$/);
+      await expect(page.locator("#valoracionCard")).toBeInViewport();
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+
+  test("a 1440 px sin la bandera: la Cartera de siempre, sin cabecera", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html?v3=0#inversion-cartera");
+    await expect(page.locator("#valoracionCard")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("#inversionV3")).toBeHidden();
+  });
+});
+
+// R1 fase C · Movimientos (V3, D-N87: solo con ?v3=1): el título lo primero, sin la tira de cinco cifras encima y sin recuadro.
+test.describe("R1 fase C · Movimientos (solo con ?v3=1)", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: con la bandera sin tira y el título arriba; sin ella, como siempre`, enSafari(viewport), async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#movements");
+      const titulo = page.locator("#movimientosV2 h1, #movimientosV2 h2").first();
+      await expect(titulo).toBeVisible({ timeout: 15000 });
+      await expect(page.locator("#topbarStatusStrip")).toBeHidden();
+      expect((await titulo.boundingBox()).y, "el título, arriba").toBeLessThan(110);
+      await page.goto("/index.html?v3=0#movements");
+      await expect(titulo).toBeVisible({ timeout: 15000 });
+      if (viewport.width > 860) await expect(page.locator("#topbarStatusStrip")).toBeVisible();
+    });
+  }
+});
+
+// N103 · «Solo mirar» (8/12/2026): se pone en Ajustes con ?v3=1 y, una vez puesto, manda con bandera o sin ella: nada se guarda en el
+// dispositivo (localStorage ni IndexedDB) ni se sube; no se puede escribir en los campos; se quita solo con su PIN.
+test.describe("N103 · Solo mirar", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: poner, no guarda nada, manda sin bandera y se quita con el PIN`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#ajustes");
+      await abrirAreaDeAjustes(page, "#ajustes-hogar");
+      await expect(page.locator("#soloMirarCard")).toBeVisible({ timeout: 15000 });
+      await page.fill("#soloMirarPinPoner", "12");
+      await page.locator("[data-solo-mirar-poner] button").click();
+      await expect(page.locator("[data-solo-mirar-poner] .solo-mirar-error")).toHaveText("Escribe 4 cifras.");
+      await page.fill("#soloMirarPinPoner", "1234");
+      await page.locator("[data-solo-mirar-poner] button").click();
+      await expect(page.locator("#soloMirarFranja")).toBeVisible({ timeout: 15000 });
+      const antes = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+      expect(await page.evaluate(() => { try { localStorage.setItem("x", "1"); return "escrito"; } catch (e) { return e.name; } })).toBe("NotAllowedError");
+      expect(await page.evaluate(() => fetch("https://txlpeozcnpfzscotxhzu.supabase.co/rest/v1/x", { method: "POST" }).then(() => "enviado", (e) => e.name))).toBe("NotAllowedError");
+      const campo = page.locator("#ajustes input[type='text']:visible").first();
+      await campo.click();
+      await page.keyboard.type("hola");
+      await expect(campo).toHaveValue("");
+      expect(await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])))).toBe(antes);
+      await page.goto("/index.html?v3=0#home");
+      await expect(page.locator("#soloMirarFranja")).toBeVisible({ timeout: 15000 });
+      await page.fill("#soloMirarPinQuitar", "0000");
+      await page.locator("[data-solo-mirar-quitar] button").click();
+      await expect(page.locator("[data-solo-mirar-quitar] .solo-mirar-error")).toHaveText("Ese no es el PIN.");
+      await page.fill("#soloMirarPinQuitar", "1234");
+      await page.locator("[data-solo-mirar-quitar] button").click();
+      await expect(page.locator("#soloMirarFranja")).toHaveCount(0, { timeout: 15000 });
+      await page.waitForFunction(() => globalThis.FinanceSoloMirar && globalThis.FinanceSoloMirar.activo() === false, null, { timeout: 15000 });
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+});
+
+test.describe("N102 · El buscador encuentra cualquier ajuste", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: «exportar» lleva a su área y enfoca la tarjeta; sin bandera no sale`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#home");
+      await expect(page.locator("#e17LauncherSearch")).toBeAttached({ timeout: 15000 });
+      await page.locator("body").press("Control+k");
+      await page.fill("#e17LauncherSearch", "tae");
+      await expect(page.locator("#e17LauncherResults .ajb-grupo button strong")).toHaveText(["Cuentas remuneradas"]);
+      await page.fill("#e17LauncherSearch", "exportar");
+      const boton = page.locator("#e17LauncherResults .ajb-grupo button").first();
+      await expect(boton).toContainText("Exportar");
+      await expect(boton).toContainText("Datos y avisos");
+      await boton.click();
+      await expect(page).toHaveURL(/#ajustes$/);
+      await expect(page.locator("#ajustes")).toHaveAttribute("data-ajustes-area", "datos");
+      await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("#ajustes-datos")))).toBe(true);
+      await page.goto("/index.html?v3=0#home");
+      await expect(page.locator("#e17LauncherSearch")).toBeAttached({ timeout: 15000 });
+      await page.locator("body").press("Control+k");
+      await page.fill("#e17LauncherSearch", "tae");
+      await expect(page.locator("#e17LauncherResults button").first()).toBeVisible();
+      await expect(page.locator("#e17LauncherResults .ajb-grupo")).toHaveCount(0);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
+
+// N101 (8/12/2026, solo con ?v3=1): antes de guardar una regla por palabras, Clasificar dice qué haría con lo que ya tiene partida.
+// Movimientos y reglas INVENTADOS: uno lo clasifica una regla por palabras más corta (pasaría a la nueva) y otro su regla del concepto (se queda).
+test.describe("N101 · Vista previa de una regla antes de guardarla", () => {
+  test("dice cuántos pasarían a esta partida y cuántos se quedan; sin la bandera no sale", { tag: "@safari" }, async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: new Date(2026, 10, 15, 10, 0, 0) });
+    const preparar = async () => {
+      await expect(page.locator("#movimientosV2")).toBeVisible({ timeout: 15000 });
+      return page.evaluate(() => {
+        const motor = FinanceCanonicalPatternRules;
+        const [k1, k2] = availableSeriesRows("expense").map(seriesKeyForRow);
+        const hoy = isoLocalDate(new Date());
+        const rows = [[-50, "CUOTA GIMNASIO FICTICIO ENE"], [-30, "GIMNASIO FICTICIO TIENDA"], [-80, "CUOTA GIMNASIO FICTICIO FEB"]]
+          .map(([amount, movement]) => ({ date: hoy, month: hoy.slice(0, 7), movement, details: "", amount, balance: null, account: "CaixaBank", source: "Extracto" }));
+        baseData.transactions = mergeTransactions(baseData.transactions || [], rows);
+        const vieja = motor.build({ kind: "expense", words: "gimnasio", rowKey: k1, label: "x", amount: 50, now: new Date().toISOString() });
+        movementMappings[vieja.key] = vieja.value;
+        const tienda = baseData.transactions.find((r) => r.movement === "GIMNASIO FICTICIO TIENDA");
+        movementMappings[movementMappingKey(tienda)] = { kind: "expense", rowKey: k2, label: "y" };
+        refreshMovementRollups();
+        render();
+        return [k1, k2];
+      });
+    };
+    const abrir = async (usadas) => {
+      await page.locator("#movimientosV2 [data-mov-v2-clasificar]").click();
+      const panel = page.locator("#clasificarV2");
+      for (let i = 0; i < 12 && !/GIMNASIO/.test(await panel.locator(".clas-v2-nombre").textContent()); i += 1) await panel.locator("[data-clas-v2-saltar]").click();
+      await expect(panel.locator(".clas-v2-nombre")).toHaveText("CUOTA GIMNASIO FICTICIO FEB");
+      if (!(await panel.locator("#clasificarV2Otra").isVisible())) await panel.locator("[data-clas-v2-otra]").click();
+      const valores = await panel.locator("#clasificarV2Otra option").evaluateAll((os) => os.map((o) => o.value));
+      await panel.locator("#clasificarV2Otra").selectOption(valores.find((v) => v && !usadas.includes(v)));
+      await panel.locator("[data-clas-v2-patron]").check();
+      await panel.locator("[data-clas-v2-patron-importe]").uncheck();
+      await panel.locator("#clasificarV2PatronPalabras").fill("gimnasio ficticio");
+      return panel;
+    };
+    await page.goto("/index.html?v3=1#movements");
+    const panel = await abrir(await preparar());
+    await expect(panel.locator("#clasificarV2PatronVista")).toContainText("Ahora no hay más movimientos sin partida que encajen");
+    const choques = panel.locator("#clasificarV2PatronChoques");
+    await expect(choques).toBeVisible();
+    await expect(choques).toContainText("De los que ya tienen partida y también encajan: uno pasaría a esta partida (hoy en ");
+    await expect(choques).toContainText("uno se queda como está, porque su regla manda");
+    await panel.locator("[data-clas-v2-patron-importe]").check();
+    await expect(panel.locator("#clasificarV2PatronChoques"), "con el importe pedido (72-88 €) no encaja ninguno: no sale").toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.goto("/index.html?v3=0#movements");
+    const panel2 = await abrir(await preparar());
+    await expect(panel2.locator("#clasificarV2PatronVista")).toBeVisible();
+    await expect(panel2.locator("#clasificarV2PatronChoques")).toBeHidden();
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+// N100 (8/12/2026, solo con ?v3=1): lo de más de un cobro (la paga extra de diciembre del ejemplo) lleva a la escalera con su importe.
+test.describe("N100 · Del cobro a la decisión", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: «¿y los 1.800 € de más?» abre la escalera con 1800 escrito; sin bandera no sale`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 11, 8, 9, 0, 0) });
+      await page.goto("/index.html?v3=1#plan");
+      await page.locator('[data-plan-tab="prevision"]').click();
+      const viene = page.locator("#planPrevisionV2 .prev-v2-viene");
+      await expect(viene).toBeVisible({ timeout: 15000 });
+      await viene.locator("summary").click();
+      const boton = viene.locator("[data-prevision-v2-euro]").first();
+      await expect(boton).toHaveText("¿y los 1.800 € de más?");
+      await boton.click();
+      await expect(page).toHaveURL(/#deuda-ruta$/);
+      // Con la vista nueva de Deuda › Plan, en su panel; si no (sin ella), la tarjeta en su sitio: en los dos, el importe escrito.
+      const campo = page.locator("#proxEuroImporte");
+      await expect(campo).toHaveValue("1800", { timeout: 15000 });
+      await expect(campo).toBeFocused();
+      await expect(page.locator("#proxEuroEnCuentas")).not.toBeChecked();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.goto("/index.html?v3=0#plan");
+      await page.locator('[data-plan-tab="prevision"]').click();
+      await expect(viene).toBeVisible({ timeout: 15000 });
+      await expect(viene.locator("[data-prevision-v2-euro]")).toHaveCount(0);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});

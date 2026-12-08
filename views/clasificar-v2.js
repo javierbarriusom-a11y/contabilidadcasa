@@ -348,6 +348,37 @@ function clasV2PatronPreview(group) {
   return `${como} Además de este grupo, ahora cogería ${extra.length === 1 ? "un movimiento sin partida" : `${extra.length} movimientos sin partida`} (${money(total, true)}).`;
 }
 
+// N101 (8/12/2026, solo con ?v3=1): lo que la regla haría con lo que YA tiene partida. Antes solo se contaban los sin partida y
+// una regla podía quitarle movimientos a otra (o a la coincidencia de nombre) sin decirlo. Solo lee; nada cambia hasta guardar.
+function clasV2PatronChoques(group) {
+  const motor = globalThis.FinanceCanonicalPatternRules;
+  const v3 = document.documentElement?.dataset?.v3 === "1" && document.documentElement?.dataset?.tema === "v2";
+  if (!v3 || !motor?.collisions || !group) return "";
+  const draft = clasV2PatronDraft(group, clasV2Target(group));
+  if (!draft?.rule) return "";
+  const own = new Set(group.rows);
+  const rows = (baseData?.transactions || []).filter((row) => row && Number(row.amount) && !own.has(row) && !(typeof movementIsInternalTransfer === "function" && movementIsInternalTransfer(row)));
+  const current = (row) => {
+    const m = mappingForMovement(row);
+    return m?.row ? { rowKey: seriesKeyForRow(m.row), source: m.source, patternKey: m.patternKey } : null;
+  };
+  const { cambian, quedan } = motor.collisions(draft.rule, rows, { current, rules: motor.rulesOf(movementMappings) });
+  if (!cambian.length && !quedan.length) return "";
+  const nombre = (rowKey) => {
+    const row = planningRowBySeriesKey(group.kind, rowKey);
+    return row ? displayLabelForRow(row) : "otra partida";
+  };
+  const porPartida = (lista) => {
+    const cuenta = new Map();
+    lista.forEach((item) => cuenta.set(nombre(item.from), (cuenta.get(nombre(item.from)) || 0) + 1));
+    return [...cuenta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join(", ");
+  };
+  const partes = [];
+  if (cambian.length) partes.push(`${cambian.length === 1 ? "uno pasaría" : `${cambian.length} pasarían`} a esta partida (hoy en ${porPartida(cambian)})`);
+  if (quedan.length) partes.push(`${quedan.length === 1 ? "uno se queda" : `${quedan.length} se quedan`} como ${quedan.length === 1 ? "está" : "están"}, porque ${quedan.length === 1 ? "su regla manda" : "sus reglas mandan"} (${porPartida(quedan)})`);
+  return `De los que ya tienen partida y también encajan: ${partes.join("; ")}.`;
+}
+
 // Repintar devuelve la hoja arriba y los campos de la regla quedan debajo de los botones fijos: el foco va al campo y el
 // bloque entero, al centro.
 function clasV2PatronFocus(dialog, selector) {
@@ -359,11 +390,13 @@ function clasV2PatronHtml(group, target) {
   const motor = globalThis.FinanceCanonicalPatternRules;
   if (!motor || !target) return "";
   const profile = motor.amountProfile(group.rows);
+  const choques = clasV2PatronOn ? clasV2PatronChoques(group) : "";
   const abierto = clasV2PatronOn
     ? `<label class="clas-v2-patron-campo"><span class="clas-v2-meta">Palabras que lo identifican (tienen que estar todas)</span>
         <input id="clasificarV2PatronPalabras" data-clas-v2-patron-palabras type="text" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(clasV2PatronWords)}" aria-describedby="clasificarV2PatronVista"${clasV2PatronError ? ' aria-invalid="true"' : ""}></label>
       <label class="clas-v2-check"><input type="checkbox" data-clas-v2-patron-importe${clasV2PatronAmount ? " checked" : ""}><span>Solo si el importe es parecido: unos ${money(profile.typical, true)} (± 10 %)</span></label>
-      <p class="clas-v2-meta${clasV2PatronError ? " clas-v2-nueva-error" : ""}" id="clasificarV2PatronVista" role="status">${escapeHtml(clasV2PatronError || clasV2PatronPreview(group))}</p>`
+      <p class="clas-v2-meta${clasV2PatronError ? " clas-v2-nueva-error" : ""}" id="clasificarV2PatronVista" role="status">${escapeHtml(clasV2PatronError || clasV2PatronPreview(group))}</p>
+      <p class="clas-v2-meta" id="clasificarV2PatronChoques" role="status"${choques ? "" : " hidden"}>${escapeHtml(choques)}</p>`
     : "";
   return `<div class="clas-v2-patron">
       <label class="clas-v2-check"><input type="checkbox" data-clas-v2-patron${clasV2PatronOn ? " checked" : ""}><span>Recordar también por palabras, aunque cambie el resto del concepto <span class="clas-v2-meta">(un Bizum a la misma persona, un recibo con otra referencia)</span></span></label>
@@ -895,6 +928,11 @@ function clasV2BindOnce(dialog) {
       if (vista) {
         vista.classList.remove("clas-v2-nueva-error");
         vista.textContent = clasV2PatronPreview(clasV2Groups[clasV2Index]);
+      }
+      const choques = qs("clasificarV2PatronChoques");
+      if (choques) {
+        choques.textContent = clasV2PatronChoques(clasV2Groups[clasV2Index]);
+        choques.hidden = !choques.textContent;
       }
     }
   });

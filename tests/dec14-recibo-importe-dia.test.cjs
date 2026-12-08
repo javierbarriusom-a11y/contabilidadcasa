@@ -58,6 +58,6 @@ test("DEC-14 · en Clasificar: después de CLA-03 y solo si este no da confianza
   assert.match(clas, /return \{ row, confidence: "media", reason: `\$\{verbo\} cada mes hacia el día \$\{hit\.day\} por unos \$\{money\(hit\.amount, true\)\}; en \$\{hit\.months\} meses distintos lo llevasteis a esta partida\.` \};/);
   // Solo propone: el motor de reglas no mira el día (las reglas guardadas siguen igual).
   assert.doesNotMatch(read("canonical-pattern-rules.js").slice(0, read("canonical-pattern-rules.js").indexOf("function recurring(")), /\.day\b/);
-  assert.ok(read("index.html").includes('src="canonical-pattern-rules.js?v=20261120dec14"'));
-  assert.ok(/src="views\/clasificar-v2\.js\?v=(?:20261120dec14|20261128p2|20261129n5)"/.test(read("index.html")));
+  assert.ok(read("index.html").includes('src="canonical-pattern-rules.js?v=20261208n101"'));
+  assert.ok(/src="views\/clasificar-v2\.js\?v=(?:20261120dec14|20261128p2|20261129n5|20261208n101)"/.test(read("index.html")));
 });

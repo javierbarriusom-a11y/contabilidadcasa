@@ -2449,18 +2449,74 @@ function previsionV2Marcadores(puntos, hitos, today) {
   });
 }
 
-function previsionV2HitoHtml(event, today, mismoDia = false) {
+// N100 (8/12/2026, solo con ?v3=1): lo extraordinario de un cobro lleva «¿qué hacemos con él?», que abre la escalera del próximo euro
+// con ese importe ya escrito. Extraordinario es (a) un cobro que sale una sola vez en los 90 días (la devolución de la Renta, un ingreso
+// suelto) o (b) lo que un cobro de siempre trae de más: la paga extra suele llegar con la nómina, con su mismo nombre (4.800 € un mes
+// que suele ser de 3.000 €: los 1.800 € de más). La nómina normal ya tiene su sitio («Repartir la nómina», Plan › Mes).
+function previsionV2V3() {
+  const d = globalThis.document?.documentElement?.dataset || {};
+  return d.v3 === "1" && d.tema === "v2";
+}
+
+const PREVISION_V2_EXTRA_FACTOR = 1.25;
+
+/** Cada cobro extraordinario de la lista → el importe que se puede decidir (entero si es suelto; lo de más si es uno de siempre). */
+function previsionV2CobrosExtra(hitos) {
+  const porNombre = new Map();
+  hitos.filter((event) => event.kind === "income" && event.label && Number(event.amount) > 0)
+    .forEach((event) => porNombre.set(event.label, [...(porNombre.get(event.label) || []), event]));
+  const extra = new Map();
+  porNombre.forEach((lista) => {
+    if (lista.length === 1) return extra.set(lista[0], Number(lista[0].amount));
+    const importes = lista.map((event) => Number(event.amount)).sort((a, b) => a - b);
+    const mediana = importes[Math.floor((importes.length - 1) / 2)];
+    lista.forEach((event) => {
+      if (Number(event.amount) >= mediana * PREVISION_V2_EXTRA_FACTOR) extra.set(event, Math.round((Number(event.amount) - mediana) * 100) / 100);
+    });
+  });
+  return extra;
+}
+
+function previsionV2HitoHtml(event, today, mismoDia = false, extra = 0) {
   const label = event.label || "Sin nombre";
   const ingreso = event.kind === "income";
   const estimado = !ingreso && (event.confidence === "estimated" || !PREVISION_V2_CERTEZA[event.confidence]);
+  const entero = extra > 0 && Math.abs(extra - Number(event.amount)) < 0.01;
+  const queHacemos = ingreso && extra > 0
+    ? ` · <button type="button" class="hoy-v2-link" data-prevision-v2-nav="deuda-ruta" data-prevision-v2-euro="${escapeHtml(String(extra))}" aria-label="¿Qué hacemos con ${entero ? escapeHtml(label) : `los ${escapeHtml(money(extra))} de más de ${escapeHtml(label)}`}?">${entero ? "¿qué hacemos con él?" : `¿y los ${escapeHtml(money(extra))} de más?`}</button>`
+    : "";
   const certeza = estimado
     ? `día estimado · <button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas" aria-label="¿Sabes el día de ${escapeHtml(label)}?">¿sabes el día?</button>`
-    : escapeHtml(PREVISION_V2_CERTEZA[event.confidence] || "previsto");
+    : `${escapeHtml(PREVISION_V2_CERTEZA[event.confidence] || "previsto")}${queHacemos}`;
   return `<li class="prev-v2-viene-item">
       <span class="prev-v2-viene-dia">${mismoDia ? "" : escapeHtml(previsionV2Fecha(event.date, today).replace(/ \d{4}$/, ""))}</span>
       <span class="prev-v2-viene-que">${escapeHtml(label)}<small>${certeza}</small></span>
       <strong class="prev-v2-viene-importe${ingreso ? " is-pos" : ""}">${ingreso ? "+" : "−"}${escapeHtml(money(event.amount))}</strong>
     </li>`;
+}
+
+// N100: la escalera se abre sola al pintarse Deuda › Plan (TRE-D5b); en cuanto su importe está a la vista, se escribe el del cobro
+// (sin calcular: «Calcular» lo pulsa el hogar, como siempre) y se marca como dinero que aún no ha llegado.
+function previsionV2PedirEuro(importe) {
+  if (!(importe > 0)) return;
+  globalThis.pedirDeudaProxEuro?.();
+  let intentos = 0;
+  const escribir = () => {
+    // Con la vista nueva, la tarjeta se lleva a su panel y se repinta al abrirse: se espera a verla dentro del panel abierto (o, sin
+    // panel —tema clásico, sin deudas—, en su sitio, pasado un momento).
+    const enPanel = document.querySelector("dialog[open] #proxEuroImporte");
+    const campo = enPanel || (intentos >= 20 ? document.getElementById("proxEuroImporte") : null);
+    if (!campo || !campo.getClientRects().length) {
+      if ((intentos += 1) < 60) setTimeout(escribir, 50);
+      return;
+    }
+    campo.focus({ preventScroll: true });
+    campo.value = String(importe);
+    const enCuentas = document.getElementById("proxEuroEnCuentas");
+    if (enCuentas) enCuentas.checked = false;
+    campo.select?.();
+  };
+  setTimeout(escribir, 50);
 }
 
 function previsionV2LoQueVieneHtml({ hitos: datos, today }) {
@@ -2480,6 +2536,7 @@ function previsionV2LoQueVieneHtml({ hitos: datos, today }) {
     const lunes = previsionV2Lunes(event.date);
     semanas.set(lunes, [...(semanas.get(lunes) || []), event]);
   });
+  const extras = previsionV2V3() ? previsionV2CobrosExtra(hitos) : new Map();
   const MAX = 40;
   let pintados = 0;
   const bloques = [...semanas.entries()].map(([lunes, lista]) => {
@@ -2490,7 +2547,7 @@ function previsionV2LoQueVieneHtml({ hitos: datos, today }) {
     const neto = previsionV2Neto(lista);
     return `<div class="prev-v2-viene-semana">
       <p class="prev-v2-viene-semana-titulo"><span>${escapeHtml(titulo)}</span><strong class="prev-v2-viene-importe${neto >= 0 ? " is-pos" : ""}">${escapeHtml(previsionV2ConSigno(neto))}</strong></p>
-      <ul class="prev-v2-viene-lista" aria-label="${escapeHtml(titulo)}">${visibles.map((event, at) => previsionV2HitoHtml(event, today, at > 0 && visibles[at - 1].date === event.date)).join("")}</ul>
+      <ul class="prev-v2-viene-lista" aria-label="${escapeHtml(titulo)}">${visibles.map((event, at) => previsionV2HitoHtml(event, today, at > 0 && visibles[at - 1].date === event.date, extras.get(event) || 0)).join("")}</ul>
     </div>`;
   }).join("");
   const resto = hitos.length - pintados;
@@ -3538,6 +3595,7 @@ function previsionV2Init() {
     const nav = event.target.closest("[data-prevision-v2-nav]");
     if (nav) {
       globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+      if (nav.hasAttribute("data-prevision-v2-euro")) previsionV2PedirEuro(Number(nav.dataset.previsionV2Euro));
       const target = nav.dataset.previsionV2Nav;
       if (document.getElementById(target)?.classList.contains("view-section")) {
         history.pushState(null, "", `#${target}`);

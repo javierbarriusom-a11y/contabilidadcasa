@@ -28,6 +28,6 @@ test("el aviso sale en «Qué ocurrirá», antes de Aplicar, y no toca los cambi
 
 test("el patrón reconoce las tarjetas del hogar y no otras filas", () => {
   const re = /carrefour|visa|master|tarjeta|card\b/;
-  ["pass carrefour tere · mastercard credito", "caixabank · visa go tere"].forEach((t) => assert.ok(re.test(t), t));
+  ["pass carrefour · mastercard credito", "caixabank · visa go"].forEach((t) => assert.ok(re.test(t), t));
   ["luz", "gas", "comunidad", "fibra/movistar+", "limpieza casa"].forEach((t) => assert.ok(!re.test(t), t));
 });
