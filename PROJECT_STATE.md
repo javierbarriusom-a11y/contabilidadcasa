@@ -118,6 +118,12 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 8 de diciembre de 2026 (7): N104, «Este año» en Inversión (tras `?v3=1`)
+
+- **El hogar: «continua»** (tras N97-N106). Se lee como el «sí» a seguir con lo que no depende de él, empezando por N104 (tiene fecha) y N103.
+- **N104 era más barata de lo propuesto:** no hace falta guardar nada nuevo. La serie de valoraciones (WP-15, `portfolio-valuations`) ya guarda cada valoración con su fecha (24 meses completos; después, una por mes). «Este año» = valor de cada posición en su último punto hasta el 31/12 del año anterior (`positionPoints`) → lo aportado en el año (`netFlows`, más el alta de lo comprado en el año) → mercado → hoy, en cuatro barras como en el diseño. **Solo si ese punto es de los 45 días anteriores al 1/1**: con uno más viejo, el «mercado» del año mezclaría el del anterior; entonces sigue «Desde que empezasteis» y se dice qué falta. **En diciembre**, un aviso: «Valorad las N posiciones que faltan antes del 31/12 para ver "Este año" en 2027». Es lo único con fecha: si no se valora la cartera en la segunda quincena de diciembre, «Este año» no sale en 2027.
+- Pruebas: `npm test` **7.323/7.323**; e2e «D2 · Inversión» en Chromium; lint limpio. **Siguiente decisión libre: D-N88.**
+
 ## Cierre de sesión — 8 de diciembre de 2026 (6): D-N87, la bandera `?v3=1`: Ajustes (R5), Inversión (D2) y Movimientos (R1 C); N97-N106
 
 - **Encargo del hogar (8/12):** «revisa el diseño de todas las pantallas aplicando el estilo visual» del canvas de Claude Design enlazado y «haz todas las funcionalidades del backlog». **Comprobado:** ese canvas es el mismo «Finanzas Casa · Rediseño» de `docs/rediseno/referencias/` (mismos colores, uno a uno, y las mismas pantallas; el ancla `#page-…` no lleva a ninguna página, el canvas no tiene). No hay estilo nuevo que extraer: lo que falta es terminar las pantallas que aún no lo siguen (Inversión D2, Decidir R4, Ajustes R5, Movimientos R1 fase C, CAT-07). Los datos del hogar no son accesibles desde aquí (dispositivo y nube con RLS): las decisiones «con datos» usan el informe de N26, las capturas del 8/12 y el diagnóstico.

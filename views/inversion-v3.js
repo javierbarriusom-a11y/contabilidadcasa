@@ -7,8 +7,8 @@
  * pantalla de siempre, entera: no se retira ni se mueve nada.
  *
  * Solo lee: las posiciones (IV1), los objetivos de reparto (IV6) y el motor de cartera (`FinanceCanonicalPortfolio`). **Se aparta del
- * diseño** en tres cosas, para no enseñar cifras que la app no tiene: (1) «Este año» pasa a «Desde que empezasteis» (no hay valoración
- * guardada al 1 de enero de cada posición); (2) sin costes ni divisa en la cascada (no se registran aparte); (3) «Siguiente aportación»
+ * diseño** en tres cosas, para no enseñar cifras que la app no tiene: (1) «Este año» solo con una valoración de cada posición de finales
+ * del año anterior (N104; si falta, «Desde que empezasteis» y por qué); (2) sin costes ni divisa en la cascada (no se registran aparte); (3) «Siguiente aportación»
  * dice a qué tipo, no cuánto (la app no sabe cuánto vais a aportar).
  *
  * Sin la bandera no pinta nada y el contenedor queda escondido. Se pinta al abrirse la vista (observa su `hidden`), sin tocar app.js.
@@ -41,8 +41,53 @@
     return Number.isFinite(a) && Number.isFinite(b) ? Math.max(0, Math.round((b - a) / 86400000)) : null;
   }
 
+  // N104 (8/12/2026, «continua»): «Este año» sin guardar nada nuevo. La serie de valoraciones (WP-15, `portfolio-valuations`) ya guarda
+  // cada valoración con su fecha (completa 24 meses; después, una por mes). El valor de cada posición al empezar el año es su último punto
+  // hasta el 31/12 del año anterior (`positionPoints`: el alta, las valoraciones y el valor declarado). Solo se enseña si ese punto es
+  // reciente (de los 45 días anteriores al 1/1): con uno más viejo, el «mercado» del año mezclaría el del año anterior. Lo aportado es lo
+  // que entró menos lo que salió en el año (`netFlows`), más el alta de lo comprado este año.
+  const FRESCO_INICIO_DIAS = 45;
+
+  function esteAno({ posiciones = [], valoraciones, motorValoracion, hoy } = {}) {
+    if (!motorValoracion || !/^\d{4}-\d{2}-\d{2}$/.test(String(hoy || ""))) return { calculable: false, motivo: "sin-motor" };
+    const ano = Number(hoy.slice(0, 4));
+    const ref = `${ano - 1}-12-31`;
+    const limite = new Date(Date.UTC(ano, 0, 1) - FRESCO_INICIO_DIAS * 86400000).toISOString().slice(0, 10); // 17/11 del año anterior
+    let inicio = 0;
+    let aportado = 0;
+    let hoyValor = 0;
+    const sinInicio = [];
+    for (const p of posiciones) {
+      hoyValor += Number(p.currentValue) || 0;
+      const altaEsteAno = p.acquisitionDate && p.acquisitionDate > ref;
+      if (altaEsteAno) {
+        aportado += (Number(p.initialCost) || 0) + motorValoracion.netFlows(p, p.acquisitionDate, hoy);
+        continue;
+      }
+      const puntos = motorValoracion.positionPoints(p, valoraciones).filter((x) => x.date <= ref);
+      const ultimo = puntos[puntos.length - 1];
+      if (!ultimo || ultimo.date < limite) {
+        sinInicio.push(p.label);
+        continue;
+      }
+      inicio += ultimo.value;
+      aportado += motorValoracion.netFlows(p, ref, hoy);
+    }
+    if (sinInicio.length) return { calculable: false, motivo: "sin-valoracion-de-diciembre", sinInicio, ano };
+    const r = (n) => Math.round(n * 100) / 100;
+    return { calculable: true, ano, inicio: r(inicio), aportado: r(aportado), mercado: r(hoyValor - inicio - aportado), hoy: r(hoyValor) };
+  }
+
+  // En diciembre, si alguna posición no se ha valorado desde el 17/11 (los mismos 45 días), el aviso para no perder «Este año» del año que viene.
+  function avisoDiciembre(posiciones = [], hoy = "") {
+    if (String(hoy).slice(5, 7) !== "12") return null;
+    const limite = new Date(Date.UTC(Number(hoy.slice(0, 4)) + 1, 0, 1) - FRESCO_INICIO_DIAS * 86400000).toISOString().slice(0, 10);
+    const viejas = posiciones.filter((p) => !p.asOf || p.asOf < limite);
+    return viejas.length ? { posiciones: viejas.length, ano: Number(hoy.slice(0, 4)) + 1 } : null;
+  }
+
   /** Todo lo que enseña la cabecera, sin HTML (se prueba sin navegador). */
-  function datos({ posiciones = [], objetivos = {}, hoy, motor } = {}) {
+  function datos({ posiciones = [], objetivos = {}, hoy, motor, valoraciones = null, motorValoracion = null } = {}) {
     if (!motor || !Array.isArray(posiciones) || !posiciones.length) return { vacia: true };
     const r = motor.normalizePositions(posiciones);
     const s = r.summary || {};
@@ -72,6 +117,8 @@
       reparto,
       siguiente: conPolitica && debajo ? (ETIQUETAS[debajo.type] || "Otros") : null,
       campanaFiscal: Number(String(hoy || "").slice(5, 7)) === 12,
+      esteAno: esteAno({ posiciones: r.positions, valoraciones, motorValoracion, hoy }),
+      avisoDiciembre: avisoDiciembre(r.positions, hoy),
     };
   }
 
@@ -107,6 +154,40 @@
     return `<ol class="inv3-cascada" aria-label="De lo aportado a hoy">${barras.map((b) => `<li class="inv3-col"><span class="inv3-cifra">${esc(b.texto)}</span><span class="inv3-pista"><span class="inv3-barra ${b.clase}" style="height:${b.alto}px;margin-bottom:${b.suelo}px"></span></span><span class="inv3-etq">${esc(b.etiqueta)}</span></li>`).join("")}</ol>${nota}`;
   }
 
+  function cascadaAnoHtml(e) {
+    const valores = [e.inicio, e.inicio + e.aportado, e.inicio + e.aportado + e.mercado, e.hoy];
+    const menor = Math.min(...valores);
+    const base = menor > 0 ? Math.floor((menor * 0.8) / 1000) * 1000 : 0;
+    const tope = Math.max(...valores, 1);
+    const esc2 = (v) => Math.round((Math.max(0, v - base) / Math.max(1, tope - base)) * 160);
+    const tramo = (desde, hasta) => ({ alto: Math.max(2, Math.abs(esc2(hasta) - esc2(desde))), suelo: Math.min(esc2(desde), esc2(hasta)) });
+    const signo = (v) => `${v >= 0 ? "+" : ""}${euros(v)}`;
+    const barras = [
+      { etiqueta: "Inicio", texto: euros(e.inicio), clase: "is-inicio", alto: Math.max(2, esc2(e.inicio)), suelo: 0 },
+      { etiqueta: "Aportado", texto: signo(e.aportado), clase: e.aportado >= 0 ? "is-aportado" : "is-baja", ...tramo(e.inicio, e.inicio + e.aportado) },
+      { etiqueta: "Mercado", texto: signo(e.mercado), clase: e.mercado >= 0 ? "is-sube" : "is-baja", ...tramo(e.inicio + e.aportado, e.inicio + e.aportado + e.mercado) },
+      { etiqueta: "Hoy", texto: euros(e.hoy), clase: "is-hoy", alto: Math.max(2, esc2(e.hoy)), suelo: 0 },
+    ];
+    const nota = base > 0 ? `<p class="inv3-eje">eje desde ${esc(euros(base))}</p>` : "";
+    return `<ol class="inv3-cascada is-cuatro" aria-label="Este año, del inicio a hoy">${barras.map((b) => `<li class="inv3-col"><span class="inv3-cifra">${esc(b.texto)}</span><span class="inv3-pista"><span class="inv3-barra ${b.clase}" style="height:${b.alto}px;margin-bottom:${b.suelo}px"></span></span><span class="inv3-etq">${esc(b.etiqueta)}</span></li>`).join("")}</ol>${nota}`;
+  }
+
+  function resumenHtml(d) {
+    const e = d.esteAno;
+    const aviso = d.avisoDiciembre
+      ? `<p class="inv3-aviso">Valorad ${d.avisoDiciembre.posiciones === 1 ? "la posición que falta" : `las ${d.avisoDiciembre.posiciones} posiciones que faltan`} antes del 31/12 para ver «Este año» en ${d.avisoDiciembre.ano}.</p>`
+      : "";
+    if (e && e.calculable) {
+      const signo = e.mercado >= 0 ? "+" : "";
+      const total = e.aportado + e.mercado;
+      const reparto = total > 0 && e.aportado >= 0 && e.mercado >= 0 ? (e.aportado >= e.mercado ? "Más de la mitad la pusisteis vosotros" : "Más de la mitad la puso el mercado") : "Este año";
+      return `<div class="e19-card inv3-desde"><div class="inv3-tit"><h3>Este año</h3><strong class="${total >= 0 ? "is-sube" : "is-baja"}">${esc(`${total >= 0 ? "+" : ""}${euros(total)}`)}</strong></div><p>${esc(reparto)}: <strong>${esc(euros(e.aportado))}</strong> aportados y <strong>${esc(signo + euros(e.mercado))}</strong> de mercado.</p>${cascadaAnoHtml(e)}${aviso}</div>`;
+    }
+    const signo = d.mercado >= 0 ? "+" : "";
+    const porQue = e && e.motivo === "sin-valoracion-de-diciembre" ? `<p class="inv3-nota">«Este año» necesita una valoración de cada posición de finales de ${e.ano - 1}; falta${e.sinInicio.length === 1 ? "" : "n"} ${esc(e.sinInicio.length === 1 ? e.sinInicio[0] : `${e.sinInicio.length} posiciones`)}.</p>` : "";
+    return `<div class="e19-card inv3-desde"><div class="inv3-tit"><h3>Desde que empezasteis</h3><strong class="${d.mercado >= 0 ? "is-sube" : "is-baja"}">${esc(signo + euros(d.mercado))}</strong></div><p>Aportasteis <strong>${esc(euros(d.aportado))}</strong> y el mercado ${d.mercado >= 0 ? "ha sumado" : "ha restado"} <strong>${esc(euros(Math.abs(d.mercado)))}</strong> (${esc(signo + pct(d.mercadoPct))}).</p>${cascadaHtml(d)}${porQue}${aviso}</div>`;
+  }
+
   function repartoHtml(d) {
     if (!d.conPolitica) {
       return `<div class="e19-card inv3-reparto"><div class="inv3-tit"><h3>Reparto</h3></div>${d.reparto.map((f) => `<div class="inv3-fila"><span>${esc(f.etiqueta)}</span><strong>${esc(pct(f.actual))}</strong></div>`).join("")}<p class="inv3-vacio">Sin política de reparto: no hay banda con la que comparar. <a href="#inversion-rebalanceo">Fijar objetivos</a></p></div>`;
@@ -124,8 +205,7 @@
     if (d.vacia) {
       return `<div class="e19-card inv3-vacia"><p class="e19-eyebrow">Cartera</p><h3>Aún no hay posiciones</h3><p>Cuando registréis la primera, aquí veréis cuánto vale, lo aportado frente al mercado y el reparto frente a vuestra política.</p><button type="button" class="e19-btn e19-btn-primary" data-inv3-ir="iv1PositionLabel">Añadir una posición</button></div>`;
     }
-    const signo = d.mercado >= 0 ? "+" : "";
-    const resumen = `<div class="e19-card inv3-desde"><div class="inv3-tit"><h3>Desde que empezasteis</h3><strong class="${d.mercado >= 0 ? "is-sube" : "is-baja"}">${esc(signo + euros(d.mercado))}</strong></div><p>Aportasteis <strong>${esc(euros(d.aportado))}</strong> y el mercado ${d.mercado >= 0 ? "ha sumado" : "ha restado"} <strong>${esc(euros(Math.abs(d.mercado)))}</strong> (${esc(signo + pct(d.mercadoPct))}).</p>${cascadaHtml(d)}</div>`;
+    const resumen = resumenHtml(d);
     const impuestos = d.campanaFiscal
       ? { eyebrow: "Impuestos", titulo: "Campaña de fin de año", texto: "Mirad antes del 31/12 si hay pérdidas que compensar.", href: "#inversion-fiscal" }
       : { eyebrow: "Impuestos", titulo: `Plusvalía latente ${euros(d.mercado)}`, texto: "Lo ganado sin vender aún; tributa solo al vender.", href: "#inversion-fiscal" };
@@ -162,6 +242,8 @@
         objetivos: typeof root.iv6PortfolioTargets === "function" ? root.iv6PortfolioTargets() : {},
         hoy: iso,
         motor: root.FinanceCanonicalPortfolio,
+        valoraciones: typeof root.loadPortfolioValuations === "function" ? root.loadPortfolioValuations() : null,
+        motorValoracion: root.FinanceCanonicalPortfolioValuation,
       });
     } catch {
       d = { vacia: true };
@@ -193,5 +275,5 @@
     else iniciar(root.document);
   }
 
-  return { datos, html, fraseValoracion, ejeBase, pintar, iniciar, UMBRAL };
+  return { datos, html, fraseValoracion, ejeBase, esteAno, avisoDiciembre, pintar, iniciar, UMBRAL };
 });

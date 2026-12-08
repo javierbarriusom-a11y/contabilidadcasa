@@ -343,3 +343,21 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* N104: «Este año» con cuatro barras (inicio, aportado, mercado, hoy) y el aviso de diciembre. */
+:root[data-tema="v2"][data-v3="1"] .inv3-cascada.is-cuatro {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+:root[data-tema="v2"][data-v3="1"] .inv3-barra.is-inicio {
+  background: var(--e19-ink);
+}
+
+:root[data-tema="v2"][data-v3="1"] .inv3-aviso {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--e19-warning-soft);
+  color: var(--e19-warning-badge-ink);
+  font-size: 14px;
+}

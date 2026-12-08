@@ -109,7 +109,7 @@
 - **Riesgo:** que un guardado se escape por una ruta no cubierta; mitigado con una prueba que recorre todas las vistas con el candado puesto.
 - **Voto:** **la primera** de esta lista: ataca el mayor riesgo de la lista D-N74 sin servidor ni cambios de RLS.
 
-### N104 · Inversión: la valoración del 1 de enero, guardada sola
+### N104 · Inversión: la valoración del 1 de enero, guardada sola · **HECHA el 8/12 (tras `?v3=1`), sin guardar nada nuevo: la serie de WP-15 ya tenía las fechas**
 - **Sección:** Inversión › Cartera (y D2 tras `?v3=1`).
 - **Problema:** el diseño de Inversión pide «Este año» (aportado y mercado del año); la app no lo puede dar porque no guarda la valoración de cada
   posición al empezar el año. Hoy D2 tiene que decir «Desde que empezasteis».
