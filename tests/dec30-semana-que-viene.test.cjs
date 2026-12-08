@@ -96,7 +96,7 @@ test("DEC-30 · cableado: en la Previsión bajo el gráfico y primera en el «Li
   const html = read("index.html");
   assert.ok(html.includes("canonical-forecast-contract.js?v=20261121dec30"), "canonical-forecast-contract.js");
   assert.ok(/views\/prevision-v2\.js\?v=(?:20261208n90|20261206dn76|20261205n65b|20261205n65|20261204n31|20261121dec30|20261129n8b|20261129dn65|20261203n55|20261203n57|20261204n59|20261204n61)/.test(html), "views/prevision-v2.js"); // y a 20261129n8b con la nota de «Os deben»
-  assert.match(html, /tema-v2\.css\?v=(?:20261208r5v3|20261204n31|20261204n61|2026112(?:1(?:dec30|dec38c|dec38d|areas|d658)|2und|5tred1|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5b|6tred5c|6r1[ab]))/, "tema-v2.css siguió a 20261121dec38c y dec38d con DEC-38 a 195 px");
+  assert.match(html, /tema-v2\.css\?v=(?:20261204n31|20261204n61|2026112(?:1(?:dec30|dec38c|dec38d|areas|d658)|2und|5tred1|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5b|6tred5c|6r1[ab]))/, "tema-v2.css siguió a 20261121dec38c y dec38d con DEC-38 a 195 px");
   assert.match(html, /novedades\.js\?v=(?:20261204n46|20261204n31|20261204n25|20261204n61|20261204n59|20261203n57|20261203n55|20261203nom|20261203ren|20261202caja|20261202lote|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261130n28|2026112(?:1(?:dec30|dec45|areas|dn27|dn28)|2und|5dn40|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5b|6tred5c|6r1a|7cat11|7r2b|7dn57b|8p3|8p2|8n4|8n9|8n1|9n2|9n10|9n11|9n14|9n13|9n8|9n6|9n12|9dn65|9n3))/, "novedades.js siguió a 20261121dec45 con DEC-45");
   const novedad = require("../novedades.js").find((entry) => entry.id === "2026-11-21-semana-que-viene");
   assert.equal(novedad.fecha, "2026-11-21");

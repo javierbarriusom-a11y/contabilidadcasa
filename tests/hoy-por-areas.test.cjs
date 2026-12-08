@@ -58,7 +58,7 @@ test("«Decisiones abiertas» en el móvil: una columna (la de 34 px era para el
 test("versiones y Novedades", () => {
   const html = read("index.html");
   assert.match(html, /views\/hoy-v2\.js\?v=(?:20261204n31|20261121areas|20261122und|20261123duo04|20261124duod1|20261124dn39|20261129n14|20261129n8|20261129n3|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261204n25)/, "views/hoy-v2.js");
-  for (const file of ["tema-v2.css", "styles.css"]) assert.match(html, new RegExp(`${file.replace(".", "\\.")}\\?v=(?:20261208r5v3|20261204n31|20261204n25|20261204n61|20261202lote|2026112(?:1(?:areas|d658)|2und|5tred1|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5b|6tred5c|6r1[ab]|7dn57|8p3|8p2))`), file); // a «d658» con lo que traía #658
+  for (const file of ["tema-v2.css", "styles.css"]) assert.match(html, new RegExp(`${file.replace(".", "\\.")}\\?v=(?:20261204n31|20261204n25|20261204n61|20261202lote|2026112(?:1(?:areas|d658)|2und|5tred1|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5b|6tred5c|6r1[ab]|7dn57|8p3|8p2))`), file); // a «d658» con lo que traía #658
   assert.match(html, /novedades\.js\?v=(?:20261204n46|20261204n31|20261204n25|20261204n61|20261204n59|20261203n57|20261203n55|20261203nom|20261203ren|20261202caja|20261202lote|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261130n28|2026112(?:1(?:areas|dn27|dn28)|2und|5dn40|5tred2|5tre3c|5tred4|5tred4b|5tred5|6tred5c|6r1a|7cat11|7r2b|7dn57b|8p3|8p2|8n4|8n9|8n1|9n2|9n10|9n11|9n14|9n13|9n8|9n6|9n12|9dn65|9n3))/, "novedades.js siguió a 20261121dn27 con D-N23 y D-N27");
   assert.match(read("novedades.js"), /id: "2026-11-21-hoy-por-areas"/);
 });

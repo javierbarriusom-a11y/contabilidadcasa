@@ -21,9 +21,9 @@ test("V3 · la bandera se lee antes de pintar, solo en la pestaña (sessionStora
 });
 
 test("R5 · el submenú solo existe con la bandera, en el escritorio y sin mover grupos del DOM", () => {
-  const css = read("tema-v2.css");
+  const css = read("rediseno-v3.css");
   const bloque = css.slice(css.indexOf("/* R5 · Ajustes con submenú"));
-  assert.ok(css.indexOf("/* R5 · Ajustes con submenú") > 0, "en tema-v2.css: es solo del diseño nuevo");
+  assert.ok(css.indexOf("/* R5 · Ajustes con submenú") > 0, "en rediseno-v3.css: solo con la bandera");
   assert.match(bloque, /@media \(min-width: 861px\)/);
   const selectores = bloque.replace(/\/\*[\s\S]*?\*\//g, "").match(/^[^@{}\n][^{}]*\{/gm) || [];
   assert.ok(selectores.length >= 8);

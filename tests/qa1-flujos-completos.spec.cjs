@@ -16826,3 +16826,41 @@ test.describe("R5 · Ajustes con submenú (solo con ?v3=1)", () => {
     expect(await menu.evaluate((el) => getComputedStyle(el).flexDirection)).toBe("row");
   });
 });
+
+// D2 · Inversión con el diseño (V3, D-N87: solo con ?v3=1): la cabecera encima de la Cartera de siempre, con la cifra, lo aportado
+// frente al mercado, el reparto frente a la política y tres accesos; sin la bandera, escondida.
+test.describe("D2 · Inversión con el diseño (solo con ?v3=1)", () => {
+  const sembrar = (page) => page.evaluate(() => {
+    const p = (id, type, costBasis, currentValue, asOf) => ({ id, type, label: id, quantity: 0, costBasis, currentValue, asOf, acquisitionDate: "2024-01-10", provenance: "declared", contributions: [] });
+    scenarioSettings.portfolioPositions = [p("a", "fondo", 30000, 34800, "2026-12-05"), p("b", "etf", 9000, 8900, "2026-12-05")];
+    scenarioSettings.portfolioTargets = { fondo: 70, etf: 30 };
+    globalThis.FinanceInversionV3.pintar();
+  });
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px con la bandera: cifra, reparto, accesos y sin desbordar`, enSafari(viewport), async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#inversion-cartera");
+      const caja = page.locator("#inversionV3");
+      await expect(caja).toBeVisible({ timeout: 15000 });
+      await expect(caja).toContainText("Aún no hay posiciones");
+      await sembrar(page);
+      await expect(caja.locator(".inv3-cifra-grande")).toHaveText("43.700 €");
+      await expect(caja).toContainText("Reparto frente a la política");
+      await expect(caja.locator(".inv3-acceso")).toHaveCount(3);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
+      await caja.locator('[data-inv3-ir="valoracionCard"]').click();
+      await expect(page).toHaveURL(/#inversion-cartera$/);
+      await expect(page.locator("#valoracionCard")).toBeInViewport();
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+
+  test("a 1440 px sin la bandera: la Cartera de siempre, sin cabecera", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html?v3=0#inversion-cartera");
+    await expect(page.locator("#valoracionCard")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("#inversionV3")).toBeHidden();
+  });
+});
