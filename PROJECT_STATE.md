@@ -122,6 +122,13 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 [`docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md`](docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md) el 8 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 8 de diciembre de 2026 (12): Impeccable instalado y diez propuestas nuevas, N107-N116 (solo documentación)
+
+- **Impeccable** (#769, con el «sí» del hogar): la skill de diseño (`.claude/skills/impeccable/`) y sus 5 agentes (`.claude/agents/`). Los hooks quedan en `.claude/settings.local.json`, que se ignora, y la telemetría va apagada en todas las sesiones (`.claude/settings.json`, `IMPECCABLE_NO_TELEMETRY=1`). Para descargarla se añadió `impeccable.style` a los hosts permitidos del entorno.
+- **N107-N116** (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-08_N107-N116.md`), todas a «Después de enseñarla»: copia cifrada (N107), «Pegar del banco» (N108), «Preparar diagnóstico» (N109), «Revisar mis datos» (N110), lo que ha costado el dinero en 2026 (N111), ficha de un bien (N112), preguntas de quien consulta (N113), funciones en prueba con fecha y voto (N114), calidad visual medida (N115) y «el día que vais justos» (N116). Votos altos: N107 y N109.
+- **Hallazgos del análisis:** la copia de seguridad se descarga en claro (`app.js:1682`) aunque los documentos de Deuda ya se cifran; `impeccable detect` sobre el tema v2 da 84 hallazgos y 3 avisos (contraste en el límite, letra pequeña, tarjetas anidadas; las barras laterales y la fuente vienen del diseño y no se tocan). Se cuestiona el ritmo de D-N80: unas 90 propuestas en 9 días con un solo informe real de uso.
+- **D-N88 pedida:** (a) qué de N107-N116 va a «Después de enseñarla»; (b) diez propuestas semanales o «hasta diez»; (c) N115 (a) ya, como arreglo de accesibilidad. Sin cambios en la app; `npm test` no se ha tocado. **Siguiente decisión libre: D-N89.**
+
 ## Cierre de sesión — 8 de diciembre de 2026 (11): «Usar lo medido» avisa de la tarjeta que contaría dos veces (arreglo E1)
 
 - **El fallo** (capturas del hogar): el gasto variable medido ya incluye las compras de las tarjetas que se liquidan enteras; lo previsto en las filas de tarjeta solo se resta si esas filas reciben la liquidación. Una fila de tarjeta con previsto y sin movimientos (asignación cruzada, H6/N80) seguía sumando: al aplicar, esa tarjeta contaba dos veces.
