@@ -62,7 +62,7 @@
 - **Riesgo:** bajo; es opcional y no toca cifras hasta «Comprar».
 - **Voto:** **media**.
 
-### N100 · Del cobro a la decisión: «¿Qué hacemos con él?» en cada ingreso extraordinario
+### N100 · Del cobro a la decisión: «¿Qué hacemos con él?» en cada ingreso extraordinario · **HECHA el 8/12 (tras `?v3=1`) en «Lo que viene» (la Agenda sigue tras su bandera); detecta también lo de más de un cobro de siempre (la paga extra con la nómina); sin anotar la decisión**
 - **Sección:** Plan › Previsión (Agenda y «Lo que viene») y Movimientos (cuando el cobro llega).
 - **Problema:** la paga extra, la devolución de la Renta o un ingreso inesperado se ven en la Agenda, pero decidir qué hacer con ellos está en otra
   pantalla (Decidir › Próximo euro, `proximo-euro`) y empieza de cero.
@@ -74,7 +74,7 @@
 - **Riesgo:** bajo.
 - **Voto:** **alta**, barata y une la previsión con una acción.
 
-### N101 · Vista previa de una regla antes de guardarla
+### N101 · Vista previa de una regla antes de guardarla · **HECHA el 8/12 (tras `?v3=1`): lo sin partida ya lo contaba CLA-01/02; se añade lo que ya tiene partida (pasarían / se quedan). Sin «Cambiar también estos»**
 - **Sección:** Clasificar y Ajustes › Partidas y reglas (`reglas-lista`).
 - **Problema:** «Recordar también por palabras» crea una regla sin decir a cuántos movimientos afecta ni si choca con otra (el atasco de Clasificar
   está en las propuestas, XDA-05).
@@ -85,7 +85,7 @@
 - **Riesgo:** bajo; solo lee hasta guardar.
 - **Voto:** **alta** para cuando se retome Clasificar.
 
-### N102 · El buscador ⌘K encuentra cualquier ajuste
+### N102 · El buscador ⌘K encuentra cualquier ajuste · **HECHA el 8/12 (tras `?v3=1`): el índice se lee del DOM; Intro no elige el primero (el lanzador no lo hace con nada), se llega con Tab**
 - **Sección:** el buscador «Buscar o hacer…» (mejora de `buscar-concepto-lanzador`, que ya encuentra pantallas y conceptos).
 - **Problema:** Ajustes tiene 59 titulares en siete áreas; con R5 se ve una sola área a la vez, así que encontrar «TAE» o «colchón» exige saber en
   qué área vive.
