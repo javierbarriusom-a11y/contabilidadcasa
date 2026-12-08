@@ -36,5 +36,6 @@ test("la página de arranque manda a la lista; las 10 propuestas son nuevas (D-N
   const lista = leer("docs/APP_CERRADA_D-N74.md");
   assert.match(lista, /Retirada por el usuario el 8\/12 \(D-N80\)/);
   assert.match(lista, /Solo se construye lo que está en esta lista, más los arreglos de fallos/, "la regla 1 sigue");
-  assert.match(leer("CLAUDE.md"), /## Cada conversación nueva: análisis crítico y diez grandes funcionalidades/);
+  assert.match(leer("CLAUDE.md"), /## Cada conversación nueva: análisis crítico; cada semana, diez grandes funcionalidades/);
+  assert.match(leer("CLAUDE.md"), /D-N88 b, «semanales»/, "D-N88 (b): las diez propuestas, una vez por semana");
 });

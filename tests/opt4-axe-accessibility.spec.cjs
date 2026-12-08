@@ -2908,3 +2908,41 @@ for (const scheme of ["light", "dark"]) {
     });
   });
 }
+
+// N115 (a) (8/12/2026, D-N88 c): el tema v2 entero, contraste incluido, y la letra mínima de 11 px. Medido ese día en estas 14 pantallas,
+// claro y oscuro, a 390 y 1440 px: 134 nodos por debajo de 4,5:1 (26 combinaciones) y 9 tipos de texto por debajo de 11 px; tras el arreglo
+// (tema-v2.css, bloque «N115 (a)»), 0 y 0. Es firme: un color o un tamaño nuevo que no llegue rompe aquí, con el nodo y la pantalla.
+const N115_RUTAS = ["#home", "#movements", "#presupuesto-mes", "#prevision", "#planificacion-partidas", "#deuda-ruta", "#deuda-contratos",
+  "#deuda-prestamo", "#inversion-cartera", "#patrimonio-resumen", "#cierre", "#analisis", "#ajustes", "#registrar"];
+for (const scheme of ["light", "dark"]) {
+  for (const width of [390, 1440]) {
+    test.describe(`N115 · tema v2 en ${scheme} a ${width} px`, () => {
+      test.use({ colorScheme: scheme, viewport: { width, height: 900 } });
+      test("contraste ≥ 4,5:1 y letra ≥ 11 px en las 14 pantallas", async ({ page }) => {
+        test.setTimeout(180000);
+        await page.goto("/index.html");
+        await page.waitForLoadState("networkidle");
+        const fallos = [];
+        for (const ruta of N115_RUTAS) {
+          await page.evaluate((h) => { location.hash = h; }, ruta);
+          await page.waitForTimeout(700);
+          const res = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+          for (const v of res.violations) for (const n of v.nodes.slice(0, 3)) fallos.push(`${ruta} contraste: ${n.target.join(" ")} · ${(n.any[0] || {}).message || ""}`);
+          const pequenos = await page.evaluate(() => {
+            const out = [];
+            for (const el of document.querySelectorAll("body *")) {
+              if (!el.offsetParent && getComputedStyle(el).position !== "fixed") continue;
+              const texto = [...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent.trim()).join("");
+              if (!texto || el.closest("svg, sup, sub, .sr-only, .visually-hidden")) continue;
+              const size = parseFloat(getComputedStyle(el).fontSize);
+              if (size < 11) out.push(`${size}px ${el.tagName.toLowerCase()}.${[...el.classList].join(".")} «${texto.slice(0, 30)}»`);
+            }
+            return out.slice(0, 3);
+          });
+          for (const p of pequenos) fallos.push(`${ruta} letra: ${p}`);
+        }
+        expect(fallos, fallos.join("\n")).toEqual([]);
+      });
+    });
+  }
+}

@@ -39,7 +39,7 @@
 
 ## 1. Las diez
 
-### N107 · Copia de seguridad cifrada con una frase
+### N107 · Copia de seguridad cifrada con una frase · **APROBADA (D-N88 a): a «Después de enseñarla», la primera**
 - **Sección:** Ajustes › Datos › «Descargar una copia» (mejora de `copia-seguridad`) y «Probar la copia» (N36).
 - **Problema:** la copia es un JSON en claro con todo el hogar (saldos, deudas, nóminas, nombres). Se guarda en sitios que se sincronizan o se
   reenvían. Quien tenga el archivo lo lee todo.
@@ -71,7 +71,7 @@
   provisional hasta que llega el movimiento.
 - **Voto:** **media-alta**. Ataca el dato que falta, no la pantalla.
 
-### N109 · «Preparar diagnóstico»: los datos de la previsión, listos para pedir ayuda
+### N109 · «Preparar diagnóstico»: los datos de la previsión, listos para pedir ayuda · **APROBADA (D-N88 a): a «Después de enseñarla»**
 - **Sección:** Plan › Previsión › «¿Me fío?» (pie) y Ajustes › Uso de la app (junto al informe de N26; mejora de `informe-para-pegar`).
 - **Problema:** diagnosticar la previsión el 8/12 requirió capturas de cinco pantallas y tablas transcritas, y una sigue pendiente. El informe
   de N26 no sirve para esto porque solo lleva agregados de uso.
@@ -138,7 +138,7 @@
 - **Retira:** a medio plazo, las banderas de URL, que pasan a ser interruptores de aquí.
 - **Voto:** **media-alta**: barata, y reduce superficie en vez de añadirla.
 
-### N115 · Calidad visual medida: arreglar lo accesible y no dejar que suba
+### N115 · Calidad visual medida: arreglar lo accesible y no dejar que suba · **(a) HECHA el 8/12 (D-N88 c)**
 - **Sección:** toda la app en tema v2 (no es una pantalla nueva).
 - **Problema:** el §0.4 recoge 84 hallazgos estáticos. Los que afectan a la lectura son el contraste por debajo de 4,5:1 (la barra superior y
   un texto secundario de `index.html`), la letra diminuta (5 casos entre letra y controles) y las tarjetas dentro de tarjetas (5).
@@ -172,6 +172,29 @@ de la previsión optimista**: eso es corregir los datos (D-N85, hasta el 11/12) 
 
 **D-N88, lo que se pide:** (a) ¿qué de N107-N116 pasa a «Después de enseñarla»?; (b) ¿las diez propuestas pasan a ser semanales o «hasta diez»
 (§0.1)?; (c) ¿N115 (a) va ya como arreglo de accesibilidad?
+
+**D-N88 respondida el 8/12: «N107 y N109 sí, semanales, y arregla N115 (a)».** (a) N107 y N109 a «Después de enseñarla»; las otras ocho
+quedan como propuesta. (b) Las diez propuestas, una vez por semana (`CLAUDE.md`). (c) N115 (a) hecha (§4).
+
+## 4. N115 (a), hecha el 8/12
+
+**La medida estática del §0.4 engañaba:** `impeccable detect` leyó `index.html` sin ejecutar su JavaScript, así que midió los colores del
+tema **clásico** (`#0f8f8c`, `#a9b1bf`, `#64727b` son tokens de `styles.css`), no los del v2. La medida buena se hizo con la app servida y
+pintada: **axe (`color-contrast`) en 14 pantallas del tema v2, claro y oscuro, a 390 y 1440 px**, más un recorrido de todo texto visible por
+debajo de 11 px. **Antes: 134 nodos en 26 combinaciones por debajo de 4,5:1 y 9 tipos de texto de menos de 11 px. Después: 0 y 0.** El
+contraste llevaba excluido de las pruebas de axe desde agosto (OPT-4, «necesita una auditoría propia»).
+
+Lo arreglado (solo en el v2, bloque «N115 (a)» al final de `tema-v2.css`; el clásico no cambia):
+- **Colores de texto en oscuro:** rojo, verde y verde de los antetítulos se quedaban entre 4,1 y 4,46:1; ahora tienen tokens de texto propios
+  (`--v2-texto-*`), con el mismo tono y más luz. No se tocan `--red`, `--green` ni `--teal`, porque también son fondo de botones con texto blanco.
+- **Fallos del modo oscuro:** la primera columna fija de las tablas (filas pares) y las cabeceras seguían con `#fafbfc`/`#edf3f5`, así que
+  quedaba texto claro sobre casi blanco (1,1:1). Los botones con fondo de tinta o de acento quedaban en blanco sobre claro (1,2-1,8:1).
+- **Texto secundario sobre fondos teñidos** (recuadros de Registrar y del resumen de Partidas), enlaces sin estilo en las notas de KPI.
+- **Letra mínima de 11 px:** insignias (10,5), `small` (10-10,8) y el signo de impacto del préstamo (10).
+
+Lo vigila `tests/opt4-axe-accessibility.spec.cjs` («N115», 4 casos), que es firme: un color o un tamaño nuevo que no llegue rompe ahí. **Sigue
+fuera** (N115 b y c, sin aprobar): las tarjetas anidadas, el relleno y el trinquete de `impeccable detect`, que con esta lección debería
+medir la app pintada y no el HTML.
 
 ## 3. Comprobado en el código antes de proponer
 

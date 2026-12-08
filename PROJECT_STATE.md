@@ -122,6 +122,12 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 [`docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md`](docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md) el 8 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 8 de diciembre de 2026 (14): D-N88 respondida y N115 (a) hecha: contraste y letra mínima en el tema v2 (arreglo de accesibilidad)
+
+- **D-N88** («N107 y N109 sí, semanales, y arregla N115 (a)»): N107 y N109 a «Después de enseñarla» (`docs/APP_CERRADA_D-N74.md`); las diez propuestas pasan a **una vez por semana** (`CLAUDE.md`, la siguiente desde el lunes 14/12; `tests/dn74-app-cerrada.test.cjs` lo fija).
+- **N115 (a).** La medida estática de Impeccable leía el HTML sin JavaScript (colores del clásico); la buena, **axe en 14 pantallas del v2, claro y oscuro, a 390 y 1440 px**: de **134 nodos por debajo de 4,5:1 (26 combinaciones) y 9 tipos de texto de menos de 11 px a 0 y 0**. Arreglo solo en `tema-v2.css` (bloque «N115 (a)» y tokens de texto en los dos bloques de oscuro): rojo, verde y antetítulos con más luz como texto en oscuro, fondos fijos de tabla (`#fafbfc`, `#edf3f5`) que dejaban texto claro sobre casi blanco, botones sobre tinta/acento/`--teal` con su tinta en oscuro, texto secundario sobre fondos teñidos, enlaces de las notas de KPI y letra mínima de 11 px. El clásico no cambia. `index.html`: `tema-v2.css?v=20261208n115` (7 pruebas de versión ampliadas). Desviación de `Sistema.png` anotada en `docs/rediseno/ESTADO.md` §4.
+- **Pruebas:** `tests/opt4-axe-accessibility.spec.cjs` «N115» (4 casos, contraste incluido, firme): **4/4**. `npm test`: **7.338/7.338**. Capturas revisadas (Previsión y Partidas en oscuro, filas de bloque en claro). **Siguiente decisión libre: D-N89.**
+
 ## Cierre de sesión — 8 de diciembre de 2026 (13): Impeccable instalado y diez propuestas nuevas, N107-N116 (solo documentación)
 
 - **Impeccable** (#769, con el «sí» del hogar): la skill de diseño (`.claude/skills/impeccable/`) y sus 5 agentes (`.claude/agents/`). Los hooks quedan en `.claude/settings.local.json`, que se ignora, y la telemetría va apagada en todas las sesiones (`.claude/settings.json`, `IMPECCABLE_NO_TELEMETRY=1`). Para descargarla se añadió `impeccable.style` a los hosts permitidos del entorno.

@@ -70,7 +70,12 @@ Los frenos que siguen puestos, y que no dependen de la prisa:
 
 Esta autorización tampoco necesita repetirse en cada sesión: ya quedó tomada aquí.
 
-## Cada conversación nueva: análisis crítico y diez grandes funcionalidades
+## Cada conversación nueva: análisis crítico; cada semana, diez grandes funcionalidades
+
+**Ritmo cambiado el 8/12/2026 (D-N88 b, «semanales»):** el análisis crítico sigue en **cada** conversación; las diez funcionalidades nuevas,
+**una vez por semana** (de lunes a domingo): la primera conversación de la semana mira si ya hay un `docs/PROPUESTA_NUEVAS_FUNCIONES_<fecha>_*`
+con fecha de esa semana y, si no lo hay, las propone. La última tanda es N107-N116 (8/12); la siguiente toca a partir del lunes 14/12. Lo de
+abajo sigue valiendo en todo lo demás.
 
 Decisión del usuario del **8 de diciembre de 2026** (D-N80), para que no tenga que repetirla:
 
