@@ -279,6 +279,8 @@ Evitan lo ya decidido en D-N75 (d): N65-N74 siguen su orden desde el 23/12. Las 
 - **Cuestiono N81 y N83:** N81 duplica en parte N75 + N76; N83 duplica la Agenda. No las defendería en una conversación de recortes.
 - Ninguna toca `app.js` si se hace como N61/N65: en `views/prevision-v2.js`.
 
+### 10.3 bis · D-N79 respondida el 8/12: «sí, N75 y N77 antes de N66» (orden en `docs/TAREAS_N65-N74_DESDE_2026-12-23.md` §4)
+
 ### 10.4 D-N78 (se pide el 8/12, tras el diagnóstico, no antes)
 
 Qué se enseña el 12/12: **(a)** tal cual, **(b)** solo Hoy (antes hay que **comprobar** que Hoy no enseña ninguna cifra que salga de la previsión: sin comprobar), **(c)** esperar al 22/12 (regla E3: «no se enseña con cifras dudosas»). **(a)** solo si: el variable queda explicado, la fila de Hacienda se entiende como lo que es, el Local sale a su importe en la Agenda y no se enseña nada posterior a noviembre de 2027 (o el fallo de ventana está arreglado). Provisional: **(c)** salvo que las capturas desmonten el riesgo.

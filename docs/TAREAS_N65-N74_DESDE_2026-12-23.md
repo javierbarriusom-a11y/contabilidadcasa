@@ -89,9 +89,9 @@ Visto en las capturas del hogar y en el código; **no probado** en la app.
 - **Aceptación:** en iPhone una PWA solo recibe avisos instalada en la pantalla de inicio (A1) y sin servidor no hay aviso con la app cerrada; la alternativa sin servidor es el .ics con alarma.
 - **Condición del 8/12:** más avisos sobre una previsión no validada son más ruido; **va la última**.
 
-## 4. Lo que se propone cambiar del orden (decisión D-N79, sin responder)
+## 4. El orden cambia: D-N79 respondida el 8/12 («sí, N75 y N77 antes de N66»)
 
-Las tareas de seguridad de §10.2 de la propuesta (N75, N76, N77) **no están** en el orden de D-N75 (d), y N66 escribe datos. Propuesta: **N75 + N77 en el mismo cambio de «Ajustar», antes de N66**, y N76 justo con N66. Costaría una sesión corta (reutilizan N59 y `seriesOverrides`) y evita que N66 herede el riesgo de H2, H3 y H5. Si el hogar prefiere el orden de D-N75 (d) tal cual, N66 sale con vista previa propia y deshacer persistente dentro de la tarea.
+Las tareas de seguridad de §10.2 de la propuesta (N75, N76, N77) **no estaban** en el orden de D-N75 (d), y N66 escribe datos. **Decidido: N75 + N77 en el mismo cambio de «Ajustar», antes de N66**, y N76 justo con N66. Costaría una sesión corta (reutilizan N59 y `seriesOverrides`) y evita que N66 herede el riesgo de H2, H3 y H5. **Orden resultante desde el 23/12:** N65 → **N75 + N77** → N66 (con N76) → N68 → N69 → N72 → N67 → N74 → N70 → N73 → N71. Sigue sin construirse nada antes del 23/12.
 
 ## 5. Qué se enseña el 12/12
 
