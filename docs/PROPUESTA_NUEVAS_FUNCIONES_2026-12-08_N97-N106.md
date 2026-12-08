@@ -62,7 +62,7 @@
 - **Riesgo:** bajo; es opcional y no toca cifras hasta «Comprar».
 - **Voto:** **media**.
 
-### N100 · Del cobro a la decisión: «¿Qué hacemos con él?» en cada ingreso extraordinario
+### N100 · Del cobro a la decisión: «¿Qué hacemos con él?» en cada ingreso extraordinario · **HECHA el 8/12 (tras `?v3=1`) en «Lo que viene» (la Agenda sigue tras su bandera); detecta también lo de más de un cobro de siempre (la paga extra con la nómina); sin anotar la decisión**
 - **Sección:** Plan › Previsión (Agenda y «Lo que viene») y Movimientos (cuando el cobro llega).
 - **Problema:** la paga extra, la devolución de la Renta o un ingreso inesperado se ven en la Agenda, pero decidir qué hacer con ellos está en otra
   pantalla (Decidir › Próximo euro, `proximo-euro`) y empieza de cero.

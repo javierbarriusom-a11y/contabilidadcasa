@@ -17009,3 +17009,36 @@ test.describe("N101 · Vista previa de una regla antes de guardarla", () => {
     expect(pageErrors).toEqual([]);
   });
 });
+
+// N100 (8/12/2026, solo con ?v3=1): lo de más de un cobro (la paga extra de diciembre del ejemplo) lleva a la escalera con su importe.
+test.describe("N100 · Del cobro a la decisión", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: «¿y los 1.800 € de más?» abre la escalera con 1800 escrito; sin bandera no sale`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(90000);
+      const pageErrors = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+      await page.setViewportSize(viewport);
+      await page.clock.install({ time: new Date(2026, 11, 8, 9, 0, 0) });
+      await page.goto("/index.html?v3=1#plan");
+      await page.locator('[data-plan-tab="prevision"]').click();
+      const viene = page.locator("#planPrevisionV2 .prev-v2-viene");
+      await expect(viene).toBeVisible({ timeout: 15000 });
+      await viene.locator("summary").click();
+      const boton = viene.locator("[data-prevision-v2-euro]").first();
+      await expect(boton).toHaveText("¿y los 1.800 € de más?");
+      await boton.click();
+      await expect(page).toHaveURL(/#deuda-ruta$/);
+      // Con la vista nueva de Deuda › Plan, en su panel; si no (sin ella), la tarjeta en su sitio: en los dos, el importe escrito.
+      const campo = page.locator("#proxEuroImporte");
+      await expect(campo).toHaveValue("1800", { timeout: 15000 });
+      await expect(campo).toBeFocused();
+      await expect(page.locator("#proxEuroEnCuentas")).not.toBeChecked();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.goto("/index.html?v3=0#plan");
+      await page.locator('[data-plan-tab="prevision"]').click();
+      await expect(viene).toBeVisible({ timeout: 15000 });
+      await expect(viene.locator("[data-prevision-v2-euro]")).toHaveCount(0);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
