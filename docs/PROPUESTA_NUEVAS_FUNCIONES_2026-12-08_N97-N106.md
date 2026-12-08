@@ -38,7 +38,7 @@
 - **Riesgo:** enseñar una cifra vieja como si fuera de hoy; por eso el sello y la atenuación son obligatorios.
 - **Voto:** **alta** si el informe mide más de 1,5 s; si mide menos, descartar.
 
-### N98 · «Qué he cambiado»: historial de cambios con deshacer, en toda la app
+### N98 · «Qué he cambiado»: historial de cambios con deshacer, en toda la app · **HECHA el 8/12 (tras `?v3=1`) sin punto único de escritura: envolviendo `setItem` y deshaciendo con el `save…()` de la app; de este dispositivo, sin ficha por elemento ni atajo**
 - **Sección:** Ajustes › Datos (y un acceso en la ficha de cada partida, contrato y cuenta).
 - **Problema:** hoy solo se deshace al quitar (8 segundos, `deshacer-al-quitar`) y en la Previsión («Qué ha cambiado», que habla de cifras, no de
   ediciones). Si alguien cambia un previsto, un tipo de interés o un saldo por error, no hay forma de saber qué valor tenía.
