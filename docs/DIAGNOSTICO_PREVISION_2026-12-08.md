@@ -29,12 +29,16 @@ arregla N90 (D-N81).
 - **Las cuotas de deuda medidas frente a las del plan:** la media medida es alta y parte puede ser de financiaciones de tarjeta; no se
   cierra con estas capturas.
 - **Las 44 partidas que no salen en la tabla de «¿Me fío?»:** solo se ven las ocho que más se apartan; el resultado puede cambiar algo.
-- **El cobro de la fila de Hacienda:** qué es y si de verdad va a subir. Es la pregunta que más mueve la cifra.
+- **El cobro de la fila de Hacienda:** respondido el 8/12: devoluciones de la Renta y lo que no cabe en otra partida (gastos de viaje,
+  ingresos inesperados). Tres naturalezas en una fila: ninguna cifra mensual única la prevé bien. Se separa (§3, paso 1).
 
 ## 3. Qué hace falta para enseñar una previsión creíble (en orden)
 
-1. **El hogar:** decir qué es el cobro de la fila de Hacienda y, si no va a subir, corregir su plan a lo que llega (a mano en Plan ›
-   Partidas, sin «Ajustar»).
+1. **El hogar:** separar la fila de Hacienda con lo que la app ya tiene (sin construir nada): una partida nueva «Devolución de la
+   Renta» (ficha del movimiento › «+ Nueva partida»), prevista **una vez al año, en el mes en que suele llegar** y por lo prudente (la
+   menor de los últimos años); lo inesperado se queda en la fila de siempre con **previsto 0** (no se presupuesta lo que no se espera);
+   los reembolsos de gastos de viaje, como **adelantos** («¿Os lo devuelven?» en la ficha del gasto), porque no son ingreso del hogar.
+   El previsto, con Plan › Partidas › «Modificar una serie completa» («Cambiar importes», «Nuevo real» vacío), nunca con «Ajustar».
 2. **El hogar:** B3 a mano: el local, el importe de siempre cada mes y los extras en junio y noviembre.
 3. **D-N86 respondida el 8/12: sí.** levantar el freno solo para «Usar lo medido en la previsión desde enero», que es la corrección del gasto diario.
    Sin N75 (vista previa del suelo) se aplica a ciegas: por eso, con una captura de «¿Llego?» antes y otra después, **sin recargar entre
@@ -47,4 +51,5 @@ arregla N90 (D-N81).
 
 El hogar respondió D-N78 (a) «tal cual» **antes de este diagnóstico**. Con él, enseñar la previsión tal cual es enseñar un ahorro a 12
 meses que lo medido no sostiene. **Más grave que la demostración:** la decisión del crédito (D-N69) se apoya en esta previsión; con ella,
-cualquier cuota parece asumible. Se pide reconsiderar (D-N85, en la conversación) antes del sábado.
+cualquier cuota parece asumible. Se pidió reconsiderar (D-N85) y el hogar respondió el 8/12 **(e)**: corregir los datos antes del
+viernes 11/12 y enseñarla el sábado; si el viernes no está, (c), el 22/12.

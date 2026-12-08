@@ -118,6 +118,13 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 8 de diciembre de 2026 (5): D-N85 «e» y la fila de Hacienda, separada con lo que ya hay (solo documentación)
+
+- **D-N85 respondida: (e).** Se corrigen los datos antes del viernes 11/12 y se enseña la previsión el sábado 12/12; si el viernes no está corregida (capturas de «¿Llego?» después), se pasa a (c), el 22/12.
+- **Qué es «Hacienda-Otros ingresos»** (el hogar): devoluciones de la Renta y lo que no cabe en otra partida (gastos de viaje, ingresos inesperados). Tres naturalezas en una fila: ninguna cifra mensual la prevé bien. **Se separa sin construir nada**, con lo que la app ya tiene (leído en `ficha-movimiento-ui.js`, `adelantos-ui.js` e `index.html` › «Modificar una serie completa»): «Devolución de la Renta» como partida nueva, prevista una vez al año en su mes y por lo prudente; lo inesperado, previsto 0; los reembolsos de viaje, como adelantos (no son ingreso). Lo hace el hogar, sin «Ajustar». `docs/DIAGNOSTICO_PREVISION_2026-12-08.md` §2-§4 y `docs/ESTADO_VIVO.md`, al día.
+- **Siguiente decisión libre: D-N87.**
+- Pruebas: `npm test` **7.312/7.312** (solo documentación).
+
 ## Cierre de sesión — 8 de diciembre de 2026 (4): D-N86, se levanta el freno de «Usar lo medido…» (solo documentación)
 
 - **D-N86 respondida** («sí, levanta el freno de "Usar lo medido"»). Antes, leído el código (`views/prevision-v2.js`, N58): escribe «Gasto variable estimado» con lo medido desde el enero siguiente **hasta el final del plan** (no tiene el problema del mes trece, H2), **resta lo que el plan ya pone en las filas de las tarjetas** (no cuenta la tarjeta dos veces) y enseña «Qué ocurrirá» antes de «Aplicar»; se deshace hasta recargar (después, en Plan › Partidas › Series). Pasos dados al hogar: copia completa, captura de «¿Llego?» antes y después sin recargar. **El freno sigue** en «Ajustar», «Usar el día N» y «Apartar».
