@@ -55,3 +55,10 @@ test("R5 · el submenú se anuncia vertical y responde a arriba y abajo", () => 
     globalThis.matchMedia = raiz;
   }
 });
+
+test("R1 fase C · Movimientos con la bandera: sin la tira encima y sin recuadro, solo con la vista nueva a la vista", () => {
+  const css = read("rediseno-v3.css");
+  const bloque = css.slice(css.indexOf("/* R1 fase C · Movimientos"));
+  assert.match(bloque, /body:has\(#movements:not\(\[hidden\]\) #movimientosV2:not\(\[hidden\]\)\) #topbarStatusStrip \{\s*display: none;/);
+  assert.match(bloque, /#movements\.view-section:has\(> #movimientosV2:not\(\[hidden\]\)\) \{[^}]*background: transparent;/);
+});

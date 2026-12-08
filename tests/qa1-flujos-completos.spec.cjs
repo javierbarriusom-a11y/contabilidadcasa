@@ -16864,3 +16864,20 @@ test.describe("D2 · Inversión con el diseño (solo con ?v3=1)", () => {
     await expect(page.locator("#inversionV3")).toBeHidden();
   });
 });
+
+// R1 fase C · Movimientos (V3, D-N87: solo con ?v3=1): el título lo primero, sin la tira de cinco cifras encima y sin recuadro.
+test.describe("R1 fase C · Movimientos (solo con ?v3=1)", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`a ${viewport.width} px: con la bandera sin tira y el título arriba; sin ella, como siempre`, enSafari(viewport), async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/index.html?v3=1#movements");
+      const titulo = page.locator("#movimientosV2 h1, #movimientosV2 h2").first();
+      await expect(titulo).toBeVisible({ timeout: 15000 });
+      await expect(page.locator("#topbarStatusStrip")).toBeHidden();
+      expect((await titulo.boundingBox()).y, "el título, arriba").toBeLessThan(110);
+      await page.goto("/index.html?v3=0#movements");
+      await expect(titulo).toBeVisible({ timeout: 15000 });
+      if (viewport.width > 860) await expect(page.locator("#topbarStatusStrip")).toBeVisible();
+    });
+  }
+});

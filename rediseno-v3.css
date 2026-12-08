@@ -329,3 +329,17 @@
   font-size: 11px;
   color: var(--e19-muted);
 }
+
+/* R1 fase C · Movimientos (V3, 8/12/2026: solo con ?v3=1; MovimientosDesktop.png / Movimientos.png). Como en el diseño: el título es lo
+   primero (sin la tira de cinco cifras encima, que ya está en Hoy y en Patrimonio) y la pantalla va sin recuadro, sobre el lienzo. Solo
+   con la vista nueva a la vista (#movimientosV2 sin hidden); «Ver todo el detalle» y el tema de siempre, como estaban. */
+:root[data-tema="v2"][data-v3="1"] body:has(#movements:not([hidden]) #movimientosV2:not([hidden])) #topbarStatusStrip {
+  display: none;
+}
+
+:root[data-tema="v2"][data-v3="1"] #movements.view-section:has(> #movimientosV2:not([hidden])) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
