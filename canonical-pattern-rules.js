@@ -190,6 +190,33 @@
   }
 
   /**
+   * N101 (8/12/2026) · Lo que la regla nueva haría con lo que YA tiene partida, para decirlo antes de guardarla. Una regla por
+   * palabras pierde ante la del concepto exacto y ante «solo este movimiento» (`single`, `split`, `dictionary`): esos se quedan.
+   * Gana a la coincidencia de nombre (`exact`). Ante otra regla por palabras, manda `best`. Solo cuenta lo que cambiaría de partida.
+   * @param {object} rule la regla nueva (de `rulesOf`)
+   * @param {Array<Record<string, any>>} rows los movimientos que ya tienen partida (los sin partida los cuenta `preview`)
+   * @param {{ current: (row: any) => ({ rowKey: string, source: string, patternKey?: string } | null), rules?: object[] }} opciones
+   * @returns {{ cambian: Array<{ row: any, from: string, por?: string }>, quedan: Array<{ row: any, from: string, source: string }> }}
+   */
+  function collisions(rule, rows, { current, rules = [] } = {}) {
+    const cambian = [];
+    const quedan = [];
+    const otras = (rules || []).filter((other) => other.key !== rule?.key);
+    (rows || []).forEach((row) => {
+      if (!matches(rule, row)) return;
+      const now = typeof current === "function" ? current(row) : null;
+      if (!now || !now.rowKey || now.rowKey === rule.rowKey) return;
+      if (now.source === "exact") return cambian.push({ row, from: now.rowKey });
+      if (now.source === "pattern") {
+        const winner = best([...otras, rule], row);
+        if (winner?.key === rule.key) return cambian.push({ row, from: now.rowKey, por: now.patternKey || "" });
+      }
+      quedan.push({ row, from: now.rowKey, source: now.source });
+    });
+    return { cambian, quedan };
+  }
+
+  /**
    * CLA-03 (15/11/2026) · «Como lo que ya clasificasteis». La partida del movimiento ya clasificado que más se parece: el
    * que comparte más palabras que identifican y, a igualdad, el de importe parecido. Solo propone; nunca es confianza alta,
    * porque no es una regla del hogar sino un parecido.
@@ -273,5 +300,5 @@
     return { rowKey: top.rowKey, months: top.months.size, day: Math.round(median(top.daysSeen)), amount: median(top.amounts), tie, confidence: tie ? "baja" : "media" };
   }
 
-  return { SCHEMA_ID, PREFIX, TOLERANCE, MIN_EUROS, MAX_WORDS, RECURRING_DAYS, RECURRING_MONTHS, words, rowWords, typeOf, cleanWords, candidateWords, amountProfile, keyFor, build, isPatternKey, rulesOf, matches, best, preview, nearest, recurring };
+  return { SCHEMA_ID, PREFIX, TOLERANCE, MIN_EUROS, MAX_WORDS, RECURRING_DAYS, RECURRING_MONTHS, words, rowWords, typeOf, cleanWords, candidateWords, amountProfile, keyFor, build, isPatternKey, rulesOf, matches, best, preview, collisions, nearest, recurring };
 });

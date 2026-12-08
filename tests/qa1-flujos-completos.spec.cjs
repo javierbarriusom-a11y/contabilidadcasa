@@ -16952,3 +16952,60 @@ test.describe("N102 · El buscador encuentra cualquier ajuste", () => {
     });
   }
 });
+
+// N101 (8/12/2026, solo con ?v3=1): antes de guardar una regla por palabras, Clasificar dice qué haría con lo que ya tiene partida.
+// Movimientos y reglas INVENTADOS: uno lo clasifica una regla por palabras más corta (pasaría a la nueva) y otro su regla del concepto (se queda).
+test.describe("N101 · Vista previa de una regla antes de guardarla", () => {
+  test("dice cuántos pasarían a esta partida y cuántos se quedan; sin la bandera no sale", { tag: "@safari" }, async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: new Date(2026, 10, 15, 10, 0, 0) });
+    const preparar = async () => {
+      await expect(page.locator("#movimientosV2")).toBeVisible({ timeout: 15000 });
+      return page.evaluate(() => {
+        const motor = FinanceCanonicalPatternRules;
+        const [k1, k2] = availableSeriesRows("expense").map(seriesKeyForRow);
+        const hoy = isoLocalDate(new Date());
+        const rows = [[-50, "CUOTA GIMNASIO FICTICIO ENE"], [-30, "GIMNASIO FICTICIO TIENDA"], [-80, "CUOTA GIMNASIO FICTICIO FEB"]]
+          .map(([amount, movement]) => ({ date: hoy, month: hoy.slice(0, 7), movement, details: "", amount, balance: null, account: "CaixaBank", source: "Extracto" }));
+        baseData.transactions = mergeTransactions(baseData.transactions || [], rows);
+        const vieja = motor.build({ kind: "expense", words: "gimnasio", rowKey: k1, label: "x", amount: 50, now: new Date().toISOString() });
+        movementMappings[vieja.key] = vieja.value;
+        const tienda = baseData.transactions.find((r) => r.movement === "GIMNASIO FICTICIO TIENDA");
+        movementMappings[movementMappingKey(tienda)] = { kind: "expense", rowKey: k2, label: "y" };
+        refreshMovementRollups();
+        render();
+        return [k1, k2];
+      });
+    };
+    const abrir = async (usadas) => {
+      await page.locator("#movimientosV2 [data-mov-v2-clasificar]").click();
+      const panel = page.locator("#clasificarV2");
+      for (let i = 0; i < 12 && !/GIMNASIO/.test(await panel.locator(".clas-v2-nombre").textContent()); i += 1) await panel.locator("[data-clas-v2-saltar]").click();
+      await expect(panel.locator(".clas-v2-nombre")).toHaveText("CUOTA GIMNASIO FICTICIO FEB");
+      if (!(await panel.locator("#clasificarV2Otra").isVisible())) await panel.locator("[data-clas-v2-otra]").click();
+      const valores = await panel.locator("#clasificarV2Otra option").evaluateAll((os) => os.map((o) => o.value));
+      await panel.locator("#clasificarV2Otra").selectOption(valores.find((v) => v && !usadas.includes(v)));
+      await panel.locator("[data-clas-v2-patron]").check();
+      await panel.locator("[data-clas-v2-patron-importe]").uncheck();
+      await panel.locator("#clasificarV2PatronPalabras").fill("gimnasio ficticio");
+      return panel;
+    };
+    await page.goto("/index.html?v3=1#movements");
+    const panel = await abrir(await preparar());
+    await expect(panel.locator("#clasificarV2PatronVista")).toContainText("Ahora no hay más movimientos sin partida que encajen");
+    const choques = panel.locator("#clasificarV2PatronChoques");
+    await expect(choques).toBeVisible();
+    await expect(choques).toContainText("De los que ya tienen partida y también encajan: uno pasaría a esta partida (hoy en ");
+    await expect(choques).toContainText("uno se queda como está, porque su regla manda");
+    await panel.locator("[data-clas-v2-patron-importe]").check();
+    await expect(panel.locator("#clasificarV2PatronChoques"), "con el importe pedido (72-88 €) no encaja ninguno: no sale").toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.goto("/index.html?v3=0#movements");
+    const panel2 = await abrir(await preparar());
+    await expect(panel2.locator("#clasificarV2PatronVista")).toBeVisible();
+    await expect(panel2.locator("#clasificarV2PatronChoques")).toBeHidden();
+    expect(pageErrors).toEqual([]);
+  });
+});

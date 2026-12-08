@@ -74,7 +74,7 @@
 - **Riesgo:** bajo.
 - **Voto:** **alta**, barata y une la previsión con una acción.
 
-### N101 · Vista previa de una regla antes de guardarla
+### N101 · Vista previa de una regla antes de guardarla · **HECHA el 8/12 (tras `?v3=1`): lo sin partida ya lo contaba CLA-01/02; se añade lo que ya tiene partida (pasarían / se quedan). Sin «Cambiar también estos»**
 - **Sección:** Clasificar y Ajustes › Partidas y reglas (`reglas-lista`).
 - **Problema:** «Recordar también por palabras» crea una regla sin decir a cuántos movimientos afecta ni si choca con otra (el atasco de Clasificar
   está en las propuestas, XDA-05).
