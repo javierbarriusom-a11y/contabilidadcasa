@@ -16421,6 +16421,9 @@ test.describe("N58 · el gasto variable medido, en la previsión desde enero", (
         tx.push({ date: `${m}-12`, movement: `COMPRA TIENDA ${i}`, amount: -500, month: m, category: "Otros gastos", accountId: "c1" });
       });
       baseData.transactions = mergeTransactions(baseData.transactions || [], tx);
+      // 8/12 (E1, D-N86): una partida de tarjeta con previsto y sin ningún movimiento, para el aviso de «contaría dos veces».
+      const seccion = baseData.monthlyPlanning.sections.find((section) => section.kind === "expense").name;
+      forecastMonths().slice(1, 13).forEach((month) => customPlanningRows.push({ id: `qa-visa-${month.key}`, custom: true, kind: "expense", sectionName: seccion, label: "Visa QA sin movimientos", monthKey: month.key, plannedValue: 150 }));
       refreshMovementRollups();
       render();
     });
@@ -16432,6 +16435,11 @@ test.describe("N58 · el gasto variable medido, en la previsión desde enero", (
     await medida.locator("[data-prevision-v2-variable-pedir]").click();
     const aplicar = page.locator("#planPrevisionV2 .prev-v2-variable-aplicar");
     await expect(aplicar).toContainText("Qué ocurrirá");
+    // 8/12 (E1, D-N86): las filas que parecen de tarjeta, con previsto y sin movimientos en tres meses, se avisan antes de aplicar.
+    const dobles = await page.evaluate(() => previsionV2GastoVariable(isoLocalDate(new Date())).cardRowsSinReal);
+    expect(dobles.some((row) => /Visa QA/.test(row.label)), "la fila de tarjeta sin movimientos sale").toBe(true);
+    await expect(aplicar.locator("[data-prevision-v2-variable-dobles]")).toContainText("Visa QA sin movimientos");
+    await expect(aplicar.locator("[data-prevision-v2-variable-dobles]")).toContainText("contaría dos veces");
     expect(await valores(), "nada cambia hasta aplicar").toEqual(antes);
     await aplicar.getByRole("button", { name: "Aplicar" }).click();
     await expect(page.locator("#planPrevisionV2 .prev-v2-variable-aplicar")).toContainText("Aplicado");
