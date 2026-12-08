@@ -65,11 +65,19 @@
     return /\/auth\/v1\//.test(u);
   }
 
+  // 8/12 (arreglo): anotar el bloqueo en la salud de la app escribe en localStorage, que vuelve a bloquear y a anotar: sin esta guarda,
+  // cada escritura de la app recursaba hasta agotar la pila y abrir la app con el candado tardaba 10-15 s (en el CI, más que la prueba).
+  let anotando = false;
   function bloqueado(que) {
-    try {
-      root.FinanceE18Health?.record?.(`solo-mirar-${que}`);
-    } catch {
-      /* sin registro */
+    if (!anotando) {
+      anotando = true;
+      try {
+        root.FinanceE18Health?.record?.(`solo-mirar-${que}`);
+      } catch {
+        /* sin registro */
+      } finally {
+        anotando = false;
+      }
     }
     return new (root.DOMException || Error)("Solo mirar: este dispositivo no guarda cambios.", "NotAllowedError");
   }
