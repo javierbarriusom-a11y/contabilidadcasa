@@ -17,6 +17,12 @@
       href: "#home",
     },
     {
+      id: "2026-12-08-prevision-de-cuando",
+      fecha: "2026-12-08",
+      texto: "Previsión: una línea dice de qué saldo y qué extracto parte, y avisa si un pago de hoy puede estar contado dos veces.",
+      href: "#plan",
+    },
+    {
       id: "2026-12-04-n46-retirada",
       fecha: "2026-12-04",
       texto: "«Plan deuda óptimo» (Versiones anteriores) se retira: enseñaba cifras de ejemplo, no las vuestras. Vuestro plan está en Deuda › Plan.",

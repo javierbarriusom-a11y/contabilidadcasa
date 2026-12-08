@@ -489,6 +489,34 @@ function previsionV2Lectura(row, floor, today, rango = null) {
 // N31 (D-N74 C2): «¿qué es esto?» en el término (views/que-es.js). Sin ese fichero, el texto sale tal cual.
 const previsionV2QueEs = (id, texto) => (typeof queEs === "function" ? queEs(id, texto) : texto);
 
+// N90 (D-N81, 8/12/2026, arreglo E1 de H7): de cuándo es la previsión, en una línea. Solo lee (canonical-ocurrencias.js · anclaje): no
+// cambia ninguna cifra. Dice desde qué saldo y qué extracto parte, si el día que se explica cae el 8 por convención y si el saldo es más
+// reciente que el extracto (entonces un pago de hoy que ya se cobró está restado dos veces).
+function previsionV2AnclajeHtml(rows, fecha, today, etiqueta) {
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  if (!O?.anclaje) return "";
+  let lastMovement = null;
+  try {
+    const movs = typeof canonicalLedgerTransactions === "function" ? canonicalLedgerTransactions() || [] : [];
+    lastMovement = movs.map((row) => String(row?.date || "").slice(0, 10)).filter(Boolean).sort().at(-1) || null;
+  } catch {
+    lastMovement = null;
+  }
+  const a = O.anclaje(rows, { today, balanceDate: state?.balanceDate, lastMovement, fecha });
+  const doble = a.hoy.n > 0 && a.saldo && a.extracto && a.saldo > a.extracto;
+  // Solo cuando hay algo que avisar (el día 8 por convención, un posible doble descuento o un extracto de más de una semana): una nota
+  // fija en cada visita empujaría el gráfico y sería ruido.
+  if (!a.dia8.n && !doble && !(a.diasExtracto >= 7)) return "";
+  const f = (iso) => previsionV2Fecha(iso, today);
+  const partes = [];
+  if (a.saldo && a.extracto) partes.push(`Parte del saldo del ${f(a.saldo)} y de lo importado hasta el ${f(a.extracto)}${a.diasExtracto >= 2 ? ` (hace ${a.diasExtracto} días)` : ""}.`);
+  else if (a.extracto) partes.push(`Parte de lo importado hasta el ${f(a.extracto)}${a.diasExtracto >= 2 ? ` (hace ${a.diasExtracto} días)` : ""}.`);
+  else if (a.saldo) partes.push(`Parte del saldo del ${f(a.saldo)}, sin ningún extracto importado.`);
+  if (a.dia8.n) partes.push(`${a.dia8.n === 1 ? "Un pago sin día conocido" : `${a.dia8.n} pagos sin día conocido`} (${money(Math.round(a.dia8.importe))}) se ${a.dia8.n === 1 ? "pone" : "ponen"} el día 8 por convención: ${etiqueta} cae ahí por eso, no porque se sepa que se cobran ese día.`);
+  if (doble) partes.push(`El saldo es más reciente que el extracto: si ${a.hoy.n === 1 ? "el pago previsto para hoy" : `alguno de los ${a.hoy.n} pagos previstos para hoy`} (${money(Math.round(a.hoy.importe))}) ya se cobró, está restado dos veces. Importad el extracto para saberlo.`);
+  return partes.length ? `<p class="e19-kpi-note prev-v2-anclaje" data-prevision-anclaje>${escapeHtml(partes.join(" "))}</p>` : "";
+}
+
 function previsionV2HeroHtml({ tramo, horizonte, floor, today, confianza = null, cambios = null }) {
   const contract = globalThis.FinanceCanonicalForecastContract;
   const low = contract.lowPoint(tramo, {});
@@ -513,6 +541,7 @@ function previsionV2HeroHtml({ tramo, horizonte, floor, today, confianza = null,
     <p class="prev-v2-cifra">${said.approximate ? "<small>unos</small> " : ""}${escapeHtml(money(said.value))} <span class="prev-v2-cuando">${escapeHtml(said.when)}</span></p>
     ${cambios === false ? "" : previsionV2CambioHtml(cambios, { today, horizonte })}
     <p class="prev-v2-frase">${frase}</p>
+    ${previsionV2AnclajeHtml(tramo, low.date, today, "el punto más bajo")}
     ${inicial ? `<p class="e19-kpi-note prev-v2-suelo-inicial">No habéis fijado vuestro suelo: la app usa ${escapeHtml(money(floor))} de inicio. <button type="button" class="hoy-v2-link" data-prevision-v2-suelo>Fijar el suelo</button></p>` : ""}
     ${avisoCuenta}
     ${previsionV2LibreHtml({ tramo, floor, margen, margenSaid, today })}
@@ -2661,6 +2690,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
     <p class="e19-eyebrow">En prueba · solo lectura</p>
     <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo">Agenda de movimientos futuros</p>
     <p class="prev-v2-agenda-frase">${escapeHtml(frase)}</p>
+    ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
     <div class="prev-v2-agenda-controles">${ventanas}${tipos}${filtros}${busca}</div>
     <div class="prev-v2-agenda-lista" aria-live="polite">${previsionV2AgendaListaHtml()}</div>
     ${datos.traspasos ? `<p class="e19-kpi-note">No salen ${datos.traspasos === 1 ? "un traspaso" : `${datos.traspasos} traspasos`} entre vuestras cuentas: no cambian el total.</p>` : ""}

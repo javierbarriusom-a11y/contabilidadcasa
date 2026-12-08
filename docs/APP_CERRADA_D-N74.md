@@ -57,6 +57,8 @@
 2. ~~Las 10 propuestas de cada conversación (D-N62 c) son puntos de esta lista o recortes, no funciones nuevas, hasta que se declare cerrada.~~ **Retirada por el usuario el 8/12 (D-N80):** las 10 propuestas de cada conversación son **funcionalidades nuevas** (regla permanente en `CLAUDE.md`); van a «Después de enseñarla» y no se construye ninguna sin el «sí» del hogar (la regla 1 sigue).
 3. **Se declara «cerrada»** cuando A, B y C estén en ✅ y D1 haya pasado su ventana de dos semanas. ~~Ese día se enseña.~~ **D-N77 (6/12, el hogar: «1 sí, 2 fuera, 3 el sábado 12»):** enseñarla y darla por cerrada se separan, como ya decía el bloque D («no bloquea el primer vistazo»). **Se enseña el sábado 12/12** con A, B y C en ✅ (C3 fuera) y un informe de N26 del 10-11/12 sin fallos; **se declara cerrada hacia el 22/12**, con D1 cumplido. Si el informe del 10-11/12 trae un fallo, se vuelve al 22/12 sin discutirlo.
 
+**Arreglo de fallo del 8/12 (regla E1, D-N81): N90.** La previsión decía «el momento más justo, hoy» porque hoy era día 8 y los pagos sin día conocido se ponen el 8 por convención, y restaba dos veces lo ya cobrado si el saldo era más reciente que el extracto. Ahora una línea lo dice; ninguna cifra cambia (`docs/DIAGNOSTICO_PREVISION_2026-12-08.md`).
+
 **Arreglo de fallo del 4/12 (regla E1):** en el gráfico de la Previsión, la etiqueta más baja del eje («0 €» o la que tocara) se pisaba con «hoy» en la esquina; ya no se pinta cuando choca.
 
 ## Reparto y orden
