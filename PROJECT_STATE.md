@@ -118,6 +118,15 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 8 de diciembre de 2026 (2): D-N80, la regla de las diez propuestas pasa a `CLAUDE.md` sin E2, y N87-N96 (solo documentación)
+
+- **Capturas:** el hogar todavía no tiene las cinco (tabla «Partidas a revisar», resto de «Qué hay dentro», real del Local de 12 meses y su extra de diciembre, Agenda › Pagos › 30 días, fecha del último extracto y saldo real). **No hay diagnóstico de H5-H7**; D-N78 se pide con lo que hay, recomendación (c) esperar al 22/12.
+- **D-N80 respondida (8/12):** «grábala y elimina la consideración». La regla de proponer **diez funcionalidades nuevas** en cada conversación, con análisis crítico y detalle UX/UI, queda **permanente en `CLAUDE.md`** (sección «Cada conversación nueva») y en la skill (Modo Inicio, paso 5 bis). **Retirada la regla E2** de `docs/APP_CERRADA_D-N74.md` (las limitaba a puntos de la lista o recortes). **La regla E1 sigue**: se proponen, pero ninguna se construye sin el «sí» del hogar. `tests/dn74-app-cerrada.test.cjs` cambia a la regla nueva (decisión del usuario, no para dar verde).
+- **N87-N96** (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-08_N87-N96.md`): bancos conectados (PSD2, exige servidor: decisión de privacidad), bandeja única, «¿de dónde sale esta cifra?», previsión anclada al último saldo real, diario de decisiones, documentos con fecha, la Renta como movimiento previsto, resumen semanal para compartir, modo esencial y metas con fecha en la Agenda. Orden propuesto: N90 → N89 → N88 → N95 → N94 → N91 → N93 → N96 → N92 → N87. Todas en «Después de enseñarla».
+- **Freno sin cambios:** ningún «Ajustar», «Usar lo medido…», «Usar el día N» ni «Apartar»; B3 en pausa; nada de N65-N74 antes del 23/12. Sin cambios en la app.
+- **Siguiente decisión libre: D-N81.**
+- Pruebas: `npm test` **7.307/7.307** tras `npm ci`, `test:privacy` y `eslint` en verde; solo documentación y una prueba de reglas, así que no se corrió `npm run verify` entero (lo corre el CI).
+
 ## Cierre de sesión — 8 de diciembre de 2026 (sin número: el 560 es de #702 y el 561 de «Lo hemos firmado»): capturas del hogar y las diez tareas N65-N74 preparadas (solo documentación)
 
 - **Por qué:** el hogar mandó las capturas de B3 y marcó las diez de D-N75 (d), y pidió «generarlas» si no afectaba al diagnóstico. **Sí afecta:** D-N75 (a) fijó el 23/12 para las fases B-E y rige la congelación D-N74 (regla E).

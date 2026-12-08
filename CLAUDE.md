@@ -70,6 +70,25 @@ Los frenos que siguen puestos, y que no dependen de la prisa:
 
 Esta autorización tampoco necesita repetirse en cada sesión: ya quedó tomada aquí.
 
+## Cada conversación nueva: análisis crítico y diez grandes funcionalidades
+
+Decisión del usuario del **8 de diciembre de 2026** (D-N80), para que no tenga que repetirla:
+
+> «En cada nueva conversación, sigue analizando la app de manera crítica, eres el mejor desarrollador de apps financieras. Propón nuevas mejoras y
+> features para la app, con el máximo detalle y con las mejores prácticas de UX y UI […]. Quiero que en cada conversación nueva propongas 10 grandes
+> nuevas funcionalidades adicionales en secciones de la app, enfocadas en novedades y mejoras, uso y experiencia de usuario, optimizando lo ya desarrollado.»
+
+- **En cada conversación nueva**, además de la tarea que se pida: un análisis crítico de la app (qué falla, qué sobra, qué no se usa, con datos
+  cuando los haya) y **diez grandes funcionalidades nuevas**, numeradas a continuación de la última `N` usada, cada una con: sección de la app,
+  problema que resuelve, diseño UX/UI concreto (qué se ve, estados vacío/error/carga, 390 px, teclado), qué retira o pliega, dependencias, riesgo y
+  voto propio (prioridad o «descartar»). Se guardan en `docs/PROPUESTA_NUEVAS_FUNCIONES_<fecha>_Nxx-Nyy.md` para que no se pierdan.
+- **No repetir**: antes de proponer, mirar las propuestas anteriores (`docs/PROPUESTA_*`) y `docs/gobierno/capacidades.json`; una idea que ya existe
+  se propone como mejora de lo existente, diciéndolo.
+- **Son funcionalidades nuevas, también durante una congelación** (el 8/12 el usuario retiró la regla E2 de `docs/APP_CERRADA_D-N74.md`, que las
+  limitaba a puntos de la lista o recortes). Proponer no es construir: mientras rija una congelación, van a su lista de «después» y **no se construye
+  ninguna sin el «sí» del hogar** (la regla E1 sigue).
+- Ser crítico también con las propias propuestas y con lo que pida el usuario: no darle la razón sin más.
+
 ## Rediseño en curso
 
 Desde el 17 de octubre de 2026 se está rediseñando la app por fases. Desde el 19 de
