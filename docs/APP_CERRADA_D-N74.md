@@ -59,6 +59,8 @@
 
 **Arreglo de fallo del 8/12 (regla E1, D-N81): N90.** La previsión decía «el momento más justo, hoy» porque hoy era día 8 y los pagos sin día conocido se ponen el 8 por convención, y restaba dos veces lo ya cobrado si el saldo era más reciente que el extracto. Ahora una línea lo dice; ninguna cifra cambia (`docs/DIAGNOSTICO_PREVISION_2026-12-08.md`).
 
+**Segundo arreglo de fallo del 8/12 (regla E1):** «Usar lo medido» (levantado por D-N86) podía contar dos veces una tarjeta: el gasto medido ya incluye sus compras y la fila del plan que la representa, sin movimientos, seguía con su previsto. Ahora «Qué ocurrirá» lo avisa, con la fila y su previsto al mes, antes de «Aplicar»; ninguna cifra cambia sola.
+
 **Arreglo de fallo del 4/12 (regla E1):** en el gráfico de la Previsión, la etiqueta más baja del eje («0 €» o la que tocara) se pisaba con «hoy» en la esquina; ya no se pinta cuando choca.
 
 ## Reparto y orden

@@ -118,6 +118,13 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 8 de diciembre de 2026 (6): «Usar lo medido» avisa de la tarjeta que contaría dos veces (arreglo E1)
+
+- **El fallo** (capturas del hogar): el gasto variable medido ya incluye las compras de las tarjetas que se liquidan enteras; lo previsto en las filas de tarjeta solo se resta si esas filas reciben la liquidación. Una fila de tarjeta con previsto y sin movimientos (asignación cruzada, H6/N80) seguía sumando: al aplicar, esa tarjeta contaba dos veces.
+- **El arreglo** (`views/prevision-v2.js`): la medición guarda `cardRowsSinReal` (filas de gasto, también las creadas a mano, que parecen de tarjeta, con previsto en los 12 meses siguientes y sin movimientos en 92 días; sin préstamos ni refinanciaciones) y «Qué ocurrirá» las lista antes de «Aplicar» con lo que hacer. **No cambia ninguna cifra ni lo que se escribe al aplicar.** `index.html` › `views/prevision-v2.js?v=20261208dn86` (regex de versión ampliadas en tres pruebas).
+- **Pruebas:** `tests/dn86-usar-medido-dobles.test.cjs` (3) y el e2e de N58 con una partida «Visa QA sin movimientos». `npm run verify`: **7.315/7.315**; e2e de N58 en verde.
+- **Hoja del hogar 12/12:** la corrección hasta el jueves 10/12 en 11 pasos con casillas y cifras (artefacto privado). **Siguiente decisión libre: D-N87.**
+
 ## Cierre de sesión — 8 de diciembre de 2026 (5): D-N85 «e» y la fila de Hacienda, separada con lo que ya hay (solo documentación)
 
 - **D-N85 respondida: (e).** Se corrigen los datos antes del viernes 11/12 y se enseña la previsión el sábado 12/12; si el viernes no está corregida (capturas de «¿Llego?» después), se pasa a (c), el 22/12.

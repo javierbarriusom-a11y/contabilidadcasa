@@ -1474,6 +1474,7 @@ const PREVISION_V2_TARJETA_LIQUIDACION = /master basica|servicios financieros ca
 // (classifyTransaction): créditos, refinanciación y coche son cuota; los traspasos, traspaso. Una partida o un tipo puestos a mano mandan.
 const PREVISION_V2_CATEGORIA_CUOTA = new Set(["Creditos antiguos", "Refinanciacion", "Coche"]);
 const PREVISION_V2_CATEGORIA_TRASPASO = new Set(["Traspasos/ahorro"]);
+const PREVISION_V2_TARJETA_SIN_REAL = /carrefour|visa|master|tarjeta|card\b/;
 const PREVISION_V2_SUSCRIPCION = /netflix|hbo|\bmax\b|spotify|apple|icloud|disney|prime video|amazon prime|youtube|dazn|movistar\+|filmin|skyshowtime|suscrip/;
 let previsionV2VariableCache = { key: "", value: null };
 // 15/11/2026: lo que el hogar aparta de la medición («no es gasto del día a día»), por concepto, en este navegador y en la copia.
@@ -1533,9 +1534,13 @@ function previsionV2GastoVariable(today) {
     // Las filas del plan que reciben las liquidaciones de tarjeta: las de Ajustes › Tarjetas y aquellas a las que el hogar ha llevado
     // un cargo reconocido como liquidación. Lo que el plan prevé en ellas también es consumo previsto (se compara con lo real).
     const cardPlanRows = new Set(cardRows);
+    // 8/12 (E1, D-N86): las filas con algún movimiento en los últimos 92 días, para avisar de las de tarjeta que solo tienen previsto.
+    const desdeReal = new Date(Date.parse(`${today}T00:00:00Z`) - 92 * 86400000).toISOString().slice(0, 10);
+    const conReal = new Set();
     const movements = transactions.map((row) => {
       const mapping = mappingForMovement(row);
       const text = normalizedText(`${row.movement || ""} ${row.details || ""}`);
+      if (mapping && String(row.date || "") >= desdeReal) conReal.add(seriesKeyForRow(mapping.row));
       if (mapping && PREVISION_V2_TARJETA_LIQUIDACION.test(text)) cardPlanRows.add(seriesKeyForRow(mapping.row));
       return {
         date: row.date,
@@ -1572,7 +1577,22 @@ function previsionV2GastoVariable(today) {
     // Para decir de dónde sale lo previsto: la fila de variable (con las asignaciones) y las filas de las tarjetas, en los mismos meses.
     const comparados = value.rows.slice(-12).map((row) => row.month).filter((month) => month in plannedByMonth);
     const media = (map) => (comparados.length ? round2(comparados.reduce((sum, month) => sum + (map[month] || 0), 0) / comparados.length) : null);
-    value = { ...value, plannedVariableAverage: media(plannedVariableByMonth), plannedCardAverage: media(plannedCardByMonth), cardPlanRows: cardRowsInPlan.length, plannedCardByMonth };
+    // 8/12 (E1, D-N86; capturas del hogar): una fila del plan que parece de tarjeta, con previsto de aquí en adelante y sin ningún
+    // movimiento en tres meses, no resta de lo medido: si su cargo llega por otra fila, ya está dentro y al aplicar contaría dos veces.
+    const futuros = planMonths.filter((month) => month.key >= engine.addMonths(today.slice(0, 7), 1)).slice(0, 12);
+    const porClave = new Map(); // con las partidas creadas a mano, que solo existen en sus meses
+    futuros.forEach((month) => planningSectionsForMonth("expense", month).forEach((section) => (section.rows || []).forEach((row) => {
+      if (isVariableOperationalRow(row) || row.personalAllowance) return;
+      const clave = seriesKeyForRow(row);
+      const item = porClave.get(clave) || { label: displayLabelForRow(row), total: 0 };
+      item.total += Number(plannedValueForRow(row, month)) || 0;
+      porClave.set(clave, item);
+    })));
+    const sinReal = [...porClave.entries()].filter(([clave, item]) => {
+      const nombre = normalizedText(item.label);
+      return !cardPlanRows.has(clave) && !conReal.has(clave) && PREVISION_V2_TARJETA_SIN_REAL.test(nombre) && !/prestamo|refinanc/.test(nombre);
+    }).map(([, item]) => ({ label: item.label, perMonth: round2(item.total / futuros.length) })).filter((row) => row.perMonth > 0);
+    value = { ...value, plannedVariableAverage: media(plannedVariableByMonth), plannedCardAverage: media(plannedCardByMonth), cardPlanRows: cardRowsInPlan.length, plannedCardByMonth, cardRowsSinReal: sinReal };
   } catch (error) {
     // Sin medición antes que una medición equivocada, pero diciéndolo: en silencio no se sabe si falta o si ha fallado (14/11).
     value = { error: String(error?.message || error || "error desconocido").slice(0, 160) };
@@ -1625,8 +1645,13 @@ function previsionV2VariableAplicarHtml(m, today) {
   const anyo = cambios.slice(0, 12);
   const max = anyo.reduce((best, cambio) => (cambio.despues > best.despues ? cambio : best), anyo[0]);
   const min = anyo.reduce((best, cambio) => (cambio.despues < best.despues ? cambio : best), anyo[0]);
+  const dobles = m.cardRowsSinReal || [];
+  const doblesHtml = dobles.length
+    ? `<p class="e19-kpi-note" data-prevision-v2-variable-dobles><strong>Antes de aplicar, mirad ${dobles.length === 1 ? "esta fila" : "estas filas"}:</strong> ${dobles.map((row) => `${escapeHtml(row.label)} (${money(row.perMonth)} al mes)`).join("; ")}. ${dobles.length === 1 ? "Parece" : "Parecen"} de tarjeta, ${dobles.length === 1 ? "tiene" : "tienen"} previsto y ningún movimiento en los últimos tres meses. Si su cargo llega por otra fila, ya está en lo medido y, al aplicar, contaría dos veces: en ese caso, poned su previsto a 0 desde enero en Plan › Partidas.</p>`
+    : "";
   return `<div class="prev-v2-variable-aplicar" role="status">
       <p><strong>Qué ocurrirá:</strong> «Gasto variable estimado» pasa de ${money(anyo[0].antes)} a una media de ${money(media(anyo))} al mes el primer año (de ${money(min.despues)} en ${escapeHtml(previsionV2MesCorto(min.month))} a ${money(max.despues)} en ${escapeHtml(previsionV2MesCorto(max.month))}, por la estacionalidad), en ${cambios.length} meses hasta el final del plan. Las tarjetas y las asignaciones personales siguen aparte.</p>
+      ${doblesHtml}
       <p><button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-variable-aplicar>Aplicar</button> <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-variable-cancelar>Cancelar</button></p>
     </div>`;
 }
