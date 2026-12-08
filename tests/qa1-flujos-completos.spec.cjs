@@ -17111,3 +17111,36 @@ test.describe("N106 · Atajos de teclado", () => {
     expect(pageErrors).toEqual([]);
   });
 });
+
+// N99 (8/12/2026, solo con ?v3=1): apuntar una compra desde «¿Me lo puedo permitir?» y decidirla en Hoy el día que toca.
+test.describe("N99 · Lista de espera de compras", () => {
+  test("a 390 px: se apunta con qué y cuánto; el día de decidir sale en Hoy; «Esperar 30 días más» la aplaza", { tag: "@safari" }, async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: new Date(2026, 11, 8, 10, 0, 0) });
+    await page.goto("/index.html?v3=1#home");
+    await page.locator("[data-permitir-abrir]").first().click();
+    await page.fill("#permitirImporte", "900");
+    await page.locator("[data-espera-apuntar]").click();
+    await expect(page.locator("#esperaEstado")).toHaveText("Escribid qué es.");
+    await page.fill("#esperaQue", "Sofá");
+    await page.locator("[data-espera-apuntar]").click();
+    await expect(page.locator("#esperaEstado")).toContainText("Apuntado: Sofá.");
+    await expect(page.locator("#esperaBloque .espera-lista summary")).toHaveText("En espera (1)");
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem("lista-espera"));
+      d.items[0].creado = "2026-11-08";
+      d.items[0].decidir = "2026-12-08";
+      localStorage.setItem("lista-espera", JSON.stringify(d));
+    });
+    await page.reload();
+    const tarjeta = page.locator("#esperaHoy .espera-hoy");
+    await expect(tarjeta).toContainText("Hace 30 días queríais Sofá (900 €)", { timeout: 15000 });
+    await tarjeta.locator('[data-espera="esperar"]').click();
+    await expect(page.locator("#esperaHoy")).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("lista-espera")).items[0].decidir)).toBe("2027-01-07");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(pageErrors).toEqual([]);
+  });
+});

@@ -474,3 +474,44 @@
   align-items: flex-start;
   margin-top: 12px;
 }
+
+/* N99: la lista de espera, dentro de «¿Me lo puedo permitir?» y, el día de decidir, arriba en Hoy. */
+:root[data-tema="v2"][data-v3="1"] .espera {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--e19-border);
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-lista ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-lista li {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-hoy {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-hoy-titulo,
+:root[data-tema="v2"][data-v3="1"] .espera-hoy-veredicto {
+  margin: 0;
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-hoy-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

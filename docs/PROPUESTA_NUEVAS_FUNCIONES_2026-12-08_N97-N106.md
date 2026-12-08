@@ -51,7 +51,7 @@
 - **Riesgo:** crecer sin límite: 90 días o 2.000 líneas, lo que llegue antes; viaja en la copia.
 - **Voto:** **alta**: es la red de seguridad que permite que la segunda persona toque algo algún día.
 
-### N99 · Lista de espera de compras (la regla de los 30 días)
+### N99 · Lista de espera de compras (la regla de los 30 días) · **HECHA el 8/12 (tras `?v3=1`): sin crear el gasto en el plan al comprar; de este dispositivo**
 - **Sección:** Decidir (y «+» de la barra, cuando exista CAT-07).
 - **Problema:** «¿Me lo puedo permitir?» (`me-lo-puedo-permitir`) responde en el momento del impulso; no ayuda a esperar ni vuelve a preguntar.
 - **UX/UI:** «Apuntar algo que queremos comprar»: qué, cuánto, para cuándo. Entra en la lista con su fecha de decisión (30 días por defecto). Ese
