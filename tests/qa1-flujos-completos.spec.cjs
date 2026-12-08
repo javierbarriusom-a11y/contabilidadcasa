@@ -16772,3 +16772,57 @@ test.describe("N46 · Plan deuda óptimo retirado", () => {
     });
   }
 });
+
+// R5 · Ajustes con submenú (V3, 8/12/2026, «Construir tras bandera, estrenar el 13»): con ?v3=1, en el escritorio las áreas son un
+// submenú vertical y se ve una sola; sin la bandera, todo a la vista como siempre (D-N29); en el móvil, las pestañas de siempre.
+test.describe("R5 · Ajustes con submenú (solo con ?v3=1)", () => {
+  test("a 1440 px con la bandera: submenú vertical, una sola área, arriba/abajo cambia de área", async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html?v3=1#ajustes");
+    const menu = page.locator("#ajustesAreas");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await expect(menu).toHaveAttribute("aria-orientation", "vertical");
+    await expect(page.locator("#ajustesAnchors")).toBeHidden();
+    await page.locator("#ajustesArea-cuentas").click();
+    await expect(page.locator("#ajustes-hogar")).toBeVisible();
+    await expect(page.locator("#ajustes-laboratorio")).toBeHidden();
+    const caja = await menu.boundingBox();
+    const grupo = await page.locator("#ajustes-hogar").boundingBox();
+    expect(grupo.x, "los grupos, a la derecha del submenú").toBeGreaterThan(caja.x + caja.width);
+    await page.locator("#ajustesArea-cuentas").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("#ajustesArea-plan")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#ajustes-operacion")).toBeVisible();
+    await expect(page.locator("#ajustes-hogar")).toBeHidden();
+    await page.locator("#ajustesArea-todo").click();
+    await expect(page.locator("#ajustes-laboratorio")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
+    // La bandera dura la pestaña: recargar sin ella la conserva; ?v3=0 la quita.
+    await page.goto("/index.html#ajustes");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await page.goto("/index.html?v3=0#ajustes");
+    await expect(page.locator("#ajustes-hogar")).toBeVisible({ timeout: 15000 });
+    await expect(menu).toBeHidden();
+    expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+  });
+
+  test("a 1440 px sin la bandera: como siempre, todo a la vista y sin submenú", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html#ajustes");
+    await expect(page.locator("#ajustes-hogar")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("#ajustesAreas")).toBeHidden();
+    await expect(page.locator("#ajustesAnchors")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.dataset.v3 || null)).toBeNull();
+  });
+
+  test("a 390 px con la bandera: las pestañas de siempre, en horizontal", enSafari({ width: 390 }), async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/index.html?v3=1#ajustes");
+    const menu = page.locator("#ajustesAreas");
+    await expect(menu).toBeVisible({ timeout: 15000 });
+    await expect(menu).toHaveAttribute("aria-orientation", "horizontal");
+    expect(await menu.evaluate((el) => getComputedStyle(el).flexDirection)).toBe("row");
+  });
+});

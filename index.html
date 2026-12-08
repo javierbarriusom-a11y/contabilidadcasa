@@ -36,6 +36,21 @@
         if (!clasico) document.documentElement.dataset.tema = "v2";
       })();
     </script>
+    <!-- V3 (8/12/2026, decisión del hogar: «Construir tras bandera, estrenar el 13»): las pantallas que terminan el rediseño se ven
+         solo con ?v3=1 (y en esa pestaña del navegador hasta ?v3=0 o cerrarla: sessionStorage, nunca se queda en el dispositivo).
+         Sin la bandera, la app es exactamente la que se enseña el 12/12. Solo con el tema v2. -->
+    <script>
+      (function () {
+        var v3 = false;
+        try {
+          var pedido = new URLSearchParams(window.location.search).get("v3");
+          if (pedido === "1") window.sessionStorage.setItem("rediseno-v3", "1");
+          if (pedido === "0") window.sessionStorage.removeItem("rediseno-v3");
+          v3 = window.sessionStorage.getItem("rediseno-v3") === "1";
+        } catch (e) {}
+        if (v3 && document.documentElement.dataset.tema === "v2") document.documentElement.dataset.v3 = "1";
+      })();
+    </script>
     <link rel="manifest" href="manifest.webmanifest?v=20260919t11a1" />
     <!-- T10 (BACKLOG_CONTABILIDADCASA_2_0.md): hasta ahora no había ningún icono declarado — ni
          favicon ni manifest.webmanifest#icons — así que Chrome/Android no ofrecían el instalador
@@ -81,7 +96,7 @@
     <link rel="stylesheet" href="cierre-a11y.css?v=20261015d1" />
     <!-- Rediseño fase A: tema v2 detrás de bandera (?tema=v2). Va el último para poder redefinir tokens. -->
     <link rel="stylesheet" href="agenda.css?v=20261205n65" />
-    <link rel="stylesheet" href="tema-v2.css?v=20261204n31" />
+    <link rel="stylesheet" href="tema-v2.css?v=20261208r5v3" />
   </head>
   <body>
     <a class="skip-link" href="#mainContent">Saltar al contenido</a>
@@ -8658,7 +8673,7 @@
     <script defer src="revision-trimestral.js?v=20261124dn38"></script>
     <script defer src="revision-trimestral-ui.js?v=20261124dn39"></script>
     <script defer src="me-lo-puedo-permitir.js?v=20261122und08"></script>
-    <script defer src="ajustes-areas.js?v=20261122und04b"></script>
+    <script defer src="ajustes-areas.js?v=20261208r5v3"></script>
     <script defer src="escenario-ui.js?v=20261124dn38"></script>
     <script defer src="canonical-loan-offers-compare.js?v=20261128n4"></script>
     <script defer src="canonical-solvencia.js?v=20261129n10"></script>

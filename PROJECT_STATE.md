@@ -118,6 +118,13 @@ resumir, a [`docs/historial/PROJECT_STATE_2026-10-09_a_2026-11-14.md`](docs/hist
 el 30 de noviembre de 2026 (N32, con el visto bueno del hogar): el documento había llegado a 289 entradas y 976 KB, y se leía mal
 entero. **Regla vigente: por encima de 120 entradas, se archiva** (`tests/n32-estado-vivo.test.cjs` lo comprueba).
 
+## Cierre de sesión — 8 de diciembre de 2026 (6): D-N87, la bandera `?v3=1` y R5 · Ajustes con submenú
+
+- **Encargo del hogar (8/12):** «revisa el diseño de todas las pantallas aplicando el estilo visual» del canvas de Claude Design enlazado y «haz todas las funcionalidades del backlog». **Comprobado:** ese canvas es el mismo «Finanzas Casa · Rediseño» de `docs/rediseno/referencias/` (mismos colores, uno a uno, y las mismas pantallas; el ancla `#page-…` no lleva a ninguna página, el canvas no tiene). No hay estilo nuevo que extraer: lo que falta es terminar las pantallas que aún no lo siguen (Inversión D2, Decidir R4, Ajustes R5, Movimientos R1 fase C, CAT-07). Los datos del hogar no son accesibles desde aquí (dispositivo y nube con RLS): las decisiones «con datos» usan el informe de N26, las capturas del 8/12 y el diagnóstico.
+- **D-N87 respondida (tarjeta): «Construir tras bandera, estrenar el 13».** Lo que termina el rediseño se ve **solo con `?v3=1`** (guardado en `sessionStorage`, dura la pestaña; `?v3=0` lo quita; nunca en `localStorage`) y solo con el tema v2. **Sin la bandera, la app es exactamente la que se enseña el 12/12** (regla E de D-N74 intacta). El 13/12 se decide si se enciende para todos.
+- **R5 · Ajustes con submenú (tras `?v3=1`).** De `LoQuePideDesktop.png`: en el escritorio (≥ 861 px) las áreas de UND-04 pasan a ser un submenú vertical a la izquierda y se ve una sola área (o «Ver todo»); el índice de anclas se esconde. Sin mover ningún grupo del DOM (una rejilla de dos columnas). Teclado: arriba/abajo además de izquierda/derecha; `aria-orientation` vertical. En el móvil, las pestañas de siempre. **Se aparta de D-N29** («en el escritorio todo a la vista») solo con la bandera: si el 13/12 no gusta, se apaga sin tocar nada. CSS en `tema-v2.css` (todo cuelga de `:root[data-tema="v2"][data-v3="1"]`).
+- Pruebas: `npm test` **7.315/7.315**; e2e «R5 · Ajustes», «UND-04», «R1» y «R2» en Chromium (10/10); lint limpio. **Siguiente decisión libre: D-N88.**
+
 ## Cierre de sesión — 8 de diciembre de 2026 (5): D-N85 «e» y la fila de Hacienda, separada con lo que ya hay (solo documentación)
 
 - **D-N85 respondida: (e).** Se corrigen los datos antes del viernes 11/12 y se enseña la previsión el sábado 12/12; si el viernes no está corregida (capturas de «¿Llego?» después), se pasa a (c), el 22/12.
