@@ -128,6 +128,10 @@
     {
       "version": "20261209copy2",
       "sha256": "9e6fd221158ee1bf8aee479c9bd4e76ea872ce086fb9721cab85fdf3ed8189ec"
+    },
+    {
+      "version": "20261209nombres",
+      "sha256": "b95f144acfb2bf0b57f10d92ed5deac6c8639c0b509ba4c2d534b5ba4fbe9a9f"
     }
   ]
 }

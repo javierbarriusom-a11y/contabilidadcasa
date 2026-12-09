@@ -26749,7 +26749,7 @@ function renderHomeDashboard() {
   } else if (savings.currentCoverage < savings.values.emergencyBufferMonths) {
     todayRead = {
       title: "Construir colchón antes de acelerar",
-      text: `Colchón del ahorro separado: ${Number(savings.currentCoverage).toLocaleString("es-ES", { maximumFractionDigits: 1 })} meses frente a un objetivo de ${savings.values.emergencyBufferMonths} (la cuenta corriente no cuenta). Ahorro sugerido: ${money(savings.recommendedSaving, true)}/mes.`,
+      text: `Colchón de emergencia (ahorro separado): ${Number(savings.currentCoverage).toLocaleString("es-ES", { maximumFractionDigits: 1 })} meses frente a un objetivo de ${savings.values.emergencyBufferMonths} (la cuenta corriente no cuenta). Ahorro sugerido: ${money(savings.recommendedSaving, true)}/mes.`,
       status: coverageStatus,
       target: "savings-plan",
       cta: "Plan ahorro",

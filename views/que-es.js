@@ -23,7 +23,7 @@
     // canonical-forecast-contract.js cushionMonths (FX-01, FX-20): la liquidez entre el gasto corriente medio de los 12 primeros meses
     // del plan; el objetivo, en Ajustes (canonical-forecast-alerts.js).
     // Hoy («Construir colchón…», app.js): ahorro separado (initialEmergencyFund) ÷ gasto operativo + cuotas de deuda; la Previsión (cushionMonths): liquidez ÷ gasto.
-    colchon: "Cuántos meses de gasto cubriría el dinero si dejara de entrar nada. Hoy cuenta solo el ahorro separado; la Previsión, toda la liquidez: pueden diferir. El objetivo, en Ajustes.",
+    colchon: "Colchón de emergencia: meses de gasto que cubriría el ahorro separado si dejara de entrar dinero; su objetivo, en Ajustes. La Previsión mide otra cosa, el margen de liquidez: toda la liquidez.",
     // Plan › Partidas: cada línea del plan; los movimientos del banco se asignan a una para comparar lo previsto con lo real.
     partida: "Cada línea de vuestro plan (Vivienda, Supermercado, Ocio…). Cada movimiento del banco se asigna a una partida, y así se compara lo previsto con lo real.",
   });
