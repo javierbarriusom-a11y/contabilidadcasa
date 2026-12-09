@@ -122,6 +122,13 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 [`docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md`](docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md) el 8 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 9 de diciembre de 2026 (8): «Ver saldos» del traspaso arreglado («arregla también "Ver saldos" del traspaso»)
+
+- **Fallo (el que quedó aparte en (5)):** en Hoy, la acción «Revisar saldo antes de traspasar» tenía el botón «Ver saldos» con `target: "visual-detail"`, el Cuadro de mandos heredado con el saldo de solo lectura. Ahora `target: "update-hub"` (Registrar › Saldos), que `data-home-nav` ya traduce (`homeNavTargetIsValid` acepta las claves de `REGISTRAR_LEGACY_HASH_TABS`).
+- **Cambio:** una línea de `app.js` (sigue en 32.155, el techo de ARQ-4), `app.js?v=20261209saldosb` y la huella CAT-17 regenerada. «Ver cuadro» (la otra acción) sigue yendo al cuadro, a propósito.
+- **Sin verificar en navegador:** ver el botón exige forzar un traspaso inmediato con revisión; lo cubre `tests/saldos-destino-registrar.test.cjs` (código) y el mecanismo, ya probado por «Ver saldos» de Hoy desde R-11.
+- **Pruebas:** `npm test` 7.357/7.357 (verify completo, abajo).
+
 ## Cierre de sesión — 9 de diciembre de 2026 (7): los dos P1 de la auditoría Impeccable en los campos de formulario («Solo los 2 P1 del audit»)
 
 - **Origen:** nuevo `audit` + `critique` de Impeccable sobre el tema v2 (14/20 y 25/40), con medidas en Chromium con viewports emulados (sin iPhone ni WebKit). Dos P1 técnicos: (1) los campos de formulario van a menos de 16 px en el móvil (Ajustes: 28 de 28 a 12 px; Préstamo, 12,5; Escenarios, 13,5) y Safari en iPhone hace zoom al enfocarlos; (2) su borde (`--e19-border`, `#e1e5e1`) medía **1,27:1** sobre blanco, por debajo del 3:1 de WCAG 1.4.11.
