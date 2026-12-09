@@ -26,7 +26,7 @@ function antesDeDecidirSaldos(today) {
   const staleAfterDays = globalThis.FinanceCanonicalDataAge?.STALE_AFTER_DAYS ?? 4;
   const ageDays = source.balanceMode === "auto" || !source.balanceDate ? null : Math.max(0, queue.daysBetween(String(source.balanceDate).slice(0, 10), today));
   const move = ageDays === null ? null : queue.unloggedEstimate({ dailyOutflow: source.dailyOutflow, ageDays }).value;
-  return { id: "balances", label: "Los saldos", ageDays, staleAfterDays, plausibleMove: move, action: { label: "Actualizar saldos", href: "#visual-detail" } };
+  return { id: "balances", label: "Los saldos", ageDays, staleAfterDays, plausibleMove: move, action: { label: "Actualizar saldos", href: "#update-hub" } };
 }
 
 // «Hasta» estima lo que ha podido SALIR (gasto diario × días): sirve para un veredicto a salvo, que se vuelve alerta si sale dinero. Una

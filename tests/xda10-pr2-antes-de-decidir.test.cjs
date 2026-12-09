@@ -11,7 +11,7 @@ const I = require("../canonical-rate-indices.js");
 
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const saldos = (ageDays, plausibleMove) => ({ id: "balances", label: "Los saldos", ageDays, staleAfterDays: 4, plausibleMove, action: { label: "Actualizar saldos", href: "#visual-detail" } });
+const saldos = (ageDays, plausibleMove) => ({ id: "balances", label: "Los saldos", ageDays, staleAfterDays: 4, plausibleMove, action: { label: "Actualizar saldos", href: "#update-hub" } });
 const euribor = (ageDays, lectura) => ({ id: "euribor", label: "El Euribor tecleado (2,35 %)", plural: false, ageDays, staleAfterDays: 36, plausibleMove: null, ...lectura, action: { label: "Actualizar el Euribor", href: "#deuda-contratos" } });
 
 /** antes-de-decidir-ui.js en un contexto con lo mínimo de app.js: hoy fijo, la función encendida y unos saldos de `edad` días. */
@@ -124,7 +124,7 @@ test("XDA-10 PR-2 · «Comparar con» y Escenarios: los saldos contra el margen 
   // primero el más antiguo, el otro se nombra detrás, con los dos enlaces, y la nota explica los dos «hasta».
   assert.match(html, /Antes de decidir, actualiza el Euribor tecleado \(de hace 70 días\): puede haberse movido hasta 2,3 puntos y con 1,5 puntos más bajaríais del suelo\. También conviene actualizar los saldos \(de hace 12 días\)\./);
   assert.match(html, /«hasta» es, en los saldos, una estimación \(gasto diario × días\), y en el Euribor, su mayor salto en un mes \(1 punto, septiembre de 2022\) por cada mes\./);
-  assert.match(html, /href="#deuda-contratos"[^>]*>Actualizar el Euribor<\/a> <a href="#visual-detail"[^>]*>Actualizar saldos<\/a>/);
+  assert.match(html, /href="#deuda-contratos"[^>]*>Actualizar el Euribor<\/a> <a href="#update-hub"[^>]*>Actualizar saldos<\/a>/);
   // Con saldos frescos, solo el Euribor, con sus puntos.
   const fresco = pantalla({ edad: 1, revisiones: [revision] }).ctx.antesDeDecidirPruebaHtml({ prueba: { preset: { id: "euribor" }, params: { points: 1 }, rows }, c, floor: 5000, today: "2026-11-12", base });
   assert.match(fresco, /Antes de decidir, actualiza el Euribor tecleado \(de hace 70 días\): puede haberse movido hasta 2,3 puntos y con 1,5 puntos más bajaríais del suelo\./);
@@ -136,7 +136,7 @@ test("XDA-10 PR-2 · «Comparar con» y Escenarios: los saldos contra el margen 
   const auto = pantalla({ auto: true, revisiones: [revision] }).ctx;
   assert.equal(auto.antesDeDecidirPruebaHtml({ prueba: { preset: { id: "imprevisto" }, rows }, c, floor: 5000, today: "2026-11-12", base }), "");
   assert.doesNotMatch(auto.antesDeDecidirPruebaHtml({ prueba: { preset: { id: "euribor" }, params: { points: 1 }, rows }, c, floor: 5000, today: "2026-11-12", base }), /saldos/, "el Euribor sigue; los saldos, no");
-  assert.match(auto.antesDeDecidirPrevisionHtml(), /^<p class="e19-kpi-note antes-decidir antes-decidir-fija"[^>]*>Antes de decidir con estas pruebas: los saldos se calculan por calendario y no tienen fecha, así que no sé cuánto se han movido\. <a href="#visual-detail"/);
+  assert.match(auto.antesDeDecidirPrevisionHtml(), /^<p class="e19-kpi-note antes-decidir antes-decidir-fija"[^>]*>Antes de decidir con estas pruebas: los saldos se calculan por calendario y no tienen fecha, así que no sé cuánto se han movido\. <a href="#update-hub"/);
   assert.equal(ctx.antesDeDecidirPrevisionHtml(), "", "con saldos con fecha, la línea fija no sale (cada prueba dice lo suyo)");
   assert.equal(pantalla({ auto: true, encendida: false }).ctx.antesDeDecidirPrevisionHtml(), "");
   // Escenarios: la reserva que se mantiene con 300 € le da la vuelta; rota, «conviene»; sin reserva indicada, nada.

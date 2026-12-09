@@ -68,8 +68,8 @@ function datosCards(engine, source, today) {
   const staleBalances = dataAge ? dataAge.STALE_AFTER_DAYS : 4;
   const cards = [];
   cards.push(source.balanceMode === "auto"
-    ? { ...engine.freshnessCard({ id: "balances", label: "Saldos", lastDate: null, today, unknownText: "Calculados por calendario, sin foto del banco" }), action: { label: "Actualizar saldos", href: "#visual-detail" } }
-    : engine.freshnessCard({ id: "balances", label: "Saldos", lastDate: source.balanceDate, today, staleAfterDays: staleBalances, unknownText: "Sin fecha de saldos", action: { label: "Actualizar saldos", href: "#visual-detail" } }));
+    ? { ...engine.freshnessCard({ id: "balances", label: "Saldos", lastDate: null, today, unknownText: "Calculados por calendario, sin foto del banco" }), action: { label: "Actualizar saldos", href: "#update-hub" } }
+    : engine.freshnessCard({ id: "balances", label: "Saldos", lastDate: source.balanceDate, today, staleAfterDays: staleBalances, unknownText: "Sin fecha de saldos", action: { label: "Actualizar saldos", href: "#update-hub" } }));
   cards.push(engine.freshnessCard({ id: "statement", label: "Último movimiento importado", lastDate: source.lastMovement, today, staleAfterDays: staleBalances, unknownText: "Ningún extracto importado", action: { label: "Importar el extracto", href: "#movements" } }));
   cards.push(engine.freshnessCard({ id: "valuation", label: "Valoración de la cartera", lastDate: source.positionsCount ? source.lastValuation : null, today, staleAfterDays: 35, unknownText: source.positionsCount ? "Ninguna posición con fecha de valoración" : "Sin cartera registrada", action: source.positionsCount ? { label: "Actualizar valoración", href: "#inversion-cartera" } : null }));
   cards.push(source.indices
@@ -101,7 +101,7 @@ function datosTasks(engine, source, today) {
     id: "balances", label: "Actualizar saldos", family: "cuentas", uncertainty: balanceEstimate.value,
     basis: balanceEstimate.value === null ? "" : `gasto diario medio de la previsión × ${balanceEstimate.days} días desde la fecha de los saldos${balanceEstimate.capped ? " (tope de 30)" : ""}`,
     reasonUnknown: source.balanceMode === "auto" ? "Los saldos se calculan por calendario: sin una foto del banco no sé cuánto se han movido." : "Sin fecha de saldos o sin gasto medio de la previsión.",
-    minutes: engine.taskMinutes({ measuredSeconds: source.pulseSeconds, assumedMinutes: 20 / 60 }), action: { label: "Actualizar saldos", href: "#visual-detail" },
+    minutes: engine.taskMinutes({ measuredSeconds: source.pulseSeconds, assumedMinutes: 20 / 60 }), action: { label: "Actualizar saldos", href: "#update-hub" },
   });
   tasks.push({
     id: "statement", label: "Importar el extracto", family: "cuentas", absorbs: ["balances"], uncertainty: statementEstimate.value,
@@ -182,9 +182,27 @@ function datosBodyHtml(engine) {
   return `${fichas}${plan}${deadlines}${ranked}${unestimated}<p class="e19-kpi-note">«Puede moverse hasta» es una estimación mía (gasto diario medio de la previsión × días sin actualizar, con tope de 30), no un dato: dice cuánto puede haber cambiado la cifra, no cuánto ha cambiado. No hago ninguna tarea por vosotros.</p>`;
 }
 
+// «Actualizar saldos» lleva a Registrar › Saldos (`#update-hub`). Si ya se está en esa pestaña, el enlace no cambiaría nada
+// a la vista: se lleva el foco al primer campo de saldo que se pueda editar.
+function irASaldosDesdeDatos(event) {
+  const link = event.target?.closest?.('a.dat-ir[href="#update-hub"]');
+  if (!link) return;
+  const campo = ["registrarBalanceDate", "registrarBalanceMode", "registrarCaixaBalance"]
+    .map((id) => document.getElementById(id))
+    .find((el) => el && !el.disabled && el.offsetParent !== null);
+  if (!campo) return;
+  event.preventDefault();
+  campo.scrollIntoView({ block: "center" });
+  campo.focus();
+}
+
 function renderDatosCola(engine) {
   const box = qs("datosCuerpo");
   if (!box || !engine) return;
+  if (!box.__saldosIr) {
+    box.__saldosIr = true;
+    box.addEventListener("click", irASaldosDesdeDatos);
+  }
   try {
     const html = datosBodyHtml(engine);
     if (box.__datosHtml !== html) {

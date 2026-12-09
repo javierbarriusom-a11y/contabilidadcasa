@@ -45,7 +45,7 @@ test("XDA-10 PR-3 · pensiones: lo que queda sobre la reserva tras aportar, fren
   const justo = ctx.antesDeDecidirPensionHtml(aportar(2500));
   assert.match(justo, /data-antes-decidir="yes"/);
   assert.match(justo, /Antes de decidir, actualiza los saldos \(de hace 12 días\): pueden haberse movido hasta 960 € y el resultado cambia con 500 €\./);
-  assert.match(justo, /<a href="#visual-detail" data-antes-decidir-ir>Actualizar saldos<\/a>/);
+  assert.match(justo, /<a href="#update-hub" data-antes-decidir-ir>Actualizar saldos<\/a>/);
   assert.deepEqual(vistas, ["antes-de-decidir:vista"]);
   // 2.000 € de margen: no cambia, y sin enlace.
   const holgado = ctx.antesDeDecidirPensionHtml(aportar(1000));

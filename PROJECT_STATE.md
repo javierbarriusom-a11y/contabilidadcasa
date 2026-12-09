@@ -122,6 +122,13 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 [`docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md`](docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md) el 8 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 9 de diciembre de 2026 (5): «Actualizar saldos» ya no lleva a una pantalla obsoleta («¿lleva a una pantalla obsoleta, verdad? si es así, arréglalo»)
+
+- **Confirmado en el código:** la ficha y la cola de «Frescura de tus datos» (`datos-ui.js`, 3 sitios) y la línea de «Antes de decidir» (`antes-de-decidir-ui.js`) enlazaban a `#visual-detail`, el Cuadro de mandos heredado: el propio inventario lo da por «sustituida» y su saldo está deshabilitado de forma permanente (R-11). Quien pulsaba «Actualizar saldos» llegaba a una pantalla donde no podía actualizarlos.
+- **Arreglo:** los cuatro enlaces van a `#update-hub`, que `REGISTRAR_LEGACY_HASH_TABS` traduce a Registrar › Saldos (como ya hacía «Ver saldos» de Hoy desde R-11). La ficha vive en esa misma pestaña, así que un clic no cambiaba nada a la vista: ahora lleva el foco al primer campo de saldo editable (fecha, modo o CaixaBank). Sin tocar `app.js`.
+- **No se toca (a decidir):** «Ver saldos» de la acción de traspaso (`app.js`, `target: "visual-detail"`, «Revisar saldo antes de traspasar») sigue yendo al Cuadro de mandos; cambiarlo obliga a tocar `app.js` (techo ARQ-4, huella CAT-17). Mismo fallo, otra pantalla.
+- **Pruebas:** nueva «Actualizar saldos lleva a Registrar › Saldos…» en WP-45 (e2e, **falla con el código anterior y pasa con el nuevo**) y `tests/saldos-destino-registrar.test.cjs`; fixtures de XDA-10 y regex de `?v=` ampliadas (ninguna retirada). `npm run verify`: **7.356/7.356**, verde. Safari y el resto de e2e, en el CI.
+
 ## Cierre de sesión — 9 de diciembre de 2026 (4): propuesta de rediseño «De la cifra al veredicto» («hazme una propuesta de rediseño»; alcance: evolucionar el actual; formato: documento + maqueta)
 
 - **Entregado (solo documentación):** `docs/PROPUESTA_REDISENO_2026-12-09.md` (diagnóstico crítico, siete piezas R6-R12, fases, lo que no se propone, tres preguntas) y `docs/rediseno/propuesta/hoy-veredicto.html` (maqueta estática de Hoy a 390 y 1440 px, sin recursos externos, cifras de EJEMPLO).
