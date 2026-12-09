@@ -26,7 +26,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function createHistorial(root) {
   "use strict";
 
-  const CLAVE = "historial-cambios";
+  const CLAVE_HISTORIAL = "historial-cambios";
   const MAX_LINEAS = 2000;
   const MAX_DIAS = 90;
   const MAX_POR_ESCRITURA = 12;
@@ -90,7 +90,7 @@
   }
 
   function leerLineas(storage) {
-    const lista = parse(storage?.getItem?.(CLAVE));
+    const lista = parse(storage?.getItem?.(CLAVE_HISTORIAL));
     return Array.isArray(lista) ? lista.filter((l) => l && typeof l.t === "number" && Array.isArray(l.ruta)) : [];
   }
 
@@ -245,7 +245,8 @@
       if (!almacen || !tocado) return;
       try {
         const lineas = anotar(leerLineas(this), almacen, antes, String(valor), Date.now());
-        original.call(this, CLAVE, JSON.stringify(lineas));
+        // Vuelve a pasar por la envoltura, pero su clave no es de un almacén vigilado: no se anota a sí misma.
+        storage.setItem(CLAVE_HISTORIAL, JSON.stringify(lineas));
         root.document && repintar(root.document);
       } catch {
         /* el historial nunca impide guardar */
@@ -439,5 +440,5 @@
 
   if (root && root.document && typeof module === "undefined") iniciar(root.document);
 
-  return { CLAVE, MAX_LINEAS, MAX_DIAS, FUNDIR_MS, WATCH, almacenDe, diferencias, anotar, podar, fraseLinea, valorTexto, deshacible, valorEn, ponerEn, iniciar };
+  return { CLAVE: CLAVE_HISTORIAL, MAX_LINEAS, MAX_DIAS, FUNDIR_MS, WATCH, almacenDe, diferencias, anotar, podar, fraseLinea, valorTexto, deshacible, valorEn, ponerEn, iniciar };
 });

@@ -25,7 +25,7 @@
 
 ## 1. Las diez
 
-### N97 · Hoy instantáneo: la última Hoy, pintada al abrir
+### N97 · Hoy instantáneo: la última Hoy, pintada al abrir · **8/12: NO construida; primero se mide en el iPhone (el informe de N26 lleva ya el arranque). En el contenedor: 1,2 s a CPU 1x y 4,6 s a 4x en visita repetida, sin datos del hogar**
 - **Sección:** Hoy (arranque de la app).
 - **Problema:** `app.js` tiene ~32.000 líneas y Hoy se pinta cuando todo ha cargado; en un iPhone desde la pantalla de inicio hay un hueco en blanco
   o de esqueleto cada vez que se abre, que es justo cuando se quiere la respuesta («¿vamos bien?»).
@@ -51,7 +51,7 @@
 - **Riesgo:** crecer sin límite: 90 días o 2.000 líneas, lo que llegue antes; viaja en la copia.
 - **Voto:** **alta**: es la red de seguridad que permite que la segunda persona toque algo algún día.
 
-### N99 · Lista de espera de compras (la regla de los 30 días)
+### N99 · Lista de espera de compras (la regla de los 30 días) · **HECHA el 8/12 (tras `?v3=1`): sin crear el gasto en el plan al comprar; de este dispositivo**
 - **Sección:** Decidir (y «+» de la barra, cuando exista CAT-07).
 - **Problema:** «¿Me lo puedo permitir?» (`me-lo-puedo-permitir`) responde en el momento del impulso; no ayuda a esperar ni vuelve a preguntar.
 - **UX/UI:** «Apuntar algo que queremos comprar»: qué, cuánto, para cuándo. Entra en la lista con su fecha de decisión (30 días por defecto). Ese
@@ -121,7 +121,7 @@
 - **Riesgo:** casi nulo.
 - **Voto:** **alta**, y con fecha: tiene que estar antes del 1/1/2027 o se pierde un año.
 
-### N105 · La cuota que se libera: cuando acaba un préstamo, la app propone a dónde va
+### N105 · La cuota que se libera: cuando acaba un préstamo, la app propone a dónde va · **HECHA el 8/12 (tras `?v3=1`): aviso en Hoy y línea en el camino a deuda cero; sin escribir en el plan ni línea en la Agenda (tras su bandera)**
 - **Sección:** Deuda › Plan y la Agenda (mejora de `camino-deuda-cero`, que dice cuándo acaba cada contrato pero no qué pasa después).
 - **Problema:** el mes en que termina un préstamo, su cuota desaparece del plan y el dinero se diluye en el gasto variable sin que nadie decida.
 - **UX/UI:** en la Agenda, el mes de la última cuota lleva una línea «Se liberan 240 €/mes desde marzo». Un mes antes, en Hoy: «El mes que viene
@@ -132,7 +132,7 @@
 - **Riesgo:** escribe en el plan: se enseña «Qué ocurrirá» antes y se deshace.
 - **Voto:** **media-alta**.
 
-### N106 · Mapa de teclado en el escritorio (y «?» para verlo)
+### N106 · Mapa de teclado en el escritorio (y «?» para verlo) · **HECHA el 8/12 (tras `?v3=1`): globales y «?»; sin J/K ni «E»**
 - **Sección:** toda la app en el escritorio.
 - **Problema:** el escritorio se usa para las sesiones largas (cierre, clasificar, importar) y todo va a golpe de ratón; los atajos que existen
   (⌘K, flechas en pestañas) no se descubren.

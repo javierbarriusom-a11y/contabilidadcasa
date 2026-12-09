@@ -17081,3 +17081,92 @@ test.describe("N98 · Qué hemos cambiado", () => {
     });
   }
 });
+
+// N106 (8/12/2026, solo con ?v3=1): «?» abre la hoja de atajos; «g m» lleva a Movimientos; escribiendo en un campo, nada.
+test.describe("N106 · Atajos de teclado", () => {
+  test("a 1440 px: la hoja, g+letra y «/»; en un campo no navega; sin bandera, «?» no hace nada", async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html?v3=1#home");
+    await expect(page.locator("#anadirMenuV2")).toBeVisible({ timeout: 15000 });
+    await page.locator("body").press("?");
+    const hoja = page.locator("#atajosDialog");
+    await expect(hoja).toBeVisible();
+    await expect(hoja.locator("tr", { hasText: "Ir a Movimientos" })).toBeVisible();
+    expect(await hoja.evaluate((d) => d.querySelector(".atajos-tabla").getBoundingClientRect().width <= d.getBoundingClientRect().width)).toBe(true);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("g");
+    await page.keyboard.press("m");
+    await expect(page).toHaveURL(/#movements$/);
+    await page.keyboard.press("/");
+    await expect(page.locator("#e17LauncherDialog")).toBeVisible();
+    await page.keyboard.type("g p");
+    await expect(page).toHaveURL(/#movements$/);
+    await expect(page.locator("#e17LauncherSearch")).toHaveValue("g p");
+    await page.goto("/index.html?v3=0#home");
+    await expect(page.locator("#anadirMenuV2")).toBeVisible({ timeout: 15000 });
+    await page.locator("body").press("?");
+    await expect(page.locator("#atajosDialog")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+// N99 (8/12/2026, solo con ?v3=1): apuntar una compra desde «¿Me lo puedo permitir?» y decidirla en Hoy el día que toca.
+test.describe("N99 · Lista de espera de compras", () => {
+  test("a 390 px: se apunta con qué y cuánto; el día de decidir sale en Hoy; «Esperar 30 días más» la aplaza", { tag: "@safari" }, async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: new Date(2026, 11, 8, 10, 0, 0) });
+    await page.goto("/index.html?v3=1#home");
+    await page.locator("[data-permitir-abrir]").first().click();
+    await page.fill("#permitirImporte", "900");
+    await page.locator("[data-espera-apuntar]").click();
+    await expect(page.locator("#esperaEstado")).toHaveText("Escribid qué es.");
+    await page.fill("#esperaQue", "Sofá");
+    await page.locator("[data-espera-apuntar]").click();
+    await expect(page.locator("#esperaEstado")).toContainText("Apuntado: Sofá.");
+    await expect(page.locator("#esperaBloque .espera-lista summary")).toHaveText("En espera (1)");
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem("lista-espera"));
+      d.items[0].creado = "2026-11-08";
+      d.items[0].decidir = "2026-12-08";
+      localStorage.setItem("lista-espera", JSON.stringify(d));
+    });
+    await page.reload();
+    const tarjeta = page.locator("#esperaHoy .espera-hoy");
+    await expect(tarjeta).toContainText("Hace 30 días queríais Sofá (900 €)", { timeout: 15000 });
+    await tarjeta.locator('[data-espera="esperar"]').click();
+    await expect(page.locator("#esperaHoy")).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("lista-espera")).items[0].decidir)).toBe("2027-01-07");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+// N105 (8/12/2026, solo con ?v3=1): un préstamo INVENTADO que acaba el mes que viene avisa en Hoy y «¿Y si la pasamos…?» lo prueba en el camino.
+test.describe("N105 · La cuota que se libera", () => {
+  test("a 390 px: aviso en Hoy, prueba en «Camino a deuda cero» con la cuota como extra y la lista en Deuda › Ruta", { tag: "@safari" }, async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: new Date(2026, 11, 8, 10, 0, 0) });
+    await page.goto("/index.html?v3=1#home");
+    await expect(page.locator("#hoyV2")).toBeVisible({ timeout: 15000 });
+    await page.evaluate(() => {
+      const antes = escenarioMotorDebtOptions;
+      window.escenarioMotorDebtOptions = () => [...antes(), { id: "coche-inventado", entity: "Banco INVENTADO", type: "Préstamo", currentPrincipal: 470, currentPayment: 240, scheduledPayment: 240, remainingInstallments: 2, apr: 5, paymentStatus: "active" }];
+      render();
+    });
+    const aviso = page.locator("#cuotaLiberadaHoy .cuota-liberada");
+    await expect(aviso).toContainText("El mes que viene se paga la última cuota de Banco INVENTADO", { timeout: 15000 });
+    await expect(aviso).toContainText("se liberan 240 €/mes desde febrero de 2027");
+    await aviso.locator('[data-cuota-liberada="deuda"]').click();
+    await expect(page).toHaveURL(/#deuda-ruta$/);
+    await expect(page.locator("#caminoDeudaExtra")).toHaveValue("240", { timeout: 15000 });
+    await expect(page.locator("#caminoDeudaExtra")).toBeVisible();
+    await expect(page.locator("#cuotaLiberadaRuta")).toContainText("Banco INVENTADO");
+    expect(pageErrors).toEqual([]);
+  });
+});
