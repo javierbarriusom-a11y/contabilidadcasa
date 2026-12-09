@@ -25,8 +25,8 @@ test("F3 · cada término dice qué es y en qué se diferencia, con lo que calcu
   assert.match(read("canonical-decisions.js"), /requiredReserve = round2\(reserveFloor \+ \(protectNextMonth \? nextMonthOutflows : 0\)\)/);
   assert.match(read("canonical-savings-agent.js"), /return round2\(caixaFloor \+ Math\.max\(0, Number\(next\.outflowsBeforeSaving \|\| 0\)\)\)/);
   // colchón = meses; Hoy cuenta el ahorro separado y la Previsión toda la liquidez.
-  assert.match(colchon, /Hoy cuenta solo el ahorro separado/);
-  assert.match(colchon, /la Previsión, toda la liquidez/);
+  assert.match(colchon, /meses de gasto que cubriría el ahorro separado/);
+  assert.match(colchon, /margen de liquidez: toda la liquidez/);
   assert.match(read("canonical-forecast-contract.js"), /cushionMonths/);
   assert.match(app, /const currentCoverage = totalSpendTarget \? v\.initialEmergencyFund \//, "Hoy mide el ahorro separado");
 });
@@ -52,7 +52,7 @@ test("F3 · Deuda › Ruta llama reserva a los euros y no «colchón»", () => {
 });
 
 test("F2 · la tarjeta de Hoy dice qué dinero cuenta", () => {
-  assert.match(app, /Colchón del ahorro separado: \$\{Number\(savings\.currentCoverage\)[^`]*meses frente a un objetivo de \$\{savings\.values\.emergencyBufferMonths\} \(la cuenta corriente no cuenta\)\. Ahorro sugerido/);
+  assert.match(app, /Colchón de emergencia \(ahorro separado\): \$\{Number\(savings\.currentCoverage\)[^`]*meses frente a un objetivo de \$\{savings\.values\.emergencyBufferMonths\} \(la cuenta corriente no cuenta\)\. Ahorro sugerido/);
   assert.doesNotMatch(app, /Cobertura actual \$\{/);
   assert.match(app, /title: "Construir colchón antes de acelerar"/, "el título se queda: lo marca «¿Qué es esto?»");
 });

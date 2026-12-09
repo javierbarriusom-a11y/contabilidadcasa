@@ -770,7 +770,7 @@ function previsionV2CompararHtml(prueba, today) {
     filas.splice(2, 0, ["Cuenta corriente, lo más bajo", [previsionV2Saldo(cuentaPlan.low.value, cuentaPlan.low.date, today), previsionV2Fecha(cuentaPlan.low.date, today)], [previsionV2Saldo(cuentaPrueba.low.value, cuentaPrueba.low.date, today), previsionV2Fecha(cuentaPrueba.low.date, today)], dif(redondea(cuentaPrueba.low.value, cuentaPrueba.low.date) - redondea(cuentaPlan.low.value, cuentaPlan.low.date))]);
   }
   if (colchonPlan !== null && colchonPrueba !== null) {
-    filas.splice(1, 0, ["Colchón en el punto más bajo (meses)", decima(colchonPlan), decima(colchonPrueba), difMeses(Math.round((colchonPrueba - colchonPlan) * 10) / 10)]);
+    filas.splice(1, 0, ["Margen de liquidez en el punto más bajo (meses)", decima(colchonPlan), decima(colchonPrueba), difMeses(Math.round((colchonPrueba - colchonPlan) * 10) / 10)]);
   }
   // El final del horizonte elegido, si no es el 31/12: ahí se ve lo que la prueba acumula (la cuota más alta, mes a mes).
   if (c.end && c.end.date !== c.yearEnd?.date) {
@@ -805,10 +805,10 @@ function previsionV2CompararHtml(prueba, today) {
   const objetivo = Math.max(0, Number(state?.emergencyBufferMonths) || 0);
   const rompeObjetivo = !fuera && objetivo > 0 && colchonPlan !== null && colchonPrueba !== null && colchonPlan >= objetivo && colchonPrueba < objetivo;
   const fraseFinal = previsionV2Veredicto(prueba, c, cuentaNueva || cuentaPeor) + (rompeObjetivo
-    ? `${fraseCompleta} El colchón en el punto más bajo baja de ${meses(colchonPlan)} a ${meses(colchonPrueba)} de gasto: por debajo de vuestro objetivo de ${objetivo} ${objetivo === 1 ? "mes" : "meses"}.`
+    ? `${fraseCompleta} El margen de liquidez en el punto más bajo baja de ${meses(colchonPlan)} a ${meses(colchonPrueba)} de gasto: por debajo de vuestro objetivo de ${objetivo} ${objetivo === 1 ? "mes" : "meses"}.`
     : fraseCompleta);
   const nota = previsionV2Nota(prueba, today);
-  const notaColchon = colchonPlan !== null ? ` Colchón: cuántos meses de gasto corriente (${money(contract.roundForHorizon(gasto, 0))} al mes de media en los próximos 12) cubre la liquidez.` : "";
+  const notaColchon = colchonPlan !== null ? ` Margen de liquidez: cuántos meses de gasto corriente (${money(contract.roundForHorizon(gasto, 0))} al mes de media en los próximos 12) cubre toda la liquidez, cuenta corriente incluida; no es el colchón de emergencia de Hoy.` : "";
   // FX-20: con dos pruebas, cuánto baja el punto más bajo cada una sola y juntas (juntas pueden quitar más que la suma).
   const separado = prueba.combined ? previsionV2PorSeparado(prueba, today, redondea) : "";
   return `${fila}
@@ -903,14 +903,14 @@ function previsionV2CaminosHtml(prueba, today) {
     const baja = filas.some((fila) => fila.cambio < 0);
     const fija = filas.find((fila) => fila.path.id === "fija");
     const notas = [
-      `Hoy pagáis ${money(Math.round(filas[0].de))} al mes. Colchón: cuántos meses de gasto corriente cubre la liquidez en su punto más bajo hasta un año después de la revisión (${previsionV2Fecha(to, today)}).`,
+      `Hoy pagáis ${money(Math.round(filas[0].de))} al mes. Margen de liquidez: cuántos meses de gasto corriente cubre toda la liquidez en su punto más bajo hasta un año después de la revisión (${previsionV2Fecha(to, today)}).`,
       baja ? "Si la cuota baja, la previsión no lo suma: se queda en el lado prudente." : "",
       fija ? `El fijo, desde la revisión, con la oferta tecleada en Ajustes (${pct(fija.path.rate)}${oferta.desde ? `, de ${typeof escenarioMotorMonthLabel === "function" ? escenarioMotorMonthLabel(oferta.desde) : oferta.desde}` : ""}); el tipo mixto no se puede teclear todavía.` : "Con una oferta a tipo fijo tecleada en Ajustes, saldría aquí como cuarto camino.",
     ].filter(Boolean).join(" ");
     return `<div class="prev-v2-caminos" data-fx27-caminos>
       <h4 class="prev-v2-caminos-titulo" id="prevV2CaminosTitulo">La revisión del ${escapeHtml(cuando)}, en ${fija ? "cuatro" : "tres"} caminos</h4>
       <table class="e19-table prev-v2-impacto-tabla prev-v2-caminos-tabla" aria-labelledby="prevV2CaminosTitulo">
-        <thead><tr><th scope="col">Camino</th><th scope="col">Cuota</th><th scope="col">Al mes</th><th scope="col">Colchón (meses)</th></tr></thead>
+        <thead><tr><th scope="col">Camino</th><th scope="col">Cuota</th><th scope="col">Al mes</th><th scope="col">Margen (meses)</th></tr></thead>
         <tbody>${cuerpo}</tbody>
       </table>
       <p class="e19-kpi-note">${escapeHtml(notas)}</p>

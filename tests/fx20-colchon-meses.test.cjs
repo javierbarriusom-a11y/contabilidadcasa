@@ -33,7 +33,7 @@ test("FX-20 · cableado: la fila del colchón en el punto más bajo, con el gast
   assert.match(vista, /escenarioMotorAverageCoreSpend\(canonicalEngineRuns\.active\?\.rows \|\| \[\]\)/);
   assert.match(vista, /cushionMonths\?\.\(c\.baseLow\.value, gasto\)/);
   assert.match(vista, /cushionMonths\?\.\(c\.low\.value, gasto\)/);
-  assert.match(vista, /"Colchón en el punto más bajo \(meses\)"/);
+  assert.match(vista, /"Margen de liquidez en el punto más bajo \(meses\)"/);
   // La diferencia es la resta de lo que se ve, en décimas.
   assert.match(vista, /Math\.round\(\(colchonPrueba - colchonPlan\) \* 10\) \/ 10/);
   // El objetivo solo se dice si la prueba lo rompe y el plan no.
