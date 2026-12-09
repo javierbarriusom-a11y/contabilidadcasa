@@ -2973,7 +2973,7 @@ for (const width of [390, 1440]) {
 
 // La cifra de Hoy no pisa «Fin de mes»: de 1024 a 1499 px la cabecera iba en dos columnas y la de la cifra bajaba a 0-218 px.
 test.describe("Auditoría 8/12 · la cifra de Hoy cabe en su columna", () => {
-  for (const width of [1024, 1280, 1366, 1440, 1600]) {
+  for (const width of [390, 1024, 1280, 1366, 1440, 1600]) {
     test(`a ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/index.html#home");
@@ -2987,6 +2987,11 @@ test.describe("Auditoría 8/12 · la cifra de Hoy cabe en su columna", () => {
       });
       expect(m.texto, `el texto mide ${m.texto} px y su caja ${m.caja}`).toBeLessThanOrEqual(m.caja + 1);
       expect(m.solapa, "la cifra se monta sobre las cifras de la derecha").toBe(false);
+      // 9/12/2026: «Reserva protegida» (un término «¿qué es?») heredaba el alto mínimo de 38 px de los botones y bajaba su cifra 21 px
+      // respecto a «Fin de mes». Las dos etiquetas, las dos cifras y las dos notas, a la misma altura.
+      const filas = await page.locator(".hoy-v2-stat").evaluateAll((stats) => stats.map((s) => ["span", "strong", "small"].map((t) => Math.round(s.querySelector(t).getBoundingClientRect().top))));
+      expect(filas.length).toBe(2);
+      expect(filas[1], "etiqueta, cifra y nota de «Reserva protegida» a la altura de las de «Fin de mes»").toEqual(filas[0]);
     });
   }
 });

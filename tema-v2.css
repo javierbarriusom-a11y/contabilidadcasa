@@ -7898,6 +7898,12 @@
   border: 0;
   padding: 0;
   margin: 0;
+  /* 9/12/2026: sin el alto mínimo de 38 px de la regla global de botones. Lo inflaba todo: «Reserva protegida» medía 38 px frente a
+     los 17 de «Fin de diciembre» y bajaba su cifra 21 px, y lo mismo hacía con la línea del antetítulo y de las frases. Es texto
+     dentro de una frase (WCAG 2.5.8 lo exime del tamaño mínimo de toque). */
+  min-height: 0;
+  line-height: inherit;
+  vertical-align: baseline;
   font: inherit;
   color: inherit;
   letter-spacing: inherit;
