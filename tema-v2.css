@@ -8059,4 +8059,10 @@
   :root[data-tema="v2"] textarea:not([hidden]) {
     font-size: 16px;
   }
+
+  /* A 16 px un campo de fecha o de mes mide 206 px de mínimo y se sale de un móvil al 200 % de zoom (195 px). */
+  :root[data-tema="v2"] input:is([type="date"], [type="month"], [type="time"], [type="datetime-local"], [type="week"]) {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
