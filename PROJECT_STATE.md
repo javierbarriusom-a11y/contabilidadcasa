@@ -128,6 +128,7 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 - **Idea central y su límite:** Hoy abre con un veredicto en una frase, pero **solo si «¿Me fío?» da confianza alta**; con la previsión optimista por construcción (diagnóstico del 8/12) un «vais bien» sería peor que la cifra suelta.
 - **No verificado:** la maqueta no se ha visto pintada (la ejecución de un servidor local se denegó) y el diagnóstico sale de las referencias, `DESIGN.md` y el código, no de capturas de la app publicada. Sin `PRODUCT.md` (Impeccable lo pide antes de un rediseño).
 - **Sin cambios en la app.** Pospuestas, por el hogar, las diez propuestas de hoy (D-N88 b). **D-N89 pedida; siguiente decisión libre: D-N90.**
+- **D-N89 (1) respondida (9/12): «sí al veredicto con condición».** R6 solo se construirá si el veredicto dice «vais bien» únicamente con confianza alta en «¿Me fío?» y, si no, «aún no lo sabemos». Las preguntas (2) y (3) siguen abiertas; no se construye nada (D-N74, regla E1).
 
 ## Cierre de sesión — 9 de diciembre de 2026 (3): rescatado el PR #770 («Sí, rescata el #770 así; las diez propuestas las posponemos»)
 
