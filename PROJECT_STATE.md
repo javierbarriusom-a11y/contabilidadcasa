@@ -122,6 +122,12 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 [`docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md`](docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md) el 8 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 9 de diciembre de 2026 (6): N117 al backlog y despliegues («ok a enlazar cada respuesta a la capacidad… incluyela en el backlog»)
+
+- **N117 (solo backlog, sin construir):** enlazar cada respuesta de «¿Te sirve?» (DEC-45) a la capacidad de `capacidades.json` a la que pertenece la novedad. Hoy el «No» cuenta como «descarte» de «Novedades» en general; con el enlace, el informe de N26 y la revisión del 14/1 dirían qué capacidad no sirve. Anotada en «Después de enseñarla» de `docs/APP_CERRADA_D-N74.md` con sus tres límites (respuesta por dispositivo, copia ARQ-6 sin comprobar, un «no» nunca retira nada solo).
+- **Hecho hoy en `main`:** #773 (rescate de #770: N97, N99, N105, N106), #774 y #775 (propuesta de rediseño y D-N89 (1)) y #776 («Actualizar saldos» → Registrar › Saldos, `07c3805`). Despliegues de `0a83b50` y `f5a0405` en verde (el de `f5a0405` al segundo intento).
+- **Sin cambios en la app en esta entrada.**
+
 ## Cierre de sesión — 9 de diciembre de 2026 (5): «Actualizar saldos» ya no lleva a una pantalla obsoleta («¿lleva a una pantalla obsoleta, verdad? si es así, arréglalo»)
 
 - **Confirmado en el código:** la ficha y la cola de «Frescura de tus datos» (`datos-ui.js`, 3 sitios) y la línea de «Antes de decidir» (`antes-de-decidir-ui.js`) enlazaban a `#visual-detail`, el Cuadro de mandos heredado: el propio inventario lo da por «sustituida» y su saldo está deshabilitado de forma permanente (R-11). Quien pulsaba «Actualizar saldos» llegaba a una pantalla donde no podía actualizarlos.
