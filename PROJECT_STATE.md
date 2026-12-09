@@ -134,7 +134,7 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 - **Nombres:** **colchón de emergencia** = ahorro separado, en Hoy (`Colchón de emergencia (ahorro separado): X meses frente a un objetivo de Y`) y en «¿Qué es esto?»; **margen de liquidez** = toda la liquidez ÷ gasto corriente, en Previsión (fila «Margen de liquidez en el punto más bajo (meses)», la frase de la prueba, la nota y la columna «Margen (meses)» de Deuda › Revisión). La Ruta ya habla de reserva protegida.
 - **Riesgo que sigue abierto (dicho en contra de la decisión):** el objetivo de meses de Ajustes (`emergencyBufferMonths`) es de colchón de emergencia, pero Previsión lo compara con el margen de liquidez (que incluye la cuenta corriente); la frase «por debajo de vuestro objetivo» puede salir en un caso y no en el otro con las mismas cifras. No es un error de cálculo, es una comparación entre cosas distintas.
 - **Versiones:** `app.js`, `views/que-es.js` y `views/prevision-v2.js` `?v=20261209nombres` (huella regenerada). Pruebas actualizadas: fx20, f2-f3, xgo02, dec30, fx10 y dos textos de qa1.
-- **Pruebas:** `npm test` **7.366/7.366**, `npm run verify` en verde; e2e Previsión/colchón/N31 16/16.
+- **Pruebas:** `npm test` **7.366/7.366**, `npm run verify` en verde; e2e Previsión/colchón/N31 16/16. **Publicado:** #783 fusionado (`e700510`), CI 8/8 y despliegue en verde; #781 (`a9b1b64`) desplegó al reintentar un fallo de «Instalar Chromium». Rama sobrante `claude/colchon-nombres` (mismo commit; el proxy no permite borrarla): la borra el hogar.
 
 ## Cierre de sesión — 9 de diciembre de 2026 (9): vocabulario de F2/F3 y Hoy en el móvil («Aplica el arreglo de copy de F2 y F3 y el punto de 2 de Hoy en el móvil»)
 
