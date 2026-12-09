@@ -908,7 +908,8 @@ function renderDeudaRuta() {
   const tabs = qs("deudaRutaTabs");
   if (tabs) {
     tabs.innerHTML = DEBT_STRATEGY_DEFINITIONS.map(
-      (def) => `<button type="button" class="deuda-decidir-tab${def.id === deudaRutaSelectedStrategy ? " is-active" : ""}" data-deuda-ruta-tab="${escapeHtml(def.id)}">${escapeHtml(def.label)}</button>`
+      // Auditoría del 8/12/2026: el contenedor es role="tablist" (index.html); sin role="tab" aquí, axe lo daba por crítico.
+      (def) => `<button type="button" role="tab" aria-selected="${def.id === deudaRutaSelectedStrategy}" class="deuda-decidir-tab${def.id === deudaRutaSelectedStrategy ? " is-active" : ""}" data-deuda-ruta-tab="${escapeHtml(def.id)}">${escapeHtml(def.label)}</button>`
     ).join("");
   }
 

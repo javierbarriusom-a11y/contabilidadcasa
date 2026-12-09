@@ -98,7 +98,7 @@
     <link rel="stylesheet" href="agenda.css?v=20261205n65" />
     <link rel="stylesheet" href="rediseno-v3.css?v=20261208n98" />
     <link rel="stylesheet" href="solo-mirar.css?v=20261208n103" />
-    <link rel="stylesheet" href="tema-v2.css?v=20261208n115" />
+    <link rel="stylesheet" href="tema-v2.css?v=20261209audit" />
   </head>
   <body>
     <a class="skip-link" href="#mainContent">Saltar al contenido</a>
@@ -798,17 +798,17 @@
               </div>
             </article>
 
-            <nav class="e19-registrar-tabs" id="registrarTabs" aria-label="Pestañas de Registrar">
-              <button type="button" class="e19-registrar-tab" data-registrar-tab="balances" aria-selected="true">
+            <nav class="e19-registrar-tabs" id="registrarTabs" role="tablist" aria-label="Pestañas de Registrar">
+              <button type="button" role="tab" class="e19-registrar-tab" id="registrarTab-balances" data-registrar-tab="balances" aria-selected="true" tabindex="0">
                 <span>Saldo de cuentas</span><small data-registrar-badge="balances"></small>
               </button>
-              <button type="button" class="e19-registrar-tab" data-registrar-tab="actuals" aria-selected="false">
+              <button type="button" role="tab" class="e19-registrar-tab" id="registrarTab-actuals" data-registrar-tab="actuals" aria-selected="false" tabindex="-1">
                 <span>Reales del mes</span><small data-registrar-badge="actuals"></small>
               </button>
-              <button type="button" class="e19-registrar-tab" data-registrar-tab="import" aria-selected="false">
+              <button type="button" role="tab" class="e19-registrar-tab" id="registrarTab-import" data-registrar-tab="import" aria-selected="false" tabindex="-1">
                 <span>Importar extracto</span><small data-registrar-badge="import"></small>
               </button>
-              <button type="button" class="e19-registrar-tab" data-registrar-tab="batch" aria-selected="false">
+              <button type="button" role="tab" class="e19-registrar-tab" id="registrarTab-batch" data-registrar-tab="batch" aria-selected="false" tabindex="-1">
                 <span>Lote y Excel</span><small data-registrar-badge="batch"></small>
               </button>
             </nav>
@@ -4326,7 +4326,7 @@
             <article class="e19-card analisis-cushion-card">
               <h3 class="escenario-motor-panel-title">Doce meses de colchón</h3>
               <p class="e19-kpi-note" id="analisisCushionLegend"></p>
-              <div class="analisis-cushion-band" id="analisisCushionBand"></div>
+              <div class="analisis-cushion-band" id="analisisCushionBand" role="group" aria-label="Colchón en meses de gasto, mes a mes"></div>
               <p class="e19-kpi-note" id="analisisCushionWorst"></p>
               <div id="analisisWorstMonthExplained"></div>
               <p class="e19-kpi-note">Procedencia: liquidez simulada y gasto medio del Plan, mismo cálculo y escala de tres niveles que la fila de colchón de <a href="#plan">Plan · Previsión</a>.</p>
@@ -4352,7 +4352,7 @@
             <article class="e19-card analisis-networth-card">
               <h3 class="escenario-motor-panel-title">Patrimonio neto</h3>
               <p class="e19-kpi-note">Liquidez menos deuda viva, misma ventana que el colchón de arriba.</p>
-              <div class="analisis-networth-band" id="analisisNetWorthBand"></div>
+              <div class="analisis-networth-band" id="analisisNetWorthBand" role="group" aria-label="Patrimonio neto, mes a mes"></div>
               <div class="analisis-networth-milestones" id="analisisNetWorthMilestones"></div>
               <p class="e19-kpi-note">Procedencia: liquidez simulada del <a href="#plan">Plan</a> menos el calendario declarado de cada contrato en <a href="#deuda-contratos">Deuda · Contratos</a>, sin aplicar ninguna ruta.</p>
             </article>
@@ -7335,7 +7335,7 @@
             </article>
 
             <article class="e19-card prevision-band-card">
-              <div class="prevision-band-track" id="previsionBand" role="img" aria-label="Banda de liquidez por mes, del mínimo antes de cobros al máximo tras cobros"></div>
+              <div class="prevision-band-track" id="previsionBand" role="group" aria-label="Banda de liquidez por mes, del mínimo antes de cobros al máximo tras cobros"></div>
               <p class="e19-kpi-note" id="previsionBandLegend"></p>
               <!-- PV6: sensibilidad del mes del punto delicado — qué cambio de ingreso o gasto
                    cambiaría el veredicto (mínimo ajustado positivo/negativo), sin volver a calcular
@@ -8646,7 +8646,7 @@
     <script defer src="canonical-personal-allowance.js?v=20261004wp24a1"></script>
     <script defer src="canonical-card-cycles.js?v=20261005wp30b1"></script>
     <script defer src="canonical-card-purchases.js?v=20261005wp30c1"></script>
-    <script defer src="partidas-ui.js?v=20261202lote"></script>
+    <script defer src="partidas-ui.js?v=20261209audit"></script>
     <script defer src="captura-ui.js?v=20261005wp30c1"></script>
     <script defer src="canonical-portfolio-valuation.js?v=20261028wp18"></script>
     <script defer src="canonical-portfolio-ledger.js?v=20261010wp48a1"></script>
@@ -8755,7 +8755,7 @@
     <script defer src="fiscal-datos-ui.js?v=20261016wp23c1"></script>
     <script defer src="fiscal-campana-ui.js?v=20261016wp23c1"></script>
     <script defer src="canonical-balance-pulse.js?v=20261004wp26b1"></script>
-    <script defer src="registrar-ui.js?v=20261125tre10"></script>
+    <script defer src="registrar-ui.js?v=20261209audit"></script>
     <script defer src="escenarios-ui.js?v=20261125dn40"></script>
     <script defer src="canonical-liquidity-backtest.js?v=20261005wp12a1"></script>
     <script defer src="liquidity-backtest-ui.js?v=20261005wp12a1"></script>
@@ -8805,8 +8805,8 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261113xda10pr3"></script>
-    <script defer src="app.js?v=20261204n46"></script>
-    <script defer src="p2-ui.js?v=20261119priv4"></script>
+    <script defer src="app.js?v=20261209audit"></script>
+    <script defer src="p2-ui.js?v=20261209audit"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
         navigator.serviceWorker.register("./service-worker.js").catch(() => {});

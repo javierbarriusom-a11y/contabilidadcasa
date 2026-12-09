@@ -7898,6 +7898,12 @@
   border: 0;
   padding: 0;
   margin: 0;
+  /* 9/12/2026: sin el alto mínimo de 38 px de la regla global de botones. Lo inflaba todo: «Reserva protegida» medía 38 px frente a
+     los 17 de «Fin de diciembre» y bajaba su cifra 21 px, y lo mismo hacía con la línea del antetítulo y de las frases. Es texto
+     dentro de una frase (WCAG 2.5.8 lo exime del tamaño mínimo de toque). */
+  min-height: 0;
+  line-height: inherit;
+  vertical-align: baseline;
   font: inherit;
   color: inherit;
   letter-spacing: inherit;
@@ -7988,3 +7994,18 @@
 :root[data-tema="v2"] .e19-badge { font-size: 11px; }
 :root[data-tema="v2"] .pre-impacto-signo { font-size: 11px; }
 :root[data-tema="v2"] small { font-size: max(11px, 0.8em); }
+
+/* ------------------------------------------------------------------------------------------------------------------------------
+   Auditoría Impeccable del 8/12/2026 · la cifra de Hoy sin pisar «Fin de mes» (de 1024 a ~1440 px).
+   La regla de escritorio partía la cabecera en dos columnas (cifra | cifras) en cuanto la pantalla pasaba de 1024 px; pero la
+   tarjeta de la izquierda mide entonces 400-700 px y las dos cifras de la derecha se quedaban con casi todo: la columna de la
+   cifra bajaba a 0 px (1024) o 190 px (1280) y los 228 px de «8.850 €» a 64 px se montaban encima. Ahora, de 1024 a 1499 px,
+   la cifra arriba y las dos cifras debajo, como en el móvil; las dos columnas vuelven a partir de 1500 px, donde la de la cifra
+   ya mide 300 px o más. (Una container query lo haría por el ancho de la tarjeta, pero el analizador de reglas de este archivo,
+   que vigila que todo cuelgue de data-tema="v2", no admite @container.) Y, si aun así no cabe, la cifra parte en vez de pisar.
+   ------------------------------------------------------------------------------------------------------------------------------ */
+:root[data-tema="v2"] .hoy-v2-figure { overflow-wrap: anywhere; }
+@media (min-width: 1024px) and (max-width: 1499px) {
+  :root[data-tema="v2"] .hoy-v2-hero-head { grid-template-columns: minmax(0, 1fr); }
+  :root[data-tema="v2"] .hoy-v2-stats { order: 3; padding-top: 16px; border-top: 1px solid var(--e19-border); }
+}

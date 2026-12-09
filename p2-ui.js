@@ -519,7 +519,7 @@
 
   function familyRow(row, p2) {
     const typeLabel = row.kind === "income" ? "Ingreso" : row.kind === "debt" ? "Deuda" : "Gasto";
-    return `<tr data-owner-row="${esc(p2.ownership[row.key])}"><td>${typeLabel}</td><td><strong>${esc(row.label)}</strong><br><small>${esc(row.sectionName || "")}</small></td><td><select class="p2-owner-select" data-owner-key="${esc(row.key)}">${ownerOptions(p2.ownership[row.key])}</select></td><td><code>${esc(row.key)}</code></td></tr>`;
+    return `<tr data-owner-row="${esc(p2.ownership[row.key])}"><td>${typeLabel}</td><td><strong>${esc(row.label)}</strong><br><small>${esc(row.sectionName || "")}</small></td><td><select class="p2-owner-select" data-owner-key="${esc(row.key)}" aria-label="Titular de ${esc(row.label)}">${ownerOptions(p2.ownership[row.key])}</select></td><td><code>${esc(row.key)}</code></td></tr>`;
   }
 
   function bindFamilyExportEvents(target, rows) {

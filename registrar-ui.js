@@ -1547,6 +1547,20 @@ function renderRegistrarActuals() {
   }
 }
 
+// Auditoría del 8/12/2026: las pestañas de Registrar son role="tab", así que se recorren con las flechas, Inicio y Fin, como
+// las de Hoy; solo la activa entra en el orden del tabulador (renderRegistrarTabs le da tabindex 0 y -1 a las demás).
+function handleRegistrarTabsKeydown(event) {
+  const tabs = [...event.currentTarget.querySelectorAll("[data-registrar-tab]")];
+  const index = tabs.indexOf(event.target.closest("[data-registrar-tab]"));
+  if (index < 0) return;
+  const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  const target = tabs[(next + tabs.length) % tabs.length];
+  setRegistrarTab(target.dataset.registrarTab);
+  target.focus();
+}
+
 function renderRegistrarTabs() {
   const nav = qs("registrarTabs");
   if (!nav) return;
@@ -1555,6 +1569,7 @@ function renderRegistrarTabs() {
     const isActive = button.dataset.registrarTab === registrarActiveTab;
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-selected", isActive ? "true" : "false");
+    button.setAttribute("tabindex", isActive ? "0" : "-1");
   });
   nav.querySelectorAll("[data-registrar-badge]").forEach((badge) => {
     badge.textContent = badges[badge.dataset.registrarBadge] || "";

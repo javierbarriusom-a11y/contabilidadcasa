@@ -528,7 +528,7 @@ function renderPartidasGestionTable(months) {
     body.push(partidasResultConSimulacionRowHtml(months, resultTotals));
     body.push(partidasTransferRowsHtml(months, incomeTotals, expenseTotals));
   }
-  table.innerHTML = `<thead><tr><th>Partida</th>${months.map((month) => `<th>${escapeHtml(month.label)}</th>`).join("")}<th></th></tr></thead><tbody>${body.join("") || `<tr><td colspan="${months.length + 2}">Sin partidas en los meses visibles.</td></tr>`}</tbody>`;
+  table.innerHTML = `<thead><tr><th>Partida</th>${months.map((month) => `<th>${escapeHtml(month.label)}</th>`).join("")}<th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${body.join("") || `<tr><td colspan="${months.length + 2}">Sin partidas en los meses visibles.</td></tr>`}</tbody>`;
 }
 
 function renderPartidasImpactBar() {
@@ -1613,7 +1613,7 @@ function renderPlanificacionPartidas() {
     <article class="e19-card analisis-cushion-card">
       <h3 class="escenario-motor-panel-title">Colchón del horizonte visible</h3>
       <p class="e19-kpi-note">Meses de gasto que cubre la liquidez, mes a mes.</p>
-      <div class="analisis-cushion-band">${cushion.html}</div>
+      <div class="analisis-cushion-band" role="group" aria-label="Colchón en meses de gasto, mes a mes">${cushion.html}</div>
       <p class="e19-kpi-note">${cushion.worst ? `<span class="e19-badge e19-badge-danger">Peor mes · ${escapeHtml(cushion.worst.label)}</span> ${cushion.worst.monthsValue.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} meses de colchón.` : "Sin datos suficientes para calcular el peor mes."}</p>
       <div class="planificacion-partidas-chart">${partidasImpactChartHtml(ghosts)}</div>
     </article>

@@ -71,7 +71,9 @@ test("R-2 · las cuatro pestañas existen y abre en Saldo de cuentas", () => {
   ["balances", "actuals", "import", "batch"].forEach((id) => {
     assert.match(html, new RegExp(`data-registrar-tab="${id}"`));
   });
-  const balancesTab = html.match(/<button type="button" class="e19-registrar-tab" data-registrar-tab="balances" aria-selected="true">/);
+  // Auditoría del 8/12/2026: son pestañas de verdad (role="tab" dentro de un role="tablist"), con foco itinerante.
+  assert.match(html, /<nav class="e19-registrar-tabs" id="registrarTabs" role="tablist" aria-label="Pestañas de Registrar">/);
+  const balancesTab = html.match(/<button type="button" role="tab" class="e19-registrar-tab" id="registrarTab-balances" data-registrar-tab="balances" aria-selected="true" tabindex="0">/);
   assert.ok(balancesTab, "Saldo de cuentas es la pestaña seleccionada por defecto");
   assert.match(html, /<p class="e19-registrar-crumb" id="registrarCrumb"/);
 });

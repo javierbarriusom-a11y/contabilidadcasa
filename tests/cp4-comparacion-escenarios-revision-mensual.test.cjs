@@ -91,5 +91,5 @@ test("la vista se pinta antes de registrar la revisión: la comparación es auto
 });
 
 test("p2-ui.js viaja versionado en el shell tras el cambio", () => {
-  assert.match(html, /p2-ui\.js\?v=20261119priv4/); // privacidad, fase 4d: los titulares como p1/p2
+  assert.match(html, /p2-ui\.js\?v=(?:20261119priv4|20261209audit)/); // privacidad, fase 4d: los titulares como p1/p2
 });

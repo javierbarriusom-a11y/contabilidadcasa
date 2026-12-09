@@ -41,11 +41,13 @@ function extractFunction(name) {
   throw new Error(`La función ${name} no cierra sus llaves`);
 }
 
-function fakeElement({ scrollWidth = 100, clientWidth = 100 } = {}) {
+function fakeElement({ scrollWidth = 100, clientWidth = 100, scrollHeight = 100, clientHeight = 100 } = {}) {
   const attrs = {};
   return {
     scrollWidth,
     clientWidth,
+    scrollHeight,
+    clientHeight,
     setAttribute: (key, value) => { attrs[key] = value; },
     getAttribute: (key) => attrs[key],
     hasAttribute: (key) => key in attrs,
@@ -56,11 +58,17 @@ function fakeElement({ scrollWidth = 100, clientWidth = 100 } = {}) {
 test("axe: scrollable-region-focusable · markScrollableTableWraps marca tabindex solo en lo que desborda", () => {
   const overflowing = fakeElement({ scrollWidth: 900, clientWidth: 600 });
   const fitting = fakeElement({ scrollWidth: 600, clientWidth: 600 });
+  // 9/12/2026: el panel del día de Previsión se desplaza en vertical (max-height 520 px, overflow-y auto); axe también lo cuenta.
+  const tall = fakeElement({ scrollHeight: 900, clientHeight: 520 });
   const context = {
     document: {
       querySelectorAll: (selector) => {
-        assert.equal(selector, ".table-wrap:not([tabindex])");
-        return [overflowing, fitting];
+        assert.match(selector, /^\.table-wrap:not\(\[tabindex\]\)/);
+        assert.match(selector, /#topbarStatusStrip:not\(\[tabindex\]\)/);
+        assert.match(selector, /\.analisis-cushion-band:not\(\[tabindex\]\)/);
+        assert.match(selector, /\.analisis-networth-band:not\(\[tabindex\]\)/);
+        assert.match(selector, /#previsionDayPanel:not\(\[tabindex\]\)/); // visto en el CI del 9/12: con datos de ese día, se desplaza a 390 px
+        return [overflowing, fitting, tall];
       },
     },
   };
@@ -69,6 +77,7 @@ test("axe: scrollable-region-focusable · markScrollableTableWraps marca tabinde
   context.markScrollableTableWraps();
   assert.equal(overflowing._attrs.tabindex, "0");
   assert.equal(fitting._attrs.tabindex, undefined);
+  assert.equal(tall._attrs.tabindex, "0");
 });
 
 test("axe: scrollable-region-focusable · watchScrollableTableWraps observa mutaciones futuras y el resize", () => {

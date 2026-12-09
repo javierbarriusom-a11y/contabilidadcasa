@@ -231,11 +231,11 @@ const HEAVY_RENDER_VIEWS = new Set([
 const VIEW_CHUNKS = {
   "presupuesto-mes": { src: "views/presupuesto-mes.js?v=20261105pulido1", rootId: "presupuestoMesRoot" },
   "estado-semana": { src: "views/estado-semana.js?v=20261125tre10", rootId: "estadoSemanaRoot" },
-  "deuda-comparar": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-comparar" },
-  "deuda-ruta": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-ruta" },
-  "deuda-prestamo": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-prestamo" },
-  "deuda-contratos": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-contratos" },
-  "deuda-simulador": { src: "views/deuda.js?v=20261129n10", rootId: "deuda-simulador" },
+  "deuda-comparar": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-comparar" },
+  "deuda-ruta": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-ruta" },
+  "deuda-prestamo": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-prestamo" },
+  "deuda-contratos": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-contratos" },
+  "deuda-simulador": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-simulador" },
   "inversion-cartera": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-cartera" },
   "inversion-rebalanceo": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-rebalanceo" },
   "inversion-fiscal": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-fiscal" },
@@ -4475,9 +4475,9 @@ function handleWindowResize() {
   });
 }
 
-function markScrollableTableWraps(root = document) {
-  root.querySelectorAll(".table-wrap:not([tabindex])").forEach((el) => {
-    if (el.scrollWidth > el.clientWidth) el.setAttribute("tabindex", "0");
+function markScrollableTableWraps(root = document) { // auditoría 8/12/2026: + tira, bandas y panel del día (este, en vertical)
+  root.querySelectorAll(".table-wrap:not([tabindex]), #topbarStatusStrip:not([tabindex]), .analisis-cushion-band:not([tabindex]), .analisis-networth-band:not([tabindex]), #previsionDayPanel:not([tabindex])").forEach((el) => {
+    if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) el.setAttribute("tabindex", "0");
   });
 }
 
@@ -20596,7 +20596,7 @@ function previsionBandHtml(metrics, floor, selectedKey) {
       const top = pct(metric.max);
       const height = Math.max(2, top - bottom);
       const isSelected = key === selectedKey;
-      return `<button type="button" class="prevision-band-col${isSelected ? " is-selected" : ""}" data-prevision-month-key="${escapeHtml(key)}" title="${escapeHtml(item.row.month)} · máx ${escapeHtml(money(metric.max, true))} · mín ${escapeHtml(money(metric.min, true))}">
+      return `<button type="button" class="prevision-band-col${isSelected ? " is-selected" : ""}" data-prevision-month-key="${escapeHtml(key)}" aria-pressed="${isSelected}" aria-label="${escapeHtml(item.row.month)}: mínimo ${escapeHtml(money(metric.min, true))}, máximo ${escapeHtml(money(metric.max, true))}" title="${escapeHtml(item.row.month)} · máx ${escapeHtml(money(metric.max, true))} · mín ${escapeHtml(money(metric.min, true))}">
         <span class="prevision-band-bar ${tone}" style="bottom:${bottom}%;height:${height}%"></span>
         <small>${escapeHtml(item.row.month)}</small>
       </button>`;
@@ -30976,6 +30976,7 @@ async function init() {
     const button = event.target.closest("[data-registrar-tab]");
     if (button) setRegistrarTab(button.dataset.registrarTab);
   });
+  qs("registrarTabs")?.addEventListener("keydown", handleRegistrarTabsKeydown);
   qs("registrarActualsMonth")?.addEventListener("change", renderRegistrarActuals);
   qs("registrarActualsFilters")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-registrar-actuals-block]");

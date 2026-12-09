@@ -2946,3 +2946,70 @@ for (const scheme of ["light", "dark"]) {
     });
   }
 }
+
+// Auditoría Impeccable del 8/12/2026 (arreglado el 9/12): axe entero, no solo contraste, en las mismas 14 pantallas a 390 y 1440 px.
+// Ese día salían 5 fallos críticos o serios: las pestañas de estrategia de Deuda › Plan (vista de siempre) role="tablist" sin role="tab"
+// (critical; la auditoría no lo vio porque mira la vista nueva), las pestañas de Registrar con aria-selected sin role="tab" (critical), los selectores de
+// titular de Ajustes sin nombre (critical), la banda de Previsión con role="img" y botones dentro (serious) y cuatro zonas que se
+// desplazan sin poder llegar con el teclado (serious), más un <th> vacío en Partidas (minor). Tras el arreglo, 0 de cualquier impacto.
+for (const width of [390, 1440]) {
+  test.describe(`Auditoría 8/12 · axe entero a ${width} px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+    test("ningún fallo de axe (fuera del contraste, que mide N115) en las 14 pantallas", async ({ page }) => {
+      test.setTimeout(180000);
+      await page.goto("/index.html");
+      await page.waitForLoadState("networkidle");
+      const fallos = [];
+      for (const ruta of N115_RUTAS) {
+        await page.evaluate((h) => { location.hash = h; }, ruta);
+        await page.waitForTimeout(700);
+        const res = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
+        for (const v of res.violations) for (const n of v.nodes.slice(0, 3)) fallos.push(`${ruta} ${v.impact} ${v.id}: ${n.target.join(" ")}`);
+      }
+      expect(fallos, fallos.join("\n")).toEqual([]);
+    });
+  });
+}
+
+// La cifra de Hoy no pisa «Fin de mes»: de 1024 a 1499 px la cabecera iba en dos columnas y la de la cifra bajaba a 0-218 px.
+test.describe("Auditoría 8/12 · la cifra de Hoy cabe en su columna", () => {
+  for (const width of [390, 1024, 1280, 1366, 1440, 1600]) {
+    test(`a ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/index.html#home");
+      const figura = page.locator("p.hoy-v2-figure").first();
+      await expect(figura).toBeVisible({ timeout: 15000 });
+      const m = await figura.evaluate((e) => {
+        const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect();
+        const s = document.querySelector(".hoy-v2-stats")?.getBoundingClientRect();
+        const solapa = Boolean(s) && !(t.right <= s.left || t.left >= s.right || t.bottom <= s.top || t.top >= s.bottom);
+        return { texto: Math.round(t.width), caja: Math.round(e.getBoundingClientRect().width), solapa };
+      });
+      expect(m.texto, `el texto mide ${m.texto} px y su caja ${m.caja}`).toBeLessThanOrEqual(m.caja + 1);
+      expect(m.solapa, "la cifra se monta sobre las cifras de la derecha").toBe(false);
+      // 9/12/2026: «Reserva protegida» (un término «¿qué es?») heredaba el alto mínimo de 38 px de los botones y bajaba su cifra 21 px
+      // respecto a «Fin de mes». Las dos etiquetas, las dos cifras y las dos notas, a la misma altura.
+      const filas = await page.locator(".hoy-v2-stat").evaluateAll((stats) => stats.map((s) => ["span", "strong", "small"].map((t) => Math.round(s.querySelector(t).getBoundingClientRect().top))));
+      expect(filas.length).toBe(2);
+      expect(filas[1], "etiqueta, cifra y nota de «Reserva protegida» a la altura de las de «Fin de mes»").toEqual(filas[0]);
+    });
+  }
+});
+
+// Registrar: pestañas de verdad, que se recorren con las flechas y solo la activa entra en el tabulador.
+test("Auditoría 8/12 · las pestañas de Registrar van con las flechas", async ({ page }) => {
+  await page.goto("/index.html#registrar");
+  const saldo = page.locator('#registrarTabs [data-registrar-tab="balances"]');
+  await expect(saldo).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#registrarTabs")).toHaveAttribute("role", "tablist");
+  await saldo.focus();
+  await page.keyboard.press("ArrowRight");
+  const reales = page.locator('#registrarTabs [data-registrar-tab="actuals"]');
+  await expect(reales).toHaveAttribute("aria-selected", "true");
+  await expect(reales).toBeFocused();
+  await expect(saldo).toHaveAttribute("tabindex", "-1");
+  await page.keyboard.press("End");
+  await expect(page.locator('#registrarTabs [data-registrar-tab="batch"]')).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(saldo).toHaveAttribute("aria-selected", "true");
+});
