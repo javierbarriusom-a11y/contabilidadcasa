@@ -12,7 +12,7 @@ const medidor = require("../medidor-utilidad.js");
 
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const saldos = (ageDays, plausibleMove) => ({ id: "balances", label: "Los saldos", ageDays, staleAfterDays: 4, plausibleMove, action: { label: "Actualizar saldos", href: "#visual-detail" } });
+const saldos = (ageDays, plausibleMove) => ({ id: "balances", label: "Los saldos", ageDays, staleAfterDays: 4, plausibleMove, action: { label: "Actualizar saldos", href: "#update-hub" } });
 
 test("con los datos al día no hay nada que decir", () => {
   const r = F.check({ margin: 500, inputs: [saldos(2, 80)] });

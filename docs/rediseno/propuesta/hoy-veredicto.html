@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta · Hoy «El veredicto» (maqueta estática, cifras de EJEMPLO)</title>
+<style>
+  /* Tokens tomados de DESIGN.md / design-tokens.css (tema v2). Sin fuentes ni recursos externos (NTC-06). */
+  :root {
+    --canvas: #f4f5f2; --surface: #ffffff; --ink: #0b1220; --muted: #5b6578; --line: #dfe2dc;
+    --accent: #0e3b32; --accent-soft: #e6eee9; --forecast: #2b59c3; --forecast-soft: #e3e9f7;
+    --warn-ink: #6f4a00; --warn-bg: #fbf0d9; --danger: #b03030;
+    --r-md: 14px; --r-lg: 16px; --r-pill: 999px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ebe6; color: var(--ink); font: 15px/1.45 var(--font); font-variant-numeric: tabular-nums; }
+  .aviso { margin: 0; padding: 12px 20px; background: var(--warn-bg); color: var(--warn-ink); font-size: 13px; }
+  .lienzo { display: flex; flex-wrap: wrap; gap: 32px; padding: 28px 20px 48px; justify-content: center; align-items: flex-start; }
+  .marco { background: var(--canvas); border-radius: 28px; overflow: hidden; box-shadow: 0 10px 40px rgba(11,18,32,.18); }
+  .movil { width: 390px; }
+  .escritorio { width: 1000px; max-width: 100%; display: grid; grid-template-columns: 220px 1fr; border-radius: 16px; }
+  .rotulo { width: 100%; text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .col { display: flex; flex-direction: column; align-items: center; }
+
+  .pantalla { padding: 20px 18px 24px; }
+  .cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .cab h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+  .cab .fecha { font-size: 12.5px; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 10px; border-radius: var(--r-pill);
+          background: var(--warn-bg); color: var(--warn-ink); font-size: 12.5px; border: 0; }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; display: inline-block; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; margin-bottom: 14px; }
+  /* 1 · El veredicto: una frase que responde a «¿vamos bien?» antes que cualquier cifra */
+  .veredicto { font-size: 21px; line-height: 1.25; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 6px; }
+  .veredicto b { color: var(--accent); }
+  .porque { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .cifra { font-size: 56px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; margin: 2px 0 2px; overflow-wrap: anywhere; }
+  .cifra small { font-size: 22px; font-weight: 600; letter-spacing: 0; }
+  .etq { font-size: 12.5px; color: var(--muted); }
+
+  .grafico { margin: 12px 0 4px; }
+  .grafico svg { width: 100%; height: auto; display: block; }
+
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--line); margin-top: 10px; }
+  .dos > div { padding: 12px 0 0; }
+  .dos > div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+  .dos strong { display: block; font-size: 20px; font-weight: 650; }
+  .dos .ok { color: #1b6b43; } .dos .justa { color: var(--warn-ink); }
+
+  /* 2 · Una sola acción primaria; el resto, en lista */
+  h2 { font-size: 17px; margin: 22px 0 10px; letter-spacing: -0.005em; }
+  .accion { border-color: var(--accent); border-width: 1.5px; }
+  .accion .tit { font-size: 17px; font-weight: 650; margin: 0 0 4px; }
+  .accion p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line);
+         background: var(--surface); color: var(--ink); font: 600 15px var(--font); }
+  .btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.bloque { width: 100%; }
+  .lista { padding: 0; overflow: hidden; }
+  .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 18px; border-top: 1px solid var(--line); }
+  .fila:first-child { border-top: 0; }
+  .fila b { font-weight: 600; } .fila span { color: var(--muted); font-size: 13px; display: block; }
+  .fila .imp { color: var(--ink); font-weight: 650; white-space: nowrap; }
+
+  /* 3 · Los vacíos y «esperan datos» se funden en una fila con progreso, no en tres tarjetas de rayas */
+  .progreso { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; border-radius: var(--r-md); background: var(--accent-soft); font-size: 14px; }
+  .progreso .barra { flex: 0 0 64px; height: 6px; border-radius: 3px; background: #c9d6cf; overflow: hidden; }
+  .progreso .barra i { display: block; height: 100%; width: 60%; background: var(--accent); }
+  .progreso a { margin-left: auto; color: var(--accent); font-weight: 600; text-decoration: none; }
+
+  .mes { display: grid; gap: 6px; }
+  .mes .cab2 { display: flex; justify-content: space-between; font-weight: 600; }
+  .mes .pista { height: 10px; border-radius: 5px; background: #e3e6df; position: relative; overflow: hidden; }
+  .mes .pista i { position: absolute; inset: 0 auto 0 0; width: 55%; background: var(--accent); opacity: .85; }
+  .mes .pista u { position: absolute; left: 55%; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+
+  nav.barra { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 8px 4px 14px; }
+  nav.barra a { display: grid; justify-items: center; gap: 2px; min-height: 44px; font-size: 11.5px; color: var(--muted); text-decoration: none; }
+  nav.barra a[aria-current] { color: var(--accent); font-weight: 650; }
+  nav.barra svg { width: 22px; height: 22px; }
+
+  /* Escritorio */
+  .lateral { background: var(--accent); color: #e9f1ed; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; min-height: 720px; }
+  .lateral .marca { font-weight: 650; margin: 0 8px 16px; }
+  .lateral a { display: block; padding: 10px 12px; border-radius: 12px; color: #e9f1ed; text-decoration: none; font-weight: 600; }
+  .lateral a small { display: block; font-weight: 400; color: #b8cdc4; font-size: 12px; }
+  .lateral a[aria-current] { background: rgba(255,255,255,.12); }
+  .esc-cuerpo { padding: 24px 28px; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-content: start; }
+  .esc-cuerpo .cab { grid-column: 1 / -1; }
+  .esc-cuerpo .card { margin-bottom: 0; }
+  .esc-izq { display: grid; gap: 16px; } .esc-der { display: grid; gap: 16px; align-content: start; }
+  @media (max-width: 1100px) { .escritorio { grid-template-columns: 1fr; } .lateral { display: none; } .esc-cuerpo { grid-template-columns: 1fr; } }
+  :focus-visible { outline: 3px solid var(--forecast); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<p class="aviso"><strong>Maqueta estática de la propuesta «Hoy · El veredicto».</strong> Todas las cifras son de EJEMPLO (las de <code>docs/rediseno/referencias/</code>), no del hogar. No está conectada a la app ni se publica en el sitio. Documento: <code>docs/PROPUESTA_REDISENO_2026-12-09.md</code>.</p>
+
+<div class="lienzo">
+
+  <!-- MÓVIL 390 px -->
+  <div class="col">
+    <p class="rotulo">Móvil · 390 px</p>
+    <div class="marco movil">
+      <div class="pantalla">
+        <div class="cab">
+          <div><div class="fecha">Viernes 17 de octubre</div><h1>Hoy</h1></div>
+          <button class="chip" type="button" aria-label="Saldos estimados por calendario. Confirmar con el banco, 20 segundos"><i></i>Saldos estimados · confirmar</button>
+        </div>
+
+        <section class="card" aria-labelledby="v">
+          <p class="veredicto" id="v">Vais bien: llegáis al cobro del <b>8 de noviembre</b> sin bajar del suelo.</p>
+          <p class="porque">Quedan 22 días. El punto más justo es el 31 de oct, con 600 € de margen sobre el suelo.</p>
+          <div class="etq">Disponible hasta cobrar</div>
+          <div class="cifra">8.310 <small>€</small></div>
+          <div class="grafico">
+            <svg viewBox="0 0 330 120" role="img" aria-label="Saldo previsto de hoy al 8 de noviembre. Punto más bajo 2.100 euros el 31 de octubre; suelo 1.500 euros.">
+              <line x1="0" y1="100" x2="330" y2="100" stroke="#b03030" stroke-width="1.5" stroke-dasharray="5 4"/>
+              <text x="326" y="114" text-anchor="end" font-size="11.5" fill="#8f2727">suelo 1.500 €</text>
+              <path d="M0 30 L90 36 L200 28 L232 66 L330 74 L330 94 L232 84 L200 52 L90 56 L0 46 Z" fill="#e3e9f7"/>
+              <path d="M0 38 L90 46 L200 40 L232 75 L330 84" fill="none" stroke="#2b59c3" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="232" cy="75" r="5" fill="#fff" stroke="#0b1220" stroke-width="2"/>
+              <text x="226" y="62" text-anchor="end" font-size="12" fill="#0b1220" font-weight="600">31 oct · 2.100 €</text>
+              <text x="0" y="12" font-size="11.5" fill="#5b6578">8.310 €</text>
+            </svg>
+          </div>
+          <div class="dos">
+            <div><span class="etq">Fin de octubre</span><strong>8.580 €</strong></div>
+            <div><span class="etq">Reserva protegida</span><strong class="justa">7.230 € · justa</strong></div>
+          </div>
+        </section>
+
+        <h2>Lo que toca esta semana</h2>
+        <section class="card accion" aria-labelledby="a1">
+          <p class="tit" id="a1">Colchón antes que deuda</p>
+          <p>Cubrís 0,9 meses de gastos; el objetivo es 4. Apartáis 470 € al mes.</p>
+          <button class="btn pri bloque" type="button">Ver plan del colchón</button>
+        </section>
+        <section class="card lista" aria-label="Otras dos decisiones">
+          <div class="fila"><div><b>Margen libre cerca del límite</b><span>447 € al mes · vence el 16 nov</span></div><button class="btn" type="button">Revisar</button></div>
+          <div class="fila"><div><b>Cartera fuera de su reparto</b><span>Sin vender · vence el 16 nov</span></div><button class="btn" type="button">Abrir</button></div>
+        </section>
+
+        <h2>Octubre</h2>
+        <section class="card mes" aria-label="Octubre">
+          <div class="cab2"><span>Asignado este mes</span><span>4.730 €</span></div>
+          <div class="pista" role="img" aria-label="Día 17 de 31; asignado 55 por ciento"><i></i><u></u></div>
+          <div class="etq" style="display:flex;justify-content:space-between"><span>día 17 de 31</span><span>800 € irán a ahorro</span></div>
+        </section>
+
+        <div class="progreso" role="group" aria-label="Datos que faltan">
+          <span><b>3 de 5</b> datos listos</span><span class="barra"><i></i></span><a href="#">Completar · 4 min</a>
+        </div>
+      </div>
+      <nav class="barra" aria-label="Principal">
+        <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11l8-7 8 7v9H4z"/></svg>Hoy</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M5 12h14M5 17h14"/></svg>Movimientos</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16"/></svg>Plan</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4l8 4-8 4-8-4z M4 12l8 4 8-4"/></svg>Patrimonio</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M15 9l-2 5-4 1 2-5z"/></svg>Decidir</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ESCRITORIO -->
+  <div class="col" style="flex:1 1 640px; min-width:0">
+    <p class="rotulo">Escritorio · 1440 px (aquí a escala)</p>
+    <div class="marco escritorio">
+      <aside class="lateral" aria-label="Principal">
+        <p class="marca">Finanzas Casa</p>
+        <a href="#" aria-current="page">Hoy<small>¿Vamos bien?</small></a>
+        <a href="#">Movimientos<small>¿Qué ha pasado?</small></a>
+        <a href="#">Plan<small>¿Qué viene?</small></a>
+        <a href="#">Patrimonio<small>¿Cuánto tenemos y debemos?</small></a>
+        <a href="#">Decidir<small>¿Qué hacemos con el dinero?</small></a>
+      </aside>
+      <div class="esc-cuerpo">
+        <div class="cab"><div><div class="fecha">Viernes 17 de octubre</div><h1>Hoy</h1></div>
+          <div style="display:flex;gap:10px;align-items:center"><button class="chip" type="button"><i></i>Saldos estimados · confirmar</button><button class="btn pri" type="button">+ Apuntar gasto</button></div></div>
+        <div class="esc-izq">
+          <section class="card">
+            <p class="veredicto">Vais bien: llegáis al cobro del <b>8 de noviembre</b> sin bajar del suelo.</p>
+            <p class="porque">Quedan 22 días. El punto más justo es el 31 de oct, con 600 € de margen sobre el suelo.</p>
+            <div style="display:flex;gap:32px;align-items:flex-end;flex-wrap:wrap">
+              <div><div class="etq">Disponible hasta cobrar</div><div class="cifra">8.310 <small>€</small></div></div>
+              <div class="dos" style="border:0;margin:0;grid-template-columns:auto auto;gap:24px">
+                <div style="padding:0"><span class="etq">Fin de octubre</span><strong>8.580 €</strong></div>
+                <div style="padding:0 0 0 24px"><span class="etq">Reserva protegida</span><strong class="justa">7.230 € · justa</strong></div>
+              </div>
+            </div>
+            <div class="grafico"><svg viewBox="0 0 330 120" role="img" aria-label="Saldo previsto; punto más bajo 2.100 euros el 31 de octubre"><line x1="0" y1="100" x2="330" y2="100" stroke="#b03030" stroke-width="1.5" stroke-dasharray="5 4"/><text x="326" y="114" text-anchor="end" font-size="11.5" fill="#8f2727">suelo 1.500 €</text><path d="M0 30 L90 36 L200 28 L232 66 L330 74 L330 94 L232 84 L200 52 L90 56 L0 46 Z" fill="#e3e9f7"/><path d="M0 38 L90 46 L200 40 L232 75 L330 84" fill="none" stroke="#2b59c3" stroke-width="2.5"/><circle cx="232" cy="75" r="5" fill="#fff" stroke="#0b1220" stroke-width="2"/><text x="226" y="62" text-anchor="end" font-size="12" fill="#0b1220" font-weight="600">31 oct · 2.100 €</text></svg></div>
+          </section>
+        </div>
+        <div class="esc-der">
+          <section class="card accion"><p class="tit">Colchón antes que deuda</p><p>Cubrís 0,9 meses de gastos; el objetivo es 4. Apartáis 470 € al mes.</p><button class="btn pri bloque" type="button">Ver plan del colchón</button></section>
+          <section class="card lista">
+            <div class="fila"><div><b>Margen libre cerca del límite</b><span>vence el 16 nov</span></div><button class="btn" type="button">Revisar</button></div>
+            <div class="fila"><div><b>Cartera fuera de su reparto</b><span>vence el 16 nov</span></div><button class="btn" type="button">Abrir</button></div>
+          </section>
+          <section class="card mes"><div class="cab2"><span>Octubre · asignado</span><span>4.730 €</span></div><div class="pista"><i></i><u></u></div><div class="etq" style="display:flex;justify-content:space-between"><span>día 17 de 31</span><span>800 € a ahorro</span></div></section>
+          <div class="progreso"><span><b>3 de 5</b> datos listos</span><span class="barra"><i></i></span><a href="#">Completar</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
