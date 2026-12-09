@@ -93,6 +93,13 @@ Decisión del usuario del **8 de diciembre de 2026** (D-N80), para que no tenga 
   limitaba a puntos de la lista o recortes). Proponer no es construir: mientras rija una congelación, van a su lista de «después» y **no se construye
   ninguna sin el «sí» del hogar** (la regla E1 sigue).
 - Ser crítico también con las propias propuestas y con lo que pida el usuario: no darle la razón sin más.
+- **Reiterada el 9/12/2026** (el usuario, para no tener que repetirla): «sigue analizando la app de manera crítica, eres el mejor desarrollador de apps
+  financieras […] con toda tu experiencia y que tengan sentido según vayamos mejorando la app […] enfocadas en novedades y mejoras, uso y experiencia de
+  usuario, optimizando lo ya desarrollado». **El ritmo no cambia** (semanal, D-N88 b): en la misma conversación pidió no generarlas hasta el lunes 14/12;
+  si quiere volver a «cada conversación», que lo diga y se anota aquí. Cada propuesta debe **encajar con lo que la app ya es** (mejorar y unificar antes
+  que añadir; decir qué retira) y no repetir lo del backlog.
+- **El backlog de lo no construido es `docs/BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md`** (N25-N117 con su estado; desde el 9/12). Se revisa al empezar y se
+  actualiza al cerrar: una propuesta no se pierde por haberse archivado el documento donde nació. Las diez nuevas se añaden a él el mismo día.
 
 ## Rediseño en curso
 

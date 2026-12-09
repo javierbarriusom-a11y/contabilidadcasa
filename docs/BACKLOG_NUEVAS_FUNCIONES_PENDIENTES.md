@@ -1,0 +1,123 @@
+# Backlog de funcionalidades nuevas pendientes (N25-N117) · 9/12/2026
+
+> Mapa de todos los backlogs del repositorio: [`../BACKLOG_INDICE.md`](../BACKLOG_INDICE.md)
+
+> **Para qué sirve.** Las propuestas de funcionalidades están repartidas en nueve documentos (`docs/PROPUESTA_*`). Este es **el único índice de lo que NO está construido**, para que
+> nada se pierda al archivar o al cambiar de conversación. **No es una decisión nueva ni una orden de construir:** rige la congelación D-N74 (`docs/APP_CERRADA_D-N74.md`, regla E1):
+> **nada de esto se construye sin el «sí» del hogar**. Se actualiza al cerrar cada sesión en la que cambie el estado de una (el detalle de cada una sigue en su documento de origen).
+> Estado leído de `PROJECT_STATE.md`, `docs/ESTADO_VIVO.md` y `docs/APP_CERRADA_D-N74.md` el 9/12/2026; **no se ha verificado cada una contra el código**.
+> Las «N» son propuestas; las «D-N» son decisiones del hogar (no confundir: D-N81 no es la propuesta N81).
+
+Leyenda: ✅ hecha · 🟡 hecha en parte · ⏸ aprobada, a «Después de enseñarla» · ⏳ propuesta sin decidir o esperando un dato del hogar · ✂ pliega o retira algo.
+
+## 1. Lo que ya está hecho (no se repite; para no volver a proponerlo)
+
+N25, N26, N27, N28, N31, N32, N34, N35, N36, N37, N44, N46 (retirada de «Plan deuda óptimo»), N55, N56, N57 (falta la extra como línea propia), N58, N59, N61, N65 fase A
+(Agenda, solo con `?agenda=1`), N85, N86, N98-N106 (con `?v3=1`; N105 y N100 sin escribir en el plan), N115 (a). **Parciales:** N38 (el trinquete; **falta el pliegue de Partidas**), N90 (la línea
+que dice de qué saldo y extracto parte la previsión; **falta anclarla de verdad al último saldo**), N97 (se mide en el informe de N26; no se construye si Hoy abre en menos de 1,5 s).
+
+## 2. Pendientes, por tema
+
+### 2.1 Previsión y Agenda (el refactor pedido el 9/12; ver `docs/PROPUESTA_PREVISION_PANEL_2026-12-09.md`)
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| N65 fases B-E | Acciones de la hoja de una ocurrencia, conciliación, toda la app lee la Agenda, carril de inciertos | ⏸ desde el 23/12 (D-N75 d) | La fase A ya existe tras bandera |
+| N66 | Ajustar una ocurrencia (fecha e importe «solo esta vez / en adelante») | ⏸ | **Después de N75 y N77** (D-N79) |
+| N67 | Carril de inciertos «con y sin» | ⏸ | Necesita evento de ingreso en los escenarios; base: N78 |
+| N68 | Conciliación previsto ↔ real al importar | ⏸ | Umbrales con el hogar sintético |
+| N69 | Precisión por ocurrencia («19 de 24 en fecha») | ⏸ | Objetivo ≥ 80 % en fecha a tres meses |
+| N70 | Hoy › «Próximos 7 días» | ⏸ ✂ | Solo si sale otra cosa de Hoy (N29) |
+| N71 | Avisos del día anterior | ⏸ | Límite: PWA instalada (A1); alternativa `.ics` |
+| N72 | «+ Movimiento previsto» puntual | ⏸ | — |
+| N73 | Lo que se repite y el plan no cuenta | ⏸ | Une N51 |
+| N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
+| N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ⏸ **prioridad 1** | Reutiliza N59 |
+| N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ | Barata |
+| N77 | Alcance visible del ajuste (hasta qué mes) | ⏸ | Cierra el fallo de ventana |
+| N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ⏳ | Base de N67 |
+| N79 | Banda de incertidumbre en el gráfico | ⏳ | Grande: decidir tras ver N75 en uso |
+| N80 | Tarjetas por titular | ⏳ | Arregla la asignación cruzada |
+| N81 | Borrador de previsión («Probar cambios») | ⏳ | Mi voto: recortar a N75 + N76 |
+| N82 | Ficha de consulta de una página | ⏳ | Depende de A3 opción 2 |
+| N83 | Vista calendario de la Agenda | ⏳ | **Mi voto: descartar** |
+| N84 | Ritmo del mes en Hoy | ⏳ | — |
+| N93 | La Renta como movimiento previsto | ⏳ | Caso de N72 |
+| N96 | Metas con fecha, dentro de la Agenda | ⏳ | — |
+| N116 | «El día que vais justos», aprendido del pasado | ⏳ | Necesita un año de datos |
+| N48 | Aviso de renovación | ⏳ | Tras medir N19 con datos reales |
+| N52 | Calendario de caja a 90 días | ⏳ | Encaja en «¿Llego?» |
+| N90 (resto) | Anclar la previsión al último saldo real | ⏳ | Cambia cifras: consultar |
+
+### 2.2 Datos a salvo, confianza y revisión
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| **N107** | Copia de seguridad cifrada con una frase (hoy se descarga en claro) | ⏸ **la primera en construirse al descongelar** (D-N88 a) | Alta |
+| **N109** | «Preparar diagnóstico»: los datos de la previsión listos para pedir ayuda | ⏸ (D-N88 a) | Alta |
+| **N117** | Respuestas de «¿Te sirve?» ligadas a su capacidad | ⏸ (aprobada el 9/12) | Una respuesta «no» solo informa, no retira |
+| N110 | «Revisar mis datos»: coherencia de todo en un toque | ⏳ | — |
+| N89 | «¿De dónde sale esta cifra?» en toda la app | ⏳ | Es la defensa contra las dos medidas de «colchón» |
+| N33 | Dos móviles: «lo de aquí» o «lo de allí» | ⏳ | Solo con un segundo móvil |
+| N114 | Funciones en prueba con caducidad y voto | ⏳ | — |
+
+### 2.3 Hoy, entrada y experiencia
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| N29 | Hoy con techo de altura | ⏳ | Necesita informe de N26 y entrevista N15 |
+| N60 ✂ | «¿Qué quieres saber?» en Hoy | ⏳ | Medir antes con N26 |
+| N62 ✂ | Una sola respuesta a «¿cuánto puedo gastar si…?» | ⏳ | Reorganiza: coste de mover |
+| N88 | Bandeja única «Lo que necesita atención» | ⏳ | — |
+| N94 | Resumen semanal para compartir | ⏳ | Sin cuenta ni servidor |
+| N95 | Modo esencial | ⏳ | Choca con C3 (Ajustes 59 → ~25) |
+| N113 | Preguntas de quien consulta, pegadas a la cifra | ⏳ | Depende de A3 |
+| N39 | Suelo de letra donde se leen cifras | ⏳ | Con N38, tras el informe |
+| N38 (resto) | Pliegue de Partidas (una línea por bloque) | ⏳ | Tras el informe; cuesta un toque más |
+
+### 2.4 Deuda, crédito y patrimonio
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| N64 ✂ | «Cancelar un crédito», de principio a fin (absorbe N45, N47, N22) | ⏳ | **Bloqueada por los datos del crédito (D-N69)** |
+| N45 / N47 | Decidir el crédito; suelo propio del ejercicio | ⏳ | Absorbidas por N64 |
+| N49 ✂ | Una sola respuesta a «¿qué se paga cada mes?» | ⏳ | **Hipótesis a auditar**, no hallazgo |
+| N50 | Pago extra («con X € de más, ¿a qué deuda?») | ⏳ | Escalera del próximo euro |
+| N53 ✂ | Dossier del banco sin pantalla propia | ⏳ | Si N45 lo absorbe |
+| N54 | Cierre trimestral | ⏳ | Tras el 14/1 (N17) |
+| N63 | Comparar dos cosas cualesquiera | ⏳ | Única de pura novedad de N55-N64 |
+| N111 | «Lo que os ha costado el dinero en 2026» | ⏳ | — |
+| N112 | Ficha de un bien (lo que cuesta de verdad el coche) | ⏳ | — |
+| N92 | Documentos con fecha | ⏳ | — |
+| N87 | Bancos conectados | ⏳ | Alto riesgo (PSD2, E10) |
+| N91 | Diario de decisiones (revisión a 3, 6 y 12 meses) | ⏳ | — |
+
+### 2.5 Higiene, medida y cierre de lo abierto
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| N30 | Recibos de varios meses y ficha del comercio | ⏳ | Medir N19 con datos reales |
+| N40 ✂ | Medir y retirar el tema clásico | ⏳ | Decisión del 14/1 |
+| N41 ✂ | Un solo backlog (`BACKLOG_VIVO.md`) | ⏳ | **Este documento hace de puente** sin tocar `CLAUDE.md`; N41 sigue esperando D-N68 (e) |
+| N42 ✂ | CI según lo que cambia | ⏳ | **Mi voto: descartar** |
+| N43 ✂ | #702 «aterriza o se cierra» y cuatro módulos sin uso | ⏳ | D-N68 (f) |
+| N51 ✂ | Un solo detector de gasto fantasma | ⏳ | Toca `app.js` (techo ARQ-4) |
+| N108 | «Pegar del banco» | ⏳ | — |
+| N97 | Hoy instantáneo | 🟡 se mide | Solo si el iPhone pasa de 1,5 s |
+
+## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
+
+- **Rama sobrante `claude/colchon-nombres`** (mismo commit que la asignada): la borra el hogar en GitHub (desde aquí no hay permiso). También `claude/barra-r2-safari`.
+- **Objetivo de meses (colchón)**: Previsión compara el margen de liquidez con el objetivo de Ajustes (`emergencyBufferMonths`, que es de colchón de emergencia). Con las mismas cifras, «por debajo de vuestro objetivo» puede salir en una pantalla y no en la otra. Recomendación mía (rechazada el 9/12 en favor de «dos nombres»): unificar en el ahorro separado. **Abierto**; detalle en `PROJECT_STATE.md` (9/12 (10)).
+- **P2 del audit Impeccable sin hacer:** arranque lento, botones de 38 px y tipografía en píxeles.
+- **De la auditoría:** ~920 colores fijos (refactor grande), peso de carga, reconciliar F2/F3 de verdad (una sola medida de colchón), «Ver cuadro» (`visual-detail`).
+- **«Después de enseñarla»:** compartir datos con la cuenta de la segunda persona (A3 opción 2, hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), P4 (b), «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4 (Decidir, hasta tener los datos del crédito), CAT-10/12/14/15, E10, la regla fija de «Colchón deuda» y «Hucha Coche» del Cuadro de mandos antiguo.
+- **Rediseño «De la cifra al veredicto» (R6-R12)**, `docs/PROPUESTA_REDISENO_2026-12-09.md`: D-N89 (2) mayúsculas y (3) cuándo, **sin respuesta**.
+- **Las diez funcionalidades semanales** (D-N88 b): la siguiente tanda, **a partir del lunes 14/12** (serán N118-N127).
+- **Esperando al hogar:** N15 (entrevista), N17/N18 (14/1 y 14/12), D-N68 (c-g), D-N69, informe de N26 hacia el 18-20/12.
+
+## 4. Cómo se mantiene
+
+1. Al cerrar una sesión, si una «N» cambia de estado, se corrige **aquí** y en su documento de origen.
+2. Las diez propuestas semanales nuevas se añaden a la tabla que toque (con su número) el mismo día que se guardan.
+3. Una «N» solo sale de este documento si pasa a ✅ (con la entrada de `PROJECT_STATE.md` que lo prueba) o si el hogar la descarta con su «no» (se deja la línea, tachada, con la fecha).
