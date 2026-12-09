@@ -4476,7 +4476,7 @@ function handleWindowResize() {
 }
 
 function markScrollableTableWraps(root = document) { // auditoría del 8/12/2026: también la tira de cifras y la banda de colchón
-  root.querySelectorAll(".table-wrap:not([tabindex]), #topbarStatusStrip:not([tabindex]), .analisis-cushion-band:not([tabindex]), .analisis-networth-band:not([tabindex])").forEach((el) => {
+  root.querySelectorAll(".table-wrap:not([tabindex]), #topbarStatusStrip:not([tabindex]), .analisis-cushion-band:not([tabindex]), .analisis-networth-band:not([tabindex]), #previsionDayPanel:not([tabindex])").forEach((el) => {
     if (el.scrollWidth > el.clientWidth) el.setAttribute("tabindex", "0");
   });
 }

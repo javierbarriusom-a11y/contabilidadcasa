@@ -63,6 +63,7 @@ test("axe: scrollable-region-focusable · markScrollableTableWraps marca tabinde
         assert.match(selector, /#topbarStatusStrip:not\(\[tabindex\]\)/);
         assert.match(selector, /\.analisis-cushion-band:not\(\[tabindex\]\)/);
         assert.match(selector, /\.analisis-networth-band:not\(\[tabindex\]\)/);
+        assert.match(selector, /#previsionDayPanel:not\(\[tabindex\]\)/); // visto en el CI del 9/12: con datos de ese día, se desplaza a 390 px
         return [overflowing, fitting];
       },
     },
