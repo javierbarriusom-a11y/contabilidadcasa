@@ -122,7 +122,7 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 [`docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md`](docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md) el 8 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
-## Cierre de sesión — 9 de diciembre de 2026 (6): los dos P1 de la auditoría Impeccable en los campos de formulario («Solo los 2 P1 del audit»)
+## Cierre de sesión — 9 de diciembre de 2026 (7): los dos P1 de la auditoría Impeccable en los campos de formulario («Solo los 2 P1 del audit»)
 
 - **Origen:** nuevo `audit` + `critique` de Impeccable sobre el tema v2 (14/20 y 25/40), con medidas en Chromium con viewports emulados (sin iPhone ni WebKit). Dos P1 técnicos: (1) los campos de formulario van a menos de 16 px en el móvil (Ajustes: 28 de 28 a 12 px; Préstamo, 12,5; Escenarios, 13,5) y Safari en iPhone hace zoom al enfocarlos; (2) su borde (`--e19-border`, `#e1e5e1`) medía **1,27:1** sobre blanco, por debajo del 3:1 de WCAG 1.4.11.
 - **Arreglo (solo CSS, tema v2):** token nuevo `--e19-field-border` (`#858f88` en claro, 3,3:1 sobre blanco y 3,05:1 sobre el lienzo; `#6b7872` en oscuro, 3,3 a 3,8:1 sobre las tres superficies) en `tema-v2.css` y `design-tokens.css` (la prueba «sin inventar una tercera familia» exige que exista en las dos). Bloque **al final** de `tema-v2.css` (muchos componentes tienen su regla de campo con la misma especificidad y ganarían si fuera antes): borde de campo con el token y, solo ≤ 860 px, `font-size: 16px`. Quedan fuera casillas, opciones, deslizadores, archivos y color; un campo en `aria-invalid="true"` conserva su color de error; el importe de Plan (`.plan-v2-importe`) pinta el borde en su contenedor. El escritorio no cambia de tamaño.
@@ -132,6 +132,12 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 - **Pruebas:** nueva `tests/campos-16px-borde-3a1.test.cjs` (el token, el 3:1 calculado en claro y oscuro, el bloque al final con 16 px solo en el móvil y los campos en error respetados). `npm run verify`: verde.
 - **No se hace, y por qué (a decidir):** los P1 de producto del critique **F2** (Hoy dice «construir colchón» y Deuda › Ruta propone 2.670 € de más) y **F3** (cuatro nombres para el mismo umbral) no se tocan: son decisiones del hogar, no CSS (congelación D-N74, E1). F2 se está verificando en código; F1 queda rebajado a P2 (las dos cifras de «fin de diciembre» son márgenes sobre el suelo dentro de su tarjeta). Siguen sin arreglar los P2 del audit (arranque de 250 peticiones, dianas de 38 px, tres botones primarios en Hoy, tipografía en px…). **Siguiente decisión libre: D-N90** (D-N89 pedida el 9/12).
 - **Límites de la medida:** emulación en Chromium; el zoom de iOS por debajo de 16 px es comportamiento conocido de WebKit, no probado en un iPhone. Sin lector de pantalla.
+
+## Cierre de sesión — 9 de diciembre de 2026 (6): N117 al backlog y despliegues («ok a enlazar cada respuesta a la capacidad… incluyela en el backlog»)
+
+- **N117 (solo backlog, sin construir):** enlazar cada respuesta de «¿Te sirve?» (DEC-45) a la capacidad de `capacidades.json` a la que pertenece la novedad. Hoy el «No» cuenta como «descarte» de «Novedades» en general; con el enlace, el informe de N26 y la revisión del 14/1 dirían qué capacidad no sirve. Anotada en «Después de enseñarla» de `docs/APP_CERRADA_D-N74.md` con sus tres límites (respuesta por dispositivo, copia ARQ-6 sin comprobar, un «no» nunca retira nada solo).
+- **Hecho hoy en `main`:** #773 (rescate de #770: N97, N99, N105, N106), #774 y #775 (propuesta de rediseño y D-N89 (1)) y #776 («Actualizar saldos» → Registrar › Saldos, `07c3805`). Despliegues de `0a83b50` y `f5a0405` en verde (el de `f5a0405` al segundo intento).
+- **Sin cambios en la app en esta entrada.**
 
 ## Cierre de sesión — 9 de diciembre de 2026 (5): «Actualizar saldos» ya no lleva a una pantalla obsoleta («¿lleva a una pantalla obsoleta, verdad? si es así, arréglalo»)
 

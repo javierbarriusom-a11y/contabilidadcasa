@@ -72,6 +72,8 @@
 
 ## Después de enseñarla (aparcado por la regla E)
 
+**9/12: «¿Te sirve?» enlazado a la capacidad (aprobado por el hogar, a «Después de enseñarla»; N117).** Hoy la respuesta a una novedad (`medidor-utilidad`, DEC-45) solo cuenta como «acción»/«descarte» de la función genérica «Novedades»: no dice qué capacidad sirve o no. Se enlaza cada respuesta a la capacidad de `docs/gobierno/capacidades.json` a la que pertenece la novedad (el guardián ya exige que toda novedad esté en una), para que el informe de N26 y la revisión del 14/1 digan «a esta capacidad le dijisteis no». **Sin construir** (congelación, regla E1). Pendiente de decidir al construir: la respuesta vive por dispositivo y no se funde entre móviles; comprobar si `medidor-utilidad` entra en la copia (ARQ-6); y que una respuesta «no» solo informe, nunca retire nada sola.
+
 **El refactor de la Previsión, la «Agenda de movimientos futuros» y N65-N74** (encargo del 5/12, `docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md`). **D-N75 (a) respondida el 5/12: «opción 2»:** la fase A (solo lectura) se construye ya, **solo con `?agenda=1`**, sin tocar lo que se enseña; las fases B-E, después de enseñarla, el crédito y N64 (D-N69), N33 (dos móviles), ver un cobro incierto «con y sin» en la Previsión (hoy los escenarios no tienen ingreso extraordinario), la regla fija de «Colchón deuda» y «Hucha Coche» del Cuadro de mandos antiguo (quitarla o que la decida el hogar), compartir los datos con la cuenta de la segunda persona (A3 opción 2; hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), N60, N62, N63, N29, N30 y el resto del backlog de las propuestas N25-N64. No se borra nada: se retoma
 cuando la app esté cerrada.
 
