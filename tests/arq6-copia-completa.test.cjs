@@ -55,6 +55,11 @@ const EXCLUDED = {
   "datos-importar-borrador": "bandeja de importación a medio revisar; se rehace subiendo el fichero",
   "datos-importar-historial-huellas": "aviso de «ya subiste este fichero» durante 7 días en este dispositivo",
   "laboratorio-rejected-writes": "registro de diagnóstico de escrituras rechazadas en Laboratorio",
+  // V3 (tras ?v3=1), de este dispositivo a propósito.
+  "atajos-apagados": "preferencia de teclado de este dispositivo (N106): apagar los atajos de una letra para quien usa un lector de pantalla",
+  "lista-espera": "lista de espera de compras de este dispositivo (N99), solo con ?v3=1; que viaje en la copia y en la nube es tocar app.js, y no cambia ninguna cifra del plan",
+  "cuota-liberada-vistas": "«Dejarla libre» de N105 (solo con ?v3=1): qué aviso de cuota liberada ya no se enseña en este dispositivo; un recordatorio, no un dato del plan",
+  "historial-cambios": "«Qué hemos cambiado» (N98): lo que se editó en este dispositivo y su valor de antes; subirlo a la copia sería tocar app.js y lo que cuenta, los valores, ya va en la copia",
 };
 
 const SOURCES = [

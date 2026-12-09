@@ -109,6 +109,17 @@
     };
   }
 
+  /** N97: los arranques medidos, en agregado (cuántos, mediana y p90 en ms). Sin arranques: null. */
+  function arranquePorDispositivo(muestras) {
+    const ms = (Array.isArray(muestras) ? muestras : []).map((e) => entero(e?.ms, 60000)).filter((v) => v > 0).sort((a, b) => a - b);
+    if (!ms.length) return null;
+    return { n: ms.length, mediana: mediana(ms), p90: ms[Math.min(ms.length - 1, Math.ceil(ms.length * 0.9) - 1)] };
+  }
+  function limpiarArranque(a) {
+    if (!a || typeof a !== "object" || !(entero(a.n) > 0)) return null;
+    return { n: entero(a.n, 1000), mediana: entero(a.mediana, 60000), p90: entero(a.p90, 60000) };
+  }
+
   /**
    * @param {{ hoy: string, ids: string[], medidor: object, dispositivo?: object, calidad?: object }} entrada
    *   `ids`: los ids de función que el medidor conoce (lista blanca). `medidor`: su almacén ya normalizado (`FinanceMedidor.normalize`).
@@ -146,13 +157,14 @@
         clasico: triestado(dispositivo.clasico),
         pantallas: pantallasPorRuta(medidor.pantallas),
         fallos: limpiarFallos(medidor.fallos),
+        arranque: arranquePorDispositivo(medidor.arranques),
         calidad: limpiarCalidad(calidad),
       }],
     };
     return informe;
   }
 
-  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "persistente", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos",
+  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "persistente", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos", "arranque", "mediana", "p90",
     "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos"]);
 
   /**
@@ -246,6 +258,7 @@
       clasico: triestado(d?.clasico),
       pantallas: (Array.isArray(d?.pantallas) ? d.pantallas : []).filter((h) => RUTAS.includes(h?.ruta)).map((h) => ({ ruta: h.ruta, ancho: entero(h.ancho, 4000), px: entero(h.px, 100000), n: entero(h.n, 1000) })),
       fallos: limpiarFallos(d?.fallos),
+      arranque: limpiarArranque(d?.arranque),
       calidad: limpiarCalidad(d?.calidad),
     }));
     return { ok: true, informe: { v: VERSION, generado: fechaOnada(crudo.generado), uso, dispositivos } };
@@ -288,6 +301,11 @@
     lineas.push(pantallas ? `${pantallas} ${pantallas === 1 ? "altura" : "alturas"} de Partidas, Cartera o Ajustes` : "sin alturas de Partidas, Cartera ni Ajustes aún (se miden al abrirlas)");
     const fallos = d.reduce((t, x) => t + Object.values(x.fallos || {}).reduce((u, fila) => u + Object.values(fila).reduce((a, n) => a + n, 0), 0), 0);
     lineas.push(fallos ? `${fallos} ${fallos === 1 ? "fallo" : "fallos"} de la app (solo el fichero, nunca el mensaje)` : "ningún fallo de la app");
+    const arr = d.map((x) => x.arranque).filter(Boolean);
+    const seg = (ms) => (ms / 1000).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    lineas.push(arr.length
+      ? `Hoy con cifras al abrir: ${arr.map((a) => `${seg(a.mediana)} s de mediana (${a.n} ${a.n === 1 ? "arranque" : "arranques"})`).join(" y ")}`
+      : "sin arranques medidos aún (se miden al abrir la app)");
     if (d.some((x) => x.clasico === true)) lineas.push("tema clásico en uso");
     return lineas;
   }

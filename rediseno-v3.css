@@ -438,3 +438,102 @@
     justify-self: start;
   }
 }
+
+/* N106: la hoja de atajos («?»), una tabla de dos columnas con las teclas en <kbd>. */
+:root[data-tema="v2"][data-v3="1"] .atajos-tabla {
+  width: 100%;
+  min-width: 0; /* anula el `table { min-width: 1120px }` genérico de styles.css */
+  border-collapse: collapse;
+}
+
+:root[data-tema="v2"][data-v3="1"] .atajos-tabla td {
+  padding: 6px 0;
+  border-top: 1px solid var(--e19-border);
+}
+
+:root[data-tema="v2"][data-v3="1"] .atajos-tabla td:first-child {
+  width: 110px;
+  white-space: nowrap;
+}
+
+:root[data-tema="v2"][data-v3="1"] .atajos-tabla kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding: 2px 6px;
+  border: 1px solid var(--e19-border-strong);
+  border-radius: 6px;
+  background: var(--e19-surface-sunken);
+  font-family: var(--e19-font-mono);
+  font-size: 13px;
+  text-align: center;
+}
+
+:root[data-tema="v2"][data-v3="1"] .atajos-apagar {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 12px;
+}
+
+/* N99: la lista de espera, dentro de «¿Me lo puedo permitir?» y, el día de decidir, arriba en Hoy. */
+:root[data-tema="v2"][data-v3="1"] .espera {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--e19-border);
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-lista ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-lista li {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-hoy {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-hoy-titulo,
+:root[data-tema="v2"][data-v3="1"] .espera-hoy-veredicto {
+  margin: 0;
+}
+
+:root[data-tema="v2"][data-v3="1"] .espera-hoy-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* N105: la cuota que se libera (Hoy y Deuda › Ruta). */
+:root[data-tema="v2"][data-v3="1"] .cuota-liberada {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+:root[data-tema="v2"][data-v3="1"] .cuota-liberada-titulo {
+  margin: 0;
+}
+
+:root[data-tema="v2"][data-v3="1"] .cuota-liberada-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:root[data-tema="v2"][data-v3="1"] .cuota-liberada-ruta ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

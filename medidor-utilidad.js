@@ -42,6 +42,9 @@
   // N26: las áreas de Hoy (las de HOY_V2_AREAS) y cuántas alturas se guardan.
   const AREAS_HOY = ["hoy", "mes", "caja", "patrimonio", "seguimiento"];
   const KEEP_ALTURAS = 40;
+  // N97: los últimos arranques medidos y el tope (un minuto: más es una carga en segundo plano, no una espera).
+  const KEEP_ARRANQUES = 30;
+  const MAX_ARRANQUE_MS = 60000;
   // N37: la altura de otras tres pantallas largas (id de la vista → nombre en el informe), medida igual que la de Hoy.
   const PANTALLAS = Object.freeze({ "planificacion-partidas": "partidas", "inversion-cartera": "cartera", ajustes: "ajustes" });
   const RUTAS_PANTALLA = Object.freeze(Object.values(PANTALLAS));
@@ -156,7 +159,7 @@
   }
 
   function emptyStore() {
-    return { meses: {}, ultimaVista: {}, ultimaAccion: {}, claves: {}, tiempos: {}, calibracion: [], cierres: {}, novedades: {}, fallos: {}, alturas: [], pantallas: [], desde: "" };
+    return { meses: {}, ultimaVista: {}, ultimaAccion: {}, claves: {}, tiempos: {}, calibracion: [], cierres: {}, novedades: {}, fallos: {}, alturas: [], pantallas: [], arranques: [], desde: "" };
   }
 
   function normalize(raw) {
@@ -227,6 +230,13 @@
         .filter((e) => e && RUTAS_PANTALLA.includes(e.r) && Number.isInteger(e.w) && e.w > 0 && e.w <= 4000 && Number.isInteger(e.h) && e.h > 0 && e.h <= 100000 && /^\d{4}-\d{2}-\d{2}$/.test(String(e.d || "")))
         .map((e) => ({ r: e.r, w: e.w, h: e.h, d: e.d }))
         .slice(-KEEP_ALTURAS);
+    }
+    // N97 (8/12/2026): cuánto tarda Hoy en tener cifras al abrir la app (ms desde el inicio de la carga, día). Solo números.
+    if (Array.isArray(raw.arranques)) {
+      store.arranques = raw.arranques
+        .filter((e) => e && Number.isInteger(e.ms) && e.ms > 0 && e.ms <= MAX_ARRANQUE_MS && /^\d{4}-\d{2}-\d{2}$/.test(String(e.d || "")))
+        .map((e) => ({ ms: e.ms, d: e.d }))
+        .slice(-KEEP_ARRANQUES);
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw.desde || ""))) store.desde = raw.desde;
     return store;
@@ -329,6 +339,36 @@
     if (!AREAS_HOY.includes(area) || !(w > 0 && w <= 4000) || !(h > 0 && h <= 100000)) return store;
     store.alturas = [...store.alturas.filter((e) => !(e.a === area && e.w === w && e.d === hoy)), { a: area, w, h, d: hoy }].slice(-KEEP_ALTURAS);
     return store;
+  }
+
+  // N97: un arranque (ms hasta que Hoy tiene cifras). Se redondea a 10 ms; los que pasan de un minuto (la app se abrió en segundo plano) no cuentan.
+  function registrarArranque(raw, { ms = 0, hoy = isoDate() } = {}) {
+    const store = normalize(raw);
+    const v = Math.round(Number(ms) / 10) * 10;
+    if (!(v > 0 && v <= MAX_ARRANQUE_MS)) return store;
+    store.arranques = [...store.arranques, { ms: v, d: hoy }].slice(-KEEP_ARRANQUES);
+    return store;
+  }
+
+  // N97: se mide una vez por carga, solo si la página empezó visible (abierta en segundo plano, el reloj no dice nada) y solo hasta que
+  // el bloque de cifras de Hoy (#homeKpis) tiene contenido: la misma señal que `tools/measure-load.mjs`, para comparar las dos cifras.
+  function medirArranque(doc = globalThis.document, reloj = globalThis.performance) {
+    if (!doc || !reloj?.now || doc.visibilityState === "hidden" || typeof MutationObserver === "undefined") return;
+    let hecho = false;
+    let oculto = false;
+    doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "hidden") oculto = true; });
+    const mirar = () => {
+      if (hecho) return true;
+      const kpis = doc.getElementById("homeKpis");
+      if (!kpis || !kpis.children.length) return false;
+      hecho = true;
+      if (!oculto) guardar(registrarArranque(leer(), { ms: reloj.now() }));
+      return true;
+    };
+    if (mirar()) return;
+    const obs = new MutationObserver(() => { if (mirar()) obs.disconnect(); });
+    obs.observe(doc.documentElement || doc, { childList: true, subtree: true });
+    globalThis.setTimeout?.(() => obs.disconnect(), MAX_ARRANQUE_MS);
   }
 
   // N37: una muestra de la altura de una pantalla larga. Una por ruta, ancho y día.
@@ -789,9 +829,10 @@
 
   if (typeof document !== "undefined") {
     vigilarFallos(globalThis);
+    medirArranque(document);
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init(document));
     else init(document);
   }
 
-  return { STORAGE_KEY, AREAS_HOY, RUTAS_PANTALLA, registrarAltura, anotarAltura, registrarPantalla, medirPantalla, FUNCIONES, TIPOS_SIN, ficheroDeFallo, registrarFallo, fraseFallos, PUERTA_GRUPOS, PUERTA_PCT, CIERRE_PAUSA_S, CIERRE_VISTAS, CIERRE_LINEA_BASE, normalize, registrar, opinarNovedad, opinionNovedad, fraseNovedades, opinar, opinion, registrarClasificacion, corregirClasificacion, calibracion, resumen, mesesGuardados, frase, registrarTiempoCierre, registrarFirmaCierre, cierre, fraseCierre, leer, anotar, anotarClasificacion, deshacerClasificacion: corregir, pintarInforme };
+  return { STORAGE_KEY, AREAS_HOY, RUTAS_PANTALLA, registrarArranque, medirArranque, registrarAltura, anotarAltura, registrarPantalla, medirPantalla, FUNCIONES, TIPOS_SIN, ficheroDeFallo, registrarFallo, fraseFallos, PUERTA_GRUPOS, PUERTA_PCT, CIERRE_PAUSA_S, CIERRE_VISTAS, CIERRE_LINEA_BASE, normalize, registrar, opinarNovedad, opinionNovedad, fraseNovedades, opinar, opinion, registrarClasificacion, corregirClasificacion, calibracion, resumen, mesesGuardados, frase, registrarTiempoCierre, registrarFirmaCierre, cierre, fraseCierre, leer, anotar, anotarClasificacion, deshacerClasificacion: corregir, pintarInforme };
 });
