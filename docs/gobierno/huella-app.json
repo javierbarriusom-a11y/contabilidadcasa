@@ -124,6 +124,10 @@
     {
       "version": "20261209saldosb",
       "sha256": "c9801df076b2e6c816d8fd517abd2ad93bd84753cea53174839dfb05ad16bb56"
+    },
+    {
+      "version": "20261209copy2",
+      "sha256": "9e6fd221158ee1bf8aee479c9bd4e76ea872ce086fb9721cab85fdf3ed8189ec"
     }
   ]
 }

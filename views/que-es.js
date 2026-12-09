@@ -13,14 +13,17 @@
     // canonical-home-margin.js: «Disponible para gastar» = la menor de (saldo total − suelo) y (liquidez prevista a fin de mes − suelo).
     disponible: "Lo que podéis gastar sin bajar del suelo, ni hoy ni a fin de mes según el plan: la menor de las dos cifras, con todas vuestras cuentas sumadas.",
     // canonical-home-margin.js (liquidityFloor) y la Previsión, que mide el punto más bajo contra él.
-    suelo: `El mínimo de dinero, sumando todas vuestras cuentas, por debajo del cual no queréis bajar. Si no lo habéis fijado, la app usa ${SUELO_INICIAL}.`,
-    // app.js agentCaixaFloor() (la reserva operativa) y hoy-v2.js (T25: se compara con toda la liquidez). No cambia «Disponible».
-    reserva: "La reserva operativa que habéis fijado: dinero que queréis tener siempre. Debajo se dice si vuestra liquidez total la cubre y con cuánto margen; no cambia lo disponible, que se mide contra el suelo.",
+    suelo: `El mínimo de dinero, sumando todas vuestras cuentas, por debajo del cual no queréis bajar. Si no lo habéis fijado, la app usa ${SUELO_INICIAL}. No es la reserva protegida.`,
+    // canonical-decisions.js transferForMonth y canonical-savings-agent.js nextMonthReserve: reserva protegida = reserva operativa (app.js
+    // agentCaixaFloor(); 2.500 € si no se ha fijado) + pagos previstos del mes siguiente (salvo traspaso «solo hasta el suelo»). hoy-v2.js
+    // (T25: se compara con toda la liquidez). No cambia «Disponible».
+    reserva: "Lo que debe quedar en la cuenta corriente: la reserva operativa de Ajustes más, normalmente, los pagos del mes siguiente. Se compara con toda la liquidez y no cambia lo disponible (que mide el suelo).",
     // prevision-v2.js previsionV2LibreHtml (XPR-08, D-N9 b): lo que queda sobre el suelo menos lo que el plan aún no descuenta.
     libre: "Lo que queda sobre el suelo en el punto más bajo, después de restar lo que ya deberíais ir apartando para pagos grandes que vienen y el plan aún no cuenta.",
     // canonical-forecast-contract.js cushionMonths (FX-01, FX-20): la liquidez entre el gasto corriente medio de los 12 primeros meses
     // del plan; el objetivo, en Ajustes (canonical-forecast-alerts.js).
-    colchon: "Cuántos meses de gasto normal cubriría vuestro dinero si dejara de entrar nada. El objetivo de meses lo fijáis vosotros en Ajustes.",
+    // Hoy («Construir colchón…», app.js): ahorro separado (initialEmergencyFund) ÷ gasto operativo + cuotas de deuda; la Previsión (cushionMonths): liquidez ÷ gasto.
+    colchon: "Cuántos meses de gasto cubriría el dinero si dejara de entrar nada. Hoy cuenta solo el ahorro separado; la Previsión, toda la liquidez: pueden diferir. El objetivo, en Ajustes.",
     // Plan › Partidas: cada línea del plan; los movimientos del banco se asignan a una para comparar lo previsto con lo real.
     partida: "Cada línea de vuestro plan (Vivienda, Supermercado, Ocio…). Cada movimiento del banco se asigna a una partida, y así se compara lo previsto con lo real.",
   });
