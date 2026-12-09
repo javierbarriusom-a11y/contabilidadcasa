@@ -22,5 +22,5 @@ test("XGO-02 · la visita de la Previsión nueva se anota cuando se ve, no solo 
   assert.match(init, /new MutationObserver\(\(\) => previsionV2AnotaVista\(\)\)/);
   assert.match(init, /\[qs\("plan"\), box\.closest\("\[data-plan-panel\]"\), box\]/);
   assert.match(init, /attributeFilter: \["hidden"\]/);
-  assert.match(read("index.html"), /views\/prevision-v2\.js\?v=(?:20261208dn86b|20261208dn86|20261208n100|20261208n90|20261206dn76|20261205n65b|20261205n65|20261204n31|20261121dec30|20261129n8b|20261129dn65|20261203n55|20261203n57|20261204n59|20261204n61)/); // 14/11: PRV-01, el gasto variable previsto frente a real; 21/11: DEC-30, la semana que viene
+  assert.match(read("index.html"), /views\/prevision-v2\.js\?v=(?:20261209nombres|20261208dn86b|20261208dn86|20261208n100|20261208n90|20261206dn76|20261205n65b|20261205n65|20261204n31|20261121dec30|20261129n8b|20261129dn65|20261203n55|20261203n57|20261204n59|20261204n61)/); // 14/11: PRV-01, el gasto variable previsto frente a real; 21/11: DEC-30, la semana que viene
 });
