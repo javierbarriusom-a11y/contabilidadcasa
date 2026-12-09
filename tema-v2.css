@@ -47,6 +47,7 @@
   --e19-surface-sunken: #eef1ee;
   --e19-border: #e1e5e1;
   --e19-border-strong: #d5dbd6;
+  --e19-field-border: #858f88;
   --e19-ink: #111814;
   --e19-heading: #111814;
   --e19-muted: #56615b;
@@ -114,6 +115,7 @@
     --e19-surface-sunken: #161c19;
     --e19-border: #2c3531;
     --e19-border-strong: #3a4540;
+    --e19-field-border: #6b7872;
     --e19-ink: #e8edea;
     --e19-heading: #e8edea;
     --e19-muted: #9ca8a1;
@@ -176,6 +178,7 @@
   --e19-surface-sunken: #161c19;
   --e19-border: #2c3531;
   --e19-border-strong: #3a4540;
+  --e19-field-border: #6b7872;
   --e19-ink: #e8edea;
   --e19-heading: #e8edea;
   --e19-muted: #9ca8a1;
@@ -8033,3 +8036,33 @@
 }
 :root[data-tema="v2"] :is(.asesor-decision-stat, .e19-registrar-recalc-item, .account-balance-chip) > span { font-size: var(--e19-text-sm); }
 :root[data-tema="v2"] #inversion-cartera .e19-card .e19-card { border: 0; border-top: 1px solid var(--e19-border); border-radius: 0; box-shadow: none; background: transparent; padding-inline: 0; padding-bottom: 0; }
+
+/* ---------- Campos de formulario · auditoría de diseño 9/12/2026 (P1) ----------
+   Va al final del fichero a propósito: muchos componentes dan a su campo una regla propia de la misma
+   especificidad (`.imp-v2-saldo input`, `.rep-v2-campo input`…) y, si esta fuera antes, perdería con todos.
+   1) Borde ≥ 3:1 (WCAG 1.4.11): `--e19-border` (1,27:1 sobre blanco) sigue para separadores y tarjetas,
+      donde es decorativo; el campo que se rellena usa `--e19-field-border` (3,1 a 3,3:1 en claro, 3,3 a 3,8:1
+      en oscuro). Un campo en error (`aria-invalid="true"`) conserva su color de error.
+   2) 16 px en el móvil: bajo ese tamaño Safari en iPhone hace zoom al enfocar y deja la pantalla desplazada.
+      Solo en la anchura del móvil: el escritorio mantiene su densidad. Casillas, opciones, deslizadores,
+      archivos y color quedan fuera (tienen su propio tamaño). */
+:root[data-tema="v2"] input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]):not([aria-invalid="true"]),
+:root[data-tema="v2"] select:not([aria-invalid="true"]),
+:root[data-tema="v2"] textarea:not([aria-invalid="true"]),
+:root[data-tema="v2"] .plan-v2-importe {
+  border-color: var(--e19-field-border);
+}
+
+@media (max-width: 860px) {
+  :root[data-tema="v2"] input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]),
+  :root[data-tema="v2"] select:not([hidden]),
+  :root[data-tema="v2"] textarea:not([hidden]) {
+    font-size: 16px;
+  }
+
+  /* A 16 px un campo de fecha o de mes mide 206 px de mínimo y se sale de un móvil al 200 % de zoom (195 px). */
+  :root[data-tema="v2"] input:is([type="date"], [type="month"], [type="time"], [type="datetime-local"], [type="week"]) {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

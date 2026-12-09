@@ -24,6 +24,7 @@
   /* Bordes */
   --e19-border: #e8ecf1;
   --e19-border-strong: #d8dde5;
+  --e19-field-border: #858f88;
 
   /* Texto */
   --e19-ink: #0b1220;
@@ -129,6 +130,7 @@
     --e19-surface-sunken: #171d21;
     --e19-border: #2c363b;
     --e19-border-strong: #3a444c;
+    --e19-field-border: #6b7872;
     --e19-ink: #e9eef0;
     --e19-heading: #7f8b9e;
     --e19-muted: #9aa7ae;
@@ -171,6 +173,7 @@
   --e19-surface-sunken: #171d21;
   --e19-border: #2c363b;
   --e19-border-strong: #3a444c;
+  --e19-field-border: #6b7872;
   --e19-ink: #e9eef0;
   --e19-heading: #7f8b9e;
   --e19-muted: #9aa7ae;
