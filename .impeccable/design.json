@@ -1,0 +1,1032 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T06:32:36+00:00",
+  "title": "Design System: Finanzas Casa",
+  "extensions": {
+    "normativeLayer": "design-tokens.css redefinido por tema-v2.css bajo :root[data-tema=\"v2\"] (claro) y sus dos bloques de oscuro; el tema clásico es capa heredada.",
+    "colorMeta": {
+      "e19-canvas": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#f4f5f2",
+        "dark": "#111614",
+        "tonalRamp": [
+          "oklch(15% 0.004 122)",
+          "oklch(26% 0.004 122)",
+          "oklch(38% 0.004 122)",
+          "oklch(49% 0.004 122)",
+          "oklch(61% 0.004 122)",
+          "oklch(72% 0.004 122)",
+          "oklch(84% 0.004 122)",
+          "oklch(95% 0.004 122)"
+        ]
+      },
+      "e19-surface": {
+        "role": "neutral",
+        "displayName": "Hoja",
+        "canonical": "#ffffff",
+        "dark": "#1a201d",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "e19-surface-soft": {
+        "role": "neutral",
+        "displayName": "Hoja suave",
+        "canonical": "#f7f8f6",
+        "dark": "#202724",
+        "tonalRamp": [
+          "oklch(15% 0.003 128)",
+          "oklch(26% 0.003 128)",
+          "oklch(38% 0.003 128)",
+          "oklch(49% 0.003 128)",
+          "oklch(61% 0.003 128)",
+          "oklch(72% 0.003 128)",
+          "oklch(84% 0.003 128)",
+          "oklch(95% 0.003 128)"
+        ]
+      },
+      "e19-surface-sunken": {
+        "role": "neutral",
+        "displayName": "Hoja hundida",
+        "canonical": "#eef1ee",
+        "dark": "#161c19",
+        "tonalRamp": [
+          "oklch(15% 0.005 146)",
+          "oklch(26% 0.005 146)",
+          "oklch(38% 0.005 146)",
+          "oklch(49% 0.005 146)",
+          "oklch(61% 0.005 146)",
+          "oklch(72% 0.005 146)",
+          "oklch(84% 0.005 146)",
+          "oklch(95% 0.005 146)"
+        ]
+      },
+      "e19-border": {
+        "role": "neutral",
+        "displayName": "Filo",
+        "canonical": "#e1e5e1",
+        "dark": "#2c3531",
+        "tonalRamp": [
+          "oklch(15% 0.007 146)",
+          "oklch(26% 0.007 146)",
+          "oklch(38% 0.007 146)",
+          "oklch(49% 0.007 146)",
+          "oklch(61% 0.007 146)",
+          "oklch(72% 0.007 146)",
+          "oklch(84% 0.007 146)",
+          "oklch(95% 0.007 146)"
+        ]
+      },
+      "e19-border-strong": {
+        "role": "neutral",
+        "displayName": "Filo marcado",
+        "canonical": "#d5dbd6",
+        "dark": "#3a4540",
+        "tonalRamp": [
+          "oklch(15% 0.009 151)",
+          "oklch(26% 0.009 151)",
+          "oklch(38% 0.009 151)",
+          "oklch(49% 0.009 151)",
+          "oklch(61% 0.009 151)",
+          "oklch(72% 0.009 151)",
+          "oklch(84% 0.009 151)",
+          "oklch(95% 0.009 151)"
+        ]
+      },
+      "e19-ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#111814",
+        "dark": "#e8edea",
+        "tonalRamp": [
+          "oklch(15% 0.013 160)",
+          "oklch(26% 0.013 160)",
+          "oklch(38% 0.013 160)",
+          "oklch(49% 0.013 160)",
+          "oklch(61% 0.013 160)",
+          "oklch(72% 0.013 160)",
+          "oklch(84% 0.013 160)",
+          "oklch(95% 0.013 160)"
+        ]
+      },
+      "e19-heading": {
+        "role": "neutral",
+        "displayName": "Tinta de título",
+        "canonical": "#111814",
+        "dark": "#e8edea",
+        "tonalRamp": [
+          "oklch(15% 0.013 160)",
+          "oklch(26% 0.013 160)",
+          "oklch(38% 0.013 160)",
+          "oklch(49% 0.013 160)",
+          "oklch(61% 0.013 160)",
+          "oklch(72% 0.013 160)",
+          "oklch(84% 0.013 160)",
+          "oklch(95% 0.013 160)"
+        ]
+      },
+      "e19-muted": {
+        "role": "neutral",
+        "displayName": "Tinta segunda",
+        "canonical": "#56615b",
+        "dark": "#9ca8a1",
+        "tonalRamp": [
+          "oklch(15% 0.017 162)",
+          "oklch(26% 0.017 162)",
+          "oklch(38% 0.017 162)",
+          "oklch(49% 0.017 162)",
+          "oklch(61% 0.017 162)",
+          "oklch(72% 0.017 162)",
+          "oklch(84% 0.017 162)",
+          "oklch(95% 0.017 162)"
+        ]
+      },
+      "e19-faint": {
+        "role": "neutral",
+        "displayName": "Tinta tenue",
+        "canonical": "#8c958f",
+        "dark": "#7d8983",
+        "tonalRamp": [
+          "oklch(15% 0.014 157)",
+          "oklch(26% 0.014 157)",
+          "oklch(38% 0.014 157)",
+          "oklch(49% 0.014 157)",
+          "oklch(61% 0.014 157)",
+          "oklch(72% 0.014 157)",
+          "oklch(84% 0.014 157)",
+          "oklch(95% 0.014 157)"
+        ]
+      },
+      "e19-eyebrow": {
+        "role": "neutral",
+        "displayName": "Tinta de etiqueta",
+        "canonical": "#56615b",
+        "dark": "#9ca8a1",
+        "tonalRamp": [
+          "oklch(15% 0.017 162)",
+          "oklch(26% 0.017 162)",
+          "oklch(38% 0.017 162)",
+          "oklch(49% 0.017 162)",
+          "oklch(61% 0.017 162)",
+          "oklch(72% 0.017 162)",
+          "oklch(84% 0.017 162)",
+          "oklch(95% 0.017 162)"
+        ]
+      },
+      "e19-accent": {
+        "role": "primary",
+        "displayName": "Verde bosque",
+        "canonical": "#0e3b32",
+        "dark": "#7fd3b0",
+        "tonalRamp": [
+          "oklch(15% 0.022 177)",
+          "oklch(26% 0.031 177)",
+          "oklch(38% 0.039 177)",
+          "oklch(49% 0.047 177)",
+          "oklch(61% 0.047 177)",
+          "oklch(72% 0.039 177)",
+          "oklch(84% 0.031 177)",
+          "oklch(95% 0.022 177)"
+        ]
+      },
+      "e19-accent-hover": {
+        "role": "primary",
+        "displayName": "Verde bosque profundo (texto)",
+        "canonical": "#0a2e27",
+        "dark": "#9fe0c4",
+        "tonalRamp": [
+          "oklch(15% 0.019 178)",
+          "oklch(26% 0.026 178)",
+          "oklch(38% 0.032 178)",
+          "oklch(49% 0.039 178)",
+          "oklch(61% 0.039 178)",
+          "oklch(72% 0.032 178)",
+          "oklch(84% 0.026 178)",
+          "oklch(95% 0.019 178)"
+        ]
+      },
+      "e19-accent-hover-bg": {
+        "role": "primary",
+        "displayName": "Verde bosque profundo",
+        "canonical": "#0a2e27",
+        "dark": "#9fe0c4",
+        "tonalRamp": [
+          "oklch(15% 0.019 178)",
+          "oklch(26% 0.026 178)",
+          "oklch(38% 0.032 178)",
+          "oklch(49% 0.039 178)",
+          "oklch(61% 0.039 178)",
+          "oklch(72% 0.032 178)",
+          "oklch(84% 0.026 178)",
+          "oklch(95% 0.019 178)"
+        ]
+      },
+      "e19-accent-ink": {
+        "role": "primary",
+        "displayName": "Texto sobre acento",
+        "canonical": "#ffffff",
+        "dark": "#0b1f1a",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "e19-accent-soft": {
+        "role": "primary",
+        "displayName": "Tinte de bosque",
+        "canonical": "#ddebe4",
+        "dark": "#1d332b",
+        "tonalRamp": [
+          "oklch(15% 0.018 165)",
+          "oklch(26% 0.018 165)",
+          "oklch(38% 0.018 165)",
+          "oklch(49% 0.018 165)",
+          "oklch(61% 0.018 165)",
+          "oklch(72% 0.018 165)",
+          "oklch(84% 0.018 165)",
+          "oklch(95% 0.018 165)"
+        ]
+      },
+      "e19-accent-soft-border": {
+        "role": "primary",
+        "displayName": "Filo de tinte de bosque",
+        "canonical": "#c5dacf",
+        "dark": "#2c4a3f",
+        "tonalRamp": [
+          "oklch(15% 0.012 163)",
+          "oklch(26% 0.016 163)",
+          "oklch(38% 0.021 163)",
+          "oklch(49% 0.025 163)",
+          "oklch(61% 0.025 163)",
+          "oklch(72% 0.021 163)",
+          "oklch(84% 0.016 163)",
+          "oklch(95% 0.012 163)"
+        ]
+      },
+      "e19-accent-strong": {
+        "role": "primary",
+        "displayName": "Verde bosque fuerte",
+        "canonical": "#0e3b32",
+        "dark": "#123d33",
+        "tonalRamp": [
+          "oklch(15% 0.022 177)",
+          "oklch(26% 0.031 177)",
+          "oklch(38% 0.039 177)",
+          "oklch(49% 0.047 177)",
+          "oklch(61% 0.047 177)",
+          "oklch(72% 0.039 177)",
+          "oklch(84% 0.031 177)",
+          "oklch(95% 0.022 177)"
+        ]
+      },
+      "e19-forecast": {
+        "role": "secondary",
+        "displayName": "Azul previsto",
+        "canonical": "#2b59c3",
+        "dark": "#5a84e0",
+        "tonalRamp": [
+          "oklch(15% 0.076 264)",
+          "oklch(26% 0.104 264)",
+          "oklch(38% 0.132 264)",
+          "oklch(49% 0.160 264)",
+          "oklch(61% 0.160 264)",
+          "oklch(72% 0.132 264)",
+          "oklch(84% 0.104 264)",
+          "oklch(95% 0.076 264)"
+        ]
+      },
+      "e19-success": {
+        "role": "tertiary",
+        "displayName": "Verde hoja",
+        "canonical": "#1b7a4b",
+        "dark": "#5fc08a",
+        "tonalRamp": [
+          "oklch(15% 0.050 156)",
+          "oklch(26% 0.068 156)",
+          "oklch(38% 0.086 156)",
+          "oklch(49% 0.104 156)",
+          "oklch(61% 0.104 156)",
+          "oklch(72% 0.086 156)",
+          "oklch(84% 0.068 156)",
+          "oklch(95% 0.050 156)"
+        ]
+      },
+      "e19-success-soft": {
+        "role": "tertiary",
+        "displayName": "Verde hoja pálido",
+        "canonical": "#e1f1e7",
+        "dark": "#18291f",
+        "tonalRamp": [
+          "oklch(15% 0.009 159)",
+          "oklch(26% 0.013 159)",
+          "oklch(38% 0.016 159)",
+          "oklch(49% 0.020 159)",
+          "oklch(61% 0.020 159)",
+          "oklch(72% 0.016 159)",
+          "oklch(84% 0.013 159)",
+          "oklch(95% 0.009 159)"
+        ]
+      },
+      "e19-success-soft-border": {
+        "role": "tertiary",
+        "displayName": "Filo verde hoja",
+        "canonical": "#c3e1cd",
+        "dark": "#284534",
+        "tonalRamp": [
+          "oklch(15% 0.018 156)",
+          "oklch(26% 0.025 156)",
+          "oklch(38% 0.032 156)",
+          "oklch(49% 0.038 156)",
+          "oklch(61% 0.038 156)",
+          "oklch(72% 0.032 156)",
+          "oklch(84% 0.025 156)",
+          "oklch(95% 0.018 156)"
+        ]
+      },
+      "e19-warning": {
+        "role": "tertiary",
+        "displayName": "Ocre",
+        "canonical": "#8f5a00",
+        "dark": "#e2b14f",
+        "tonalRamp": [
+          "oklch(15% 0.049 70)",
+          "oklch(26% 0.067 70)",
+          "oklch(38% 0.085 70)",
+          "oklch(49% 0.102 70)",
+          "oklch(61% 0.102 70)",
+          "oklch(72% 0.085 70)",
+          "oklch(84% 0.067 70)",
+          "oklch(95% 0.049 70)"
+        ]
+      },
+      "e19-warning-soft": {
+        "role": "tertiary",
+        "displayName": "Ocre pálido",
+        "canonical": "#fbf1dc",
+        "dark": "#2e2512",
+        "tonalRamp": [
+          "oklch(15% 0.013 86)",
+          "oklch(26% 0.018 86)",
+          "oklch(38% 0.023 86)",
+          "oklch(49% 0.027 86)",
+          "oklch(61% 0.027 86)",
+          "oklch(72% 0.023 86)",
+          "oklch(84% 0.018 86)",
+          "oklch(95% 0.013 86)"
+        ]
+      },
+      "e19-warning-soft-border": {
+        "role": "tertiary",
+        "displayName": "Filo ocre",
+        "canonical": "#ebd7a8",
+        "dark": "#4a3c1d",
+        "tonalRamp": [
+          "oklch(15% 0.029 88)",
+          "oklch(26% 0.039 88)",
+          "oklch(38% 0.050 88)",
+          "oklch(49% 0.060 88)",
+          "oklch(61% 0.060 88)",
+          "oklch(72% 0.050 88)",
+          "oklch(84% 0.039 88)",
+          "oklch(95% 0.029 88)"
+        ]
+      },
+      "e19-warning-badge-ink": {
+        "role": "tertiary",
+        "displayName": "Ocre de insignia",
+        "canonical": "#6b4400",
+        "dark": "#e2b14f",
+        "tonalRamp": [
+          "oklch(15% 0.040 72)",
+          "oklch(26% 0.054 72)",
+          "oklch(38% 0.068 72)",
+          "oklch(49% 0.083 72)",
+          "oklch(61% 0.083 72)",
+          "oklch(72% 0.068 72)",
+          "oklch(84% 0.054 72)",
+          "oklch(95% 0.040 72)"
+        ]
+      },
+      "e19-debt": {
+        "role": "tertiary",
+        "displayName": "Terracota",
+        "canonical": "#8a4b33",
+        "dark": "#d79a80",
+        "tonalRamp": [
+          "oklch(15% 0.041 41)",
+          "oklch(26% 0.056 41)",
+          "oklch(38% 0.071 41)",
+          "oklch(49% 0.085 41)",
+          "oklch(61% 0.085 41)",
+          "oklch(72% 0.071 41)",
+          "oklch(84% 0.056 41)",
+          "oklch(95% 0.041 41)"
+        ]
+      },
+      "e19-debt-soft": {
+        "role": "tertiary",
+        "displayName": "Terracota pálida",
+        "canonical": "#f6ece3",
+        "dark": "#2e221c",
+        "tonalRamp": [
+          "oklch(15% 0.016 65)",
+          "oklch(26% 0.016 65)",
+          "oklch(38% 0.016 65)",
+          "oklch(49% 0.016 65)",
+          "oklch(61% 0.016 65)",
+          "oklch(72% 0.016 65)",
+          "oklch(84% 0.016 65)",
+          "oklch(95% 0.016 65)"
+        ]
+      },
+      "e19-debt-soft-border": {
+        "role": "tertiary",
+        "displayName": "Filo terracota",
+        "canonical": "#ead8c9",
+        "dark": "#4a362c",
+        "tonalRamp": [
+          "oklch(15% 0.013 62)",
+          "oklch(26% 0.017 62)",
+          "oklch(38% 0.022 62)",
+          "oklch(49% 0.026 62)",
+          "oklch(61% 0.026 62)",
+          "oklch(72% 0.022 62)",
+          "oklch(84% 0.017 62)",
+          "oklch(95% 0.013 62)"
+        ]
+      },
+      "e19-danger": {
+        "role": "tertiary",
+        "displayName": "Rojo ladrillo",
+        "canonical": "#b3361f",
+        "dark": "#f08a7a",
+        "tonalRamp": [
+          "oklch(15% 0.073 33)",
+          "oklch(26% 0.099 33)",
+          "oklch(38% 0.126 33)",
+          "oklch(49% 0.152 33)",
+          "oklch(61% 0.152 33)",
+          "oklch(72% 0.126 33)",
+          "oklch(84% 0.099 33)",
+          "oklch(95% 0.073 33)"
+        ]
+      },
+      "e19-danger-soft": {
+        "role": "tertiary",
+        "displayName": "Rojo ladrillo pálido",
+        "canonical": "#fdf3f1",
+        "dark": "#2f1d1a",
+        "tonalRamp": [
+          "oklch(15% 0.011 31)",
+          "oklch(26% 0.011 31)",
+          "oklch(38% 0.011 31)",
+          "oklch(49% 0.011 31)",
+          "oklch(61% 0.011 31)",
+          "oklch(72% 0.011 31)",
+          "oklch(84% 0.011 31)",
+          "oklch(95% 0.011 31)"
+        ]
+      },
+      "e19-danger-soft-border": {
+        "role": "tertiary",
+        "displayName": "Filo rojo ladrillo",
+        "canonical": "#f3d3cc",
+        "dark": "#4d2c27",
+        "tonalRamp": [
+          "oklch(15% 0.016 32)",
+          "oklch(26% 0.022 32)",
+          "oklch(38% 0.028 32)",
+          "oklch(49% 0.034 32)",
+          "oklch(61% 0.034 32)",
+          "oklch(72% 0.028 32)",
+          "oklch(84% 0.022 32)",
+          "oklch(95% 0.016 32)"
+        ]
+      },
+      "sidebar": {
+        "role": "primary",
+        "displayName": "Barra lateral",
+        "canonical": "#0e3b32",
+        "dark": "#0b1f1a",
+        "tonalRamp": [
+          "oklch(15% 0.022 177)",
+          "oklch(26% 0.031 177)",
+          "oklch(38% 0.039 177)",
+          "oklch(49% 0.047 177)",
+          "oklch(61% 0.047 177)",
+          "oklch(72% 0.039 177)",
+          "oklch(84% 0.031 177)",
+          "oklch(95% 0.022 177)"
+        ]
+      },
+      "hero-strong": {
+        "role": "primary",
+        "displayName": "Héroe oscuro",
+        "canonical": "#0e3b32",
+        "dark": "#123d33",
+        "tonalRamp": [
+          "oklch(15% 0.022 177)",
+          "oklch(26% 0.031 177)",
+          "oklch(38% 0.039 177)",
+          "oklch(49% 0.047 177)",
+          "oklch(61% 0.047 177)",
+          "oklch(72% 0.039 177)",
+          "oklch(84% 0.031 177)",
+          "oklch(95% 0.022 177)"
+        ]
+      },
+      "blue": {
+        "role": "secondary",
+        "displayName": "Azul previsto (familia corta)",
+        "canonical": "#2b59c3",
+        "dark": "#5a84e0",
+        "tonalRamp": [
+          "oklch(15% 0.076 264)",
+          "oklch(26% 0.104 264)",
+          "oklch(38% 0.132 264)",
+          "oklch(49% 0.160 264)",
+          "oklch(61% 0.160 264)",
+          "oklch(72% 0.132 264)",
+          "oklch(84% 0.104 264)",
+          "oklch(95% 0.076 264)"
+        ]
+      },
+      "teal": {
+        "role": "tertiary",
+        "displayName": "Verde petróleo",
+        "canonical": "#0e6b4f",
+        "dark": "#2e9c78",
+        "tonalRamp": [
+          "oklch(15% 0.041 166)",
+          "oklch(26% 0.056 166)",
+          "oklch(38% 0.071 166)",
+          "oklch(49% 0.085 166)",
+          "oklch(61% 0.085 166)",
+          "oklch(72% 0.071 166)",
+          "oklch(84% 0.056 166)",
+          "oklch(95% 0.041 166)"
+        ]
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Verde hoja (familia corta)",
+        "canonical": "#1b7a4b",
+        "dark": "#3f9467",
+        "tonalRamp": [
+          "oklch(15% 0.050 156)",
+          "oklch(26% 0.068 156)",
+          "oklch(38% 0.086 156)",
+          "oklch(49% 0.104 156)",
+          "oklch(61% 0.104 156)",
+          "oklch(72% 0.086 156)",
+          "oklch(84% 0.068 156)",
+          "oklch(95% 0.050 156)"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Rojo ladrillo (familia corta)",
+        "canonical": "#b3361f",
+        "dark": "#d0645a",
+        "tonalRamp": [
+          "oklch(15% 0.073 33)",
+          "oklch(26% 0.099 33)",
+          "oklch(38% 0.126 33)",
+          "oklch(49% 0.152 33)",
+          "oklch(61% 0.152 33)",
+          "oklch(72% 0.126 33)",
+          "oklch(84% 0.099 33)",
+          "oklch(95% 0.073 33)"
+        ]
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Ocre (familia corta)",
+        "canonical": "#8f5a00",
+        "dark": "#b98328",
+        "tonalRamp": [
+          "oklch(15% 0.049 70)",
+          "oklch(26% 0.067 70)",
+          "oklch(38% 0.085 70)",
+          "oklch(49% 0.102 70)",
+          "oklch(61% 0.102 70)",
+          "oklch(72% 0.085 70)",
+          "oklch(84% 0.067 70)",
+          "oklch(95% 0.049 70)"
+        ]
+      },
+      "violet": {
+        "role": "tertiary",
+        "displayName": "Violeta de gráfico",
+        "canonical": "#5b4bb8",
+        "dark": "#8475dd",
+        "tonalRamp": [
+          "oklch(15% 0.073 285)",
+          "oklch(26% 0.099 285)",
+          "oklch(38% 0.126 285)",
+          "oklch(49% 0.152 285)",
+          "oklch(61% 0.152 285)",
+          "oklch(72% 0.126 285)",
+          "oklch(84% 0.099 285)",
+          "oklch(95% 0.073 285)"
+        ]
+      },
+      "chart-muted-line": {
+        "role": "neutral",
+        "displayName": "Línea tenue de gráfico",
+        "canonical": "#8c958f",
+        "dark": "#8c958f",
+        "tonalRamp": [
+          "oklch(15% 0.014 157)",
+          "oklch(26% 0.014 157)",
+          "oklch(38% 0.014 157)",
+          "oklch(49% 0.014 157)",
+          "oklch(61% 0.014 157)",
+          "oklch(72% 0.014 157)",
+          "oklch(84% 0.014 157)",
+          "oklch(95% 0.014 157)"
+        ]
+      },
+      "focus-ring": {
+        "role": "secondary",
+        "displayName": "Anillo de foco",
+        "canonical": "#2b59c3",
+        "dark": "#f2bf4f",
+        "tonalRamp": [
+          "oklch(15% 0.076 264)",
+          "oklch(26% 0.104 264)",
+          "oklch(38% 0.132 264)",
+          "oklch(49% 0.160 264)",
+          "oklch(61% 0.160 264)",
+          "oklch(72% 0.132 264)",
+          "oklch(84% 0.104 264)",
+          "oklch(95% 0.076 264)"
+        ]
+      },
+      "v2-texto-positivo": {
+        "role": "tertiary",
+        "displayName": "Texto positivo",
+        "canonical": "#1a7447",
+        "dark": "#48a976",
+        "tonalRamp": [
+          "oklch(15% 0.048 156)",
+          "oklch(26% 0.066 156)",
+          "oklch(38% 0.083 156)",
+          "oklch(49% 0.101 156)",
+          "oklch(61% 0.101 156)",
+          "oklch(72% 0.083 156)",
+          "oklch(84% 0.066 156)",
+          "oklch(95% 0.048 156)"
+        ]
+      },
+      "v2-texto-negativo": {
+        "role": "tertiary",
+        "displayName": "Texto negativo",
+        "canonical": "#b3361f",
+        "dark": "#d88078",
+        "tonalRamp": [
+          "oklch(15% 0.073 33)",
+          "oklch(26% 0.099 33)",
+          "oklch(38% 0.126 33)",
+          "oklch(49% 0.152 33)",
+          "oklch(61% 0.152 33)",
+          "oklch(72% 0.126 33)",
+          "oklch(84% 0.099 33)",
+          "oklch(95% 0.073 33)"
+        ]
+      },
+      "v2-texto-kicker": {
+        "role": "tertiary",
+        "displayName": "Texto de antetítulo heredado",
+        "canonical": "#0e6b4f",
+        "dark": "#32aa83",
+        "tonalRamp": [
+          "oklch(15% 0.041 166)",
+          "oklch(26% 0.056 166)",
+          "oklch(38% 0.071 166)",
+          "oklch(49% 0.085 166)",
+          "oklch(61% 0.085 166)",
+          "oklch(72% 0.071 166)",
+          "oklch(84% 0.056 166)",
+          "oklch(95% 0.041 166)"
+        ]
+      },
+      "v2-texto-ok": {
+        "role": "tertiary",
+        "displayName": "Texto ok",
+        "canonical": "#1a7447",
+        "dark": "#5fc08a",
+        "tonalRamp": [
+          "oklch(15% 0.048 156)",
+          "oklch(26% 0.066 156)",
+          "oklch(38% 0.083 156)",
+          "oklch(49% 0.101 156)",
+          "oklch(61% 0.101 156)",
+          "oklch(72% 0.083 156)",
+          "oklch(84% 0.066 156)",
+          "oklch(95% 0.048 156)"
+        ]
+      },
+      "v2-texto-sobre-ink": {
+        "role": "tertiary",
+        "displayName": "Texto sobre tinta",
+        "canonical": "#ffffff",
+        "dark": "#1a201d",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "v2-texto-sobre-teal": {
+        "role": "tertiary",
+        "displayName": "Texto sobre petróleo",
+        "canonical": "#ffffff",
+        "dark": "#0b1f1a",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Cifra protagonista",
+        "purpose": "La cifra de la pantalla (Hoy). En negativo, e19-danger."
+      },
+      "headline": {
+        "displayName": "Título de pantalla",
+        "purpose": "«Movimientos», «Hoy». Plan usa 34 px."
+      },
+      "title": {
+        "displayName": "Sección",
+        "purpose": "Cabecera de sección o tarjeta."
+      },
+      "body": {
+        "displayName": "Cuerpo",
+        "purpose": "Frases y explicaciones (--e19-text-md)."
+      },
+      "body-compact": {
+        "displayName": "Cuerpo compacto",
+        "purpose": "Solo tablas y listas densas (--e19-text-base, D-N56 f); también botones."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Fuente, edad y estado del dato (--e19-text-sm)."
+      },
+      "label": {
+        "displayName": "Etiqueta",
+        "purpose": "Nombra una cifra o encabeza una columna; mayúsculas. Suelo de 11 px."
+      }
+    },
+    "textScale": {
+      "--e19-text-eyebrow": "11px",
+      "--e19-text-xs": "11.5px",
+      "--e19-text-sm": "12.5px",
+      "--e19-text-base": "13.5px",
+      "--e19-text-md": "15px",
+      "--e19-text-lg": "17px",
+      "--e19-text-xl": "22px",
+      "--e19-text-display": "28px"
+    },
+    "shadows": [
+      {
+        "name": "e19-shadow-card",
+        "value": "0 1px 2px rgba(17, 24, 20, 0.05)",
+        "dark": "0 1px 2px rgba(0, 0, 0, 0.4)",
+        "purpose": "Reposo de toda tarjeta."
+      },
+      {
+        "name": "e19-shadow-pop",
+        "value": "0 6px 18px rgba(17, 24, 20, 0.1)",
+        "dark": "0 6px 18px rgba(0, 0, 0, 0.5)",
+        "purpose": "Menús, popovers, avisos."
+      },
+      {
+        "name": "shadow-soft",
+        "value": "0 6px 18px rgba(17, 24, 20, 0.05)",
+        "dark": "0 6px 18px rgba(0, 0, 0, 0.35)",
+        "purpose": "Paneles heredados bajo el v2."
+      },
+      {
+        "name": "shadow",
+        "value": "0 12px 32px rgba(17, 24, 20, 0.08)",
+        "dark": "0 12px 32px rgba(0, 0, 0, 0.5)",
+        "purpose": "Paneles heredados bajo el v2."
+      },
+      {
+        "name": "sheet (literal)",
+        "value": "0 -8px 30px rgba(17, 24, 20, 0.18)",
+        "purpose": "Hoja inferior; velo rgba(17, 24, 20, 0.42)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control",
+        "value": "0.15s ease",
+        "purpose": "Fondo, borde y color de botones .e19-btn."
+      },
+      {
+        "name": "barra-inferior",
+        "value": "transform 0.2s ease",
+        "purpose": "Esconder y mostrar la barra de destinos."
+      }
+    ],
+    "focus": {
+      "value": "outline: 2px solid var(--e19-accent); outline-offset: 2px",
+      "note": "--focus-ring es #2b59c3 en claro y #f2bf4f en oscuro para la familia heredada."
+    },
+    "breakpoints": [
+      {
+        "name": "muy-estrecho",
+        "value": "359px"
+      },
+      {
+        "name": "movil-e19",
+        "value": "640px"
+      },
+      {
+        "name": "barra-inferior",
+        "value": "860px"
+      },
+      {
+        "name": "escritorio",
+        "value": "1024px"
+      },
+      {
+        "name": "hoy-dos-columnas",
+        "value": "1500px"
+      }
+    ],
+    "referenceViewports": [
+      "390x844",
+      "1440x900"
+    ],
+    "touchTarget": "44px",
+    "minFontSize": "11px"
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "La única acción con peso de la pantalla: verde sólido.",
+      "html": "<button class=\"ds-btn-primary\">Importar 46 movimientos</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font:600 var(--e19-text-base, 13.5px)/1 var(--e19-font-sans);padding:9px 14px;border-radius:var(--e19-radius-sm);border:1px solid transparent;background:var(--e19-accent);color:var(--e19-accent-ink);cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease}.ds-btn-primary:hover{background:var(--e19-accent-hover-bg)}.ds-btn-primary:focus-visible{outline:2px solid var(--e19-accent);outline-offset:2px}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acción de apoyo: hoja, tinta y filo marcado.",
+      "html": "<button class=\"ds-btn-secondary\">Revisar</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font:600 var(--e19-text-base, 13.5px)/1 var(--e19-font-sans);padding:9px 14px;border-radius:var(--e19-radius-sm);border:1px solid var(--e19-border-strong);background:var(--e19-surface);color:var(--e19-ink);cursor:pointer;transition:background-color .15s ease}.ds-btn-secondary:hover{background:var(--e19-surface-sunken)}.ds-btn-secondary:focus-visible{outline:2px solid var(--e19-accent);outline-offset:2px}"
+    },
+    {
+      "name": "Cifra con estado (KPI)",
+      "kind": "card",
+      "refersTo": "kpi",
+      "description": "Etiqueta que nombra la cifra, cifra en tinta y su estado por forma.",
+      "html": "<div class=\"ds-kpi\"><span class=\"ds-kpi-label\">Saldo de la cuenta</span><strong class=\"ds-kpi-value\">7.230 €</strong><span class=\"ds-kpi-meta\"><i class=\"ds-dot\"></i>real · banco · hace 2 d</span></div>",
+      "css": ".ds-kpi{display:flex;flex-direction:column;gap:6px;background:var(--e19-surface);border:1px solid var(--e19-border);border-left:4px solid transparent;border-radius:var(--e19-radius-md);padding:14px 16px;font-family:var(--e19-font-sans);font-variant-numeric:tabular-nums;max-width:240px}.ds-kpi-label{font:600 11px/1.2 var(--e19-font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--e19-muted)}.ds-kpi-value{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--e19-ink)}.ds-kpi-meta{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--e19-muted)}.ds-dot{width:8px;height:8px;border-radius:50%;background:var(--e19-success)}"
+    },
+    {
+      "name": "Tarjeta de conclusión",
+      "kind": "card",
+      "refersTo": "card-conclusion",
+      "description": "Lo que se lee, no se pulsa: tinte de bosque con la cifra en tinta.",
+      "html": "<div class=\"ds-card-conclusion\"><p>Hasta el siguiente ingreso</p><strong>21 días</strong></div>",
+      "css": ".ds-card-conclusion{background:var(--e19-accent-soft);border:1px solid var(--e19-accent-soft-border);border-radius:var(--e19-radius-lg);padding:16px 20px;font-family:var(--e19-font-sans);color:var(--e19-ink)}.ds-card-conclusion p{margin:0 0 4px;font-size:12.5px;color:var(--e19-muted)}.ds-card-conclusion strong{font-size:22px;font-weight:700}"
+    },
+    {
+      "name": "Insignia",
+      "kind": "chip",
+      "refersTo": "badge-warning",
+      "description": "Píldora de estado, 11 px en mayúsculas.",
+      "html": "<span class=\"ds-badge ds-badge-warning\">Estimado</span> <span class=\"ds-badge ds-badge-success\">Cuadra</span> <span class=\"ds-badge ds-badge-neutral\">Sin dato</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;font:700 11px/1 var(--e19-font-sans);letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:4px 10px;border:1px solid transparent}.ds-badge-warning{background:var(--e19-warning-soft);color:var(--e19-warning-badge-ink);border-color:var(--e19-warning-soft-border)}.ds-badge-success{background:var(--e19-success);color:var(--e19-accent-ink)}.ds-badge-neutral{background:var(--e19-surface-sunken);color:var(--e19-muted)}"
+    },
+    {
+      "name": "Línea de lo que falta",
+      "kind": "custom",
+      "refersTo": "pending-line",
+      "description": "Lo que no tiene datos se pliega a una línea discontinua que lleva al sitio.",
+      "html": "<button class=\"ds-pending\"><span class=\"ds-pending-icon\">◌</span><span><strong>Presupuesto del mes sin datos</strong><br><small>Falta: gasto real de octubre · cuesta 2 min</small></span><span class=\"ds-pending-go\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><path d=\"M6 3l5 5-5 5\"/></svg></span></button>",
+      "css": ".ds-pending{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:1.5px dashed var(--e19-border-strong);border-radius:var(--e19-radius-md);background:transparent;color:var(--e19-ink);font:400 14px/1.4 var(--e19-font-sans);text-align:left;cursor:pointer}.ds-pending>span:nth-child(2){flex:1}.ds-pending small{font-size:12.5px;color:var(--e19-muted)}.ds-pending-icon,.ds-pending-go{color:var(--e19-muted)}.ds-pending:hover{border-color:var(--e19-muted)}.ds-pending:focus-visible{outline:2px solid var(--e19-accent);outline-offset:2px}"
+    },
+    {
+      "name": "Control segmentado",
+      "kind": "nav",
+      "refersTo": "segmented",
+      "description": "Máximo cuatro opciones sobre una pista hundida.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button class=\"ds-seg-item is-on\" role=\"tab\" aria-selected=\"true\">Mes</button><button class=\"ds-seg-item\" role=\"tab\">Previsión</button><button class=\"ds-seg-item\" role=\"tab\">Objetivos</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:4px;border-radius:12px;background:var(--e19-surface-sunken);font-family:var(--e19-font-sans)}.ds-seg-item{min-height:36px;padding:7px 16px;border:0;border-radius:9px;background:transparent;color:var(--e19-muted);font-size:14px;cursor:pointer}.ds-seg-item.is-on{background:var(--e19-surface);color:var(--e19-ink);font-weight:600}.ds-seg-item:hover{color:var(--e19-ink)}.ds-seg-item:focus-visible{outline:2px solid var(--e19-accent);outline-offset:-2px}"
+    },
+    {
+      "name": "Barra inferior de destinos",
+      "kind": "nav",
+      "refersTo": "nav-bottom",
+      "description": "Cinco destinos en el móvil; el actual con píldora de tinte de bosque.",
+      "html": "<nav class=\"ds-navbar\"><a aria-current=\"page\"><span class=\"ds-ico\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><path d=\"M3 9l7-6 7 6v8H3z\"/></svg></span>Hoy</a><a><span class=\"ds-ico\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><path d=\"M4 5h12M4 10h12M4 15h8\"/></svg></span>Movimientos</a><a><span class=\"ds-ico\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><rect x=\"3\" y=\"4\" width=\"14\" height=\"13\" rx=\"2\"/><path d=\"M3 8h14\"/></svg></span>Plan</a></nav>",
+      "css": ".ds-navbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--e19-border);background:var(--e19-surface);font-family:var(--e19-font-sans)}.ds-navbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:6px 2px;color:var(--e19-muted);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer}.ds-ico{padding:3px 14px;border-radius:999px;display:flex}.ds-navbar a[aria-current=\"page\"]{color:var(--e19-ink);font-weight:700}.ds-navbar a[aria-current=\"page\"] .ds-ico{background:var(--e19-accent-soft)}.ds-navbar a:hover{color:var(--e19-ink)}.ds-navbar a:focus-visible{outline:2px solid var(--e19-accent);outline-offset:-2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Sobrio, numérico, honesto con lo que no sabe",
+    "overview": "Es el titular de `docs/rediseno/referencias/png/Sistema.png`, la lámina que el hogar aprobó, y el CSS lo cumple. La app es una herramienta de cocina, no un escaparate: un fondo gris verdoso casi blanco (`e19-canvas`), hojas blancas con un borde fino, tinta casi negra con un punto de verde y un único verde bosque profundo (`e19-accent`) para la marca y para la acción. Todo lo demás es semántica: azul para lo previsto, tinta para lo real, ámbar para lo estimado o por vigilar, terracota para la deuda y rojo solo para lo que rompe una regla del hogar.\n\nLa protagonista de cada pantalla es una cifra. Va grande (48 a 64 px), en negrita, con interletraje cerrado y cifras tabulares en toda la app, para que «8.310 €» se alinee sobre «12.000 €» sin tocar cada componente. Alrededor de ella, como mucho tres decisiones y una acción primaria. Lo que no tiene datos no ocupa pantalla: se pliega a una línea discontinua que dice qué falta y lleva al sitio donde se arregla.\n\nLa densidad es media en Hoy y alta en las tablas (Movimientos, Partidas, Contratos), donde rige el cuerpo compacto de 13,5 px. El sistema es casi plano: las tarjetas descansan sobre una sombra de un píxel y un borde; la sombra de verdad se reserva a hojas, diálogos y menús.",
+    "keyCharacteristics": [
+      "Una cifra protagonista por pantalla, en tinta, con su estado (real, estimado o sin dato) dicho por forma y no solo por color.",
+      "Verde sólido = acción; tinte verde claro = conclusión. Nunca al revés.",
+      "Azul = previsto, tinta = real, rojo = solo lo que rompe una regla del hogar.",
+      "Fuente del sistema (San Francisco en Apple), sin peticiones a terceros, cifras tabulares en todo.",
+      "Plano por defecto; profundidad solo en lo que flota (hojas, diálogos, menús, avisos).",
+      "Claro y oscuro con el mismo compromiso de contraste (texto ≥ 4,5:1), comprobado por pruebas."
+    ],
+    "rules": [
+      {
+        "name": "The Solid Means Act Rule",
+        "body": "El verde sólido (`e19-accent`) es solo para lo que se pulsa. Lo que se lee (cifras clave, «Qué se recalcula al guardar», «Hasta el siguiente ingreso») va en tarjeta `e19-accent-soft` con la cifra en tinta.",
+        "section": "colors"
+      },
+      {
+        "name": "The Blue Is Tomorrow Rule",
+        "body": "Azul para lo previsto y tinta para lo real, para que un gráfico se lea sin leyenda. El azul no se usa como color de enlace genérico ni de decoración.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Is a Broken Rule Rule",
+        "body": "El rojo nunca marca un simple gasto: solo lo que rompe una regla del hogar (suelo, reserva, gasto por encima de lo asignado).",
+        "section": "colors"
+      },
+      {
+        "name": "The Text Token Rule",
+        "body": "Un color que hace de texto sale de los tokens de texto (`v2-texto-positivo`, `-negativo`, `-kicker`, `-ok`, `-sobre-ink`, `-sobre-teal`), no del token de fondo del mismo tono. En oscuro el texto es deliberadamente más claro que la muestra de la paleta (`#d88078` frente a `#d0645a`): los de la paleta siguen como fondo porque llevan blanco encima.",
+        "section": "colors"
+      },
+      {
+        "name": "The Eleven Pixel Floor Rule",
+        "body": "Nada que se lea o se toque baja de 11 px. `small` va a `max(11px, 0.8em)` y las insignias, que en el PDF iban a 10,5, a 11. Lo vigila `tests/n115-contraste-v2.spec.cjs`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Label Names a Figure Rule",
+        "body": "La etiqueta en mayúsculas existe para nombrar la cifra que tiene debajo o la columna que encabeza. No se pone como antetítulo decorativo encima de un título: el propio v2 oculta los antetítulos heredados en las cabeceras que rediseña (Plan).",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Until It Floats Rule",
+        "body": "Sin sombras salvo hojas y menús (lámina de sistema). Una tarjeta nueva usa `--e19-shadow-card` o nada; nunca una sombra más fuerte para destacar: para destacar está el tinte de conclusión.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** escribir toda regla nueva de `tema-v2.css` con el prefijo `:root[data-tema=\"v2\"] ` en la **misma línea** del selector (también dentro de `@media`). La prueba de A1 analiza el fichero línea a línea y falla si no.",
+      "**Do** usar tokens en todo código nuevo: `--e19-*` primero, la familia corta (`--ink`, `--surface`…) si la pantalla es heredada, y los `--v2-texto-*` para texto semántico. El valor del v2 se resuelve solo en claro y en los dos oscuros.",
+      "**Do** reutilizar un componente `.e19-*` (tarjeta, botón, insignia, tabla, KPI) antes de crear una clase nueva (OPT-19, lo pregunta la plantilla de PR).",
+      "**Do** comprobar texto ≥ 4,5:1 en claro **y** en oscuro, sobre `surface`, `surface-soft` y `e19-accent-soft`. En oscuro, texto en los tokens de texto, más claros que la muestra de la paleta.",
+      "**Do** poner el texto de cualquier fondo `e19-accent` en `e19-accent-ink`, y el de fondo `teal` en `v2-texto-sobre-teal`.",
+      "**Do** respetar el suelo de 11 px y los 44 px de objetivo táctil.",
+      "**Do** plegar lo que no tiene datos a la línea discontinua que dice qué falta y lleva al sitio.",
+      "**Do** formatear cifras con `money()` de `app.js`: «8.310 €», «-412,30 €» con guion normal (decisión P15), sin decimales salvo en movimientos y cuadres.",
+      "**Do** cambiar los dos bloques de oscuro a la vez cuando un token de oscuro cambie.",
+      "**Do** fijar `min-height: 0` en cualquier `svg` nuevo (`styles.css` pone 350 px a todos)."
+    ],
+    "donts": [
+      "**Don't** documentar ni copiar el tema clásico como referencia: navy `#293e5e`, Inter y sus sombras son la capa heredada.",
+      "**Don't** añadir colores literales. Siguen unos 900 en el CSS (924 literales hexadecimales entre `styles.css`, `design-tokens.css` y `tema-v2.css`, contando las propias definiciones de tokens): es deuda, no un permiso.",
+      "**Don't** usar `@container` en `tema-v2.css`: el analizador de reglas no lo admite. Para cambios por ancho, `@media`.",
+      "**Don't** pintar con verde sólido una tarjeta que solo se lee, ni usar azul para algo que no sea previsto, ni rojo para un gasto normal.",
+      "**Don't** poner blanco fijo encima de `e19-accent`, `teal` o la tinta: en oscuro esos fondos son claros (1,2 a 3,4:1).",
+      "**Don't** usar el color de fondo semántico (`red`, `green`, `teal`) como color de texto en oscuro: no llega a 4,5:1.",
+      "**Don't** usar `e19-faint` ni `chart-muted-line` para texto que haya que leer.",
+      "**Don't** pedir fuentes ni recursos a terceros (`test:privacy`, NTC-06).",
+      "**Don't** poner más de un botón primario por pantalla ni un control segmentado de más de cuatro opciones.",
+      "**Don't** poner antetítulos decorativos en mayúsculas encima de los títulos de pantalla o de tarjeta."
+    ]
+  }
+}

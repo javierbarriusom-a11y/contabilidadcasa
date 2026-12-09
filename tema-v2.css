@@ -4733,7 +4733,7 @@
 }
 
 :root[data-tema="v2"] .prev-v2-guardar-aviso {
-  color: var(--e19-text);
+  color: var(--e19-ink); /* 9/12/2026: era var(--e19-text), que no existe (lo vio la generación de DESIGN.md) */
   flex-basis: 100%;
 }
 
@@ -8009,3 +8009,27 @@
   :root[data-tema="v2"] .hoy-v2-hero-head { grid-template-columns: minmax(0, 1fr); }
   :root[data-tema="v2"] .hoy-v2-stats { order: 3; padding-top: 16px; border-top: 1px solid var(--e19-border); }
 }
+
+/* ------------------------------------------------------------------------------------------------------------------------------
+   Auditoría Impeccable del 8/12/2026 · puntos de diseño (9/12/2026).
+   1) Dianas: axe (target-size, WCAG 2.5.8) daba 2 fallos: la casilla «La financio» del simulador de Partidas (19 px de alto) y
+      «Herramientas avanzadas» de Inversión, pegada a la pestaña «Rebalanceo». Arreglados a todos los anchos. Y en el móvil, las
+      filas, enlaces y desplegables de menos de 24 px que se tocan con el dedo pasan a 44 px (pauta de Apple; la app vive en un
+      iPhone): las opciones de Préstamo, «Lo que el banco os va a mirar», «Añadir posiciones» de Patrimonio, los «Ir a…» de la guía
+      de Cierre y «Si algo no cuadra». No se persiguen los 311 controles de menos de 44 px del informe: eso es rediseñar.
+   2) Texto de lectura a 11,5 px (--e19-text-xs, que es para fechas, ejes y migas): las etiquetas de las cifras del resumen de
+      Partidas y del recálculo de Registrar, y la de las fichas de saldo, pasan a --e19-text-sm (12,5 px). Las pestañas «Pantallas
+      de …» se quedan en xs a propósito (design-tokens.css): a 12,5 px las cuatro de Plan ya no caben en una fila a 390 px.
+   3) Tarjetas dentro de tarjetas: el gráfico y el libro de operaciones de Inversión iban como tarjetas dentro de «Cartera de
+      inversión». Ahora son secciones de esa tarjeta, separadas por una raya.
+   ------------------------------------------------------------------------------------------------------------------------------ */
+:root[data-tema="v2"] .escenario-motor-field-check { min-height: 44px; align-items: center; }
+:root[data-tema="v2"] details[data-inversion-avanzadas] > summary { padding-block: 10px; }
+@media (max-width: 767px) {
+  :root[data-tema="v2"] .pre-casilla { min-height: 44px; align-items: center; }
+  :root[data-tema="v2"] :is(summary.pre-comparar-titulo, .cierre-guia-atascos > summary) { padding-block: 12px; }
+  /* 44 px de diana sin agrandar la fila: el margen negativo devuelve lo que crece (el enlace medía 17-20 px). */
+  :root[data-tema="v2"] :is(a.pat-res-anadir, a.cierre-guia-enlace) { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }
+}
+:root[data-tema="v2"] :is(.asesor-decision-stat, .e19-registrar-recalc-item, .account-balance-chip) > span { font-size: var(--e19-text-sm); }
+:root[data-tema="v2"] #inversion-cartera .e19-card .e19-card { border: 0; border-top: 1px solid var(--e19-border); border-radius: 0; box-shadow: none; background: transparent; padding-inline: 0; padding-bottom: 0; }

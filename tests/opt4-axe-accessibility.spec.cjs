@@ -3013,3 +3013,35 @@ test("Auditoría 8/12 · las pestañas de Registrar van con las flechas", async 
   await page.keyboard.press("ArrowRight");
   await expect(saldo).toHaveAttribute("aria-selected", "true");
 });
+
+// Auditoría Impeccable del 8/12/2026, puntos de diseño (9/12): dianas (axe target-size, WCAG 2.5.8: 2 fallos ese día, la casilla
+// «La financio» de Partidas y «Herramientas avanzadas» de Inversión), ninguna tarjeta dentro de otra (el gráfico y el libro de
+// operaciones de Inversión lo eran) y las etiquetas de cifras que iban a 11,5 px, a 12,5 o más.
+for (const width of [390, 1440]) {
+  test.describe(`Auditoría 8/12 · diseño a ${width} px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+    test("dianas de 24 px o bien separadas, sin tarjetas anidadas y etiquetas de cifras a 12,5 px", async ({ page }) => {
+      test.setTimeout(180000);
+      await page.goto("/index.html");
+      await page.waitForLoadState("networkidle");
+      const fallos = [];
+      for (const ruta of N115_RUTAS) {
+        await page.evaluate((h) => { location.hash = h; }, ruta);
+        await page.waitForTimeout(700);
+        const res = await new AxeBuilder({ page }).withRules(["target-size"]).analyze();
+        for (const v of res.violations) for (const n of v.nodes.slice(0, 3)) fallos.push(`${ruta} diana: ${n.target.join(" ")}`);
+        const otros = await page.evaluate(() => {
+          const vis = (e) => e.getClientRects().length > 0 && !e.closest("[hidden]");
+          const sec = document.querySelector("main section.view-section:not([hidden])") || document;
+          const out = [...sec.querySelectorAll(".e19-card .e19-card")].filter(vis).filter((e) => getComputedStyle(e).borderLeftStyle !== "none" || getComputedStyle(e).boxShadow !== "none").map((e) => `tarjeta anidada: ${e.id || e.className}`);
+          for (const e of sec.querySelectorAll(":is(.asesor-decision-stat, .e19-registrar-recalc-item, .account-balance-chip) > span")) {
+            if (vis(e) && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 12.5) out.push(`etiqueta a ${getComputedStyle(e).fontSize}: «${e.textContent.trim().slice(0, 30)}»`);
+          }
+          return out.slice(0, 3);
+        });
+        for (const o of otros) fallos.push(`${ruta} ${o}`);
+      }
+      expect(fallos, fallos.join("\n")).toEqual([]);
+    });
+  });
+}
