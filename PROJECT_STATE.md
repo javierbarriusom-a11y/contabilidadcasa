@@ -122,6 +122,13 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 [`docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md`](docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md) el 8 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 9 de diciembre de 2026 (3): rescatado el PR #770 («Sí, rescata el #770 así; las diez propuestas las posponemos»)
+
+- **Origen:** el hilo de otra cuenta dejó el PR #770 (borrador, rama `claude/project-thread-ieq8fn`) sin fusionar; su CI en verde era sobre una base anterior a #769, #771 y #772. Se trajo su rama a la de esta sesión sin empujar a la ajena, se fusionó con `main` (único conflicto: `docs/ESTADO_VIVO.md`, resuelto conservando las dos series de entradas) y se cierra #770 como sustituido.
+- **Entra:** N106 (atajos), N99 (lista de espera) y N105 (cuota que se libera), solo con `?v3=1`, y N97 (medir el arranque de Hoy en el informe de N26), **sin bandera**, solo números agregados; detalle en las entradas del 8/12 (13 a-d de `ESTADO_VIVO`).
+- **Pospuesto por el hogar:** las diez funcionalidades de hoy (D-N88 b: semanales; la siguiente tanda, desde el 14/12).
+- **Pruebas:** `npm ci` + `npm run verify`: **7.354/7.354, verde**. e2e y Safari, en el CI del PR nuevo. **Siguiente decisión libre: D-N89.**
+
 ## Cierre de sesión — 9 de diciembre de 2026 (2): los puntos de diseño de la auditoría Impeccable («arregla también los puntos de diseño de la auditoría»)
 
 - **Medido antes de arreglar, en la app pintada (14 pantallas, 390 y 1440 px).** El informe del 8/12 daba «311 de 525 por debajo de 44 px», que es la pauta de Apple, no la norma; con la norma (WCAG 2.5.8, `target-size` de axe, que cuenta la etiqueta asociada y la excepción de separación) eran **2 fallos**. Y las «tarjetas anidadas en Ajustes (5) y Previsión (2)» del informe eran, medidas, **2 en Inversión**.
