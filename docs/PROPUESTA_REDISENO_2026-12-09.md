@@ -131,6 +131,8 @@ confianza alta; con confianza media dice «parece que sí, con reservas» y con 
 - **Cambiar los nombres de las cinco secciones.** Funcionan (se entienden con su pregunta debajo); lo único dudoso es el icono de Decidir (R10).
 
 ## 5. Preguntas para el hogar (D-N89)
+> **Respondida en parte el 9/12:** **(1) sí, con la condición** (el veredicto solo dice «vais bien» con confianza alta y, si no, «aún no lo sabemos»). **(2) y (3) siguen sin respuesta.** Sigue sin construirse: congelación D-N74 y fase 0 (capturas reales y `PRODUCT.md`) pendientes.
+
 1. **R6**: ¿aceptáis que Hoy abra con una frase («Vais bien…») **a condición de** que diga «aún no lo sabemos» cuando la previsión no sea fiable?
 2. **R11**: ¿mayúsculas y monoespaciada para los antetítulos, como las referencias, o minúscula?
 3. **Cuándo**: ¿tras el 22/12, o después del 14/1 (con la medida de uso de N26 de las dos semanas)? Mi voto: **fase 0 ya; R6 tras el 22/12**.
