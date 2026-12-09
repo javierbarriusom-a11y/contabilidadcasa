@@ -116,6 +116,10 @@
     {
       "version": "20261204n46",
       "sha256": "97b78ab945cc370d86a3e84b76742bc9c4bf0d8d59f3193938a96af66f1c19c2"
+    },
+    {
+      "version": "20261209audit",
+      "sha256": "36a08b8f713e5d771e65c9a21d3d8b85db9ca94aa1da39a42b6bc6a97e5722fc"
     }
   ]
 }

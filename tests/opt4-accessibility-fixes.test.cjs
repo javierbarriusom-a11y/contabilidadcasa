@@ -59,7 +59,10 @@ test("axe: scrollable-region-focusable · markScrollableTableWraps marca tabinde
   const context = {
     document: {
       querySelectorAll: (selector) => {
-        assert.equal(selector, ".table-wrap:not([tabindex])");
+        assert.match(selector, /^\.table-wrap:not\(\[tabindex\]\)/);
+        assert.match(selector, /#topbarStatusStrip:not\(\[tabindex\]\)/);
+        assert.match(selector, /\.analisis-cushion-band:not\(\[tabindex\]\)/);
+        assert.match(selector, /\.analisis-networth-band:not\(\[tabindex\]\)/);
         return [overflowing, fitting];
       },
     },
