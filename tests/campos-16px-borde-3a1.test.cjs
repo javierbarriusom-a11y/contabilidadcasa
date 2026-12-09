@@ -46,8 +46,10 @@ test("el borde del campo llega a 3:1 sobre blanco y sobre el lienzo (claro) y so
 });
 
 test("reglas al final de tema-v2.css: borde de campo, 16 px solo en el móvil y los campos en error se respetan", () => {
-  const bloque = css.slice(css.indexOf("Campos de formulario · auditoría de diseño 9/12/2026"));
-  assert.ok(bloque.length > 0 && bloque.length < 3000, "el bloque va al final, para ganar a las reglas de cada componente");
+  const inicio = css.indexOf("Campos de formulario · auditoría de diseño 9/12/2026");
+  const fin = css.indexOf("Hoy en el móvil · auditoría de diseño 9/12/2026");
+  const bloque = css.slice(inicio, fin > inicio ? fin : undefined);
+  assert.ok(inicio > css.indexOf("Rediseño C1 · Plan › Mes") && bloque.length < 3200, "el bloque va al final, para ganar a las reglas de cada componente");
   assert.match(bloque, /border-color: var\(--e19-field-border\)/);
   assert.match(bloque, /\.plan-v2-importe \{/, "el importe de Plan dibuja el borde en su contenedor");
   assert.match(bloque, /input:not\([^)]*\[type="checkbox"\][^)]*\[type="range"\][^)]*\)/, "casillas y deslizadores quedan fuera");

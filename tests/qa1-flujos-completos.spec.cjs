@@ -16730,7 +16730,7 @@ test.describe("N31 · ¿qué es esto?", () => {
       const hero = page.locator("#home .hoy-v2-hero");
       await expect(hero).toBeVisible({ timeout: 20000 });
 
-      for (const [id, texto] of [["suelo", "El mínimo de dinero"], ["disponible", "Lo que podéis gastar sin bajar del suelo"], ["reserva", "La reserva operativa"]]) {
+      for (const [id, texto] of [["suelo", "El mínimo de dinero"], ["disponible", "Lo que podéis gastar sin bajar del suelo"], ["reserva", "la reserva operativa de Ajustes"]]) {
         const termino = hero.locator(`button[data-que-es="${id}"]`).first();
         await expect(termino).toHaveAttribute("aria-expanded", "false");
         await termino.click();
@@ -16747,7 +16747,7 @@ test.describe("N31 · ¿qué es esto?", () => {
       const colchon = page.locator('#home .hoy-v2-decision button[data-que-es="colchon"]').first();
       await expect(colchon).toBeVisible();
       await colchon.click();
-      await expect(page.locator(`#${await colchon.getAttribute("aria-controls")}`)).toContainText("Cuántos meses de gasto normal");
+      await expect(page.locator(`#${await colchon.getAttribute("aria-controls")}`)).toContainText("Cuántos meses de gasto cubriría el dinero");
       await expect(page).toHaveURL(/#home$/);
       // Con el teclado, igual que con el dedo.
       const suelo = hero.locator('button[data-que-es="suelo"]').first();

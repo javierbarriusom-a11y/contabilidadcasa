@@ -52,7 +52,7 @@ test("cableado: Hoy (disponible, suelo, reserva, colchón) y Previsión (suelo, 
   assert.doesNotMatch(vista, /<h[1-6]/, "XGO-01: sin titulares");
   assert.match(read("medidor-utilidad.js"), /\{ id: "que-es", nombre: "¿Qué es esto\?"/);
   const html = read("index.html");
-  assert.ok(html.indexOf("views/que-es.js?v=20261204n31") < html.indexOf("views/hoy-v2.js?v="), "antes de Hoy");
+  assert.ok(html.indexOf("views/que-es.js?v=20261209copy") < html.indexOf("views/hoy-v2.js?v="), "antes de Hoy");
   assert.match(read("tools/build-public-site.mjs"), /^  "views\/que-es\.js",$/m);
   assert.match(read("service-worker.js"), /^  "\.\/views\/que-es\.js",$/m);
   assert.match(read("tema-v2.css"), /:root\[data-tema="v2"\] \.que-es \{[\s\S]*?text-decoration: underline dotted;/);
