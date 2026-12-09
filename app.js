@@ -4475,9 +4475,9 @@ function handleWindowResize() {
   });
 }
 
-function markScrollableTableWraps(root = document) { // auditoría del 8/12/2026: también la tira de cifras y la banda de colchón
+function markScrollableTableWraps(root = document) { // auditoría 8/12/2026: + tira, bandas y panel del día (este, en vertical)
   root.querySelectorAll(".table-wrap:not([tabindex]), #topbarStatusStrip:not([tabindex]), .analisis-cushion-band:not([tabindex]), .analisis-networth-band:not([tabindex]), #previsionDayPanel:not([tabindex])").forEach((el) => {
-    if (el.scrollWidth > el.clientWidth) el.setAttribute("tabindex", "0");
+    if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) el.setAttribute("tabindex", "0");
   });
 }
 
