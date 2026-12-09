@@ -8066,3 +8066,66 @@
     max-width: 100%;
   }
 }
+
+/* ---------- Hoy en el móvil · auditoría de diseño 9/12/2026 (F4) ----------
+   Medido a 390 × 844 con la app recién abierta: «Primeros pasos» ocupaba 267 px, las cinco pestañas dos filas (88 px) y la cifra
+   protagonista quedaba a 707 px, bajo el botón flotante; a 360 × 740 ni se veía. Y había tres botones verdes a la vez, contra la regla
+   de un solo primario por pantalla (DESIGN.md). Solo en la anchura del móvil: el escritorio no cambia.
+   1) Un solo botón verde: el flotante «+ Añadir», que es la puerta de entrada de datos. «+ Registrar gasto» (abre la hoja del gasto) e «Ir a
+      Registrar» pasan a secundarios; siguen en su sitio y con su nombre, no se retira ninguna función.
+   2) «Primeros pasos» en lo esencial: el título y sus dos botones, sin el antetítulo ni el párrafo (el texto completo sigue en el
+      escritorio y en Ayuda).
+   3) Las cinco pestañas de Hoy en una sola fila que se desliza; la activa siempre queda a la vista porque el foco la lleva. */
+@media (max-width: 860px) {
+  :root[data-tema="v2"][data-barra-destinos] .hoy-v2-header-actions [data-hoy-v2-expense],
+  :root[data-tema="v2"][data-barra-destinos] .dex5-onboarding-actions .e19-btn-primary {
+    background: var(--e19-surface);
+    color: var(--e19-ink);
+    border-color: var(--e19-border-strong);
+  }
+
+  :root[data-tema="v2"][data-barra-destinos] .hoy-v2-header-actions [data-hoy-v2-expense]:hover:not(:disabled),
+  :root[data-tema="v2"][data-barra-destinos] .dex5-onboarding-actions .e19-btn-primary:hover {
+    background: var(--e19-surface-sunken);
+  }
+
+  :root[data-tema="v2"] .dex5-onboarding-banner {
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+
+  :root[data-tema="v2"] .dex5-onboarding-banner .panel-kicker,
+  :root[data-tema="v2"] .dex5-onboarding-banner h2 + p {
+    display: none;
+  }
+
+  :root[data-tema="v2"] .dex5-onboarding-banner h2 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  :root[data-tema="v2"] .dex5-onboarding-actions > * {
+    flex: 1 1 0;
+  }
+
+  :root[data-tema="v2"] .hoy-v2-areas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px 3px 5px;
+    margin: -3px -3px -5px;
+    scrollbar-width: none;
+  }
+
+  :root[data-tema="v2"] .hoy-v2-areas::-webkit-scrollbar {
+    display: none;
+  }
+
+  :root[data-tema="v2"] .hoy-v2-areas .e19-registrar-tab {
+    flex: 0 0 auto;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+}

@@ -98,7 +98,7 @@
     <link rel="stylesheet" href="agenda.css?v=20261205n65" />
     <link rel="stylesheet" href="rediseno-v3.css?v=20261208n105" />
     <link rel="stylesheet" href="solo-mirar.css?v=20261208n103" />
-    <link rel="stylesheet" href="tema-v2.css?v=20261209campos" />
+    <link rel="stylesheet" href="tema-v2.css?v=20261209hoymovil" />
   </head>
   <body>
     <a class="skip-link" href="#mainContent">Saltar al contenido</a>
@@ -2299,7 +2299,7 @@
               <!-- TRE-D3 · D-N42 (25/11/2026): colchón primero bajo la reserva protegida, salvo (a medias) deudas por encima del umbral de TAE. -->
               <fieldset class="plan-optimo-orden plan-optimo-colchon" id="planOptimoColchonGrupo">
                 <legend>Bajo la reserva protegida</legend>
-                <label><input type="checkbox" id="planOptimoColchon" checked /> Primero el colchón: lo de más se queda en la cuenta hasta llegar a la reserva</label>
+                <label><input type="checkbox" id="planOptimoColchon" checked /> Primero la reserva protegida: lo de más se queda en la cuenta hasta llegar a ella</label>
                 <label class="plan-optimo-colchon-umbral">Salvo, a medias, deudas por encima de <input type="text" inputmode="decimal" id="planOptimoColchonUmbral" value="15" aria-describedby="planOptimoColchonNota" /> % de TAE</label>
                 <p class="e19-kpi-note" id="planOptimoColchonNota" aria-live="polite"></p>
               </fieldset>
@@ -5730,7 +5730,7 @@
             <h3 class="e19-ajustes-group-title">Configuración</h3>
             <article class="e19-card">
               <h3 class="escenario-motor-panel-title">Reserva operativa</h3>
-              <p class="e19-kpi-note">El colchón que no quieres tocar en la cuenta corriente: el plan lo deja ahí cuando traspasa al ahorro. Lo usan también el pie de impacto de Plan, el color del mapa de calor y, si no indicas otra, el guardarraíl del comparador de deuda.</p>
+              <p class="e19-kpi-note">El mínimo que no quieres tocar en la cuenta corriente: el plan lo deja ahí cuando traspasa al ahorro. Sobre él, Hoy suma los pagos previstos del mes siguiente y lo llama «reserva protegida». Lo usan también el pie de impacto de Plan, el color del mapa de calor y, si no indicas otra, el guardarraíl del comparador de deuda.</p>
               <label class="month-picker">
                 <span>Reserva operativa</span>
                 <input id="ajustesReserve" type="number" min="0" step="50" inputmode="decimal" placeholder="Sin configurar" />
@@ -5741,7 +5741,7 @@
                  mínimo de la cuenta operativa, CaixaBank). Lo leen el «Disponible» de Hoy y Plan › Previsión (punto más bajo y pruebas de estrés). -->
             <article class="e19-card">
               <h3 class="escenario-motor-panel-title">Suelo de liquidez</h3>
-              <p class="e19-kpi-note">Lo que no quieres que baje la suma de CaixaBank y Mediolanum. Lo usan el «Disponible» de Hoy, el punto más bajo de Plan › Previsión y sus pruebas de estrés; no cambia la reserva operativa ni los traspasos.</p>
+              <p class="e19-kpi-note">Lo que no quieres que baje la suma de CaixaBank y Mediolanum (el suelo cuenta las dos cuentas; la reserva operativa, solo la corriente). Lo usan el «Disponible» de Hoy, el punto más bajo de Plan › Previsión y sus pruebas de estrés; no cambia la reserva operativa ni los traspasos.</p>
               <label class="month-picker">
                 <span>Suelo de liquidez</span>
                 <input id="ajustesLiquidityFloor" type="number" min="0" step="50" inputmode="decimal" placeholder="Valor inicial: 1500" />
@@ -8669,7 +8669,7 @@
     <script defer src="revision-tipo-ui.js?v=20261007wp20a1"></script>
     <script defer src="canonical-debt-payoff-path.js?v=20261124duod8"></script>
     <script defer src="canonical-debt-optimal-plan.js?v=20261125tred3"></script>
-    <script defer src="camino-deuda-ui.js?v=20261127cat14"></script>
+    <script defer src="camino-deuda-ui.js?v=20261209copy"></script>
     <script defer src="cuota-liberada.js?v=20261208n105"></script>
     <script defer src="kit-entidad-ui.js?v=20261124duod6"></script>
     <script defer src="salud-motor.js?v=20261123duo04"></script>
@@ -8766,10 +8766,10 @@
     <script defer src="p2-private-store.js?v=20260717a"></script>
     <script defer src="p2-export.js?v=20260829opt3a1"></script>
     <script defer src="views/cobertura-ajuste.js?v=20261019cobro"></script>
-    <script defer src="views/que-es.js?v=20261204n31"></script>
+    <script defer src="views/que-es.js?v=20261209copy"></script>
     <script defer src="views/hoy-v2.js?v=20261204n31"></script>
     <script defer src="views/deuda-simulador-v2.js?v=20261123duo01"></script>
-    <script defer src="views/deuda-plan-v2.js?v=20261126tred5c"></script>
+    <script defer src="views/deuda-plan-v2.js?v=20261209copy"></script>
     <script defer src="views/componentes-v2.js?v=20261125tred4"></script>
     <script defer src="views/deuda-contratos-v2.js?v=20261126tred5c"></script>
     <script defer src="canonical-debt-offers.js?v=20261125tred5"></script>
@@ -8808,7 +8808,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261209saldos"></script>
-    <script defer src="app.js?v=20261209audit"></script>
+    <script defer src="app.js?v=20261209copy"></script>
     <script defer src="p2-ui.js?v=20261209audit"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {

@@ -76,7 +76,11 @@
       ].filter(Boolean).join(" · "),
       // TRE-D3 · D-N42: bajo la reserva protegida, el plan reconstruye antes el colchón (y lo dice aquí, en la respuesta).
       colchon: colchon?.activo
-        ? `Primero, el colchón: os faltan ${euros(colchon.falta)} para la reserva protegida; ${colchon.reparte ? `hasta ${colchon.hastaMonthKey ? mesLargo(colchon.hastaMonthKey) : "llegar"}, la mitad de lo de más va al colchón y la otra mitad a ${colchon.caras[0].label}` : `hasta ${colchon.hastaMonthKey ? mesLargo(colchon.hastaMonthKey) : "llegar"}, lo de más se queda en la cuenta`}.`
+        ? `Primero, la reserva protegida: os faltan ${euros(colchon.falta)} para cubrirla; ${colchon.reparte ? `hasta ${colchon.hastaMonthKey ? mesLargo(colchon.hastaMonthKey) : "llegar"}, la mitad de lo de más se queda en la cuenta y la otra mitad va a ${colchon.caras[0].label}` : `hasta ${colchon.hastaMonthKey ? mesLargo(colchon.hastaMonthKey) : "llegar"}, lo de más se queda en la cuenta`}.`
+        : "",
+      // F2 (auditoría 9/12): cubierta la reserva, lo de más va a la deuda; esta ruta mide la reserva en euros, no el colchón en meses de Hoy.
+      cubierta: colchon?.razon === "por-encima"
+        ? `La reserva protegida está cubierta (${euros(colchon.liquidez)} frente a ${euros(colchon.reserva)}): por eso lo de más va entero a la deuda. Esta ruta se mide contra esa reserva, en euros; el colchón en meses que ves en Hoy no la cambia.`
         : "",
       ahorro: Number.isFinite(s.totalSaved) ? s.totalSaved : Number.isFinite(s.interestSaved) ? s.interestSaved : null,
       ahorroNota: Number.isFinite(s.totalInterest) && Number.isFinite(base.totalInterest)
@@ -149,6 +153,7 @@
         <p class="dpv2-cifra" id="dpv2Fecha" data-fecha-libre="unica">${esc(h.fecha.charAt(0).toUpperCase() + h.fecha.slice(1))}</p>
         ${h.nota ? `<p class="dpv2-nota">${esc(h.nota)}</p>` : ""}
         ${h.colchon ? `<p class="dpv2-colchon">${esc(h.colchon)}</p>` : ""}
+        ${h.cubierta ? `<p class="dpv2-nota">${esc(h.cubierta)}</p>` : ""}
       </div>${ahorro}
       <p class="dpv2-hero-pie">Quedan <strong>${esc(euros(h.quedan))}</strong> en ${h.contratos} ${h.contratos === 1 ? "contrato" : "contratos"}.</p>
     </section>`;
@@ -157,7 +162,7 @@
   function esteMesHtml(m) {
     if (!m.destino && !(m.cuotas > 0)) return "";
     const destino = m.destino && m.extra > 0 ? ` + de más ${esc(euros(m.extra))} → <strong>${esc(m.destino.label)}</strong>` : "";
-    const colchon = m.alColchon > 0 ? `<p class="dpv2-nota">Y <strong>${esc(euros(m.alColchon))}</strong> se quedan en la cuenta, para el colchón.</p>` : "";
+    const colchon = m.alColchon > 0 ? `<p class="dpv2-nota">Y <strong>${esc(euros(m.alColchon))}</strong> se quedan en la cuenta, para la reserva protegida.</p>` : "";
     let acciones;
     if (!m.conPlan) {
       acciones = `<p class="dpv2-nota">Guardadlo como vuestro plan y la app irá diciendo cómo vais, mes a mes.</p>
@@ -334,7 +339,7 @@
       <div data-dpv2-hueco="nota"></div>
       ${grupo("mes", "Cuánto al mes", `<div class="dpv2-aj-pasos" role="group" aria-label="Importe fijo de 50 en 50 euros"><button type="button" class="e19-btn e19-btn-secondary" data-dpv2-aj="menos" aria-label="50 euros menos al mes">− 50 €</button><button type="button" class="e19-btn e19-btn-secondary" data-dpv2-aj="mas" aria-label="50 euros más al mes">+ 50 €</button></div>`)}
       ${grupo("orden", "En qué orden")}
-      ${grupo("colchon", "Colchón primero")}
+      ${grupo("colchon", "Reserva protegida primero")}
       ${grupo("coste", 'Lo que cambia el coste <span class="dpv2-aj-cuenta" data-dpv2-aj-cuenta></span>')}
       <div class="dpv2-aj-pie">
         <button type="button" class="e19-btn e19-btn-secondary" data-dpv2-aj="restablecer">Restablecer lo recomendado</button>

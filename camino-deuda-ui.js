@@ -437,13 +437,13 @@ function planOptimoColchonFrase(c) {
   if (!c) return "";
   const mes = (key) => (typeof caminoMonthText === "function" ? caminoMonthText(key) : key);
   if (c.razon === "apagado") return "Apagado: el plan pone lo de más a la deuda aunque estéis por debajo de la reserva.";
-  if (c.razon === "sin-reserva") return "Sin reserva protegida configurada, no hay colchón que reconstruir primero (Ajustes › Reserva y colchón).";
+  if (c.razon === "sin-reserva") return "Sin reserva protegida configurada, no hay reserva que reconstruir primero (Ajustes › Reserva y colchón).";
   if (c.razon === "sin-prevision") return "Sin previsión mensual todavía, no se puede saber cuándo llegaríais a la reserva: el plan no lo aplica.";
   if (c.razon === "por-encima") return `Estáis por encima de la reserva protegida (${money(c.liquidez, true)} frente a ${money(c.reserva, true)}): no cambia nada.`;
   if (!c.activo) return "";
   const cuando = c.hastaMonthKey ? `hasta ${mes(c.hastaMonthKey)}` : "durante todo el horizonte de la previsión";
   const reparto = c.reparte ? `; la otra mitad va a ${c.caras[0].label} (${String(c.caras[0].apr).replace(".", ",")} %, por encima del ${String(c.umbral).replace(".", ",")} %)` : "";
-  return `Os faltan ${money(Math.round(c.falta), true)} para la reserva protegida: ${c.reparte ? "la mitad de lo de más" : "lo de más"} se queda en el colchón ${cuando}${reparto}.`;
+  return `Os faltan ${money(Math.round(c.falta), true)} para la reserva protegida: ${c.reparte ? "la mitad de lo de más" : "lo de más"} se queda en la cuenta ${cuando}${reparto}.`;
 }
 
 function planOptimoModoEfectivo(liquidez) {

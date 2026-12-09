@@ -71,9 +71,30 @@ test("D-N42 · la vista nueva lo dice en la respuesta y en «Este mes»", () => 
     outlook: { libreDeDeuda: "2028-01", fuente: "plan-optimo" }, plan, hoy: "2026-11-25", colchon,
     contratos: [{ id: "t", currentPrincipal: 2400, currentPayment: 90, paymentStatus: "active" }],
   });
-  assert.match(m.hero.colchon, /^Primero, el colchón: os faltan 730 € para la reserva protegida; hasta marzo de 2027, la mitad de lo de más va al colchón y la otra mitad a Banco FICTICIO Tarjeta\.$/);
+  assert.match(m.hero.colchon, /^Primero, la reserva protegida: os faltan 730 € para cubrirla; hasta marzo de 2027, la mitad de lo de más se queda en la cuenta y la otra mitad va a Banco FICTICIO Tarjeta\.$/);
   assert.equal(m.esteMes.alColchon, 150);
   const html = V.html(m);
   assert.match(html, /class="dpv2-colchon"/);
-  assert.match(html, /se quedan en la cuenta, para el colchón/);
+  assert.match(html, /se quedan en la cuenta, para la reserva protegida/);
+  assert.doesNotMatch(html, /para el colchón|Primero, el colchón/, "«colchón» queda para los meses; los euros son la reserva protegida");
+});
+
+test("F2 (auditoría 9/12) · con la reserva protegida cubierta, la ruta dice por qué lo de más va a la deuda y que el colchón en meses de Hoy no la cambia", () => {
+  const plan = {
+    ok: true, startMonthKey: "2026-11", baseline: { debtFreeMonthKey: "2029-11" },
+    recommended: { strategy: "avalancha", summary: { debtFreeMonthKey: "2028-01" }, periods: [{ fromIndex: 0, toIndex: 3, targetId: "t", targetLabel: "Banco FICTICIO Tarjeta", extra: 150 }], result: { ok: true, included: [] } },
+  };
+  const contratos = [{ id: "t", currentPrincipal: 2400, currentPayment: 90, paymentStatus: "active" }];
+  const cubierta = V.modelo({ outlook: { libreDeDeuda: "2028-01", fuente: "plan-optimo" }, plan, hoy: "2026-11-25", contratos, colchon: { activo: false, razon: "por-encima", liquidez: 10350, reserva: 7230 } });
+  assert.equal(cubierta.hero.colchon, "", "cubierta: no hay «primero la reserva»");
+  assert.match(cubierta.hero.cubierta, /^La reserva protegida está cubierta \(10\.?350 € frente a 7\.?230 €\): por eso lo de más va entero a la deuda\./);
+  assert.match(cubierta.hero.cubierta, /el colchón en meses que ves en Hoy no la cambia\.$/);
+  const html = V.html(cubierta);
+  assert.match(html, /<p class="dpv2-nota">La reserva protegida está cubierta/);
+  assert.doesNotMatch(html, /class="dpv2-colchon"/, "no se pinta con el tinte de aviso: es una buena noticia");
+  // Sin la regla (apagada), sin reserva o sin colchón: nada que explicar.
+  ["apagado", "sin-reserva", "sin-prevision"].forEach((razon) => {
+    assert.equal(V.modelo({ outlook: { libreDeDeuda: "2028-01", fuente: "plan-optimo" }, plan, hoy: "2026-11-25", contratos, colchon: { activo: false, razon } }).hero.cubierta, "", razon);
+  });
+  assert.equal(V.modelo({ outlook: { libreDeDeuda: "2028-01", fuente: "plan-optimo" }, plan, hoy: "2026-11-25", contratos }).hero.cubierta, "");
 });
