@@ -3489,6 +3489,23 @@ test.describe("WP-45 · frescura y cola de tareas de datos", () => {
     expect(dialogs, "ningún confirm()").toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test("«Actualizar saldos» lleva a Registrar › Saldos (no al Cuadro de mandos heredado) y pone el foco en un campo de saldo", async ({ page }) => {
+    test.setTimeout(90000);
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+    const card = await open(page);
+    await stub(page, { balanceAge: 10, statementAge: 6, pending: 0 });
+    const enlaces = card.locator('a.dat-ir[href="#update-hub"]');
+    await expect(enlaces.first()).toBeVisible();
+    expect(await card.locator('a.dat-ir[href="#visual-detail"]').count(), "ningún enlace al Cuadro de mandos heredado").toBe(0);
+    await enlaces.first().click();
+    await expect(page.locator("#visual-detail")).toBeHidden();
+    await expect(page.locator("#registrar")).toBeVisible();
+    const foco = await page.evaluate(() => document.activeElement?.id || "");
+    expect(["registrarBalanceDate", "registrarBalanceMode", "registrarCaixaBalance"], `foco en ${foco}`).toContain(foco);
+    expect(pageErrors).toEqual([]);
+  });
 });
 
 // WP-46 (NPV-10): patrimonio neto, serie por cierres y proyección en tres escenarios, en Inversión › Cartera. No cambia ningún dato; no supone ningún rendimiento de mercado.

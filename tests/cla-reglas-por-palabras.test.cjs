@@ -121,7 +121,7 @@ test("integración · el motor se carga antes que Clasificar y app.js, y va en l
   assert.ok(at > 0 && at < html.indexOf('<script defer src="views/clasificar-v2.js') && at < html.indexOf('<script defer src="app.js'));
   assert.ok(read("service-worker.js").includes('"./canonical-pattern-rules.js"'));
   assert.ok(read("tools/build-public-site.mjs").includes('"canonical-pattern-rules.js"'));
-  assert.ok(/datos-ui\.js\?v=(?:20261116cla1|20261128p2|20261129n8)/.test(html));
+  assert.ok(/datos-ui\.js\?v=(?:20261116cla1|20261128p2|20261129n8|20261209saldos)/.test(html));
   // La ficha pasó a 20261119dat07 con «Dividir en varias partidas» (DAT-07).
   assert.ok(/ficha-movimiento-ui\.js\?v=(?:20261203nom|20261203ren|20261119dat07|20261127dn57|20261128p2|20261129n14|20261129n8)/.test(html)); // y a 20261127dn57 con «+ Nueva partida» (D-N57)
   // Clasificar pasó a 20261118dec18 con la meta del 95 % en la bandeja (DEC-18, clasV2Meta).
