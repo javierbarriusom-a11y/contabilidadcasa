@@ -122,8 +122,12 @@
       "sha256": "2371985b22ace16f1a82a1c517e93b5e0d4a5899f9c7079e778439674fc34b0e"
     },
     {
-      "version": "20261209copy",
-      "sha256": "d1575ab4c04eb4242556b65f1265a9c270d7c0421c6dd6d119ffab6020fde7f8"
+      "version": "20261209saldosb",
+      "sha256": "c9801df076b2e6c816d8fd517abd2ad93bd84753cea53174839dfb05ad16bb56"
+    },
+    {
+      "version": "20261209copy2",
+      "sha256": "9e6fd221158ee1bf8aee479c9bd4e76ea872ce086fb9721cab85fdf3ed8189ec"
     }
   ]
 }

@@ -22,3 +22,9 @@ test("«Actualizar saldos» apunta a Registrar › Saldos, no al Cuadro de mando
 test("la clave `update-hub` abre la pestaña Saldos de Registrar", () => {
   assert.match(read("app.js"), /const REGISTRAR_LEGACY_HASH_TABS = \{\s*"update-hub": "balances",/);
 });
+
+test("«Ver saldos» de «Revisar saldo antes de traspasar» también va a Registrar › Saldos", () => {
+  const app = read("app.js");
+  assert.match(app, /action: "Ver saldos",\s*target: "update-hub"/);
+  assert.ok(!/action: "Ver saldos",\s*target: "visual-detail"/.test(app), "«Ver saldos» no va al Cuadro de mandos heredado");
+});
