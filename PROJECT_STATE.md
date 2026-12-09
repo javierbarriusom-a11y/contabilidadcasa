@@ -122,6 +122,13 @@ Las sesiones del 15 al 17 de noviembre de 2026 (de la 472 a la 488, 17 entradas)
 [`docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md`](docs/historial/PROJECT_STATE_2026-11-15_a_2026-11-17.md) el 8 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 9 de diciembre de 2026 (7): «Ver saldos» del traspaso arreglado («arregla también "Ver saldos" del traspaso»)
+
+- **Fallo (el que quedó aparte en (5)):** en Hoy, la acción «Revisar saldo antes de traspasar» tenía el botón «Ver saldos» con `target: "visual-detail"`, el Cuadro de mandos heredado con el saldo de solo lectura. Ahora `target: "update-hub"` (Registrar › Saldos), que `data-home-nav` ya traduce (`homeNavTargetIsValid` acepta las claves de `REGISTRAR_LEGACY_HASH_TABS`).
+- **Cambio:** una línea de `app.js` (sigue en 32.155, el techo de ARQ-4), `app.js?v=20261209saldosb` y la huella CAT-17 regenerada. «Ver cuadro» (la otra acción) sigue yendo al cuadro, a propósito.
+- **Sin verificar en navegador:** ver el botón exige forzar un traspaso inmediato con revisión; lo cubre `tests/saldos-destino-registrar.test.cjs` (código) y el mecanismo, ya probado por «Ver saldos» de Hoy desde R-11.
+- **Pruebas:** `npm test` 7.357/7.357 (verify completo, abajo).
+
 ## Cierre de sesión — 9 de diciembre de 2026 (6): N117 al backlog y despliegues («ok a enlazar cada respuesta a la capacidad… incluyela en el backlog»)
 
 - **N117 (solo backlog, sin construir):** enlazar cada respuesta de «¿Te sirve?» (DEC-45) a la capacidad de `capacidades.json` a la que pertenece la novedad. Hoy el «No» cuenta como «descarte» de «Novedades» en general; con el enlace, el informe de N26 y la revisión del 14/1 dirían qué capacidad no sirve. Anotada en «Después de enseñarla» de `docs/APP_CERRADA_D-N74.md` con sus tres límites (respuesta por dispositivo, copia ARQ-6 sin comprobar, un «no» nunca retira nada solo).

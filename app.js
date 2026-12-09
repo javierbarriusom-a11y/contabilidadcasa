@@ -19395,7 +19395,7 @@ function executivePrimaryDecision(ctx) {
       title: "Revisar saldo antes de traspasar",
       text: `${immediateTransfer.reviewReason} No ejecutaría ningún traspaso hasta confirmar CaixaBank y Mediolanum reales.`,
       action: "Ver saldos",
-      target: "visual-detail",
+      target: "update-hub",
     };
   }
   if (Number(immediateTransfer?.amount || 0) > 0) {
