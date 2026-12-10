@@ -114,7 +114,7 @@ test("estilos: todo cuelga del tema v2; pantalla completa en móvil y diálogo d
   const block = css.slice(css.indexOf("/* ---------- B5 · Repaso semanal"));
   assert.ok(block.length > 100);
   const selectors = block.replace(/\/\*[\s\S]*?\*\//g, "").match(/^[^@{}\n][^{}]*\{/gm) || [];
-  selectors.forEach((selector) => assert.match(selector.trim(), /^:root\[data-tema="v2"\]/, `selector fuera del tema: ${selector}`));
+  selectors.forEach((selector) => assert.match(selector.trim(), /^(?::where\()?:root\[data-tema="v2"\]/, `selector fuera del tema: ${selector}`));
   assert.match(block, /dialog\.rep-v2 \{\n {2}position: fixed;\n {2}inset: 0;/);
   assert.match(block, /@media \(min-width: 1024px\) \{\n {2}:root\[data-tema="v2"\] dialog\.rep-v2 \{\n {4}inset: 0;\n {4}width: 880px;\n {4}height: 600px;/);
 });

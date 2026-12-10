@@ -109,7 +109,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 
 - **Rama sobrante `claude/colchon-nombres`** (mismo commit que la asignada): la borra el hogar en GitHub (desde aquí no hay permiso). También `claude/barra-r2-safari`.
 - **Objetivo de meses (colchón)**: Previsión compara el margen de liquidez con el objetivo de Ajustes (`emergencyBufferMonths`, que es de colchón de emergencia). Con las mismas cifras, «por debajo de vuestro objetivo» puede salir en una pantalla y no en la otra. Recomendación mía (rechazada el 9/12 en favor de «dos nombres»): unificar en el ahorro separado. **Abierto**; detalle en `PROJECT_STATE.md` (9/12 (10)).
-- **P2 del audit Impeccable sin hacer:** arranque lento, botones de 38 px y tipografía en píxeles.
+- **P2 del audit Impeccable sin hacer:** arranque lento (se mide con N97) y tipografía en píxeles (197 `font-size` en px en `tema-v2.css`). **Hecho el 10/12:** botones de 38 px a 44 px en el móvil.
 - **De la auditoría:** ~920 colores fijos (refactor grande), peso de carga, reconciliar F2/F3 de verdad (una sola medida de colchón), «Ver cuadro» (`visual-detail`).
 - **«Después de enseñarla»:** compartir datos con la cuenta de la segunda persona (A3 opción 2, hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), P4 (b), «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4 (Decidir, hasta tener los datos del crédito), CAT-10/12/14/15, E10, la regla fija de «Colchón deuda» y «Hucha Coche» del Cuadro de mandos antiguo.
 - **Rediseño «De la cifra al veredicto» (R6-R12)**, `docs/PROPUESTA_REDISENO_2026-12-09.md`: D-N89 (2) mayúsculas y (3) cuándo, **sin respuesta**.
