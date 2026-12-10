@@ -66,6 +66,8 @@
 
 ### N129 · Prueba de promesa: lo que se promete es lo que pasa · P1 · S · sin UI
 
+> **HECHA el 10/12** («Construye N129 y N133 ya»): barrido e2e de 18 cambios en `qa1-flujos-completos.spec.cjs`. Ver `PROJECT_STATE.md` 10/12 (7).
+
 - **Problema.** N75 promete un «después» antes de aplicar. Hoy lo prueba **un** caso en un navegador. Si mañana alguien cambia el motor, un redondeo o el orden
   de dos ajustes, la promesa se rompe y **la pantalla seguirá enseñando una cifra verde que ya no es verdad**: es el peor error posible de una vista
   previa, porque da confianza.
@@ -123,6 +125,8 @@
 - **Voto propio.** **P3, con condición.** Es la que más impresiona y la que más puede equivocarse con aplomo; no antes de N69 y de la precedencia.
 
 ### N133 · Lo que tarda el motor, medido en el dispositivo · P1 · S
+
+> **HECHA el 10/12**, solo con `?v3=1`: medidas de la simulación de N75 en el informe de N26 y estado «Calculando…». Ver `PROJECT_STATE.md` 10/12 (7).
 
 - **Problema.** N75 simula con el motor **al pintar**. En el ordenador son decenas de milisegundos; en un iPhone antiguo con 14 meses de movimientos **no lo he
   medido**. Y N97 (arranque) y N131 (peso por partida) dependen del mismo dato.

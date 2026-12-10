@@ -116,6 +116,7 @@
       dpr10: entOnull(x.dpr10, 100), seguraArriba: entOnull(x.seguraArriba, 400), seguraAbajo: entOnull(x.seguraAbajo, 400),
       letraBase: entOnull(x.letraBase, 100), escala: entOnull(x.escala, 1000), campos: entOnull(x.campos, 10000), camposPequenos: entOnull(x.camposPequenos, 10000),
       minTexto: entOnull(x.minTexto, 100), minSelect: entOnull(x.minSelect, 100), minArea: entOnull(x.minArea, 100), zoomsAlEnfocar: entOnull(x.zoomsAlEnfocar, 100000),
+      motorN: entOnull(x.motorN, 100000), motorPrimera: entOnull(x.motorPrimera, 600000), motorMediana: entOnull(x.motorMediana, 600000), motorP95: entOnull(x.motorP95, 600000), // N133
     };
   }
 
@@ -177,7 +178,7 @@
 
   const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "persistente", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos", "arranque", "mediana", "p90",
     "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos",
-    "sistema", "dpr10", "seguraArriba", "seguraAbajo", "letraBase", "escala", "camposPequenos", "minTexto", "minSelect", "minArea", "zoomsAlEnfocar", "campos"]);
+    "sistema", "dpr10", "seguraArriba", "seguraAbajo", "letraBase", "escala", "camposPequenos", "minTexto", "minSelect", "minArea", "zoomsAlEnfocar", "campos", "motorN", "motorPrimera", "motorMediana", "motorP95"]);
 
   /**
    * ¿Todo lo que lleva el informe es un número, un booleano, una fecha, un mes, una clave del esquema, un área de la lista blanca o un id
@@ -321,6 +322,9 @@
       : "sin arranques medidos aún (se miden al abrir la app)");
     d.map((x) => x.sistema).filter(Boolean).forEach((x) => {
       if (x.campos) lineas.push(`${x.campos} campos visibles, ${x.camposPequenos} por debajo de 16 px${x.zoomsAlEnfocar ? `; la página se amplió ${x.zoomsAlEnfocar} ${x.zoomsAlEnfocar === 1 ? "vez" : "veces"} al enfocar un campo` : ""}`);
+    });
+    d.map((x) => x.sistema).filter(Boolean).forEach((x) => {
+      if (x.motorN) lineas.push(`Motor de la previsión: ${x.motorN} ${x.motorN === 1 ? "simulación" : "simulaciones"}, la primera en ${x.motorPrimera} ms, mediana ${x.motorMediana} ms, p95 ${x.motorP95} ms${x.motorMediana > 300 ? " (pasa del presupuesto de 300 ms: la vista previa avisa «Calculando…»)" : ""}`);
     });
     if (d.some((x) => x.clasico === true)) lineas.push("tema clásico en uso");
     return lineas;

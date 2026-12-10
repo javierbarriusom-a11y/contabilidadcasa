@@ -95,6 +95,7 @@ function informeUsoSistema() {
       if (px < 16) pequenos += 1;
     });
     const letra = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const motor = globalThis.previsionV2MotorMedidas?.() ?? null;
     return {
       dpr10: Math.round((globalThis.devicePixelRatio || 1) * 10),
       seguraArriba: segura("top"),
@@ -107,6 +108,11 @@ function informeUsoSistema() {
       minSelect: minimos.select,
       minArea: minimos.area,
       zoomsAlEnfocar: globalThis.__informeUsoZooms ?? null,
+      // N133: lo que tarda el motor en este dispositivo (ms; solo si N75 ha simulado algo, es decir, con ?v3=1 y un «Aplicar» a la vista).
+      motorN: motor?.n ?? null,
+      motorPrimera: motor?.primera ?? null,
+      motorMediana: motor?.mediana ?? null,
+      motorP95: motor?.p95 ?? null,
     };
   } catch {
     return null;

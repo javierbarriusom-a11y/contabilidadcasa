@@ -17325,3 +17325,115 @@ test.describe("N75 · qué pasará con el suelo antes de «Aplicar» (solo con ?
     await expect(page.locator("#planPrevisionV2 .prev-v2-variable-aplicar")).toContainText("Aplicado");
   });
 });
+
+// N129 (10/12/2026) · Prueba de promesa. La vista previa de N75 promete un «después»; aquí se barre que lo prometido es lo que pasa al aplicar de verdad,
+// que «deshacer» devuelve el motor idéntico y que una simulación rota no cambia nada. Mismo hogar ficticio que N58/N75. Sin UI nueva.
+test.describe("N129 · lo que promete la vista previa es lo que pasa (barrido)", () => {
+  test("barrido de cambios: prometido = real, deshacer = idéntico y el motor roto no toca nada", async ({ page }) => {
+    test.setTimeout(300000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+    await n75Preparar(page, "/index.html?v3=1#plan");
+    const resultado = await page.evaluate(() => {
+      const hoy = isoLocalDate(new Date());
+      const refKey = hoy.slice(0, 7);
+      const filas = [...availableSeriesRows("expense").filter((row) => forecastMonths().some((m) => plannedValueForRow(row, m) > 0)).slice(0, 2).map((row) => ({ row, kind: "expense" })),
+        ...availableSeriesRows("income").filter((row) => forecastMonths().some((m) => plannedValueForRow(row, m) > 0)).slice(0, 1).map((row) => ({ row, kind: "income" }))];
+      const fallos = [];
+      let casos = 0;
+      const base = () => ({ rows: JSON.stringify(canonicalDailyEngineRuns.active.rows), ov: JSON.stringify(seriesOverrides), sup: JSON.stringify(scenarioSettings.forecastAssumptions).replace(/"generatedAt":"[^"]*"/g, "") }); // la hora de generación cambia sola al recalcular
+      const inicio = base();
+      for (const { row, kind } of filas) {
+        for (const delta of [-300, 120, 5000]) {
+          for (const meses of [1, 12]) {
+            const cambios = previsionV2AjusteCambios({ key: seriesKeyForRow(row), kind, delta }, refKey).slice(0, meses);
+            if (!cambios.length) continue;
+            casos += 1;
+            const nombre = `${row.label || seriesKeyForRow(row)} ${delta > 0 ? "+" : ""}${delta} × ${meses}m`;
+            const prometido = previsionV2VistaSimular(cambios, hoy);
+            const trasSimular = base();
+            if (JSON.stringify(trasSimular) !== JSON.stringify(inicio)) fallos.push(`${nombre}: la simulación dejó rastro`);
+            if (!prometido) { fallos.push(`${nombre}: no hubo simulación`); continue; }
+            cambios.forEach((c) => { seriesOverrides[c.key] = { ...(c.previo || {}), planned: c.despues }; });
+            refreshAllSectionsAfterDataChange();
+            const real = previsionV2VistaMedir(canonicalDailyEngineRuns.active.rows, hoy);
+            if (!real || Math.abs(real.low - prometido.despues.low) >= 1 || real.lowDate !== prometido.despues.lowDate || Math.abs(real.end - prometido.despues.end) >= 1) {
+              fallos.push(`${nombre}: prometió ${Math.round(prometido.despues.low)} € (${prometido.despues.lowDate}), dio ${real ? Math.round(real.low) : "nada"} € (${real?.lowDate})`);
+            }
+            // El estado (verde/ámbar/rojo) con tres suelos tiene que ser el mismo con lo prometido que con lo real.
+            for (const suelo of [0, Math.round((prometido.antes.low + prometido.despues.low) / 2), 999999999]) {
+              const a = previsionV2VistaEstado(prometido, suelo).estado;
+              const b = previsionV2VistaEstado({ antes: prometido.antes, despues: real }, suelo).estado;
+              if (a !== b) fallos.push(`${nombre}: con suelo ${suelo} prometió «${a}» y es «${b}»`);
+            }
+            cambios.forEach(({ key, previo }) => { if (previo === undefined) delete seriesOverrides[key]; else seriesOverrides[key] = previo; });
+            refreshAllSectionsAfterDataChange();
+            const vuelta = base();
+            if (vuelta.ov !== inicio.ov) fallos.push(`${nombre}: tras deshacer, los ajustes no son idénticos`);
+            if (vuelta.rows !== inicio.rows) fallos.push(`${nombre}: tras deshacer, las filas diarias del motor no son idénticas`);
+          }
+        }
+      }
+      // Un motor que falla: la simulación devuelve null y no toca nada.
+      const cambios = previsionV2AjusteCambios({ key: seriesKeyForRow(filas[0].row), kind: "expense", delta: 500 }, refKey).slice(0, 3);
+      const original = FinanceCanonicalDailyEngine.buildSnapshot;
+      FinanceCanonicalDailyEngine.buildSnapshot = () => { throw new Error("motor roto (prueba)"); };
+      let roto;
+      try { roto = previsionV2VistaSimular(cambios, hoy); } finally { FinanceCanonicalDailyEngine.buildSnapshot = original; }
+      if (roto !== null) fallos.push("con el motor roto la simulación no devolvió null");
+      if (JSON.stringify(base()) !== JSON.stringify(inicio)) fallos.push("con el motor roto, la simulación dejó rastro");
+      return { casos, fallos };
+    });
+    expect(resultado.casos, "hubo casos que barrer").toBeGreaterThanOrEqual(8);
+    expect(resultado.fallos, `La promesa se rompe: ${resultado.fallos.join(" | ")}`).toEqual([]);
+    expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+  });
+});
+
+// N133 (10/12/2026) · lo que tarda el motor, medido. Las simulaciones anotan su duración, el informe de N26 las lleva como números, y en un
+// dispositivo que pasa del presupuesto la vista previa dice «Calculando…» sin bloquear «Aplicar».
+test.describe("N133 · el motor medido y el estado «Calculando…»", () => {
+  test("anota las simulaciones y el informe las lleva como agregados", async ({ page }) => {
+    test.setTimeout(120000);
+    await n75Preparar(page, "/index.html?v3=1#plan");
+    expect(await page.evaluate(() => previsionV2MotorMedidas()), "sin simulaciones no hay medidas").toBeNull();
+    await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
+    await expect(page.locator("#planPrevisionV2 [data-prevision-vista-previa]")).toBeVisible();
+    const medidas = await page.evaluate(() => previsionV2MotorMedidas());
+    expect(medidas.n).toBeGreaterThanOrEqual(1);
+    expect(medidas.primera).toBeGreaterThanOrEqual(0);
+    expect(medidas.p95).toBeGreaterThanOrEqual(medidas.mediana);
+    const texto = await page.evaluate(() => { const inf = FinanceInformeUso.construir({ hoy: isoLocalDate(new Date()), ids: [], medidor: {}, dispositivo: informeUsoDispositivo() }); return { sistema: inf.dispositivos[0].sistema, ok: FinanceInformeUso.soloAgregados(inf).ok, texto: FinanceInformeUso.aTexto(inf) }; });
+    expect(texto.ok, "el informe sigue siendo solo agregados").toBe(true);
+    expect(texto.sistema.motorN).toBe(medidas.n);
+    expect(texto.texto).toContain(`"motorN":${medidas.n}`);
+  });
+
+  test("en un dispositivo lento dice «Calculando…», no bloquea «Aplicar» y termina mostrando la tabla", async ({ page }) => {
+    test.setTimeout(120000);
+    await n75Preparar(page, "/index.html?v3=1#plan");
+    // Primera simulación (la que mide), y se declara un presupuesto imposible para este dispositivo.
+    await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
+    await expect(page.locator("#planPrevisionV2 [data-prevision-vista-previa]")).toBeVisible();
+    await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-cancelar]").click();
+    await page.evaluate(() => { window.__previsionV2PresupuestoMs = -1; previsionV2VistaCache = { key: "", value: null }; });
+    await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
+    // Termina: pasa por «calculando» (puede ser instantáneo) y acaba con la tabla.
+    await expect(page.locator("#planPrevisionV2 [data-prevision-vista-previa]")).toHaveAttribute("data-prevision-vista-previa", /^(ok|aviso|malo)$/, { timeout: 10000 });
+    await expect(page.locator("#planPrevisionV2 [data-prevision-vista-previa]")).toContainText("Punto más bajo");
+    // Con otro cambio (clave distinta) el estado intermedio existe: se comprueba llamando a la función, sin esperar al temporizador.
+    const intermedio = await page.evaluate(() => {
+      previsionV2VistaCache = { key: "", value: null };
+      const hoy = isoLocalDate(new Date());
+      const cambios = previsionV2VariableCambios(previsionV2GastoVariable(hoy), hoy);
+      const diferido = previsionV2VistaPrevia(cambios, hoy);
+      const inmediato = previsionV2VistaPrevia(cambios, hoy, { sincrono: true });
+      return { diferido: /data-prevision-vista-previa="calculando"/.test(diferido.html), estadoDiferido: diferido.estado, inmediato: inmediato.estado };
+    });
+    expect(intermedio.diferido, "con el motor lento, el pintado dice «Calculando…»").toBe(true);
+    expect(intermedio.estadoDiferido, "y no bloquea ni colorea «Aplicar»").toBeNull();
+    expect(["ok", "aviso", "malo"]).toContain(intermedio.inmediato);
+    await page.evaluate(() => { delete window.__previsionV2PresupuestoMs; });
+  });
+});

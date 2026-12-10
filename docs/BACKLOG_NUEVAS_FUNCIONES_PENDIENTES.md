@@ -13,7 +13,7 @@ Leyenda: ✅ hecha · 🟡 hecha en parte · ⏸ aprobada, a «Después de ense�
 ## 1. Lo que ya está hecho (no se repite; para no volver a proponerlo)
 
 N25, N26, N27, N28, N31, N32, N34, N35, N36, N37, N44, N46 (retirada de «Plan deuda óptimo»), N55, N56, N57 (falta la extra como línea propia), N58, N59, N61, N65 fase A
-(Agenda, solo con `?agenda=1`), N85, N86, N98-N106 (con `?v3=1`; N105 y N100 sin escribir en el plan), N115 (a), N121, N123. **Parciales:** N38 (el trinquete; **falta el pliegue de Partidas**), N90 (la línea
+(Agenda, solo con `?agenda=1`), N85, N86, N98-N106 (con `?v3=1`; N105 y N100 sin escribir en el plan), N115 (a), N121, N123, N129, N133. **Parciales:** N38 (el trinquete; **falta el pliegue de Partidas**), N90 (la línea
 que dice de qué saldo y extracto parte la previsión; **falta anclarla de verdad al último saldo**), N97 (se mide en el informe de N26; no se construye si Hoy abre en menos de 1,5 s).
 
 ## 2. Pendientes, por tema
@@ -129,11 +129,11 @@ Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se cons
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
 | N128 | La vista previa del suelo en todos los cambios y también sobre la cuenta corriente (mejora de N75) | ⏳ | P1, **tras ver N75 en uso una semana**; necesita N133 y N129 |
-| N129 | Prueba de promesa: lo prometido por la vista previa = lo que pasa al aplicar | ⏳ | **P1, ya** (sin UI) |
+| N129 | Prueba de promesa: lo prometido por la vista previa = lo que pasa al aplicar | ✅ **hecha el 10/12** (barrido e2e de 18 cambios; probada rompiendo la simulación a propósito) | Sin UI; ver `PROJECT_STATE.md` 10/12 (7) |
 | N130 | Desde la última vez: qué ha movido el punto más bajo | ⏳ | P2; necesita N76 |
 | N131 | Qué mueve el punto más bajo: las cinco partidas que más pesan | ⏳ | P2, **tras N133** (60 simulaciones) |
 | N132 | El día que más ayuda mover un cargo | ⏳ | **P3, con condición** (N69 y la precedencia de fechas de D-N90 b) |
-| N133 | Lo que tarda el motor, medido en el dispositivo (y estado «calculando» de N75) | ⏳ | **P1, ya** (solo lectura) |
+| N133 | Lo que tarda el motor, medido en el dispositivo (y estado «calculando» de N75) | ✅ **hecha el 10/12** (medidas en el informe de N26 y estado «Calculando…» en N75); falta leerlas en un iPhone | Mide solo la simulación de N75, no el motor entero; ver `PROJECT_STATE.md` 10/12 (7) |
 | N134 | «Qué cambia» antes de importar, con el saldo y la cobertura | ⏳ | P2; sin simular hasta N90 |
 | N135 | Una sola manera de confirmar un cambio peligroso (retira el último `window.confirm`) | ⏳ | P2; toca `app.js` (CAT-17) |
 | N136 | Retomar donde lo dejasteis: el gasto a medias | ⏳ | P2, **solo si el contador de arranques en frío lo justifica** |
