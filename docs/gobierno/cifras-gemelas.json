@@ -1,0 +1,71 @@
+{
+  "_nota": "N121 (10/12/2026): para cada concepto, las medidas que HOY se muestran con el mismo nombre o con nombres parecidos y en qué se diferencian. Es una tabla de diferencias DECLARADAS, no de errores: lo que no está aquí y difiere es un fallo. tests/n121-cifras-gemelas-tabla.test.cjs comprueba que cada etiqueta sigue existiendo en su archivo (si la renombras, actualiza esta tabla). Unificarlas es decisión del hogar (N118).",
+  "conceptos": {
+    "colchon": {
+      "queEs": "meses de gasto que cubriría el dinero si dejara de entrar nada",
+      "medidas": [
+        {
+          "pantalla": "Hoy",
+          "etiqueta": "Colchón de emergencia (ahorro separado)",
+          "archivo": "app.js",
+          "base": "ahorro separado ÷ (gasto operativo + cuotas de deuda)"
+        },
+        {
+          "pantalla": "Previsión · prueba de estrés",
+          "etiqueta": "Margen de liquidez en el punto más bajo (meses)",
+          "archivo": "views/prevision-v2.js",
+          "base": "toda la liquidez ÷ gasto corriente medio de 12 meses"
+        },
+        {
+          "pantalla": "Cabecera de Previsión y Análisis",
+          "etiqueta": "Colchón más justo",
+          "archivo": "app.js",
+          "base": "toda la liquidez ÷ gasto corriente medio de 12 meses (el mismo cushionMonths)"
+        },
+        {
+          "pantalla": "Escenarios",
+          "etiqueta": "Meses de colchón",
+          "archivo": "views/escenarios.js",
+          "base": "toda la liquidez ÷ gasto corriente medio"
+        },
+        {
+          "pantalla": "Partidas",
+          "etiqueta": "Meses de colchón",
+          "archivo": "partidas-ui.js",
+          "base": "toda la liquidez ÷ gasto corriente medio"
+        },
+        {
+          "pantalla": "Análisis",
+          "etiqueta": "Meses de colchón",
+          "archivo": "views/analisis.js",
+          "base": "toda la liquidez ÷ gasto corriente medio"
+        }
+      ],
+      "abierto": "Con el hogar de demostración, Hoy dice 1,2 meses y la cabecera de Previsión 3,1 meses con el mismo nombre de «colchón». El 10/12 se renombraron solo Hoy y la prueba de estrés de Previsión; el resto sigue llamando «colchón» a la medida de toda la liquidez. Decidir (N118): renombrar todas a «margen de liquidez» o medir todas el ahorro separado."
+    },
+    "suelo": {
+      "queEs": "lo que no debe bajar la suma de las dos cuentas (default 1.500 €)",
+      "medidas": [
+        {
+          "pantalla": "Hoy",
+          "etiqueta": "Sin bajar del suelo de",
+          "archivo": "app.js",
+          "base": "Ajustes › Suelo de liquidez, o 1.500 € si está vacío"
+        }
+      ],
+      "comprobacionEnNavegador": "tests/qa1-flujos-completos.spec.cjs · N121 · Cifras gemelas"
+    },
+    "reservaProtegida": {
+      "queEs": "reserva operativa de Ajustes más, normalmente, los pagos del mes siguiente (euros, contra toda la liquidez)",
+      "medidas": [
+        {
+          "pantalla": "Hoy y Previsión",
+          "etiqueta": "Reserva protegida",
+          "archivo": "views/hoy-v2.js",
+          "base": "agentCaixaFloor() + pagos del mes siguiente"
+        }
+      ],
+      "comprobacionEnNavegador": "tests/qa1-flujos-completos.spec.cjs · N121 · Cifras gemelas"
+    }
+  }
+}

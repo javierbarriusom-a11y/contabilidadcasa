@@ -109,6 +109,16 @@
     };
   }
 
+  /** N123: el dispositivo por dentro (letra base, área segura, campos pequeños, zoom al enfocar), todo en números. Sin dato: null. */
+  function limpiarSistema(x) {
+    if (!x || typeof x !== "object") return null;
+    return {
+      dpr10: entOnull(x.dpr10, 100), seguraArriba: entOnull(x.seguraArriba, 400), seguraAbajo: entOnull(x.seguraAbajo, 400),
+      letraBase: entOnull(x.letraBase, 100), escala: entOnull(x.escala, 1000), campos: entOnull(x.campos, 10000), camposPequenos: entOnull(x.camposPequenos, 10000),
+      minTexto: entOnull(x.minTexto, 100), minSelect: entOnull(x.minSelect, 100), minArea: entOnull(x.minArea, 100), zoomsAlEnfocar: entOnull(x.zoomsAlEnfocar, 100000),
+    };
+  }
+
   /** N97: los arranques medidos, en agregado (cuántos, mediana y p90 en ms). Sin arranques: null. */
   function arranquePorDispositivo(muestras) {
     const ms = (Array.isArray(muestras) ? muestras : []).map((e) => entero(e?.ms, 60000)).filter((v) => v > 0).sort((a, b) => a - b);
@@ -159,13 +169,15 @@
         fallos: limpiarFallos(medidor.fallos),
         arranque: arranquePorDispositivo(medidor.arranques),
         calidad: limpiarCalidad(calidad),
+        sistema: limpiarSistema(dispositivo.sistema), // N123
       }],
     };
     return informe;
   }
 
   const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "persistente", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos", "arranque", "mediana", "p90",
-    "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos"]);
+    "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos",
+    "sistema", "dpr10", "seguraArriba", "seguraAbajo", "letraBase", "escala", "camposPequenos", "minTexto", "minSelect", "minArea", "zoomsAlEnfocar", "campos"]);
 
   /**
    * ¿Todo lo que lleva el informe es un número, un booleano, una fecha, un mes, una clave del esquema, un área de la lista blanca o un id
@@ -260,6 +272,7 @@
       fallos: limpiarFallos(d?.fallos),
       arranque: limpiarArranque(d?.arranque),
       calidad: limpiarCalidad(d?.calidad),
+      sistema: limpiarSistema(d?.sistema),
     }));
     return { ok: true, informe: { v: VERSION, generado: fechaOnada(crudo.generado), uso, dispositivos } };
   }
@@ -306,6 +319,9 @@
     lineas.push(arr.length
       ? `Hoy con cifras al abrir: ${arr.map((a) => `${seg(a.mediana)} s de mediana (${a.n} ${a.n === 1 ? "arranque" : "arranques"})`).join(" y ")}`
       : "sin arranques medidos aún (se miden al abrir la app)");
+    d.map((x) => x.sistema).filter(Boolean).forEach((x) => {
+      if (x.campos) lineas.push(`${x.campos} campos visibles, ${x.camposPequenos} por debajo de 16 px${x.zoomsAlEnfocar ? `; la página se amplió ${x.zoomsAlEnfocar} ${x.zoomsAlEnfocar === 1 ? "vez" : "veces"} al enfocar un campo` : ""}`);
+    });
     if (d.some((x) => x.clasico === true)) lineas.push("tema clásico en uso");
     return lineas;
   }

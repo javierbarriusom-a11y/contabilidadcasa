@@ -17187,3 +17187,40 @@ test.describe("N105 · La cuota que se libera", () => {
     expect(pageErrors).toEqual([]);
   });
 });
+
+// N121 (10/12/2026, segunda mitad): la misma cifra, igual en todas las pantallas. La auditoría del 9/12 (F2/F3) encontró el mismo concepto con dos valores o dos
+// nombres sin que ninguna prueba cruzara pantallas. Con el hogar de demostración: el suelo de Hoy es el de Ajustes (o el de partida, 1.500 €), la reserva protegida
+// de Hoy es la de Previsión, y el objetivo de meses del colchón de Hoy es el de Ajustes. Las diferencias que SÍ son distintas medidas están en docs/gobierno/cifras-gemelas.json.
+test.describe("N121 · Cifras gemelas", () => {
+  test("Hoy, Previsión y Ajustes dicen lo mismo del suelo, la reserva protegida y el objetivo de meses", async ({ page }) => {
+    test.setTimeout(90000);
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    const numero = (texto) => Number(String(texto).replace(/\./g, "").replace(",", "."));
+    await page.goto("/index.html#home");
+    await expect(page.locator("#home .hoy-v2-hero")).toBeVisible({ timeout: 20000 });
+    const hoy = await page.locator("#home").innerText();
+    const sueloHoy = /suelo de ([\d.]+)\s*€/i.exec(hoy);
+    const reservaHoy = /Reserva protegida\s*([\d.]+)\s*€/i.exec(hoy);
+    const objetivoHoy = /objetivo de (\d+)/i.exec(hoy);
+    expect(sueloHoy, "Hoy dice el suelo").not.toBeNull();
+    expect(reservaHoy, "Hoy dice la reserva protegida").not.toBeNull();
+    expect(objetivoHoy, "Hoy dice el objetivo de meses del colchón").not.toBeNull();
+
+    await page.goto("/index.html#ajustes");
+    await expect(page.locator("#ajustesLiquidityFloor")).toBeAttached({ timeout: 20000 });
+    const ajustes = await page.evaluate(() => ({
+      suelo: document.getElementById("ajustesLiquidityFloor")?.value ?? null,
+      objetivo: document.getElementById("emergencyBufferMonths")?.value ?? null,
+    }));
+    // Sin suelo fijado en Ajustes rige el de partida (1.500 €), que es lo que dice su propio campo («Valor inicial: 1500»).
+    expect(numero(sueloHoy[1])).toBe(ajustes.suelo ? Number(ajustes.suelo) : 1500);
+    expect(Number(objetivoHoy[1])).toBe(Number(ajustes.objetivo));
+
+    await page.goto("/index.html#prevision");
+    await expect.poll(async () => /Reserva protegida\s*([\d.]+)\s*€/i.exec(await page.locator("body").innerText())?.[1] ?? null, { timeout: 30000 }).not.toBeNull();
+    const reservaPrevision = /Reserva protegida\s*([\d.]+)\s*€/i.exec(await page.locator("body").innerText());
+    expect(numero(reservaPrevision[1]), "la reserva protegida de Previsión es la de Hoy").toBe(numero(reservaHoy[1]));
+    expect(pageErrors).toEqual([]);
+  });
+});
