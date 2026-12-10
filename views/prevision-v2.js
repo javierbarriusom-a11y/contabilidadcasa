@@ -1631,6 +1631,108 @@ function previsionV2VariableCambios(m, today) {
     return { key: overrideKey, month: item.month, antes, despues: round2(Math.max(0, item.variable - (m.plannedCardByMonth?.[item.month] || 0))), previo };
   });
 }
+// N75 (D-N90 d, 10/12/2026; solo con ?v3=1, D-N87) · «Qué pasará con el suelo» antes de «Aplicar». Antes de escribir nada en el plan, la
+// vista simula el cambio con el MISMO motor que pinta la previsión (el escenario canónico y su auditoría diaria) y dice cuánto baja el
+// punto más bajo de los próximos 12 meses y si cruza el suelo. No suma diferencias: el mes y el día dentro del mes importan, y por eso se
+// simula. La ejecución es EN SECO: no asigna canonicalEngineRuns, canonicalScenarioResults ni canonicalDailyEngineRuns (no se guarda nada
+// ni se pinta nada), pone los cambios en seriesOverrides solo durante el cálculo y los deja como estaban en un `finally`. Comprobado en
+// el navegador: sin cambio, el punto más bajo coincide con el de la previsión; con un cambio, coincide con el de aplicarlo de verdad.
+const PREVISION_V2_VISTA_DIAS = 365;
+let previsionV2VistaCache = { key: "", value: null };
+let previsionV2VistaRojoConfirmado = false; // el segundo toque de «Aplicar» cuando el cambio baja del suelo
+
+/** El punto más bajo y el saldo al final de los próximos 12 meses de una línea diaria, o null. */
+function previsionV2VistaMedir(rows, today) {
+  const contract = globalThis.FinanceCanonicalForecastContract;
+  const to = previsionV2AddDays(today, PREVISION_V2_VISTA_DIAS);
+  const tramo = (Array.isArray(rows) ? rows : []).filter((row) => row?.date >= today && row.date <= to && Number.isFinite(Number(row.total)));
+  const low = contract?.lowPoint(tramo, {});
+  const fin = tramo.at(-1);
+  return low && fin ? { low: Number(low.value), lowDate: low.date, end: Number(fin.total), endDate: fin.date } : null;
+}
+
+/** Simula los cambios («cambio.key» pasa a «cambio.despues») y devuelve { antes, despues } o null si no se puede (nunca lanza). */
+function previsionV2VistaSimular(cambios, today) {
+  try {
+    const diaria = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.rows : null;
+    const motorEntrada = globalThis.FinanceCanonicalDailyInput;
+    const motorDiario = globalThis.FinanceCanonicalDailyEngine;
+    if (!diaria?.length || !motorEntrada || !motorDiario || !cambios.length) return null;
+    const antes = previsionV2VistaMedir(diaria, today);
+    if (!antes) return null;
+    const guardados = cambios.map((cambio) => ({ key: cambio.key, estaba: Object.prototype.hasOwnProperty.call(seriesOverrides, cambio.key), valor: seriesOverrides[cambio.key] }));
+    const supuestos = scenarioSettings.forecastAssumptions;
+    try {
+      cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
+      const salidas = typeof projectPlan !== "undefined" ? projectPlan?.outflows || [] : [];
+      const escenario = computeCanonicalScenario(salidas, { engineContext: "active", captureEngineRun: false });
+      const entrada = canonicalEngineInput(salidas, { engineContext: "active" });
+      const foto = motorDiario.buildSnapshot(motorEntrada.build(entrada, escenario.rows, { operatingReserve: state.operatingReserve }), null, { reason: "n75-vista-previa" });
+      const despues = previsionV2VistaMedir(foto?.rows, today);
+      return despues ? { antes, despues } : null;
+    } finally {
+      guardados.forEach((g) => { if (g.estaba) seriesOverrides[g.key] = g.valor; else delete seriesOverrides[g.key]; });
+      scenarioSettings.forecastAssumptions = supuestos;
+    }
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verde («ok»): el punto más bajo no baja (o sube). Ámbar («aviso»): baja pero se queda sobre el suelo. Rojo («malo»): baja y queda bajo
+ * el suelo. Un punto más bajo que ya estaba bajo el suelo y no empeora no es rojo: es verde con su aviso.
+ */
+function previsionV2VistaEstado(vista, floor) {
+  const diferencia = vista.despues.low - vista.antes.low;
+  if (diferencia >= -1) return { estado: "ok", diferencia, bajoSuelo: vista.despues.low < floor };
+  return { estado: vista.despues.low < floor ? "malo" : "aviso", diferencia, bajoSuelo: vista.despues.low < floor };
+}
+
+/** El bloque de la vista previa, y el estado para colorear «Aplicar». Vacío (y sin bloquear nada) si no se puede simular o no hay `?v3=1`. */
+function previsionV2VistaPrevia(cambios, today) {
+  if (!previsionV2V3() || !cambios?.length) return { html: "", estado: null };
+  const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
+  const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|${today}|${floor}|${typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : ""}`;
+  if (previsionV2VistaCache.key !== key) previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today) };
+  const vista = previsionV2VistaCache.value;
+  if (!vista) return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">No he podido simular el efecto sobre el suelo. «Aplicar» funciona como siempre y se deshace hasta recargar.</p>`, estado: null };
+  const { estado, diferencia, bajoSuelo } = previsionV2VistaEstado(vista, floor);
+  const f = (iso) => previsionV2Fecha(iso, today);
+  const titulo = { ok: "El punto más bajo no baja", aviso: "El punto más bajo baja, sin llegar al suelo", malo: "Con este cambio la previsión baja de vuestro suelo" }[estado];
+  const marca = { ok: "✓", aviso: "▲", malo: "✖" }[estado];
+  const nota = estado === "malo"
+    ? ` Quedaría ${money(Math.round(floor - vista.despues.low))} por debajo del suelo de ${money(floor)} el ${f(vista.despues.lowDate)}.`
+    : bajoSuelo ? ` Sigue por debajo del suelo de ${money(floor)}, como ya estaba.` : estado === "aviso" ? ` Quedan ${money(Math.round(vista.despues.low - floor))} sobre el suelo de ${money(floor)}.` : "";
+  const dif = (n) => (Math.abs(n) < 1 ? "igual" : `${n > 0 ? "+" : "−"}${money(Math.round(Math.abs(n)))}`);
+  return {
+    estado,
+    html: `<div class="prev-v2-vista-previa is-${estado}" data-prevision-vista-previa="${estado}" role="status">
+      <p class="prev-v2-vista-titulo"><span aria-hidden="true">${marca}</span> <strong>${escapeHtml(titulo)}.</strong>${escapeHtml(nota)}</p>
+      <table class="prev-v2-vista-tabla"><caption class="sr-only">Antes y después de aplicar, próximos 12 meses</caption>
+        <thead><tr><th scope="col"><span class="sr-only">Medida</span></th><th scope="col">Ahora</th><th scope="col">Después</th><th scope="col">Diferencia</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Punto más bajo</th><td>${escapeHtml(money(Math.round(vista.antes.low)))}<small>${escapeHtml(f(vista.antes.lowDate))}</small></td><td>${escapeHtml(money(Math.round(vista.despues.low)))}<small>${escapeHtml(f(vista.despues.lowDate))}</small></td><td>${escapeHtml(dif(diferencia))}</td></tr>
+          <tr><th scope="row">Saldo a 12 meses</th><td>${escapeHtml(money(Math.round(vista.antes.end)))}</td><td>${escapeHtml(money(Math.round(vista.despues.end)))}</td><td>${escapeHtml(dif(vista.despues.end - vista.antes.end))}</td></tr>
+        </tbody></table>
+      <p class="e19-kpi-note">Simulado con el mismo motor de la previsión, sobre el total de liquidez; no cambia nada hasta pulsar «Aplicar».</p>
+    </div>`,
+  };
+}
+
+/** «Aplicar» y su segundo toque: en rojo, el primer toque no aplica, pide confirmar. Devuelve true si el toque se ha consumido pidiendo confirmación. */
+function previsionV2VistaPideConfirmar(estado) {
+  if (!previsionV2V3() || estado !== "malo" || previsionV2VistaRojoConfirmado) return false;
+  previsionV2VistaRojoConfirmado = true;
+  return true;
+}
+
+function previsionV2VistaBoton(estado, atributo) {
+  const confirmando = previsionV2VistaRojoConfirmado && estado === "malo";
+  const texto = estado === "malo" ? (confirmando ? "Sí, aplicar aunque baje del suelo" : "Aplicar…") : "Aplicar";
+  return `<button type="button" class="e19-btn e19-btn-primary${estado ? ` prev-v2-aplicar-${estado}` : ""}" ${atributo}>${texto}</button>`;
+}
+
 function previsionV2VariableAplicarHtml(m, today) {
   const cambios = previsionV2VariableCambios(m, today);
   if (!cambios.length) return "";
@@ -1646,6 +1748,7 @@ function previsionV2VariableAplicarHtml(m, today) {
   const anyo = cambios.slice(0, 12);
   const max = anyo.reduce((best, cambio) => (cambio.despues > best.despues ? cambio : best), anyo[0]);
   const min = anyo.reduce((best, cambio) => (cambio.despues < best.despues ? cambio : best), anyo[0]);
+  const vistaPrevia = previsionV2VistaPrevia(cambios, today);
   const dobles = m.cardRowsSinReal || [];
   const doblesHtml = dobles.length
     ? `<p class="e19-kpi-note" data-prevision-v2-variable-dobles><strong>Antes de aplicar, mirad ${dobles.length === 1 ? "esta fila" : "estas filas"}:</strong> ${dobles.map((row) => `${escapeHtml(row.label)} (${money(row.perMonth)} al mes)`).join("; ")}. ${dobles.length === 1 ? "Parece" : "Parecen"} de tarjeta, ${dobles.length === 1 ? "tiene" : "tienen"} previsto y ningún movimiento en los últimos tres meses. Si su cargo llega por otra fila, ya está en lo medido y, al aplicar, contaría dos veces: en ese caso, poned su previsto a 0 desde enero en Plan › Partidas.</p>`
@@ -1653,17 +1756,25 @@ function previsionV2VariableAplicarHtml(m, today) {
   return `<div class="prev-v2-variable-aplicar" role="status">
       <p><strong>Qué ocurrirá:</strong> «Gasto variable estimado» pasa de ${money(anyo[0].antes)} a una media de ${money(media(anyo))} al mes el primer año (de ${money(min.despues)} en ${escapeHtml(previsionV2MesCorto(min.month))} a ${money(max.despues)} en ${escapeHtml(previsionV2MesCorto(max.month))}, por la estacionalidad), en ${cambios.length} meses hasta el final del plan. Las tarjetas y las asignaciones personales siguen aparte.</p>
       ${doblesHtml}
-      <p><button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-variable-aplicar>Aplicar</button> <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-variable-cancelar>Cancelar</button></p>
+      ${vistaPrevia.html}
+      <p>${vistaPrevia.estado ? previsionV2VistaBoton(vistaPrevia.estado, "data-prevision-v2-variable-aplicar") : `<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-variable-aplicar>Aplicar</button>`} <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-variable-cancelar>Cancelar</button></p>
     </div>`;
 }
 function previsionV2VariableAplicarClick(event) {
   const boton = event.target.closest("[data-prevision-v2-variable-pedir],[data-prevision-v2-variable-aplicar],[data-prevision-v2-variable-cancelar],[data-prevision-v2-variable-deshacer]");
   if (!boton) return false;
   const today = isoLocalDate(new Date());
-  if (boton.matches("[data-prevision-v2-variable-pedir]")) previsionV2VariableAplicar = "pedido";
-  else if (boton.matches("[data-prevision-v2-variable-cancelar]")) previsionV2VariableAplicar = null;
+  if (boton.matches("[data-prevision-v2-variable-pedir]")) { previsionV2VariableAplicar = "pedido"; previsionV2VistaRojoConfirmado = false; }
+  else if (boton.matches("[data-prevision-v2-variable-cancelar]")) { previsionV2VariableAplicar = null; previsionV2VistaRojoConfirmado = false; }
   else if (boton.matches("[data-prevision-v2-variable-aplicar]")) {
     const cambios = previsionV2VariableCambios(previsionV2GastoVariable(today), today);
+    if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia(cambios, today).estado)) {
+      previsionV2VariableCache = { key: "", value: null };
+      previsionV2Render();
+      qs("planPrevisionV2")?.querySelector("[data-prevision-v2-variable-aplicar]")?.focus?.();
+      return true;
+    }
+    previsionV2VistaRojoConfirmado = false;
     cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
     previsionV2VariableAplicar = { cambios: cambios.map(({ key, previo }) => ({ key, previo })) };
     globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
@@ -2010,12 +2121,14 @@ function previsionV2AjusteHtml(c) {
   if (!p) return "";
   const cambios = previsionV2AjusteCambios(p, c.refKey);
   if (!cambios.length) return `<p class="e19-kpi-note prev-v2-ajuste" role="status">«${escapeHtml(p.label)}» no tiene previsto en los próximos ${PREVISION_V2_AJUSTE_MESES} meses: no hay nada que ajustar. <button type="button" class="hoy-v2-link" data-prevision-v2-ajuste-cancelar>Cerrar</button></p>`;
+  const vistaPrevia = previsionV2VistaPrevia(cambios, isoLocalDate(new Date()));
   const primero = cambios[0];
   const distintos = cambios.filter((cambio) => cambio.antes !== primero.antes).length;
   const mes = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short", year: "numeric" });
   return `<div class="prev-v2-ajuste" role="status">
       <p><strong>Qué ocurrirá:</strong> «${escapeHtml(p.label)}» pasa de ${money(primero.antes)} a ${money(primero.despues)} al mes (${p.delta > 0 ? "+" : "−"}${money(Math.abs(p.delta))}), de ${escapeHtml(mes(cambios[0].month))} a ${escapeHtml(mes(cambios.at(-1).month))}: ${cambios.length} meses.${distintos ? ` En ${distintos} ${distintos === 1 ? "mes" : "meses"} con otro importe (una extra, un pago anual) se suma la misma diferencia y lo demás se conserva.` : ""}</p>
-      <p><button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-ajuste-aplicar>Aplicar</button> <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-ajuste-cancelar>Cancelar</button></p>
+      ${vistaPrevia.html}
+      <p>${vistaPrevia.estado ? previsionV2VistaBoton(vistaPrevia.estado, "data-prevision-v2-ajuste-aplicar") : `<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-ajuste-aplicar>Aplicar</button>`} <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-ajuste-cancelar>Cancelar</button></p>
     </div>`;
 }
 
@@ -2028,13 +2141,22 @@ function previsionV2AjusteClick(event) {
   previsionV2ContrasteAbierto = Boolean((pedir || aplicar || cancelar || deshacer).closest("details")) || previsionV2ContrasteAbierto;
   if (pedir) {
     previsionV2AjusteHecho = null;
+    previsionV2VistaRojoConfirmado = false;
     previsionV2AjustePendiente = { key: pedir.dataset.previsionV2Ajustar, kind: pedir.dataset.kind, label: pedir.dataset.label, delta: Number(pedir.dataset.delta) };
   } else if (cancelar) {
     previsionV2AjustePendiente = null;
     previsionV2AjusteHecho = null;
+    previsionV2VistaRojoConfirmado = false;
   } else if (aplicar && previsionV2AjustePendiente) {
     const refKey = isoLocalDate(new Date()).slice(0, 7);
     const cambios = previsionV2AjusteCambios(previsionV2AjustePendiente, refKey);
+    if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia(cambios, isoLocalDate(new Date())).estado)) {
+      previsionV2ContrasteCache = { key: "", value: null };
+      previsionV2Render();
+      qs("planPrevisionV2")?.querySelector("[data-prevision-v2-ajuste-aplicar]")?.focus?.();
+      return true;
+    }
+    previsionV2VistaRojoConfirmado = false;
     cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
     previsionV2AjusteHecho = { label: previsionV2AjustePendiente.label, cambios: cambios.map(({ key, previo }) => ({ key, previo })) };
     previsionV2AjustePendiente = null;

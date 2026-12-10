@@ -150,6 +150,13 @@ Las sesiones del 18 de noviembre de 2026 (de la 489 a la 498, 10 entradas) se mo
 - **Reglas:** `CLAUDE.md` reitera la regla de las diez funcionalidades con sus matices (encajar con lo que la app ya es, optimizar lo desarrollado) y **mantiene el ritmo semanal** (la siguiente tanda, desde el 14/12); y nombra el backlog como la lista a revisar al empezar y actualizar al cerrar. `docs/ESTADO_VIVO.md`: entrada (11) y los cinco recordatorios.
 - **Pendiente del hogar:** D-N90 (a-d), D-N89 (2) y (3), cómo cierra los datos del 10-11/12, y borrar la rama `claude/colchon-nombres`.
 
+## Cierre de sesión — 10 de diciembre de 2026 (4): N75 «Qué pasará con el suelo» construida, solo con `?v3=1` (D-N90 d)
+
+- **Qué es:** en «Usar lo medido en la previsión desde enero» y «Ajustar 12 meses», antes de «Aplicar», una tabla Ahora / Después / Diferencia del **punto más bajo** y del **saldo a 12 meses**, con ✓ ▲ ✖ además del color. Si el cambio deja el punto más bajo bajo el suelo de Ajustes, «Aplicar…» pide un segundo toque («Sí, aplicar aunque baje del suelo»). Sin `?v3=1` no se ve nada y «Aplicar» aplica a la primera, como el 12/12.
+- **Cómo:** todo en `views/prevision-v2.js` (+ estilos en `tema-v2.css`); **no toca `app.js`** (sin CAT-17). Simula en seco: cambia `seriesOverrides` un instante, corre `computeCanonicalScenario(..., {captureEngineRun:false})` y el motor diario, y restaura en un `finally`. No guarda ni sustituye `canonicalDailyEngineRuns`/`canonicalEngineRuns`/resultados (probado por identidad). Si no puede simular, lo dice y no bloquea. Caché por clave.
+- **Pruebas:** `tests/n75-vista-suelo.test.cjs` (3, guardia estática) y 4 e2e «N75 ·» en `qa1-flujos-completos.spec.cjs` (390 y 1440 px; en seco; el «después» prometido = el punto más bajo real tras aplicar; segundo toque en rojo; sin `?v3=1`). `npm test` **7.389/7.389**, `npm run verify` verde (smoke 0). Versiones `prevision-v2.js` y `tema-v2.css` `?v=20261210n75`.
+- **Límites (dichos con franqueza):** mide el **total de liquidez** frente al suelo de Ajustes, no el suelo de la cuenta corriente; la primera simulación cuesta (después, caché); depende de que exista la ejecución diaria activa; solo los dos flujos con «Qué ocurrirá»; **no visto en iPhone/WebKit** (el e2e de 390 px lleva `@safari`: lo ejercerá el CI de Safari). Los frenos del hogar sobre «Ajustar», «Usar el día N» y «Apartar» siguen.
+
 ## Cierre de sesión — 10 de diciembre de 2026 (3): D-N90 y D-N89 respondidas; Previsión deja de comparar el margen con el objetivo de colchón («Hoja del hogar»)
 
 - **Respuestas (hoja del hogar, solo la parte de decisiones):** D-N90 (a) sí, (b) todas, (c) 1, (d) n75; D-N89 (2) mayúsculas, (3) 22/12; ritmo semanal «empezando hoy».

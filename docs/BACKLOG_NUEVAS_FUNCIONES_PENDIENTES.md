@@ -32,7 +32,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N72 | «+ Movimiento previsto» puntual | ⏸ | — |
 | N73 | Lo que se repite y el plan no cuenta | ⏸ | Une N51 |
 | N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
-| N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ⏸ **adelantada por el hogar (D-N90 d, 10/12): tras el 12/12 y `?v3=1`** | Necesita simular el motor diario **sin persistir** (hoy `app.js` guarda la foto en cada ejecución); no es una suma de deltas |
+| N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ✅ **construida el 10/12 solo con `?v3=1`** (D-N90 d); falta verla en uso y en iPhone | Simula en seco, sin tocar `app.js`; mide total de liquidez vs suelo; ver `PROJECT_STATE.md` 10/12 (4) |
 | N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ | Barata |
 | N77 | Alcance visible del ajuste (hasta qué mes) | ⏸ | Cierra el fallo de ventana |
 | N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ⏳ | Base de N67 |

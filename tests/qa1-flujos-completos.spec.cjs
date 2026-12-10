@@ -17225,3 +17225,103 @@ test.describe("N121 · Cifras gemelas", () => {
     expect(pageErrors).toEqual([]);
   });
 });
+
+// N75 (D-N90 d, 10/12/2026; solo con ?v3=1, D-N87) · «Qué pasará con el suelo» antes de «Aplicar» en «Usar lo medido». La vista previa simula
+// el cambio con el motor de la previsión EN SECO: no guarda nada, no cambia el plan hasta «Aplicar» y su «después» coincide con lo que
+// pasa al aplicar de verdad. Datos FICTICIOS, los de N58.
+async function n75Preparar(page, url) {
+  await page.clock.install({ time: new Date(2026, 11, 3, 9, 0, 0) });
+  await page.goto(url);
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+  await page.reload();
+  await expect(page.locator('[data-plan-tab="prevision"]')).toBeVisible({ timeout: 15000 });
+  await page.evaluate(() => {
+    const meses = ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+    const tx = [];
+    meses.forEach((m, i) => {
+      tx.push({ date: `${m}-03`, movement: "COMPRA SUPERMERCADO EJEMPLO", amount: -(900 + i * 4), month: m, category: "Alimentacion", accountId: "c1" });
+      tx.push({ date: `${m}-02`, movement: "COMPRA SUPERMERCADO EJEMPLO", amount: -620, month: m, category: "Alimentacion", accountId: "c1" });
+      tx.push({ date: `${m}-12`, movement: `COMPRA TIENDA ${i}`, amount: -500, month: m, category: "Otros gastos", accountId: "c1" });
+    });
+    baseData.transactions = mergeTransactions(baseData.transactions || [], tx);
+    refreshMovementRollups();
+    render();
+  });
+  await page.locator('[data-plan-tab="prevision"]').click();
+}
+
+test.describe("N75 · qué pasará con el suelo antes de «Aplicar» (solo con ?v3=1)", () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`simula en seco, no cambia nada hasta aplicar y su «después» es el de aplicarlo, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      test.setTimeout(120000);
+      await page.setViewportSize(viewport);
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await n75Preparar(page, "/index.html?v3=1#plan");
+      const estado = () => page.evaluate(() => ({ overrides: JSON.stringify(seriesOverrides), filas: canonicalDailyEngineRuns.active.rows.length, primera: JSON.stringify(canonicalDailyEngineRuns.active.rows[10]), supuestos: JSON.stringify(scenarioSettings.forecastAssumptions) }));
+      const antes = await estado();
+      await page.evaluate(() => { window.__n75Run = canonicalDailyEngineRuns.active; window.__n75Escenarios = canonicalScenarioResults.active; });
+      await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
+      const vista = page.locator("#planPrevisionV2 [data-prevision-vista-previa]");
+      await expect(vista).toBeVisible();
+      await expect(vista).toContainText("Punto más bajo");
+      await expect(vista).toContainText("Saldo a 12 meses");
+      await expect(vista).toContainText("no cambia nada hasta pulsar «Aplicar»");
+      // En seco: ni el plan, ni las ejecuciones persistentes del motor, ni los supuestos cambian.
+      expect(await estado(), "la vista previa no toca nada").toEqual(antes);
+      expect(await page.evaluate(() => window.__n75Run === canonicalDailyEngineRuns.active && window.__n75Escenarios === canonicalScenarioResults.active), "mismas ejecuciones del motor, por identidad").toBe(true);
+      // La vista dice el «después» que el motor da al aplicar de verdad.
+      const prometido = await page.evaluate(() => previsionV2VistaCache.value?.despues);
+      expect(prometido, "hay simulación").toBeTruthy();
+      const estadoVista = await vista.getAttribute("data-prevision-vista-previa");
+      expect(["ok", "aviso", "malo"]).toContain(estadoVista);
+      if (estadoVista === "malo") {
+        await page.locator("#planPrevisionV2 [data-prevision-v2-variable-aplicar]").click();
+        await expect(page.locator("#planPrevisionV2 [data-prevision-v2-variable-aplicar]")).toContainText("Sí, aplicar aunque baje del suelo");
+        expect((await estado()).overrides, "el primer toque no aplica").toBe(antes.overrides);
+      }
+      await page.locator("#planPrevisionV2 [data-prevision-v2-variable-aplicar]").click();
+      await expect(page.locator("#planPrevisionV2 .prev-v2-variable-aplicar")).toContainText("Aplicado");
+      const real = await page.evaluate(() => previsionV2VistaMedir(canonicalDailyEngineRuns.active.rows, isoLocalDate(new Date())));
+      expect(Math.abs(real.low - prometido.low), `el punto más bajo prometido (${prometido.low}) es el real (${real.low})`).toBeLessThan(1);
+      expect(real.lowDate).toBe(prometido.lowDate);
+      expect(Math.abs(real.end - prometido.end)).toBeLessThan(1);
+      await page.locator("#planPrevisionV2 .prev-v2-variable-aplicar").getByRole("button", { name: "Deshacer" }).click();
+      expect((await estado()).overrides).toBe(antes.overrides);
+      expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
+    });
+  }
+
+  test("si el cambio baja del suelo, «Aplicar» pide un segundo toque y dice cuánto", async ({ page }) => {
+    test.setTimeout(120000);
+    await n75Preparar(page, "/index.html?v3=1#plan");
+    await page.evaluate(() => { state.liquidityFloor = 999999999; render(); });
+    await page.locator('[data-plan-tab="prevision"]').click();
+    await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
+    const vista = page.locator("#planPrevisionV2 [data-prevision-vista-previa]");
+    await expect(vista).toHaveAttribute("data-prevision-vista-previa", /^(malo|ok)$/);
+    if ((await vista.getAttribute("data-prevision-vista-previa")) === "malo") {
+      await expect(vista).toContainText("baja de vuestro suelo");
+      await expect(vista).toContainText("por debajo del suelo");
+      const boton = page.locator("#planPrevisionV2 [data-prevision-v2-variable-aplicar]");
+      await expect(boton).toHaveText("Aplicar…");
+      const antes = await page.evaluate(() => JSON.stringify(seriesOverrides));
+      await boton.click();
+      await expect(boton).toHaveText("Sí, aplicar aunque baje del suelo");
+      expect(await page.evaluate(() => JSON.stringify(seriesOverrides)), "el primer toque no aplica").toBe(antes);
+      await boton.click();
+      await expect(page.locator("#planPrevisionV2 .prev-v2-variable-aplicar")).toContainText("Aplicado");
+    }
+  });
+
+  test("sin ?v3=1 no hay vista previa y «Aplicar» aplica a la primera, como siempre", async ({ page }) => {
+    test.setTimeout(120000);
+    await n75Preparar(page, "/index.html#plan");
+    await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
+    await expect(page.locator("#planPrevisionV2 .prev-v2-variable-aplicar")).toContainText("Qué ocurrirá");
+    await expect(page.locator("#planPrevisionV2 [data-prevision-vista-previa]")).toHaveCount(0);
+    await expect(page.locator("#planPrevisionV2 [data-prevision-v2-variable-aplicar]")).toHaveText("Aplicar");
+    await page.locator("#planPrevisionV2 [data-prevision-v2-variable-aplicar]").click();
+    await expect(page.locator("#planPrevisionV2 .prev-v2-variable-aplicar")).toContainText("Aplicado");
+  });
+});
