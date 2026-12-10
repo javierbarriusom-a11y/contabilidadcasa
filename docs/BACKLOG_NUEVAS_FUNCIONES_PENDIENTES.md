@@ -113,7 +113,7 @@ El hogar respondió el 10/12: **sí a N121 y N123** (se construyen ya: no cambia
 |---|---|---|---|
 | ~~N121~~ | Cifras gemelas: la misma cifra, igual en todas las pantallas | ✅ **hecha el 10/12** (techo, prueba de navegador y tabla de diferencias) | **Destapó:** «meses de colchón» = toda la liquidez fuera de Hoy; decisión N118 |
 | ~~N123~~ | El iPhone como laboratorio: el informe de N26 mide lo que Chromium no ve | ✅ **hecha el 10/12**; falta abrirlo en el iPhone | Solo agregados, sin datos del hogar |
-| N118 | Una sola vara para el colchón (Previsión compara con el ahorro separado) | ⏸ después de enseñarla; reabrir tras el 14/1 | Cambia una cifra: consultar |
+| ~~N118~~ | Una sola vara para el colchón (liquidez sobre la reserva protegida) | ✅ **hecha el 10/12** (el hogar la reabrió con los números: Hoy 0,7 y Previsión 1,2 a final de mes, antes 1,2 y 3,1) | Cambió cifras visibles; avisar en «Qué ha cambiado» |
 | N119 | Letra que sigue el tamaño del sistema (197 `font-size` en px) | ⏸ | P2 |
 | N120 | Dianas de 44 px medidas y vigiladas | ⏸ | P2 |
 | N122 | Ensayo de la segunda persona (A3) | ⏸ | P1, pero no antes del 12/12 |

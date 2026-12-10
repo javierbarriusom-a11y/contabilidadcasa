@@ -132,6 +132,10 @@
     {
       "version": "20261209nombres",
       "sha256": "b95f144acfb2bf0b57f10d92ed5deac6c8639c0b509ba4c2d534b5ba4fbe9a9f"
+    },
+    {
+      "version": "20261210n118",
+      "sha256": "422da67f1fd4a5cfe95c3be5c40bf48946aa5270335ec0991db13a75006bf252"
     }
   ]
 }

@@ -450,7 +450,7 @@ function escenarioMotorAccountBandNote(band) {
 function escenarioMotorFamilyCardHtml(scenarioSummary) {
   const rows = [
     ["¿Cuánto nos queda?", scenarioSummary.liquidezFinal !== null ? money(scenarioSummary.liquidezFinal, true) : "—"],
-    ["¿Cuántos meses aguantaríamos sin ingresos?", scenarioSummary.mesesColchon !== null ? `${scenarioSummary.mesesColchon.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} meses` : "—"],
+    ["¿Cuántos meses de colchón quedan sobre la reserva?", scenarioSummary.mesesColchon !== null ? `${scenarioSummary.mesesColchon.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} meses` : "—"],
     ["¿Cuándo dejamos de deber?", escenarioMotorMonthLabel(scenarioSummary.libreDeDeuda)],
     ["¿Cuánto ahorramos al año?", scenarioSummary.ahorroAnual !== null ? money(scenarioSummary.ahorroAnual, true) : "—"],
   ];

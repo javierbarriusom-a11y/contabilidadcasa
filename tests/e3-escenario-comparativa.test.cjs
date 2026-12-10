@@ -79,6 +79,8 @@ function summaryContext() {
     round2: stubRound2,
     monthlyFreeCapacity: (series) => stubRound2(stubSumRows(series, (row) => row.netBeforeSaving || 0) / series.length),
     escenarioMotorLibreDeDeuda: () => "2029-07",
+    FinanceCanonicalForecastContract: require("../canonical-forecast-contract.js"), // N118: el colchón es la liquidez sobre la reserva ÷ lo que se paga al mes
+    agentCaixaFloor: () => 500,
     FinanceCanonicalCushion: {
       worstMonthOf: (rows) => rows.reduce((worst, row) => (worst === null || row.totalLiquidity < worst.totalLiquidity ? row : worst), null),
     },
@@ -108,7 +110,7 @@ test("E-3 · escenarioMotorSummaryFor calcula los seis indicadores de un resulta
   const summary = context.escenarioMotorSummaryFor({ valid: true, series, debtStateFinal: [] }, months);
   assert.equal(summary.liquidezFinal, 3000, "liquidez final es la del último mes de la serie");
   assert.equal(summary.minimoLiquidez, 1000, "caja mínima es el mínimo de toda la serie");
-  assert.equal(summary.mesesColchon, 3, "3000 de liquidez final / 1000 de gasto medio = 3 meses");
+  assert.equal(summary.mesesColchon, 2.5, "(3000 de liquidez final − 500 de reserva) / 1000 al mes = 2,5 meses");
   assert.equal(summary.ahorroAnual, 600, "200 de ahorro en cada uno de los tres meses");
   assert.equal(summary.peorMesClave, "2026-02", "el peor mes es el de menor liquidez (mes 2)");
   assert.equal(summary.peorMesValor, 1000);

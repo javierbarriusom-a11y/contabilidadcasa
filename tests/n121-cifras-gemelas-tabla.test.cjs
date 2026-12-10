@@ -18,12 +18,13 @@ test("N121 · cada etiqueta declarada existe en su archivo", () => {
   }
 });
 
-test("N121 · si un concepto tiene más de una base, «¿Qué es esto?» lo dice", () => {
+test("N121 · el colchón tiene una sola medida y «¿Qué es esto?» la dice (N118, 10/12/2026)", () => {
   const queEs = leer("views/que-es.js");
   const colchon = tabla.conceptos.colchon;
-  assert.ok(new Set(colchon.medidas.map((m) => m.base.split("÷")[0].trim())).size > 1, "el colchón tiene dos bases: ahorro separado y toda la liquidez");
-  assert.match(queEs, /colchon: "[^"]*ahorro separado[^"]*margen de liquidez[^"]*"/, "la definición del colchón nombra las dos medidas");
-  assert.ok(colchon.abierto && /N118/.test(colchon.abierto), "la diferencia abierta apunta a la decisión que la cierra");
+  assert.ok(colchon.medidas.every((m) => !/ahorro separado|sin cuotas/.test(m.base)), "ninguna pantalla mide ya con la base antigua (ahorro separado, o gasto sin cuotas)");
+  assert.match(queEs, /colchon: "[^"]*por encima de la reserva protegida[^"]*misma medida en toda la app[^"]*"/, "la definición del colchón dice que es una sola medida");
+  assert.ok(!colchon.abierto, "ya no hay una diferencia abierta entre pantallas");
+  assert.ok(colchon.cerrado && /N118/.test(colchon.cerrado), "queda anotado cuándo y por qué se unificó");
 });
 
 test("N121 · todo concepto declarado trae su definición y, si se mide en navegador, la prueba existe", () => {

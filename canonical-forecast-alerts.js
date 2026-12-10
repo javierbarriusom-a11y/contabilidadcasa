@@ -61,14 +61,17 @@
     return { id: "cuenta", date: cruce.date, euros: gap, data: { checkingFloor, crossDate: cruce.date, lowDate: low.date, lowValue: round2(low.checking), coveredBySavings: finite(low.savings) && Number(low.savings) >= gap } };
   }
 
-  function colchonAlert(tramo, targetMonths, monthlySpend) {
+  // N118 (10/12/2026): el colchón es lo que sobra de la liquidez sobre la reserva protegida, en meses de lo que se paga al mes; el objetivo, en euros,
+  // es por tanto la reserva protegida más esos meses.
+  function colchonAlert(tramo, targetMonths, monthlySpend, cushionReserve = 0) {
     if (!(targetMonths > 0) || !(monthlySpend > 0)) return null;
-    const objetivo = targetMonths * monthlySpend;
+    const reserva = Math.max(0, Number(cushionReserve) || 0);
+    const objetivo = reserva + targetMonths * monthlySpend;
     if (!(Number(tramo[0].total) >= objetivo)) return null;
     const cruce = tramo.find((row) => Number(row.total) < objetivo - TOLERANCE);
     if (!cruce) return null;
     const low = lowest(tramo, "total");
-    return { id: "colchon", date: cruce.date, euros: round2(objetivo - Number(low.total)), data: { targetMonths, monthlySpend: round2(monthlySpend), crossDate: cruce.date, lowDate: low.date, lowMonths: Math.round((Number(low.total) / monthlySpend) * 10) / 10 } };
+    return { id: "colchon", date: cruce.date, euros: round2(objetivo - Number(low.total)), data: { targetMonths, monthlySpend: round2(monthlySpend), crossDate: cruce.date, lowDate: low.date, cushionReserve: round2(reserva), lowMonths: Math.round(((Number(low.total) - reserva) / monthlySpend) * 10) / 10 } };
   }
 
   function finDeAnoAlert(rows, today, previousYearEnd) {
@@ -91,11 +94,12 @@
    *   checkingFloor?: number,
    *   cushionTargetMonths?: number,
    *   monthlySpend?: number,
+   *   cushionReserve?: number,
    *   previousYearEnd?: {value: number, visitDate: string}|null,
    *   horizonDays?: number,
    * }} input
    */
-  function evaluate({ rows = [], today, floor = 0, checkingFloor = 0, cushionTargetMonths = 0, monthlySpend = 0, previousYearEnd = null, horizonDays = HORIZON_DAYS }) {
+  function evaluate({ rows = [], today, floor = 0, checkingFloor = 0, cushionTargetMonths = 0, monthlySpend = 0, cushionReserve = 0, previousYearEnd = null, horizonDays = HORIZON_DAYS }) {
     if (!isDate(today)) return { schemaId: SCHEMA_ID, status: "missing", missing: ["la fecha de hoy"], alerts: [] };
     const fin = addDays(today, horizonDays);
     const ordenadas = (Array.isArray(rows) ? rows : []).filter((row) => row && isDate(row.date) && finite(row.total)).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -105,7 +109,7 @@
     const alerts = [
       suelo,
       cuentaAlert(tramo, Math.max(0, Number(checkingFloor) || 0)),
-      suelo ? null : colchonAlert(tramo, Number(cushionTargetMonths) || 0, Number(monthlySpend) || 0),
+      suelo ? null : colchonAlert(tramo, Number(cushionTargetMonths) || 0, Number(monthlySpend) || 0, cushionReserve),
       finDeAnoAlert(ordenadas, today, previousYearEnd),
     ].filter((alert) => alert && alert.euros > 0);
     // Si la cuenta corriente solo baja porque baja el total (mismo día o después del suelo), el aviso de suelo ya lo dice.

@@ -5866,10 +5866,10 @@ test.describe("Rediseño C2 · Plan › Previsión v2", () => {
       await expect(impacto.locator("tbody tr").nth(6)).toContainText(/Liquidez a 5 nov 2028\s*21\.100\s€\s*10\.300\s€\s*−10\.800\s€/);
       await expect(impacto.locator("tbody tr").nth(8)).toContainText(/Patrimonio sin vivienda ni cartera a 5 nov 2028.*−10\.800\s€/s);
       await expect(impacto.locator(".prev-v2-patrimonio")).toHaveCount(0);
-      // FX-20 (7/11): el colchón en meses en el punto más bajo, con el gasto corriente medio del plan (4.250 € en la demo):
-      // 5.600 € son 1,3 meses; 2.500 €, 0,6; la diferencia es la resta de lo que se ve.
-      await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Margen de liquidez en el punto más bajo \(meses\)\s*1,5\s*0,5\s*−1,0/);
-      await expect(impacto).toContainText("Margen de liquidez: cuántos meses de gasto corriente (4.250 € al mes de media en los próximos 12) cubre toda la liquidez");
+      // FX-20 (7/11) + N118 (10/12): el colchón en meses en el punto más bajo, sobre la reserva protegida y con lo que se paga al mes
+      // (4.730 € en la demo, gasto y cuotas); la diferencia es la resta de lo que se ve.
+      await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Colchón en el punto más bajo \(meses\)\s*−0,1\s*−1,1\s*−1,0/);
+      await expect(impacto).toContainText("Colchón: cuántos meses de lo que se paga al mes cubre la liquidez que sobra sobre la reserva protegida. Lo que se paga al mes: 4.730 € (gasto y cuotas, de media en los próximos 12).");
       // Con el objetivo de colchón de la demo (4 meses) el plan ya está por debajo: la frase no lo repite.
       await expect(impacto.locator(".prev-v2-impacto-frase")).not.toContainText("objetivo");
       await expect(impacto.locator("tbody tr").nth(2)).toContainText("¿Bajáis del suelo?");
@@ -5879,9 +5879,10 @@ test.describe("Rediseño C2 · Plan › Previsión v2", () => {
       await expect(impacto.locator(".prev-v2-impacto-frase")).toHaveClass(/is-bad/);
       await expect(impacto.locator("tbody tr").nth(4)).toContainText(/A 31 de diciembre.*−[\d.]+\s€/s);
       await expect(impacto.locator("tbody tr").nth(5)).toContainText(/A 5 feb 2027.*−[\d.]+\s€/s);
-      // Con un objetivo de 1 mes, la prueba lo rompe y el plan no: la frase lo dice.
+      // N118: el plan ya está por debajo de la reserva protegida en su punto más bajo (−0,1 meses): la prueba no «rompe» ningún objetivo
+      // que el plan cumpliera, así que la frase no lo dice (el caso contrario está en tests/fx20-colchon-meses.test.cjs).
       const objetivoDemo = await page.evaluate(() => { const antes = state.emergencyBufferMonths; state.emergencyBufferMonths = 1; previsionV2Render(); return antes; });
-      await expect(impacto.locator(".prev-v2-impacto-frase")).toContainText("El margen de liquidez en el punto más bajo baja de 1,5 meses a 0,5 meses de gasto: por debajo de vuestro objetivo de 1 mes.");
+      await expect(impacto.locator(".prev-v2-impacto-frase")).not.toContainText("vuestro objetivo");
       await page.evaluate((antes) => { state.emergencyBufferMonths = antes; previsionV2Render(); }, objetivoDemo);
       await expect(impacto).toContainText("Se quita «Ingreso Persona A» de nov 26 a ene 27.");
       await expect(impacto).toContainText("Es una prueba: no cambia el plan ni mueve dinero.");
@@ -7219,7 +7220,7 @@ test.describe("FX-20 · dos pruebas a la vez", () => {
       await expect(v2.locator(".ck-escenario")).toHaveCount(1);
       await expect(v2.locator(".ck-escenario-etiqueta")).toContainText("Un sueldo menos + Imprevisto 3.000 €");
       await expect(impacto.locator("tbody tr").first()).toContainText(/−800\s€.*−7\.400\s€/s);
-      await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Margen de liquidez en el punto más bajo \(meses\)\s*1,5\s*−0,2\s*−1,7/);
+      await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Colchón en el punto más bajo \(meses\)\s*−0,1\s*−1,7\s*−1,6/);
       // Cada una sola y las dos juntas, con las cifras de la tabla.
       await expect(impacto.locator(".prev-v2-separado")).toHaveText("Por separado, el punto más bajo baja 4.400 € con «Un sueldo menos» y 3.000 € con «Imprevisto 3.000 €»; juntas, 7.400 €.");
       // Las opciones de las dos siguen a mano.
@@ -16747,7 +16748,7 @@ test.describe("N31 · ¿qué es esto?", () => {
       const colchon = page.locator('#home .hoy-v2-decision button[data-que-es="colchon"]').first();
       await expect(colchon).toBeVisible();
       await colchon.click();
-      await expect(page.locator(`#${await colchon.getAttribute("aria-controls")}`)).toContainText("meses de gasto que cubriría el ahorro separado");
+      await expect(page.locator(`#${await colchon.getAttribute("aria-controls")}`)).toContainText("por encima de la reserva protegida");
       await expect(page).toHaveURL(/#home$/);
       // Con el teclado, igual que con el dedo.
       const suelo = hero.locator('button[data-que-es="suelo"]').first();

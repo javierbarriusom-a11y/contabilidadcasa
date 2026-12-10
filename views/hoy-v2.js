@@ -268,7 +268,9 @@ function hoyV2AvisosEntrada(hoy) {
     floor: globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0,
     checkingFloor: typeof previsionV2SueloCuenta === "function" ? previsionV2SueloCuenta() : 0,
     cushionTargetMonths: Math.max(0, Number(state?.emergencyBufferMonths) || 0),
-    monthlySpend: typeof escenarioMotorAverageCoreSpend === "function" && typeof canonicalEngineRuns !== "undefined" ? escenarioMotorAverageCoreSpend(canonicalEngineRuns.active?.rows || []) : 0,
+    // N118 (10/12/2026): lo que se paga al mes (gasto + cuotas) y la reserva protegida del primer mes: el objetivo de colchón es esa reserva más los meses objetivo.
+    monthlySpend: globalThis.FinanceCanonicalForecastContract?.monthlyObligations?.(typeof canonicalEngineRuns !== "undefined" ? canonicalEngineRuns.active?.rows || [] : []) ?? 0,
+    cushionReserve: globalThis.FinanceCanonicalForecastContract?.cushionReserveAt?.(typeof canonicalEngineRuns !== "undefined" ? canonicalEngineRuns.active?.rows || [] : [], 0, typeof agentCaixaFloor === "function" ? agentCaixaFloor() : 0) ?? 0,
     previousYearEnd: finVisita !== null ? { value: finVisita, visitDate: visita.date } : null,
   };
 }
@@ -288,7 +290,7 @@ function hoyV2AvisoDecision(alert, hoy) {
   }
   if (alert.id === "colchon") {
     const meses = (n) => `${String(n).replace(".", ",")} ${n === 1 ? "mes" : "meses"}`;
-    return { title: `El colchón baja de ${meses(d.targetMonths)} el ${fecha(alert.date)}`, text: `Llega a ${meses(d.lowMonths)} de gasto el ${fecha(d.lowDate)}: faltan unos ${euros} para vuestro objetivo.`, status: "warn" };
+    return { title: `El colchón baja de ${meses(d.targetMonths)} el ${fecha(alert.date)}`, text: `Llega a ${meses(d.lowMonths)} de colchón el ${fecha(d.lowDate)}: faltan unos ${euros} para vuestro objetivo.`, status: "warn" };
   }
   return { title: `El 31 de diciembre, unos ${euros} menos que en tu visita del ${fecha(d.visitDate)}`, text: `La previsión de fin de año baja un ${d.share} % (de ${money(d.before)} a ${money(d.after)}). En la Previsión está el porqué.`, status: "warn" };
 }
