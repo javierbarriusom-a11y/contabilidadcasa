@@ -2,7 +2,8 @@
 
 > **Estado:** propuesta, **solo documentación**. Rige la congelación D-N74 (regla E1): no se construye nada nuevo sin el «sí» del hogar, y la app se enseña el **12/12**.
 > **No sustituye** a `docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md` (la Agenda, N65-N74, y su §10, N75-N84): **la continúa**. Léase con `docs/DIAGNOSTICO_PREVISION_2026-12-08.md`.
-> Decisión que se pide: **D-N90** (§8). Siguiente propuesta numerada: N118 (las diez semanales, desde el lunes 14/12).
+> **D-N90 respondida el 10/12 (hoja del hogar): (a) sí; (b) todas las mejoras, con mi condición de precedencia para b y f; (c) opción 1, hecha; (d) N75 adelantada pero no antes del 12/12.** Lo que sigue es histórico.
+> Decisión que se pidió: **D-N90** (§8). Siguiente propuesta numerada: N118 (las diez semanales, desde el lunes 14/12).
 
 ## 0. Lo que se pide, dicho con exactitud, y lo que ya existe
 
