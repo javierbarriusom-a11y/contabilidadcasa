@@ -6822,7 +6822,8 @@ test.describe("FX-50 · Hasta 2036, año a año", () => {
       await expect(anual.locator("#prevV2AnualTitulo")).toHaveText("Año a año, hasta 2036");
       await expect(anual).toContainText("A 10 años, esto es una dirección, no una cifra.");
       const hitos = anual.locator(".prev-v2-anual-hitos li");
-      await expect(hitos.first()).toHaveText(/diciembre 2027\s+Colchón completo/);
+      // N118: el colchón completo son los meses objetivo de lo que se paga MÁS la reserva protegida (antes, solo los meses): llega en jul 2029, no en dic 2027.
+      await expect(hitos.first()).toHaveText(/julio 2029\s+Colchón completo/);
       await expect(hitos.filter({ hasText: "Deuda cero" })).toContainText("no llega con el plan de ahora");
       await anual.locator(".ck-tabla summary").click();
       const filas = anual.locator(".ck-tabla tbody tr");
