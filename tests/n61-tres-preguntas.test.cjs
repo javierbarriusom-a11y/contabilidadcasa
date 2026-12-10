@@ -49,5 +49,5 @@ test("estilos en el tema v2: la tabla del contraste cabe en escritorio y en móv
     assert.ok(css.includes(`:root[data-tema="v2"] ${sel}`) || css.includes(sel), sel);
   }
   assert.match(css, /@media \(min-width: 900px\)[\s\S]*?\.prev-v2-contraste-tabla[\s\S]*?min-width: 0/);
-  assert.match(read("index.html"), /tema-v2\.css\?v=(?:20261204n61|20261204n31|20261208n115|20261209audit|20261209diseno|20261209campos|20261209hoymovil)/); // y a 20261204n31 con N31
+  assert.match(read("index.html"), /tema-v2\.css\?v=(?:20261204n61|20261204n31|20261208n115|20261209audit|20261209diseno|20261209campos|20261210dianas|20261209hoymovil)/); // y a 20261204n31 con N31
 });

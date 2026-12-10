@@ -8129,3 +8129,20 @@
     white-space: nowrap;
   }
 }
+
+/* Auditoría Impeccable, P2 (10/12/2026): los botones de 38 px pasan a 44 px en el móvil (≤ 860 px), la diana cómoda para el pulgar.
+   El 38 venía de la regla global `button { min-height: 38px }` de styles.css. `:where()` deja esta regla con la misma especificidad
+   que aquella (0,0,1) y, por ir después, la sustituye SIN pisar ningún override de clase: los términos «¿qué es?», los puntos de
+   estado, los enlaces en línea y todo lo que ya fijaba su propio alto (min-height: 0, 32, 36, 40…) se quedan como estaban. En el
+   escritorio no cambia nada. */
+@media (max-width: 860px) {
+  :where(:root[data-tema="v2"]) button {
+    min-height: 44px;
+  }
+
+  /* Los pocos botones que styles.css fija con su propia clase a 38 px (más específicos que la regla global). */
+  :root[data-tema="v2"] .visual-save-actions button,
+  :root[data-tema="v2"] .secondary-button {
+    min-height: 44px;
+  }
+}

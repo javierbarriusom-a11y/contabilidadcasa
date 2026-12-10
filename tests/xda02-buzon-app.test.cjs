@@ -125,5 +125,5 @@ test("está en la app y en la publicación; en Movimientos e Importar", () => {
   const block = css.slice(css.indexOf("/* ---------- XDA-02 · Buzón de extractos"));
   const selectors = block.replace(/\/\*[\s\S]*?\*\//g, "").match(/^[^@{}\n][^{}]*\{/gm) || [];
   assert.ok(selectors.length > 5);
-  selectors.forEach((selector) => assert.match(selector.trim(), /^:root\[data-tema="v2"\]/, `selector fuera del tema: ${selector}`));
+  selectors.forEach((selector) => assert.match(selector.trim(), /^(?::where\()?:root\[data-tema="v2"\]/, `selector fuera del tema: ${selector}`));
 });
