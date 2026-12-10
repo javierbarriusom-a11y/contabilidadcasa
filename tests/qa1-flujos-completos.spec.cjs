@@ -5870,7 +5870,7 @@ test.describe("Rediseño C2 · Plan › Previsión v2", () => {
       // 5.600 € son 1,3 meses; 2.500 €, 0,6; la diferencia es la resta de lo que se ve.
       await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Margen de liquidez en el punto más bajo \(meses\)\s*1,5\s*0,5\s*−1,0/);
       await expect(impacto).toContainText("Margen de liquidez: cuántos meses de gasto corriente (4.250 € al mes de media en los próximos 12) cubre toda la liquidez");
-      // Con el objetivo de colchón de la demo (4 meses) el plan ya está por debajo: la frase no lo repite.
+      // La frase no compara el margen con el objetivo de colchón (D-N90 c).
       await expect(impacto.locator(".prev-v2-impacto-frase")).not.toContainText("objetivo");
       await expect(impacto.locator("tbody tr").nth(2)).toContainText("¿Bajáis del suelo?");
       // El suelo también en la cuenta corriente (6/11): el total aguanta, pero la cuenta se queda en descubierto.
@@ -5879,9 +5879,9 @@ test.describe("Rediseño C2 · Plan › Previsión v2", () => {
       await expect(impacto.locator(".prev-v2-impacto-frase")).toHaveClass(/is-bad/);
       await expect(impacto.locator("tbody tr").nth(4)).toContainText(/A 31 de diciembre.*−[\d.]+\s€/s);
       await expect(impacto.locator("tbody tr").nth(5)).toContainText(/A 5 feb 2027.*−[\d.]+\s€/s);
-      // Con un objetivo de 1 mes, la prueba lo rompe y el plan no: la frase lo dice.
+      // D-N90 (c): con un objetivo de 1 mes que la prueba «rompería», la frase tampoco lo compara con el margen de liquidez (son medidas distintas).
       const objetivoDemo = await page.evaluate(() => { const antes = state.emergencyBufferMonths; state.emergencyBufferMonths = 1; previsionV2Render(); return antes; });
-      await expect(impacto.locator(".prev-v2-impacto-frase")).toContainText("El margen de liquidez en el punto más bajo baja de 1,5 meses a 0,5 meses de gasto: por debajo de vuestro objetivo de 1 mes.");
+      await expect(impacto.locator(".prev-v2-impacto-frase")).not.toContainText("objetivo");
       await page.evaluate((antes) => { state.emergencyBufferMonths = antes; previsionV2Render(); }, objetivoDemo);
       await expect(impacto).toContainText("Se quita «Ingreso Persona A» de nov 26 a ene 27.");
       await expect(impacto).toContainText("Es una prueba: no cambia el plan ni mueve dinero.");

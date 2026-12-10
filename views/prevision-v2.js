@@ -755,7 +755,6 @@ function previsionV2CompararHtml(prueba, today) {
   const colchonPrueba = contract.cushionMonths?.(c.low.value, gasto) ?? null;
   // Con «−» y no con el guion de toLocaleString, como el resto de cifras de la tabla.
   const decimaConSigno = (value) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-  const meses = (value) => `${decimaConSigno(value)} ${Math.abs(value) === 1 ? "mes" : "meses"}`;
   // En la tabla, la unidad va en la etiqueta: «−0,7 meses» no cabe en la columna a 390 px.
   const decima = decimaConSigno;
   const difMeses = (value) => (value ? `${value < 0 ? "−" : "+"}${decima(Math.abs(value))}` : "igual");
@@ -801,12 +800,10 @@ function previsionV2CompararHtml(prueba, today) {
     : cuentaPeor && !fuera
     ? `${frase} ${conector} la cuenta corriente, que en el plan ya baja de su suelo, bajaría hasta ${previsionV2Saldo(cuentaPrueba.low.value, cuentaPrueba.low.date, today)} el ${previsionV2Fecha(cuentaPrueba.low.date, today)}: habría que pasar unos ${money(previsionV2HaciaArriba(cuentaPrueba.gap))} del ahorro${cuentaPrueba.coveredBySavings ? "" : ", y el ahorro de ese día no alcanza"}.`
     : frase;
-  // El objetivo de colchón de Ajustes: se dice solo si la prueba lo rompe y el plan no.
-  const objetivo = Math.max(0, Number(state?.emergencyBufferMonths) || 0);
-  const rompeObjetivo = !fuera && objetivo > 0 && colchonPlan !== null && colchonPrueba !== null && colchonPlan >= objetivo && colchonPrueba < objetivo;
-  const fraseFinal = previsionV2Veredicto(prueba, c, cuentaNueva || cuentaPeor) + (rompeObjetivo
-    ? `${fraseCompleta} El margen de liquidez en el punto más bajo baja de ${meses(colchonPlan)} a ${meses(colchonPrueba)} de gasto: por debajo de vuestro objetivo de ${objetivo} ${objetivo === 1 ? "mes" : "meses"}.`
-    : fraseCompleta);
+  // D-N90 (c), 10/12/2026: Previsión ya NO compara el margen de liquidez (toda la liquidez ÷ gasto corriente) con el objetivo de meses de
+  // Ajustes, que es de colchón de emergencia (ahorro separado, como Hoy): eran dos medidas distintas y
+  // la comparación podía salir en una pantalla y no en la otra con las mismas cifras. El margen se sigue enseñando en la tabla, sin objetivo.
+  const fraseFinal = previsionV2Veredicto(prueba, c, cuentaNueva || cuentaPeor) + fraseCompleta;
   const nota = previsionV2Nota(prueba, today);
   const notaColchon = colchonPlan !== null ? ` Margen de liquidez: cuántos meses de gasto corriente (${money(contract.roundForHorizon(gasto, 0))} al mes de media en los próximos 12) cubre toda la liquidez, cuenta corriente incluida; no es el colchón de emergencia de Hoy.` : "";
   // FX-20: con dos pruebas, cuánto baja el punto más bajo cada una sola y juntas (juntas pueden quitar más que la suma).
@@ -815,7 +812,7 @@ function previsionV2CompararHtml(prueba, today) {
     ${previsionV2OpcionesHtml(prueba)}
     ${elegido ? "" : sumarSi}
     <div class="prev-v2-impacto" role="status">
-      <p class="prev-v2-impacto-frase${c.crossesFloor || cuentaNueva || cuentaPeor || rompeObjetivo ? " is-bad" : ""}">${escapeHtml(fraseFinal)}</p>
+      <p class="prev-v2-impacto-frase${c.crossesFloor || cuentaNueva || cuentaPeor ? " is-bad" : ""}">${escapeHtml(fraseFinal)}</p>
       ${previsionV2AntesDeDecidir(prueba, c, today, fuera)}
       <table class="e19-table prev-v2-impacto-tabla">
         <caption class="sr-only">El plan frente a la prueba: ${escapeHtml(cuando)}</caption>

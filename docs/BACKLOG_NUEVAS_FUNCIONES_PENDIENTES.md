@@ -32,7 +32,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N72 | «+ Movimiento previsto» puntual | ⏸ | — |
 | N73 | Lo que se repite y el plan no cuenta | ⏸ | Une N51 |
 | N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
-| N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ⏸ **prioridad 1** | Reutiliza N59 |
+| N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ⏸ **adelantada por el hogar (D-N90 d, 10/12): tras el 12/12 y `?v3=1`** | Necesita simular el motor diario **sin persistir** (hoy `app.js` guarda la foto en cada ejecución); no es una suma de deltas |
 | N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ | Barata |
 | N77 | Alcance visible del ajuste (hasta qué mes) | ⏸ | Cierra el fallo de ventana |
 | N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ⏳ | Base de N67 |
@@ -126,12 +126,12 @@ El hogar respondió el 10/12: **sí a N121 y N123** (se construyen ya: no cambia
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
 - **Rama sobrante `claude/colchon-nombres`** (mismo commit que la asignada): la borra el hogar en GitHub (desde aquí no hay permiso). También `claude/barra-r2-safari`.
-- **Objetivo de meses (colchón)**: Previsión compara el margen de liquidez con el objetivo de Ajustes (`emergencyBufferMonths`, que es de colchón de emergencia). Con las mismas cifras, «por debajo de vuestro objetivo» puede salir en una pantalla y no en la otra. Recomendación mía (rechazada el 9/12 en favor de «dos nombres»): unificar en el ahorro separado. **Abierto**; detalle en `PROJECT_STATE.md` (9/12 (10)).
+- ~~**Objetivo de meses (colchón)**~~ **Resuelto el 10/12 (D-N90 c, opción 1; Previsión ya no lo compara con el margen de liquidez).** Antes: Previsión compara el margen de liquidez con el objetivo de Ajustes (`emergencyBufferMonths`, que es de colchón de emergencia). Con las mismas cifras, «por debajo de vuestro objetivo» puede salir en una pantalla y no en la otra. Recomendación mía (rechazada el 9/12 en favor de «dos nombres»): unificar en el ahorro separado. **Abierto**; detalle en `PROJECT_STATE.md` (9/12 (10)).
 - **P2 del audit Impeccable sin hacer:** arranque lento (se mide con N97) y tipografía en píxeles (197 `font-size` en px en `tema-v2.css`). **Hecho el 10/12:** botones de 38 px a 44 px en el móvil.
 - **De la auditoría:** ~920 colores fijos (refactor grande), peso de carga, reconciliar F2/F3 de verdad (una sola medida de colchón), «Ver cuadro» (`visual-detail`).
 - **«Después de enseñarla»:** compartir datos con la cuenta de la segunda persona (A3 opción 2, hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), P4 (b), «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4 (Decidir, hasta tener los datos del crédito), CAT-10/12/14/15, E10, la regla fija de «Colchón deuda» y «Hucha Coche» del Cuadro de mandos antiguo.
 - **Rediseño «De la cifra al veredicto» (R6-R12)**, `docs/PROPUESTA_REDISENO_2026-12-09.md`: D-N89 (2) mayúsculas y (3) cuándo, **sin respuesta**.
-- **Las diez funcionalidades semanales** (D-N88 b): la siguiente tanda, **a partir del lunes 14/12** (serán N118-N127).
+- **Las diez funcionalidades semanales** (D-N88 b): contadas desde el 10/12 (N118-N127 es la de esa fecha); la siguiente, el **17/12** (serán N128-N137).
 - **Esperando al hogar:** N15 (entrevista), N17/N18 (14/1 y 14/12), D-N68 (c-g), D-N69, informe de N26 hacia el 18-20/12.
 
 ## 4. Cómo se mantiene
