@@ -8130,6 +8130,64 @@
   }
 }
 
+/* N75 (D-N90 d, 10/12/2026; solo con ?v3=1) · «Qué pasará con el suelo» dentro de «Qué ocurrirá». Verde, ámbar y rojo llevan además un signo
+   (✓ ▲ ✖) y su frase: nunca solo color (WCAG 1.4.1). Sin borde de color a un lado ni tarjeta dentro de tarjeta: un fondo suave y su borde. */
+:root[data-tema="v2"] .prev-v2-vista-previa {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--e19-border);
+  border-radius: 10px;
+  background: var(--e19-surface-soft);
+}
+
+:root[data-tema="v2"] .prev-v2-vista-previa.is-ok {
+  background: var(--e19-success-soft);
+  border-color: var(--e19-success-soft-border);
+}
+
+:root[data-tema="v2"] .prev-v2-vista-previa.is-aviso {
+  background: var(--e19-warning-soft);
+}
+
+:root[data-tema="v2"] .prev-v2-vista-previa.is-malo {
+  background: var(--e19-danger-soft);
+  border-color: var(--e19-danger-soft-border);
+}
+
+:root[data-tema="v2"] .prev-v2-vista-titulo {
+  margin: 0 0 8px;
+}
+
+:root[data-tema="v2"] .prev-v2-vista-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+:root[data-tema="v2"] .prev-v2-vista-tabla :is(th, td) {
+  padding: 4px 6px;
+  text-align: right;
+  vertical-align: top;
+}
+
+:root[data-tema="v2"] .prev-v2-vista-tabla :is(th[scope="row"], thead th:first-child) {
+  text-align: left;
+  font-weight: 600;
+}
+
+:root[data-tema="v2"] .prev-v2-vista-tabla small {
+  display: block;
+  color: var(--e19-muted, inherit);
+  font-size: 0.78rem;
+}
+
+:root[data-tema="v2"] .e19-btn.prev-v2-aplicar-malo {
+  border: 2px solid var(--e19-danger);
+  background: var(--e19-surface);
+  color: var(--e19-danger-ink);
+}
+
 /* Auditoría Impeccable, P2 (10/12/2026): los botones de 38 px pasan a 44 px en el móvil (≤ 860 px), la diana cómoda para el pulgar.
    El 38 venía de la regla global `button { min-height: 38px }` de styles.css. `:where()` deja esta regla con la misma especificidad
    que aquella (0,0,1) y, por ir después, la sustituye SIN pisar ningún override de clase: los términos «¿qué es?», los puntos de
