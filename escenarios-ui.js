@@ -391,12 +391,12 @@ function escenarioMotorSummaryFor(result, months) {
       )
     : null;
   const liquidezFinal = series.length ? series.at(-1).totalLiquidity : null;
-  const avgCoreSpend = series.length ? escenarioMotorAverageCoreSpend(series) : 0;
   return {
     minimoLiquidez: series.length ? Math.min(...series.map((row) => row.totalLiquidity)) : null,
     liquidezFinal,
     libreDeDeuda: escenarioMotorLibreDeDeuda(result.debtStateFinal, months),
-    mesesColchon: avgCoreSpend > 0 && liquidezFinal !== null ? round2(liquidezFinal / avgCoreSpend) : null,
+    // N118 (10/12/2026): el colchón es lo que sobra de la liquidez sobre la reserva protegida de ese mes, entre lo que se paga al mes (misma medida que Hoy y Previsión).
+    mesesColchon: series.length && liquidezFinal !== null ? FinanceCanonicalForecastContract.cushionMonthsAt(series, series.length - 1, typeof agentCaixaFloor === "function" ? agentCaixaFloor() : 0) : null,
     ahorroAnual: series.length ? escenarioMotorAhorroAnual(series) : null,
     peorMesClave: worst?.key || null,
     peorMesValor: worst ? Number(worst.totalLiquidity ?? 0) : null,

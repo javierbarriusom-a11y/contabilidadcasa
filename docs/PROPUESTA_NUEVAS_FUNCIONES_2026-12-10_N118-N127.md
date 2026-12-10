@@ -47,6 +47,8 @@
 
 ### N118 · Una sola vara para el colchón (mejora de «Construir colchón» y «Colchón en el punto más bajo») · P1 · S-M · sin superficie nueva
 
+> **Estado (10/12, más tarde): HECHA con otro diseño.** El hogar la reabrió con los números a la vista y eligió una sola medida, **(liquidez − reserva protegida) ÷ (gasto + cuotas)**, en toda la app; Hoy 0,7 meses y 1,2 a final de mes (antes 1,2 y 3,1). El diseño de abajo (comparar con el ahorro separado) se descartó. Ver `PROJECT_STATE.md` (10/12 (3)).
+
 - **Problema.** Hoy se han nombrado distinto las dos medidas (colchón de emergencia, margen de liquidez), pero **siguen siendo dos números** y
   Previsión compara el margen (que incluye la cuenta corriente) con el objetivo de meses de Ajustes, que es de emergencia. Con las mismas
   cifras, «por debajo de vuestro objetivo» puede salir en una pantalla y no en la otra.

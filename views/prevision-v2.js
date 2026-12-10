@@ -750,9 +750,12 @@ function previsionV2CompararHtml(prueba, today) {
   const bajadaVista = redondea(c.low.value, c.low.date) - redondea(c.baseLow.value, c.baseLow.date);
   // FX-20: el colchón en meses en el punto más bajo, con el gasto corriente medio del plan en los dos lados (así la diferencia
   // son meses de gasto normal que se pierden, y un imprevisto no infla el gasto de un mes).
-  const gasto = typeof escenarioMotorAverageCoreSpend === "function" && typeof canonicalEngineRuns !== "undefined" ? escenarioMotorAverageCoreSpend(canonicalEngineRuns.active?.rows || []) : 0;
-  const colchonPlan = contract.cushionMonths?.(c.baseLow.value, gasto) ?? null;
-  const colchonPrueba = contract.cushionMonths?.(c.low.value, gasto) ?? null;
+  // N118 (10/12/2026): el colchón es la liquidez que sobra sobre la reserva protegida de ese mes, entre lo que se paga al mes (gasto + cuotas de deuda): una sola medida en toda la app.
+  const filasMotor = typeof canonicalEngineRuns !== "undefined" ? canonicalEngineRuns.active?.rows || [] : [];
+  const sueloReserva = typeof agentCaixaFloor === "function" ? agentCaixaFloor() : 0;
+  const gasto = contract.monthlyObligations?.(filasMotor) ?? 0;
+  const colchonPlan = contract.cushionMonthsAtDate?.(filasMotor, c.baseLow.date, c.baseLow.value, sueloReserva) ?? null;
+  const colchonPrueba = contract.cushionMonthsAtDate?.(filasMotor, c.low.date, c.low.value, sueloReserva) ?? null;
   // Con «−» y no con el guion de toLocaleString, como el resto de cifras de la tabla.
   const decimaConSigno = (value) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
   // En la tabla, la unidad va en la etiqueta: «−0,7 meses» no cabe en la columna a 390 px.
@@ -769,7 +772,7 @@ function previsionV2CompararHtml(prueba, today) {
     filas.splice(2, 0, ["Cuenta corriente, lo más bajo", [previsionV2Saldo(cuentaPlan.low.value, cuentaPlan.low.date, today), previsionV2Fecha(cuentaPlan.low.date, today)], [previsionV2Saldo(cuentaPrueba.low.value, cuentaPrueba.low.date, today), previsionV2Fecha(cuentaPrueba.low.date, today)], dif(redondea(cuentaPrueba.low.value, cuentaPrueba.low.date) - redondea(cuentaPlan.low.value, cuentaPlan.low.date))]);
   }
   if (colchonPlan !== null && colchonPrueba !== null) {
-    filas.splice(1, 0, ["Margen de liquidez en el punto más bajo (meses)", decima(colchonPlan), decima(colchonPrueba), difMeses(Math.round((colchonPrueba - colchonPlan) * 10) / 10)]);
+    filas.splice(1, 0, ["Colchón en el punto más bajo (meses)", decima(colchonPlan), decima(colchonPrueba), difMeses(Math.round((colchonPrueba - colchonPlan) * 10) / 10)]);
   }
   // El final del horizonte elegido, si no es el 31/12: ahí se ve lo que la prueba acumula (la cuota más alta, mes a mes).
   if (c.end && c.end.date !== c.yearEnd?.date) {
@@ -805,7 +808,7 @@ function previsionV2CompararHtml(prueba, today) {
   // la comparación podía salir en una pantalla y no en la otra con las mismas cifras. El margen se sigue enseñando en la tabla, sin objetivo.
   const fraseFinal = previsionV2Veredicto(prueba, c, cuentaNueva || cuentaPeor) + fraseCompleta;
   const nota = previsionV2Nota(prueba, today);
-  const notaColchon = colchonPlan !== null ? ` Margen de liquidez: cuántos meses de gasto corriente (${money(contract.roundForHorizon(gasto, 0))} al mes de media en los próximos 12) cubre toda la liquidez, cuenta corriente incluida; no es el colchón de emergencia de Hoy.` : "";
+  const notaColchon = colchonPlan !== null ? ` Colchón: cuántos meses de lo que se paga al mes cubre la liquidez que sobra sobre la reserva protegida. Lo que se paga al mes: ${money(contract.roundForHorizon(gasto, 0))} (gasto y cuotas, de media en los próximos 12).` : "";
   // FX-20: con dos pruebas, cuánto baja el punto más bajo cada una sola y juntas (juntas pueden quitar más que la suma).
   const separado = prueba.combined ? previsionV2PorSeparado(prueba, today, redondea) : "";
   return `${fila}
@@ -879,7 +882,8 @@ function previsionV2CaminosHtml(prueba, today) {
     const unAno = previsionV2AddDays(revision.nextReview, 365);
     const to = rows.at(-1).date < unAno ? rows.at(-1).date : unAno;
     const ctx = { S, input: previsionV2Entrada(), rows, today, to, floor: Number(previsionV2Ultimo?.floor) || 0, checkingFloor: previsionV2SueloCuenta() };
-    const gasto = typeof escenarioMotorAverageCoreSpend === "function" && typeof canonicalEngineRuns !== "undefined" ? escenarioMotorAverageCoreSpend(canonicalEngineRuns.active?.rows || []) : 0;
+    const filasMotor = typeof canonicalEngineRuns !== "undefined" ? canonicalEngineRuns.active?.rows || [] : [];
+    const sueloReserva = typeof agentCaixaFloor === "function" ? agentCaixaFloor() : 0;
     const pct = (value) => `${Number(value).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
     const elegido = `mas-${Number(prueba.params?.points) || 1}`;
     const filas = paths.map((path) => {
@@ -888,7 +892,7 @@ function previsionV2CaminosHtml(prueba, today) {
       const de = path.shocks.reduce((sum, shock) => sum + Number(shock.from), 0);
       const a = path.shocks.reduce((sum, shock) => sum + Number(shock.to), 0);
       const cambio = Math.round(a - de);
-      const colchon = low ? contract.cushionMonths?.(low.value, gasto) ?? null : null;
+      const colchon = low ? contract.cushionMonthsAtDate?.(filasMotor, low.date, low.value, sueloReserva) ?? null : null;
       return { path, low, de, a, cambio, colchon };
     }).filter((fila) => fila.low);
     if (!filas.length) return "";
@@ -900,14 +904,14 @@ function previsionV2CaminosHtml(prueba, today) {
     const baja = filas.some((fila) => fila.cambio < 0);
     const fija = filas.find((fila) => fila.path.id === "fija");
     const notas = [
-      `Hoy pagáis ${money(Math.round(filas[0].de))} al mes. Margen de liquidez: cuántos meses de gasto corriente cubre toda la liquidez en su punto más bajo hasta un año después de la revisión (${previsionV2Fecha(to, today)}).`,
+      `Hoy pagáis ${money(Math.round(filas[0].de))} al mes. Colchón: cuántos meses de lo que se paga al mes cubre la liquidez que sobra sobre la reserva, en su punto más bajo hasta un año después de la revisión (${previsionV2Fecha(to, today)}).`,
       baja ? "Si la cuota baja, la previsión no lo suma: se queda en el lado prudente." : "",
       fija ? `El fijo, desde la revisión, con la oferta tecleada en Ajustes (${pct(fija.path.rate)}${oferta.desde ? `, de ${typeof escenarioMotorMonthLabel === "function" ? escenarioMotorMonthLabel(oferta.desde) : oferta.desde}` : ""}); el tipo mixto no se puede teclear todavía.` : "Con una oferta a tipo fijo tecleada en Ajustes, saldría aquí como cuarto camino.",
     ].filter(Boolean).join(" ");
     return `<div class="prev-v2-caminos" data-fx27-caminos>
       <h4 class="prev-v2-caminos-titulo" id="prevV2CaminosTitulo">La revisión del ${escapeHtml(cuando)}, en ${fija ? "cuatro" : "tres"} caminos</h4>
       <table class="e19-table prev-v2-impacto-tabla prev-v2-caminos-tabla" aria-labelledby="prevV2CaminosTitulo">
-        <thead><tr><th scope="col">Camino</th><th scope="col">Cuota</th><th scope="col">Al mes</th><th scope="col">Margen (meses)</th></tr></thead>
+        <thead><tr><th scope="col">Camino</th><th scope="col">Cuota</th><th scope="col">Al mes</th><th scope="col">Colchón (meses)</th></tr></thead>
         <tbody>${cuerpo}</tbody>
       </table>
       <p class="e19-kpi-note">${escapeHtml(notas)}</p>
@@ -2995,8 +2999,9 @@ function previsionV2Anual(rows, today) {
     const puntos = L.yearEnds(rows, today);
     const impactos = contract.assumptionImpacts((entrada) => engine.buildScenario(entrada, null, { reason: "fx50-anual" }), previsionV2Entrada(), { targets: puntos.map((punto) => punto.monthKey) });
     const liquidez = L.monthEnds(rows, today);
-    const gasto = typeof escenarioMotorAverageCoreSpend === "function" ? escenarioMotorAverageCoreSpend(canonicalEngineRuns.active?.rows || []) : 0;
-    const colchon = Math.max(0, Number(state?.emergencyBufferMonths) || 0) * gasto;
+    // N118: el objetivo de colchón, en euros, es la reserva protegida más los meses objetivo de lo que se paga al mes.
+    const filasMotor = canonicalEngineRuns.active?.rows || [];
+    const colchon = Math.max(0, Number(state?.emergencyBufferMonths) || 0) * contract.monthlyObligations(filasMotor) + contract.cushionReserveAt(filasMotor, 0, typeof agentCaixaFloor === "function" ? agentCaixaFloor() : 0);
     result = {
       anos: L.fan(puntos, impactos),
       ...L.milestones({ debt: previsionV2DeudaMensual(liquidez), liquidity: liquidez, cushionTarget: colchon, goals }),

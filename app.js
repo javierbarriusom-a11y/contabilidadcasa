@@ -21244,8 +21244,9 @@ function savingsPlanCalculations() {
   const savingsRate = monthlyIncomeTotal ? monthlySavingPotential / monthlyIncomeTotal : 0;
   const debtToIncomeRatio = monthlyIncomeTotal ? debtServiceMonthlyTotal / monthlyIncomeTotal : 0;
   const emergencyFundTarget = round2(Math.max(1, operationalMonthlyTotal + debtServiceMonthlyTotal) * v.emergencyBufferMonths);
-  const emergencyFundGap = Math.max(0, emergencyFundTarget - v.initialEmergencyFund);
-  const currentCoverage = totalSpendTarget ? v.initialEmergencyFund / Math.max(1, operationalMonthlyTotal + debtServiceMonthlyTotal) : 0;
+  const cushion = FinanceCanonicalForecastContract.cushionToday(canonicalEngineRuns.active?.rows || [], round2(Number(accountBalancesFromState().total || 0)), agentCaixaFloor(), operationalMonthlyTotal + debtServiceMonthlyTotal); // N118: colchón único (liquidez sobre la reserva ÷ gasto y cuotas)
+  const emergencyFundGap = Math.max(0, emergencyFundTarget - cushion.amount);
+  const currentCoverage = totalSpendTarget ? cushion.months : 0;
   const buildMonths = currentCoverage < 3 ? 9 : 12;
   const minMonthlyForBuffer = emergencyFundGap / buildMonths;
   const monthsToComplete = monthlySavingPotential > 0 ? emergencyFundGap / monthlySavingPotential : 0;
@@ -21256,9 +21257,7 @@ function savingsPlanCalculations() {
   const suggestedAmortization = round2((extraTotal * (v.extraToAmortizationPct / 100)) / horizon);
   const currentSavingTarget = round2(Number(state.recommendedSavings || 0));
   const currentAppliedAverage = round2(averageRows(rows, (row) => row.saving));
-  const projectedCoverage12 = rows.at(-1)
-    ? rows.at(-1).savings / Math.max(1, operationalMonthlyTotal + debtServiceMonthlyTotal)
-    : currentCoverage;
+  const projectedCoverage12 = (cushion.rows.length >= 12 ? FinanceCanonicalForecastContract.cushionMonthsAt(cushion.rows, 11, agentCaixaFloor()) : null) ?? currentCoverage;
   return {
     values: v,
     detected,
@@ -21280,6 +21279,7 @@ function savingsPlanCalculations() {
     recommendedSaving,
     suggestedAmortization,
     currentCoverage,
+    currentCushionAmount: cushion.amount, protectedReserve: cushion.reserve, currentLiquidity: cushion.liquidity,
     projectedCoverage12,
     currentSavingTarget,
     currentAppliedAverage,
@@ -21557,7 +21557,7 @@ function renderSavingsPlan() {
     ["Amortizaciones/liquidaciones cargadas", "Coste de liquidación menos alivio posterior", `${calc.detected.decisionImpact12.debtDecisionCount} ${calc.detected.decisionImpact12.debtDecisionCount === 1 ? "decisión" : "decisiones"}: coste ${money(calc.detected.decisionImpact12.debtAmortization, true)}; alivio ${money(calc.detected.decisionImpact12.debtRelief, true)}`, money(calc.detected.decisionImpact12.netDecisionImpact / Math.max(1, calc.rows.length), true), calc.detected.decisionImpact12.debtDecisionCount ? "OK: amortizaciones y alivios incluidos." : "Sin amortizaciones simuladas en el periodo."],
     ["Margen medio antes de ahorrar", "Ingresos - gasto operativo - deuda - proyectos", `${money(calc.monthlyIncomeTotal, true)} - ${money(calc.totalSpendTarget, true)}`, money(calc.monthlySavingPotential, true), calc.monthlySavingPotential > 0 ? "OK: hay margen positivo." : "Revisar: no hay margen para ahorrar."],
     ["Colchón objetivo", "Gasto esencial medio * meses objetivo", `${money(calc.operationalMonthlyTotal + calc.debtServiceMonthlyTotal, true)} * ${calc.values.emergencyBufferMonths}`, money(calc.emergencyFundTarget, true), "Ajustable según tolerancia de riesgo."],
-    ["Gap de colchón", "Colchón objetivo - colchón actual", `${money(calc.emergencyFundTarget, true)} - ${money(calc.values.initialEmergencyFund, true)}`, money(calc.emergencyFundGap, true), calc.emergencyFundGap > 0 ? "Priorizar colchón antes de amortizar agresivamente." : "Colchón cubierto; se puede priorizar amortización/inversión."],
+    ["Gap de colchón", "Colchón objetivo - colchón actual", `${money(calc.emergencyFundTarget, true)} - ${money(calc.currentCushionAmount, true)}`, money(calc.emergencyFundGap, true), calc.emergencyFundGap > 0 ? "Priorizar colchón antes de amortizar agresivamente." : "Colchón cubierto; se puede priorizar amortización/inversión."],
     ["Ahorro aconsejable", "Máximo entre gap repartido y 55% del margen, limitado por caja", `Gap / ${calc.buildMonths} meses y margen ${money(calc.monthlySavingPotential, true)}`, money(calc.recommendedSaving, true), calc.recommendedSaving <= calc.monthlySavingPotential ? "OK: compatible con flujo actual." : "Revisar: supera el margen disponible."],
     ["Amortización extra orientativa", "% de extras destinado a amortizar", `${money(calc.extraTotal, true)} * ${calc.values.extraToAmortizationPct.toFixed(1)}% / 12`, money(calc.suggestedAmortization, true), calc.suggestedAmortization ? "Aplicar en meses de extra o al liquidar deuda concreta." : "Sin extras detectadas en próximos 12 meses."],
   ];
@@ -26749,7 +26749,7 @@ function renderHomeDashboard() {
   } else if (savings.currentCoverage < savings.values.emergencyBufferMonths) {
     todayRead = {
       title: "Construir colchón antes de acelerar",
-      text: `Colchón de emergencia (ahorro separado): ${Number(savings.currentCoverage).toLocaleString("es-ES", { maximumFractionDigits: 1 })} meses frente a un objetivo de ${savings.values.emergencyBufferMonths} (la cuenta corriente no cuenta). Ahorro sugerido: ${money(savings.recommendedSaving, true)}/mes.`,
+      text: `Colchón: ${Number(savings.currentCoverage).toLocaleString("es-ES", { maximumFractionDigits: 1 })} meses de lo que pagáis al mes por encima de la reserva protegida, frente a un objetivo de ${savings.values.emergencyBufferMonths}. Ahorro sugerido: ${money(savings.recommendedSaving, true)}/mes.`,
       status: coverageStatus,
       target: "savings-plan",
       cta: "Plan ahorro",
@@ -29635,7 +29635,7 @@ function renderPlanPrevision() {
 
   const savingRow = planPrevisionRowHtml("Ahorro", savingByMonth, months, { negativeClass: false });
   const resultRow = planPrevisionRowHtml("Resultado del mes", resultByMonth, months, { emphasize: true, worstKey });
-  const cushionRow = planPrevisionRowHtml("Colchón", liquidityByMonth, months, {
+  const cushionRow = planPrevisionRowHtml("Liquidez", liquidityByMonth, months, {
     emphasize: true,
     worstKey,
     cellHtml: (value) => {
@@ -29651,8 +29651,8 @@ function renderPlanPrevision() {
     // T17: la cifra de reserva ya gobierna el color de la fila «Colchón» de abajo, pero antes solo
     // aparecía metida en la frase de floor.source — sin decir la cifra por delante, quien ajusta un
     // previsto no la ve sin salir de la pantalla (heurístico 6, docs/OPT21_CHECKLIST_NIELSEN.md).
-    legend.textContent = `Reserva protegida: ${money(floor.value, true)}. Colchón: liquidez al cierre de cada mes frente a ${floor.source}.${
-      worstKey ? ` Peor mes: ${escenarioMotorMonthLabel(worstKey)}, marcado en Resultado y Colchón.` : ""
+    legend.textContent = `Reserva protegida: ${money(floor.value, true)}. Liquidez: el dinero al cierre de cada mes frente a ${floor.source}.${
+      worstKey ? ` Peor mes: ${escenarioMotorMonthLabel(worstKey)}, marcado en Resultado y Liquidez.` : ""
     }`;
   }
 
@@ -30170,16 +30170,14 @@ const ANALISIS_WINDOWS = {
 };
 let analisisWindowKey = "12m";
 
-// A-2: una fila por mes con el colchón en meses (liquidez ÷ gasto medio), nunca «cuadra por
+// A-2: una fila por mes con el colchón en meses (N118: liquidez sobre la reserva ÷ lo que se paga al mes), nunca «cuadra por
 // definición» — si no hay gasto medio con el que dividir, el mes queda sin dato (`monthsValue:
 // null`), no en cero (regla transversal 04).
 function analisisCushionBand(months, simRows, targetMonths) {
-  const avgCoreSpend = escenarioMotorAverageCoreSpend(simRows);
-  const byKey = new Map(simRows.map((row) => [row.detailMonthKey, row]));
+  const indexByKey = new Map(simRows.map((row, index) => [row.detailMonthKey, index]));
   return months.map((month) => {
-    const row = byKey.get(month.key);
-    const liquidity = row ? Number(row.totalLiquidity ?? 0) : null;
-    const monthsValue = liquidity === null || avgCoreSpend <= 0 ? null : round2(liquidity / avgCoreSpend);
+    const index = indexByKey.get(month.key);
+    const monthsValue = index === undefined ? null : FinanceCanonicalForecastContract.cushionMonthsAt(simRows, index, agentCaixaFloor());
     const level = monthsValue === null ? "sin-dato" : FinanceCanonicalCushion.cushionLevel(monthsValue, targetMonths);
     return { key: month.key, label: month.label, monthsValue, level, closed: isClosedMonthKey(month.key) };
   });

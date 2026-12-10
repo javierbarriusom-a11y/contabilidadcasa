@@ -90,3 +90,5 @@ cuando la app esté cerrada.
 **8/12:** se suman las **diez propuestas N87-N96** (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-08_N87-N96.md`: bancos conectados, bandeja única, de dónde sale cada cifra, previsión anclada al último saldo, diario de decisiones, documentos, la Renta en la Agenda, resumen semanal para compartir, modo esencial y metas con fecha).
 
 **7/12:** se suman las **diez propuestas N75-N84** (`docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md` §10: vista previa del suelo, libro de ajustes, alcance del ajuste, naturaleza de la partida, banda de incertidumbre, tarjetas por titular, borrador, ficha de consulta, calendario, ritmo del mes). **Posible fallo E1 sin confirmar:** «Ajustar 12 meses» escribe solo 12 meses y deja lo posterior como estaba; se confirma el 8/12 con la Agenda en «12 meses» y, si es real, se arregla como fallo.
+
+**10/12 (después): N118 reabierta por el hogar y hecha antes del 12/12** (definición «liquidez sobre la reserva protegida», cifra de Hoy la de hoy). Cambia cifras visibles del colchón (Hoy 1,2 → 0,7; Previsión/Análisis/Escenarios 3,1 → 1,2 a final de mes) pero no añade superficie. Ver `PROJECT_STATE.md` (10/12 (3)).
