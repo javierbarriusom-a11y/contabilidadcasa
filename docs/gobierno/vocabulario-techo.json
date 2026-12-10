@@ -1,0 +1,14 @@
+{
+  "_nota": "N121 (10/12/2026): techo de las líneas de texto que usan «colchón» para euros o «reserva» para meses. Solo puede bajar. Las del colchón con euros son pantallas heredadas (Plan, Rebalanceo, coche, Línea de crédito…): renombrarlas es decisión del hogar (F3). Para bajar el techo, corrige la línea y baja el número aquí.",
+  "techo": {
+    "colchonConEuros": {
+      "app.js": 20,
+      "camino-deuda-ui.js": 2,
+      "views/executive-advisor.js": 1,
+      "views/new-life-simulation.js": 2
+    },
+    "reservaEnMeses": {
+      "app.js": 3
+    }
+  }
+}
