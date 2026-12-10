@@ -1,4 +1,4 @@
-# Backlog de funcionalidades nuevas pendientes (N25-N127) · 10/12/2026
+# Backlog de funcionalidades nuevas pendientes (N25-N137) · 10/12/2026
 
 > Mapa de todos los backlogs del repositorio: [`../BACKLOG_INDICE.md`](../BACKLOG_INDICE.md)
 
@@ -122,6 +122,23 @@ El hogar respondió el 10/12: **sí a N121 y N123** (se construyen ya: no cambia
 | N126 | La reunión del hogar, 20 minutos | ⏸ | P3; solo si N17 muestra que se usan los tres rituales |
 | N127 | Renovaciones del año (N9 + N92) | ⏸ | **Mi voto: descartar** |
 
+### 2.10 Tanda del 17/12, adelantada al 10/12 (N128-N137, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-17_N128-N137.md`)
+
+Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se construye sin su «sí» (regla E1); las nuevas, solo con `?v3=1` (D-N87).
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| N128 | La vista previa del suelo en todos los cambios y también sobre la cuenta corriente (mejora de N75) | ⏳ | P1, **tras ver N75 en uso una semana**; necesita N133 y N129 |
+| N129 | Prueba de promesa: lo prometido por la vista previa = lo que pasa al aplicar | ⏳ | **P1, ya** (sin UI) |
+| N130 | Desde la última vez: qué ha movido el punto más bajo | ⏳ | P2; necesita N76 |
+| N131 | Qué mueve el punto más bajo: las cinco partidas que más pesan | ⏳ | P2, **tras N133** (60 simulaciones) |
+| N132 | El día que más ayuda mover un cargo | ⏳ | **P3, con condición** (N69 y la precedencia de fechas de D-N90 b) |
+| N133 | Lo que tarda el motor, medido en el dispositivo (y estado «calculando» de N75) | ⏳ | **P1, ya** (solo lectura) |
+| N134 | «Qué cambia» antes de importar, con el saldo y la cobertura | ⏳ | P2; sin simular hasta N90 |
+| N135 | Una sola manera de confirmar un cambio peligroso (retira el último `window.confirm`) | ⏳ | P2; toca `app.js` (CAT-17) |
+| N136 | Retomar donde lo dejasteis: el gasto a medias | ⏳ | P2, **solo si el contador de arranques en frío lo justifica** |
+| N137 | Graduar lo que está tras `?v3=1`: criterio y una sola puerta | ⏳ | P2, antes del 14/1 |
+
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
@@ -131,7 +148,7 @@ El hogar respondió el 10/12: **sí a N121 y N123** (se construyen ya: no cambia
 - **De la auditoría:** ~920 colores fijos (refactor grande), peso de carga, reconciliar F2/F3 de verdad (una sola medida de colchón), «Ver cuadro» (`visual-detail`).
 - **«Después de enseñarla»:** compartir datos con la cuenta de la segunda persona (A3 opción 2, hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), P4 (b), «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4 (Decidir, hasta tener los datos del crédito), CAT-10/12/14/15, E10, la regla fija de «Colchón deuda» y «Hucha Coche» del Cuadro de mandos antiguo.
 - **Rediseño «De la cifra al veredicto» (R6-R12)**, `docs/PROPUESTA_REDISENO_2026-12-09.md`: D-N89 (2) mayúsculas y (3) cuándo, **sin respuesta**.
-- **Las diez funcionalidades semanales** (D-N88 b): contadas desde el 10/12 (N118-N127 es la de esa fecha); la siguiente, el **17/12** (serán N128-N137).
+- **Las diez funcionalidades semanales** (D-N88 b): contadas desde el 10/12 (N118-N127 es la de esa fecha); la del **17/12 (N128-N137) se hizo ya el 10/12** a petición del hogar; la siguiente, el **24/12** (N138-N147).
 - **Esperando al hogar:** N15 (entrevista), N17/N18 (14/1 y 14/12), D-N68 (c-g), D-N69, informe de N26 hacia el 18-20/12.
 
 ## 4. Cómo se mantiene

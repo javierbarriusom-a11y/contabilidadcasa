@@ -75,7 +75,7 @@ Esta autorización tampoco necesita repetirse en cada sesión: ya quedó tomada 
 **Ritmo cambiado el 8/12/2026 (D-N88 b, «semanales»):** el análisis crítico sigue en **cada** conversación; las diez funcionalidades nuevas,
 **una vez por semana** (de lunes a domingo): la primera conversación de la semana mira si ya hay un `docs/PROPUESTA_NUEVAS_FUNCIONES_<fecha>_*`
 con fecha de esa semana y, si no lo hay, las propone. **Aclarado el 10/12 (hoja del hogar: «semanal, empezando hoy»):** la semana se cuenta desde
-el 10/12; N118-N127 es la tanda de esa fecha y la siguiente toca el **17/12** (después, cada siete días). Lo de abajo sigue valiendo en todo lo demás.
+el 10/12; N118-N127 es la tanda de esa fecha y la del **17/12 (N128-N137) se hizo por adelantado el 10/12** a petición del hogar; la siguiente toca el **24/12** (después, cada siete días). Lo de abajo sigue valiendo en todo lo demás.
 
 Decisión del usuario del **8 de diciembre de 2026** (D-N80), para que no tenga que repetirla:
 
