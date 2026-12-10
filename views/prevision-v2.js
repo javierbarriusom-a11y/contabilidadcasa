@@ -1641,6 +1641,38 @@ const PREVISION_V2_VISTA_DIAS = 365;
 let previsionV2VistaCache = { key: "", value: null };
 let previsionV2VistaRojoConfirmado = false; // el segundo toque de «Aplicar» cuando el cambio baja del suelo
 
+// N133 (10/12/2026): lo que tarda el motor en ESTE dispositivo. Cada simulación calculada (no las de la caché) anota su duración; el informe de N26 las
+// lee como agregados (cuántas, la primera, la mediana y el p95, en ms; nada del hogar). Presupuesto: si en este dispositivo la mediana pasa de 300 ms,
+// la vista previa deja de calcular en el pintado: dice «Calculando…» y calcula después, sin bloquear la pantalla (el primer cálculo es siempre inmediato,
+// porque es el que mide). `globalThis.__previsionV2PresupuestoMs` existe solo para que las pruebas fuercen el camino lento.
+const PREVISION_V2_MOTOR_PRESUPUESTO_MS = 300;
+const PREVISION_V2_MOTOR_MUESTRAS = 50;
+let previsionV2MotorMs = [];
+let previsionV2MotorPrimera = null;
+let previsionV2VistaPendiente = ""; // clave de la simulación diferida que ya está en marcha
+
+function previsionV2MotorAnotar(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return;
+  if (previsionV2MotorPrimera === null) previsionV2MotorPrimera = Math.round(ms);
+  previsionV2MotorMs.push(Math.round(ms));
+  if (previsionV2MotorMs.length > PREVISION_V2_MOTOR_MUESTRAS) previsionV2MotorMs.shift();
+}
+
+/** { n, primera, mediana, p95 } en ms de las simulaciones calculadas en esta sesión, o null si aún no hay ninguna. */
+function previsionV2MotorMedidas() {
+  if (!previsionV2MotorMs.length) return null;
+  const orden = [...previsionV2MotorMs].sort((x, y) => x - y);
+  const p = (q) => orden[Math.min(orden.length - 1, Math.ceil(orden.length * q) - 1)];
+  return { n: previsionV2MotorMs.length, primera: previsionV2MotorPrimera, mediana: p(0.5), p95: p(0.95) };
+}
+
+function previsionV2MotorLento() {
+  const medidas = previsionV2MotorMedidas();
+  const presupuesto = Number.isFinite(globalThis.__previsionV2PresupuestoMs) ? globalThis.__previsionV2PresupuestoMs : PREVISION_V2_MOTOR_PRESUPUESTO_MS;
+  return Boolean(medidas) && medidas.mediana > presupuesto;
+}
+globalThis.previsionV2MotorMedidas = previsionV2MotorMedidas;
+
 /** El punto más bajo y el saldo al final de los próximos 12 meses de una línea diaria, o null. */
 function previsionV2VistaMedir(rows, today) {
   const contract = globalThis.FinanceCanonicalForecastContract;
@@ -1662,6 +1694,7 @@ function previsionV2VistaSimular(cambios, today) {
     if (!antes) return null;
     const guardados = cambios.map((cambio) => ({ key: cambio.key, estaba: Object.prototype.hasOwnProperty.call(seriesOverrides, cambio.key), valor: seriesOverrides[cambio.key] }));
     const supuestos = scenarioSettings.forecastAssumptions;
+    const inicio = typeof performance !== "undefined" ? performance.now() : null;
     try {
       cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
       const salidas = typeof projectPlan !== "undefined" ? projectPlan?.outflows || [] : [];
@@ -1671,6 +1704,7 @@ function previsionV2VistaSimular(cambios, today) {
       const despues = previsionV2VistaMedir(foto?.rows, today);
       return despues ? { antes, despues } : null;
     } finally {
+      if (inicio !== null) previsionV2MotorAnotar(performance.now() - inicio);
       guardados.forEach((g) => { if (g.estaba) seriesOverrides[g.key] = g.valor; else delete seriesOverrides[g.key]; });
       scenarioSettings.forecastAssumptions = supuestos;
     }
@@ -1690,11 +1724,26 @@ function previsionV2VistaEstado(vista, floor) {
 }
 
 /** El bloque de la vista previa, y el estado para colorear «Aplicar». Vacío (y sin bloquear nada) si no se puede simular o no hay `?v3=1`. */
-function previsionV2VistaPrevia(cambios, today) {
+function previsionV2VistaPrevia(cambios, today, { sincrono = false } = {}) {
   if (!previsionV2V3() || !cambios?.length) return { html: "", estado: null };
   const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
   const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|${today}|${floor}|${typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : ""}`;
-  if (previsionV2VistaCache.key !== key) previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today) };
+  if (previsionV2VistaCache.key !== key) {
+    // N133: en un dispositivo lento no se calcula dentro del pintado (la pantalla se quedaría parada): se avisa y se calcula justo después.
+    // «Aplicar» pide siempre el cálculo inmediato (`sincrono`): el freno del rojo no puede depender de que haya terminado de calcular.
+    if (!sincrono && previsionV2MotorLento()) {
+      if (previsionV2VistaPendiente !== key) {
+        previsionV2VistaPendiente = key;
+        setTimeout(() => {
+          if (previsionV2VistaCache.key !== key) previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today) };
+          previsionV2VistaPendiente = "";
+          previsionV2Render();
+        }, 30);
+      }
+      return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="calculando" role="status">Calculando qué pasará con el suelo… «Aplicar» funciona ya; si el cambio bajara del suelo, os lo dirá antes de aplicar.</p>`, estado: null };
+    }
+    previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today) };
+  }
   const vista = previsionV2VistaCache.value;
   if (!vista) return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">No he podido simular el efecto sobre el suelo. «Aplicar» funciona como siempre y se deshace hasta recargar.</p>`, estado: null };
   const { estado, diferencia, bajoSuelo } = previsionV2VistaEstado(vista, floor);
@@ -1768,7 +1817,7 @@ function previsionV2VariableAplicarClick(event) {
   else if (boton.matches("[data-prevision-v2-variable-cancelar]")) { previsionV2VariableAplicar = null; previsionV2VistaRojoConfirmado = false; }
   else if (boton.matches("[data-prevision-v2-variable-aplicar]")) {
     const cambios = previsionV2VariableCambios(previsionV2GastoVariable(today), today);
-    if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia(cambios, today).estado)) {
+    if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia(cambios, today, { sincrono: true }).estado)) {
       previsionV2VariableCache = { key: "", value: null };
       previsionV2Render();
       qs("planPrevisionV2")?.querySelector("[data-prevision-v2-variable-aplicar]")?.focus?.();
@@ -2150,7 +2199,7 @@ function previsionV2AjusteClick(event) {
   } else if (aplicar && previsionV2AjustePendiente) {
     const refKey = isoLocalDate(new Date()).slice(0, 7);
     const cambios = previsionV2AjusteCambios(previsionV2AjustePendiente, refKey);
-    if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia(cambios, isoLocalDate(new Date())).estado)) {
+    if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia(cambios, isoLocalDate(new Date()), { sincrono: true }).estado)) {
       previsionV2ContrasteCache = { key: "", value: null };
       previsionV2Render();
       qs("planPrevisionV2")?.querySelector("[data-prevision-v2-ajuste-aplicar]")?.focus?.();

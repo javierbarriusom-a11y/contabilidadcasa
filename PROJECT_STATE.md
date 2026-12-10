@@ -150,6 +150,13 @@ Las sesiones del 18 de noviembre de 2026 (de la 489 a la 498, 10 entradas) se mo
 - **Reglas:** `CLAUDE.md` reitera la regla de las diez funcionalidades con sus matices (encajar con lo que la app ya es, optimizar lo desarrollado) y **mantiene el ritmo semanal** (la siguiente tanda, desde el 14/12); y nombra el backlog como la lista a revisar al empezar y actualizar al cerrar. `docs/ESTADO_VIVO.md`: entrada (11) y los cinco recordatorios.
 - **Pendiente del hogar:** D-N90 (a-d), D-N89 (2) y (3), cómo cierra los datos del 10-11/12, y borrar la rama `claude/colchon-nombres`.
 
+## Cierre de sesión — 10 de diciembre de 2026 (7): N129 y N133 construidas («Construye N129 y N133 ya»)
+
+- **N133 · lo que tarda el motor:** `views/prevision-v2.js` anota la duración de cada simulación calculada de N75 (no las de la caché); `informe-uso-motor.js` y `views/informe-uso.js` las llevan al informe de N26 como cuatro números en `sistema` (`motorN`, `motorPrimera`, `motorMediana`, `motorP95`, en ms; pasan `soloAgregados`) y el resumen las dice, avisando si la mediana pasa de **300 ms**. En un dispositivo que lo pasa, la vista previa pinta «Calculando…» y calcula 30 ms después, sin bloquear; «Aplicar» pide siempre el cálculo inmediato, así el freno del rojo no depende de que haya terminado. Solo con `?v3=1`. No toca `app.js`.
+- **N129 · prueba de promesa:** un barrido e2e de **18 cambios** (2 gastos y 1 ingreso × −300/+120/+5.000 € × 1 y 12 meses): lo prometido = el punto más bajo, su fecha y el saldo a 12 meses reales tras aplicar (< 1 €); el estado verde/ámbar/rojo es el mismo con tres suelos; tras deshacer, ajustes y filas diarias **idénticos**; un motor roto devuelve null sin dejar rastro. **Comprobada rompiéndola a propósito** (+40 € en la simulación): la prueba falla con «prometió 6.827 €, dio 6.867 €».
+- **Cifras:** `npm test` **7.392/7.392** (+3 de `n133-motor-medido`), `npm run verify` verde, 7 e2e N75/N129/N133 verdes. Versiones `20261210n133`.
+- **Límites:** mide la simulación de N75, no `computeCanonicalScenario` entero (eso exigiría tocar `app.js`); sin simulaciones el informe no dice nada del motor; el presupuesto de 300 ms es una cifra mía, sin dato de un iPhone: la decidirá el primer informe real. La hora de generación (`generatedAt`) de los supuestos cambia sola al recalcular: la prueba la ignora a propósito.
+
 ## Cierre de sesión — 10 de diciembre de 2026 (6): tanda N128-N137 hecha por adelantado (solo documentación)
 
 - A petición del hogar («haciéndolas ya»): la tanda semanal del 17/12 se escribe el 10/12 en `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-17_N128-N137.md`, añadida al backlog (§2.10). `CLAUDE.md`: la siguiente toca el **24/12** (N138-N147).

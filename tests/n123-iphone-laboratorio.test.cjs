@@ -17,7 +17,7 @@ function informe(sistema) {
 
 test("N123 · el bloque «sistema» entra en el informe y pasa la comprobación de privacidad", () => {
   const inf = informe(SISTEMA);
-  assert.deepEqual(inf.dispositivos[0].sistema, SISTEMA);
+  assert.deepEqual(inf.dispositivos[0].sistema, { ...SISTEMA, motorN: null, motorPrimera: null, motorMediana: null, motorP95: null }); // N133: sin simulaciones, null
   assert.equal(motor.soloAgregados(inf).ok, true, motor.soloAgregados(inf).mal.join(", "));
   const texto = motor.aTexto(inf);
   assert.match(texto, /"sistema":\{"dpr10":30,"seguraArriba":47,"seguraAbajo":34,"letraBase":16/);
@@ -66,6 +66,6 @@ test("N123 · la vista solo mide tamaños: no lee el valor de ningún campo ni s
 
 test("N123 · versiones nuevas en index.html", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.match(html, /informe-uso-motor\.js\?v=20261210n123/);
-  assert.match(html, /views\/informe-uso\.js\?v=20261210n123/);
+  assert.match(html, /informe-uso-motor\.js\?v=2026121\dn\d+/);
+  assert.match(html, /views\/informe-uso\.js\?v=2026121\dn\d+/);
 });
