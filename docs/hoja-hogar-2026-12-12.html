@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hoja del hogar · antes del 12/12</title>
+<meta name="claude:search" content="Hoja de comprobación paso a paso para dejar lista una app de finanzas del hogar antes de enseñarla el sábado 12 de diciembre. Casillas, campos para cifras y preguntas pendientes, con un botón que copia las respuestas. Parecida a una lista de verificación previa a un lanzamiento." />
+<style>
+  :root { --bg:#f4f5f2; --card:#fff; --ink:#1c2622; --soft:#5b6862; --line:#d5dad6; --green:#14473a; --amber:#8a5a00; --amber-bg:#fff4d6; --red:#9b1c1c; --ok:#1f6b4a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 16px 96px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; line-height:1.2; }
+  h2 { font-size: 1.1rem; margin: 28px 0 8px; }
+  p { margin: 6px 0; }
+  .sub { color: var(--soft); font-size: .92rem; }
+  .regla { background: var(--amber-bg); border: 1px solid #e6cf91; border-radius: 10px; padding: 12px 14px; margin: 16px 0; font-size: .95rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .card.hecho { border-color: #9bc9b2; background: #f3faf6; }
+  label.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; min-height: 44px; }
+  label.check input { width: 24px; height: 24px; margin-top: 2px; flex: 0 0 auto; accent-color: var(--green); }
+  .t { font-weight: 600; }
+  .pasos { margin: 6px 0 0 36px; color: var(--soft); font-size: .92rem; }
+  .pasos li { margin: 2px 0; }
+  .campo { margin: 8px 0 2px 36px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .92rem; }
+  .campo input[type=text], .campo input[type=number], textarea { font: inherit; padding: 8px 10px; border: 1px solid #8a948e; border-radius: 8px; background: #fff; color: var(--ink); min-height: 44px; }
+  .campo input[type=number] { width: 7.5em; }
+  .campo input[type=text] { flex: 1 1 12em; }
+  textarea { width: 100%; min-height: 84px; }
+  .opts { margin: 8px 0 2px 36px; display: grid; gap: 6px; }
+  .opts label { display: flex; gap: 10px; align-items: flex-start; min-height: 40px; cursor: pointer; font-size: .95rem; }
+  .opts input { width: 22px; height: 22px; accent-color: var(--green); margin-top: 1px; }
+  .rec { font-size: .85rem; color: var(--green); margin-left: 36px; }
+  .semaforo { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0 8px; border-bottom: 1px solid var(--line); }
+  .barra { height: 10px; background: #dfe4e0; border-radius: 6px; overflow: hidden; }
+  .barra > i { display: block; height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  .veredicto { margin-top: 6px; font-weight: 600; font-size: .95rem; }
+  .v-si { color: var(--ok); } .v-no { color: var(--red); } .v-esp { color: var(--amber); }
+  button.principal { font: inherit; font-weight: 600; min-height: 48px; padding: 0 20px; border-radius: 10px; border: 0; background: var(--green); color: #fff; cursor: pointer; }
+  button.sec { font: inherit; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #2a6fdb; outline-offset: 2px; }
+  .salida { white-space: pre-wrap; background: #fff; border: 1px dashed #8a948e; border-radius: 10px; padding: 12px; font: .85rem/1.45 ui-monospace,Menlo,monospace; margin-top: 10px; }
+  .aviso { font-size: .88rem; color: var(--soft); }
+  @media (prefers-reduced-motion: reduce) { .barra > i { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hoja del hogar · antes del sábado 12/12</h1>
+  <p class="sub">Se hace hoy, 10/12, en unos 45 minutos con el móvil y el ordenador a mano. Las casillas y lo que escribas se quedan en este navegador; al final, «Copiar mis respuestas» y se pega en la conversación. <strong>No pegues aquí ni copies cifras de cuentas, nombres de comercios ni números de cuenta:</strong> solo los porcentajes, días y síes/noes que pide cada paso.</p>
+
+  <div class="semaforo" aria-live="polite">
+    <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+    <div class="veredicto" id="veredicto">Sin empezar</div>
+  </div>
+
+  <div class="regla"><strong>La regla de decisión (D-N77):</strong> el sábado se enseña <em>solo</em> si salen en verde los pasos marcados «bloquea». Si el viernes la previsión corregida no está (captura de «¿Llego?» después de corregir), no se enseña el 12: se pasa al <strong>22/12</strong>. No se enseña una cifra dudosa.</div>
+
+  <h2>1 · Los datos están a salvo (5 min)</h2>
+  <div class="card" data-id="a1">
+    <label class="check"><input type="checkbox" /><span><span class="t">Copia de seguridad hecha hoy</span> <small>(bloquea)</small><br /><span class="sub">Hoy es el día que más cambios habrá; la copia es lo que permite volver atrás.</span></span></label>
+    <ol class="pasos"><li>Ajustes › Datos › «Descargar copia ahora».</li><li>Comprueba que el archivo está en el móvil o el ordenador.</li><li>Ajustes › Datos › «Probar la copia»: debe decir cuántos movimientos tiene y hasta qué día llega (no restaura nada).</li></ol>
+    <div class="campo"><label>Movimientos en la copia: <input type="number" min="0" inputmode="numeric" data-campo="a1_movs" /></label><label>Llega hasta el día: <input type="text" data-campo="a1_dia" placeholder="p. ej. 9 dic" /></label></div>
+  </div>
+
+  <h2>2 · El saldo cuadra con el banco (10 min)</h2>
+  <div class="card" data-id="b4">
+    <label class="check"><input type="checkbox" /><span><span class="t">Extracto importado con 7 días o menos</span> <small>(bloquea, B4)</small><br /><span class="sub">Si el extracto es viejo, la previsión resta dos veces lo ya cobrado.</span></span></label>
+    <ol class="pasos"><li>Registrar › Importar extracto con el último movimiento del banco.</li><li>Al terminar, lee la línea «qué ha movido este extracto»: debe decir que el saldo pasa a ser el del extracto.</li><li>Compara el saldo de la app con el del banco.</li></ol>
+    <div class="campo"><label>Último día del extracto: <input type="text" data-campo="b4_dia" placeholder="p. ej. 9 dic" /></label></div>
+    <div class="opts"><label><input type="radio" name="b4_cuadra" value="si" /> Cuadra con el banco</label><label><input type="radio" name="b4_cuadra" value="no" /> No cuadra (apunta la diferencia en notas, sin cifras exactas si prefieres)</label></div>
+  </div>
+
+  <h2>3 · La previsión corregida (20 min, lo más importante)</h2>
+  <div class="card" data-id="b2">
+    <label class="check"><input type="checkbox" /><span><span class="t">Cobro incierto fuera del plan base y suelo comprobado</span> <small>(bloquea, B2)</small><br /><span class="sub">El cobro de febrero (fecha y cuantía inciertas) se pone a 0 en Plan › Partidas: es todo o nada, no se pondera ni se mueve de mes.</span></span></label>
+    <ol class="pasos"><li>Plan › Partidas: la fila del cobro incierto de febrero, a 0 en sus meses.</li><li>Plan › Previsión › «¿Llego?»: ningún punto posterior baja de vuestro suelo.</li><li>Mira la línea que dice de qué saldo y extracto parte la previsión y que el 8 es por convención.</li></ol>
+    <div class="opts"><label><input type="radio" name="b2_suelo" value="ok" /> Ningún punto baja del suelo</label><label><input type="radio" name="b2_suelo" value="baja" /> Algún punto baja del suelo (apunta el mes)</label></div>
+    <div class="campo"><label>Mes en que baja, si baja: <input type="text" data-campo="b2_mes" /></label></div>
+  </div>
+  <div class="card" data-id="d85">
+    <label class="check"><input type="checkbox" /><span><span class="t">Datos corregidos con la hoja anterior</span> <small>(bloquea, D-N85 e)</small><br /><span class="sub">Local a su mes típico, la extra de impuestos solo en junio y noviembre, la fila de Hacienda separada (Renta una vez al año; inesperado, previsto 0; reembolsos de viaje como adelantos).</span></span></label>
+    <div class="opts"><label><input type="radio" name="d85" value="todo" /> Todo hecho</label><label><input type="radio" name="d85" value="parte" /> Parte (anota qué falta)</label></div>
+  </div>
+  <div class="card" data-id="captura">
+    <label class="check"><input type="checkbox" /><span><span class="t">Captura de «¿Llego?» después de corregir</span> <small>(bloquea)</small><br /><span class="sub">Sin ella no puedo comprobar que la previsión ya no es optimista. Se manda por la conversación, no se pega aquí.</span></span></label>
+  </div>
+
+  <h2>4 · Segunda persona (10 min)</h2>
+  <div class="card" data-id="a3">
+    <label class="check"><input type="checkbox" /><span><span class="t">Cómo entra a consultar</span> <small>(bloquea si va a mirar el sábado)</small><br /><span class="sub">La invitación «Solo lectura» no comparte los datos (se ve vacía); la vía decidida es entrar en un dispositivo con la sesión del hogar.</span></span></label>
+    <ol class="pasos"><li>Antes, abre Ajustes una vez, para que nada se suba al entrar ella.</li><li>La primera vez, con vuestro móvil al lado y sin cambios a medio hacer.</li><li>Regla «mirar, no tocar»: con <code>?v3=1</code> en la dirección, Ajustes › Cuentas y reserva › «Poner "Solo mirar"» con un PIN impide guardar nada.</li></ol>
+    <div class="opts"><label><input type="radio" name="a3" value="solo-mirar" /> Con «Solo mirar» puesto</label><label><input type="radio" name="a3" value="sin" /> Sin candado: yo vigilo</label><label><input type="radio" name="a3" value="no" /> Aún no decidido</label></div>
+  </div>
+
+  <h2>5 · Que se vea bien en el iPhone (5 min)</h2>
+  <div class="card" data-id="movil">
+    <label class="check"><input type="checkbox" /><span><span class="t">Hoy y Plan vistos en el iPhone, tras los botones de 44 px</span> <small>(no bloquea, pero lo necesito)</small><br /><span class="sub">Los botones crecen hasta 6 px; solo lo he podido ver en un Chromium emulado, no en iPhone.</span></span></label>
+    <div class="opts"><label><input type="radio" name="movil" value="bien" /> Se ve bien</label><label><input type="radio" name="movil" value="mal" /> Algo se ve mal (describe dónde)</label></div>
+  </div>
+
+  <h2>6 · El informe de uso (2 min)</h2>
+  <div class="card" data-id="n26">
+    <label class="check"><input type="checkbox" /><span><span class="t">Informe de N26 copiado</span><br /><span class="sub">Ajustes › Uso de la app › «Copiar el informe» (solo lleva agregados). Pégalo en la conversación, no aquí.</span></span></label>
+    <div class="campo"><label>Gasto con partida (%): <input type="number" min="0" max="100" inputmode="numeric" data-campo="n26_partida" /></label><label>Días de la última copia: <input type="number" min="0" inputmode="numeric" data-campo="n26_copia" /></label></div>
+  </div>
+
+  <h2>7 · Preguntas que esperan tu respuesta</h2>
+  <div class="card" data-id="q1">
+    <p class="t">D-N90 (a) · Panel de previsión</p>
+    <p class="sub">¿Se aprueba el Panel como marco de las propuestas N65-N84? No se construye nada antes del 23/12; la Agenda sigue tras <code>?agenda=1</code>.</p>
+    <div class="opts"><label><input type="radio" name="q_a" value="si" /> Sí</label><label><input type="radio" name="q_a" value="tal-cual" /> Seguir con N65-N74 sin llamarlo «Panel»</label><label><input type="radio" name="q_a" value="no" /> No</label></div>
+  </div>
+  <div class="card" data-id="q2">
+    <p class="t">D-N90 (b) · Mejoras a-f de la propuesta</p>
+    <div class="opts"><label><input type="radio" name="q_b" value="acd" /> Las recomendadas: a, c y d</label><label><input type="radio" name="q_b" value="todas" /> Todas</label><label><input type="radio" name="q_b" value="ninguna" /> Ninguna</label></div>
+  </div>
+  <div class="card" data-id="q3">
+    <p class="t">D-N90 (c) · Objetivo de colchón</p>
+    <p class="sub">Previsión compara el margen de liquidez con el objetivo de Ajustes, que es de ahorro separado: puede salir «por debajo del objetivo» en una pantalla y no en la otra.</p>
+    <div class="opts"><label><input type="radio" name="q_c" value="1" /> 1 · Previsión no lo compara (recomendado)</label><label><input type="radio" name="q_c" value="2" /> 2 · Se queda, diciendo contra qué compara</label></div>
+  </div>
+  <div class="card" data-id="q4">
+    <p class="t">D-N90 (d) · ¿Se adelanta algo del 23/12?</p>
+    <div class="opts"><label><input type="radio" name="q_d" value="no" /> No (recomendado)</label><label><input type="radio" name="q_d" value="n75" /> Solo N75 (vista previa del suelo), como arreglo</label></div>
+  </div>
+  <div class="card" data-id="q5">
+    <p class="t">D-N89 (2) · Antetítulos del rediseño</p>
+    <div class="opts"><label><input type="radio" name="q_89b" value="mayus" /> Mayúsculas y monoespaciada, como las referencias</label><label><input type="radio" name="q_89b" value="min" /> Minúscula</label></div>
+  </div>
+  <div class="card" data-id="q6">
+    <p class="t">D-N89 (3) · Cuándo construir el veredicto de Hoy</p>
+    <div class="opts"><label><input type="radio" name="q_89c" value="22d" /> Tras el 22/12 (mi voto: fase 0 ya, R6 tras el 22/12)</label><label><input type="radio" name="q_89c" value="14e" /> Tras el 14/1, con dos semanas de uso medido</label></div>
+  </div>
+  <div class="card" data-id="q7">
+    <label class="check"><input type="checkbox" /><span><span class="t">Rama <code>claude/colchon-nombres</code> borrada en GitHub</span><br /><span class="sub">Tiene el mismo commit que la de trabajo; desde aquí no tengo permiso.</span></span></label>
+  </div>
+  <div class="card" data-id="q8">
+    <p class="t">Ritmo de las diez propuestas</p>
+    <div class="opts"><label><input type="radio" name="q_ritmo" value="semanal" /> Semanales, desde el lunes 14/12</label><label><input type="radio" name="q_ritmo" value="cada" /> Volver a «cada conversación»</label></div>
+  </div>
+
+  <h2>Notas</h2>
+  <div class="campo" style="margin-left:0"><textarea data-campo="notas" aria-label="Notas" placeholder="Dudas, algo que no se entiende, lo que no cuadra… sin cifras de cuentas."></textarea></div>
+
+  <p style="margin-top:22px"><button type="button" class="principal" id="copiar">Copiar mis respuestas</button> <button type="button" class="sec" id="borrar">Empezar de cero</button></p>
+  <div id="salida" class="salida" hidden></div>
+  <p class="aviso">Si «Copiar» no funciona en tu navegador, el texto de arriba se puede seleccionar y copiar a mano.</p>
+</main>
+<script>
+(function () {
+  var KEY = "hoja-hogar-12-12-v1";
+  var estado = { checks: {}, campos: {}, radios: {} };
+  function cargar() { try { var s = localStorage.getItem(KEY); if (s) estado = JSON.parse(s); } catch (e) {} estado.checks = estado.checks || {}; estado.campos = estado.campos || {}; estado.radios = estado.radios || {}; }
+  function guardar() { try { localStorage.setItem(KEY, JSON.stringify(estado)); } catch (e) {} }
+  var BLOQUEA = ["a1", "b4", "b2", "d85", "captura"];
+  var CONDICION = { b4: function () { return estado.radios.b4_cuadra === "si"; }, b2: function () { return estado.radios.b2_suelo === "ok"; }, d85: function () { return estado.radios.d85 === "todo"; } };
+  function pintar() {
+    document.querySelectorAll(".card[data-id]").forEach(function (c) {
+      var id = c.getAttribute("data-id"); var cb = c.querySelector("input[type=checkbox]");
+      if (cb) { cb.checked = !!estado.checks[id]; c.classList.toggle("hecho", !!estado.checks[id]); }
+    });
+    document.querySelectorAll("[data-campo]").forEach(function (i) { var v = estado.campos[i.getAttribute("data-campo")]; if (v != null && i.value !== v) i.value = v; });
+    document.querySelectorAll("input[type=radio]").forEach(function (r) { r.checked = estado.radios[r.name] === r.value; });
+    var hechos = BLOQUEA.filter(function (id) { return estado.checks[id] && (!CONDICION[id] || CONDICION[id]()); }).length;
+    document.getElementById("barra").style.width = (hechos / BLOQUEA.length * 100) + "%";
+    var v = document.getElementById("veredicto"); var med = estado.radios.b2_suelo === "baja";
+    if (med) { v.className = "veredicto v-no"; v.textContent = "Un punto baja del suelo: no se enseña el 12; se corrige o se pasa al 22/12."; }
+    else if (hechos === BLOQUEA.length) { v.className = "veredicto v-si"; v.textContent = "Verde: " + hechos + " de " + BLOQUEA.length + ". Se puede enseñar el sábado (falta mi comprobación de la captura)."; }
+    else if (hechos === 0 && !Object.keys(estado.checks).length) { v.className = "veredicto"; v.textContent = "Sin empezar"; }
+    else { v.className = "veredicto v-esp"; v.textContent = hechos + " de " + BLOQUEA.length + " pasos que bloquean. Si el viernes no están, se pasa al 22/12."; }
+  }
+  cargar(); pintar();
+  document.addEventListener("change", function (e) {
+    var t = e.target; var card = t.closest(".card[data-id]");
+    if (t.type === "checkbox" && card) estado.checks[card.getAttribute("data-id")] = t.checked;
+    else if (t.type === "radio") estado.radios[t.name] = t.value;
+    guardar(); pintar();
+  });
+  document.addEventListener("input", function (e) { var t = e.target; if (t.hasAttribute && t.hasAttribute("data-campo")) { estado.campos[t.getAttribute("data-campo")] = t.value; guardar(); } });
+  function texto() {
+    var L = ["HOJA DEL HOGAR · antes del 12/12 (hecha el 10/12)", ""];
+    var pasos = [["a1", "A1 Copia hecha hoy"], ["b4", "B4 Extracto ≤ 7 días"], ["b2", "B2 Cobro incierto fuera y suelo"], ["d85", "D-N85 Datos corregidos"], ["captura", "Captura de «¿Llego?» tras corregir (se manda aparte)"], ["a3", "A3 Segunda persona"], ["movil", "Hoy y Plan en el iPhone"], ["n26", "Informe de N26 copiado"], ["q7", "Rama colchon-nombres borrada"]];
+    pasos.forEach(function (p) { L.push((estado.checks[p[0]] ? "[x] " : "[ ] ") + p[1]); });
+    L.push("");
+    var r = estado.radios, c = estado.campos;
+    function d(k, n) { L.push(n + ": " + (r[k] || "sin responder")); }
+    L.push("Copia: " + (c.a1_movs || "?") + " movimientos, hasta " + (c.a1_dia || "?"));
+    L.push("Extracto hasta: " + (c.b4_dia || "?")); d("b4_cuadra", "Saldo cuadra con el banco");
+    d("b2_suelo", "Suelo"); if (c.b2_mes) L.push("Mes que baja: " + c.b2_mes);
+    d("d85", "Datos corregidos"); d("a3", "Segunda persona"); d("movil", "iPhone");
+    L.push("Con partida (%): " + (c.n26_partida || "?") + " · días de última copia: " + (c.n26_copia || "?"));
+    L.push(""); L.push("DECISIONES");
+    d("q_a", "D-N90 (a)"); d("q_b", "D-N90 (b)"); d("q_c", "D-N90 (c)"); d("q_d", "D-N90 (d)"); d("q_89b", "D-N89 (2)"); d("q_89c", "D-N89 (3)"); d("q_ritmo", "Ritmo");
+    if (c.notas) { L.push(""); L.push("NOTAS: " + c.notas); }
+    return L.join("\n");
+  }
+  var salida = document.getElementById("salida");
+  document.getElementById("copiar").addEventListener("click", function () {
+    var t = texto(); salida.hidden = false; salida.textContent = t;
+    try { navigator.clipboard.writeText(t).then(function () { salida.textContent = "Copiado. Pégalo en la conversación.\n\n" + t; }, function () {}); } catch (e) {}
+  });
+  document.getElementById("borrar").addEventListener("click", function () {
+    if (!window.__confirmaBorrar) { window.__confirmaBorrar = true; this.textContent = "Otra vez para confirmar"; var b = this; setTimeout(function () { window.__confirmaBorrar = false; b.textContent = "Empezar de cero"; }, 4000); return; }
+    estado = { checks: {}, campos: {}, radios: {} }; guardar(); window.__confirmaBorrar = false; this.textContent = "Empezar de cero"; salida.hidden = true; pintar();
+  });
+})();
+</script>
+</body>
+</html>
