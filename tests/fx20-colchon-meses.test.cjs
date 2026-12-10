@@ -36,6 +36,7 @@ test("FX-20 · cableado: la fila del colchón en el punto más bajo, con el gast
   assert.match(vista, /"Margen de liquidez en el punto más bajo \(meses\)"/);
   // La diferencia es la resta de lo que se ve, en décimas.
   assert.match(vista, /Math\.round\(\(colchonPrueba - colchonPlan\) \* 10\) \/ 10/);
-  // El objetivo solo se dice si la prueba lo rompe y el plan no.
-  assert.match(vista, /colchonPlan >= objetivo && colchonPrueba < objetivo/);
+  // D-N90 (c), 10/12/2026: la frase ya NO compara el margen de liquidez con el objetivo de colchón de Ajustes (es de ahorro separado).
+  assert.doesNotMatch(vista, /colchonPlan >= objetivo && colchonPrueba < objetivo/);
+  assert.doesNotMatch(vista, /por debajo de vuestro objetivo/);
 });
