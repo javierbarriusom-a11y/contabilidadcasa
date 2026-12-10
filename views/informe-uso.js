@@ -51,6 +51,68 @@ function informeUsoCalidad() {
   return calidad;
 }
 
+// N123 (10/12/2026): lo que Chromium emulado no ve de un iPhone, medido en el propio dispositivo y SOLO como números: la letra base, la escala visual,
+// el área segura, cuántos campos visibles hay por debajo de 16 px (lo que hace que Safari amplíe la página al enfocar) y cuántas veces la página se amplió
+// de verdad al enfocar un campo en esta sesión. Nada de textos ni de valores: ningún campo se lee, solo su tamaño de letra.
+function informeUsoSelectorCampos() {
+  return 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), select, textarea';
+}
+
+function informeUsoVigilarZoom() {
+  const vv = globalThis.visualViewport;
+  if (!vv || globalThis.__informeUsoZooms !== undefined) return;
+  globalThis.__informeUsoZooms = 0;
+  document.addEventListener("focusin", (event) => {
+    if (!event.target?.matches?.(informeUsoSelectorCampos())) return;
+    setTimeout(() => {
+      if (vv.scale > 1.01) globalThis.__informeUsoZooms += 1;
+    }, 400);
+  });
+}
+
+function informeUsoSistema() {
+  try {
+    if (typeof document === "undefined" || !document.body) return null;
+    const vv = globalThis.visualViewport;
+    const segura = (lado) => {
+      const sonda = document.createElement("div");
+      sonda.style.cssText = `position:fixed;visibility:hidden;pointer-events:none;padding-${lado}:env(safe-area-inset-${lado},0px)`;
+      document.body.appendChild(sonda);
+      const px = Number.parseFloat(getComputedStyle(sonda)[lado === "top" ? "paddingTop" : "paddingBottom"]);
+      sonda.remove();
+      return Number.isFinite(px) ? Math.round(px) : null;
+    };
+    const minimos = { texto: null, select: null, area: null };
+    let campos = 0;
+    let pequenos = 0;
+    document.querySelectorAll(informeUsoSelectorCampos()).forEach((campo) => {
+      if (!campo.getClientRects().length) return;
+      const px = Number.parseFloat(getComputedStyle(campo).fontSize);
+      if (!Number.isFinite(px)) return;
+      const clave = campo.tagName === "SELECT" ? "select" : campo.tagName === "TEXTAREA" ? "area" : "texto";
+      minimos[clave] = minimos[clave] === null ? Math.floor(px) : Math.min(minimos[clave], Math.floor(px));
+      campos += 1;
+      if (px < 16) pequenos += 1;
+    });
+    const letra = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return {
+      dpr10: Math.round((globalThis.devicePixelRatio || 1) * 10),
+      seguraArriba: segura("top"),
+      seguraAbajo: segura("bottom"),
+      letraBase: Number.isFinite(letra) ? Math.round(letra) : null,
+      escala: vv ? Math.round(vv.scale * 100) : null,
+      campos,
+      camposPequenos: pequenos,
+      minTexto: minimos.texto,
+      minSelect: minimos.select,
+      minArea: minimos.area,
+      zoomsAlEnfocar: globalThis.__informeUsoZooms ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function informeUsoDispositivo() {
   let instalada = null;
   try {
@@ -71,6 +133,7 @@ function informeUsoDispositivo() {
     copiaDias,
     persistente: globalThis.copiaPersistente?.() ?? null, // N25 (views/copia-aviso.js): lo que respondió navigator.storage.persist()
     clasico: typeof document === "undefined" ? null : document.documentElement?.dataset?.tema !== "v2", // N37: ¿este móvil usa el tema clásico?
+    sistema: informeUsoSistema(), // N123
   };
 }
 
@@ -194,6 +257,7 @@ function setupInformeUso() {
 }
 
 if (typeof document !== "undefined") {
+  informeUsoVigilarZoom();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupInformeUso);
   else setupInformeUso();
 }

@@ -1,4 +1,4 @@
-# Backlog de funcionalidades nuevas pendientes (N25-N117) · 9/12/2026
+# Backlog de funcionalidades nuevas pendientes (N25-N127) · 10/12/2026
 
 > Mapa de todos los backlogs del repositorio: [`../BACKLOG_INDICE.md`](../BACKLOG_INDICE.md)
 
@@ -13,7 +13,7 @@ Leyenda: ✅ hecha · 🟡 hecha en parte · ⏸ aprobada, a «Después de ense�
 ## 1. Lo que ya está hecho (no se repite; para no volver a proponerlo)
 
 N25, N26, N27, N28, N31, N32, N34, N35, N36, N37, N44, N46 (retirada de «Plan deuda óptimo»), N55, N56, N57 (falta la extra como línea propia), N58, N59, N61, N65 fase A
-(Agenda, solo con `?agenda=1`), N85, N86, N98-N106 (con `?v3=1`; N105 y N100 sin escribir en el plan), N115 (a). **Parciales:** N38 (el trinquete; **falta el pliegue de Partidas**), N90 (la línea
+(Agenda, solo con `?agenda=1`), N85, N86, N98-N106 (con `?v3=1`; N105 y N100 sin escribir en el plan), N115 (a), N121, N123. **Parciales:** N38 (el trinquete; **falta el pliegue de Partidas**), N90 (la línea
 que dice de qué saldo y extracto parte la previsión; **falta anclarla de verdad al último saldo**), N97 (se mide en el informe de N26; no se construye si Hoy abre en menos de 1,5 s).
 
 ## 2. Pendientes, por tema
@@ -104,6 +104,24 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N51 ✂ | Un solo detector de gasto fantasma | ⏳ | Toca `app.js` (techo ARQ-4) |
 | N108 | «Pegar del banco» | ⏳ | — |
 | N97 | Hoy instantáneo | 🟡 se mide | Solo si el iPhone pasa de 1,5 s |
+
+### 2.9 Tanda del 10/12 (N118-N127, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-10_N118-N127.md`)
+
+El hogar respondió el 10/12: **sí a N121 y N123** (se construyen ya: no cambian lo que se enseña) y **el resto a «Después de enseñarla»**.
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| ~~N121~~ | Cifras gemelas: la misma cifra, igual en todas las pantallas | ✅ **hecha el 10/12** (techo, prueba de navegador y tabla de diferencias) | **Destapó:** «meses de colchón» = toda la liquidez fuera de Hoy; decisión N118 |
+| ~~N123~~ | El iPhone como laboratorio: el informe de N26 mide lo que Chromium no ve | ✅ **hecha el 10/12**; falta abrirlo en el iPhone | Solo agregados, sin datos del hogar |
+| N118 | Una sola vara para el colchón (Previsión compara con el ahorro separado) | ⏸ después de enseñarla; reabrir tras el 14/1 | Cambia una cifra: consultar |
+| N119 | Letra que sigue el tamaño del sistema (197 `font-size` en px) | ⏸ | P2 |
+| N120 | Dianas de 44 px medidas y vigiladas | ⏸ | P2 |
+| N122 | Ensayo de la segunda persona (A3) | ⏸ | P1, pero no antes del 12/12 |
+| N124 | Pase de VoiceOver guiado | ⏸ | P2; necesita a una persona con iPhone |
+| N125 | «Os han subido el recibo» (mejora de N30) | ⏸ | P3 |
+| N126 | La reunión del hogar, 20 minutos | ⏸ | P3; solo si N17 muestra que se usan los tres rituales |
+| N127 | Renovaciones del año (N9 + N92) | ⏸ | **Mi voto: descartar** |
+
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
