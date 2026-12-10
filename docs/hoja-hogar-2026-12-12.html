@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Hoja del hogar · antes del 12/12</title>
+<title>Hoja del hogar · 12/12 y tanda N128-N137</title>
 <meta name="claude:search" content="Hoja de comprobación paso a paso para dejar lista una app de finanzas del hogar antes de enseñarla el sábado 12 de diciembre. Casillas, campos para cifras y preguntas pendientes, con un botón que copia las respuestas. Parecida a una lista de verificación previa a un lanzamiento." />
 <style>
   :root { --bg:#f4f5f2; --card:#fff; --ink:#1c2622; --soft:#5b6862; --line:#d5dad6; --green:#14473a; --amber:#8a5a00; --amber-bg:#fff4d6; --red:#9b1c1c; --ok:#1f6b4a; }
@@ -46,7 +46,7 @@
 </head>
 <body>
 <main>
-  <h1>Hoja del hogar · antes del sábado 12/12</h1>
+  <h1>Hoja del hogar · antes del sábado 12/12 y tanda del 17/12</h1>
   <p class="sub">Se hace hoy, 10/12, en unos 45 minutos con el móvil y el ordenador a mano. Las casillas y lo que escribas se quedan en este navegador; al final, «Copiar mis respuestas» y se pega en la conversación. <strong>No pegues aquí ni copies cifras de cuentas, nombres de comercios ni números de cuenta:</strong> solo los porcentajes, días y síes/noes que pide cada paso.</p>
 
   <div class="semaforo" aria-live="polite">
@@ -105,39 +105,63 @@
     <div class="campo"><label>Gasto con partida (%): <input type="number" min="0" max="100" inputmode="numeric" data-campo="n26_partida" /></label><label>Días de la última copia: <input type="number" min="0" inputmode="numeric" data-campo="n26_copia" /></label></div>
   </div>
 
-  <h2>7 · Preguntas que esperan tu respuesta</h2>
-  <div class="card" data-id="q1">
-    <p class="t">D-N90 (a) · Panel de previsión</p>
-    <p class="sub">¿Se aprueba el Panel como marco de las propuestas N65-N84? No se construye nada antes del 23/12; la Agenda sigue tras <code>?agenda=1</code>.</p>
-    <div class="opts"><label><input type="radio" name="q_a" value="si" /> Sí</label><label><input type="radio" name="q_a" value="tal-cual" /> Seguir con N65-N74 sin llamarlo «Panel»</label><label><input type="radio" name="q_a" value="no" /> No</label></div>
+  <div class="card" data-id="n75">
+    <label class="check"><input type="checkbox" /><span><span class="t">Probar N75 con <code>?v3=1</code> (nuevo, no bloquea)</span><br /><span class="sub">«Qué pasará con el suelo» ya está construida, solo con la bandera: el sábado no se ve.</span></span></label>
+    <ol class="pasos"><li>Abre la app con <code>…/contabilidadcasa/?v3=1#plan</code> en el móvil.</li><li>Plan › Previsión › «Usar lo medido en la previsión desde enero» › Pedir: debe salir una tabla Ahora / Después del punto más bajo y del saldo a 12 meses.</li><li>Fíjate en dos cosas: si <strong>tarda</strong> en salir (cuánto, a ojo) y si el «suelo» que compara es el que esperabas (compara el <strong>total</strong> de liquidez, no la cuenta corriente).</li><li>No pulses «Aplicar» si no quieres cambiar el plan: se puede deshacer hasta recargar.</li></ol>
+    <div class="opts"><label><input type="radio" name="n75_prueba" value="bien" /> Sale rápido y se entiende</label><label><input type="radio" name="n75_prueba" value="lento" /> Tarda notablemente</label><label><input type="radio" name="n75_prueba" value="confuso" /> No se entiende o el suelo no es el que esperaba</label></div>
   </div>
-  <div class="card" data-id="q2">
-    <p class="t">D-N90 (b) · Mejoras a-f de la propuesta</p>
-    <div class="opts"><label><input type="radio" name="q_b" value="acd" /> Las recomendadas: a, c y d</label><label><input type="radio" name="q_b" value="todas" /> Todas</label><label><input type="radio" name="q_b" value="ninguna" /> Ninguna</label></div>
+
+  <h2>7 · Decisiones ya respondidas (no hace falta repetirlas)</h2>
+  <div class="card hecho"><p class="sub">D-N90 (a) sí · (b) todas, con mi condición de precedencia de fechas · (c) 1 (hecha) · (d) N75 (hecha, tras <code>?v3=1</code>) · D-N89 (2) mayúsculas · (3) tras el 22/12 · Ritmo semanal desde el 10/12. Siguen pendientes de construir: el Panel de previsión (23/12) y R6/R11.</p></div>
+  <h2>8 · Tanda del 17/12, hecha hoy: votad las diez</h2>
+  <p class="sub">Detalle de cada una en <code>docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-17_N128-N137.md</code>. <strong>No se construye nada sin vuestro «sí»</strong> (regla E1) y lo nuevo va solo con <code>?v3=1</code>. Mi crítica: no hay uso nuevo desde la tanda de la mañana, así que votad <em>solo</em> las que echáis en falta de verdad; «Descartar» es una respuesta buena.</p>
+  <div class="card" data-id="v_n128">
+    <p class="t">N128 · La vista previa del suelo en todos los cambios y sobre la cuenta corriente</p><p class="sub">Mejora de N75: el mismo «qué pasará» en Ajustar, Usar el día N, Apartar y Nuevo movimiento previsto. Mi voto: P1, pero tras ver N75 en uso una semana.</p>
+    <div class="opts"><label><input type="radio" name="v_n128" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n128" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n128" value="no" /> Descartar</label></div>
   </div>
-  <div class="card" data-id="q3">
-    <p class="t">D-N90 (c) · Objetivo de colchón</p>
-    <p class="sub">Previsión compara el margen de liquidez con el objetivo de Ajustes, que es de ahorro separado: puede salir «por debajo del objetivo» en una pantalla y no en la otra.</p>
-    <div class="opts"><label><input type="radio" name="q_c" value="1" /> 1 · Previsión no lo compara (recomendado)</label><label><input type="radio" name="q_c" value="2" /> 2 · Se queda, diciendo contra qué compara</label></div>
+  <div class="card" data-id="v_n129">
+    <p class="t">N129 · Prueba de promesa (sin pantalla)</p><p class="sub">Una prueba que comprueba que lo que la vista previa promete es lo que pasa al aplicar. Mi voto: <strong>ya</strong>; no cambia nada de lo que se enseña.</p>
+    <div class="opts"><label><input type="radio" name="v_n129" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n129" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n129" value="no" /> Descartar</label></div>
   </div>
-  <div class="card" data-id="q4">
-    <p class="t">D-N90 (d) · ¿Se adelanta algo del 23/12?</p>
-    <div class="opts"><label><input type="radio" name="q_d" value="no" /> No (recomendado)</label><label><input type="radio" name="q_d" value="n75" /> Solo N75 (vista previa del suelo), como arreglo</label></div>
+  <div class="card" data-id="v_n130">
+    <p class="t">N130 · Desde la última vez: qué ha movido el punto más bajo</p><p class="sub">Una línea al volver: «el punto más bajo ha subido 420 € (entró un extracto, 2 ajustes)». Mi voto: P2.</p>
+    <div class="opts"><label><input type="radio" name="v_n130" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n130" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n130" value="no" /> Descartar</label></div>
   </div>
-  <div class="card" data-id="q5">
-    <p class="t">D-N89 (2) · Antetítulos del rediseño</p>
-    <div class="opts"><label><input type="radio" name="q_89b" value="mayus" /> Mayúsculas y monoespaciada, como las referencias</label><label><input type="radio" name="q_89b" value="min" /> Minúscula</label></div>
+  <div class="card" data-id="v_n131">
+    <p class="t">N131 · Qué mueve el punto más bajo: las cinco partidas que más pesan</p><p class="sub">Para saber qué ajustar primero. Mi voto: P2, después de medir lo que tarda el motor (N133).</p>
+    <div class="opts"><label><input type="radio" name="v_n131" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n131" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n131" value="no" /> Descartar</label></div>
   </div>
-  <div class="card" data-id="q6">
-    <p class="t">D-N89 (3) · Cuándo construir el veredicto de Hoy</p>
-    <div class="opts"><label><input type="radio" name="q_89c" value="22d" /> Tras el 22/12 (mi voto: fase 0 ya, R6 tras el 22/12)</label><label><input type="radio" name="q_89c" value="14e" /> Tras el 14/1, con dos semanas de uso medido</label></div>
+  <div class="card" data-id="v_n132">
+    <p class="t">N132 · El día que más ayuda mover un cargo</p><p class="sub">«Si el seguro fuera el día 8 en vez del 3, el punto más bajo subiría 480 €». Mi voto: P3, con condiciones; la que más puede equivocarse con aplomo.</p>
+    <div class="opts"><label><input type="radio" name="v_n132" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n132" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n132" value="no" /> Descartar</label></div>
   </div>
-  <div class="card" data-id="q7">
+  <div class="card" data-id="v_n133">
+    <p class="t">N133 · Lo que tarda el motor, medido en el dispositivo</p><p class="sub">Mide cuánto tarda en vuestro móvil y añade el «calculando» que a N75 le falta. Mi voto: <strong>ya</strong> (solo lectura).</p>
+    <div class="opts"><label><input type="radio" name="v_n133" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n133" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n133" value="no" /> Descartar</label></div>
+  </div>
+  <div class="card" data-id="v_n134">
+    <p class="t">N134 · «Qué cambia» antes de importar un extracto</p><p class="sub">Saldo que pasará a ser el último, hueco o solape de días y cuántos movimientos ya estaban. Mi voto: P2.</p>
+    <div class="opts"><label><input type="radio" name="v_n134" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n134" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n134" value="no" /> Descartar</label></div>
+  </div>
+  <div class="card" data-id="v_n135">
+    <p class="t">N135 · Una sola manera de confirmar un cambio peligroso</p><p class="sub">Retira el último diálogo nativo de «¿seguro?» y unifica el segundo toque. Mi voto: P2, después de enseñarla.</p>
+    <div class="opts"><label><input type="radio" name="v_n135" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n135" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n135" value="no" /> Descartar</label></div>
+  </div>
+  <div class="card" data-id="v_n136">
+    <p class="t">N136 · Retomar donde lo dejasteis: el gasto a medias</p><p class="sub">Si el iPhone cierra la app al cambiar a la del banco, el borrador reaparece. Mi voto: P2, <em>solo si</em> medimos que pasa; ¿os ha pasado alguna vez?</p>
+    <div class="opts"><label><input type="radio" name="v_n136" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n136" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n136" value="no" /> Descartar</label></div>
+  </div>
+  <div class="card" data-id="v_n137">
+    <p class="t">N137 · Graduar lo que está tras <code>?v3=1</code></p><p class="sub">Un criterio escrito y una lista para que lo nuevo no se acumule sin decidir. Mi voto: P2, antes del 14/1.</p>
+    <div class="opts"><label><input type="radio" name="v_n137" value="si" /> Sí, tras el 12/12</label><label><input type="radio" name="v_n137" value="despues" /> Después, no hay prisa</label><label><input type="radio" name="v_n137" value="no" /> Descartar</label></div>
+  </div>
+<div class="card" data-id="q7">
     <label class="check"><input type="checkbox" /><span><span class="t">Rama <code>claude/colchon-nombres</code> borrada en GitHub</span><br /><span class="sub">Tiene el mismo commit que la de trabajo; desde aquí no tengo permiso.</span></span></label>
   </div>
   <div class="card" data-id="q8">
-    <p class="t">Ritmo de las diez propuestas</p>
-    <div class="opts"><label><input type="radio" name="q_ritmo" value="semanal" /> Semanales, desde el lunes 14/12</label><label><input type="radio" name="q_ritmo" value="cada" /> Volver a «cada conversación»</label></div>
+    <p class="t">Ritmo: la siguiente tanda (N138-N147) tocaría el 24/12</p>
+    <p class="sub">Con unas 60 propuestas esperando, pregunto si sigue siendo útil una tanda más cada semana.</p>
+    <div class="opts"><label><input type="radio" name="q_ritmo" value="semanal" /> Seguir semanales (24/12)</label><label><input type="radio" name="q_ritmo" value="pausa" /> Pausa hasta la revisión del 14/1</label><label><input type="radio" name="q_ritmo" value="cada" /> Volver a «cada conversación»</label></div>
   </div>
 
   <h2>Notas</h2>
@@ -179,7 +203,7 @@
   });
   document.addEventListener("input", function (e) { var t = e.target; if (t.hasAttribute && t.hasAttribute("data-campo")) { estado.campos[t.getAttribute("data-campo")] = t.value; guardar(); } });
   function texto() {
-    var L = ["HOJA DEL HOGAR · antes del 12/12 (hecha el 10/12)", ""];
+    var L = ["HOJA DEL HOGAR · 12/12 y tanda N128-N137 (actualizada el 10/12 noche)", ""];
     var pasos = [["a1", "A1 Copia hecha hoy"], ["b4", "B4 Extracto ≤ 7 días"], ["b2", "B2 Cobro incierto fuera y suelo"], ["d85", "D-N85 Datos corregidos"], ["captura", "Captura de «¿Llego?» tras corregir (se manda aparte)"], ["a3", "A3 Segunda persona"], ["movil", "Hoy y Plan en el iPhone"], ["n26", "Informe de N26 copiado"], ["q7", "Rama colchon-nombres borrada"]];
     pasos.forEach(function (p) { L.push((estado.checks[p[0]] ? "[x] " : "[ ] ") + p[1]); });
     L.push("");
@@ -190,8 +214,10 @@
     d("b2_suelo", "Suelo"); if (c.b2_mes) L.push("Mes que baja: " + c.b2_mes);
     d("d85", "Datos corregidos"); d("a3", "Segunda persona"); d("movil", "iPhone");
     L.push("Con partida (%): " + (c.n26_partida || "?") + " · días de última copia: " + (c.n26_copia || "?"));
-    L.push(""); L.push("DECISIONES");
-    d("q_a", "D-N90 (a)"); d("q_b", "D-N90 (b)"); d("q_c", "D-N90 (c)"); d("q_d", "D-N90 (d)"); d("q_89b", "D-N89 (2)"); d("q_89c", "D-N89 (3)"); d("q_ritmo", "Ritmo");
+    d("n75_prueba", "N75 probada con ?v3=1");
+    L.push(""); L.push("VOTOS DE LA TANDA N128-N137");
+    ["n128","n129","n130","n131","n132","n133","n134","n135","n136","n137"].forEach(function (k) { d("v_" + k, k.toUpperCase()); });
+    L.push(""); d("q_ritmo", "Ritmo de las tandas");
     if (c.notas) { L.push(""); L.push("NOTAS: " + c.notas); }
     return L.join("\n");
   }

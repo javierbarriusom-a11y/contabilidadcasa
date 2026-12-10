@@ -150,6 +150,13 @@ Las sesiones del 18 de noviembre de 2026 (de la 489 a la 498, 10 entradas) se mo
 - **Reglas:** `CLAUDE.md` reitera la regla de las diez funcionalidades con sus matices (encajar con lo que la app ya es, optimizar lo desarrollado) y **mantiene el ritmo semanal** (la siguiente tanda, desde el 14/12); y nombra el backlog como la lista a revisar al empezar y actualizar al cerrar. `docs/ESTADO_VIVO.md`: entrada (11) y los cinco recordatorios.
 - **Pendiente del hogar:** D-N90 (a-d), D-N89 (2) y (3), cómo cierra los datos del 10-11/12, y borrar la rama `claude/colchon-nombres`.
 
+## Cierre de sesión — 10 de diciembre de 2026 (5): tanda N128-N137 hecha por adelantado (solo documentación)
+
+- A petición del hogar («haciéndolas ya»): la tanda semanal del 17/12 se escribe el 10/12 en `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-17_N128-N137.md`, añadida al backlog (§2.10). `CLAUDE.md`: la siguiente toca el **24/12** (N138-N147).
+- Crítica incluida: no hay datos de uso nuevos desde la tanda de la mañana; los huecos de N75 (sin estado «calculando», solo liquidez total, probada con un caso); dos maneras de confirmar un cambio peligroso (un `window.confirm` nativo y mi segundo toque) y cinco «Deshacer»; `?v3=1` sin criterio de graduación.
+- Voto propio: **ya** N129 y N133 (no cambian lo que se enseña); N128/N131/N130 tras ver N75 en uso; N132 la más débil (P3). Nada se construye (regla E1).
+- La «Hoja del hogar» (artefacto) se actualiza con estas diez para votarlas y con la prueba de N75.
+
 ## Cierre de sesión — 10 de diciembre de 2026 (4): N75 «Qué pasará con el suelo» construida, solo con `?v3=1` (D-N90 d)
 
 - **Qué es:** en «Usar lo medido en la previsión desde enero» y «Ajustar 12 meses», antes de «Aplicar», una tabla Ahora / Después / Diferencia del **punto más bajo** y del **saldo a 12 meses**, con ✓ ▲ ✖ además del color. Si el cambio deja el punto más bajo bajo el suelo de Ajustes, «Aplicar…» pide un segundo toque («Sí, aplicar aunque baje del suelo»). Sin `?v3=1` no se ve nada y «Aplicar» aplica a la primera, como el 12/12.
