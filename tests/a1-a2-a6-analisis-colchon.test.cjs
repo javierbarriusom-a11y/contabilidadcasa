@@ -59,6 +59,9 @@ function baseContext(names, extra = {}) {
     isClosedMonthKey: () => false,
     sumRows: (rows, fn) => rows.reduce((sum, row) => sum + fn(row), 0),
     FinanceCanonicalCushion: { cushionLevel },
+    // N118: el colchón es la liquidez sobre la reserva protegida entre lo que se paga al mes (gasto + cuotas), con el contrato real.
+    FinanceCanonicalForecastContract: require("../canonical-forecast-contract.js"),
+    agentCaixaFloor: () => 500,
     ...extra,
   });
 }
@@ -70,32 +73,32 @@ function months(keys) {
 // --- analisisCushionBand --------------------------------------------------------------------------
 
 test("A-2 · un mes sin fila de simulación queda sin dato, no en cero", () => {
-  const context = baseContext(["analisisCushionBand", "escenarioMotorAverageCoreSpend"]);
+  const context = baseContext(["analisisCushionBand"]);
   const band = context.analisisCushionBand(months(["2026-08"]), [{ detailMonthKey: "2026-09", coreSpend: 1000, totalLiquidity: 2000 }], 3);
   assert.equal(band[0].monthsValue, null);
   assert.equal(band[0].level, "sin-dato");
 });
 
 test("A-2 · sin gasto medio (todo el gasto es cero) no se divide por cero", () => {
-  const context = baseContext(["analisisCushionBand", "escenarioMotorAverageCoreSpend"]);
+  const context = baseContext(["analisisCushionBand"]);
   const rows = [{ detailMonthKey: "2026-08", coreSpend: 0, totalLiquidity: 2000 }];
   const band = context.analisisCushionBand(months(["2026-08"]), rows, 3);
   assert.equal(band[0].monthsValue, null);
 });
 
-test("A-2 · calcula liquidez ÷ gasto medio y coloca el nivel según el objetivo", () => {
-  const context = baseContext(["analisisCushionBand", "escenarioMotorAverageCoreSpend"]);
+test("A-2 · calcula (liquidez − reserva) ÷ lo que se paga al mes y coloca el nivel según el objetivo", () => {
+  const context = baseContext(["analisisCushionBand"]);
   const rows = [
-    { detailMonthKey: "2026-08", coreSpend: 1000, totalLiquidity: 4000 }, // 4.0 meses, sobre objetivo (3)
-    { detailMonthKey: "2026-09", coreSpend: 1000, totalLiquidity: 1000 }, // 1.0 meses, ajustado
-    { detailMonthKey: "2026-10", coreSpend: 1000, totalLiquidity: -500 }, // negativo
+    { detailMonthKey: "2026-08", coreSpend: 1000, totalLiquidity: 4000 }, // (4000 − 500) ÷ 1000 = 3,5 meses, sobre objetivo (3)
+    { detailMonthKey: "2026-09", coreSpend: 1000, totalLiquidity: 1000 }, // 0,5 meses, ajustado
+    { detailMonthKey: "2026-10", coreSpend: 1000, totalLiquidity: -500 }, // −1 mes, negativo
   ];
   const band = context.analisisCushionBand(months(["2026-08", "2026-09", "2026-10"]), rows, 3);
-  assert.equal(band[0].monthsValue, 4);
+  assert.equal(band[0].monthsValue, 3.5);
   assert.equal(band[0].level, "holgado");
-  assert.equal(band[1].monthsValue, 1);
+  assert.equal(band[1].monthsValue, 0.5);
   assert.equal(band[1].level, "ajustado");
-  assert.equal(band[2].monthsValue, -0.5);
+  assert.equal(band[2].monthsValue, -1);
   assert.equal(band[2].level, "negativo");
 });
 

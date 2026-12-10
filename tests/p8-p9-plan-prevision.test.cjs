@@ -282,7 +282,7 @@ test("P-8/P-9 · renderPlanPrevision pinta bloques, Ahorro, Resultado (con el pe
   assert.match(tableEl.innerHTML, /Gastos fijos/);
   assert.match(tableEl.innerHTML, /Ahorro/);
   assert.match(tableEl.innerHTML, /Resultado del mes/);
-  assert.match(tableEl.innerHTML, /Colchón/);
+  assert.match(tableEl.innerHTML, /Liquidez/); // N118: «Colchón» son meses; la fila en euros es la liquidez
   // Peor mes (sept 26, colchón 200 < floor 1000) marcado como "ajustado" y resaltado.
   assert.match(tableEl.innerHTML, /plan-prevision-cushion is-ajustado">€200/);
   assert.match(tableEl.innerHTML, /plan-prevision-worst/);
@@ -338,7 +338,7 @@ test("T17 · la leyenda de Previsión abre con la cifra de reserva protegida, no
   context.renderPlanPrevision();
 
   assert.match(legendEl.textContent, /^Reserva protegida: €1000\./, "la cifra va por delante, no al final de la frase");
-  assert.match(legendEl.textContent, /Colchón: liquidez al cierre de cada mes frente a la reserva operativa de €1000/);
+  assert.match(legendEl.textContent, /Liquidez: el dinero al cierre de cada mes frente a la reserva operativa de €1000/);
 });
 
 test("P-8/P-9 · renderPlanPrevision no rompe sin meses en el horizonte", () => {

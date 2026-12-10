@@ -20,10 +20,9 @@
     reserva: "Lo que debe quedar en la cuenta corriente: la reserva operativa de Ajustes más, normalmente, los pagos del mes siguiente. Se compara con toda la liquidez y no cambia lo disponible (que mide el suelo).",
     // prevision-v2.js previsionV2LibreHtml (XPR-08, D-N9 b): lo que queda sobre el suelo menos lo que el plan aún no descuenta.
     libre: "Lo que queda sobre el suelo en el punto más bajo, después de restar lo que ya deberíais ir apartando para pagos grandes que vienen y el plan aún no cuenta.",
-    // canonical-forecast-contract.js cushionMonths (FX-01, FX-20): la liquidez entre el gasto corriente medio de los 12 primeros meses
-    // del plan; el objetivo, en Ajustes (canonical-forecast-alerts.js).
-    // Hoy («Construir colchón…», app.js): ahorro separado (initialEmergencyFund) ÷ gasto operativo + cuotas de deuda; la Previsión (cushionMonths): liquidez ÷ gasto.
-    colchon: "Colchón de emergencia: meses de gasto que cubriría el ahorro separado si dejara de entrar dinero; su objetivo, en Ajustes. La Previsión mide otra cosa, el margen de liquidez: toda la liquidez.",
+    // canonical-forecast-contract.js cushionMonthsOverReserve (N118, 10/12/2026): (liquidez − reserva protegida) ÷ (gasto corriente + cuotas de deuda), media de los 12 primeros meses.
+    // Una sola medida: Hoy (savingsCushionToday, app.js), Previsión, Análisis, Escenarios y los avisos usan la misma.
+    colchon: "Cuántos meses de lo que pagáis al mes (gasto y cuotas de deuda) cubre el dinero que queda por encima de la reserva protegida. Es la misma medida en toda la app; el objetivo, en Ajustes.",
     // Plan › Partidas: cada línea del plan; los movimientos del banco se asignan a una para comparar lo previsto con lo real.
     partida: "Cada línea de vuestro plan (Vivienda, Supermercado, Ocio…). Cada movimiento del banco se asigna a una partida, y así se compara lo previsto con lo real.",
   });

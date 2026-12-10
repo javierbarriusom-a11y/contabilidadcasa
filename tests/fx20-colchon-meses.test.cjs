@@ -20,20 +20,23 @@ test("FX-20 · colchón en meses: liquidez ÷ gasto corriente medio, con una dé
   assert.equal(C.cushionMonths(undefined, 4250), null);
 });
 
-test("FX-20 · el contrato dice cómo se calcula, y es la fórmula de «Colchón más justo» y de Escenarios", () => {
+test("FX-20 · el contrato dice cómo se calcula (N118: sobre la reserva protegida), y es la fórmula de toda la app", () => {
   const metric = C.METRICS.find((item) => item.id === "colchon-meses");
-  assert.match(metric.definition, /gasto corriente medio de un mes \(el de los 12 primeros meses del plan\)/);
-  // El mismo gasto medio que «Colchón más justo» (Análisis y la tira de cabecera) y que Escenarios.
-  assert.match(leer("escenarios-ui.js"), /function escenarioMotorAverageCoreSpend\(series\) \{\n\s+const sample = series\.slice\(0, 12\);/);
-  assert.match(leer("app.js"), /const avgCoreSpend = escenarioMotorAverageCoreSpend\(simRows\);/);
+  assert.match(metric.definition, /por encima de la reserva protegida/);
+  assert.match(metric.definition, /media de los 12 primeros meses/);
+  assert.match(metric.definition, /única medida de colchón/);
+  // La misma función que Análisis, Escenarios, Previsión y Hoy: nadie divide por su cuenta.
+  assert.match(leer("escenarios-ui.js"), /cushionMonthsAt\(series, series\.length - 1, typeof agentCaixaFloor === "function" \? agentCaixaFloor\(\) : 0\)/);
+  assert.match(leer("app.js"), /FinanceCanonicalForecastContract\.cushionMonthsAt\(simRows, index, agentCaixaFloor\(\)\)/);
+  assert.match(leer("app.js"), /FinanceCanonicalForecastContract\.cushionToday\(/);
 });
 
-test("FX-20 · cableado: la fila del colchón en el punto más bajo, con el gasto del plan en los dos lados y el objetivo de Ajustes", () => {
+test("FX-20 · cableado: la fila del colchón en el punto más bajo, con la reserva y lo que se paga al mes en los dos lados y el objetivo de Ajustes", () => {
   const vista = leer("views/prevision-v2.js");
-  assert.match(vista, /escenarioMotorAverageCoreSpend\(canonicalEngineRuns\.active\?\.rows \|\| \[\]\)/);
-  assert.match(vista, /cushionMonths\?\.\(c\.baseLow\.value, gasto\)/);
-  assert.match(vista, /cushionMonths\?\.\(c\.low\.value, gasto\)/);
-  assert.match(vista, /"Margen de liquidez en el punto más bajo \(meses\)"/);
+  assert.match(vista, /contract\.monthlyObligations\?\.\(filasMotor\)/);
+  assert.match(vista, /cushionMonthsAtDate\?\.\(filasMotor, c\.baseLow\.date, c\.baseLow\.value, sueloReserva\)/);
+  assert.match(vista, /cushionMonthsAtDate\?\.\(filasMotor, c\.low\.date, c\.low\.value, sueloReserva\)/);
+  assert.match(vista, /"Colchón en el punto más bajo \(meses\)"/);
   // La diferencia es la resta de lo que se ve, en décimas.
   assert.match(vista, /Math\.round\(\(colchonPrueba - colchonPlan\) \* 10\) \/ 10/);
   // D-N90 (c), 10/12/2026: la frase ya NO compara el margen de liquidez con el objetivo de colchón de Ajustes (es de ahorro separado).

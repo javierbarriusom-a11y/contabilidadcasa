@@ -5866,11 +5866,11 @@ test.describe("Rediseño C2 · Plan › Previsión v2", () => {
       await expect(impacto.locator("tbody tr").nth(6)).toContainText(/Liquidez a 5 nov 2028\s*21\.100\s€\s*10\.300\s€\s*−10\.800\s€/);
       await expect(impacto.locator("tbody tr").nth(8)).toContainText(/Patrimonio sin vivienda ni cartera a 5 nov 2028.*−10\.800\s€/s);
       await expect(impacto.locator(".prev-v2-patrimonio")).toHaveCount(0);
-      // FX-20 (7/11): el colchón en meses en el punto más bajo, con el gasto corriente medio del plan (4.250 € en la demo):
-      // 5.600 € son 1,3 meses; 2.500 €, 0,6; la diferencia es la resta de lo que se ve.
-      await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Margen de liquidez en el punto más bajo \(meses\)\s*1,5\s*0,5\s*−1,0/);
-      await expect(impacto).toContainText("Margen de liquidez: cuántos meses de gasto corriente (4.250 € al mes de media en los próximos 12) cubre toda la liquidez");
-      // La frase no compara el margen con el objetivo de colchón (D-N90 c).
+      // FX-20 (7/11) + N118 (10/12): el colchón en meses en el punto más bajo, sobre la reserva protegida y con lo que se paga al mes
+      // (4.730 € en la demo, gasto y cuotas); la diferencia es la resta de lo que se ve.
+      await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Colchón en el punto más bajo \(meses\)\s*−0,1\s*−1,1\s*−1,0/);
+      await expect(impacto).toContainText("Colchón: cuántos meses de lo que se paga al mes cubre la liquidez que sobra sobre la reserva protegida. Lo que se paga al mes: 4.730 € (gasto y cuotas, de media en los próximos 12).");
+      // La frase no compara el colchón con el objetivo de Ajustes (D-N90 c).
       await expect(impacto.locator(".prev-v2-impacto-frase")).not.toContainText("objetivo");
       await expect(impacto.locator("tbody tr").nth(2)).toContainText("¿Bajáis del suelo?");
       // El suelo también en la cuenta corriente (6/11): el total aguanta, pero la cuenta se queda en descubierto.
@@ -6821,7 +6821,8 @@ test.describe("FX-50 · Hasta 2036, año a año", () => {
       await expect(anual.locator("#prevV2AnualTitulo")).toHaveText("Año a año, hasta 2036");
       await expect(anual).toContainText("A 10 años, esto es una dirección, no una cifra.");
       const hitos = anual.locator(".prev-v2-anual-hitos li");
-      await expect(hitos.first()).toHaveText(/diciembre 2027\s+Colchón completo/);
+      // N118: el colchón completo son los meses objetivo de lo que se paga MÁS la reserva protegida (antes, solo los meses): llega en jul 2029, no en dic 2027.
+      await expect(hitos.first()).toHaveText(/julio 2029\s+Colchón completo/);
       await expect(hitos.filter({ hasText: "Deuda cero" })).toContainText("no llega con el plan de ahora");
       await anual.locator(".ck-tabla summary").click();
       const filas = anual.locator(".ck-tabla tbody tr");
@@ -7219,7 +7220,7 @@ test.describe("FX-20 · dos pruebas a la vez", () => {
       await expect(v2.locator(".ck-escenario")).toHaveCount(1);
       await expect(v2.locator(".ck-escenario-etiqueta")).toContainText("Un sueldo menos + Imprevisto 3.000 €");
       await expect(impacto.locator("tbody tr").first()).toContainText(/−800\s€.*−7\.400\s€/s);
-      await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Margen de liquidez en el punto más bajo \(meses\)\s*1,5\s*−0,2\s*−1,7/);
+      await expect(impacto.locator("tbody tr").nth(1)).toContainText(/Colchón en el punto más bajo \(meses\)\s*−0,1\s*−1,7\s*−1,6/);
       // Cada una sola y las dos juntas, con las cifras de la tabla.
       await expect(impacto.locator(".prev-v2-separado")).toHaveText("Por separado, el punto más bajo baja 4.400 € con «Un sueldo menos» y 3.000 € con «Imprevisto 3.000 €»; juntas, 7.400 €.");
       // Las opciones de las dos siguen a mano.
@@ -16747,7 +16748,7 @@ test.describe("N31 · ¿qué es esto?", () => {
       const colchon = page.locator('#home .hoy-v2-decision button[data-que-es="colchon"]').first();
       await expect(colchon).toBeVisible();
       await colchon.click();
-      await expect(page.locator(`#${await colchon.getAttribute("aria-controls")}`)).toContainText("meses de gasto que cubriría el ahorro separado");
+      await expect(page.locator(`#${await colchon.getAttribute("aria-controls")}`)).toContainText("por encima de la reserva protegida");
       await expect(page).toHaveURL(/#home$/);
       // Con el teclado, igual que con el dedo.
       const suelo = hero.locator('button[data-que-es="suelo"]').first();

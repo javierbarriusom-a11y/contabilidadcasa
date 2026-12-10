@@ -34,7 +34,7 @@
     Object.freeze({ id: "disponible-hasta-cobrar", label: "Disponible hasta cobrar", unit: "€", engine: "diario", definition: "El menor margen sobre el suelo entre hoy y el próximo cobro." }),
     Object.freeze({ id: "punto-mas-bajo", label: "Punto más bajo", unit: "€ y fecha", engine: "diario", definition: "El menor saldo previsto desde hoy hasta el final del horizonte, con su fecha (con día hasta 90 días; después, el mes)." }),
     Object.freeze({ id: "semana-que-viene", label: "Los próximos 7 días", unit: "€ y día", engine: "diario", definition: "Lo que sale y lo que entra en la liquidez de hoy a dentro de 6 días (los traspasos entre cuentas propias no cuentan), y el día de saldo previsto más bajo de esos 7." }),
-    Object.freeze({ id: "colchon-meses", label: "Colchón", unit: "meses", engine: "diario y mensual", definition: "Liquidez prevista dividida entre el gasto corriente medio de un mes (el de los 12 primeros meses del plan), con una décima." }),
+    Object.freeze({ id: "colchon-meses", label: "Colchón", unit: "meses", engine: "diario y mensual", definition: "La liquidez que queda por encima de la reserva protegida, dividida entre lo que se paga cada mes (gasto corriente más cuotas de deuda, media de los 12 primeros meses). Es la única medida de colchón de la app (N118, 10/12/2026)." }),
   ]);
 
   /** FX-30: las palabras de la incertidumbre. Lo técnico (percentiles, trayectorias) va en «¿Cómo se calcula?». */
@@ -81,6 +81,57 @@
     if (!(spend > 0) || !Number.isFinite(Number(liquidity)) || liquidity === null || liquidity === "") return null;
     const value = Math.round((number(liquidity) / spend) * 10) / 10;
     return Object.is(value, -0) ? 0 : value;
+  }
+
+  /**
+   * N118 (10/12/2026) · UNA sola medida de «colchón» en toda la app: los meses de lo que se paga cada mes que cubre la liquidez QUE SOBRA
+   * por encima de la reserva protegida (reserva operativa + los pagos del mes siguiente). Antes había tres: ahorro separado ÷ (gasto + cuotas)
+   * en Hoy, liquidez ÷ gasto (sin cuotas) en Previsión, Análisis y Escenarios, y liquidez frente a reserva en euros en la Ruta de deuda.
+   */
+
+  /** Lo que se paga cada mes: gasto corriente + cuotas de deuda (`car` y `refi`), media de los 12 primeros meses de la serie. */
+  function monthlyObligations(rows) {
+    const sample = (Array.isArray(rows) ? rows : []).slice(0, 12);
+    if (!sample.length) return 0;
+    return sample.reduce((sum, row) => sum + number(row?.coreSpend) + number(row?.car) + number(row?.refi), 0) / sample.length;
+  }
+
+  /**
+   * La reserva protegida al cerrar el mes `index`: la reserva operativa + los pagos del mes siguiente (sin mes siguiente, solo la reserva
+   * operativa). Es la misma regla que `nextMonthReserve` de canonical-savings-agent.js (una prueba las compara).
+   */
+  function cushionReserveAt(rows, index, floor) {
+    const base = Math.max(0, number(floor));
+    const next = Array.isArray(rows) ? rows[index + 1] : null;
+    if (!next) return base;
+    return Math.round((base + Math.max(0, number(next.outflowsBeforeSaving))) * 100) / 100;
+  }
+
+  /** Los meses de colchón de una liquidez: (liquidez − reserva) ÷ lo que se paga al mes. Sin nada que pagar, null; bajo la reserva, negativo. */
+  function cushionMonthsOverReserve(liquidity, reserve, obligations) {
+    if (liquidity === null || liquidity === undefined || liquidity === "" || !Number.isFinite(Number(liquidity))) return null;
+    return cushionMonths(number(liquidity) - number(reserve), obligations);
+  }
+
+  /** El colchón del mes `index` de una serie mensual (por defecto con su `totalLiquidity`). */
+  function cushionMonthsAt(rows, index, floor, field = "totalLiquidity") {
+    const row = Array.isArray(rows) ? rows[index] : null;
+    if (!row) return null;
+    return cushionMonthsOverReserve(row[field], cushionReserveAt(rows, index, floor), monthlyObligations(rows));
+  }
+
+  /** El colchón de una liquidez en una fecha (AAAA-MM-DD): la reserva es la del mes de esa fecha. Si el mes no está en la serie, usa solo la reserva operativa. */
+  // N118: el colchón de hoy (liquidez de las dos cuentas sobre la reserva protegida), con la misma fórmula que el resto de la app.
+  function cushionToday(rows, liquidity, floor, obligations) {
+    const reserve = cushionReserveAt(rows, 0, floor);
+    const months = cushionMonthsOverReserve(liquidity, reserve, obligations);
+    return { liquidity, reserve, amount: Math.round((liquidity - reserve) * 100) / 100, months: months === null ? 0 : months, rows };
+  }
+
+  function cushionMonthsAtDate(rows, date, liquidity, floor) {
+    const month = String(date || "").slice(0, 7);
+    const index = (Array.isArray(rows) ? rows : []).findIndex((row) => String(row?.detailMonthKey || "") === month);
+    return cushionMonthsOverReserve(liquidity, index >= 0 ? cushionReserveAt(rows, index, floor) : Math.max(0, number(floor)), monthlyObligations(rows));
   }
 
   /**
@@ -265,6 +316,12 @@
     roundForHorizon,
     roundDifference,
     cushionMonths,
+    monthlyObligations,
+    cushionReserveAt,
+    cushionMonthsOverReserve,
+    cushionMonthsAt,
+    cushionMonthsAtDate,
+    cushionToday,
     isApproximate,
     lowPoint,
     monthLows,

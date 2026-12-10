@@ -109,5 +109,5 @@ test("conexión: solo en 3 m, en el gráfico, la tabla, las lecturas y el panel 
   assert.match(vista, /columns: \["Día", "Saldo previsto", "Sobre el suelo", "Rango probable"\]/);
   assert.match(vista, /<p class="prev-v2-dia-rango">Rango probable <strong>/);
   assert.match(vista, /horizonDays: Number\(input\.staleDays \|\| 0\) \+ PREVISION_V2_RANGO_DIAS/);
-  assert.match(read("index.html"), /views\/prevision-v2\.js\?v=(?:20261210objetivo|20261209nombres|20261208dn86b|20261208dn86|20261208n100|20261208n90|20261206dn76|20261205n65b|20261205n65|20261204n31|20261121dec30|20261129n8b|20261129dn65|20261203n55|20261203n57|20261204n59|20261204n61)/); // 13/11: el medidor anota la visita; 14/11: PRV-01; 21/11: DEC-30
+  assert.match(read("index.html"), /views\/prevision-v2\.js\?v=(?:20261210n118|20261210objetivo|20261209nombres|20261208dn86b|20261208dn86|20261208n100|20261208n90|20261206dn76|20261205n65b|20261205n65|20261204n31|20261121dec30|20261129n8b|20261129dn65|20261203n55|20261203n57|20261204n59|20261204n61)/); // 13/11: el medidor anota la visita; 14/11: PRV-01; 21/11: DEC-30
 });
