@@ -2214,6 +2214,7 @@ function previsionV2AjusteClick(event) {
   if (!pedir && !aplicar && !cancelar && !deshacer) return false;
   previsionV2ContrasteAbierto = Boolean((pedir || aplicar || cancelar || deshacer).closest("details")) || previsionV2ContrasteAbierto;
   if (pedir) {
+    previsionV2AjusteEnPeso = Boolean(pedir.closest("[data-prevision-peso-seccion]"));
     previsionV2AjusteHecho = null;
     previsionV2VistaRojoConfirmado = false;
     previsionV2AjustePendiente = { key: pedir.dataset.previsionV2Ajustar, kind: pedir.dataset.kind, label: pedir.dataset.label, delta: Number(pedir.dataset.delta) };
@@ -2249,6 +2250,103 @@ function previsionV2AjusteClick(event) {
   const foco = qs("planPrevisionV2")?.querySelector(".prev-v2-ajuste button") || qs("prevV2ContrasteTitulo");
   foco?.setAttribute?.("tabindex", foco.tagName === "BUTTON" ? "0" : "-1");
   foco?.focus?.();
+  return true;
+}
+
+// N131 (11/12/2026; solo con ?v3=1, D-N87) · «Lo que más pesa en vuestro punto más bajo». Las 15 partidas de gasto que más suman en los próximos 12
+// meses se simulan, de una en una y SOLO al pulsar «Calcular», con un 10 % menos cada una (la misma simulación en seco de N75: no escribe nada).
+// Se enseñan las cinco que más suben el punto más bajo. Es un ORDEN DE PESO, no un consejo: el 10 % es una vara de medir arbitraria. «Ajustar»
+// abre el flujo de siempre (con su propia vista previa de N75). Lo que manda el motor (variable medido, tarjetas, cuotas de deuda) no entra.
+const PREVISION_V2_PESO_MAX = 15;
+const PREVISION_V2_PESO_PCT = 0.1;
+const PREVISION_V2_PESO_MINIMO = 50;
+let previsionV2Peso = { estado: "reposo", key: "", hechas: 0, total: 0, filas: [], cancelar: false };
+let previsionV2AjusteEnPeso = false; // el «Qué ocurrirá» de «Ajustar» sale en esta sección si se pidió desde ella
+
+function previsionV2PesoClave(today) {
+  const huella = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : "";
+  return `${today}|${huella}`;
+}
+
+/** Las partidas candidatas: gasto de las filas del plan con importe en los próximos 12 meses, sin variable, asignaciones ni deuda; las 15 mayores. */
+function previsionV2PesoCandidatas(today) {
+  const refKey = today.slice(0, 7);
+  const meses = forecastMonths().filter((month) => month.key >= refKey).slice(0, PREVISION_V2_AJUSTE_MESES);
+  return availableSeriesRows("expense")
+    .filter((row) => !isVariableOperationalRow(row) && !row.personalAllowance && !/financ/.test(normalizedText(row.sectionName || row.section || "")))
+    .map((row) => {
+      const importes = meses.map((month) => round2(plannedValueForRow(row, month))).filter((valor) => valor > 0);
+      const total = importes.reduce((suma, valor) => suma + valor, 0);
+      return { key: seriesKeyForRow(row), label: displayLabelForRow(row), media: importes.length ? total / importes.length : 0, total };
+    })
+    .filter((item) => item.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, PREVISION_V2_PESO_MAX);
+}
+
+function previsionV2PesoPaso(candidatas, indice, today, key) {
+  if (previsionV2Peso.cancelar || previsionV2Peso.key !== key) return;
+  if (indice >= candidatas.length) {
+    previsionV2Peso.filas.sort((a, b) => b.sube - a.sube);
+    previsionV2Peso.estado = "hecho";
+    previsionV2Render();
+    return;
+  }
+  const item = candidatas[indice];
+  const delta = -round2(item.media * PREVISION_V2_PESO_PCT);
+  const cambios = delta ? previsionV2AjusteCambios({ key: item.key, kind: "expense", delta }, today.slice(0, 7)) : [];
+  const vista = cambios.length ? previsionV2VistaSimular(cambios, today) : null;
+  if (vista) previsionV2Peso.filas.push({ key: item.key, label: item.label, delta, sube: round2(vista.despues.low - vista.antes.low), baja: vista.antes.low });
+  previsionV2Peso.hechas = indice + 1;
+  previsionV2Render();
+  setTimeout(() => previsionV2PesoPaso(candidatas, indice + 1, today, key), 20);
+}
+
+function previsionV2PesoHtml({ today }) {
+  if (!previsionV2V3() || typeof canonicalDailyEngineRuns === "undefined" || !canonicalDailyEngineRuns.active?.rows?.length) return "";
+  const key = previsionV2PesoClave(today);
+  if (previsionV2Peso.estado !== "calculando" && previsionV2Peso.key !== key) previsionV2Peso = { estado: "reposo", key: "", hechas: 0, total: 0, filas: [], cancelar: false };
+  const e = previsionV2Peso;
+  let cuerpo;
+  if (e.estado === "calculando") {
+    cuerpo = `<p class="e19-kpi-note" role="status" data-prevision-peso="calculando">Calculando ${e.hechas} de ${e.total}… <progress max="${e.total}" value="${e.hechas}" aria-label="Partidas calculadas"></progress> <button type="button" class="hoy-v2-link" data-prevision-peso-cancelar>Cancelar</button></p>`;
+  } else if (e.estado === "hecho") {
+    const pesan = e.filas.filter((fila) => fila.sube >= 1).slice(0, 5);
+    if (!pesan.length || pesan[0].sube < PREVISION_V2_PESO_MINIMO) {
+      cuerpo = `<p class="e19-kpi-note" data-prevision-peso="nada">Ninguna partida pesa más de ${money(PREVISION_V2_PESO_MINIMO)} en vuestro punto más bajo (con un 10 % menos cada una). <button type="button" class="hoy-v2-link" data-prevision-peso-calcular>Volver a calcular</button></p>`;
+    } else {
+      cuerpo = `<ol class="prev-v2-peso-lista" data-prevision-peso="hecho">${pesan.map((fila) => `<li><strong>${escapeHtml(fila.label)}</strong>: con un 10 % menos (${money(Math.abs(fila.delta))}/mes), el punto más bajo sube ${money(Math.round(fila.sube))}. <button type="button" class="hoy-v2-link" data-prevision-v2-ajustar="${escapeHtml(fila.key)}" data-kind="expense" data-delta="${fila.delta}" data-label="${escapeHtml(fila.label)}" aria-label="Ajustar ${escapeHtml(fila.label)} un 10 % menos">Ajustar</button></li>`).join("")}</ol>
+        <p class="e19-kpi-note">Es un orden de peso, no un consejo: el 10 % es una vara de medir. Cada «Ajustar» enseña antes qué pasa con el suelo. Calculado con las ${e.total} partidas de gasto que más suman. <button type="button" class="hoy-v2-link" data-prevision-peso-calcular>Volver a calcular</button></p>`;
+    }
+  } else {
+    cuerpo = `<p class="e19-kpi-note">¿Qué partida decide vuestro punto más bajo? Se prueba cada una con un 10 % menos y se ordenan por lo que lo suben. <button type="button" class="e19-btn e19-btn-secondary" data-prevision-peso-calcular>Calcular lo que más pesa</button></p>`;
+  }
+  const ajuste = previsionV2AjusteEnPeso ? previsionV2AjusteHtml({ refKey: today.slice(0, 7) }) : "";
+  return `<section class="e19-card prev-v2-peso" aria-labelledby="prevV2PesoTitulo" data-prevision-peso-seccion>
+      <p class="e19-eyebrow" id="prevV2PesoTitulo">Lo que más pesa en vuestro punto más bajo</p>
+      ${cuerpo}
+      ${ajuste}
+    </section>`;
+}
+
+function previsionV2PesoClick(event) {
+  const calcular = event.target.closest("[data-prevision-peso-calcular]");
+  const cancelar = event.target.closest("[data-prevision-peso-cancelar]");
+  if (!calcular && !cancelar) return false;
+  const today = isoLocalDate(new Date());
+  if (cancelar) {
+    previsionV2Peso = { estado: "reposo", key: "", hechas: 0, total: 0, filas: [], cancelar: true };
+    previsionV2Render();
+    qs("prevV2PesoTitulo")?.closest("section")?.querySelector("[data-prevision-peso-calcular]")?.focus?.();
+    return true;
+  }
+  const candidatas = previsionV2PesoCandidatas(today);
+  const key = previsionV2PesoClave(today);
+  previsionV2Peso = { estado: "calculando", key, hechas: 0, total: candidatas.length, filas: [], cancelar: false };
+  globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+  previsionV2Render();
+  qs("prevV2PesoTitulo")?.closest("section")?.querySelector("[data-prevision-peso-cancelar]")?.focus?.();
+  setTimeout(() => previsionV2PesoPaso(candidatas, 0, today, key), 20);
   return true;
 }
 
@@ -2385,7 +2483,7 @@ function previsionV2ContrasteHtml(today) {
       ${principal}
       ${revisar.length ? previsionV2ContrasteAccionesHtml(revisar.slice(0, PREVISION_V2_CONTRASTE_TOP), c.ajustables) : ""}
       ${previsionV2ContrasteRestoHtml(revisar, c)}
-      ${previsionV2AjusteHtml(c)}
+      ${previsionV2AjusteEnPeso ? "" : previsionV2AjusteHtml(c)}
       ${previsionV2CargoDiaVistaHtml()}
       <details class="prev-v2-contraste-detalle"${previsionV2ContrasteAbierto ? " open" : ""}><summary>Todas las partidas (${c.rows.length}) y por qué la previsión no cambia al importar</summary>
         ${previsionV2ContrasteTabla(c.rows, "Todas las partidas: plan frente a extractos", c.refLabel)}
@@ -3498,6 +3596,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     </article>
     ${previsionV2AnualHtml({ rows, today, floor, horizonte, prueba })}
     ${previsionV2ArregloHtml({ tramo, floor, today })}
+    ${previsionV2PesoHtml({ today })}
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
     ${previsionV2AgendaActiva() ? previsionV2AgendaHtml({ rows, today, floor }) : previsionV2LoQueVieneHtml({ hitos, today })}
@@ -3718,6 +3817,7 @@ function previsionV2Init() {
     if (previsionV2AgendaClick(event)) return; // N65 fase A
     if (previsionV2ApartarClick(event)) return;
     if (previsionV2ContrasteClick(event)) return;
+    if (previsionV2PesoClick(event)) return;
     if (previsionV2AjusteClick(event)) return;
     if (previsionV2VariableAplicarClick(event)) return;
     const horizonte = event.target.closest("[data-prevision-v2-horizonte]");

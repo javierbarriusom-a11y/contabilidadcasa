@@ -17551,3 +17551,29 @@ test.describe("N128 · vista previa del suelo: cuenta corriente y «Usar el día
     await expect(page.locator("#planPrevisionV2 .prev-v2-dia-cambio")).toHaveCount(0);
   });
 });
+
+// N131 (11/12/2026, solo con ?v3=1): «Lo que más pesa en vuestro punto más bajo». Sin pulsar nada no calcula; al pulsar, ordena las partidas y
+// «Ajustar» abre el «Qué ocurrirá» con su vista previa dentro de la misma sección (sin duplicarlo en «¿Me fío?»).
+test("N131 · lo que más pesa en el punto más bajo: se calcula al pulsar, ordena y «Ajustar» enseña antes el suelo", async ({ page }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(String(e)));
+  await page.goto("/index.html?v3=1#plan");
+  await page.locator('[data-plan-tab="prevision"]').click();
+  const seccion = page.locator("[data-prevision-peso-seccion]");
+  await expect(seccion).toBeVisible();
+  await expect(seccion.locator("[data-prevision-peso]")).toHaveCount(0);
+  await seccion.locator("[data-prevision-peso-calcular]").click();
+  await expect(seccion.locator("[data-prevision-peso='hecho'], [data-prevision-peso='nada']")).toBeVisible({ timeout: 60000 });
+  await expect(seccion).toContainText("orden de peso, no un consejo");
+  const ajustar = seccion.locator("[data-prevision-v2-ajustar]").first();
+  await ajustar.click();
+  await expect(seccion.locator("[data-prevision-vista-previa]")).toBeVisible();
+  await expect(page.locator(".prev-v2-ajuste")).toHaveCount(1);
+  expect(errores).toEqual([]);
+});
+
+test("N131 · sin ?v3=1 la sección no existe", async ({ page }) => {
+  await page.goto("/index.html#plan");
+  await page.locator('[data-plan-tab="prevision"]').click();
+  await expect(page.locator("[data-prevision-peso-seccion]")).toHaveCount(0);
+});
