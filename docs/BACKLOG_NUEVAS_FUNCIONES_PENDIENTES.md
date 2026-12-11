@@ -135,9 +135,9 @@ Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se cons
 | N132 | El día que más ayuda mover un cargo | ⏳ | **P3, con condición** (N69 y la precedencia de fechas de D-N90 b) |
 | N133 | Lo que tarda el motor, medido en el dispositivo (y estado «calculando» de N75) | ✅ **hecha el 10/12** (medidas en el informe de N26 y estado «Calculando…» en N75); falta leerlas en un iPhone | Mide solo la simulación de N75, no el motor entero; ver `PROJECT_STATE.md` 10/12 (7) |
 | N134 | «Qué cambia» antes de importar, con el saldo y la cobertura | ⏳ | P2; sin simular hasta N90 |
-| N135 | Una sola manera de confirmar un cambio peligroso (retira el último `window.confirm`) | ⏳ | P2; toca `app.js` (CAT-17) |
+| N135 | Una sola manera de confirmar un cambio peligroso (retira el último `window.confirm`) | 🟡 **parcial, 11/12:** el último `window.confirm` nativo ya no existe (consolidar con la reserva bajo el mínimo pide un segundo toque con la cifra); falta el componente común `cv2-peligro` y pasar N75/N128 a él | Sin bandera: es un arreglo de lo existente |
 | N136 | Retomar donde lo dejasteis: el gasto a medias | ⏳ | P2, **solo si el contador de arranques en frío lo justifica** |
-| N137 | Graduar lo que está tras `?v3=1`: criterio y una sola puerta | ⏳ | P2, antes del 14/1 |
+| N137 | Graduar lo que está tras `?v3=1`: criterio y una sola puerta | 🟡 **parcial, 11/12:** criterio (`docs/gobierno/graduacion.md`), lista (`docs/gobierno/v3-funciones.json`) y guardián (`tests/n137-v3-funciones.test.cjs`); falta la ficha de cada función en Ajustes (depende de N114) | Gobierno; no cambia lo que se ve |
 
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)

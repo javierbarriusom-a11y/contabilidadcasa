@@ -1,0 +1,15 @@
+{
+  "_nota": "N137 (11/12/2026): una sola puerta para lo que está tras ?v3=1 (D-N87). Cada archivo que se declara «solo con ?v3=1» tiene que estar aquí con su función; tests/n137-v3-funciones.test.cjs falla si aparece uno sin entrada o si una entrada ya no es de la bandera (entonces se gradúa y se quita de la lista). Criterio de graduación: docs/gobierno/graduacion.md.",
+  "funciones": [
+    { "id": "N98", "nombre": "Qué hemos cambiado (historial)", "desde": "2026-12-08", "archivos": ["historial.js"] },
+    { "id": "N99", "nombre": "Lista de espera de compras (30 días)", "desde": "2026-12-08", "archivos": ["lista-espera.js"] },
+    { "id": "N100/N75/N128", "nombre": "Previsión: «¿qué hacemos con él?», «Qué pasará con el suelo» y «Usar el día N» con vista previa", "desde": "2026-12-08", "archivos": ["views/prevision-v2.js"] },
+    { "id": "N101", "nombre": "Clasificar: lo que la regla haría con lo ya clasificado", "desde": "2026-12-08", "archivos": ["views/clasificar-v2.js"] },
+    { "id": "N102", "nombre": "Buscador de Ajustes con tarjetas", "desde": "2026-12-08", "archivos": ["ajustes-buscador.js"] },
+    { "id": "N103", "nombre": "Solo mirar (candado de escritura con PIN)", "desde": "2026-12-08", "archivos": ["solo-mirar.js"] },
+    { "id": "N105", "nombre": "La cuota que se libera", "desde": "2026-12-08", "archivos": ["cuota-liberada.js"] },
+    { "id": "N106", "nombre": "Mapa de teclado en el escritorio", "desde": "2026-12-08", "archivos": ["atajos.js"] },
+    { "id": "D2/R5/R1c", "nombre": "Rediseño V3: Inversión, Ajustes con submenú, Movimientos", "desde": "2026-12-08", "archivos": ["rediseno-v3.css", "views/inversion-v3.js"] },
+    { "id": "N75 (estilos)", "nombre": "Estilos de la vista previa del suelo", "desde": "2026-12-10", "archivos": ["tema-v2.css"] }
+  ]
+}
