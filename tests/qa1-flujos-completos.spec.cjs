@@ -17375,6 +17375,29 @@ test.describe("N129 · lo que promete la vista previa es lo que pasa (barrido)",
           }
         }
       }
+      // N128: los días de cargo («Usar el día N») cumplen la misma promesa y la función de lectura se restaura siempre.
+      const lector = globalThis.loadChargeDays;
+      for (const { row } of filas.filter((f) => f.kind === "expense")) {
+        for (const dia of [2, 15, 28]) {
+          const clave = seriesKeyForRow(row);
+          const nombre = `día ${dia} para ${row.label || clave}`;
+          casos += 1;
+          const antesDias = JSON.stringify(loadChargeDays());
+          const prometido = previsionV2VistaSimular([], hoy, [[clave, dia]]);
+          if (globalThis.loadChargeDays !== lector) fallos.push(`${nombre}: la simulación no restauró loadChargeDays`);
+          if (JSON.stringify(loadChargeDays()) !== antesDias) fallos.push(`${nombre}: la simulación cambió los días de cargo`);
+          if (!prometido) { fallos.push(`${nombre}: no hubo simulación`); continue; }
+          saveChargeDays([[clave, String(dia), "declarado"]], "");
+          const real = previsionV2VistaMedir(canonicalDailyEngineRuns.active.rows, hoy);
+          if (!real || Math.abs(real.low - prometido.despues.low) >= 1 || real.lowDate !== prometido.despues.lowDate || Math.abs(real.end - prometido.despues.end) >= 1
+            || (prometido.despues.check && Math.abs(real.check.low - prometido.despues.check.low) >= 1)) {
+            fallos.push(`${nombre}: prometió ${Math.round(prometido.despues.low)} € (${prometido.despues.lowDate}), dio ${real ? Math.round(real.low) : "nada"} €`);
+          }
+          saveChargeDays([[clave, "", "declarado"]], "");
+          if (JSON.stringify(loadChargeDays()) !== antesDias) fallos.push(`${nombre}: tras deshacer, los días de cargo no son idénticos`);
+          if (JSON.stringify(canonicalDailyEngineRuns.active.rows) !== inicio.rows) fallos.push(`${nombre}: tras deshacer, las filas diarias no son idénticas`);
+        }
+      }
       // Un motor que falla: la simulación devuelve null y no toca nada.
       const cambios = previsionV2AjusteCambios({ key: seriesKeyForRow(filas[0].row), kind: "expense", delta: 500 }, refKey).slice(0, 3);
       const original = FinanceCanonicalDailyEngine.buildSnapshot;
@@ -17385,7 +17408,7 @@ test.describe("N129 · lo que promete la vista previa es lo que pasa (barrido)",
       if (JSON.stringify(base()) !== JSON.stringify(inicio)) fallos.push("con el motor roto, la simulación dejó rastro");
       return { casos, fallos };
     });
-    expect(resultado.casos, "hubo casos que barrer").toBeGreaterThanOrEqual(8);
+    expect(resultado.casos, "hubo casos que barrer").toBeGreaterThanOrEqual(10);
     expect(resultado.fallos, `La promesa se rompe: ${resultado.fallos.join(" | ")}`).toEqual([]);
     expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
   });
@@ -17435,5 +17458,96 @@ test.describe("N133 · el motor medido y el estado «Calculando…»", () => {
     expect(intermedio.estadoDiferido, "y no bloquea ni colorea «Aplicar»").toBeNull();
     expect(["ok", "aviso", "malo"]).toContain(intermedio.inmediato);
     await page.evaluate(() => { delete window.__previsionV2PresupuestoMs; });
+  });
+});
+
+// N128 (10/12/2026; solo con ?v3=1) · la vista previa del suelo también mide la cuenta corriente y cubre «Usar el día N». Mismo hogar ficticio que N58/N75.
+test.describe("N128 · vista previa del suelo: cuenta corriente y «Usar el día N»", () => {
+  test("con mínimo de cuenta corriente, la tabla la mide aparte y el estado sabe distinguirla", async ({ page }) => {
+    test.setTimeout(120000);
+    await n75Preparar(page, "/index.html?v3=1#plan");
+    await page.evaluate(() => { state.operatingReserve = 5000; render(); });
+    await page.locator('[data-plan-tab="prevision"]').click();
+    await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
+    const vista = page.locator("#planPrevisionV2 [data-prevision-vista-previa]");
+    await expect(vista).toContainText("Cuenta corriente, lo más bajo");
+    await expect(vista).toContainText("la cuenta corriente");
+    await expect(vista).toContainText("por debajo de su mínimo, como ya estaba");
+    // Las reglas del estado, sin depender de los datos: rojo solo si el cambio EMPEORA la cuenta y la deja bajo su mínimo.
+    const reglas = await page.evaluate(() => {
+      const v = (cl, cd, tl = 8000, td = 8000) => ({ antes: { low: tl, end: 1, check: { low: cl, lowDate: "2026-12-14" } }, despues: { low: td, end: 1, check: { low: cd, lowDate: "2026-12-14" } } });
+      return {
+        empeoraYRompe: previsionV2VistaEstado(v(6000, 4000), 1500, 5000),
+        yaRotaSinEmpeorar: previsionV2VistaEstado(v(900, 900), 1500, 5000),
+        empeoraSinRomper: previsionV2VistaEstado(v(9000, 7000), 1500, 5000),
+        sinMinimo: previsionV2VistaEstado(v(6000, 100), 1500, 0),
+        liquidezRoja: previsionV2VistaEstado(v(9000, 9000, 4000, 1000), 1500, 5000),
+      };
+    });
+    expect(reglas.empeoraYRompe.estado).toBe("malo");
+    expect(reglas.yaRotaSinEmpeorar.estado).toBe("ok");
+    expect(reglas.empeoraSinRomper.estado).toBe("ok");
+    expect(reglas.sinMinimo.estado, "sin mínimo de cuenta corriente no hay rojo por ella").toBe("ok");
+    expect(reglas.liquidezRoja.estado).toBe("malo");
+  });
+
+  test("«Usar el día N» enseña el suelo antes, no guarda hasta aplicar y su «después» es el real", async ({ page }) => {
+    test.setTimeout(120000);
+    await n75Preparar(page, "/index.html?v3=1#plan");
+    const fila = await page.evaluate(() => { const row = availableSeriesRows("expense").find((r) => forecastMonths().some((m) => plannedValueForRow(r, m) > 0)); return { key: seriesKeyForRow(row), label: row.label || seriesKeyForRow(row) }; });
+    const estado = () => page.evaluate(() => ({ dias: JSON.stringify(loadChargeDays()), filas: JSON.stringify(canonicalDailyEngineRuns.active.rows), cargo: String(globalThis.loadChargeDays) }));
+    const antes = await estado();
+    // Un botón de «Usar el día N» como los de la lista de acciones (esa lista solo sale con cargos que se cobran antes de lo previsto).
+    await page.evaluate(({ key, label }) => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      Object.assign(boton.dataset, { previsionV2ContrasteDia: key, dia: "28", diaAntes: "5", label });
+      boton.id = "n128Boton";
+      document.querySelector("#planPrevisionV2 .prev-v2-contraste").appendChild(boton);
+    }, fila);
+    await page.locator("#n128Boton").click();
+    const panel = page.locator("#planPrevisionV2 .prev-v2-dia-cambio");
+    await expect(panel).toContainText("se cargará el día 28");
+    await expect(panel.locator("[data-prevision-vista-previa]")).toContainText("Punto más bajo");
+    expect(await estado(), "la vista previa no guarda nada ni deja la función de lectura cambiada").toEqual(antes);
+    const prometido = await page.evaluate(() => previsionV2VistaCache.value?.despues);
+    expect(prometido).toBeTruthy();
+    // Cancelar no cambia nada.
+    await panel.locator("[data-prevision-v2-dia-cancelar]").click();
+    await expect(page.locator("#planPrevisionV2 .prev-v2-dia-cambio")).toHaveCount(0);
+    expect(await estado()).toEqual(antes);
+    // Aplicar (con el segundo toque si sale rojo): guarda el día y el punto más bajo real es el prometido.
+    await page.evaluate(() => { document.getElementById("n128Boton")?.remove(); });
+    await page.evaluate(({ key, label }) => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      Object.assign(boton.dataset, { previsionV2ContrasteDia: key, dia: "28", diaAntes: "5", label });
+      boton.id = "n128Boton";
+      document.querySelector("#planPrevisionV2 .prev-v2-contraste").appendChild(boton);
+    }, fila);
+    await page.locator("#n128Boton").click();
+    const aplicar = page.locator("#planPrevisionV2 [data-prevision-v2-dia-aplicar]");
+    if ((await page.locator("#planPrevisionV2 .prev-v2-dia-cambio [data-prevision-vista-previa]").getAttribute("data-prevision-vista-previa")) === "malo") await aplicar.click();
+    await page.locator("#planPrevisionV2 [data-prevision-v2-dia-aplicar]").click();
+    expect(await page.evaluate((key) => loadChargeDays().series[key]?.day, fila.key)).toBe(28);
+    const real = await page.evaluate(() => previsionV2VistaMedir(canonicalDailyEngineRuns.active.rows, isoLocalDate(new Date())));
+    expect(Math.abs(real.low - prometido.low), `prometido ${prometido.low}, real ${real.low}`).toBeLessThan(1);
+    expect(real.lowDate).toBe(prometido.lowDate);
+  });
+
+  test("sin ?v3=1, «Usar el día N» guarda a la primera, como siempre", async ({ page }) => {
+    test.setTimeout(120000);
+    await n75Preparar(page, "/index.html#plan");
+    const fila = await page.evaluate(() => { const row = availableSeriesRows("expense").find((r) => forecastMonths().some((m) => plannedValueForRow(r, m) > 0)); return { key: seriesKeyForRow(row), label: row.label || seriesKeyForRow(row) }; });
+    await page.evaluate(({ key, label }) => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      Object.assign(boton.dataset, { previsionV2ContrasteDia: key, dia: "27", diaAntes: "5", label });
+      boton.id = "n128Boton";
+      document.querySelector("#planPrevisionV2 .prev-v2-contraste").appendChild(boton);
+    }, fila);
+    await page.locator("#n128Boton").click();
+    expect(await page.evaluate((key) => loadChargeDays().series[key]?.day, fila.key)).toBe(27);
+    await expect(page.locator("#planPrevisionV2 .prev-v2-dia-cambio")).toHaveCount(0);
   });
 });

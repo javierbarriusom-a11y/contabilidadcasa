@@ -51,6 +51,8 @@
 
 ### N128 · La vista previa del suelo, en todos los cambios, y sobre la cuenta corriente (mejora de N75) · P1 · M · solo con `?v3=1`
 
+> **HECHA el 11/12** («Construye N128 ya»): cuenta corriente aparte y «Usar el día N». «Apartar» no cambia la previsión (solo la medición): sin vista previa. Ver `PROJECT_STATE.md` 11/12.
+
 - **Problema.** N75 existe en dos de los botones que cambian la previsión («Usar lo medido» y «Ajustar 12 meses»). Quedan **«Ajustar»**, **«Usar el día N»**,
   **«Apartar»** y la futura **«+ Movimiento previsto»** (N72), que cambian el mismo plan sin avisar del efecto; y mide el **total de liquidez**, no la cuenta
   corriente, donde el hogar siente el suelo.

@@ -13,7 +13,7 @@ Leyenda: ✅ hecha · 🟡 hecha en parte · ⏸ aprobada, a «Después de ense�
 ## 1. Lo que ya está hecho (no se repite; para no volver a proponerlo)
 
 N25, N26, N27, N28, N31, N32, N34, N35, N36, N37, N44, N46 (retirada de «Plan deuda óptimo»), N55, N56, N57 (falta la extra como línea propia), N58, N59, N61, N65 fase A
-(Agenda, solo con `?agenda=1`), N85, N86, N98-N106 (con `?v3=1`; N105 y N100 sin escribir en el plan), N115 (a), N121, N123, N129, N133. **Parciales:** N38 (el trinquete; **falta el pliegue de Partidas**), N90 (la línea
+(Agenda, solo con `?agenda=1`), N85, N86, N98-N106 (con `?v3=1`; N105 y N100 sin escribir en el plan), N115 (a), N121, N123, N128, N129, N133. **Parciales:** N38 (el trinquete; **falta el pliegue de Partidas**), N90 (la línea
 que dice de qué saldo y extracto parte la previsión; **falta anclarla de verdad al último saldo**), N97 (se mide en el informe de N26; no se construye si Hoy abre en menos de 1,5 s).
 
 ## 2. Pendientes, por tema
@@ -128,7 +128,7 @@ Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se cons
 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
-| N128 | La vista previa del suelo en todos los cambios y también sobre la cuenta corriente (mejora de N75) | ⏳ | P1, **tras ver N75 en uso una semana**; necesita N133 y N129 |
+| N128 | La vista previa del suelo en todos los cambios y también sobre la cuenta corriente (mejora de N75) | ✅ **construida el 11/12 solo con `?v3=1`** (cuenta corriente + «Usar el día N»; «Apartar» no la necesita; N72 no existe aún) | Ver `PROJECT_STATE.md` 11/12 |
 | N129 | Prueba de promesa: lo prometido por la vista previa = lo que pasa al aplicar | ✅ **hecha el 10/12** (barrido e2e de 18 cambios; probada rompiendo la simulación a propósito) | Sin UI; ver `PROJECT_STATE.md` 10/12 (7) |
 | N130 | Desde la última vez: qué ha movido el punto más bajo | ⏳ | P2; necesita N76 |
 | N131 | Qué mueve el punto más bajo: las cinco partidas que más pesan | ⏳ | P2, **tras N133** (60 simulaciones) |
