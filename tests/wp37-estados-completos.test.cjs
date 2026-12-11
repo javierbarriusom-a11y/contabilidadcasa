@@ -88,7 +88,7 @@ test("WP-37 · las vistas que se descargan bajo demanda enseñan el esqueleto, l
   assert.match(ui, /:scope > \[data-estado-vista\]/, "se antepone, no sustituye el contenido de la vista");
 });
 
-test("WP-37 · lo reversible se deshace, no se confirma: el único confirm() que queda es el de consolidar con la reserva bajo el mínimo", () => {
+test("WP-37 · lo reversible se deshace, no se confirma: ya no queda ningún confirm() nativo (N135: consolidar con la reserva bajo el mínimo pide un segundo toque)", () => {
   const files = fs.readdirSync(root).filter((name) => name.endsWith(".js") && !name.startsWith("canonical-") && !name.endsWith(".min.js"));
   const views = fs.readdirSync(path.join(root, "views")).map((name) => path.join("views", name));
   const found = [];
@@ -99,8 +99,7 @@ test("WP-37 · lo reversible se deshace, no se confirma: el único confirm() que
       if (/(?<![A-Za-z_.])confirm\(|window\.confirm\(/.test(line)) found.push(`${file}:${index + 1}:${line.trim().slice(0, 90)}`);
     });
   }
-  assert.equal(found.length, 1, found.join("\n"));
-  assert.match(found[0], /^app\.js:\d+:.*La reserva queda por debajo del mínimo/);
+  assert.equal(found.length, 0, found.join("\n"));
 });
 
 test("WP-37 · quitar un contrato, una hucha, una aportación, una nómina o un dato de índice avisa con «Deshacer»", () => {

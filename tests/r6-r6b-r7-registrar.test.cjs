@@ -219,8 +219,8 @@ test("R-7 · consolidar sin cambios pendientes no hace nada (no fabrica una nota
   assert.equal(vm.runInContext("registrarSessionChanges.length", context), 0);
 });
 
-test("R-7 · consolidar con la reserva bajo el mínimo pide confirmación antes de cerrar la sesión", () => {
-  let confirmCalled = false;
+test("R-7 · consolidar con la reserva bajo el mínimo pide un segundo toque (N135), sin confirm() nativo", () => {
+  let pie = 0;
   const context = sandboxWith(["registrarConsolidateSessionChanges", "registrarClearSessionTracking", "registrarSessionMetrics"], {
     unifiedActionCenterModel: () => ({ context: { today: { requiredReserve: 1000 }, balances: { total: 500 } }, coverage: { days: 10 } }),
     homeDebtOutlook: () => ({ libreDeDeuda: "2026-08", libreDeDeudaLabel: "ago 2026" }),
@@ -229,19 +229,17 @@ test("R-7 · consolidar con la reserva bajo el mínimo pide confirmación antes 
     lastSimulation: [],
     agentCaixaFloor: () => 0,
     accountBalancesFromState: () => ({ total: 500 }),
-    renderRegistrarImpactFooter: () => {},
-    window: {
-      setTimeout: () => {},
-      confirm: () => {
-        confirmCalled = true;
-        return false;
-      },
-    },
+    renderRegistrarImpactFooter: () => { pie += 1; },
+    window: { setTimeout: () => {}, confirm: () => { throw new Error("ya no hay confirm() nativo"); } },
   });
   vm.runInContext('registrarSessionChanges = [{ kind: "balance", field: "caixa", previous: 900 }]', context);
   vm.runInContext("registrarConsolidateSessionChanges()", context);
-  assert.equal(confirmCalled, true);
-  assert.equal(vm.runInContext("registrarSessionChanges.length", context), 1, "si se cancela la confirmación, la sesión sigue abierta");
+  assert.equal(vm.runInContext("registrarSessionChanges.length", context), 1, "el primer toque no cierra la sesión");
+  assert.equal(vm.runInContext("registrarConsolidateSessionChanges.armada", context), true, "arma el segundo toque");
+  assert.ok(pie >= 1, "y repinta el pie, que dice la cifra");
+  vm.runInContext("registrarConsolidateSessionChanges()", context);
+  assert.equal(vm.runInContext("registrarSessionChanges.length", context), 0, "el segundo toque consolida");
+  assert.equal(vm.runInContext("registrarConsolidateSessionChanges.armada", context), false);
 });
 
 test("R-7 · el pie de impacto vive dentro de Registrar, fuera de las pestañas, para no desaparecer al cambiar de pestaña", () => {

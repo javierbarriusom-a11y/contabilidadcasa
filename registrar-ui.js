@@ -1670,6 +1670,7 @@ function renderRegistrarImpactFooter() {
   const current = registrarSessionMetrics();
   const rows = registrarImpactRows(registrarSessionBaselineMetrics, current);
   const belowMinimum = current.reserveMargin < 0;
+  const armada = belowMinimum && Boolean(registrarConsolidateSessionChanges.armada); // N135: segundo toque en lugar del diálogo nativo
   bar.hidden = false;
   bar.classList.toggle("is-warning", belowMinimum);
   bar.innerHTML = `
@@ -1677,6 +1678,7 @@ function renderRegistrarImpactFooter() {
       <p class="e19-eyebrow">Impacto de la sesión</p>
       <small>${registrarSessionChanges.length} ${registrarSessionChanges.length === 1 ? "cambio" : "cambios"} sin consolidar${belowMinimum ? " · reserva bajo el mínimo" : ""}</small>
     </div>
+    ${armada ? `<p class="e19-registrar-impact-note" role="status">Con esto la reserva queda ${money(-current.reserveMargin, true)} por debajo del mínimo. Pulsa otra vez para guardar aun así, o descarta.</p>` : ""}
     ${rows
       .map(
         (row) => `<dl><dt>${escapeHtml(row.label)}</dt><dd${row.warn ? " class=\"is-warning\"" : ""}>${escapeHtml(row.value)}</dd><small>${escapeHtml(row.note)}</small></dl>`
@@ -1684,7 +1686,7 @@ function renderRegistrarImpactFooter() {
       .join("")}
     <div class="e19-registrar-impact-actions">
       <button type="button" class="e19-btn e19-btn-secondary" data-registrar-impact-discard>Descartar todo</button>
-      <button type="button" class="e19-btn e19-btn-primary" data-registrar-impact-save>Guardar cambios</button>
+      <button type="button" class="e19-btn e19-btn-primary" data-registrar-impact-save>${armada ? "Sí, guardar aun así" : "Guardar cambios"}</button>
     </div>`;
 }
 

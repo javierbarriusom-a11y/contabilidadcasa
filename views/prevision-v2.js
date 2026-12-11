@@ -2384,6 +2384,7 @@ function previsionV2ContrasteHtml(today) {
       ${sinPartida}
       ${principal}
       ${revisar.length ? previsionV2ContrasteAccionesHtml(revisar.slice(0, PREVISION_V2_CONTRASTE_TOP), c.ajustables) : ""}
+      ${previsionV2ContrasteRestoHtml(revisar, c)}
       ${previsionV2AjusteHtml(c)}
       ${previsionV2CargoDiaVistaHtml()}
       <details class="prev-v2-contraste-detalle"${previsionV2ContrasteAbierto ? " open" : ""}><summary>Todas las partidas (${c.rows.length}) y por qué la previsión no cambia al importar</summary>
@@ -2392,6 +2393,20 @@ function previsionV2ContrasteHtml(today) {
       </details>
       <p class="e19-kpi-note">Mide; solo cambia algo con «Ajustar» o «Usar el día», y se deshace.</p>
     </section>`;
+}
+
+/**
+ * 11/12/2026 (el hogar: «el gimnasio hace meses que no es 111, sino 84»): el panel solo enseñaba, y solo dejaba ajustar, las
+ * PREVISION_V2_CONTRASTE_TOP partidas que más se apartan; una partida pequeña con desvío (27 € al mes) quedaba sin botón y parecía que la
+ * tabla «no se actualizaba». Las demás que se apartan del plan se enseñan aquí, plegadas, con su mismo botón «Ajustar 12 meses».
+ */
+function previsionV2ContrasteRestoHtml(revisar, c) {
+  const resto = revisar.slice(PREVISION_V2_CONTRASTE_TOP);
+  if (!resto.length) return "";
+  return `<details class="prev-v2-contraste-resto"><summary>Otras ${resto.length} ${resto.length === 1 ? "partida" : "partidas"} con desvío menor (también se pueden ajustar)</summary>
+    ${previsionV2ContrasteTabla(resto, "Otras partidas a revisar: plan frente a extractos", c.refLabel)}
+    ${previsionV2ContrasteAccionesHtml(resto, c.ajustables)}
+  </details>`;
 }
 
 function previsionV2ConfianzaHojaHtml(confianza, { hojaId = "prevV2Confianza", abierta = previsionV2ConfianzaAbierta } = {}) {

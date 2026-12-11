@@ -28965,9 +28965,9 @@ function registrarDiscardSessionChanges() {
 function registrarConsolidateSessionChanges() {
   if (!registrarSessionChanges.length) return;
   const current = registrarSessionMetrics();
-  if (current.reserveMargin < 0 && !window.confirm("La reserva queda por debajo del mínimo con estos cambios. ¿Seguro que quieres consolidarlos?")) {
-    return;
-  }
+  const armada = registrarConsolidateSessionChanges.armada; // N135 (11/12/2026): el segundo toque sustituye al diálogo nativo; el pie dice la cifra
+  if (current.reserveMargin < 0 && !armada) { registrarConsolidateSessionChanges.armada = true; renderRegistrarImpactFooter(); window.setTimeout(() => { registrarConsolidateSessionChanges.armada = false; renderRegistrarImpactFooter(); }, 8000); return; }
+  registrarConsolidateSessionChanges.armada = false;
   registrarClearSessionTracking();
   registrarSessionConsolidatedNote = "Cambios de la sesión consolidados.";
   renderRegistrarImpactFooter();

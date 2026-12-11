@@ -157,14 +157,15 @@ test("handleSavingsGoalAction · borrar un objetivo ya no usa confirm(): borra y
   assert.match(source, /restored\.splice\(index, 0, removed\)/); // el deshacer reinserta en su sitio
 });
 
-test("registrarConsolidateSessionChanges · el aviso de riesgo (reserva bajo mínimo) sigue como confirm(), a propósito", () => {
+test("registrarConsolidateSessionChanges · el aviso de riesgo (reserva bajo mínimo) es un segundo toque, no un diálogo nativo (N135)", () => {
   const source = extractFunction("registrarConsolidateSessionChanges");
-  assert.match(source, /window\.confirm\(/);
+  assert.doesNotMatch(source, /window\.confirm\(/);
+  assert.match(source, /registrarConsolidateSessionChanges\.armada/);
 });
 
-test("solo queda un confirm() en toda la app.js — el de registrarConsolidateSessionChanges", () => {
+test("ya no queda ningún window.confirm() en app.js (N135)", () => {
   const matches = app.match(/window\.confirm\(/g) || [];
-  assert.equal(matches.length, 1);
+  assert.equal(matches.length, 0);
 });
 
 test("el botón de deshacer está cableado", () => {
