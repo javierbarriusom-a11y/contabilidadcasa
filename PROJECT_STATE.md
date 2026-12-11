@@ -1668,3 +1668,11 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Despliegue de #640 (DEC-40, lo plegado también es superficie):** «Verify and deploy Pages» 1472 en verde (Safari incluido) y «Published availability» 372 en verde.
 - **#641 (DEC-20, verbos en «Decidir esta semana») fusionado** con su CI en verde; su despliegue, en la entrada siguiente.
 - **Lo que queda espera al hogar:** la huella del extracto, D-N17 (DEC-16), el visto bueno a DAT-07 y DEC-12, el nombre único de cada colchón (DEC-21), D-N16, D-N23, «ponerlos realistas» y quitar los nombres del hogar del repositorio público.
+
+## Cierre de sesión — 11 de diciembre de 2026 (3): N134 «Qué cambia» antes de importar («Continúa»)
+
+- **Hecho:** el paso 1 del importador de extractos enseña, bajo el resumen del fichero, tres/cuatro líneas de solo lectura: el saldo que quedará (o por qué no cambia), lo que cubre y si deja hueco con lo ya guardado, «N de M movimientos ya estaban» y, en ámbar, que el extracto tiene más de 7 días (texto del «¿llego?»); en rojo si termina antes del último movimiento guardado. Lógica pura en `importPreview` (`canonical-balance-pulse.js`, sin fichero canonical nuevo), pintada por `datosImportarQueCambiaHtml` (`importar-extracto-ui.js`); reutiliza las clases `e19-kpi-note`, sin CSS nuevo.
+- **No usa `?v3=1`:** no cambia ninguna cifra ni flujo, solo informa antes de un paso que ya existía. Es discutible; si el hogar lo prefiere detrás de la bandera, es una línea.
+- **N130:** se anota «ya existía» (Por qué cambia). La propuesta incumplió la regla de no repetir.
+- **Pruebas:** `npm test` 7.409/7.409, lint y typecheck limpios; nuevo `tests/n134-que-cambia-al-importar.test.cjs` (7). Versiones: importar-extracto-ui.js y canonical-balance-pulse.js `20261211n134`. No se probó con un extracto real en navegador.
+- **Siguen sin construir:** N131, N132, N136; resto de N128, N135, N137.

@@ -153,6 +153,35 @@
 
   // La cuenta del libro canónico para la etiqueta que se eligió al importar (antes todo caía en «caixabank»).
   const LEDGER_ACCOUNT = Object.freeze({ CaixaBank: "caixabank", Mediolanum: "mediolanum", Efectivo: "efectivo" });
+  /**
+   * N134 · «Qué cambia» antes de importar: tres líneas puras (sin motor) para el paso 1 del importador.
+   * @param {{ fileFrom: string, fileTo: string, lastExisting?: string, today: string, offer?: any, yaEstaban: number, total: number, money?: (v: number) => string }} input
+   * @returns {{ tone: "ok"|"warn"|"bad", lines: Array<{ key: string, text: string, tone: "ok"|"warn"|"bad" }> }}
+   */
+  function importPreview({ fileFrom, fileTo, lastExisting = "", today, offer = null, yaEstaban = 0, total = 0, money = (v) => String(v) }) {
+    const from = isoDay(fileFrom);
+    const to = isoDay(fileTo);
+    const last = isoDay(lastExisting);
+    const full = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+    const lines = [];
+    if (offer?.status === "ofrecer") lines.push({ key: "saldo", tone: "ok", text: `El saldo de ${offer.accountLabel} pasará a ser ${money(offer.value)} (a fecha ${full(offer.date)}).` });
+    else if (offer?.status === "declarado-mas-reciente") lines.push({ key: "saldo", tone: "warn", text: `El saldo no cambia: ya tenéis uno declarado más reciente (${full(offer.declaredDate)}).` });
+    else lines.push({ key: "saldo", tone: "warn", text: "El saldo no cambia: el fichero no permite deducirlo (elige la cuenta o usa un extracto con saldo)." });
+    let cobertura = { key: "cobertura", tone: "ok", text: `Cubre del ${full(from)} al ${full(to)}.` };
+    if (!last) cobertura.text += " Es el primer extracto: no hay nada con lo que compararlo.";
+    else if (to < last) cobertura = { key: "cobertura", tone: "bad", text: `Termina el ${full(to)}, antes del último movimiento que ya tenéis (${full(last)}): quizá es un extracto viejo.` };
+    else if (from > last && daysBetween(last, from) > 1) cobertura = { key: "cobertura", tone: "warn", text: `Cubre del ${full(from)} al ${full(to)} y deja un hueco con lo que ya había (último movimiento: ${full(last)}).` };
+    else cobertura.text += " Sin hueco con lo que ya había.";
+    if (offer?.continuity?.gaps?.length) cobertura = { ...cobertura, tone: "warn", text: `${cobertura.text} Al fichero le faltan movimientos por dentro (${offer.continuity.gaps.length}).` };
+    lines.push(cobertura);
+    const age = daysBetween(to, isoDay(today));
+    if (age !== null && age > 7 && cobertura.tone !== "bad") lines.push({ key: "frescura", tone: "warn", text: `Llega hasta hace ${age} días: para que el «¿llego?» sea fiable conviene un extracto de esta semana.` });
+    lines.push({ key: "repetidos", tone: "ok", text: total ? `${yaEstaban} de ${total} movimientos ya estaban.` : "El fichero no trae movimientos." });
+    const order = { ok: 0, warn: 1, bad: 2 };
+    const tone = lines.reduce((worst, line) => (order[line.tone] > order[worst] ? line.tone : worst), "ok");
+    return { tone, lines };
+  }
+
   function ledgerAccountId(label) {
     return Object.prototype.hasOwnProperty.call(LEDGER_ACCOUNT, label) ? LEDGER_ACCOUNT[label] : "";
   }
@@ -250,5 +279,5 @@
     return { count: times.length, medianSeconds: Math.round(median * 10) / 10, coincideShare: answers ? Math.round((coincided / answers) * 100) : null };
   }
 
-  return { ACCOUNTS, ledgerAccountId, statementContinuity, statementOffer, renderOfferHtml, statementFinalBalance, knownBalance, planDelta, buildModel, resultingBalances, renderHtml, normalizeTimings, recordTiming, summarizeTimings };
+  return { ACCOUNTS, ledgerAccountId, statementContinuity, statementOffer, importPreview, renderOfferHtml, statementFinalBalance, knownBalance, planDelta, buildModel, resultingBalances, renderHtml, normalizeTimings, recordTiming, summarizeTimings };
 });

@@ -563,6 +563,30 @@ async function handleDatosImportarFile(event) {
   renderDatosImportar();
 }
 
+// N134: «Qué cambia» antes de importar. Solo lee (sin escribir nada) y delega el texto en canonical-balance-pulse.js.
+function datosImportarQueCambiaHtml(session, summary) {
+  const pulse = window.FinanceCanonicalBalancePulse;
+  if (!pulse?.importPreview || !summary.from) return "";
+  const existing = baseData?.transactions || [];
+  const yaGuardados = new Set(existing.map(transactionIdentity));
+  const incoming = datosImportarIncludedTransactions(session.rows, session.fileMeta.bankAccount);
+  const lastExisting = existing.reduce((max, row) => (row?.date && row.date > max ? row.date : max), "");
+  const preview = pulse.importPreview({
+    fileFrom: summary.from,
+    fileTo: summary.to,
+    lastExisting,
+    today: isoLocalDate(new Date()),
+    offer: typeof datosImportarBalanceOffer === "function" ? datosImportarBalanceOffer(session) : null,
+    yaEstaban: incoming.filter((row) => yaGuardados.has(transactionIdentity(row))).length,
+    total: incoming.length,
+    money: (value) => `${formatAmountField(value)} €`,
+  });
+  return `<div class="datos-importar-quecambia" role="status" data-importar-que-cambia data-tone="${preview.tone}">
+    <p class="e19-kpi-note"><strong>Qué cambia al importar</strong></p>
+    ${preview.lines.map((line) => `<p class="e19-kpi-note${line.tone === "ok" ? "" : " is-warn"}">${line.tone === "bad" ? "⚠ " : ""}${escapeHtml(line.text)}</p>`).join("")}
+  </div>`;
+}
+
 function datosImportarStep1Markup() {
   const session = datosImportarSession;
   const target = datosImportarTarget();
@@ -597,6 +621,7 @@ function datosImportarStep1Markup() {
     <strong>${escapeHtml(session.fileMeta.fileName)}</strong>
     <p class="e19-kpi-note">Formato reconocido · ${session.rows.length} ${session.rows.length === 1 ? "movimiento" : "movimientos"} · del ${escapeHtml(formatIsoDate(summary.from))} al ${escapeHtml(formatIsoDate(summary.to))}.</p>
     ${repeatedNote}${closedNote}
+    ${typeof datosImportarQueCambiaHtml === "function" ? datosImportarQueCambiaHtml(session, summary) : ""}
     <label class="datos-importar-account-select">
       <span>¿De qué cuenta es este extracto?</span>
       <select id="${target.accountSelectId}">${accountOptions}</select>
