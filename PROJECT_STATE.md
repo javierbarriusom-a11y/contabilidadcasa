@@ -190,6 +190,11 @@ Las sesiones del 18 de noviembre de 2026 (de la 489 a la 498, 10 entradas) se mo
 - **D-N89:** R11 en mayúsculas y monoespaciada; R6 (veredicto de Hoy) tras el 22/12; fase 0 (capturas reales, `PRODUCT.md`) ya. Sin construir.
 - **Ritmo:** `CLAUDE.md` aclarado: la semana se cuenta desde el 10/12; N118-N127 es la de hoy (otra conversación la contó como la del 14/12 adelantada, con la siguiente el 21/12: se corrige al **17/12**).
 - **Sincronización:** al ir a empezar, `main` llevaba #790 (otra conversación); mi rama no lo tenía y un `merge -s ours` la dejó con el árbol anterior. Se restauró con un commit hacia delante (sin forzar nada); `git diff origin/main` quedó vacío antes de empezar. Lección: antes de `-s ours`, comprobar que `main` no ha avanzado con algo más que mi squash.
+## Cierre de sesión — 11 de diciembre de 2026: hoja del hogar con N118 y versión sin el extracto («Añade lo de N118 a la hoja del hogar y genera un artefacto… menos el extracto»)
+
+- `docs/hoja-hogar-2026-12-12.html`: nuevo paso **6 b · El colchón, ahora una sola medida (N118)**: dónde mirarlo (Hoy, Análisis, «Hasta 2036»), tres campos (colchón de Hoy, peor mes, mes de «Colchón completo») y tres preguntas (¿se entiende que baje?; ¿dejar el objetivo o bajar los meses en Ajustes?; ¿que vuelva la frase «por debajo de vuestro objetivo» de la prueba de estrés, que D-N90 c quitó con dos medidas?). Entra en «Copiar mis respuestas».
+- **Artefacto** (copia de la hoja sin el paso del extracto B4, marcado «pendiente»; el veredicto no llega a «verde» del todo sin él). Solo cambios de documentación; `npm test` 7.396/7.396.
+
 ## Cierre de sesión — 10 de diciembre de 2026 (4): N118 hecha, una sola medida de «colchón» en toda la app («Reabrimos N118 ya, con el 3,1 frente al 1,2 a la vista»)
 
 - **Decisión del hogar (10/12, tres respuestas):** definición **«liquidez sobre la reserva protegida»**; **ya, antes del 12/12**; la cifra de Hoy es **la de hoy**. **Colchón = (liquidez − reserva protegida) ÷ (gasto corriente + cuotas de deuda)**, en Hoy, Previsión, Análisis, Escenarios y Partidas. Sustituye a las dos medidas con nombres distintos del 9/12 (10).
