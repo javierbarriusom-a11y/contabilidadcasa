@@ -3449,6 +3449,27 @@ function previsionV2CargosGuardar(pedidos) {
   storageSet(storageKey(PREVISION_V2_CARGOS), JSON.stringify(pedidos));
 }
 
+// N132 (11/12/2026; solo con ?v3=1) · XPR-11 ya propone mover recibos de día (solo con día conocido, puerta del 70 %, probado día a día sobre 90 días).
+// Lo que añade N132 es confirmar cada propuesta con la simulación del motor (la de N75, en seco, 12 meses) y decir claro si mover ese recibo sube el
+// punto más bajo de los 12 meses o solo el mínimo de un mes. Se calcula una vez por propuesta y datos (caché), y no en un dispositivo lento.
+let previsionV2CargosSimCache = new Map();
+function previsionV2CargoSimulado(clave, toDay, today) {
+  if (!previsionV2V3() || typeof canonicalDailyEngineRuns === "undefined") return "";
+  const key = `${clave}|${toDay}|${previsionV2PesoClave(today)}`;
+  if (!previsionV2CargosSimCache.has(key)) {
+    if (previsionV2MotorLento()) return "";
+    if (previsionV2CargosSimCache.size > 30) previsionV2CargosSimCache = new Map();
+    previsionV2CargosSimCache.set(key, previsionV2VistaSimular([], today, [[clave, toDay]]));
+  }
+  const vista = previsionV2CargosSimCache.get(key);
+  if (!vista) return "";
+  const sube = Math.round(vista.despues.low - vista.antes.low);
+  const f = (iso) => previsionV2Fecha(iso, today);
+  return sube >= 1
+    ? `<small data-prevision-cargo-sim="mejora">Con el motor, el punto más bajo de los próximos 12 meses sube ${escapeHtml(money(sube))} (${escapeHtml(f(vista.despues.lowDate))}).</small>`
+    : `<small data-prevision-cargo-sim="igual">Con el motor, el punto más bajo de los próximos 12 meses no cambia: ayuda al mínimo de ese mes, no al peor momento.</small>`;
+}
+
 /**
  * XPR-11 (canonical-charge-day-moves.js): hasta tres recibos con día conocido que, cambiados de día, suben el mínimo de cada mes; con su
  * ganancia, el guion de la petición y su estado (pedido o hecho). «Ya se carga el día N» guarda ese día en Plan › Partidas › Días de
@@ -3483,7 +3504,7 @@ function previsionV2CargosHtml({ rows, today }) {
       ? `<span class="prev-v2-cargos-estado">Pedido el ${escapeHtml(previsionV2Fecha(pedido.fecha, today).replace(/ \d{4}$/, ""))}</span>`
       : `<button type="button" class="hoy-v2-link" data-prevision-v2-cargo-pedido="${escapeHtml(clave)}" data-dia="${move.toDay}">Lo he pedido</button>`;
     return `<li data-prevision-v2-cargo="${escapeHtml(clave)}">
-      <span>Pide que «${escapeHtml(move.label)}» se cargue el día ${move.toDay} (ahora, el ${move.fromDay})<small>+${escapeHtml(decena(move.gain))} en ${escapeHtml(enQue(move))}</small></span>
+      <span>Pide que «${escapeHtml(move.label)}» se cargue el día ${move.toDay} (ahora, el ${move.fromDay})<small>+${escapeHtml(decena(move.gain))} en ${escapeHtml(enQue(move))}</small>${previsionV2CargoSimulado(clave, move.toDay, today)}</span>
       <span class="prev-v2-cargos-acciones">${estado}<button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-cargo-hecho="${escapeHtml(clave)}" data-dia="${move.toDay}" data-label="${escapeHtml(move.label)}">Ya se carga el ${move.toDay}</button></span>
     </li>`;
   }).join("");
