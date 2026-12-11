@@ -47,7 +47,7 @@
 <body>
 <main>
   <h1>Hoja del hogar · antes del sábado 12/12 y tanda del 17/12</h1>
-  <p class="sub">Se hace hoy, 10/12, en unos 45 minutos con el móvil y el ordenador a mano. Las casillas y lo que escribas se quedan en este navegador; al final, «Copiar mis respuestas» y se pega en la conversación. <strong>No pegues aquí ni copies cifras de cuentas, nombres de comercios ni números de cuenta:</strong> solo los porcentajes, días y síes/noes que pide cada paso.</p>
+  <p class="sub">Se hace antes del viernes 11/12, en unos 50 minutos con el móvil y el ordenador a mano. Las casillas y lo que escribas se quedan en este navegador; al final, «Copiar mis respuestas» y se pega en la conversación. <strong>No pegues aquí ni copies cifras de cuentas, nombres de comercios ni números de cuenta:</strong> solo los porcentajes, días y síes/noes que pide cada paso.</p>
 
   <div class="semaforo" aria-live="polite">
     <div class="barra" aria-hidden="true"><i id="barra"></i></div>
@@ -109,6 +109,17 @@
     <label class="check"><input type="checkbox" /><span><span class="t">Probar N75 con <code>?v3=1</code> (nuevo, no bloquea)</span><br /><span class="sub">«Qué pasará con el suelo» ya está construida, solo con la bandera: el sábado no se ve.</span></span></label>
     <ol class="pasos"><li>Abre la app con <code>…/contabilidadcasa/?v3=1#plan</code> en el móvil.</li><li>Plan › Previsión › «Usar lo medido en la previsión desde enero» › Pedir: debe salir una tabla Ahora / Después del punto más bajo y del saldo a 12 meses.</li><li>Fíjate en dos cosas: si <strong>tarda</strong> en salir (cuánto, a ojo) y si el «suelo» que compara es el que esperabas (compara el <strong>total</strong> de liquidez, no la cuenta corriente).</li><li>No pulses «Aplicar» si no quieres cambiar el plan: se puede deshacer hasta recargar.</li></ol>
     <div class="opts"><label><input type="radio" name="n75_prueba" value="bien" /> Sale rápido y se entiende</label><label><input type="radio" name="n75_prueba" value="lento" /> Tarda notablemente</label><label><input type="radio" name="n75_prueba" value="confuso" /> No se entiende o el suelo no es el que esperaba</label></div>
+  </div>
+
+  <h2>6 b · El colchón, ahora una sola medida (N118, 5 min)</h2>
+  <div class="card" data-id="n118">
+    <label class="check"><input type="checkbox" /><span><span class="t">Mirar el colchón en tres sitios y ver que cuenta lo mismo</span> <small>(no bloquea, pero cambia cifras que enseñaréis)</small><br /><span class="sub">Desde el 10/12 «colchón» es siempre <strong>(liquidez − reserva protegida) ÷ (gasto + cuotas de deuda)</strong>, en meses. Antes Hoy medía solo el ahorro separado y el resto toda la liquidez: por eso Hoy decía un número y Previsión otro, mucho mayor. Ahora ya no: <strong>las cifras bajan, y es lo esperado</strong>, porque la reserva que ya está comprometida deja de contar como colchón.</span></span></label>
+    <ol class="pasos"><li>Hoy › la tarjeta «Construir colchón antes de acelerar»: «Colchón: X meses de lo que pagáis al mes por encima de la reserva protegida».</li><li>Plan › Previsión (o Análisis): el «Colchón más justo» / el peor mes de la banda de doce meses.</li><li>Plan › Previsión › «Hasta 2036»: el mes del hito «Colchón completo».</li></ol>
+    <div class="campo"><label>Colchón en Hoy (meses): <input type="number" step="0.1" min="-9" inputmode="decimal" data-campo="n118_hoy" /></label><label>Peor mes en Análisis (meses): <input type="number" step="0.1" min="-9" inputmode="decimal" data-campo="n118_peor" /></label><label>«Colchón completo» llega en (mes y año): <input type="text" data-campo="n118_hito" placeholder="p. ej. jul 2029" /></label></div>
+    <p class="sub" style="margin-left:36px">Cómo comprobarlo: la cifra de Hoy y la del primer mes de Análisis cuentan lo mismo medido en fechas distintas; si el dinero que entra a final de mes es poco, deberían parecerse. Si Hoy sale <em>mucho</em> menor o mayor que el primer mes sin que haya un cobro o un pago grande entre medias, dímelo.</p>
+    <div class="opts"><p class="t" style="margin:0">¿Se entiende que el colchón sea más bajo que antes?</p><label><input type="radio" name="n118_entiende" value="si" /> Sí, tiene sentido</label><label><input type="radio" name="n118_entiende" value="no" /> No: me parece alarmista o no lo entiendo (apunta por qué en notas)</label></div>
+    <div class="opts"><p class="t" style="margin:0">El objetivo (Ajustes: meses de colchón) ahora se mide sobre la reserva: «Colchón completo» = esos meses × lo que pagáis al mes, más la reserva. Llega más tarde que antes (en la demo, de dic 2027 a jul 2029). ¿Qué hacemos?</p><label><input type="radio" name="n118_objetivo" value="igual" /> Dejarlo: es lo honesto</label><label><input type="radio" name="n118_objetivo" value="bajar" /> Bajar los meses objetivo en Ajustes (lo cambio yo/vosotros)</label><label><input type="radio" name="n118_objetivo" value="hablar" /> Lo hablamos con las cifras delante</label></div>
+    <div class="opts"><p class="t" style="margin:0">En la prueba de estrés de Previsión la frase «por debajo de vuestro objetivo» se quitó el 10/12 (D-N90 c) porque eran dos medidas. Con una sola medida podría volver. ¿La queréis?</p><label><input type="radio" name="n118_frase" value="si" /> Sí, que vuelva</label><label><input type="radio" name="n118_frase" value="no" /> No, así está bien</label></div>
   </div>
 
   <h2>7 · Decisiones ya respondidas (no hace falta repetirlas)</h2>
@@ -204,7 +215,7 @@
   document.addEventListener("input", function (e) { var t = e.target; if (t.hasAttribute && t.hasAttribute("data-campo")) { estado.campos[t.getAttribute("data-campo")] = t.value; guardar(); } });
   function texto() {
     var L = ["HOJA DEL HOGAR · 12/12 y tanda N128-N137 (actualizada el 10/12 noche)", ""];
-    var pasos = [["a1", "A1 Copia hecha hoy"], ["b4", "B4 Extracto ≤ 7 días"], ["b2", "B2 Cobro incierto fuera y suelo"], ["d85", "D-N85 Datos corregidos"], ["captura", "Captura de «¿Llego?» tras corregir (se manda aparte)"], ["a3", "A3 Segunda persona"], ["movil", "Hoy y Plan en el iPhone"], ["n26", "Informe de N26 copiado"], ["q7", "Rama colchon-nombres borrada"]];
+    var pasos = [["a1", "A1 Copia hecha hoy"], ["b4", "B4 Extracto ≤ 7 días"], ["b2", "B2 Cobro incierto fuera y suelo"], ["d85", "D-N85 Datos corregidos"], ["captura", "Captura de «¿Llego?» tras corregir (se manda aparte)"], ["a3", "A3 Segunda persona"], ["movil", "Hoy y Plan en el iPhone"], ["n26", "Informe de N26 copiado"], ["n118", "N118 Colchón mirado en tres sitios"], ["q7", "Rama colchon-nombres borrada"]];
     pasos.forEach(function (p) { L.push((estado.checks[p[0]] ? "[x] " : "[ ] ") + p[1]); });
     L.push("");
     var r = estado.radios, c = estado.campos;
@@ -215,6 +226,8 @@
     d("d85", "Datos corregidos"); d("a3", "Segunda persona"); d("movil", "iPhone");
     L.push("Con partida (%): " + (c.n26_partida || "?") + " · días de última copia: " + (c.n26_copia || "?"));
     d("n75_prueba", "N75 probada con ?v3=1");
+    L.push("N118 · colchón en Hoy: " + (c.n118_hoy || "?") + " meses · peor mes en Análisis: " + (c.n118_peor || "?") + " · «Colchón completo»: " + (c.n118_hito || "?"));
+    d("n118_entiende", "N118 ¿se entiende?"); d("n118_objetivo", "N118 objetivo de meses"); d("n118_frase", "N118 frase del objetivo en la prueba de estrés");
     L.push(""); L.push("VOTOS DE LA TANDA N128-N137");
     ["n128","n129","n130","n131","n132","n133","n134","n135","n136","n137"].forEach(function (k) { d("v_" + k, k.toUpperCase()); });
     L.push(""); d("q_ritmo", "Ritmo de las tandas");
