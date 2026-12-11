@@ -179,7 +179,11 @@
     const list = doc.getElementById("novedadesList");
     const badge = doc.getElementById("novedadesBadge");
     if (!list) return;
-    list.innerHTML = entries.length
+    const pendientes = medidor?.opinar ? entries.filter((entry) => { let r = ""; try { r = medidor.opinion?.(entry.id) || ""; } catch { r = ""; } return r !== "si" && novedadPregunta(entry, today, r); }) : [];
+    const todas = pendientes.length > 1
+      ? `<li class="novedades-todas"><button type="button" class="novedad-sirve-btn" data-novedades-todas-si>Marcar las ${pendientes.length} como «Sí, me sirve»</button></li>`
+      : "";
+    list.innerHTML = todas + (entries.length
       ? entries.map((entry) => {
         const text = escapeHtml(entry.texto);
         const respuesta = (() => {
@@ -189,12 +193,13 @@
             return "";
           }
         })();
-        const pregunta = medidor?.opinar && novedadPregunta(entry, today, respuesta);
+        // Una línea ya respondida «sí» deja de preguntar (11/12/2026: «marca todas las novedades a sí y que dejen de aparecer»); «no» la mantiene, por si se cambia de idea.
+        const pregunta = medidor?.opinar && respuesta !== "si" && novedadPregunta(entry, today, respuesta);
         const idTexto = pregunta ? ` id="novedad-${escapeHtml(entry.id)}-t"` : "";
         const body = entry.href ? `<a href="${escapeHtml(entry.href)}"${idTexto}>${text}</a>` : pregunta ? `<span${idTexto}>${text}</span>` : text;
         return `<li${pregunta ? ` data-novedad="${escapeHtml(entry.id)}"` : ""}><time datetime="${escapeHtml(entry.fecha)}">${formatNovedadDate(entry.fecha)}</time> ${body}${pregunta ? ` ${novedadSirveHtml(entry, respuesta)}` : ""}</li>`;
       }).join("")
-      : "<li>Aún no hay novedades anotadas.</li>";
+      : "<li>Aún no hay novedades anotadas.</li>");
     if (badge) {
       const count = unseenNovedades(entries, readSeen(storage)).length;
       badge.hidden = count === 0;
@@ -239,6 +244,15 @@
     });
     // DEC-45: «Sí» o «No»; tocar la que ya está marcada la quita. Se cambia en su sitio, sin repintar la lista (el foco no salta).
     doc.getElementById("novedadesList")?.addEventListener?.("click", (event) => {
+      if (event.target?.closest?.("[data-novedades-todas-si]") && medidor?.opinar) {
+        entries.forEach((entry) => {
+          let r = "";
+          try { r = medidor.opinion?.(entry.id) || ""; } catch { r = ""; }
+          if (r !== "si" && novedadPregunta(entry, today, r)) medidor.opinar(entry.id, "si");
+        });
+        renderNovedades(doc, entries, storage, { today, medidor });
+        return;
+      }
       const boton = event.target?.closest?.("[data-novedad-sirve]");
       const li = boton?.closest?.("[data-novedad]");
       if (!boton || !li || !medidor?.opinar) return;
