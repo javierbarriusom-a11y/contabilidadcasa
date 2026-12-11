@@ -105,7 +105,8 @@ test("DEC-45 · la lista: «¿Te sirve?» con dos botones que dicen si están pu
   shell.mountReleaseInfo({ doc, win, entries, buildInfo: { version: "dev", builtAt: "" }, today: "2026-11-21" });
   const html = elements.novedadesList.innerHTML;
   assert.match(html, /<li data-novedad="2026-11-21-y">.*<a href="#home" id="novedad-2026-11-21-y-t">Nueva &lt;b&gt;<\/a> <span class="novedad-sirve" role="group" aria-labelledby="novedad-2026-11-21-y-q novedad-2026-11-21-y-t"><span id="novedad-2026-11-21-y-q">¿Te sirve\?<\/span> <button type="button" class="novedad-sirve-btn" data-novedad-sirve="si" aria-pressed="false">Sí<\/button> <button type="button" class="novedad-sirve-btn" data-novedad-sirve="no" aria-pressed="false">No<\/button><\/span><\/li>/);
-  assert.match(html, /<span id="novedad-2026-11-20-x-t">Respondida<\/span>.*data-novedad-sirve="si" aria-pressed="true"/);
+  assert.match(html, /<li><time datetime="2026-11-20">20\/11\/2026<\/time> Respondida<\/li>/, "respondida «sí»: deja de preguntar (11/12/2026)");
+  assert.doesNotMatch(html, /data-novedades-todas-si/, "con una sola pendiente no hace falta el botón de todas");
   assert.match(html, /<li><time datetime="2026-10-01">1\/10\/2026<\/time> Antigua<\/li>/, "la antigua, como siempre");
   assert.equal(elements.novedadesList.listeners.click.length, 1, "un solo manejador, delegado en la lista");
   // Abrir Novedades es la vista del medidor.
@@ -123,7 +124,7 @@ test("DEC-45 · estilos, versiones y su línea de Novedades", () => {
   assert.match(css, /\.version-stamp-list \.novedad-sirve-btn \{[^}]*min-height: 24px;/, "24 px de objetivo táctil (WCAG 2.5.8)");
   assert.match(css, /\.version-stamp-list \.novedad-sirve-btn\[aria-pressed="true"\] \{/);
   const html = read("index.html");
-  assert.ok(/ux-shell\.js\?v=(?:20261121dec45|20261128p2)/.test(html), "ux-shell.js");
+  assert.ok(/ux-shell\.js\?v=(?:20261211si|20261121dec45|20261128p2)/.test(html), "ux-shell.js");
   assert.match(html, /medidor-utilidad\.js\?v=(?:20261208n97|20261204n31|20261121dec45|20261122und|20261124dn38|20261125tred1|20261125tred2|20261125tre3c|20261125tred4|20261125tred5|20261129n5|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261204n25)/, "medidor-utilidad.js (a 20261122und con UND-23, UND-26 y UND-02)");
   assert.match(html, /novedades\.js\?v=(?:20261204n46|20261204n31|20261204n25|20261204n61|20261204n59|20261203n57|20261203n55|20261203nom|20261203ren|20261202caja|20261202lote|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261130n28|2026112(?:1(?:dec45|areas|dn27|dn28)|2und|5dn40|5tred2|5tre3c|5tred4|5tred5|6tred5c|6r1a|7cat11|7r2b|7dn57b|8p3|8p2|8n4|8n9|8n1|9n2|9n10|9n11|9n14|9n13|9n8|9n6|9n12|9dn65|9n3))/, "novedades.js siguió a 20261121areas con Hoy por áreas");
   assert.match(html, /styles\.css\?v=(?:20261204n25|20261202lote|2026112(?:1(?:dec45|dec38c|dec38d|areas|d658)|2und|5dn40|6r1a|7dn57|8p3|8p2))/, "styles.css siguió a 20261121dec38c y dec38d con DEC-38 a 195 px");
@@ -131,4 +132,23 @@ test("DEC-45 · estilos, versiones y su línea de Novedades", () => {
   const novedad = NOVEDADES.find((entry) => entry.id === "2026-11-21-te-sirve");
   assert.equal(novedad.href, "#ajustes");
   assert.match(novedad.texto, /¿Te sirve\?/);
+});
+
+test("11/12/2026 · «Marcar todas como Sí»: con varias pendientes, un botón las responde y dejan de preguntar", () => {
+  const opiniones = {};
+  const els = {};
+  const mk = (id) => (els[id] = els[id] || { id, innerHTML: "", hidden: false, textContent: "", open: false, listeners: {}, addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }, setAttribute() {}, getAttribute() { return null; } });
+  ["novedadesList", "novedadesBadge", "versionStamp", "versionStampLabel"].forEach(mk);
+  const doc = { getElementById: (id) => els[id] || null, addEventListener() {} };
+  const win = { localStorage: { getItem: () => null, setItem() {} }, navigator: {}, FinanceMedidor: { opinion: (id) => opiniones[id] || "", opinar: (id, v) => { opiniones[id] = v; return v; }, anotar() {} } };
+  const entries = [
+    { id: "2026-11-21-a", fecha: "2026-11-21", texto: "A" },
+    { id: "2026-11-20-b", fecha: "2026-11-20", texto: "B" },
+    { id: "2026-10-01-c", fecha: "2026-10-01", texto: "Antigua" },
+  ];
+  shell.mountReleaseInfo({ doc, win, entries, buildInfo: { version: "dev", builtAt: "" }, today: "2026-11-21" });
+  assert.match(els.novedadesList.innerHTML, /data-novedades-todas-si>Marcar las 2 como «Sí, me sirve»/);
+  els.novedadesList.listeners.click[0]({ target: { closest: (sel) => (sel === "[data-novedades-todas-si]" ? {} : null) } });
+  assert.deepEqual(opiniones, { "2026-11-21-a": "si", "2026-11-20-b": "si" }, "la antigua, que no pregunta, no se marca");
+  assert.doesNotMatch(els.novedadesList.innerHTML, /novedad-sirve|data-novedades-todas-si/);
 });
