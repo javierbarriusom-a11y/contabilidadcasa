@@ -714,6 +714,8 @@
                  desde R-10/R-11 (15 ago.) y nunca se muestra; desde entonces no había forma de cambiar de
                  golpe una partida recurrente en un rango de meses. Recuperado aquí a petición del hogar,
                  junto a las partidas que modifica. -->
+            <details class="e19-card revision-trimestral-card" id="seriesEditorDetails">
+              <summary>Modificar una serie completa (partida recurrente en un rango de meses)</summary>
             <article class="data-card series-editor">
               <div class="module-heading">
                 <div>
@@ -773,6 +775,7 @@
               <div class="series-preview" id="seriesPreview"></div>
               <div class="data-import-log" id="seriesEditorLog" role="status" aria-live="polite"></div>
             </article>
+            </details>
           </section>
 
           <section class="view-section e19-registrar" id="registrar" hidden>
@@ -786,7 +789,9 @@
               </div>
             </div>
 
-            <article class="e19-registrar-rule" aria-labelledby="registrarRuleTitle">
+            <details class="e19-card revision-trimestral-card" id="registrarRuleDetails">
+              <summary>Cómo se lee: previsto, real y usado</summary>
+              <article aria-labelledby="registrarRuleTitle">
               <div>
                 <p class="panel-kicker">Una regla en las cuatro pestañas</p>
                 <h3 id="registrarRuleTitle">Previsto, real y usado</h3>
@@ -797,6 +802,7 @@
                 <div><span>Usado</span><p>La cifra que entra en el cálculo: el real cuando existe y, mientras no exista, el previsto.</p></div>
               </div>
             </article>
+            </details>
 
             <nav class="e19-registrar-tabs" id="registrarTabs" role="tablist" aria-label="Pestañas de Registrar">
               <button type="button" role="tab" class="e19-registrar-tab" id="registrarTab-balances" data-registrar-tab="balances" aria-selected="true" tabindex="0">
@@ -2380,13 +2386,15 @@
                   </div>
                 </article>
 
-                <article class="e19-card deuda-ruta-chart-card">
+                <details class="e19-card revision-trimestral-card" id="deudaRutaGraficosDetails">
+                  <summary>Cómo se apaga la deuda y calendario de amortización</summary>
+                <article class="deuda-ruta-chart-card">
                   <h3 class="escenario-motor-panel-title">Cómo se apaga la deuda</h3>
                   <p class="e19-kpi-note">Si aplicáis la ruta de «Orden de ataque»: «Deuda viva» es el principal pendiente de las deudas que esa ruta todavía no ha saldado — cae de golpe el mes en que se salda; no es un calendario de amortización mes a mes.</p>
                   <svg id="deudaRutaChart" class="deuda-ruta-chart"></svg>
                 </article>
 
-                <article class="e19-card deuda-ruta-calendar-card">
+                <article class="deuda-ruta-calendar-card">
                   <h3 class="escenario-motor-panel-title">Calendario de amortización</h3>
                   <p class="e19-kpi-note">Si aplicáis la ruta de «Orden de ataque»: capital vivo mes a mes con esa estrategia, el calendario declarado de cada contrato (TAE y cuota), adelantado en el mes en que esta ruta lo liquida de golpe.</p>
                   <div id="deudaRutaAmortChart"></div>
@@ -2394,6 +2402,7 @@
                   <p class="e19-kpi-note">Detalle por contrato, en el orden de ataque de la pestaña activa: cuota, interés, capital amortizado y saldo restante.</p>
                   <div id="deudaRutaCalendar"></div>
                 </article>
+                </details>
               </div>
 
               <div class="deuda-ruta-side">
@@ -8643,7 +8652,7 @@
     <script defer src="canonical-personal-allowance.js?v=20261004wp24a1"></script>
     <script defer src="canonical-card-cycles.js?v=20261005wp30b1"></script>
     <script defer src="canonical-card-purchases.js?v=20261005wp30c1"></script>
-    <script defer src="partidas-ui.js?v=20261209audit"></script>
+    <script defer src="partidas-ui.js?v=20261212distillb"></script>
     <script defer src="captura-ui.js?v=20261005wp30c1"></script>
     <script defer src="canonical-portfolio-valuation.js?v=20261028wp18"></script>
     <script defer src="canonical-portfolio-ledger.js?v=20261010wp48a1"></script>

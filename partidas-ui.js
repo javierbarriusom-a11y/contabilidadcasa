@@ -1181,7 +1181,7 @@ function handlePartidasSimClearPreview() {
 function partidasSimuladorCardHtml() {
   const months = selectableMonths();
   const defaultStart = months.find((month) => !isClosedMonthKey(month.key))?.key || months[0]?.key || "";
-  return `<article class="e19-card visual-add-card planificacion-partidas-simulador">
+  return `<details class="e19-card revision-trimestral-card" id="partidasSimuladorDetails"><summary>Simulador de una decisión: ¿y si…?</summary><article class="visual-add-card planificacion-partidas-simulador">
     <div class="module-heading">
       <div>
         <p class="panel-kicker">¿Y si...?</p>
@@ -1220,7 +1220,7 @@ function partidasSimuladorCardHtml() {
     <div class="visual-add-grid" id="partidasSimFields">${partidasSimuladorFieldsHtml(months)}</div>
     <button type="button" data-partidas-sim-run>Simular impacto</button>
     <div id="partidasSimResult"></div>
-  </article>`;
+  </article></details>`;
 }
 
 // --- Resumen del plan: conclusiones + KPIs, tarjeta oscura al inicio de la pantalla -------------
@@ -1476,6 +1476,8 @@ function renderPlanificacionPartidas() {
   const editMonths = selectableMonths();
   const editDefaultStart = editMonths.find((month) => !isClosedMonthKey(month.key))?.key || editMonths[0]?.key || "";
 
+  // Pliegue de Distill: lo que el hogar tenía abierto sigue abierto tras repintar la pantalla.
+  const abiertos = [...root.querySelectorAll("details[open][id]")].map((d) => d.id);
   root.innerHTML = `
     ${partidasSummaryCardHtml()}
 
@@ -1610,7 +1612,9 @@ function renderPlanificacionPartidas() {
       <table class="visual-matrix" id="partidasGestionTable"></table>
     </div>
 
-    <article class="e19-card analisis-cushion-card">
+    <details class="e19-card revision-trimestral-card" id="partidasColchonDetails">
+    <summary>Colchón del horizonte e impacto por decisión</summary>
+    <article class="analisis-cushion-card">
       <h3 class="escenario-motor-panel-title">Colchón del horizonte visible</h3>
       <p class="e19-kpi-note">Meses de gasto que cubre la liquidez, mes a mes.</p>
       <div class="analisis-cushion-band" role="group" aria-label="Colchón en meses de gasto, mes a mes">${cushion.html}</div>
@@ -1618,14 +1622,16 @@ function renderPlanificacionPartidas() {
       <div class="planificacion-partidas-chart">${partidasImpactChartHtml(ghosts)}</div>
     </article>
 
-    <article class="e19-card">
+    <article>
       <h3 class="escenario-motor-panel-title">Impacto por decisión</h3>
       <p class="e19-kpi-note">Cuánto mueve cada decisión el mínimo del horizonte si se quita (confirmadas) o si se aprobara (provisionales).</p>
       ${planificacionPartidasRankedImpactHtml(ranked)}
     </article>
+    </details>
 
     ${planificacionPartidasEscenarioGhostsHtml(ghosts)}
   `;
+  abiertos.forEach((id) => { const d = qs(id); if (d) d.open = true; });
   renderPartidasGestionBlocks();
   syncPartidasEditScopeUi();
   syncPartidasSimModoUi();
