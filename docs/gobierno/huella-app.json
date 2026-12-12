@@ -144,6 +144,14 @@
     {
       "version": "20261211n135b",
       "sha256": "b450f6fbb1602b47c913522d1f07d3bd28500c236fe5970da92f5d49c8d8c60e"
+    },
+    {
+      "version": "20261212n135c",
+      "sha256": "2028bc2005c09b2b2edfd502a88158eea6ceaaac97e7e8986931d786afc66aec"
+    },
+    {
+      "version": "20261212n135d",
+      "sha256": "7fd2a1920eceaa336e1a2d56da79f14999446a675efa769c9e45897f3888e387"
     }
   ]
 }
