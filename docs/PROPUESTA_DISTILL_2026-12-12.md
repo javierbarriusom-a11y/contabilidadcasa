@@ -5,7 +5,7 @@ Petición: «distill en toda la app». Esto es el diagnóstico y el orden de ata
 ## Por qué no se hace «en toda la app» de golpe
 
 1. **Se enseña hoy a la segunda persona** (D-N77: no tocar muchas pantallas justo antes). Un recorte masivo hoy invalida lo que el hogar ya ha mirado.
-2. **Ya hay un calendario**: `APP_CERRADA_D-N74.md` C3 fija «Ajustes de 59 a unos 25 titulares» con decisión el **14/12** (N18). Hacerlo hoy salta esa decisión.
+2. **Ya hay un calendario**: `APP_CERRADA_D-N74.md` C3 fija «Ajustes de 59 (41 tras la tanda A del 12/12) a unos 25 titulares» con decisión el **14/12** (N18). Hacerlo hoy salta esa decisión.
 3. **Retirar una pantalla en uso se consulta** (CLAUDE.md). Destilar de verdad es, en parte, retirar.
 4. **La regla «uno entra, uno sale» (XGO-01)**: 178 base + 10 excepciones = 188 titulares. La superficie ya está medida; el recorte tiene que salir de ahí, no de la intuición.
 

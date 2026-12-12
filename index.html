@@ -5522,7 +5522,6 @@
                   <p class="e19-kpi-note" id="householdNamesEstado" role="status" aria-live="polite"></p>
                 </form>
               </details>
-            <h3 class="e19-ajustes-group-title">Configuración</h3>
             <article class="e19-card">
               <h3 class="escenario-motor-panel-title">Cuentas remuneradas</h3>
               <p class="e19-kpi-note">Registro comparado de las cuentas remuneradas activas: cuál paga mejor TAE y qué rendimiento medio da el conjunto, ponderado por saldo.</p>
@@ -5618,7 +5617,7 @@
               <ul class="commit-barrier-list" id="a18RuleList"></ul>
             </article>
 
-            <h3 class="e19-ajustes-group-title">Herramientas</h3>
+            <p class="e19-ajustes-group-title">Herramientas</p>
             <!-- A18-2: saldo continuo "quién debe a quién" — depende de A18-1. Cada gasto compartido
                  registrado aquí ya fue pagado al 100% por uno de los dos; el reparto de arriba dice
                  cuál era su cuota justa, así que el saldo acumula lo que el otro le debe. Cálculo
@@ -5727,7 +5726,6 @@
 
             <div class="e19-ajustes-group" id="ajustes-reserva" aria-labelledby="ajustes-reserva-title" data-ajustes-area="cuentas">
               <h3 class="e19-ajustes-group-title" id="ajustes-reserva-title">Reserva y colchón</h3>
-            <h3 class="e19-ajustes-group-title">Configuración</h3>
             <article class="e19-card">
               <h3 class="escenario-motor-panel-title">Reserva operativa</h3>
               <p class="e19-kpi-note">El mínimo que no quieres tocar en la cuenta corriente: el plan lo deja ahí cuando traspasa al ahorro. Sobre él, Hoy suma los pagos previstos del mes siguiente y lo llama «reserva protegida». Lo usan también el pie de impacto de Plan, el color del mapa de calor y, si no indicas otra, el guardarraíl del comparador de deuda.</p>
@@ -5751,13 +5749,12 @@
             <!-- OPT-25 (fase 4, 11 sept. 2026): se movió a Herramientas avanzadas → Patrimonio e
                  inversión (#herramientas-patrimonio), junto con el resto de comparadores de esa
                  categoría — no encajaba en una categoría propia solo por esta tarjeta. -->
-            <h3 class="e19-ajustes-group-title">Herramientas</h3>
+            <p class="e19-ajustes-group-title">Herramientas</p>
             <p class="e19-kpi-note">La línea de crédito de emergencia vive ahora en <a href="#herramientas-patrimonio">Herramientas avanzadas → Patrimonio e inversión</a>.</p>
             </div>
 
             <div class="e19-ajustes-group" id="ajustes-seguros" aria-labelledby="ajustes-seguros-title" data-ajustes-area="patrimonio">
               <h3 class="e19-ajustes-group-title" id="ajustes-seguros-title">Seguros</h3>
-            <h3 class="e19-ajustes-group-title">Configuración</h3>
             <article class="e19-card">
               <h3 class="escenario-motor-panel-title">Inventario de pólizas</h3>
               <p class="e19-kpi-note">Pólizas de seguro con su fecha de vencimiento. Aparecen en el calendario financiero (.ics) el mes en que vencen, con la prima si la conoces.</p>
@@ -5800,7 +5797,6 @@
 
             <div class="e19-ajustes-group" id="ajustes-fiscal" aria-labelledby="ajustes-fiscal-title" data-ajustes-area="patrimonio">
               <h3 class="e19-ajustes-group-title" id="ajustes-fiscal-title">Fiscal</h3>
-            <h3 class="e19-ajustes-group-title">Configuración</h3>
             <article class="e19-card">
               <h3 class="escenario-motor-panel-title">Tablas fiscales</h3>
               <p class="e19-kpi-note">Registro de qué año fiscal está cubierto (tramos de IRPF, mínimos personales, etc.), para saber cuándo toca la actualización anual. No calcula nada fiscal por sí solo.</p>
@@ -5933,13 +5929,12 @@
                  inversión (#herramientas-patrimonio, no es un tema fiscal en sí, es de cartera);
                  Backtesting (PVX1) a Herramientas avanzadas → Analizar (#herramientas-analizar, no
                  es fiscal, es de previsión). No queda ninguna tarjeta de Herramientas en Fiscal. -->
-            <h3 class="e19-ajustes-group-title">Herramientas</h3>
+            <p class="e19-ajustes-group-title">Herramientas</p>
             <p class="e19-kpi-note">El estimador general de IRPF vive en <a href="#herramientas-fiscal">Herramientas avanzadas → Fiscal</a>. Las calculadoras de inversión (dividendos, venta parcial, aportación y rescate de pensiones, compensación de pérdidas, borrador de la Renta) viven ahora en <a href="#inversion-fiscal">Inversión → Fiscal</a> y <a href="#inversion-jubilacion">Inversión → Jubilación</a>. La segunda opinión sobre una decisión externa al plan vive en <a href="#segunda-opinion">Herramientas avanzadas → Decidir</a>. El backtesting de la previsión vive en <a href="#herramientas-analizar">Herramientas avanzadas → Analizar</a>.</p>
             </div>
 
             <div class="e19-ajustes-group" id="ajustes-patrimonio" aria-labelledby="ajustes-patrimonio-title" data-ajustes-area="patrimonio">
               <h3 class="e19-ajustes-group-title" id="ajustes-patrimonio-title">Patrimonio e inversión</h3>
-            <h3 class="e19-ajustes-group-title">Configuración</h3>
             <!-- A14-4: desglose por tipo y concentración de riesgo. Depende solo del contrato
                  canónico A14-1 (canonical-assets.js); registro manual mínimo aquí — la
                  importación/actualización con bandeja previa es A14-3, sesión aparte. Sin activos
@@ -6030,7 +6025,7 @@
                  movieron a Herramientas avanzadas → Patrimonio e inversión (#herramientas-patrimonio),
                  junto con Línea de crédito de emergencia (venía de Ajustes › Reserva y colchón) y
                  Pérdidas latentes candidatas a compensación (INV6, venía de Ajustes › Fiscal). -->
-            <h3 class="e19-ajustes-group-title">Herramientas</h3>
+            <p class="e19-ajustes-group-title">Herramientas</p>
             <p class="e19-kpi-note">El análisis de cartera, el rebalanceo y "qué vender primero al desapalancar" viven ahora en <a href="#inversion-cartera">Inversión</a>. Continuidad, independencia financiera, runway, resiliencia y línea de crédito de emergencia siguen en <a href="#herramientas-patrimonio">Herramientas avanzadas → Patrimonio e inversión</a>.</p>
             </div>
 
@@ -6118,8 +6113,10 @@
                 <summary data-revision-resumen-plegado>Revisión trimestral</summary>
                 <div data-revision-cuerpo></div>
               </details>
-              <article class="e19-card" id="panelUsoCard">
-                <h3 class="escenario-motor-panel-title">Panel de uso</h3>
+              <details class="e19-card" id="medicionProyectoCard">
+                <summary>Medición del proyecto (uso, medidor y prueba de 30 segundos)</summary>
+                <article class="e19-medicion-item" id="panelUsoCard">
+                <h4 class="escenario-motor-panel-title">Panel de uso</h4>
                 <p class="e19-kpi-note">Si la app se usa de verdad y cuánto cuesta mantenerla. Al cerrar cada ola del plan se mira esta tabla: si una ola entera no mueve nada, se para y se revisa el plan antes de seguir.</p>
                 <p class="e19-kpi-note" id="panelUsoDesde"></p>
                 <ul class="panel-uso-lista" id="panelUsoLista" aria-label="Métricas de uso de la app"></ul>
@@ -6134,14 +6131,14 @@
               </article>
               <!-- XDA-01 · PR-1 (lo-que-pide-ui.js): qué datos pide cada función, cada cuánto y cuántos minutos cuesta darlos.
                    Oculta mientras «Lo que la app te pide» esté apagada en Funciones en prueba. -->
-              <article class="e19-card lqp-card" id="loQuePideCard" aria-labelledby="loQuePideTitulo" hidden>
-                <h3 class="escenario-motor-panel-title" id="loQuePideTitulo">Lo que la app te pide</h3>
+              <article class="e19-medicion-item lqp-card" id="loQuePideCard" aria-labelledby="loQuePideTitulo" hidden>
+                <h4 class="escenario-motor-panel-title" id="loQuePideTitulo">Lo que la app te pide</h4>
                 <div id="loQuePideCuerpo"></div>
               </article>
               <!-- XGO-02 (medidor-utilidad.js): por función, si se vio, si se actuó, si se descartó y si se deshizo.
                    Solo cuentas de este navegador, ningún importe. Lo mismo, resumido, va en «Funciones en prueba». -->
-              <article class="e19-card" id="medidorUtilidadCard" aria-labelledby="medidorUtilidadTitulo">
-                <h3 class="escenario-motor-panel-title" id="medidorUtilidadTitulo">Medidor de utilidad</h3>
+              <article class="e19-medicion-item" id="medidorUtilidadCard" aria-labelledby="medidorUtilidadTitulo">
+                <h4 class="escenario-motor-panel-title" id="medidorUtilidadTitulo">Medidor de utilidad</h4>
                 <p class="e19-kpi-note">Por función: los días que se vio, en cuántos de ellos actuasteis (la cifra de la derecha), cuántas veces os apartasteis de ella y cuántas deshicisteis lo hecho. Sirve para graduar o retirar con datos.</p>
                 <p class="e19-kpi-note" id="medidorUtilidadDesde"></p>
                 <label class="month-picker medidor-mes">
@@ -6162,8 +6159,8 @@
                 <summary>Informe para pegar (uso y calidad, sin importes ni conceptos)</summary>
                 <div id="informeUso"></div>
               </details>
-              <article class="e19-card" id="usoAppCard">
-                <h3 class="escenario-motor-panel-title">Uso de la app</h3>
+              <article class="e19-medicion-item" id="usoAppCard">
+                <h4 class="escenario-motor-panel-title">Uso de la app</h4>
                 <p class="e19-kpi-note">Cuántas veces se ha abierto cada pantalla y cuándo fue la última vez, solo en este navegador: no sale de aquí, no hay ningún dato personal ni de movimientos, solo el nombre de la pantalla y la fecha. Sirve para decidir con datos reales qué priorizar, no con intuición.</p>
                 <p class="e19-kpi-note" id="usoAppSummary"></p>
                 <!-- DEC-44 (laboratorio-ui.js): las de «Versiones anteriores» abiertas en 30 días y las que no, para D-N15. -->
@@ -6181,8 +6178,8 @@
               </article>
               <!-- WP-02 (NXP-01): prueba cronometrada de Hoy. La rellena finding-test-ui.js; la lógica es de
                    canonical-finding-test.js. Mide, no cambia cifras; no guarda importes. -->
-              <article class="e19-card" id="pruebaHoyCard">
-                <h3 class="escenario-motor-panel-title">Prueba de 30 segundos (Hoy)</h3>
+              <article class="e19-medicion-item" id="pruebaHoyCard">
+                <h4 class="escenario-motor-panel-title">Prueba de 30 segundos (Hoy)</h4>
                 <p class="e19-kpi-note">Mide cuánto tardas, abriendo la app desde el icono, en tener la cifra de «Disponible para gastar», y si la que lees es la que calcula la app. Solo cuenta con saldos del día: actualízalos antes. Se guarda solo en este móvil: segundos y «misma cifra sí/no», nunca el importe.</p>
                 <p class="e19-kpi-note" id="pruebaHoyEstado"></p>
                 <button type="button" class="e19-btn e19-btn-secondary" id="pruebaHoyPreparar">Preparar prueba</button>
@@ -6204,6 +6201,7 @@
                   </table>
                 </div>
               </article>
+              </details>
             </div>
 
             <div class="e19-ajustes-group" id="ajustes-operacion" aria-labelledby="ajustes-operacion-title" data-ajustes-area="plan">
@@ -6215,7 +6213,6 @@
                 <p class="e19-kpi-note">La previsión pone muchos gastos el día 8 porque no sabe cuándo se cobran. Esta lectura mira tus movimientos importados: si una partida cae siempre el mismo día (± 1 en el 80 % de los meses, con 3 meses o más), la app podrá sugerirte ese día; si no, lo declararás tú. No cambia ninguna fecha.</p>
                 <div id="cargoViabilidad"></div>
               </article>
-            <h3 class="e19-ajustes-group-title">Configuración</h3>
             <!-- OPT-6: editor de cobertura aprendida (H-3b), trasladado desde «Hoy» — es
                  configuración puntual, no lectura diaria; no encajaba en una pantalla pensada como
                  «una lectura y tres decisiones» (mockup 1a). «Hoy» conserva solo la lectura
@@ -6308,13 +6305,12 @@
                  control de versiones PVC6, Diario de recalibración PV5, Marcador de deriva PVC4,
                  Árbol causal PVX5, Revisión anual) se movieron a Herramientas avanzadas → Analizar
                  (#herramientas-analizar), junto con Backtesting PVX1 (venía de Ajustes › Fiscal). -->
-            <h3 class="e19-ajustes-group-title">Herramientas</h3>
+            <p class="e19-ajustes-group-title">Herramientas</p>
             <p class="e19-kpi-note">Los análisis de previsión (previsión con control de versiones, diario de recalibración, marcador de deriva por partida, árbol causal de una cifra, revisión anual y backtesting) viven ahora en <a href="#herramientas-analizar">Herramientas avanzadas → Analizar</a>.</p>
             </div>
 
             <div class="e19-ajustes-group" id="ajustes-datos" aria-labelledby="ajustes-datos-title" data-ajustes-area="datos">
               <h3 class="e19-ajustes-group-title" id="ajustes-datos-title">Datos y exportación</h3>
-            <h3 class="e19-ajustes-group-title">Configuración</h3>
             <!-- E9-1 (RGX1/RGX2): hogar compartido — miembros, roles y áreas. La tabla y el modelo
                  de solo lectura ya existían (canonical-e9-household.js, migrations/20260801_
                  e9_household.sql); esta tarjeta añade la interfaz y las funciones de escritura
@@ -6333,7 +6329,7 @@
                  «Exportar» se queda aquí a propósito — el subtítulo de esta pantalla promete
                  explícitamente que la exportación «se hace desde aquí mismo» (V6-4), excepción
                  declarada junto a la cobertura aprendida, la reserva operativa y los umbrales. -->
-            <h3 class="e19-ajustes-group-title">Herramientas</h3>
+            <p class="e19-ajustes-group-title">Herramientas</p>
             <p class="e19-kpi-note">El simulacro de pérdida de acceso, el enlace de solo lectura para un asesor externo, el informe PDF certificado y los informes de cierre archivados viven ahora en <a href="#herramientas-datos">Herramientas avanzadas → Datos</a>.</p>
 
             <article class="e19-card">
