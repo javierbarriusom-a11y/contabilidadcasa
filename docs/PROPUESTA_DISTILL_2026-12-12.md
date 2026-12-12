@@ -32,7 +32,7 @@ Cada grupo (Hogar, Reserva, Seguros, Fiscal, Patrimonio, Uso, Presupuesto, Datos
 
 ## Plan por tandas (de menos a más arriesgada)
 
-**Tanda A — sin consulta (plegar/nombrar, no retira nada), ejecutable cuando se decida:**
+**Tanda A (hecha el 12/12: Ajustes 59→41; Registrar, Plan › partidas y Deuda › ruta plegados, total 170→159) — sin consulta (plegar/nombrar, no retira nada), ejecutable cuando se decida:**
 1. Ajustes: quitar los 13 titulares «Configuración»/«Herramientas» repetidos (el contenido sube un nivel); agrupar medición del proyecto en un solo bloque plegado. 59 → ~42.
 2. Registrar › batch, Plan › partidas, Deuda › ruta: lo avanzado tras «Más opciones» (un `<details>` por pantalla).
 

@@ -312,6 +312,7 @@ test.describe("QA-1 · editor de series en Planificación de partidas", () => {
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
     await page.goto("/index.html#planificacion-partidas");
     await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.getElementById("seriesEditorDetails")?.setAttribute("open", "")); // Distill: el editor de series va plegado
     await expect(page.locator("#applySeriesChange")).toBeVisible();
 
     await page.selectOption("#seriesKind", "expense");
@@ -340,6 +341,7 @@ test.describe("QA-1 · lote de series en Planificación de partidas", () => {
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
     await page.goto("/index.html#planificacion-partidas");
     await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.getElementById("seriesEditorDetails")?.setAttribute("open", "")); // Distill: el editor de series va plegado
     await page.selectOption("#seriesKind", "expense");
     const filas = await page.locator("#seriesRow option").evaluateAll((items) => items.map((item) => item.value));
     const meses = await page.locator("#seriesStartMonth option").evaluateAll((items) => items.map((item) => item.value));
