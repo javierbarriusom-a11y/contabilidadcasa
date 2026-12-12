@@ -129,7 +129,7 @@ test("el medidor guarda la altura de Hoy: redondeada a 10, una por área, ancho 
 
 test("cableado: tarjeta plegada en Ajustes, scripts en orden, service worker y build, Hoy mide y el medidor conoce la función", () => {
   const html = leer("index.html");
-  assert.match(html, /<details class="e19-card prevision-calidad-card huella-extracto-card" id="informeUsoCard">\s*<summary>Informe para pegar/);
+  assert.match(html, /<details class="prevision-calidad-card huella-extracto-card" id="informeUsoCard">\s*<summary>Informe para pegar/);
   assert.ok(html.indexOf('src="informe-uso-motor.js?v=') > 0 && html.indexOf('src="views/informe-uso.js?v=') > html.indexOf('src="informe-uso-motor.js?v='), "el motor antes que la vista");
   for (const f of ["service-worker.js", "tools/build-public-site.mjs"]) {
     const t = leer(f);

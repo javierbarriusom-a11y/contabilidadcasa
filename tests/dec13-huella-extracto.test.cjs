@@ -87,7 +87,7 @@ test("DEC-13 · la pantalla: plegada en Ajustes › Uso de la app, sin titular, 
   const html = read("index.html");
   const at = html.indexOf('id="huellaExtractoCard"');
   assert.ok(at > html.indexOf('id="ajustes-uso-app"') && at < html.indexOf('id="usoAppCard"'));
-  assert.match(html, /<details class="e19-card prevision-calidad-card huella-extracto-card" id="huellaExtractoCard">\s*<summary>Huella anónima del extracto \(para mejorar Clasificar\)<\/summary>/);
+  assert.match(html, /<details class="prevision-calidad-card huella-extracto-card" id="huellaExtractoCard">\s*<summary>Huella anónima del extracto \(para mejorar Clasificar\)<\/summary>/);
   const tarjeta = html.slice(at, html.indexOf("</details>", at));
   assert.doesNotMatch(tarjeta, /<h[1-6]/, "XGO-01: sin titulares nuevos");
   assert.ok(html.indexOf('src="canonical-extract-fingerprint.js?v=') > 0 && html.indexOf('src="views/huella-extracto.js?v=') > html.indexOf('src="views/clasificar-v2.js?v='));
