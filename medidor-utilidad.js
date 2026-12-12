@@ -159,7 +159,7 @@
   }
 
   function emptyStore() {
-    return { meses: {}, ultimaVista: {}, ultimaAccion: {}, claves: {}, tiempos: {}, calibracion: [], cierres: {}, novedades: {}, fallos: {}, alturas: [], pantallas: [], arranques: [], desde: "" };
+    return { meses: {}, ultimaVista: {}, ultimaAccion: {}, claves: {}, tiempos: {}, calibracion: [], cierres: {}, novedades: {}, fallos: {}, alturas: [], pantallas: [], arranques: [], vueltas: { n: 0, cortas: 0 }, desde: "" };
   }
 
   function normalize(raw) {
@@ -237,6 +237,12 @@
         .filter((e) => e && Number.isInteger(e.ms) && e.ms > 0 && e.ms <= MAX_ARRANQUE_MS && /^\d{4}-\d{2}-\d{2}$/.test(String(e.d || "")))
         .map((e) => ({ ms: e.ms, d: e.d }))
         .slice(-KEEP_ARRANQUES);
+    }
+    // N136 (12/12/2026): cuántas veces la app arrancó de nuevo tras haberse ocultado hacía poco (solo dos contadores, sin fechas ni contenido).
+    if (raw.vueltas && typeof raw.vueltas === "object") {
+      const n = Number.isInteger(raw.vueltas.n) && raw.vueltas.n > 0 ? Math.min(raw.vueltas.n, VUELTAS_MAX) : 0;
+      const cortas = Number.isInteger(raw.vueltas.cortas) && raw.vueltas.cortas > 0 ? Math.min(raw.vueltas.cortas, n) : 0;
+      store.vueltas = { n, cortas };
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw.desde || ""))) store.desde = raw.desde;
     return store;
@@ -369,6 +375,32 @@
     const obs = new MutationObserver(() => { if (mirar()) obs.disconnect(); });
     obs.observe(doc.documentElement || doc, { childList: true, subtree: true });
     globalThis.setTimeout?.(() => obs.disconnect(), MAX_ARRANQUE_MS);
+  }
+
+  // N136 (12/12/2026) · ¿se pierde lo que se estaba escribiendo al cambiar de app? Antes de construir un borrador de formulario se mide lo que lo
+  // justificaría: cuántas veces la página arranca DE CERO (carga nueva, no recarga ni vuelta desde memoria) habiéndose ocultado hacía menos de 10 minutos
+  // (la pestaña o la PWA se cerró por falta de memoria mientras el hogar miraba otra app). Se guarda la hora de ocultarse (una marca, nada más)
+  // y, al cargar, se cuenta. Solo contadores: ni qué se estaba haciendo ni cuándo.
+  const VUELTAS_MAX = 100000;
+  const VUELTA_CORTA_MS = 10 * 60 * 1000;
+  const VUELTA_VALE_MS = 6 * 60 * 60 * 1000; // más de seis horas fuera ya no es «cambiar de app un momento»
+  const VUELTA_CLAVE = "finanzas-oculto-en";
+  function registrarVuelta(raw, { fueraMs = 0 } = {}) {
+    const store = normalize(raw);
+    if (!(Number.isFinite(fueraMs) && fueraMs > 0 && fueraMs <= VUELTA_VALE_MS)) return store;
+    store.vueltas = { n: Math.min(store.vueltas.n + 1, VUELTAS_MAX), cortas: Math.min(store.vueltas.cortas + (fueraMs <= VUELTA_CORTA_MS ? 1 : 0), VUELTAS_MAX) };
+    return store;
+  }
+  function medirVuelta(doc = globalThis.document, almacen = null, ahora = Date.now(), tipoNavegacion = "") {
+    try {
+      almacen = almacen || globalThis.localStorage;
+      const marca = Number(almacen.getItem(VUELTA_CLAVE));
+      almacen.removeItem(VUELTA_CLAVE);
+      if (marca > 0 && tipoNavegacion !== "reload" && tipoNavegacion !== "back_forward") guardar(registrarVuelta(leer(), { fueraMs: ahora - marca }));
+      const marcar = () => { try { almacen.setItem(VUELTA_CLAVE, String(Date.now())); } catch { /* sin almacenamiento: no se mide */ } };
+      doc?.addEventListener?.("visibilitychange", () => { if (doc.visibilityState === "hidden") marcar(); });
+      globalThis.addEventListener?.("pagehide", marcar);
+    } catch { /* medir no debe romper la app */ }
   }
 
   // N37: una muestra de la altura de una pantalla larga. Una por ruta, ancho y día.
@@ -830,9 +862,10 @@
   if (typeof document !== "undefined") {
     vigilarFallos(globalThis);
     medirArranque(document);
+    medirVuelta(document, null, Date.now(), globalThis.performance?.getEntriesByType?.("navigation")?.[0]?.type || "");
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init(document));
     else init(document);
   }
 
-  return { STORAGE_KEY, AREAS_HOY, RUTAS_PANTALLA, registrarArranque, medirArranque, registrarAltura, anotarAltura, registrarPantalla, medirPantalla, FUNCIONES, TIPOS_SIN, ficheroDeFallo, registrarFallo, fraseFallos, PUERTA_GRUPOS, PUERTA_PCT, CIERRE_PAUSA_S, CIERRE_VISTAS, CIERRE_LINEA_BASE, normalize, registrar, opinarNovedad, opinionNovedad, fraseNovedades, opinar, opinion, registrarClasificacion, corregirClasificacion, calibracion, resumen, mesesGuardados, frase, registrarTiempoCierre, registrarFirmaCierre, cierre, fraseCierre, leer, anotar, anotarClasificacion, deshacerClasificacion: corregir, pintarInforme };
+  return { STORAGE_KEY, AREAS_HOY, RUTAS_PANTALLA, registrarArranque, medirArranque, registrarVuelta, medirVuelta, registrarAltura, anotarAltura, registrarPantalla, medirPantalla, FUNCIONES, TIPOS_SIN, ficheroDeFallo, registrarFallo, fraseFallos, PUERTA_GRUPOS, PUERTA_PCT, CIERRE_PAUSA_S, CIERRE_VISTAS, CIERRE_LINEA_BASE, normalize, registrar, opinarNovedad, opinionNovedad, fraseNovedades, opinar, opinion, registrarClasificacion, corregirClasificacion, calibracion, resumen, mesesGuardados, frase, registrarTiempoCierre, registrarFirmaCierre, cierre, fraseCierre, leer, anotar, anotarClasificacion, deshacerClasificacion: corregir, pintarInforme };
 });

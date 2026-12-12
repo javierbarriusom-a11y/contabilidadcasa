@@ -126,6 +126,11 @@
     if (!ms.length) return null;
     return { n: ms.length, mediana: mediana(ms), p90: ms[Math.min(ms.length - 1, Math.ceil(ms.length * 0.9) - 1)] };
   }
+  /** N136: las veces que la app arrancó de cero tras ocultarse (n) y las que fue hacía menos de 10 minutos (cortas). Sin ninguna: null. */
+  function limpiarVueltas(v) {
+    const n = entero(v?.n, 100000);
+    return n > 0 ? { n, cortas: Math.min(entero(v?.cortas, 100000), n) } : null;
+  }
   function limpiarArranque(a) {
     if (!a || typeof a !== "object" || !(entero(a.n) > 0)) return null;
     return { n: entero(a.n, 1000), mediana: entero(a.mediana, 60000), p90: entero(a.p90, 60000) };
@@ -169,6 +174,7 @@
         pantallas: pantallasPorRuta(medidor.pantallas),
         fallos: limpiarFallos(medidor.fallos),
         arranque: arranquePorDispositivo(medidor.arranques),
+        vueltas: limpiarVueltas(medidor.vueltas), // N136
         calidad: limpiarCalidad(calidad),
         sistema: limpiarSistema(dispositivo.sistema), // N123
       }],
@@ -176,7 +182,7 @@
     return informe;
   }
 
-  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "persistente", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos", "arranque", "mediana", "p90",
+  const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "persistente", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos", "arranque", "mediana", "p90", "vueltas", "cortas",
     "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos",
     "sistema", "dpr10", "seguraArriba", "seguraAbajo", "letraBase", "escala", "camposPequenos", "minTexto", "minSelect", "minArea", "zoomsAlEnfocar", "campos", "motorN", "motorPrimera", "motorMediana", "motorP95"]);
 
@@ -272,6 +278,7 @@
       pantallas: (Array.isArray(d?.pantallas) ? d.pantallas : []).filter((h) => RUTAS.includes(h?.ruta)).map((h) => ({ ruta: h.ruta, ancho: entero(h.ancho, 4000), px: entero(h.px, 100000), n: entero(h.n, 1000) })),
       fallos: limpiarFallos(d?.fallos),
       arranque: limpiarArranque(d?.arranque),
+      vueltas: limpiarVueltas(d?.vueltas),
       calidad: limpiarCalidad(d?.calidad),
       sistema: limpiarSistema(d?.sistema),
     }));
@@ -320,6 +327,10 @@
     lineas.push(arr.length
       ? `Hoy con cifras al abrir: ${arr.map((a) => `${seg(a.mediana)} s de mediana (${a.n} ${a.n === 1 ? "arranque" : "arranques"})`).join(" y ")}`
       : "sin arranques medidos aún (se miden al abrir la app)");
+    const vueltas = d.map((x) => x.vueltas).filter(Boolean);
+    lineas.push(vueltas.length
+      ? `Arranques de cero tras ocultarse la app: ${vueltas.map((v) => `${v.n} (${v.cortas} en menos de 10 min)`).join(" y ")}`
+      : "sin arranques de cero tras ocultarse aún (N136: decide si hace falta un borrador del gasto a medias)");
     d.map((x) => x.sistema).filter(Boolean).forEach((x) => {
       if (x.campos) lineas.push(`${x.campos} campos visibles, ${x.camposPequenos} por debajo de 16 px${x.zoomsAlEnfocar ? `; la página se amplió ${x.zoomsAlEnfocar} ${x.zoomsAlEnfocar === 1 ? "vez" : "veces"} al enfocar un campo` : ""}`);
     });
