@@ -4026,7 +4026,7 @@ function announceStatus(message) {
 // splice simple (borrar una alerta, un objetivo). Auditoría de los `confirm()` de la app (28/08-
 // 29/08/2026): solo había tres en total. Dos son justo esto — "¿eliminar X?" antes de un splice
 // reversible — y se convierten aquí. El tercero (registrarConsolidateSessionChanges, "la reserva
-// queda por debajo del mínimo, ¿seguro?") se queda como confirm(): no es "¿seguro que quieres
+// queda por debajo del mínimo, ¿seguro?") era un diálogo nativo y desde el 12/12 es el segundo toque común (N135): no es "¿seguro que quieres
 // borrar?" sino un aviso de riesgo antes de perder la red de seguridad de "Descartar todo" de la
 // sesión — deshacerlo después no tiene el mismo sentido que reinsertar un elemento en una lista.
 // DEX4: deshacer universal, con pila visible. Antes `undoToastCallback`/`undoToastTimer` eran una
@@ -28965,9 +28965,8 @@ function registrarDiscardSessionChanges() {
 function registrarConsolidateSessionChanges() {
   if (!registrarSessionChanges.length) return;
   const current = registrarSessionMetrics();
-  const armada = registrarConsolidateSessionChanges.armada; // N135 (11/12/2026): el segundo toque sustituye al diálogo nativo; el pie dice la cifra
-  if (current.reserveMargin < 0 && !armada) { registrarConsolidateSessionChanges.armada = true; renderRegistrarImpactFooter(); window.setTimeout(() => { registrarConsolidateSessionChanges.armada = false; renderRegistrarImpactFooter(); }, 8000); return; }
-  registrarConsolidateSessionChanges.armada = false;
+  const peligro = (registrarConsolidateSessionChanges.peligro ||= window.FinanceUxShell.peligro({ ms: 8000, alCambiar: () => renderRegistrarImpactFooter() })); // N135: el segundo toque común (ux-shell.js)
+  if (peligro.pedir(current.reserveMargin < 0)) return;
   registrarClearSessionTracking();
   registrarSessionConsolidatedNote = "Cambios de la sesión consolidados.";
   renderRegistrarImpactFooter();

@@ -29,7 +29,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N69 | Precisión por ocurrencia («19 de 24 en fecha») | ⏸ | Objetivo ≥ 80 % en fecha a tres meses |
 | N70 | Hoy › «Próximos 7 días» | ⏸ ✂ | Solo si sale otra cosa de Hoy (N29) |
 | N71 | Avisos del día anterior | ⏸ | Límite: PWA instalada (A1); alternativa `.ics` |
-| N72 | «+ Movimiento previsto» puntual | ⏸ | — |
+| N72 | «+ Movimiento previsto» puntual | ✅ **hecha el 12/12** (`?v3=1`, en Plan › Previsión) | Partida de un solo mes con vista previa del suelo y segundo toque; sin repetición ni botón en la Agenda |
 | N73 | Lo que se repite y el plan no cuenta | ⏸ | Une N51 |
 | N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
 | N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ✅ **construida el 10/12 solo con `?v3=1`** (D-N90 d); falta verla en uso y en iPhone | Simula en seco, sin tocar `app.js`; mide total de liquidez vs suelo; ver `PROJECT_STATE.md` 10/12 (4) |
@@ -59,7 +59,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N110 | «Revisar mis datos»: coherencia de todo en un toque | ⏳ | — |
 | N89 | «¿De dónde sale esta cifra?» en toda la app | ⏳ | Es la defensa contra las dos medidas de «colchón» |
 | N33 | Dos móviles: «lo de aquí» o «lo de allí» | ⏳ | Solo con un segundo móvil |
-| N114 | Funciones en prueba con caducidad y voto | ⏳ | — |
+| N114 | Funciones en prueba con caducidad y voto | 🟡 **cubierta en lo esencial el 12/12 con N137**: las funciones de `?v3=1` tienen ficha con fecha de revisión y «Graduar» / «Dos semanas más»; no hay «Quitarla» ni se retiran las banderas de URL | Quitar una función es decisión del hogar |
 
 ### 2.3 Hoy, entrada y experiencia
 
@@ -128,16 +128,16 @@ Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se cons
 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
-| N128 | La vista previa del suelo en todos los cambios y también sobre la cuenta corriente (mejora de N75) | ✅ **construida el 11/12 solo con `?v3=1`** (cuenta corriente + «Usar el día N»; «Apartar» no la necesita; N72 no existe aún) | Ver `PROJECT_STATE.md` 11/12 |
+| N128 | La vista previa del suelo en todos los cambios y también sobre la cuenta corriente (mejora de N75) | ✅ **completa el 12/12** (`?v3=1`): cuenta corriente, «Usar el día N» y «+ Movimiento previsto»; «Apartar» no la necesita | Ver `PROJECT_STATE.md` 12/12 |
 | N129 | Prueba de promesa: lo prometido por la vista previa = lo que pasa al aplicar | ✅ **hecha el 10/12** (barrido e2e de 18 cambios; probada rompiendo la simulación a propósito) | Sin UI; ver `PROJECT_STATE.md` 10/12 (7) |
 | N130 | Desde la última vez: qué ha movido el punto más bajo | ⏹ **ya existía** | «Por qué cambia» (`previsionV2CambioHtml`, compara con la visita anterior, causas tiempo/datos/supuestos/plan/otros): la propuesta repetía lo hecho (11/12). Solo faltaría decir «punto más bajo» en esa línea |
 | N131 | Qué mueve el punto más bajo: las cinco partidas que más pesan | ✅ **hecha el 11/12** (`?v3=1`) | Bajo demanda, 15 partidas con un 10 % menos, orden de peso; con los datos de demo 565 ms en total; **falta medirla en un iPhone** (si >~2 s por partida: limitar o descartar) |
 | N132 | El día que más ayuda mover un cargo | ✅ **ya existía (XPR-11) + confirmación con el motor el 11/12** (`?v3=1`) | La propuesta repetía XPR-11 (recibos con día conocido, puerta del 70 %); se añade la simulación de N75 a 12 meses por propuesta |
 | N133 | Lo que tarda el motor, medido en el dispositivo (y estado «calculando» de N75) | ✅ **hecha el 10/12** (medidas en el informe de N26 y estado «Calculando…» en N75); falta leerlas en un iPhone | Mide solo la simulación de N75, no el motor entero; ver `PROJECT_STATE.md` 10/12 (7) |
 | N134 | «Qué cambia» antes de importar, con el saldo y la cobertura | ✅ **hecha el 11/12** | Paso 1 del importador: saldo que quedará, cobertura/hueco, «N de M ya estaban», ámbar si el extracto tiene >7 días, rojo si es anterior a lo último guardado. Sin simular el motor (`importPreview`, `canonical-balance-pulse.js`); no usa `?v3=1`: es un aviso de solo lectura del asistente |
-| N135 | Una sola manera de confirmar un cambio peligroso (retira el último `window.confirm`) | 🟡 **parcial, 11/12:** el último `window.confirm` nativo ya no existe (consolidar con la reserva bajo el mínimo pide un segundo toque con la cifra); falta el componente común `cv2-peligro` y pasar N75/N128 a él | Sin bandera: es un arreglo de lo existente |
-| N136 | Retomar donde lo dejasteis: el gasto a medias | 🟡 **contador hecho el 12/12** (en el informe de N26); el borrador espera al dato | Si las «vueltas cortas» (<10 min) son frecuentes en el iPhone tras 1-2 semanas, se construye; el contador sobreestima (no distingue cierre del sistema de cierre voluntario) |
-| N137 | Graduar lo que está tras `?v3=1`: criterio y una sola puerta | 🟡 **parcial, 11/12:** criterio (`docs/gobierno/graduacion.md`), lista (`docs/gobierno/v3-funciones.json`) y guardián (`tests/n137-v3-funciones.test.cjs`); falta la ficha de cada función en Ajustes (depende de N114) | Gobierno; no cambia lo que se ve |
+| N135 | Una sola manera de confirmar un cambio peligroso (retira el último `window.confirm`) | ✅ **hecha el 12/12**: `FinanceUxShell.peligro` en Registrar y en la vista previa del suelo | Sin bandera: arreglo de lo existente |
+| N136 | Retomar donde lo dejasteis: el gasto a medias | ✅ **construida el 12/12** (`borrador-gasto.js`) junto al contador de vueltas | Se pidió antes de tener el dato; si el contador sale bajo, se retira |
+| N137 | Graduar lo que está tras `?v3=1`: criterio y una sola puerta | ✅ **hecha el 12/12**: criterio, lista, guardián y fichas en Funciones en prueba (revisión el 22/12) | Gobierno; N114 cubierta en lo esencial |
 
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)

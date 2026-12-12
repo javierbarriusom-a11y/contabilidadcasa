@@ -230,16 +230,16 @@ test("R-7 · consolidar con la reserva bajo el mínimo pide un segundo toque (N1
     agentCaixaFloor: () => 0,
     accountBalancesFromState: () => ({ total: 500 }),
     renderRegistrarImpactFooter: () => { pie += 1; },
-    window: { setTimeout: () => {}, confirm: () => { throw new Error("ya no hay confirm() nativo"); } },
+    window: { setTimeout: () => {}, FinanceUxShell: require("../ux-shell.js"), confirm: () => { throw new Error("ya no hay confirm() nativo"); } },
   });
   vm.runInContext('registrarSessionChanges = [{ kind: "balance", field: "caixa", previous: 900 }]', context);
   vm.runInContext("registrarConsolidateSessionChanges()", context);
   assert.equal(vm.runInContext("registrarSessionChanges.length", context), 1, "el primer toque no cierra la sesión");
-  assert.equal(vm.runInContext("registrarConsolidateSessionChanges.armada", context), true, "arma el segundo toque");
+  assert.equal(vm.runInContext("registrarConsolidateSessionChanges.peligro.armada", context), true, "arma el segundo toque");
   assert.ok(pie >= 1, "y repinta el pie, que dice la cifra");
   vm.runInContext("registrarConsolidateSessionChanges()", context);
   assert.equal(vm.runInContext("registrarSessionChanges.length", context), 0, "el segundo toque consolida");
-  assert.equal(vm.runInContext("registrarConsolidateSessionChanges.armada", context), false);
+  assert.equal(vm.runInContext("registrarConsolidateSessionChanges.peligro.armada", context), false);
 });
 
 test("R-7 · el pie de impacto vive dentro de Registrar, fuera de las pestañas, para no desaparecer al cambiar de pestaña", () => {

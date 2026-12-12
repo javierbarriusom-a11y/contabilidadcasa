@@ -1639,7 +1639,11 @@ function previsionV2VariableCambios(m, today) {
 // el navegador: sin cambio, el punto más bajo coincide con el de la previsión; con un cambio, coincide con el de aplicarlo de verdad.
 const PREVISION_V2_VISTA_DIAS = 365;
 let previsionV2VistaCache = { key: "", value: null };
-let previsionV2VistaRojoConfirmado = false; // el segundo toque de «Aplicar» cuando el cambio baja del suelo
+// N135: el segundo toque de «Aplicar» cuando el cambio baja del suelo es el componente común de ux-shell.js (FinanceUxShell.peligro), con su plazo de 10 s.
+let previsionV2PeligroControl = null;
+function previsionV2Peligro() {
+  return (previsionV2PeligroControl ||= globalThis.FinanceUxShell.peligro({ ms: 10000, alCambiar: () => previsionV2Render() }));
+}
 
 // N133 (10/12/2026): lo que tarda el motor en ESTE dispositivo. Cada simulación calculada (no las de la caché) anota su duración; el informe de N26 las
 // lee como agregados (cuántas, la primera, la mediana y el p95, en ms; nada del hogar). Presupuesto: si en este dispositivo la mediana pasa de 300 ms,
@@ -1691,13 +1695,13 @@ function previsionV2VistaMedir(rows, today) {
  * { antes, despues } o null si no se puede (nunca lanza). Los días de cargo viven en un almacén local que se guarda al momento: en seco se
  * sustituye UN INSTANTE la función que los lee (`loadChargeDays`) y se restaura en el `finally`; no se escribe nada.
  */
-function previsionV2VistaSimular(cambios, today, dias = []) {
+function previsionV2VistaSimular(cambios, today, dias = [], filas = []) {
   const cargoOriginal = typeof loadChargeDays === "function" ? loadChargeDays : null;
   try {
     const diaria = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.rows : null;
     const motorEntrada = globalThis.FinanceCanonicalDailyInput;
     const motorDiario = globalThis.FinanceCanonicalDailyEngine;
-    if (!diaria?.length || !motorEntrada || !motorDiario || !(cambios.length || dias.length)) return null;
+    if (!diaria?.length || !motorEntrada || !motorDiario || !(cambios.length || dias.length || filas.length)) return null;
     if (dias.length && (!cargoOriginal || !globalThis.FinanceCanonicalChargeDays)) return null;
     const antes = previsionV2VistaMedir(diaria, today);
     if (!antes) return null;
@@ -1706,6 +1710,7 @@ function previsionV2VistaSimular(cambios, today, dias = []) {
     const inicio = typeof performance !== "undefined" ? performance.now() : null;
     try {
       cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
+      filas.forEach((fila) => customPlanningRows.push(fila)); // N72: el movimiento previsto, solo mientras dura el cálculo (se quita en el `finally`)
       if (dias.length) {
         const almacen = dias.reduce((actual, [clave, dia]) => globalThis.FinanceCanonicalChargeDays.setDay(actual, clave, dia, { source: "declarado", now: "" }), cargoOriginal());
         globalThis.loadChargeDays = () => almacen;
@@ -1719,6 +1724,7 @@ function previsionV2VistaSimular(cambios, today, dias = []) {
     } finally {
       if (inicio !== null) previsionV2MotorAnotar(performance.now() - inicio);
       if (cargoOriginal) globalThis.loadChargeDays = cargoOriginal;
+      filas.forEach((fila) => { const i = customPlanningRows.indexOf(fila); if (i >= 0) customPlanningRows.splice(i, 1); });
       guardados.forEach((g) => { if (g.estaba) seriesOverrides[g.key] = g.valor; else delete seriesOverrides[g.key]; });
       scenarioSettings.forecastAssumptions = supuestos;
     }
@@ -1744,11 +1750,11 @@ function previsionV2VistaEstado(vista, floor, floorCuenta = 0) {
 }
 
 /** El bloque de la vista previa, y el estado para colorear «Aplicar». Vacío (y sin bloquear nada) si no se puede simular o no hay `?v3=1`. */
-function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [] } = {}) {
-  if (!previsionV2V3() || !(cambios?.length || dias.length)) return { html: "", estado: null };
+function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], filas = [] } = {}) {
+  if (!previsionV2V3() || !(cambios?.length || dias.length || filas.length)) return { html: "", estado: null };
   const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
   const floorCuenta = previsionV2SueloCuenta();
-  const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|dias:${dias.join(",")}|${today}|${floor}|${floorCuenta}|${typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : ""}`;
+  const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|dias:${dias.join(",")}|filas:${filas.map((fila) => `${fila.id}:${fila.monthKey}:${fila.plannedValue}`).join(",")}|${today}|${floor}|${floorCuenta}|${typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : ""}`;
   if (previsionV2VistaCache.key !== key) {
     // N133: en un dispositivo lento no se calcula dentro del pintado (la pantalla se quedaría parada): se avisa y se calcula justo después.
     // «Aplicar» pide siempre el cálculo inmediato (`sincrono`): el freno del rojo no puede depender de que haya terminado de calcular.
@@ -1756,14 +1762,14 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [] } 
       if (previsionV2VistaPendiente !== key) {
         previsionV2VistaPendiente = key;
         setTimeout(() => {
-          if (previsionV2VistaCache.key !== key) previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today, dias) };
+          if (previsionV2VistaCache.key !== key) previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today, dias, filas) };
           previsionV2VistaPendiente = "";
           previsionV2Render();
         }, 30);
       }
       return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="calculando" role="status">Calculando qué pasará con el suelo… «Aplicar» funciona ya; si el cambio bajara del suelo, os lo dirá antes de aplicar.</p>`, estado: null };
     }
-    previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today, dias) };
+    previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today, dias, filas) };
   }
   const vista = previsionV2VistaCache.value;
   if (!vista) return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">No he podido simular el efecto sobre el suelo. «Aplicar» funciona como siempre y se deshace hasta recargar.</p>`, estado: null };
@@ -1796,13 +1802,12 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [] } 
 
 /** «Aplicar» y su segundo toque: en rojo, el primer toque no aplica, pide confirmar. Devuelve true si el toque se ha consumido pidiendo confirmación. */
 function previsionV2VistaPideConfirmar(estado) {
-  if (!previsionV2V3() || estado !== "malo" || previsionV2VistaRojoConfirmado) return false;
-  previsionV2VistaRojoConfirmado = true;
-  return true;
+  if (!previsionV2V3() || estado !== "malo") return false;
+  return previsionV2Peligro().pedir(true);
 }
 
 function previsionV2VistaBoton(estado, atributo) {
-  const confirmando = previsionV2VistaRojoConfirmado && estado === "malo";
+  const confirmando = previsionV2Peligro().armada && estado === "malo";
   const texto = estado === "malo" ? (confirmando ? "Sí, aplicar aunque baje del suelo" : "Aplicar…") : "Aplicar";
   return `<button type="button" class="e19-btn e19-btn-primary${estado ? ` prev-v2-aplicar-${estado}` : ""}" ${atributo}>${texto}</button>`;
 }
@@ -1838,8 +1843,8 @@ function previsionV2VariableAplicarClick(event) {
   const boton = event.target.closest("[data-prevision-v2-variable-pedir],[data-prevision-v2-variable-aplicar],[data-prevision-v2-variable-cancelar],[data-prevision-v2-variable-deshacer]");
   if (!boton) return false;
   const today = isoLocalDate(new Date());
-  if (boton.matches("[data-prevision-v2-variable-pedir]")) { previsionV2VariableAplicar = "pedido"; previsionV2VistaRojoConfirmado = false; }
-  else if (boton.matches("[data-prevision-v2-variable-cancelar]")) { previsionV2VariableAplicar = null; previsionV2VistaRojoConfirmado = false; }
+  if (boton.matches("[data-prevision-v2-variable-pedir]")) { previsionV2VariableAplicar = "pedido"; previsionV2Peligro().reiniciar(); }
+  else if (boton.matches("[data-prevision-v2-variable-cancelar]")) { previsionV2VariableAplicar = null; previsionV2Peligro().reiniciar(); }
   else if (boton.matches("[data-prevision-v2-variable-aplicar]")) {
     const cambios = previsionV2VariableCambios(previsionV2GastoVariable(today), today);
     if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia(cambios, today, { sincrono: true }).estado)) {
@@ -1848,7 +1853,7 @@ function previsionV2VariableAplicarClick(event) {
       qs("planPrevisionV2")?.querySelector("[data-prevision-v2-variable-aplicar]")?.focus?.();
       return true;
     }
-    previsionV2VistaRojoConfirmado = false;
+    previsionV2Peligro().reiniciar();
     cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
     previsionV2VariableAplicar = { cambios: cambios.map(({ key, previo }) => ({ key, previo })) };
     globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
@@ -2216,12 +2221,12 @@ function previsionV2AjusteClick(event) {
   if (pedir) {
     previsionV2AjusteEnPeso = Boolean(pedir.closest("[data-prevision-peso-seccion]"));
     previsionV2AjusteHecho = null;
-    previsionV2VistaRojoConfirmado = false;
+    previsionV2Peligro().reiniciar();
     previsionV2AjustePendiente = { key: pedir.dataset.previsionV2Ajustar, kind: pedir.dataset.kind, label: pedir.dataset.label, delta: Number(pedir.dataset.delta) };
   } else if (cancelar) {
     previsionV2AjustePendiente = null;
     previsionV2AjusteHecho = null;
-    previsionV2VistaRojoConfirmado = false;
+    previsionV2Peligro().reiniciar();
   } else if (aplicar && previsionV2AjustePendiente) {
     const refKey = isoLocalDate(new Date()).slice(0, 7);
     const cambios = previsionV2AjusteCambios(previsionV2AjustePendiente, refKey);
@@ -2231,7 +2236,7 @@ function previsionV2AjusteClick(event) {
       qs("planPrevisionV2")?.querySelector("[data-prevision-v2-ajuste-aplicar]")?.focus?.();
       return true;
     }
-    previsionV2VistaRojoConfirmado = false;
+    previsionV2Peligro().reiniciar();
     cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
     previsionV2AjusteHecho = { label: previsionV2AjustePendiente.label, cambios: cambios.map(({ key, previo }) => ({ key, previo })) };
     previsionV2AjustePendiente = null;
@@ -2400,7 +2405,7 @@ function previsionV2ContrasteClick(event) {
     const pedirDia = event.target.closest("[data-prevision-v2-contraste-dia]");
     if (pedirDia || cancelar || aplicarDia) {
       previsionV2ContrasteAbierto = Boolean((pedirDia || cancelar || aplicarDia).closest("details")) || previsionV2ContrasteAbierto;
-      previsionV2VistaRojoConfirmado = false;
+      previsionV2Peligro().reiniciar();
       previsionV2ContrasteCache = { key: "", value: null };
       if (pedirDia) {
         previsionV2DiaPendiente = { key: pedirDia.dataset.previsionV2ContrasteDia, dia: Number(pedirDia.dataset.dia), antes: pedirDia.dataset.diaAntes, label: pedirDia.dataset.label };
@@ -2413,7 +2418,7 @@ function previsionV2ContrasteClick(event) {
           qs("planPrevisionV2")?.querySelector("[data-prevision-v2-dia-aplicar]")?.focus?.();
           return true;
         }
-        previsionV2VistaRojoConfirmado = false;
+        previsionV2Peligro().reiniciar();
         previsionV2DiaPendiente = null;
         const avisoDia = `Guardado: «${p.label}» se carga el día ${p.dia}. La previsión ya lo usa; se cambia en Plan › Partidas.`;
         globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
@@ -3449,6 +3454,109 @@ function previsionV2CargosGuardar(pedidos) {
   storageSet(storageKey(PREVISION_V2_CARGOS), JSON.stringify(pedidos));
 }
 
+// N72 / N128 (12/12/2026; solo con ?v3=1) · «+ Movimiento previsto»: un pago o un cobro de una sola vez (la ITV, una matrícula, una devolución) sin tocar la
+// hoja del plan. No inventa un modelo nuevo: crea una partida de un solo mes (`customPlanningRows`, la misma que «+ Partida» de Registrar) y, si es un pago, su
+// día de cargo (`saveChargeDays`, el de «Usar el día N»). Antes de aplicar enseña «Qué pasará con el suelo» (la vista de N75, con la partida puesta solo durante el
+// cálculo) y, si baja del suelo, pide el segundo toque común (N135). Se deshace hasta recargar y después en Plan › Partidas.
+let previsionV2Puntual = { fase: "cerrado", datos: { kind: "expense", label: "", monto: "", fecha: "" }, fila: null, dia: 0, error: "", hecho: null };
+
+function previsionV2PuntualFila(datos, today) {
+  const label = String(datos.label || "").trim();
+  const monto = typeof parseAmountField === "function" ? parseAmountField(datos.monto) : Number(String(datos.monto).replace(",", "."));
+  const fecha = String(datos.fecha || "");
+  if (!label) return { error: "Poned un concepto (por ejemplo, «ITV»)." };
+  if (!(monto > 0)) return { error: "Poned un importe mayor que cero." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha < today) return { error: "Elegid una fecha de hoy en adelante." };
+  const mes = forecastMonths().find((month) => month.key === fecha.slice(0, 7));
+  if (!mes) return { error: "Esa fecha cae fuera del plan: elegid una dentro de los meses que cubre." };
+  if (typeof isClosedMonthKey === "function" && isClosedMonthKey(mes.key)) return { error: "Ese mes está cerrado y no admite partidas nuevas." };
+  const kind = datos.kind === "income" ? "income" : "expense";
+  const fila = { id: `custom-${kind}-puntual-${Date.now()}`, custom: true, kind, sectionName: kind === "income" ? "INGRESOS" : "GASTOS FIJOS", label, monthKey: mes.key, plannedValue: round2(monto) };
+  return { fila, dia: kind === "expense" ? Number(fecha.slice(8, 10)) : 0 };
+}
+
+function previsionV2PuntualHtml(today) {
+  if (!previsionV2V3()) return "";
+  const p = previsionV2Puntual;
+  if (p.hecho) {
+    return `<p class="e19-kpi-note prev-v2-puntual" role="status" data-prevision-puntual="hecho">Añadido «${escapeHtml(p.hecho.label)}» (${escapeHtml(money(p.hecho.monto))}, ${escapeHtml(previsionV2Fecha(p.hecho.fecha, today))}). La previsión ya lo cuenta; también se cambia en Plan › Partidas. <button type="button" class="hoy-v2-link" data-prevision-puntual-deshacer>Deshacer</button> (hasta recargar). <button type="button" class="hoy-v2-link" data-prevision-puntual-abrir>Otro movimiento</button></p>`;
+  }
+  if (p.fase === "cerrado") {
+    return `<p class="e19-kpi-note prev-v2-puntual" data-prevision-puntual="cerrado"><button type="button" class="hoy-v2-link" data-prevision-puntual-abrir>+ Movimiento previsto</button> Un pago o un cobro de una sola vez (la ITV, una matrícula, una devolución) sin tocar la hoja del plan.</p>`;
+  }
+  const d = p.datos;
+  const campos = `<fieldset class="prev-v2-puntual-form" data-prevision-puntual="form"><legend>Movimiento previsto de una sola vez</legend>
+      <label>Concepto <input type="text" data-prevision-puntual-campo="label" value="${escapeHtml(d.label)}" autocomplete="off" /></label>
+      <label>Tipo <select data-prevision-puntual-campo="kind"><option value="expense"${d.kind === "expense" ? " selected" : ""}>Pago</option><option value="income"${d.kind === "income" ? " selected" : ""}>Cobro</option></select></label>
+      <label>Importe (€) <input type="text" inputmode="decimal" data-prevision-puntual-campo="monto" value="${escapeHtml(d.monto)}" autocomplete="off" /></label>
+      <label>Fecha <input type="date" data-prevision-puntual-campo="fecha" min="${escapeHtml(today)}" value="${escapeHtml(d.fecha)}" /></label>
+    </fieldset>`;
+  if (p.fase === "form") {
+    return `<div class="e19-card prev-v2-puntual" role="group" aria-label="Nuevo movimiento previsto">
+      ${campos}
+      ${p.error ? `<p class="e19-kpi-note is-warn" role="alert" data-prevision-puntual-error>${escapeHtml(p.error)}</p>` : ""}
+      <p><button type="button" class="e19-btn e19-btn-primary" data-prevision-puntual-ver>Ver qué pasa con el suelo</button> <button type="button" class="hoy-v2-link" data-prevision-puntual-cancelar>Cancelar</button></p>
+    </div>`;
+  }
+  const vista = previsionV2VistaPrevia([], today, { dias: p.dia ? [[`expense|${p.fila.id}`, p.dia]] : [], filas: [p.fila] });
+  const nota = p.fila.kind === "income" ? " El cobro entra por la regla de fechas de los cobros: el día no se fija." : ` Se carga el día ${p.dia} (queda como día de cargo en Plan › Partidas).`;
+  return `<div class="e19-card prev-v2-puntual prev-v2-ajuste" role="status" data-prevision-puntual="vista">
+      <p><strong>Qué ocurrirá:</strong> se añade ${p.fila.kind === "income" ? "un cobro" : "un pago"} «${escapeHtml(p.fila.label)}» de ${escapeHtml(money(p.fila.plannedValue))} el ${escapeHtml(previsionV2Fecha(p.datos.fecha, today))}, solo ese mes.${escapeHtml(nota)}</p>
+      ${vista.html}
+      <p>${vista.estado ? previsionV2VistaBoton(vista.estado, "data-prevision-puntual-aplicar") : `<button type="button" class="e19-btn e19-btn-primary" data-prevision-puntual-aplicar>Aplicar</button>`} <button type="button" class="e19-btn e19-btn-secondary" data-prevision-puntual-editar>Editar</button> <button type="button" class="hoy-v2-link" data-prevision-puntual-cancelar>Cancelar</button></p>
+    </div>`;
+}
+
+function previsionV2PuntualLeer() {
+  const caja = qs("planPrevisionV2");
+  const campo = (nombre) => caja?.querySelector(`[data-prevision-puntual-campo="${nombre}"]`)?.value ?? "";
+  return { kind: campo("kind") === "income" ? "income" : "expense", label: campo("label"), monto: campo("monto"), fecha: campo("fecha") };
+}
+
+function previsionV2PuntualClick(event) {
+  const boton = event.target.closest?.("[data-prevision-puntual-abrir],[data-prevision-puntual-cancelar],[data-prevision-puntual-ver],[data-prevision-puntual-editar],[data-prevision-puntual-aplicar],[data-prevision-puntual-deshacer]");
+  if (!boton || !previsionV2V3()) return false;
+  const today = isoLocalDate(new Date());
+  const p = previsionV2Puntual;
+  const es = (nombre) => boton.hasAttribute(`data-prevision-puntual-${nombre}`);
+  if (es("abrir")) previsionV2Puntual = { ...p, fase: "form", hecho: null, error: "", datos: { kind: "expense", label: "", monto: "", fecha: "" } };
+  else if (es("cancelar")) { previsionV2Peligro().reiniciar(); previsionV2Puntual = { ...p, fase: "cerrado", fila: null, error: "" }; }
+  else if (es("editar")) { previsionV2Peligro().reiniciar(); previsionV2Puntual = { ...p, fase: "form", error: "" }; }
+  else if (es("ver")) {
+    const datos = previsionV2PuntualLeer();
+    const r = previsionV2PuntualFila(datos, today);
+    previsionV2Puntual = r.error ? { ...p, fase: "form", datos, error: r.error } : { ...p, fase: "vista", datos, fila: r.fila, dia: r.dia, error: "" };
+  } else if (es("aplicar") && p.fila) {
+    const dias = p.dia ? [[`expense|${p.fila.id}`, p.dia]] : [];
+    if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia([], today, { sincrono: true, dias, filas: [p.fila] }).estado)) { previsionV2Render(); qs("planPrevisionV2")?.querySelector("[data-prevision-puntual-aplicar]")?.focus?.(); return true; }
+    previsionV2Peligro().reiniciar();
+    customPlanningRows.push(p.fila);
+    saveCustomPlanningRows();
+    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    previsionV2Puntual = { fase: "cerrado", datos: p.datos, fila: null, dia: 0, error: "", hecho: { id: p.fila.id, kind: p.fila.kind, label: p.fila.label, monto: p.fila.plannedValue, fecha: p.datos.fecha, dia: p.dia } };
+    previsionV2ContrasteCache = { key: "", value: null };
+    if (p.dia && typeof saveChargeDays === "function") saveChargeDays([[`expense|${p.fila.id}`, String(p.dia), "declarado"]], `Guardado: «${p.fila.label}» se carga el día ${p.dia}.`);
+    else refreshAllSectionsAfterDataChange();
+    globalThis.announceStatus?.(`Añadido «${p.fila.label}». La previsión ya lo cuenta.`);
+    previsionV2Render();
+    qs("planPrevisionV2")?.querySelector("[data-prevision-puntual='hecho'] button")?.focus?.();
+    return true;
+  } else if (es("deshacer") && p.hecho) {
+    const i = customPlanningRows.findIndex((fila) => fila.id === p.hecho.id);
+    if (i >= 0) customPlanningRows.splice(i, 1);
+    saveCustomPlanningRows();
+    previsionV2Puntual = { ...p, hecho: null, fase: "cerrado" };
+    previsionV2ContrasteCache = { key: "", value: null };
+    if (p.hecho.dia && typeof saveChargeDays === "function") saveChargeDays([[`expense|${p.hecho.id}`, "", "declarado"]], "Movimiento previsto deshecho.");
+    else refreshAllSectionsAfterDataChange();
+    globalThis.announceStatus?.("Movimiento previsto deshecho.");
+  }
+  previsionV2Render();
+  const foco = qs("planPrevisionV2")?.querySelector(".prev-v2-puntual input, .prev-v2-puntual button");
+  foco?.focus?.();
+  return true;
+}
+
 // N132 (11/12/2026; solo con ?v3=1) · XPR-11 ya propone mover recibos de día (solo con día conocido, puerta del 70 %, probado día a día sobre 90 días).
 // Lo que añade N132 es confirmar cada propuesta con la simulación del motor (la de N75, en seco, 12 meses) y decir claro si mover ese recibo sube el
 // punto más bajo de los 12 meses o solo el mínimo de un mes. Se calcula una vez por propuesta y datos (caché), y no en un dispositivo lento.
@@ -3618,6 +3726,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2AnualHtml({ rows, today, floor, horizonte, prueba })}
     ${previsionV2ArregloHtml({ tramo, floor, today })}
     ${previsionV2PesoHtml({ today })}
+    ${previsionV2PuntualHtml(today)}
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
     ${previsionV2AgendaActiva() ? previsionV2AgendaHtml({ rows, today, floor }) : previsionV2LoQueVieneHtml({ hitos, today })}
@@ -3839,6 +3948,7 @@ function previsionV2Init() {
     if (previsionV2ApartarClick(event)) return;
     if (previsionV2ContrasteClick(event)) return;
     if (previsionV2PesoClick(event)) return;
+    if (previsionV2PuntualClick(event)) return;
     if (previsionV2AjusteClick(event)) return;
     if (previsionV2VariableAplicarClick(event)) return;
     const horizonte = event.target.closest("[data-prevision-v2-horizonte]");

@@ -17577,3 +17577,71 @@ test("N131 · sin ?v3=1 la sección no existe", async ({ page }) => {
   await page.locator('[data-plan-tab="prevision"]').click();
   await expect(page.locator("[data-prevision-peso-seccion]")).toHaveCount(0);
 });
+
+// N72 / N128 (12/12/2026, solo con ?v3=1): «+ Movimiento previsto». Lo que enseña la vista previa es lo que pasa al aplicar, y deshacer lo devuelve.
+test("N72 · «+ Movimiento previsto»: vista previa = resultado al aplicar, y se deshace", async ({ page }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(String(e)));
+  await page.goto("/index.html?v3=1#plan");
+  await page.locator('[data-plan-tab="prevision"]').click();
+  const saldo = () => page.evaluate(() => previsionV2VistaMedir(canonicalDailyEngineRuns.active.rows, isoLocalDate(new Date())).end);
+  const antes = await saldo();
+  await page.locator("[data-prevision-puntual-abrir]").first().click();
+  const fecha = await page.evaluate(() => { const d = new Date(); d.setMonth(d.getMonth() + 2); d.setDate(10); return isoLocalDate(d); });
+  await page.locator("[data-prevision-puntual-ver]").click();
+  await expect(page.locator("[data-prevision-puntual-error]")).toContainText("concepto");
+  await page.fill("[data-prevision-puntual-campo=label]", "ITV");
+  await page.fill("[data-prevision-puntual-campo=monto]", "2500");
+  await page.fill("[data-prevision-puntual-campo=fecha]", fecha);
+  await page.locator("[data-prevision-puntual-ver]").click();
+  const bloque = page.locator("[data-prevision-puntual=vista]");
+  await expect(bloque).toContainText("ITV");
+  await expect(bloque.locator("[data-prevision-vista-previa]")).toBeVisible();
+  await expect(bloque).toContainText("−2.500 €");
+  expect(await saldo()).toBe(antes); // enseñar no cambia nada
+  await page.locator("[data-prevision-puntual-aplicar]").click();
+  await expect(page.locator("[data-prevision-puntual=hecho]")).toContainText("Añadido «ITV»");
+  expect(Math.round(antes - (await saldo()))).toBe(2500);
+  await page.locator("[data-prevision-puntual-deshacer]").click();
+  await expect(page.locator("[data-prevision-puntual=hecho]")).toHaveCount(0);
+  expect(await saldo()).toBe(antes);
+  expect(errores).toEqual([]);
+});
+
+// N137 + N114 (12/12/2026): las funciones tras ?v3=1 tienen ficha en Ajustes › Funciones en prueba, con su revisión.
+test("N137 · Funciones en prueba lista lo que está tras ?v3=1, una ficha por función", async ({ page }) => {
+  await page.goto("/index.html?v3=1#ajustes");
+  await page.evaluate(() => globalThis.FinanceAjustesAreas?.mostrar?.("funcionesEnPruebaCard"));
+  const lista = page.locator("#funcionesEnPruebaLista");
+  await expect(lista).toContainText("Detrás de «?v3=1»");
+  await expect(lista.locator('[data-fep-id^="v3-"]')).toHaveCount(10);
+  await expect(lista.locator('[data-fep-id="v3-n98"]')).toContainText("Qué hemos cambiado");
+});
+
+// N136 (12/12/2026): el gasto a medias vuelve tras cerrarse la app con el formulario abierto.
+test("N136 · un gasto a medias se ofrece al volver, se retoma con «Seguir» y se descarta con «Descartar»", async ({ page }) => {
+  await page.goto("/index.html#home");
+  await page.evaluate(() => { localStorage.removeItem("finanzas-borrador-gasto"); });
+  const abierto = await page.evaluate(() => { if (typeof openHomeQuickExpenseDialog !== "function") return false; openHomeQuickExpenseDialog(); return document.getElementById("homeQuickExpenseDialog").open; });
+  test.skip(!abierto, "sin un mes abierto con bloques de gasto el formulario no se abre en esta demo");
+  await page.fill("#homeQuickExpenseLabel", "Farmacia");
+  await page.fill("#homeQuickExpenseAmount", "42");
+  // La app se cierra con el formulario abierto: no hay evento de cierre, queda el borrador.
+  await page.reload();
+  const aviso = page.locator("#borradorGastoAviso");
+  await expect(aviso).toContainText("Teníais un gasto a medias (42 €, Farmacia).");
+  await aviso.locator("[data-borrador-seguir]").click();
+  await expect(page.locator("#homeQuickExpenseLabel")).toHaveValue("Farmacia");
+  await expect(page.locator("#homeQuickExpenseAmount")).toHaveValue("42");
+  await expect(aviso).toHaveCount(0);
+  // Cancelar el formulario borra el borrador: no reaparece.
+  await page.evaluate(() => document.getElementById("homeQuickExpenseDialog").close());
+  await page.reload();
+  await expect(page.locator("#borradorGastoAviso")).toHaveCount(0);
+  // Y «Descartar» también.
+  await page.evaluate(() => { localStorage.setItem("finanzas-borrador-gasto", JSON.stringify({ label: "Cine", amount: "9", section: "", partida: "", t: Date.now() })); });
+  await page.reload();
+  await page.locator("#borradorGastoAviso [data-borrador-descartar]").click();
+  await expect(page.locator("#borradorGastoAviso")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("finanzas-borrador-gasto"))).toBeNull();
+});

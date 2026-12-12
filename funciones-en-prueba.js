@@ -73,6 +73,18 @@
     { id: "dinero-parado", nombre: "Dinero parado", queHace: "En Deuda › Plan, arriba de la escalera del próximo euro: cuánto hay por encima del colchón que la previsión no toca en 3, 6 y 12 meses, y cuánto rendiría neto en una cuenta, un depósito o letras con los tipos que escribáis.", desde: "2026-11-04", metrica: "veces que se lleva a la escalera o se compara; se retira si en dos meses nadie lo hace", interruptor: "propio", encendidaDesde: "2026-11-04" },
     // Guía del cierre (29/10/2026): la pidió el hogar para seguirla cada mes, así que no nace apagada; su revisión, a las dos semanas.
     { id: "cierre-guia", nombre: "Guía del cierre", queHace: "En Cierre, los pasos del cierre de mes con dónde se hace cada uno, si bloquea la firma y qué hacer si algo no cuadra. Del 1 al 3 sale abierta.", desde: "2026-10-29", metrica: "cierres firmados con la guía abierta; se pliega si nadie la abre en dos cierres" },
+    // N137 + N114 (12/12/2026): lo que cuelga de ?v3=1, con fecha de revisión (a los 14 días) y «Graduar» / «Dos semanas más», como el resto. Espejo de
+    // docs/gobierno/v3-funciones.json (tests/n137-ficha-v3.test.cjs falla si divergen); sin interruptor: se ven con ?v3=1 en la dirección.
+    { id: "v3-n98", nombre: "Qué hemos cambiado (historial)", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-n99", nombre: "Lista de espera de compras (30 días)", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-n100-n75-n128", nombre: "Previsión: «¿qué hacemos con él?», «Qué pasará con el suelo» y «Usar el día N» con vista previa", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-n101", nombre: "Clasificar: lo que la regla haría con lo ya clasificado", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-n102", nombre: "Buscador de Ajustes con tarjetas", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-n103", nombre: "Solo mirar (candado de escritura con PIN)", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-n105", nombre: "La cuota que se libera", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-n106", nombre: "Mapa de teclado en el escritorio", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-d2-r5-r1c", nombre: "Rediseño V3: Inversión, Ajustes con submenú, Movimientos", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
+    { id: "v3-n75-estilos", nombre: "Estilos de la vista previa del suelo", queHace: "Se ve añadiendo ?v3=1 a la dirección (D-N87). Si pasa el criterio de docs/gobierno/graduacion.md, se gradúa y la bandera deja de hacer falta.", desde: "2026-12-10", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva (graduacion.md)", bandera: "v3" },
   ];
 
   function isoDate(date) {
@@ -141,7 +153,7 @@
     if (decision.estado === "graduada") return { estado: "graduada", fecha: decision.fecha || "" };
     const desde = item.interruptor === "propio" ? (banderas[item.id]?.on === true && banderas[item.id].desde) || item.encendidaDesde || item.desde : item.desde;
     const revision = addDays(decision.revisarDesde || desde, REVISION_DIAS);
-    const activa = item.parteDe ? Boolean(encendidas[item.parteDe]) : item.interruptor ? Boolean(encendidas[item.id]) : true;
+    const activa = item.bandera === "v3" ? Boolean(encendidas.v3) : item.parteDe ? Boolean(encendidas[item.parteDe]) : item.interruptor ? Boolean(encendidas[item.id]) : true;
     return { estado: "en-prueba", desde, revision, activa, tocaRevisar: activa && hoy >= revision };
   }
 
@@ -175,12 +187,13 @@
     const head = `<span class="fep-texto"><b>${escapeHtml(item.nombre)}</b><span class="fep-meta">${escapeHtml(item.queHace)}</span>`;
     let linea;
     if (estado.estado === "graduada") linea = `graduada el ${shortDate(estado.fecha)}${item.interruptor ? " · la versión de siempre sigue disponible" : ""}`;
+    else if (!estado.activa && item.bandera === "v3") linea = `solo se ve con ?v3=1 al final de la dirección · se revisa el ${shortDate(estado.revision)}`;
     else if (!estado.activa) linea = item.parteDe ? "va con el diseño nuevo, que está apagado" : item.interruptor === "propio" ? "apagada: enciéndela para probarla; la revisión cuenta desde ese día" : "apagado: estáis viendo el diseño de siempre";
     else linea = `en prueba desde el ${shortDate(estado.desde)} · revisión el ${shortDate(estado.revision)} · mide: ${escapeHtml(item.metrica)}`;
     // XGO-02: lo medido hasta hoy, en este navegador.
     const medidor = globalThis.FinanceMedidor;
     const dato = item.id === "clasificar-v2" ? globalThis.clasificarV2CoberturaFrase?.() || "" : ""; // XDA-05
-    const medido = medidor && estado.estado !== "graduada" ? `<span class="fep-meta fep-medido">Medido: ${escapeHtml(medidor.frase(item.id, medidor.resumen(medidor.leer(), item.id)))}${dato ? ` · ${escapeHtml(dato)}` : ""}</span>` : "";
+    const medido = medidor && !item.bandera && estado.estado !== "graduada" ? `<span class="fep-meta fep-medido">Medido: ${escapeHtml(medidor.frase(item.id, medidor.resumen(medidor.leer(), item.id)))}${dato ? ` · ${escapeHtml(dato)}` : ""}</span>` : "";
     let lado = "";
     if (item.interruptor) {
       const on = Boolean(encendidas[item.id]);
@@ -205,7 +218,7 @@
 
   function encendidasAhora(doc, banderas = {}) {
     const propias = Object.fromEntries(CATALOGO.filter((item) => item.interruptor === "propio").map((item) => [item.id, estaEncendida(item, banderas)]));
-    return { "tema-v2": doc.documentElement.dataset.tema === "v2", ...propias };
+    return { "tema-v2": doc.documentElement.dataset.tema === "v2", v3: doc.documentElement.dataset.v3 === "1", ...propias };
   }
 
   function render(doc = globalThis.document, storage = safeStorage(), hoy = isoDate(new Date())) {
@@ -215,14 +228,16 @@
     const banderas = readBanderas(storage);
     const encendidas = encendidasAhora(doc, banderas);
     // Las que van con otro interruptor se agrupan bajo él, con un subtítulo, en vez de repetir la etiqueta en cada fila.
-    const padres = CATALOGO.filter((item) => !item.parteDe);
+    const padres = CATALOGO.filter((item) => !item.parteDe && !item.bandera);
+    const trasV3 = CATALOGO.filter((item) => item.bandera === "v3");
+    const bloqueV3 = trasV3.length ? [`<li class="fep-subtitulo fep-meta">Detrás de «?v3=1» (se revisan a los ${REVISION_DIAS} días)</li>`, ...trasV3.map((item) => filaHtml(item, estadoDe(item, decisions, hoy, encendidas, banderas), encendidas))].join("") : "";
     lista.innerHTML = padres
       .map((padre) => {
         const hijas = CATALOGO.filter((item) => item.parteDe === padre.id);
         const sub = hijas.length ? `<li class="fep-subtitulo fep-meta">Pantallas que van con «${escapeHtml(padre.nombre)}»</li>` : "";
         return [filaHtml(padre, estadoDe(padre, decisions, hoy, encendidas, banderas), encendidas), sub, ...hijas.map((item) => filaHtml(item, estadoDe(item, decisions, hoy, encendidas, banderas), encendidas))].join("");
       })
-      .join("");
+      .join("") + bloqueV3;
     const pendientes = porRevisar(decisions, hoy, encendidas, CATALOGO, banderas).length;
     const resumen = doc.getElementById("funcionesEnPruebaResumen");
     if (resumen) resumen.textContent = pendientes ? `${pendientes === 1 ? "Una función pide" : `${pendientes} funciones piden`} vuestra revisión.` : "";

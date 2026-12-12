@@ -160,7 +160,8 @@ test("handleSavingsGoalAction · borrar un objetivo ya no usa confirm(): borra y
 test("registrarConsolidateSessionChanges · el aviso de riesgo (reserva bajo mínimo) es un segundo toque, no un diálogo nativo (N135)", () => {
   const source = extractFunction("registrarConsolidateSessionChanges");
   assert.doesNotMatch(source, /window\.confirm\(/);
-  assert.match(source, /registrarConsolidateSessionChanges\.armada/);
+  assert.match(source, /FinanceUxShell\.peligro\(/, "usa el segundo toque común (N135)");
+  assert.match(source, /peligro\.pedir\(current\.reserveMargin < 0\)/);
 });
 
 test("ya no queda ningún window.confirm() en app.js (N135)", () => {

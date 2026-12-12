@@ -1670,7 +1670,7 @@ function renderRegistrarImpactFooter() {
   const current = registrarSessionMetrics();
   const rows = registrarImpactRows(registrarSessionBaselineMetrics, current);
   const belowMinimum = current.reserveMargin < 0;
-  const armada = belowMinimum && Boolean(registrarConsolidateSessionChanges.armada); // N135: segundo toque en lugar del diálogo nativo
+  const armada = belowMinimum && Boolean(registrarConsolidateSessionChanges.peligro?.armada); // N135: segundo toque en lugar del diálogo nativo
   bar.hidden = false;
   bar.classList.toggle("is-warning", belowMinimum);
   bar.innerHTML = `

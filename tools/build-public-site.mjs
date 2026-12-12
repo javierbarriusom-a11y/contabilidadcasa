@@ -365,6 +365,7 @@ const files = [
   "cierre-guia-ui.js",
   "antes-de-decidir-ui.js",
   "funciones-en-prueba.js",
+  "borrador-gasto.js",
   "medidor-utilidad.js",
   "ocultar-cifras.js",
   "views/cobertura-ajuste.js",

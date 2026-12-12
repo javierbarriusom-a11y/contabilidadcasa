@@ -506,7 +506,33 @@
     });
   }
 
+  // N135 (12/12/2026) · UNA sola manera de confirmar un cambio peligroso: el segundo toque. El primero NO hace nada: arma el botón
+  // (la pantalla dice la cifra y cambia su texto leyendo `armada`) y se desarma solo a los `ms` o con `reiniciar()`. El segundo, dentro
+  // de ese plazo, deja pasar. Sin diálogo nativo (no se puede estilar ni leer por teclado con la cifra al lado) y sin estado suelto en cada pantalla.
+  // `pedir(true)` devuelve true si el toque se ha gastado en armar (quien llama sale sin hacer nada) y false si debe seguir adelante;
+  // `pedir(false)` (cambio no peligroso) desarma y deja seguir. `alCambiar` repinta la pantalla al armarse y al desarmarse sola.
+  function peligro({ ms = 8000, alCambiar = () => {} } = {}) {
+    let armada = false;
+    let reloj = null;
+    const parar = () => { if (reloj !== null) { clearTimeout(reloj); reloj = null; } };
+    const controlador = {
+      get armada() { return armada; },
+      reiniciar() { parar(); armada = false; },
+      pedir(esPeligroso) {
+        if (!esPeligroso || armada) { controlador.reiniciar(); return false; }
+        armada = true;
+        parar();
+        reloj = setTimeout(() => { reloj = null; armada = false; alCambiar(); }, ms);
+        reloj?.unref?.();
+        alCambiar();
+        return true;
+      },
+    };
+    return controlador;
+  }
+
   return {
+    peligro,
     shouldRenderView,
     makeDocumentTitle,
     statusMessage,
