@@ -76,7 +76,7 @@
 |---|---|---|
 | ~~D-N67 (b)~~ | **Respondida el 4/12** con el informe de N26 y D-N73: un solo iPhone en uso (hasta enseñar la app «cerrada»), **en una pestaña de Safari**, con la nube activa y sin copia descargada. N25 hecha; N33 espera a un segundo móvil | — |
 | **N15** | Entrevista a quien consulta (¿qué miráis primero? ¿qué término no entendéis?) | N29, N31 |
-| **N18** | Decisión del **14/12** (Ajustes de 59 a ~25) | N17, N29 |
+| **N18** | Decisión del **14/12** (Ajustes de 41 a ~25; hoja en `docs/PROPUESTA_DISTILL_TANDA_B_2026-12-14.md`, opciones A/B/C) | N17, N29 |
 | **N22 / N45 / D-N69** | Respuestas del banco, captura de impagos, «Lo hemos firmado» (= `PROJECT_STATE` 561) **y los datos del crédito: Bankinter (saldo, meses, TIN), pendientes, caja. Oferta en curso: 18.500 € a 72 m, TIN 8,50 %. Suelo 5.000 € solo del ejercicio** | el crédito |
 | **N17** | Cierre de diciembre y revisión de adopción del **14/1** | retirar lo que no se usa |
 | **N26** | **Primer informe recibido el 4/12** (un móvil, un día: el uso aún no se interpreta, `MIN_VISTAS` 5). **Repetirlo hacia el 18-20/12** con dos semanas de uso normal | la medida de uso: **N29, N30, N38, N60, N62** |
