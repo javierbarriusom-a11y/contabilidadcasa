@@ -2,7 +2,7 @@
   "_que": "XGO-01 · «uno entra, uno sale» (GOV-02). Titulares (h2/h3) que se ven por defecto en cada destino del menú principal y sus pestañas: tema v2, 1280 px, sin datos del hogar, reloj el 26/10/2026. Lo cuenta la e2e «XGO-01 · Uno entra, uno sale» de tests/qa1-flujos-completos.spec.cjs; tests/xgo01-uno-entra-uno-sale.test.cjs exige que el total no pase de base + excepciones y que la base baje cuando algo sale (trinquete). Para añadir sin quitar: una excepción con fecha, cuánto suma, qué y por qué.",
   "_plegados": "DEC-40 (18/11/2026): «plegados» es el segundo número de cada ruta, los desplegables cerrados cuyo resumen se ve por defecto en las mismas condiciones. Se registra sin techo, para ver trimestre a trimestre si lo plegado crece (la décima auditoría vio que «uno entra, uno sale» se cumplía plegando). La misma e2e exige que coincida.",
   "fecha": "2026-10-26",
-  "base": 178,
+  "base": 160,
   "excepciones": [
     {
       "fecha": "2026-10-29",
@@ -64,7 +64,7 @@
     "#escenario-simular › escenario-guardados": 1,
     "#escenario-simular › asesor-decision": 2,
     "#escenario-simular › segunda-opinion": 1,
-    "#ajustes": 59,
+    "#ajustes": 41,
     "#faqs-ayuda": 3,
     "#deuda-contratos": 13,
     "#deuda-comparar": 5,
@@ -95,7 +95,7 @@
     "#escenario-simular › escenario-guardados": 2,
     "#escenario-simular › asesor-decision": 2,
     "#escenario-simular › segunda-opinion": 2,
-    "#ajustes": 7,
+    "#ajustes": 6,
     "#faqs-ayuda": 12,
     "#deuda-contratos": 8,
     "#deuda-comparar": 2,

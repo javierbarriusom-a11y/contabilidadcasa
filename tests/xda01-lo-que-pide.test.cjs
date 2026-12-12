@@ -86,7 +86,7 @@ test("en Funciones en prueba con su interruptor, encendida de serie desde el 29/
   assert.equal(fep.encendida("lo-que-pide", { getItem: () => null }), true);
   assert.deepEqual(medidor.FUNCIONES.find((f) => f.id === "lo-que-pide").accion, ["dato buscado desde aquí", "datos buscados desde aquí"]);
   const html = read("index.html");
-  assert.match(html, /<article class="e19-card lqp-card" id="loQuePideCard" aria-labelledby="loQuePideTitulo" hidden>/, "oculta por defecto: XGO-01 no cuenta nada nuevo");
+  assert.match(html, /<article class="e19-medicion-item lqp-card" id="loQuePideCard" aria-labelledby="loQuePideTitulo" hidden>/, "oculta por defecto: XGO-01 no cuenta nada nuevo");
   assert.match(html, /<script defer src="canonical-data-contracts\.js\?v=[^"]+"><\/script>/);
   assert.match(html, /<script defer src="lo-que-pide-ui\.js\?v=[^"]+"><\/script>/);
   for (const file of ["service-worker.js", "tools/build-public-site.mjs"]) {

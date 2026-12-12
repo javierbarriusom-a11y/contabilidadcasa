@@ -60,6 +60,8 @@ async function abrirAreaDeAjustes(page, selector) {
   const area = await page.evaluate((sel) => globalThis.FinanceAjustesAreas?.areaDe(document, document.querySelector(sel)) || null, selector);
   const tab = page.locator(`#ajustesArea-${area}`);
   if (area && await tab.isVisible()) await tab.click();
+  // N-distill (12/12/2026): la medición del proyecto va en un desplegable de Ajustes › Uso de la app; se abre el que contenga el selector.
+  await page.evaluate((sel) => { for (let d = document.querySelector(sel)?.parentElement?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true; }, selector);
 }
 
 async function cambiarFuncionEnPrueba(page, id, encender = true) {
@@ -12304,6 +12306,7 @@ test.describe("DEC-13 · Huella anónima del extracto", () => {
       refreshMovementRollups();
       render();
     });
+    await abrirAreaDeAjustes(page, "#huellaExtractoCard");
     const card = page.locator("#huellaExtractoCard");
     await card.scrollIntoViewIfNeeded();
     await expect(card).not.toHaveAttribute("open", "");
@@ -16048,6 +16051,7 @@ test.describe("N26 · Informe para pegar", () => {
         refreshMovementRollups();
         render();
       });
+      await abrirAreaDeAjustes(page, "#informeUsoCard");
       const card = page.locator("#informeUsoCard");
       await card.scrollIntoViewIfNeeded();
       await expect(card).not.toHaveAttribute("open", "");
