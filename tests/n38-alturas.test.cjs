@@ -12,7 +12,8 @@ test("el manifiesto lleva una base de alto y caracteres para cada una de las och
   assert.ok(alturas.RUTAS.length >= 8);
   for (const [ruta, b] of Object.entries(m.base)) {
     assert.match(ruta, /^#[a-z0-9-]+$/);
-    assert.ok(Number.isInteger(b.alto) && b.alto >= 1000 && b.alto <= 20000, `${ruta}: alto ${b.alto}`);
+    // Tanda B (14/12/2026): Ajustes plegado mide 910 px a 390 px (antes 4.750); el suelo de 1.000 px ya no valía, el de 500 sigue cazando una medida rota.
+    assert.ok(Number.isInteger(b.alto) && b.alto >= 500 && b.alto <= 20000, `${ruta}: alto ${b.alto}`);
     assert.ok(Number.isInteger(b.caracteres) && b.caracteres >= 500, `${ruta}: caracteres ${b.caracteres}`);
   }
   assert.match(m._que, /SUELO/);

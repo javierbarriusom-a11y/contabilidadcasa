@@ -142,31 +142,35 @@ Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se cons
 
 ### 2.11 Tanda del 14/12, veinte (N138-N157, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-14_N138-N157.md`)
 
-Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por adelantado. **Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1` (D-N87); no toca la tanda B del distill.** Decisión **D-N91** redactada (cinco preguntas, §4 del documento); **pasada a la hoja del hogar el 14/12** (sección 10 de «Hoja del hogar · 12/12 (sin el extracto)», con su «Copiar mis respuestas»). Verificado en el código: Movimientos no tiene selección múltiple; `tema-v2.css` y `rediseno-v3.css` no tienen `prefers-contrast` ni `forced-colors`.
+Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por adelantado. **Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1` (D-N87); no toca la tanda B del distill.** **D-N91 respondida el 14/12** (hoja del hogar, sección 10): **«sí» a N149, N151 y N156 «ya»; N144 «sí» con `?v3=1` y tope de 3 meses; N146 «sí» solo como trozo de la reserva protegida; las auditorías N140, N141 y N143 autorizadas; N153 «medir primero»; ritmo semanal.** Los «sí» no son «construir sin más»: cada una sigue su condición (E1 la levanta el «sí», no la prisa). Verificado en el código: Movimientos no tiene selección múltiple; `tema-v2.css` y `rediseno-v3.css` no tienen `prefers-contrast` ni `forced-colors`.
 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
-| N138 | Movimientos: selección múltiple y barra de acciones | ⏳ | **P1** |
+| N138 | Movimientos: selección múltiple y barra de acciones | ⏳ | **P1**; no votada en D-N91 (sigue esperando) |
 | N139 | Movimientos: vistas guardadas | ⏳ ✂ | P2; no debe sumar titulares |
-| N140 | Higiene de reglas (chocan, duermen, se pisan) | ⏳ | P2; auditar antes lo que ya detecta el importador |
-| N141 | Perfil de extracto: banco reconocido y aviso de formato | ⏳ | P2; auditar `importar-v2.js` y `huella-extracto.js` |
+| N140 | Higiene de reglas (chocan, duermen, se pisan) | ⏳ | **auditoría autorizada el 14/12** (informe, sin construir) |
+| N141 | Perfil de extracto: banco reconocido y aviso de formato | ⏳ | **auditoría autorizada el 14/12** (informe, sin construir) |
 | N142 | Archivar partidas sin uso sin perder el histórico | ⏳ ✂ | P2; ayuda a N38 |
-| N143 | Efectivo: «retiradas de cajero» como sobre estimado | ⏳ | P2; se descarta si es < 5 % del variable |
-| N144 | «Mes raro»: excluir un periodo de lo medido | ⏳ | **P1**; cambia cifras: consultar; precedencia de D-N90 (b) |
+| N143 | Efectivo: «retiradas de cajero» como sobre estimado | ⏳ | **auditoría autorizada el 14/12**; se descarta si es < 5 % del variable |
+| N144 | «Mes raro»: excluir un periodo de lo medido | ⏸ **«sí» del 14/12** (`?v3=1`, tope de 3) | Cambia cifras: avisar en «Qué ha cambiado»; precedencia de D-N90 (b) |
 | N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ⏳ | **P1**; mejora de N65 |
-| N146 | Bolsa de gastos anuales | ⏳ | P2; **solo como trozo de la reserva protegida** (N118) |
+| N146 | Bolsa de gastos anuales | ⏸ **«sí» del 14/12, con condición** | **Solo como trozo de la reserva protegida** (N118); si no encaja, se descarta |
 | N147 | Retomar donde estabas tras reiniciarse la PWA | ⏳ | P2; solo si el contador de N136 sale alto |
 | N148 | Hojas inferiores: pulgar, arrastre y foco | ⏳ | P2 |
-| N149 | Contraste alto y colores forzados (solo CSS) | ⏳ | **P1**; no cambia lo que se enseña |
+| N149 | Contraste alto y colores forzados (solo CSS) | ⏸ **«sí, ya» del 14/12** | Siguiente en construirse; no cambia lo que se enseña |
 | N150 | Estados que no dependen del color | ⏳ | P2 |
-| N151 | Presupuesto de peso y de arranque con puerta en el CI | ⏳ | **P1**; previene N153 |
+| N151 | Presupuesto de peso y de arranque con puerta en el CI | ⏸ **«sí, ya» del 14/12** | Previene N153 |
 | N152 | CSS sin uso medido por cobertura (informe) | ⏳ ✂ | P2; alimenta N40 |
-| N153 | Carga por demanda de las vistas | ⏳ | P3; solo si N97 pasa de 1,5 s |
+| N153 | Carga por demanda de las vistas | ⏳ **«medir primero» (14/12)** | Solo si N97 pasa de 1,5 s |
 | N154 | Catálogo de estados vacíos | ⏳ ✂ | P2 |
 | N155 | Un solo «Hecho · Deshacer» | ⏳ ✂ | P2; de una vez, no de cinco en cinco |
-| N156 | Ficha de adopción del 14/1, generada con los datos de uso | ⏳ | **P1**; antes del 14/1; un iPhone no decide «Retirar» |
+| N156 | Ficha de adopción del 14/1, generada con los datos de uso | ⏸ **«sí, ya» del 14/12** | Antes del 14/1; un iPhone no decide «Retirar» |
 | N157 | Capturas de referencia a 390 px de las 14 pantallas | ⏳ | P2; red de seguridad de la tanda B |
 
+
+### 2.12 Distill tanda B (decidida el 14/12)
+
+**Hecha:** opción A en Ajustes (diez grupos plegados) y los seis análisis de Deuda › Contratos en «Análisis de la deuda»; superficie 159 → 125. **Pendiente:** Inversión › Cartera (el hogar dijo «ahora», pero «registro por posición» lleva anidados el gráfico y el libro: PR aparte). **Decidido:** «Capacidad de endeudamiento» se queda en sus dos pantallas.
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
@@ -178,7 +182,8 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 - **Rediseño «De la cifra al veredicto» (R6-R12)**, `docs/PROPUESTA_REDISENO_2026-12-09.md`: D-N89 (2) mayúsculas y (3) cuándo, **sin respuesta**.
 - **Las diez funcionalidades semanales** (D-N88 b): contadas desde el 10/12 (N118-N127 es la de esa fecha); la del **17/12 (N128-N137) se hizo ya el 10/12** a petición del hogar; la del **24/12 se hizo ya el 14/12 con veinte (N138-N157)**; la siguiente, el **31/12** (N158-).
 - **Nota (14/12):** el candado de N103 («Solo mirar») no cifra los datos del dispositivo: protege de errores, no del robo del móvil. El cifrado en reposo depende de N107; el bloqueo con passkey sigue en «más tarde» (quinta auditoría).
-- **Esperando al hogar:** D-N91 (14/12), N15 (entrevista), N17/N18 (14/1 y 14/12), D-N68 (c-g), D-N69, informe de N26 hacia el 18-20/12.
+- **Abierto (14/12):** N75 probada con `?v3=1` y marcada «confuso» por el hogar: preguntar qué vio. B2 sin casilla, D-N85, captura de «¿Llego?», B4 (extracto) y N26 sin cerrar: el hito sigue siendo el 22/12.
+- **Esperando al hogar:** N15 (entrevista), N17/N18 (14/1 y 14/12), D-N68 (c-g), D-N69, informe de N26 hacia el 18-20/12.
 
 ## 4. Cómo se mantiene
 

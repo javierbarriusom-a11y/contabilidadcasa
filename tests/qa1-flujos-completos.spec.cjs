@@ -64,6 +64,11 @@ async function abrirAreaDeAjustes(page, selector) {
   await page.evaluate((sel) => { for (let d = document.querySelector(sel)?.parentElement?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true; }, selector);
 }
 
+// Distill tanda B (14/12/2026): cada grupo de Ajustes lleva sus fichas en un desplegable cerrado; la prueba que recarga y sigue tocando una ficha lo abre como lo haría el hogar.
+async function abrirPliegues(page) {
+  await page.evaluate(() => document.querySelectorAll("details.ajustes-pliegue").forEach((d) => { d.open = true; }));
+}
+
 async function cambiarFuncionEnPrueba(page, id, encender = true) {
   const sw = page.locator(`[data-fep-interruptor="${id}"]`);
   const objetivo = encender ? "true" : "false";
@@ -279,6 +284,7 @@ test.describe("QA-1 · copia de seguridad completa", () => {
     await page.waitForTimeout(800);
 
     // El botón tiene que verse: vivía en #data-entry, que desde el 15 de agosto nunca se muestra.
+    await abrirPliegues(page);
     await expect(page.locator("#exportStateBackup")).toBeVisible();
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#exportStateBackup")]);
     const backupPath = testInfo.outputPath("copia.json");
@@ -290,6 +296,7 @@ test.describe("QA-1 · copia de seguridad completa", () => {
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => { location.hash = "#ajustes"; });
     expect(await snapshot(), "tras borrar el navegador el estado debería ser otro").not.toBe(before);
+    await abrirPliegues(page);
 
     await page.setInputFiles("#stateBackupFile", backupPath);
     await expect(page.locator("#confirmStateRestore")).toBeVisible();
@@ -1665,6 +1672,7 @@ test.describe("WP-32 · recordatorios en el calendario", () => {
       await card.locator('[data-recordatorios-kind="monthClose"]').uncheck();
       await expect(card.locator("#recordatoriosResumen")).not.toContainText("cierres de mes");
       await page.reload();
+      await abrirPliegues(page);
       await expect(card.locator('[data-recordatorios-kind="monthClose"]')).not.toBeChecked();
       await card.locator('[data-recordatorios-kind="monthClose"]').check();
       await expect(card.locator("#recordatoriosResumen")).toContainText("cierres de mes");
@@ -1700,6 +1708,7 @@ test.describe("WP-32 · recordatorios en el calendario", () => {
     await page.reload();
     await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
     await page.reload();
+    await abrirPliegues(page);
     const card = page.locator("#recordatoriosCard");
     await expect(card.locator("#recordatoriosResumen")).toContainText(/recordatorios? hasta el/, { timeout: 15000 });
     await expect(card.locator("#recordatoriosResumen"), "sin informe tecleado no se inventa un aviso").not.toContainText("aviso de la CIRBE");
@@ -1708,6 +1717,7 @@ test.describe("WP-32 · recordatorios en el calendario", () => {
       storageSet(storageKey("cirbe-report"), JSON.stringify({ reportDate: isoLocalDate(d), rows: [{ id: "x", entity: "Cetelem", kind: "prestamo", amount: 6000 }] }));
     });
     await page.reload();
+    await abrirPliegues(page);
     await expect(card.locator("#recordatoriosResumen")).toContainText("1 aviso de la CIRBE", { timeout: 15000 });
     const [download] = await Promise.all([page.waitForEvent("download"), card.locator("#recordatoriosDescargar").click()]);
     const text = await new Promise((resolve, reject) => { const chunks = []; download.createReadStream().then((stream) => { stream.on("data", (chunk) => chunks.push(chunk)); stream.on("end", () => resolve(Buffer.concat(chunks).toString("utf8"))); stream.on("error", reject); }, reject); });
@@ -2545,6 +2555,7 @@ test.describe("WP-37 · estados completos", () => {
     await page.reload();
     await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
     await page.reload();
+    await page.locator("#deudaAnalisisDetails").evaluate((d) => { d.open = true; });
     await page.fill("#deudaContratosAddEntity", "Banco Prueba");
     await page.selectOption("#deudaContratosAddType", "Préstamo");
     await page.fill("#deudaContratosAddPrincipal", "5000");
@@ -8098,6 +8109,7 @@ test.describe("XGO-03 · Funciones en prueba", () => {
   test("a las dos semanas avisa en el menú; graduar lo anota y «Dos semanas más» aplaza", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-11-03T10:00:00") });
     await page.goto("/index.html#ajustes");
+    await abrirPliegues(page);
     const card = page.locator("#funcionesEnPruebaCard");
     await expect(card.locator(".fep-fila.is-revisar")).toHaveCount(2);
     await expect(page.locator('a.nav-primary-link[href="#ajustes"] .fep-aviso')).toHaveText("2 por revisar");
@@ -8108,6 +8120,7 @@ test.describe("XGO-03 · Funciones en prueba", () => {
     await expect(card.locator('[data-fep-id="tema-v2"]')).toContainText("revisión el 17 nov");
     await expect(page.locator(".fep-aviso")).toHaveCount(0);
     await page.reload();
+    await abrirPliegues(page);
     await expect(page.locator('#funcionesEnPruebaCard [data-fep-id="hoy-v2"]')).toContainText("graduada el 3 nov");
     await expect(page.locator(".fep-aviso")).toHaveCount(0);
   });
@@ -16935,6 +16948,7 @@ test.describe("N103 · Solo mirar", () => {
       const antes = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
       expect(await page.evaluate(() => { try { localStorage.setItem("x", "1"); return "escrito"; } catch (e) { return e.name; } })).toBe("NotAllowedError");
       expect(await page.evaluate(() => fetch("https://txlpeozcnpfzscotxhzu.supabase.co/rest/v1/x", { method: "POST" }).then(() => "enviado", (e) => e.name))).toBe("NotAllowedError");
+      await abrirPliegues(page);
       const campo = page.locator("#ajustes input[type='text']:visible").first();
       await campo.click();
       await page.keyboard.type("hola");

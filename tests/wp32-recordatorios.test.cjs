@@ -164,7 +164,7 @@ const read = (name) => fs.readFileSync(path.join(__dirname, "..", name), "utf8")
 
 test("cableado: tarjeta en Ajustes, hoja y scripts antes que app.js, service worker, build público y las dos llamadas de app.js", () => {
   const html = read("index.html");
-  assert.match(html, /<article class="e19-card" id="recordatoriosCard" aria-labelledby="recordatoriosTitulo">/);
+  assert.match(html, /<article class="e19-(?:card|medicion-item)" id="recordatoriosCard" aria-labelledby="recordatoriosTitulo">/);
   ["recordatoriosResumen", "recordatoriosDescargar", "recordatoriosNota", "recordatoriosMin"].forEach((id) => assert.match(html, new RegExp(`id="${id}"`)));
   ["income", "bigCharge", "monthClose", "fiscal"].forEach((kind) => assert.match(html, new RegExp(`data-recordatorios-kind="${kind}"`)));
   assert.match(html, /<link rel="stylesheet" href="recordatorios\.css\?v=[^"]+"/);

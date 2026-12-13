@@ -34,7 +34,7 @@ test("N102 · el bloque escapa lo que pinta y dice el área de cada tarjeta", ()
 
 test("N102 · se carga tras ajustes-areas.js, se publica, va tras la bandera y no toca app.js", () => {
   const html = read("index.html");
-  assert.ok(html.indexOf('<script defer src="ajustes-buscador.js?v=20261208n102"></script>') > html.indexOf("ajustes-areas.js?v="));
+  assert.ok(html.search(/<script defer src="ajustes-buscador\.js\?v=(?:20261208n102|20261214pliegues)"><\/script>/) > html.indexOf("ajustes-areas.js?v="));
   assert.match(read("tools/build-public-site.mjs"), /^ {2}"ajustes-buscador\.js",$/m);
   assert.match(read("service-worker.js"), /^ {2}"\.\/ajustes-buscador\.js",$/m);
   assert.match(read("ajustes-buscador.js"), /d\.v3 === "1" && d\.tema === "v2"/);

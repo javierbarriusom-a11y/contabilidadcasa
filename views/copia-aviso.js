@@ -137,9 +137,25 @@ function copiaAvisoHtml(donde = "ajustes") {
   </div>`;
 }
 
+// Distill tanda B: «Datos y exportación» va plegado y su resumen dice cuándo fue la última copia; si hay aviso de copia, se abre solo (una vez).
+function copiaResumenAjustes() {
+  const marca = document.querySelector("[data-ajustes-copia]");
+  if (!marca) return;
+  const settings = typeof scenarioSettings === "undefined" ? {} : scenarioSettings || {};
+  const cuando = settings.lastEmergencyBackupAt ? new Date(settings.lastEmergencyBackupAt).getTime() : NaN;
+  const dias = Number.isFinite(cuando) ? Math.max(0, Math.floor((Date.now() - cuando) / (24 * 60 * 60 * 1000))) : null;
+  marca.textContent = dias === null ? "· Sin copia descargada" : dias === 0 ? "· Copia: hoy" : `· Copia: hace ${dias} ${dias === 1 ? "día" : "días"}`;
+}
+
 function copiaAvisoPintarAjustes() {
   const caja = document.getElementById("copiaAvisoAjustes");
   if (caja) caja.innerHTML = copiaAvisoHtml("ajustes");
+  copiaResumenAjustes();
+  const pliegue = caja?.closest("details.ajustes-pliegue");
+  if (pliegue && caja.innerHTML.trim() && !pliegue.dataset.avisoAbierto) {
+    pliegue.dataset.avisoAbierto = "1";
+    pliegue.open = true;
+  }
 }
 
 function setupCopiaAviso() {

@@ -61,7 +61,7 @@ test("cableado: Hoy, Ajustes en lugar de DEC-41, el botón de siempre, la persis
   const css = read("styles.css");
   assert.match(css, /\.copia-aviso-pasos \{/);
   assert.match(css, /\.copia-aviso-como summary \{\n  padding: 12px 0;[^\n]*\n  line-height: 20px;/, "el desplegable de Hoy, con 44 px de toque (12 + 20 + 12) y su triángulo");
-  assert.match(read("index.html"), /views\/copia-aviso\.js\?v=20261204n25/);
+  assert.match(read("index.html"), /views\/copia-aviso\.js\?v=(?:20261204n25|20261214pliegues)/);
 });
 
 test("el informe de N26 lleva «persistente» (true, false o null), ida y vuelta, y sigue siendo solo agregados", () => {

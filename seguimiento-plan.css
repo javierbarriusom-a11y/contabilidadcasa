@@ -229,6 +229,21 @@
   cursor: pointer;
 }
 
+/* Distill tanda B (14/12/2026): el resumen de un grupo de Ajustes es una frase que puede ser larga («Cuentas remuneradas, comisiones…», «· Copia: hace N días»):
+   fluye y parte línea en vez de ir en columnas de una fila, que a 195 px sacaba el texto de la pantalla. */
+/* Y su vecino: «Ejemplo» de la revisión del tipo variable (Deuda › Contratos) queda pegado al desplegable «Análisis de la deuda»; una diana de 24 px
+   propia evita que axe (target-size, WCAG 2.5.8) la mida contra la de al lado. */
+.idx-historial > summary {
+  min-height: 24px;
+}
+
+.revision-trimestral-card.ajustes-pliegue > summary {
+  display: list-item;
+  padding-block: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .revision-lista {
   list-style: none;
   margin: 8px 0;

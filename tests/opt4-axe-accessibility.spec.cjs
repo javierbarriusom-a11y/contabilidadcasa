@@ -219,6 +219,7 @@ for (const scheme of ["light", "dark"]) {
     test("#ajustes: sin fallos de contraste ni de accesibilidad dentro de la tarjeta", async ({ page }) => {
       await page.goto("/index.html#ajustes");
       await page.reload();
+      await page.evaluate(() => document.querySelectorAll("details.ajustes-pliegue").forEach((d) => { d.open = true; })); // tanda B: cada grupo de Ajustes va plegado
       await expect(page.locator("#recordatoriosResumen .rec-lista")).toBeVisible({ timeout: 15000 });
       const results = await new AxeBuilder({ page }).include("#recordatoriosCard").analyze();
       const nodes = results.violations.flatMap((violation) => violation.nodes.map((node) => `${violation.id}: ${node.target.join(" ")} ${node.any[0]?.data?.contrastRatio ?? ""}`));
@@ -346,6 +347,7 @@ for (const scheme of ["light", "dark"]) {
     test.use({ colorScheme: scheme, viewport: { width: 1280, height: 900 } });
     test("#escenarioAjustesCard y #escenarioAviso: sin fallos de contraste ni de accesibilidad", async ({ page }) => {
       await page.goto("/index.html#ajustes");
+      await page.evaluate(() => document.querySelectorAll("details.ajustes-pliegue").forEach((d) => { d.open = true; })); // tanda B: cada grupo de Ajustes va plegado
       await page.locator('#escenarioAjustesCard [data-escenario-elegir="prudente"]').click({ timeout: 20000 });
       await expect(page.locator("#escenarioAviso")).toBeVisible();
       await page.mouse.move(0, 0);

@@ -71,11 +71,12 @@
       if (grupo.hidden) return;
       const grupoTitulo = limpio(grupo.querySelector(".e19-ajustes-group-title")?.textContent);
       const area = nombresArea[grupo.dataset.ajustesArea] || "";
-      [...grupo.querySelectorAll(".e19-card, details")]
+      [...grupo.querySelectorAll(".e19-card, .e19-medicion-item, details")]
         .filter((tarjeta) => {
           // Ajustes entera puede estar escondida (se busca desde otra pantalla); lo que cuenta es lo escondido dentro del grupo.
+          // Tanda B (14/12/2026): el desplegable del grupo (`.ajustes-pliegue`) es transparente: se indexan las fichas de dentro, no él.
           const escondida = tarjeta.closest("[hidden]");
-          return !tarjeta.parentElement?.closest(".e19-card, details") && !(escondida && grupo.contains(escondida));
+          return !tarjeta.matches(".ajustes-pliegue") && !tarjeta.parentElement?.closest(".e19-card:not(.ajustes-pliegue), .e19-medicion-item, details:not(.ajustes-pliegue)") && !(escondida && grupo.contains(escondida));
         })
         .forEach((tarjeta) => {
           const cabeza = tarjeta.matches("details") ? tarjeta.querySelector(":scope > summary") : tarjeta.querySelector("h2, h3, h4, summary");
