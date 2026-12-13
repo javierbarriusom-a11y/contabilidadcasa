@@ -142,7 +142,7 @@ Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se cons
 
 ### 2.11 Tanda del 14/12, veinte (N138-N157, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-14_N138-N157.md`)
 
-Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por adelantado. **Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1` (D-N87); no toca la tanda B del distill.** Decisión **D-N91** redactada (cinco preguntas, §4 del documento); **falta pasarla a la hoja del hogar**. Verificado en el código: Movimientos no tiene selección múltiple; `tema-v2.css` y `rediseno-v3.css` no tienen `prefers-contrast` ni `forced-colors`.
+Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por adelantado. **Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1` (D-N87); no toca la tanda B del distill.** Decisión **D-N91** redactada (cinco preguntas, §4 del documento); **pasada a la hoja del hogar el 14/12** (sección 10 de «Hoja del hogar · 12/12 (sin el extracto)», con su «Copiar mis respuestas»). Verificado en el código: Movimientos no tiene selección múltiple; `tema-v2.css` y `rediseno-v3.css` no tienen `prefers-contrast` ni `forced-colors`.
 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
