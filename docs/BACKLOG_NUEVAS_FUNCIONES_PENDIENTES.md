@@ -1,4 +1,4 @@
-# Backlog de funcionalidades nuevas pendientes (N25-N137) · 10/12/2026
+# Backlog de funcionalidades nuevas pendientes (N25-N157) · 14/12/2026
 
 > Mapa de todos los backlogs del repositorio: [`../BACKLOG_INDICE.md`](../BACKLOG_INDICE.md)
 
@@ -140,6 +140,34 @@ Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se cons
 | N137 | Graduar lo que está tras `?v3=1`: criterio y una sola puerta | ✅ **hecha el 12/12**: criterio, lista, guardián y fichas en Funciones en prueba (revisión el 22/12) | Gobierno; N114 cubierta en lo esencial |
 
 
+### 2.11 Tanda del 14/12, veinte (N138-N157, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-14_N138-N157.md`)
+
+Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por adelantado. **Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1` (D-N87); no toca la tanda B del distill.** Decisión **D-N91** redactada (cinco preguntas, §4 del documento); **falta pasarla a la hoja del hogar**. Verificado en el código: Movimientos no tiene selección múltiple; `tema-v2.css` y `rediseno-v3.css` no tienen `prefers-contrast` ni `forced-colors`.
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| N138 | Movimientos: selección múltiple y barra de acciones | ⏳ | **P1** |
+| N139 | Movimientos: vistas guardadas | ⏳ ✂ | P2; no debe sumar titulares |
+| N140 | Higiene de reglas (chocan, duermen, se pisan) | ⏳ | P2; auditar antes lo que ya detecta el importador |
+| N141 | Perfil de extracto: banco reconocido y aviso de formato | ⏳ | P2; auditar `importar-v2.js` y `huella-extracto.js` |
+| N142 | Archivar partidas sin uso sin perder el histórico | ⏳ ✂ | P2; ayuda a N38 |
+| N143 | Efectivo: «retiradas de cajero» como sobre estimado | ⏳ | P2; se descarta si es < 5 % del variable |
+| N144 | «Mes raro»: excluir un periodo de lo medido | ⏳ | **P1**; cambia cifras: consultar; precedencia de D-N90 (b) |
+| N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ⏳ | **P1**; mejora de N65 |
+| N146 | Bolsa de gastos anuales | ⏳ | P2; **solo como trozo de la reserva protegida** (N118) |
+| N147 | Retomar donde estabas tras reiniciarse la PWA | ⏳ | P2; solo si el contador de N136 sale alto |
+| N148 | Hojas inferiores: pulgar, arrastre y foco | ⏳ | P2 |
+| N149 | Contraste alto y colores forzados (solo CSS) | ⏳ | **P1**; no cambia lo que se enseña |
+| N150 | Estados que no dependen del color | ⏳ | P2 |
+| N151 | Presupuesto de peso y de arranque con puerta en el CI | ⏳ | **P1**; previene N153 |
+| N152 | CSS sin uso medido por cobertura (informe) | ⏳ ✂ | P2; alimenta N40 |
+| N153 | Carga por demanda de las vistas | ⏳ | P3; solo si N97 pasa de 1,5 s |
+| N154 | Catálogo de estados vacíos | ⏳ ✂ | P2 |
+| N155 | Un solo «Hecho · Deshacer» | ⏳ ✂ | P2; de una vez, no de cinco en cinco |
+| N156 | Ficha de adopción del 14/1, generada con los datos de uso | ⏳ | **P1**; antes del 14/1; un iPhone no decide «Retirar» |
+| N157 | Capturas de referencia a 390 px de las 14 pantallas | ⏳ | P2; red de seguridad de la tanda B |
+
+
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
 - **Rama sobrante `claude/colchon-nombres`** (mismo commit que la asignada): la borra el hogar en GitHub (desde aquí no hay permiso). También `claude/barra-r2-safari`.
@@ -148,8 +176,9 @@ Pedida por el hogar el 10/12 por la noche («haciéndolas ya»). Ninguna se cons
 - **De la auditoría:** ~920 colores fijos (refactor grande), peso de carga, reconciliar F2/F3 de verdad (una sola medida de colchón), «Ver cuadro» (`visual-detail`).
 - **«Después de enseñarla»:** compartir datos con la cuenta de la segunda persona (A3 opción 2, hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), P4 (b), «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4 (Decidir, hasta tener los datos del crédito), CAT-10/12/14/15, E10, la regla fija de «Colchón deuda» y «Hucha Coche» del Cuadro de mandos antiguo.
 - **Rediseño «De la cifra al veredicto» (R6-R12)**, `docs/PROPUESTA_REDISENO_2026-12-09.md`: D-N89 (2) mayúsculas y (3) cuándo, **sin respuesta**.
-- **Las diez funcionalidades semanales** (D-N88 b): contadas desde el 10/12 (N118-N127 es la de esa fecha); la del **17/12 (N128-N137) se hizo ya el 10/12** a petición del hogar; la siguiente, el **24/12** (N138-N147).
-- **Esperando al hogar:** N15 (entrevista), N17/N18 (14/1 y 14/12), D-N68 (c-g), D-N69, informe de N26 hacia el 18-20/12.
+- **Las diez funcionalidades semanales** (D-N88 b): contadas desde el 10/12 (N118-N127 es la de esa fecha); la del **17/12 (N128-N137) se hizo ya el 10/12** a petición del hogar; la del **24/12 se hizo ya el 14/12 con veinte (N138-N157)**; la siguiente, el **31/12** (N158-).
+- **Nota (14/12):** el candado de N103 («Solo mirar») no cifra los datos del dispositivo: protege de errores, no del robo del móvil. El cifrado en reposo depende de N107; el bloqueo con passkey sigue en «más tarde» (quinta auditoría).
+- **Esperando al hogar:** D-N91 (14/12), N15 (entrevista), N17/N18 (14/1 y 14/12), D-N68 (c-g), D-N69, informe de N26 hacia el 18-20/12.
 
 ## 4. Cómo se mantiene
 
