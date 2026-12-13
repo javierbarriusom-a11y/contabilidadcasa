@@ -73,7 +73,18 @@
     return el?.closest?.("[data-ajustes-area]:not(#ajustes)")?.getAttribute("data-ajustes-area") || null;
   }
 
+  // Distill tanda B (14/12/2026, opción A del hogar): cada grupo de Ajustes lleva sus fichas en un desplegable
+  // (`details.ajustes-pliegue`). Lo que la app lleva a la vista o enfoca dentro de uno cerrado lo abre antes (enlaces profundos, ⌘K, avisos);
+  // el propio resumen del desplegable no lo abre al enfocarlo.
+  function abrirPliegues(el) {
+    for (let d = el?.closest?.("details.ajustes-pliegue"); d; d = d.parentElement?.closest?.("details.ajustes-pliegue")) {
+      if (!d.querySelector(":scope > summary")?.contains(el)) d.open = true;
+    }
+  }
+
   function mostrar(objetivo, doc = root.document) {
+    const el = typeof objetivo === "string" ? doc.getElementById(objetivo) : objetivo;
+    abrirPliegues(el);
     const area = areaDe(doc, objetivo);
     const actual = doc.getElementById("ajustes")?.getAttribute("data-ajustes-area");
     if (area && actual !== "todo" && actual !== area) elegir(doc, area);
@@ -97,9 +108,38 @@
     proto[nombre] = envuelta;
   }
 
+  // Un aviso dentro de un grupo plegado (`data-pliegue-aviso="texto"`, hoy «Supuestos caducados») no puede quedar escondido: mientras
+  // se ve, el resumen del desplegable lo dice y, la primera vez, el grupo se abre solo.
+  function sincronizarAvisos(doc) {
+    doc.querySelectorAll("[data-pliegue-aviso]").forEach((el) => {
+      const d = el.closest("details.ajustes-pliegue");
+      const resumen = d?.querySelector(":scope > summary");
+      if (!d || !resumen) return;
+      const visible = !el.hidden;
+      let marca = resumen.querySelector(".ajustes-pliegue-aviso");
+      if (visible && !marca) {
+        marca = doc.createElement("strong");
+        marca.className = "ajustes-pliegue-aviso";
+        marca.textContent = ` · ${el.getAttribute("data-pliegue-aviso")}`;
+        resumen.appendChild(marca);
+      } else if (!visible && marca) marca.remove();
+      if (visible && !d.dataset.avisoAbierto) {
+        d.dataset.avisoAbierto = "1";
+        d.open = true;
+      }
+    });
+  }
+
   function iniciar(doc = root.document) {
     if (!doc || doc.__ajustesAreas) return;
     doc.__ajustesAreas = true;
+    sincronizarAvisos(doc);
+    try {
+      const seccion = doc.getElementById("ajustes");
+      if (seccion && typeof root.MutationObserver === "function") new root.MutationObserver(() => sincronizarAvisos(doc)).observe(seccion, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+    } catch {
+      /* sin observador: el aviso sigue dentro del desplegable */
+    }
     envolver(root.Element?.prototype, "scrollIntoView");
     envolver(root.HTMLElement?.prototype, "focus");
     aplicar(doc, leer());
@@ -136,5 +176,5 @@
     else iniciar(root.document);
   }
 
-  return { AREAS, CLAVE, valida, areaDe, mostrar, iniciar, orientar };
+  return { AREAS, CLAVE, valida, areaDe, mostrar, abrirPliegues, sincronizarAvisos, iniciar, orientar };
 });

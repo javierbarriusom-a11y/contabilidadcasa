@@ -152,6 +152,10 @@
     {
       "version": "20261212n135d",
       "sha256": "7fd2a1920eceaa336e1a2d56da79f14999446a675efa769c9e45897f3888e387"
+    },
+    {
+      "version": "20261214pliegues",
+      "sha256": "4504700e5c84a094438271d6558baecdbe784e8fccd53b600c397bbba688e023"
     }
   ]
 }

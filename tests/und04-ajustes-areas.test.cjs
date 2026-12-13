@@ -36,7 +36,7 @@ test("UND-04 · el área dura la sesión, se elige con teclado, y quien lleva a 
   assert.match(js, /const ancla = event\.target\?\.closest\?\.\("\[data-ajustes-anchor\]"\);\n {6}if \(ancla\) mostrar\(ancla\.dataset\.ajustesAnchor, doc\);\n {4}\}, true\);/, "en la fase de captura");
   assert.match(read("funciones-en-prueba.js"), /globalThis\.FinanceAjustesAreas\?\.mostrar\?\.\("funcionesEnPruebaCard"\)/);
   const html = read("index.html");
-  assert.match(html, /<script defer src="ajustes-areas\.js\?v=(?:20261122und04b|20261208r5v3)"><\/script>/);
+  assert.match(html, /<script defer src="ajustes-areas\.js\?v=(?:20261122und04b|20261208r5v3|20261214pliegues)"><\/script>/);
   assert.match(read("tools/build-public-site.mjs"), /^ {2}"ajustes-areas\.js",$/m);
   assert.match(read("service-worker.js"), /^ {2}"\.\/ajustes-areas\.js",$/m);
 });

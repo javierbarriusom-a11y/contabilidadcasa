@@ -23681,7 +23681,7 @@ function applyAdvisorSessionMode(enabled) {
   if (!ajustesSection) return;
   ajustesSection.querySelectorAll(".e19-ajustes-group").forEach((group) => {
     let hideRest = false;
-    Array.from(group.children).forEach((child) => {
+    Array.from(group.children).flatMap((c) => (c.matches("details.ajustes-pliegue") ? Array.from(c.children).filter((k) => k.tagName !== "SUMMARY") : [c])).forEach((child) => { // tanda B: las fichas van dentro del desplegable del grupo
       if (child.classList && child.classList.contains("e19-ajustes-group-title")) {
         const label = (child.textContent || "").trim();
         hideRest = label === "Herramientas" && enabled;
