@@ -77,7 +77,8 @@
   // (`details.ajustes-pliegue`). Lo que la app lleva a la vista o enfoca dentro de uno cerrado lo abre antes (enlaces profundos, ⌘K, avisos);
   // el propio resumen del desplegable no lo abre al enfocarlo.
   function abrirPliegues(el) {
-    for (let d = el?.closest?.("details.ajustes-pliegue"); d; d = d.parentElement?.closest?.("details.ajustes-pliegue")) {
+    // N160: los dos desplegables de Inversión › Cartera (`details.cartera-pliegue`) se abren igual.
+    for (let d = el?.closest?.("details.ajustes-pliegue, details.cartera-pliegue"); d; d = d.parentElement?.closest?.("details.ajustes-pliegue, details.cartera-pliegue")) {
       if (!d.querySelector(":scope > summary")?.contains(el)) d.open = true;
     }
   }
@@ -98,7 +99,7 @@
     if (typeof original !== "function" || original.__ajustesAreas) return;
     const envuelta = function envueltaAjustesAreas(...args) {
       try {
-        if (this?.closest?.("#ajustes .e19-ajustes-group")) mostrar(this, this.ownerDocument);
+        if (this?.closest?.("#ajustes .e19-ajustes-group, #inversion-cartera details.cartera-pliegue")) mostrar(this, this.ownerDocument);
       } catch {
         /* nunca impide desplazarse ni enfocar */
       }

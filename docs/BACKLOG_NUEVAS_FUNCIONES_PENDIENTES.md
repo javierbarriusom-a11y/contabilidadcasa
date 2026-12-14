@@ -171,7 +171,7 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 
 ### 2.12 Distill tanda B (decidida el 14/12)
 
-**Hecha:** opción A en Ajustes (diez grupos plegados) y los seis análisis de Deuda › Contratos en «Análisis de la deuda»; superficie 159 → 125. **Pendiente:** Inversión › Cartera (el hogar dijo «ahora», pero «registro por posición» lleva anidados el gráfico y el libro: PR aparte). **Decidido:** «Capacidad de endeudamiento» se queda en sus dos pantallas.
+**Hecha:** opción A en Ajustes (diez grupos plegados) y los seis análisis de Deuda › Contratos en «Análisis de la deuda»; superficie 159 → 125. **Hecha también (N160, 14/12):** Inversión › Cartera, reordenada y plegada (11 → 7 titulares). **Decidido:** «Capacidad de endeudamiento» se queda en sus dos pantallas.
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
