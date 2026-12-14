@@ -1,0 +1,52 @@
+const { test, expect } = require("./helpers/navegador-resiliente.cjs");
+const fs = require("node:fs");
+const path = require("node:path");
+const zlib = require("node:zlib");
+
+// N151 (14/12/2026): presupuesto de peso de la app al abrir Hoy, con puerta. Mide sobre el `dist` ya construido, a 390 px y sin service worker:
+// bytes de JS y CSS comprimidos (gzip, determinista), número de peticiones y, solo como AVISO, el tiempo hasta la primera cifra con CPU 4×.
+// Falla si el peso o las peticiones suben más de un 5 % sobre la línea base de `docs/gobierno/peso.json`.
+// Si el aumento es intencionado: `ACTUALIZAR_PESO=1 npx playwright test --project=e2e n151` y se justifica en el PR; si no, carga por demanda lo que
+// no hace falta para abrir Hoy (ese es el debate de N153, y este número es su dato).
+const FICHERO = path.join(__dirname, "..", "docs", "gobierno", "peso.json");
+const TOLERANCIA = 0.05;
+test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+
+test("N151: el peso de arranque de Hoy no sube más de un 5 % sobre la línea base", async ({ page, context }) => {
+  const cliente = await context.newCDPSession(page);
+  let jsGz = 0;
+  let cssGz = 0;
+  let peticiones = 0;
+  const cuerpos = [];
+  page.on("response", (res) => {
+    peticiones += 1;
+    const tipo = res.request().resourceType();
+    if (tipo === "script" || tipo === "stylesheet") cuerpos.push(res.body().then((b) => ({ tipo, gz: zlib.gzipSync(b, { level: 9 }).length })).catch(() => null));
+  });
+  const t0 = Date.now();
+  await cliente.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await page.goto("/index.html#home", { waitUntil: "load" });
+  await expect(page.locator("#home [data-hoy-v2-cifra], #home .hoy-v2-cifra, #home h1, #home h2").first()).toBeVisible({ timeout: 30000 });
+  const ms4x = Date.now() - t0;
+  await page.waitForLoadState("networkidle");
+  for (const c of await Promise.all(cuerpos)) {
+    if (!c) continue;
+    if (c.tipo === "script") jsGz += c.gz;
+    else cssGz += c.gz;
+  }
+  const medido = { jsGzipBytes: jsGz, cssGzipBytes: cssGz, peticiones };
+  console.log(`N151 · peso al abrir Hoy: JS ${jsGz} B gzip, CSS ${cssGz} B gzip, ${peticiones} peticiones · primera cifra a CPU 4×: ${ms4x} ms (solo aviso)`);
+  test.info().annotations.push({ type: "aviso-tiempo", description: `Primera cifra a CPU 4×: ${ms4x} ms (no es puerta: el ejecutor del CI es ruidoso)` });
+
+  if (process.env.ACTUALIZAR_PESO === "1") {
+    fs.writeFileSync(FICHERO, JSON.stringify({ medido_el: new Date().toISOString().slice(0, 10), tolerancia: TOLERANCIA, ...medido }, null, 2) + "\n");
+    return;
+  }
+  const base = JSON.parse(fs.readFileSync(FICHERO, "utf8"));
+  const sube = [];
+  for (const clave of ["jsGzipBytes", "cssGzipBytes", "peticiones"]) {
+    const tope = Math.ceil(base[clave] * (1 + (base.tolerancia ?? TOLERANCIA)));
+    if (medido[clave] > tope) sube.push(`${clave}: ${medido[clave]} > ${tope} (base ${base[clave]} +${Math.round((base.tolerancia ?? TOLERANCIA) * 100)} %)`);
+  }
+  expect(sube, `Abrir Hoy pesa más de lo presupuestado (docs/gobierno/peso.json): ${sube.join("; ")}. Qué hacer: carga por demanda lo que Hoy no necesita (N153) o, si el aumento es intencionado, ACTUALIZAR_PESO=1 y justifícalo en el PR.`).toEqual([]);
+});
