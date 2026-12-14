@@ -130,6 +130,15 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 14 de diciembre de 2026 (6): N146 recortada y construida tras `?v3=1` («Confirma el despliegue del 813 y sigue con N146»)
+
+**Despliegue del 813 confirmado** (`f409c28d`, «Verify and deploy Pages» con éxito).
+**Hallazgos antes de construir (corrigen mi propuesta):** (1) el mapa anual de pagos grandes (WP-49, `canonical-large-payments.js`) ya calcula «Apartar al mes» por pago y el estado de financiación; (2) «De verdad libre» (XPR-08/D-N9 b, `provisions`) ya resta lo **devengado** (importe × meses transcurridos ÷ ciclo) de lo que cae después del horizonte; (3) la reserva protegida de N118 (`cushionReserveAt`) ya incluye **los pagos del mes siguiente**; (4) «Apartar cada mes» ya crea la hucha. La tarjeta «Gastos anuales» de la propuesta habría sido un cuarto sitio para lo mismo.
+**Hecho:** `accrued({items, today})` (puro; sin objetivos, Hacienda ni lo sin importe; sin lo de este mes y el siguiente, que ya protege la reserva; `everyMonths` como ciclo) y una celda «Debería llevarse apartado» en el resumen del mapa (`mapa-pagos-ui.js`), **solo con `?v3=1`**. Registrada en `v3-funciones.json` y «Funciones en prueba» (`v3-n146`).
+**Lo que NO hice y por qué (desvíos de la propuesta):** no hay tarjeta nueva en Plan; no se compara con «lo que hay en la cuenta de ahorro» (esa cuenta contiene la reserva operativa y la app no sabe cuánto es de cada pago: compararía contando dos veces); no hay acción «Apartar X €» (ya existe «Apartar cada mes»); **no se metió el devengado en la fórmula de la reserva protegida**, porque bajaría el colchón por tercera vez: «un trozo de la reserva protegida» se cumple como línea informativa y la decisión de cambiar la fórmula queda para el hogar con las cifras delante.
+**Validación:** `npm run verify` **7.454/7.454** (`tests/n146-gastos-anuales.test.cjs`, 4 casos); e2e `tests/n146-gastos-anuales.spec.cjs` (390 y 1280 px; sin bandera no hay línea; la huella de la previsión no cambia) y los de WP-49, N137 y N144 en verde (el recuento de fichas de N137, 11 → 12).
+**Pendiente:** N145, plegar Inversión › Cartera, la pregunta del hogar sobre N140/N141/N143.
+
 ## Cierre de sesión — 14 de diciembre de 2026 (5): N144 «Mes raro» construida tras `?v3=1` («Confirma el despliegue del 812 y sigue con N144»)
 
 **Despliegue del 812 confirmado** (`16c51d31`, «Verify and deploy Pages» con éxito).

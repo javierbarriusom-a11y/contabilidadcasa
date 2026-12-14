@@ -213,6 +213,20 @@ function mapaPagosTableHtml(map) {
   return `<details class="mpg-tabla"><summary>Ver como tabla</summary><div class="table-wrap"><table class="e19-table"><thead><tr><th>Mes</th><th>Pago</th><th>Origen</th><th>Importe</th><th>Reservado</th><th>Estado</th></tr></thead><tbody>${body}</tbody></table></div></details>`;
 }
 
+// N146 (14/12/2026; solo con ?v3=1, D-N91 3, «como un trozo de la reserva protegida, no una palabra nueva») · «Debería llevarse apartado». Una línea más
+// en el resumen del mapa (no una tarjeta): lo que a día de hoy ya corresponde a los pagos grandes que vienen DESPUÉS del mes siguiente (los de este mes
+// y el siguiente ya los protege la reserva protegida, N118). No es una reserva nueva, no cambia ninguna cifra y no se compara con la cuenta de ahorro:
+// la app no sabe cuánto de ese ahorro es de cada pago (solo las huchas lo declaran), y comparar contaría dos veces la reserva operativa.
+function mapaPagosAcumuladoHtml(map) {
+  const engine = mapaPagosEngine();
+  if (document.documentElement.dataset.v3 !== "1" || !engine?.accrued) return "";
+  const today = isoLocalDate(new Date());
+  const ya = engine.accrued({ items: map.months.flatMap((row) => row.items), today });
+  if (!ya.items.length) return "";
+  const nombres = ya.items.slice(0, 3).map((item) => `${item.label} ${mapaPagosEuros(item.part)}`).join(", ") + (ya.items.length > 3 ? ` y ${ya.items.length - 3} más` : "");
+  return `<div class="mpg-dato" data-mapa-pagos-acumulado><dt>Debería llevarse apartado</dt><dd>${escapeHtml(mapaPagosEuros(ya.total))}</dd><dd class="mpg-dato-nota">${escapeHtml(`De ${ya.items.length} pago${ya.items.length === 1 ? "" : "s"} de después del mes que viene (${nombres}): importe × meses transcurridos ÷ ciclo. Es parte de lo ahorrado que ya no es libre, no otra reserva. No se compara con la cuenta de ahorro: la app no sabe cuánto es de cada pago.`)}</dd></div>`;
+}
+
 function mapaPagosStatsHtml(map) {
   const s = map.summary;
   const cell = (label, value, note) => `<div class="mpg-dato"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>${note ? `<dd class="mpg-dato-nota">${escapeHtml(note)}</dd>` : ""}</div>`;
@@ -222,6 +236,8 @@ function mapaPagosStatsHtml(map) {
     cell("Falta", mapaPagosEuros(s.missingTotal), s.total > 0 ? "de lo que tiene importe" : ""),
   ];
   if (s.reserveCount) parts.push(cell("Apartar al mes", `${mapaPagosEuros(s.reserveMonthly)}/mes`, `para llegar a ${s.reserveCount} pago${s.reserveCount === 1 ? "" : "s"} sin tocar la caja`));
+  const ya = mapaPagosAcumuladoHtml(map);
+  if (ya) parts.push(ya);
   if (s.dueNowCount) parts.push(cell("Vence ya", mapaPagosEuros(s.dueNowTotal), `${s.dueNowCount} pago${s.dueNowCount === 1 ? "" : "s"} de este mes sin cubrir`));
   return `<dl class="mpg-datos">${parts.join("")}</dl>`;
 }
