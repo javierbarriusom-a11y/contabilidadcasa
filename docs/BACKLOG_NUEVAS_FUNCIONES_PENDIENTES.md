@@ -153,7 +153,7 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 | N142 | Archivar partidas sin uso sin perder el histórico | ⏳ ✂ | P2; ayuda a N38 |
 | N143 | Efectivo: «retiradas de cajero» como sobre estimado | 🔎 auditada 14/12 | Aparcada: el 5 % no se puede medir hoy; pide una cifra nueva en el informe N26 (espera el «sí») |
 | N144 | «Mes raro»: marcar un periodo como excepcional | ✅ 14/12 (`?v3=1`) | Reutiliza el «mes excepcional» de PVC16 (no hay segunda lista); excluye de base, estacionalidad y «Usar lo medido»; tope de 3 de los últimos 12. «¿Me fío?» no se toca a propósito |
-| N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ⏳ | **P1**; mejora de N65 |
+| N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ✅ 14/12 (`?v3=1` + `?agenda=1`, recortada) | El panel del día y «Qué lo mueve» ya existían (FX-10); se añadió solo el puente inverso al ya existente «Ver ese día en el gráfico». Sin etiqueta flotante nueva ni atajos de teclado nuevos |
 | N146 | Bolsa de gastos anuales (trozo de la reserva protegida) | ✅ 14/12 (`?v3=1`, recortada) | **No es una tarjeta nueva**: ~80 % ya existía (mapa WP-49, «De verdad libre» XPR-08, huchas). Se añadió una línea «Debería llevarse apartado» al mapa; no cambia cifras ni compara con la cuenta de ahorro |
 | N147 | Retomar donde estabas tras reiniciarse la PWA | ⏳ | P2; solo si el contador de N136 sale alto |
 | N148 | Hojas inferiores: pulgar, arrastre y foco | ⏳ | P2 |

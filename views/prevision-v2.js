@@ -2719,6 +2719,8 @@ function previsionV2DiaHtml(ctx, date) {
     tramoResumen = `<p class="e19-kpi-note">Desde el ${escapeHtml(previsionV2Fecha(desde, today))}: entran ${escapeHtml(money(entra))} y salen ${escapeHtml(money(sale))}.</p>`;
   }
   const volver = previsionV2Dia.fijado && !esBajo ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-soltar>Volver al punto más bajo</button>` : "";
+  // N145 (14/12/2026, solo con ?v3=1 y ?agenda=1): el puente inverso de «Ver ese día en el gráfico»: de este día a su sitio en la Agenda.
+  const aAgenda = previsionV2V3() && previsionV2AgendaActiva() ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-agenda="${escapeHtml(date)}">${esBajo ? "Qué lo causa, en la agenda" : "Qué pasa ese día, en la agenda"}</button>` : "";
   return `<aside class="prev-v2-dia" aria-labelledby="prevV2DiaTitulo">
     <p class="e19-eyebrow">${esBajo ? "Día seleccionado · el más bajo" : "Día seleccionado"}</p>
     <div class="prev-v2-dia-cabecera"><p class="prev-v2-dia-fecha" id="prevV2DiaTitulo">${escapeHtml(previsionV2FechaLarga(date, today))}</p><strong class="prev-v2-dia-saldo">${escapeHtml(previsionV2Saldo(Number(row.total), date, today))}</strong></div>
@@ -2728,7 +2730,7 @@ function previsionV2DiaHtml(ctx, date) {
     <p class="e19-eyebrow prev-v2-dia-mueve">Qué lo mueve</p>
     ${lista}
     ${tramoResumen}
-    <p class="e19-kpi-note prev-v2-dia-pista">${previsionV2Dia.fijado ? "Día fijado." : "Recorre el gráfico con el ratón, el dedo o ← →; al hacer clic o tocar, el día se queda fijo."} ${volver}</p>
+    <p class="e19-kpi-note prev-v2-dia-pista">${previsionV2Dia.fijado ? "Día fijado." : "Recorre el gráfico con el ratón, el dedo o ← →; al hacer clic o tocar, el día se queda fijo."} ${volver} ${aAgenda}</p>
   </aside>`;
 }
 
@@ -3006,7 +3008,8 @@ function previsionV2LoQueVieneHtml({ hitos: datos, today }) {
 // (docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md §4).
 
 const PREVISION_V2_AGENDA_MAX = 60; // líneas pintadas como mucho; el resto se afina con los filtros
-let previsionV2Agenda = { dias: 30, tipo: "todo", revisar: false, grandes: false, busca: "", abierta: "" };
+let previsionV2Agenda = { dias: 30, tipo: "todo", revisar: false, grandes: false, busca: "", abierta: "", resalta: "" }; // resalta: N145, el día que se abrió desde el gráfico
+let previsionV2AgendaDiaDestino = ""; // N145: el día de la lista que se señala (el elegido, o lo último de antes si ese no mueve nada)
 let previsionV2AgendaUltimo = null; // { rows, today, floor } de la última vez que se pintó, para repintar solo la lista al buscar
 
 function previsionV2AgendaActiva() {
@@ -3029,6 +3032,13 @@ function previsionV2AgendaDatos() {
     busca: previsionV2Agenda.busca,
   });
   return { O, datos, filtrados, today, floor };
+}
+
+/** La ventana más corta de la Agenda que llega hasta ese día (N145); si no llega ninguna, la mayor. */
+function previsionV2AgendaVentanaPara(dias) {
+  const ventanas = globalThis.FinanceCanonicalOcurrencias?.VENTANAS || [30];
+  const n = Number(dias);
+  return ventanas.find((v) => Number.isFinite(n) && v >= n && v >= 30) || ventanas[ventanas.length - 1];
 }
 
 function previsionV2AgendaDia(iso, today) {
@@ -3126,7 +3136,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   const historia = previsionV2AgendaHistoria(item, today);
   const detalleId = `prevV2AgendaDetalle${index}`;
   const certeza = item.certeza === "cierto" ? "● día conocido" : "◐ día estimado";
-  const aviso = `${item.cruzaSuelo ? " · queda por debajo del suelo" : ""}${previsionV2AgendaRevisar(historia) ? " · conviene revisarlo" : ""}`;
+  const aviso = `${previsionV2AgendaDiaDestino && item.date === previsionV2AgendaDiaDestino ? " · el día del gráfico" : ""}${item.cruzaSuelo ? " · queda por debajo del suelo" : ""}${previsionV2AgendaRevisar(historia) ? " · conviene revisarlo" : ""}`;
   const margen = item.saldoDespues - floor;
   const margenTexto = `${money(Math.abs(Math.round(margen)))} ${margen < 0 ? "por debajo del suelo" : "sobre el suelo"}`;
   const enGrafico = previsionV2Ultimo?.puntos?.some((row) => row.date === item.date); // el panel del día solo fija días pintados
@@ -3136,7 +3146,8 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
       ? `<button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas" aria-label="¿Sabes el día de ${escapeHtml(item.label)}? Ponlo en su partida">¿Sabes el día? Ponlo en su partida</button>`
       : `<button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas">Abrir Plan › Partidas</button>`,
   ].filter(Boolean).join(" · ");
-  return `<li class="prev-v2-agenda-item${item.bajoSuelo ? " is-bajo" : ""}">
+  const resaltado = Boolean(previsionV2AgendaDiaDestino) && item.date === previsionV2AgendaDiaDestino;
+  return `<li class="prev-v2-agenda-item${item.bajoSuelo ? " is-bajo" : ""}${resaltado ? " is-dia" : ""}"${resaltado ? " data-agenda-dia-resaltado" : ""}>
       <button type="button" class="prev-v2-agenda-linea" data-prevision-v2-agenda-item="${escapeHtml(item.id)}" aria-expanded="${abierta}" aria-controls="${detalleId}">
         <span class="prev-v2-agenda-dia">${mismoDia ? "" : escapeHtml(previsionV2AgendaDia(item.date, today))}</span>
         <span class="prev-v2-agenda-que">${escapeHtml(item.label)}<small>${escapeHtml(certeza + aviso)}</small></span>
@@ -3168,8 +3179,19 @@ function previsionV2AgendaListaHtml() {
   const conVariable = modo === "semana" && previsionV2Agenda.tipo !== "cobros" && !previsionV2Agenda.revisar && !previsionV2Agenda.busca.trim() && !previsionV2Agenda.grandes;
   let pintadas = 0;
   let index = 0;
-  const bloques = O.agrupar(filtrados, modo).map((grupo) => {
-    const visibles = grupo.items.slice(0, Math.max(0, PREVISION_V2_AGENDA_MAX - pintadas));
+  // N145: el día elegido; si ese día no mueve nada con día fijo (el punto más bajo suele ser el día siguiente a un pago), se señala lo último de antes.
+  const resalta = previsionV2Agenda.resalta;
+  const fechas = filtrados.map((item) => item.date);
+  const ultimoDelDia = resalta ? fechas.lastIndexOf(resalta) : -1;
+  const diaPrevio = resalta && ultimoDelDia < 0 ? fechas.filter((f) => f < resalta).pop() || "" : "";
+  previsionV2AgendaDiaDestino = ultimoDelDia >= 0 ? resalta : diaPrevio;
+  const ultimoDestino = previsionV2AgendaDiaDestino ? fechas.lastIndexOf(previsionV2AgendaDiaDestino) : -1;
+  const tope = Math.max(PREVISION_V2_AGENDA_MAX, ultimoDestino + 1); // el día señalado siempre se pinta, aunque pase de las 60 líneas
+  const nadaEseDia = !resalta || ultimoDelDia >= 0 ? "" : diaPrevio
+    ? `<p class="e19-kpi-note" data-agenda-dia-nada>El ${escapeHtml(previsionV2Fecha(resalta, today))} no hay cobros ni pagos con día fijo: el saldo solo baja por el gasto del día a día. Lo último que se movió fue el ${escapeHtml(previsionV2Fecha(diaPrevio, today))} (señalado).</p>`
+    : `<p class="e19-kpi-note" data-agenda-dia-nada>Nada previsto con día fijo hasta el ${escapeHtml(previsionV2Fecha(resalta, today))}: el saldo solo se mueve por el gasto del día a día.</p>`;
+  const bloques = nadaEseDia + O.agrupar(filtrados, modo).map((grupo) => {
+    const visibles = grupo.items.slice(0, Math.max(0, tope - pintadas));
     pintadas += visibles.length;
     if (!visibles.length) return "";
     const titulo = previsionV2AgendaGrupoTitulo(grupo.clave, modo, today);
@@ -3268,6 +3290,23 @@ function previsionV2AgendaClick(event) {
     });
     previsionV2Agenda = { ...previsionV2Agenda, abierta: abrir ? id : "" };
     if (abrir) globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    return true;
+  }
+  const aAgenda = event.target.closest("[data-prevision-v2-dia-agenda]");
+  if (aAgenda && previsionV2V3() && previsionV2AgendaActiva()) {
+    const fecha = aAgenda.dataset.previsionV2DiaAgenda;
+    const hasta = globalThis.FinanceCanonicalForecastContract?.daysBetween?.(previsionV2Ultimo?.today, fecha);
+    const ventana = previsionV2AgendaVentanaPara(hasta);
+    previsionV2Agenda = { ...previsionV2Agenda, dias: ventana, tipo: "todo", revisar: false, grandes: false, busca: "", abierta: "", resalta: fecha };
+    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    previsionV2Render();
+    const caja = qs("planPrevisionV2");
+    const destino = caja?.querySelector("[data-agenda-dia-resaltado] .prev-v2-agenda-linea") || caja?.querySelector("[data-agenda-dia-nada]") || caja?.querySelector(".prev-v2-agenda");
+    if (destino) {
+      if (destino.tagName !== "BUTTON") destino.setAttribute("tabindex", "-1");
+      destino.scrollIntoView({ block: "center" });
+      destino.focus({ preventScroll: true });
+    }
     return true;
   }
   const dia = event.target.closest("[data-prevision-v2-agenda-dia]");
