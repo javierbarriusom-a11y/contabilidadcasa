@@ -130,6 +130,16 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 14 de diciembre de 2026 (4): auditorías N140, N141 y N143 («Confirma el despliegue y sigue con las auditorías»)
+
+**Despliegue confirmado:** «Verify and deploy Pages» sobre `945a3ab1` (N149, N151, N156) con éxito.
+**Auditorías (solo documentación, `docs/AUDITORIA_N140_N141_N143_2026-12-14.md`; nada construido):**
+- **N140:** `best()` elige la regla **más concreta**, no «la primera»; una regla no puede coexistir con otra de las mismas palabras (clave `patron|tipo|palabras`); `collisions()` solo mira la regla nueva (N101) y el importador **no** detecta choques (mi nota «puede que la mitad exista» era falsa). Queda una línea «aciertos en 90 días» por regla, calculable con `matches()` sin almacén nuevo; «Subirla» no tiene sentido.
+- **N141:** WP-51 ya tiene firma de cabecera y perfiles con nombre (solo si el hogar los guarda a mano). **Comprobado con el motor:** un extracto sin «Fecha valor», o con la cabecera renombrada, da perfil `null`, `ok: true` y **cero avisos**. Propuesta recortada: recordar los papeles de columna del último extracto y avisar dentro del panel existente; de M a S.
+- **N143:** `app.js:5502` manda `REINT.CAJERO` (texto de un banco) a «Efectivo», y «Efectivo» cuenta como gasto variable el día de la retirada: la distorsión es real. El criterio «< 5 % → descartar» **no se puede evaluar**: ni el hogar sintético ni el fixture traen cajero. Siguiente paso: una cifra agregada en el informe N26 (con el «sí» del hogar). Crítica propia: el reparto estimado puede contar dos veces si el hogar apunta efectivo.
+**Validación:** documentación y backlog únicamente; las pruebas de documentación (`ESTADO_VIVO` < 150 líneas, límite de entradas) pasan. Los experimentos se ejecutaron con datos inventados.
+**Pendiente:** tres preguntas al hogar (N141 recortada, N140 recortada, cifra para N143); N144, N146, plegar Inversión › Cartera.
+
 ## Cierre de sesión — 14 de diciembre de 2026 (3): N149, N151 y N156 construidos («Construye N149, N151 y N156 ya»)
 
 **Hecho (sin cambio visible):**
