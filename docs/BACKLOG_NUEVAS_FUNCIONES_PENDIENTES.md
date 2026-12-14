@@ -148,10 +148,10 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 |---|---|---|---|
 | N138 | Movimientos: selección múltiple y barra de acciones | ⏳ | **P1**; no votada en D-N91 (sigue esperando) |
 | N139 | Movimientos: vistas guardadas | ⏳ ✂ | P2; no debe sumar titulares |
-| N140 | Higiene de reglas (chocan, duermen, se pisan) | ⏳ | **auditoría autorizada el 14/12** (informe, sin construir) |
-| N141 | Perfil de extracto: banco reconocido y aviso de formato | ⏳ | **auditoría autorizada el 14/12** (informe, sin construir) |
+| N140 | Higiene de reglas (chocan, duermen, se pisan) | 🔎 auditada 14/12 | Recortar a «aciertos en 90 días» por regla; «pisar» y «Subirla» no existen (gana la más concreta). `docs/AUDITORIA_N140_N141_N143_2026-12-14.md` |
+| N141 | Perfil de extracto: banco reconocido y aviso de formato | 🔎 auditada 14/12 | Medio hecho (WP-51); **un cambio de formato no avisa (comprobado)**: aviso dentro del panel, de M a S. Espera el «sí» |
 | N142 | Archivar partidas sin uso sin perder el histórico | ⏳ ✂ | P2; ayuda a N38 |
-| N143 | Efectivo: «retiradas de cajero» como sobre estimado | ⏳ | **auditoría autorizada el 14/12**; se descarta si es < 5 % del variable |
+| N143 | Efectivo: «retiradas de cajero» como sobre estimado | 🔎 auditada 14/12 | Aparcada: el 5 % no se puede medir hoy; pide una cifra nueva en el informe N26 (espera el «sí») |
 | N144 | «Mes raro»: excluir un periodo de lo medido | ⏸ **«sí» del 14/12** (`?v3=1`, tope de 3) | Cambia cifras: avisar en «Qué ha cambiado»; precedencia de D-N90 (b) |
 | N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ⏳ | **P1**; mejora de N65 |
 | N146 | Bolsa de gastos anuales | ⏸ **«sí» del 14/12, con condición** | **Solo como trozo de la reserva protegida** (N118); si no encaja, se descarta |
