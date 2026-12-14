@@ -43,6 +43,7 @@
     extraordinaryMin: 500,
     cardMode: "total",
     endMonthKey: "2036-12",
+    maxExcluded: 3,
   });
   const FIXED_TYPES = new Set(["gasto_fijo"]);
   const DEBT_TYPES = new Set(["pago_deuda"]);
@@ -247,9 +248,19 @@
     const opts = /** @type {Record<string, any>} */ ({ ...DEFAULTS, ...options });
     const measured = measure(movements, opts);
     const rows = measured.rows;
-    const gate = { ok: rows.length >= opts.minMonths, months: rows.length, minMonths: opts.minMonths };
-    const recent = rows.slice(-opts.windowMonths);
+    // N144 (14/12/2026, solo con ?v3=1 desde la vista): los meses que el hogar declaró excepcionales no pesan en lo que se aprende (base,
+    // estacionalidad y prueba contra el pasado); siguen en `rows`. Solo cuentan los de la ventana de 12 meses y, como mucho, `maxExcluded`
+    // (los más recientes): con más, la media dejaría de ser de verdad. Sin `excludeMonths`, todo sigue exactamente igual que antes.
+    const ventana = rows.slice(-opts.windowMonths);
+    const pedidos = [...new Set((Array.isArray(opts.excludeMonths) ? opts.excludeMonths : []).filter(monthOk))].sort();
+    const enVentana = pedidos.filter((month) => ventana.some((row) => row.month === month));
+    const aplicados = enVentana.slice(-Math.max(0, opts.maxExcluded));
+    const excluidos = new Set(aplicados);
+    const ignorados = pedidos.filter((month) => !excluidos.has(month));
+    const recent = excluidos.size ? ventana.filter((row) => !excluidos.has(row.month)) : ventana;
+    const gate = { ok: rows.length >= opts.minMonths && recent.length >= opts.minMonths, months: rows.length, minMonths: opts.minMonths };
     const base = recent.length ? round2(trimmedMean(recent.map((row) => row.variable), opts.trimShare)) : null;
+    const baseConTodos = excluidos.size && ventana.length ? round2(trimmedMean(ventana.map((row) => row.variable), opts.trimShare)) : base;
     const seasonal = seasonality(recent);
     const cardNote = opts.cardMode === "aplazado"
       ? "Con la tarjeta aplazada, su liquidación es una cuota: las compras con tarjeta no se ven en la cuenta. Hace falta el extracto de la tarjeta para contarlas."
@@ -259,7 +270,9 @@
     const methodPairs = [];
     const plannedPairs = [];
     for (let k = opts.minMonths; k < rows.length; k += 1) {
-      const train = rows.slice(Math.max(0, k - opts.windowMonths), k);
+      if (excluidos.has(rows[k].month)) continue;
+      const train = rows.slice(Math.max(0, k - opts.windowMonths), k).filter((row) => !excluidos.has(row.month));
+      if (!train.length) continue;
       const trainBase = trimmedMean(train.map((row) => row.variable), opts.trimShare);
       const s = seasonality(train)[Number(rows[k].month.slice(5, 7)) - 1];
       methodPairs.push({ month: rows[k].month, predicted: trainBase * s, actual: rows[k].variable });
@@ -289,6 +302,7 @@
       gate,
       rows,
       base,
+      excluded: { applied: aplicados, ignored: ignorados, baseWithAll: baseConTodos },
       plannedAverage,
       gap: base !== null && plannedAverage !== null ? round2(base - plannedAverage) : null,
       seasonal,

@@ -130,6 +130,15 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 14 de diciembre de 2026 (5): N144 «Mes raro» construida tras `?v3=1` («Confirma el despliegue del 812 y sigue con N144»)
+
+**Despliegue del 812 confirmado** (`16c51d31`, «Verify and deploy Pages» con éxito).
+**Hallazgos antes de construir (corrigen mi propuesta):** (1) ya existe el «mes excepcional» de **PVC16** (`pvc16-non-recurring-months`, en la copia, con motivo; Ajustes › lo no recurrente), que solo excluía del aprendizaje de desviaciones: crear otro marcador habría sido la «quinta palabra» que yo mismo critiqué en N146. (2) `canonical-variable-recalibration.js` ya recorta el 10 % de cada extremo y descarta un gasto suelto grande: **un solo mes raro apenas mueve la base** (en el ejemplo de la prueba e2e, de 1.027 € a 1.025 €); el valor está en 2-3 meses raros seguidos o repartidos en compras pequeñas.
+**Hecho:** `recalibrate` admite `excludeMonths` (solo los de la ventana de 12 meses, como mucho 3, los más recientes; el resto sale en `excluded.ignored`; `excluded.baseWithAll` da el «antes»; sin la opción el resultado es idéntico al de siempre). La vista (`views/prevision-v2.js`) lee el almacén de PVC16 **solo con `?v3=1`**, lo pasa al motor, y en la tarjeta «Gasto variable» pinta el efecto, la lista con «Quitar» y «Marcar» (mes y motivo obligatorio). La clave de la caché incluye los meses marcados. Registrada en `docs/gobierno/v3-funciones.json` y en «Funciones en prueba» (`v3-n144`, revisión a los 14 días). `app.js` no cambia.
+**No se tocó a propósito:** «¿Me fío de la previsión?» compara plan y extractos de los últimos 3 meses; ahí un mes raro **debe** verse. El aprendizaje de desviaciones de PVC16 sí lo excluye (ya lo hacía) y se dice en pantalla.
+**Validación:** `npm run verify` **7.450/7.450** (`tests/n144-mes-raro.test.cjs`, 7 casos del motor); `tests/n144-mes-raro.spec.cjs` (e2e a 390 y 1280 px y sin bandera). Pines de versión ampliados.
+**Pendiente:** avisarlo en «Qué hemos cambiado» (N98) y la marca discreta en el histórico (no hechos: dependen de que el hogar lo pruebe); N146, N145, Inversión › Cartera.
+
 ## Cierre de sesión — 14 de diciembre de 2026 (4): auditorías N140, N141 y N143 («Confirma el despliegue y sigue con las auditorías»)
 
 **Despliegue confirmado:** «Verify and deploy Pages» sobre `945a3ab1` (N149, N151, N156) con éxito.

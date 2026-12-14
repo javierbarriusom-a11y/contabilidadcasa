@@ -1521,13 +1521,82 @@ function previsionV2Bloque(sectionName) {
   return null;
 }
 
+// N144 (14/12/2026; D-N91 «sí» con ?v3=1 y tope de 3) · «Mes raro». Es el MISMO «mes excepcional» de PVC16 (Ajustes › lo no recurrente: mismo
+// almacén, misma copia, mismo motivo): una sola idea, no una segunda lista. Aquí deja de pesar también en el gasto variable medido
+// (base, estacionalidad y «Usar lo medido»); el movimiento sigue en el real. Sin la bandera no se lee y todo sale como siempre.
+let previsionV2RarosAbierto = false;
+function previsionV2MesesRaros() {
+  if (!(previsionV2V3() && typeof loadPvc16NonRecurringMonths === "function")) return [];
+  return Object.keys(loadPvc16NonRecurringMonths() || {}).filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)).sort();
+}
+function previsionV2MesLargo(key) {
+  return new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+}
+function previsionV2RarosHtml(m) {
+  if (!previsionV2V3() || !m?.excluded) return "";
+  const marcados = loadPvc16NonRecurringMonths();
+  const aplicados = m.excluded.applied;
+  const ignorados = m.excluded.ignored.filter((month) => m.rows.some((row) => row.month === month));
+  const motivo = (month) => String(marcados[month]?.reason || "").slice(0, 40);
+  const nombre = (month) => `${previsionV2MesLargo(month)}${motivo(month) ? ` (${motivo(month)})` : ""}`;
+  const efecto = aplicados.length
+    ? `<p class="e19-kpi-note" data-prevision-v2-raros-efecto><strong>Sin ${escapeHtml(aplicados.map(nombre).join(", "))}</strong>, el variable típico pasa de ${money(m.excluded.baseWithAll)} a ${money(m.base)} al mes. Siguen en el real, pero ya no pesan aquí ni en el aprendizaje de desviaciones (es el «mes excepcional» de Ajustes).</p>`
+    : "";
+  const aviso = ignorados.length
+    ? `<p class="e19-kpi-note" data-prevision-v2-raros-aviso>${escapeHtml(ignorados.map(previsionV2MesLargo).join(", "))} ${ignorados.length === 1 ? "no cuenta" : "no cuentan"}: con más de 3 meses excluidos la media no es fiable, y solo se descuentan los 3 más recientes.</p>`
+    : "";
+  const lista = [...aplicados, ...ignorados].sort().map((month) => `<li>${escapeHtml(nombre(month))} <button type="button" class="hoy-v2-link" data-prevision-v2-raro-quitar="${month}">Quitar</button></li>`).join("");
+  const libres = m.rows.map((row) => row.month).filter((month) => !(month in marcados)).reverse();
+  const completo = aplicados.length >= 3;
+  const formulario = completo
+    ? `<p class="e19-kpi-note">Ya hay 3 meses excluidos, el máximo: quitad uno si queréis marcar otro.</p>`
+    : libres.length
+      ? `<div class="prev-v2-raros-form"><label>Mes <select data-prevision-v2-raro-mes>${libres.map((month) => `<option value="${month}">${escapeHtml(previsionV2MesLargo(month))}</option>`).join("")}</select></label> <label>Motivo <input type="text" maxlength="60" placeholder="un viaje, una obra, una paga extra…" data-prevision-v2-raro-motivo /></label> <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-raro-marcar>Marcar</button></div>`
+      : "";
+  return `<div class="prev-v2-raros" data-prevision-v2-raros>${efecto}${aviso}
+      <details${previsionV2RarosAbierto || lista ? " open" : ""}><summary>Meses raros (viaje, obra, paga extra…)${aplicados.length ? ` · ${aplicados.length}` : ""}</summary>
+        ${lista ? `<ul class="prev-v2-raros-lista">${lista}</ul>` : `<p class="e19-kpi-note">Ningún mes marcado. Un mes raro deja de pesar en el gasto variable medido; como mucho, 3 de los últimos 12.</p>`}
+        ${formulario}
+      </details></div>`;
+}
+function previsionV2RarosClick(event) {
+  const boton = event.target.closest("[data-prevision-v2-raro-marcar],[data-prevision-v2-raro-quitar]");
+  if (!boton || !previsionV2V3() || typeof markPvc16NonRecurringMonth !== "function") return false;
+  const today = isoLocalDate(new Date());
+  const caja = boton.closest("[data-prevision-v2-raros]");
+  if (boton.matches("[data-prevision-v2-raro-quitar]")) {
+    const month = boton.dataset.previsionV2RaroQuitar;
+    unmarkPvc16NonRecurringMonth(month);
+    announceStatus(`${previsionV2MesLargo(month)} vuelve a contar en el gasto variable medido.`);
+  } else {
+    const month = caja?.querySelector("[data-prevision-v2-raro-mes]")?.value || "";
+    const campo = caja?.querySelector("[data-prevision-v2-raro-motivo]");
+    const motivo = String(campo?.value || "").trim();
+    const actual = previsionV2GastoVariable(today);
+    if (actual?.excluded?.applied?.length >= 3) { announceStatus("Ya hay 3 meses excluidos, el máximo. Quitad uno antes."); return true; }
+    if (!month) return true;
+    if (!motivo) { announceStatus("Escribid el motivo (un viaje, una obra…) antes de marcar el mes."); campo?.focus?.(); return true; }
+    markPvc16NonRecurringMonth(month, motivo);
+    announceStatus(`${previsionV2MesLargo(month)} marcado como raro: deja de pesar en el gasto variable medido.`);
+  }
+  previsionV2RarosAbierto = true;
+  if (typeof queueRemoteSave === "function") queueRemoteSave();
+  globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+  previsionV2VariableCache = { key: "", value: null };
+  if (typeof renderPvc16NonRecurringMonths === "function") renderPvc16NonRecurringMonths();
+  previsionV2Render();
+  qs("planPrevisionV2")?.querySelector("[data-prevision-v2-raros] summary")?.focus?.();
+  return true;
+}
+
 function previsionV2GastoVariable(today) {
   const engine = globalThis.FinanceCanonicalVariableRecalibration;
   const transactions = baseData?.transactions || [];
   if (!engine) return { error: "falta el cálculo de la medición; recarga la app" };
   if (!transactions.length) return { empty: true };
   const apartados = previsionV2Apartados();
-  const key = `${transactions.length}|${transactions[0]?.date || ""}|${transactions.at(-1)?.date || ""}|${Object.keys(movementMappings || {}).length}|${today.slice(0, 7)}|${apartados.join("~")}`;
+  const raros = previsionV2MesesRaros();
+  const key = `${transactions.length}|${transactions[0]?.date || ""}|${transactions.at(-1)?.date || ""}|${Object.keys(movementMappings || {}).length}|${today.slice(0, 7)}|${apartados.join("~")}|${raros.join("~")}`;
   if (previsionV2VariableCache.key === key) return previsionV2VariableCache.value;
   let value = null;
   try {
@@ -1574,7 +1643,7 @@ function previsionV2GastoVariable(today) {
     const completeMonths = engine.completeMonthsFrom(movements, today);
     // «La Mastercard la pagamos entera, NO revolving» (hogar, 14/11/2026, D-N12 pregunta 1): modo «total».
     // N58 (D-N12 = D-N70 e, 3/12/2026): la proyección hasta el último mes del plan, para aplicarla desde enero.
-    value = engine.recalibrate(movements, { completeMonths, plannedByMonth, subscriptionsByMonth, cardMode: "total", setAside: apartados, startMonthKey: engine.addMonths(today.slice(0, 7), 1), endMonthKey: planMonths.at(-1)?.key || "" });
+    value = engine.recalibrate(movements, { completeMonths, excludeMonths: raros, plannedByMonth, subscriptionsByMonth, cardMode: "total", setAside: apartados, startMonthKey: engine.addMonths(today.slice(0, 7), 1), endMonthKey: planMonths.at(-1)?.key || "" });
     // Para decir de dónde sale lo previsto: la fila de variable (con las asignaciones) y las filas de las tarjetas, en los mismos meses.
     const comparados = value.rows.slice(-12).map((row) => row.month).filter((month) => month in plannedByMonth);
     const media = (map) => (comparados.length ? round2(comparados.reduce((sum, month) => sum + (map[month] || 0), 0) / comparados.length) : null);
@@ -1917,6 +1986,7 @@ function previsionV2GastoVariableHtml(today) {
   return `<section class="e19-card prev-v2-variable" aria-labelledby="prevV2VariableTitulo">
       <p class="e19-eyebrow" id="prevV2VariableTitulo">Gasto variable · previsto frente a real</p>
       <p>Lo gastado de verdad en variable: <strong>${money(m.base)} al mes</strong> (media de ${m.gate.months > 12 ? 12 : m.gate.months} meses completos). Previsto: ${escapeHtml(previsto)}.${escapeHtml(diferencia)}</p>
+      ${previsionV2RarosHtml(m)}
       ${errores.length ? `<p class="e19-kpi-note">${escapeHtml(errores.join("; ").replace(/^./, (c) => c.toUpperCase()))}.</p>` : ""}
       <p class="e19-kpi-note">Antes de fiaros de la cifra real, mirad «Qué hay dentro»: si incluye traspasos, préstamos o pagos anuales, sale más alta de lo que de verdad se gasta.</p>
       <details class="prev-v2-variable-detalle"${previsionV2VariableAbierto ? " open" : ""}><summary>Qué hay dentro</summary>
@@ -3950,6 +4020,7 @@ function previsionV2Init() {
     if (previsionV2PesoClick(event)) return;
     if (previsionV2PuntualClick(event)) return;
     if (previsionV2AjusteClick(event)) return;
+    if (previsionV2RarosClick(event)) return;
     if (previsionV2VariableAplicarClick(event)) return;
     const horizonte = event.target.closest("[data-prevision-v2-horizonte]");
     if (horizonte) {
