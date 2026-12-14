@@ -10,6 +10,7 @@
     { "id": "N105", "nombre": "La cuota que se libera", "desde": "2026-12-08", "archivos": ["cuota-liberada.js"] },
     { "id": "N106", "nombre": "Mapa de teclado en el escritorio", "desde": "2026-12-08", "archivos": ["atajos.js"] },
     { "id": "D2/R5/R1c", "nombre": "Rediseño V3: Inversión, Ajustes con submenú, Movimientos", "desde": "2026-12-08", "archivos": ["rediseno-v3.css", "views/inversion-v3.js"] },
+    { "id": "N144", "nombre": "Mes raro: un mes excepcional deja de pesar en el gasto variable medido (tope de 3)", "desde": "2026-12-14", "archivos": ["canonical-variable-recalibration.js"] },
     { "id": "N75 (estilos)", "nombre": "Estilos de la vista previa del suelo", "desde": "2026-12-10", "archivos": ["tema-v2.css"] }
   ]
 }
