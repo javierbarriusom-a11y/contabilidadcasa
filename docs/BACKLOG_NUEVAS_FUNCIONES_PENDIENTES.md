@@ -154,7 +154,7 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 | N143 | Efectivo: «retiradas de cajero» como sobre estimado | 🔎 auditada 14/12 | Aparcada: el 5 % no se puede medir hoy; pide una cifra nueva en el informe N26 (espera el «sí») |
 | N144 | «Mes raro»: marcar un periodo como excepcional | ✅ 14/12 (`?v3=1`) | Reutiliza el «mes excepcional» de PVC16 (no hay segunda lista); excluye de base, estacionalidad y «Usar lo medido»; tope de 3 de los últimos 12. «¿Me fío?» no se toca a propósito |
 | N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ⏳ | **P1**; mejora de N65 |
-| N146 | Bolsa de gastos anuales | ⏸ **«sí» del 14/12, con condición** | **Solo como trozo de la reserva protegida** (N118); si no encaja, se descarta |
+| N146 | Bolsa de gastos anuales (trozo de la reserva protegida) | ✅ 14/12 (`?v3=1`, recortada) | **No es una tarjeta nueva**: ~80 % ya existía (mapa WP-49, «De verdad libre» XPR-08, huchas). Se añadió una línea «Debería llevarse apartado» al mapa; no cambia cifras ni compara con la cuenta de ahorro |
 | N147 | Retomar donde estabas tras reiniciarse la PWA | ⏳ | P2; solo si el contador de N136 sale alto |
 | N148 | Hojas inferiores: pulgar, arrastre y foco | ⏳ | P2 |
 | N149 | Contraste alto y colores forzados (solo CSS) | ✅ 14/12 | Los tokens ya traían `prefers-contrast`; se añadió el tema v2 y `forced-colors`. Falta N150 (estados sin color) |

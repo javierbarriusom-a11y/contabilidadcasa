@@ -334,6 +334,31 @@
   }
 
   /**
+   * N146 (14/12/2026; solo con ?v3=1, D-N91 3) · Lo que «ya corresponde» a los pagos grandes que vienen, a día de hoy: por cada pago con importe,
+   * importe × meses transcurridos del ciclo ÷ meses del ciclo (anual si no se sabe otro; `everyMonths` en los cargos «cada N meses»). Es la
+   * misma cuenta de `provisions`, pero sobre TODOS los pagos y no solo los que caen después del horizonte, y sin los de este mes y el siguiente:
+   * la reserva protegida (N118) ya incluye los pagos del mes siguiente, y contarlos otra vez sería sumar dos veces. NO es una reserva nueva ni
+   * cambia ninguna cifra: dice cuánto de lo ahorrado debería ir ya a estos pagos. Sin importe no entra (no se inventa); objetivos y Hacienda
+   * quedan fuera (tienen su propio ahorro declarado o no tienen importe). Puro, sin reloj.
+   * @param {{items?: Array<any>, today?: string}} [params] `items`: los del mapa (`build().months[].items`).
+   */
+  function accrued({ items = [], today = "" } = {}) {
+    const start = monthOf(today);
+    const desde = start ? addMonthsKey(start, 2) : "";
+    const list = [];
+    (Array.isArray(items) ? items : []).forEach((item) => {
+      if (!item || !known(item.amount) || !(number(item.amount) > 0) || item.kind === "goal" || item.kind === "tax" || !desde || !item.monthKey || item.monthKey < desde) return;
+      const cycle = item.kind === "periodic" && number(item.everyMonths) >= 2 ? Math.round(number(item.everyMonths)) : 12;
+      const until = Math.max(0, monthsBetween(start, item.monthKey));
+      const elapsed = Math.max(0, Math.min(cycle, cycle - until));
+      const part = round2((number(item.amount) * elapsed) / cycle);
+      if (part > 0.005) list.push({ id: item.id, label: item.label, kind: item.kind, monthKey: item.monthKey, amount: round2(item.amount), part, cycle, elapsed, monthly: round2(number(item.amount) / cycle) });
+    });
+    list.sort((a, b) => b.part - a.part || a.monthKey.localeCompare(b.monthKey));
+    return { total: round2(list.reduce((sum, entry) => sum + entry.part, 0)), monthly: round2(list.reduce((sum, entry) => sum + entry.monthly, 0)), items: list };
+  }
+
+  /**
    * XPR-08 con D-N9 (b), decisión del hogar del 7/11/2026: lo que de lo «libre» de la Previsión ya es de los pagos grandes que el plan
    * TODAVÍA NO descuenta. El punto más bajo de la previsión ya resta lo que el plan pone dentro del horizonte; aquí solo entra:
    *   · «no-esta-en-el-plan»: lo que cae dentro del horizonte y la previsión no sabe (un seguro del inventario que no está en el plan, la
@@ -373,6 +398,6 @@
 
   return {
     SCHEMA_ID, DEFAULT_MIN_AMOUNT, DEFAULT_LUMP_FACTOR, DEFAULT_MONTHS, KIND_LABEL,
-    monthsFrom, monthsBetween, validDate, lumpyItems, policyItems, goalItems, periodicItems, taxItems, dedupe, funding, build, describe, assemble, provisions,
+    monthsFrom, monthsBetween, validDate, accrued, lumpyItems, policyItems, goalItems, periodicItems, taxItems, dedupe, funding, build, describe, assemble, provisions,
   };
 });
