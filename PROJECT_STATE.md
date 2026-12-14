@@ -130,6 +130,15 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 14 de diciembre de 2026 (7): N145 recortada y construida tras `?v3=1` y `?agenda=1` («Confirma el despliegue del 814 y sigue con N145»)
+
+**Despliegue del 814 confirmado** (`41250ec6`, «Verify and deploy Pages» con éxito).
+**Hallazgo antes de construir:** casi todo N145 ya existía. El gráfico de Previsión tiene panel del día (FX-10): se fija con clic o ← →, dice el saldo, el margen sobre el suelo y «Qué lo mueve» con cada cobro y pago de ese día. Y la Agenda ya tenía el puente en un sentido («Ver ese día en el gráfico»). Lo que no había era el contrario. Se descartan por duplicar lo existente la etiqueta flotante, las teclas nuevas (Av Pág, Enter) y la lista de causas nueva.
+**Hecho:** en el panel del día, un enlace «Qué pasa ese día, en la agenda» («Qué lo causa, en la agenda» en el punto más bajo), solo con `?v3=1` y `?agenda=1`. Abre la Agenda con la ventana más corta (≥ 30 días) que llega a ese día, **quita los filtros** (si no, el día podía quedar escondido), señala la línea (barra, fondo y el texto «el día del gráfico», no solo color) y deja el foco en ella; el día señalado se pinta aunque pase de las 60 líneas. **Si ese día no mueve nada con día fijo** —en la demo el punto más bajo es hoy, antes de cualquier cobro— lo dice y señala **lo último de antes**; y si no hay nada antes, «Nada previsto con día fijo hasta…». La captura a 390 px lo mostró: la primera versión solo decía «nada», que no explica la causa.
+**Errores míos corregidos:** el panel se pinta antes de que la Agenda registre su estado, así que el enlace no salía (quité esa condición y uso el `today` del gráfico); mi regla de CSS al final de `tema-v2.css` rompía la guardia del bloque final de 44 px y la de «todo cuelga de `data-tema=v2`» (movida antes de él, con `:root[data-tema="v2"]`).
+**Validación:** `npm run verify` **7.454/7.454**; e2e `tests/n145-grafico-agenda.spec.cjs` (390 y 1280 px; sin una de las dos banderas no hay enlace) y 87 e2e de Agenda N65, N137 (fichas 12 → 13), N144, N146 y Previsión en verde. Registrada en `v3-funciones.json` y «Funciones en prueba» (`v3-n145`).
+**Pendiente:** plegar Inversión › Cartera, la pregunta del hogar sobre N140/N141/N143, N75 «confuso».
+
 ## Cierre de sesión — 14 de diciembre de 2026 (6): N146 recortada y construida tras `?v3=1` («Confirma el despliegue del 813 y sigue con N146»)
 
 **Despliegue del 813 confirmado** (`f409c28d`, «Verify and deploy Pages» con éxito).
