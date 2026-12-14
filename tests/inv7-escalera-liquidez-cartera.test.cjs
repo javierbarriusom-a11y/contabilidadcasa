@@ -56,7 +56,7 @@ const appSource = codigoApp();
 const indexSource = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 
 test("wiring: la tarjeta de INV7 vive dentro de la tarjeta de análisis de cartera (Ajustes › Patrimonio e inversión)", () => {
-  const cardStart = indexSource.indexOf("Cartera de inversión: análisis y comparativa");
+  const cardStart = indexSource.indexOf("Análisis y comparativa de la cartera") // N160: el desplegable que antes era la tarjeta;
   const ladderPos = indexSource.indexOf('id="inv7LiquidityLadder"');
   assert.ok(cardStart >= 0 && ladderPos > cardStart, "INV7 debe vivir dentro de la tarjeta de análisis de cartera");
 });

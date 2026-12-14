@@ -2870,15 +2870,42 @@
               </div>
             </article>
 
-            <h3 class="e19-ajustes-group-title">Configuración</h3>
-            <!-- IV1 (núcleo) + IV4: registro de cartera por posición y aviso de concentración.
-                 Contrato canónico canonical-portfolio.js — base para IV2 (TWR/XIRR, construida
-                 aquí), FC1 (FIFO) y el resto del bloque de inversión, que quedan para sesiones
-                 aparte. La correlación real entre activos (lo que pide IV4 además de la
-                 concentración) necesita datos de mercado y queda pendiente. Sin posiciones
-                 registradas, tarjeta neutra. -->
-            <article class="e19-card">
-              <h3 class="escenario-motor-panel-title">Cartera de inversión: registro por posición</h3>
+            <!-- N160 (14/12/2026, «plegar Cartera ahora»; D-N91): el gráfico, la lista de posiciones y el libro de operaciones se quedan a la vista; los
+                 formularios de alta, aportación y venta (antes dentro de «registro por posición») van en un desplegable cerrado: un <details> cerrado no suma
+                 titulares a la vista (XGO-01). Ningún #id cambia; lo que la app enfoca dentro lo abre (ajustes-areas.js). -->
+              <!-- I9: gráfico de cartera con zoom y tooltip. Cero dependencias externas de UI
+                   (decisión del hogar, sesión 216) — ver la nota junto a la CSS de .iv1-chart-*.
+                   Sin posiciones reales, se muestra con datos de ejemplo y una nota visible. -->
+              <article class="e19-card iv1-chart-card" id="iv1ChartCard" aria-labelledby="iv1ChartTitle">
+                <div class="module-heading">
+                  <div>
+                    <p class="panel-kicker">Cartera de un vistazo</p>
+                    <h3 id="iv1ChartTitle">Valor por posición</h3>
+                  </div>
+                  <div class="registrar-mes-filters" role="group" aria-label="Zoom del gráfico" id="iv1ChartZoom">
+                    <button type="button" class="registrar-mes-filter is-active" data-iv1-chart-zoom="1" aria-pressed="true">Normal</button>
+                    <button type="button" class="registrar-mes-filter" data-iv1-chart-zoom="2" aria-pressed="false">Zoom +</button>
+                    <button type="button" class="registrar-mes-filter" data-iv1-chart-zoom="3" aria-pressed="false">Zoom ++</button>
+                  </div>
+                </div>
+                <p class="e19-kpi-note" id="iv1ChartDemoNote" hidden>Datos de ejemplo — todavía no hay posiciones reales registradas. En cuanto añadas la primera (en «Añadir posiciones, aportaciones y ventas», justo debajo), este gráfico pasa a mostrar tu cartera real.</p>
+                <p class="e19-kpi-note">La marca gris de cada barra es el coste; el color indica si el valor actual está por encima (verde) o por debajo (rojo).</p>
+                <div class="iv1-chart-scroll" id="iv1ChartScroll"></div>
+              </article>
+              <!-- I2: la captura arranca sola en cada cierre de mes (closeCurrentMonthTransaction)
+                   — esta nota es su única superficie visible, nunca en silencio. Requisito de I3
+                   (mapa de calor de correlación), aparcada hasta tener historial suficiente. -->
+              <p class="e19-kpi-note" id="iv1ValuationHistoryNote"></p>
+              <ul class="commit-barrier-list" id="iv1PositionList"></ul>
+              <!-- WP-48 (NIN-06, docs/WP48_DISENO.md): el libro de operaciones de cada posición, editable. Lo pinta operaciones-ui.js con canonical-portfolio-ledger.js, que pregunta el FIFO a
+                   canonical-portfolio.js y enseña un «antes / después» ANTES de guardar. Sin almacén propio: las posiciones se siguen guardando donde ya vivían. -->
+              <article class="e19-card ops-card" id="opsCard" aria-labelledby="opsTitulo">
+                <h3 class="escenario-motor-panel-title" id="opsTitulo">Libro de operaciones</h3>
+                <p class="e19-kpi-note">Corrige una compra o una venta ya registrada sin borrar la posición: ves <strong>qué cambia antes de guardar</strong> (unidades, coste, plusvalía de cada venta y compensación de cada ejercicio) y puedes deshacerlo.</p>
+                <div id="opsCuerpo" aria-live="polite"></div>
+              </article>
+            <details class="e19-card revision-trimestral-card cartera-pliegue" id="carteraPliegue-registro">
+              <summary>Añadir posiciones, aportaciones y ventas</summary>
               <p class="e19-kpi-note">Registra cada posición (fondo, acción, ETF, cripto, plan de pensiones, otro) con su coste y valor actual para ver la plusvalía o minusvalía por posición, el reparto por tipo y el aviso de sobreexposición.</p>
               <div class="cuadro-mandos-controls">
                 <label class="month-picker">
@@ -3028,30 +3055,6 @@
                 </select>
               </label>
               <button type="button" class="e19-btn e19-btn-secondary" id="iv1PositionTransfer">Traspasar</button>
-              <!-- I9: gráfico de cartera con zoom y tooltip. Cero dependencias externas de UI
-                   (decisión del hogar, sesión 216) — ver la nota junto a la CSS de .iv1-chart-*.
-                   Sin posiciones reales, se muestra con datos de ejemplo y una nota visible. -->
-              <article class="e19-card iv1-chart-card" id="iv1ChartCard" aria-labelledby="iv1ChartTitle">
-                <div class="module-heading">
-                  <div>
-                    <p class="panel-kicker">Cartera de un vistazo</p>
-                    <h3 id="iv1ChartTitle">Valor por posición</h3>
-                  </div>
-                  <div class="registrar-mes-filters" role="group" aria-label="Zoom del gráfico" id="iv1ChartZoom">
-                    <button type="button" class="registrar-mes-filter is-active" data-iv1-chart-zoom="1" aria-pressed="true">Normal</button>
-                    <button type="button" class="registrar-mes-filter" data-iv1-chart-zoom="2" aria-pressed="false">Zoom +</button>
-                    <button type="button" class="registrar-mes-filter" data-iv1-chart-zoom="3" aria-pressed="false">Zoom ++</button>
-                  </div>
-                </div>
-                <p class="e19-kpi-note" id="iv1ChartDemoNote" hidden>Datos de ejemplo — todavía no hay posiciones reales registradas. En cuanto añadas la primera, este gráfico pasa a mostrar tu cartera real.</p>
-                <p class="e19-kpi-note">La marca gris de cada barra es el coste; el color indica si el valor actual está por encima (verde) o por debajo (rojo).</p>
-                <div class="iv1-chart-scroll" id="iv1ChartScroll"></div>
-              </article>
-              <!-- I2: la captura arranca sola en cada cierre de mes (closeCurrentMonthTransaction)
-                   — esta nota es su única superficie visible, nunca en silencio. Requisito de I3
-                   (mapa de calor de correlación), aparcada hasta tener historial suficiente. -->
-              <p class="e19-kpi-note" id="iv1ValuationHistoryNote"></p>
-              <ul class="commit-barrier-list" id="iv1PositionList"></ul>
               <!-- IV2 + FC1: aportación adicional a una posición ya registrada, con su propia
                    fecha — la XIRR deja de coincidir con la rentabilidad simple en cuanto hay más
                    de un movimiento. Las unidades son opcionales: sin ellas, la aportación sigue
@@ -3103,13 +3106,6 @@
                 </label>
               </div>
               <button type="button" class="e19-btn e19-btn-secondary" id="iv1DisposalAdd">Registrar venta parcial</button>
-              <!-- WP-48 (NIN-06, docs/WP48_DISENO.md): el libro de operaciones de cada posición, editable. Lo pinta operaciones-ui.js con canonical-portfolio-ledger.js, que pregunta el FIFO a
-                   canonical-portfolio.js y enseña un «antes / después» ANTES de guardar. Sin almacén propio: las posiciones se siguen guardando donde ya vivían. -->
-              <article class="e19-card ops-card" id="opsCard" aria-labelledby="opsTitulo">
-                <h3 class="escenario-motor-panel-title" id="opsTitulo">Libro de operaciones</h3>
-                <p class="e19-kpi-note">Corrige una compra o una venta ya registrada sin borrar la posición: ves <strong>qué cambia antes de guardar</strong> (unidades, coste, plusvalía de cada venta y compensación de cada ejercicio) y puedes deshacerlo.</p>
-                <div id="opsCuerpo" aria-live="polite"></div>
-              </article>
               <!-- IV3: aportación futura ya decidida pero todavía no ejecutada — solo fecha,
                    importe y una nota opcional. No toca coste, unidades, XIRR ni FIFO: su único
                    destino es el calendario financiero (A10-2), igual que ya hacen los vencimientos
@@ -3135,15 +3131,10 @@
                 </label>
               </div>
               <button type="button" class="e19-btn e19-btn-secondary" id="iv1ScheduledContributionAdd">Programar aportación</button>
-            </article>
+            </details>
 
-            <h3 class="e19-ajustes-group-title">Herramientas</h3>
-            <!-- IV1 (núcleo) + IV4: registro de cartera por posición y aviso de concentración.
-                 Contrato canónico canonical-portfolio.js — base para IV2 (TWR/XIRR), FC1 (FIFO) y
-                 el resto del bloque de inversión. La correlación real entre activos (lo que pide
-                 IV4 además de la concentración) necesita datos de mercado y queda pendiente. -->
-            <article class="e19-card">
-              <h3 class="escenario-motor-panel-title">Cartera de inversión: análisis y comparativa</h3>
+            <details class="e19-card revision-trimestral-card cartera-pliegue" id="carteraPliegue-analisis">
+              <summary>Análisis y comparativa de la cartera: índice de referencia, comisiones, concentración y más</summary>
               <p class="e19-kpi-note">Sobre las posiciones registradas arriba: comparación con un índice de referencia declarado, coste compuesto de comisiones, concentración, exposición cruzada vivienda-inversión y fase del glide path por objetivo.</p>
               <!-- IVX2: comparación contra un índice de referencia. Calculadora puntual, no se
                    trae ningún precio de mercado real — el hogar declara la rentabilidad anualizada
@@ -3276,7 +3267,7 @@
                    DCA de arriba, sobre la plusvalía real ya calculada de cada posición. -->
               <h4 class="escenario-motor-panel-title">Proyección fiscal del plan DCA</h4>
               <div id="inv13DcaTaxProjection"></div>
-            </article>
+            </details>
           </section>
 
           <section class="e19-deuda-decidir view-section" id="inversion-rebalanceo" hidden>
@@ -8725,7 +8716,7 @@
     <script defer src="revision-trimestral-ui.js?v=20261124dn39"></script>
     <script defer src="me-lo-puedo-permitir.js?v=20261122und08"></script>
     <script defer src="lista-espera.js?v=20261208n99"></script>
-    <script defer src="ajustes-areas.js?v=20261214pliegues"></script>
+    <script defer src="ajustes-areas.js?v=20261214n160"></script>
     <script defer src="ajustes-buscador.js?v=20261214pliegues"></script>
     <script defer src="atajos.js?v=20261208n106"></script>
     <script defer src="escenario-ui.js?v=20261124dn38"></script>

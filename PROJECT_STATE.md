@@ -130,6 +130,16 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 14 de diciembre de 2026 (9): N160 Inversión › Cartera plegada («Confirma el despliegue del 816 y sigue con plegar Cartera»)
+
+**Despliegue del 816 (N158) confirmado** (`e0ad282c`, «Verify and deploy Pages» con éxito).
+**Antes de tocar:** «registro por posición» era UNA tarjeta con el gráfico, la lista de posiciones y el libro de operaciones anidados entre cinco formularios (alta, traspaso, aportación, venta, aportación programada). Plegarla entera habría escondido justo lo que se mira (la lista de posiciones). Por eso este PR **reordena** antes de plegar.
+**Hecho (sin cambiar ningún `id`):** a la vista, en este orden, «Valor por posición» (gráfico), la lista de posiciones y el «Libro de operaciones»; detrás, **dos desplegables cerrados**: «Añadir posiciones, aportaciones y ventas» (los cinco formularios) y «Análisis y comparativa de la cartera» (índice de referencia, comisiones, concentración y el resto). Desaparecen los rótulos «Configuración» y «Herramientas», que rotulaban una sola tarjeta cada uno. `ajustes-areas.js` abre estos desplegables cuando la app enfoca o desplaza algo de dentro (las alertas, ⌘K). El aviso del gráfico de ejemplo dice dónde se añade la primera posición (sin posiciones, los formularios están cerrados: es el único caso en que el plegado cuesta un toque).
+**Superficie (XGO-01):** `#inversion-cartera` **11 → 7 titulares**, plegados **4 → 6**; la base baja de 115 a **111** (trinquete).
+**Cuatro pruebas de estructura actualizadas, no retiradas:** INV7 (busca el resumen nuevo del análisis) y WP-48 (el libro va ahora antes del desplegable de formularios, a la vista); XGO-01; y el sello de `ajustes-areas.js`.
+**Validación:** `npm run verify` **7.462** (con `tests/n160-cartera-plegada.test.cjs`, 4 casos); e2e `tests/n160-cartera-plegada.spec.cjs` (390 y 1280 px: abre al tocar y al enfocar; sin desbordar) y 86 e2e de Inversión, WP-48, valoración, Ajustes, N137 y XGO-01 en verde. Se archivó a `docs/historial/` la entrada del 20/11 (507).
+**Pendiente:** la pregunta del hogar sobre N140/N141/N143, N75 «confuso», N153 (medir primero), y los restos del hito del 22/12.
+
 ## Cierre de sesión — 14 de diciembre de 2026 (8): N158 Contratos más flexible — entrar en el plan con una liquidación directa, sin cuota ni TAE (petición del hogar), tras `?v3=1`
 
 **Despliegue del 815 (N145) confirmado**, tras relanzar el job e2e 3/3 que falló por la instalación del navegador (apt, código 100), sin ninguna prueba ejecutada.
@@ -1612,18 +1622,6 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
   - **DEC-38** (texto al 200 %): la app usa tamaños fijos en px; el texto grande del sistema no les afecta y lo que cuenta es el zoom de página (≈ 195 px de ancho a 390 px). Primero medir.
 - **Pruebas:** `tests/dec14-recibo-importe-dia.test.cjs` (4), `tests/dec39-sin-conexion.test.cjs` (3), una de integración en `redis-a5-clasificar` y la e2e «DEC-39 · Sin conexión» (red cortada de verdad). Versiones: `app.js` y `styles.css` a `20261120dec39`, `novedades.js`, `canonical-pattern-rules.js` y `views/clasificar-v2.js`. Dos líneas de Novedades.
 - **Validación:** `npm run verify` en verde, salida 0: `npm test` 6.809/6.809 (+8). Batería completa en local: 467/467 con DEC-14 solo y **468/468** con DEC-39 (25,4 min).
-
-## Cierre de sesión — 20 de noviembre de 2026 (507): la cuota de la refinanciación, paso 2 de 2
-
-- **El hogar:** «Ya la he abierto y cuadra, haz el paso 2». La migración del paso 1 ya llevó la cuota a sus datos (`scenarioSettings.reunifiedDebt`, en la nube).
-- **Publicado de antes:** «Published availability» 379 (workflow_dispatch, 5ff282fb) en verde.
-- **Publicado:** #647 fusionado (main a9c845ce) con su CI en verde; «Verify and deploy Pages» **1486** en verde y «Published availability» **380** (workflow_dispatch, a9c845ce) en verde.
-- **Paso 2** (este PR): fuera de `app.js` `LEGACY_REUNIFIED_DEBT` (el importe de siempre y la regla por el nombre de la entidad), `migrateReunifiedDebtSetting` y sus dos llamadas (al arrancar y en `refreshFromPersistedState`). Sin el dato del hogar ni el de la demo, no hay cuota ni plan unificado: no se inventa nada.
-- **Lo que queda y conviene saber:**
-  - restaurar una copia anterior al 19/11 deja la refinanciación sin cuota (la previsión vuelve a lo que diga la partida del plan): se vuelve a poner en Deuda › Contratos › «La cuota de la refinanciación reunificada»;
-  - el nombre de esa entidad sigue en el código, sin importe, en las reglas que reconocen conceptos del banco y en el identificador del plan reunificado; no es una cifra del hogar y no se ha tocado.
-- **Pruebas:** `tests/refinanciacion-datos.test.cjs` (4: la prueba de la migración se cambia por la de que no vuelvan ni el importe, ni la regla por etiqueta, ni la migración, y de que sin dato no hay cuota); versión de `app.js` (`20261120refi2`) en 28 pruebas.
-- **Validación:** `npm run verify` en verde, salida 0: `npm test` 6.801/6.801. Batería completa en local: 465 de 467 a la primera; los 2 que cayeron (WP-37, el esqueleto de una vista que tarda, y SVD-2, el aviso del simulador al cambiar la TAE en Contratos) son de tiempos y pasaron al repetirlos (2/2, y SVD-2 tres veces seguidas 3/3).
 
 ## Cierre de sesión — 11 de diciembre de 2026 (3): N134 «Qué cambia» antes de importar («Continúa»)
 

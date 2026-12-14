@@ -285,7 +285,8 @@ test("WP-48 · la tarjeta no guarda sin pulsar «Guardar», usa el lector es-ES 
 
 test("WP-48 · cableado: tarjeta junto al formulario de ventas, scripts tras canonical-portfolio.js, gancho en renderIv1PositionList y listas de ficheros", () => {
   const html = read("index.html");
-  assert.ok(html.indexOf('id="iv1DisposalAdd"') < html.indexOf('id="opsCard"') && html.indexOf('id="opsCard"') < html.indexOf("IV3: aportación futura"));
+  // N160 (14/12/2026): el libro sigue a la vista, ahora ANTES del desplegable que lleva los formularios de alta, aportación y venta.
+  assert.ok(html.indexOf('id="opsCard"') < html.indexOf('id="carteraPliegue-registro"') && html.indexOf('id="carteraPliegue-registro"') < html.indexOf('id="iv1DisposalAdd"'));
   assert.match(html, /id="opsCuerpo" aria-live="polite"/);
   const at = (name) => html.indexOf(`<script defer src="${name}?v=`);
   assert.ok(at("canonical-portfolio.js") > 0 && at("canonical-portfolio.js") < at("canonical-portfolio-ledger.js") && at("canonical-portfolio-ledger.js") < at("operaciones-ui.js"));
