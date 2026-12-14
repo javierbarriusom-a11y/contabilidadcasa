@@ -35,14 +35,19 @@
   const mesValido = (k) => /^\d{4}-\d{2}$/.test(String(k || ""));
   const mesLargo = (k) => (mesValido(k) ? `${MESES[Number(k.slice(5, 7)) - 1]} de ${k.slice(0, 4)}` : "");
   const vivo = (c) => Number(c?.currentPrincipal) > 0 && c?.paymentStatus !== "settled";
+  // N158 (14/12/2026, petición del hogar; solo con ?v3=1): una deuda puede entrar en el plan SIN cuota ni TAE si se quita de golpe, con una
+  // liquidación directa (la decisión de siempre de Plan › Decisiones, o un acuerdo aceptado de un solo pago). Sin la bandera, todo como antes.
+  const flexActiva = () => root.document?.documentElement?.dataset?.v3 === "1";
 
   // --- Lo puro ---------------------------------------------------------------------------------------------------------------------
 
   /** Lo que falta y mueve cifras, en el orden en que más las mueve (lo que deja una deuda fuera del plan, antes). */
-  function faltan(contratos = []) {
+  function faltan(contratos = [], { liquidaciones = null } = {}) {
     const out = [];
     contratos.filter(vivo).forEach((c) => {
       const entidad = String(c.entity || "este contrato");
+      // Con la salida por liquidación directa (o con los pagos suspendidos, que de todos modos no entran en el calendario de cuotas) la TAE y la cuota no mueven cifras.
+      if (liquidaciones && (liquidaciones.has(String(c.id)) || c.paymentStatus === "suspended")) return;
       if (c.apr === null || c.apr === undefined || c.apr === "") out.push({ id: String(c.id), entidad, campo: "apr", dato: "la TAE", porque: "sin ella, la deuda no entra en el plan" });
       if (c.paymentStatus === "active" && !(Number(c.currentPayment) > 0)) out.push({ id: String(c.id), entidad, campo: "currentPayment", dato: "la cuota", porque: "sin cuota, la deuda no entra en el plan" });
     });
@@ -70,7 +75,7 @@
    * @param {object} e.comisiones planOptimoComisionesGuardadas(): {id: {pct, promoHasta}}
    * @param {(type:string)=>boolean} e.esRevolving
    */
-  function tarjetas(contratos = [], { plan = new Map(), comisiones = {}, esRevolving = () => false } = {}) {
+  function tarjetas(contratos = [], { plan = new Map(), comisiones = {}, esRevolving = () => false, liquidaciones = null } = {}) {
     return contratos
       .map((c) => {
         const id = String(c.id);
@@ -83,7 +88,9 @@
         if (c.paymentStatus === "settled") insignias.push({ texto: "Liquidada", tono: "ok" });
         if (c.paymentStatus === "suspended") insignias.push({ texto: "Pagos suspendidos", tono: "peligro" });
         if (c.paymentStatus === "reunified") insignias.push({ texto: "Reunificada", tono: "neutro" });
-        if (vivo(c) && tae === null) insignias.push({ texto: "Sin TAE", tono: "aviso" });
+        const salida = liquidaciones && vivo(c) ? liquidaciones.get(id) || null : null;
+        if (salida) insignias.push({ texto: mesValido(salida.mes) ? `Se salda en ${mesLargo(salida.mes)}` : "Se salda de golpe", tono: "ok" });
+        else if (vivo(c) && tae === null && !(liquidaciones && c.paymentStatus === "suspended")) insignias.push({ texto: "Sin TAE", tono: "aviso" });
         if (vivo(c) && tae !== null && esRevolving(c.type)) insignias.push({ texto: "Revolving: revisad la TAE", tono: "aviso" });
         const com = comisiones[id] || {};
         if (Number(com.pct) > 0) insignias.push({ texto: `Comisión ${pct(com.pct)}`, tono: "neutro" });
@@ -100,6 +107,8 @@
           fin: p?.fin || null,
           posicion: p?.posicion ?? null,
           vivo: vivo(c),
+          salida,
+          puedeLiquidar: Boolean(liquidaciones) && vivo(c) && !salida && !p?.fin,
           insignias,
         };
       })
@@ -158,7 +167,12 @@
     const f = faltanFrase(m.faltan);
     const banda = f ? K.banda({ titulo: f.titulo, texto: f.texto, accion: K.boton({ texto: `Completar ahora · 1 de ${m.faltan.length}`, datos: { dcv2: "completar" } }), atributos: { "data-dcv2-faltan": m.faltan.length } }) : "";
     const tarjetasHtml = m.tarjetas.map((t) => {
-      const fin = t.vivo && mesValido(t.fin) ? `con el plan, fuera en <strong>${esc(mesLargo(t.fin))}</strong>` : t.vivo ? "fuera del plan: le falta la cuota o la TAE" : "";
+      const fin = t.vivo && mesValido(t.fin) ? `con el plan, fuera en <strong>${esc(mesLargo(t.fin))}</strong>`
+        : t.salida ? `se salda de golpe: <strong>${esc(euros(t.salida.importe))}</strong>${mesValido(t.salida.mes) ? ` en ${esc(mesLargo(t.salida.mes))}` : ""}, sin cuota ni TAE`
+          : t.puedeLiquidar ? "sin cuota ni TAE no entra en el calendario de cuotas; si se quita de una vez, entra con una liquidación directa"
+            : t.vivo ? "fuera del plan: le falta la cuota o la TAE" : "";
+      const liquidar = t.salida || t.puedeLiquidar
+        ? `<button type="button" class="e19-btn e19-btn-secondary" data-dcv2-liquidar="${esc(t.id)}" aria-label="${t.salida ? "Ver la liquidación" : "Liquidación directa"} de ${esc(t.entidad)} en Plan › Decisiones">${t.salida ? "Ver la liquidación" : "Liquidación directa"}</button>` : "";
       const pagado = t.pagado !== null ? `${t.pagado} % pagado` : t.vivo ? "% pagado: falta el capital inicial" : "";
       const sub = [t.tipo, t.posicion !== null && t.vivo ? `${t.posicion}.º en el plan` : ""].filter(Boolean).join(" · ");
       return K.tarjeta({
@@ -172,7 +186,7 @@
         ],
         barra: t.pagado !== null ? { pct: t.pagado, etiqueta: `${t.pagado} % pagado` } : null,
         pie: [esc(pagado), fin].filter(Boolean).join(" · "),
-        acciones: `${K.boton({ texto: "Editar", datos: { "dcv2-editar": t.id }, etiqueta: `Editar el contrato de ${t.entidad}` })}<button type="button" class="e19-btn e19-btn-secondary deuda-kit-boton" data-kit-entidad="${esc(t.id)}" aria-label="Kit para hablar con ${esc(t.entidad)}">Kit para la entidad</button>`,
+        acciones: `${K.boton({ texto: "Editar", datos: { "dcv2-editar": t.id }, etiqueta: `Editar el contrato de ${t.entidad}` })}${liquidar}<button type="button" class="e19-btn e19-btn-secondary deuda-kit-boton" data-kit-entidad="${esc(t.id)}" aria-label="Kit para hablar con ${esc(t.entidad)}">Kit para la entidad</button>`,
         atributos: { "data-dcv2-contrato": t.id },
       });
     });
@@ -230,13 +244,14 @@
     const partes = [];
     const nombre = [v.entity, v.type, v.number ? `nº ${v.number}` : ""].filter((x) => String(x || "").trim()).join(" · ");
     if (v.paymentStatus === "settled") return { nombre, texto: "Liquidada: fuera de la deuda y del plan." };
-    if (v.paymentStatus === "suspended") partes.push("pagos suspendidos: fuera del plan hasta que se retomen");
+    const liquidable = flexActiva() ? " · si se quita de golpe, entra con «Liquidación directa» (en su tarjeta), sin cuota ni TAE" : "";
+    if (v.paymentStatus === "suspended") partes.push(`pagos suspendidos: fuera del plan hasta que se retomen${liquidable}`);
     if (v.paymentStatus === "reunified") partes.push("reunificada: cuenta dentro del préstamo que la sustituye");
     partes.push(inicial !== null && inicial > debe ? `${Math.round(((inicial - debe) / inicial) * 100)} % pagado de ${euros(inicial)}` : "sin capital inicial, sin % pagado");
     const meses = typeof plazo === "function" ? plazo({ currentPrincipal: debe, currentPayment: cuota, apr: tae }) : null;
     if (v.paymentStatus === "active") {
-      if (!(cuota > 0)) partes.push("sin cuota: no entra en el plan");
-      else if (tae === null) partes.push("sin TAE: no entra en el plan");
+      if (!(cuota > 0)) partes.push(`sin cuota: no entra en el plan${liquidable}`);
+      else if (tae === null) partes.push(`sin TAE: no entra en el plan${liquidable}`);
       else if (meses === null) partes.push("con esta cuota no baja: no cubre los intereses");
       else {
         const [y, m] = hoy.split("-").map(Number);
@@ -318,10 +333,27 @@
     return mapa;
   }
 
+  /** N158: id → { mes, importe } de lo que quita la deuda de golpe: una decisión del plan con importe, o un acuerdo aceptado de un solo pago. */
+  function liquidacionesDe(contratos = []) {
+    const mapa = new Map();
+    (guard(() => debtLiquidations, []) || []).forEach((d) => {
+      const id = String(d?.targetId || "");
+      const importe = Number(d?.amount) || 0;
+      if (id && importe > 0 && !mapa.has(id)) mapa.set(id, { mes: String(d.monthKey || ""), importe });
+    });
+    contratos.forEach((c) => {
+      const a = c?.agreement;
+      const lump = Number(a?.settlementAmount) || 0;
+      if (a?.status === "accepted" && lump > 0 && !(Number(a.payment) > 0 && Number(a.duration) > 0) && !mapa.has(String(c.id))) mapa.set(String(c.id), { mes: String(a.startMonth || ""), importe: lump });
+    });
+    return mapa;
+  }
+
   function entrada() {
     const contratos = guard(() => debtContractSourceRows(), []) || [];
     return {
       contratos,
+      liquidaciones: flexActiva() ? liquidacionesDe(contratos) : null,
       plan: planPorContrato(),
       comisiones: guard(() => planOptimoComisionesGuardadas(), {}) || {},
       esRevolving: (t) => Boolean(guard(() => root.FinanceCanonicalDebtContracts?.isRevolvingType?.(t), false)),
@@ -330,7 +362,7 @@
   }
 
   function modelo(e) {
-    return { resumen: resumen(e.contratos), faltan: faltan(e.contratos), tarjetas: tarjetas(e.contratos, e), capacidad: capacidadFrase(e.capacidad) };
+    return { resumen: resumen(e.contratos), faltan: faltan(e.contratos, e), tarjetas: tarjetas(e.contratos, e), capacidad: capacidadFrase(e.capacidad) };
   }
 
   let fichaId = null;
@@ -461,10 +493,33 @@
     (destino?.querySelector?.("summary, h3, input, button") || destino)?.focus?.({ preventScroll: true });
   }
 
+  /** N158: Plan › Decisiones con este contrato elegido. Su vista es un trozo que se carga al entrar: se carga antes, y la función de siempre ya lo encuentra todo. */
+  function abrirDecision(id) {
+    const abrir = () => {
+      prepareAgentDebtDecision(id);
+      let intentos = 0;
+      const espera = root.setInterval(() => {
+        const select = qs("debtTargetSelect");
+        intentos += 1;
+        if (select && select.value === id) return root.clearInterval(espera);
+        if (select && [...select.options].some((o) => o.value === id)) {
+          select.value = id;
+          select.dispatchEvent(new root.Event("change", { bubbles: true }));
+          return root.clearInterval(espera);
+        }
+        if (intentos > 30) root.clearInterval(espera);
+      }, 150);
+    };
+    if (typeof loadViewChunk === "function") loadViewChunk("debt-control").then(abrir, abrir);
+    else abrir();
+  }
+
   function onClick(event) {
     const t = event.target;
     const editar = t.closest?.("[data-dcv2-editar]");
     if (editar) return abrirFicha(editar.dataset.dcv2Editar);
+    const liquidar = t.closest?.("[data-dcv2-liquidar]");
+    if (liquidar && flexActiva() && typeof prepareAgentDebtDecision === "function") return abrirDecision(liquidar.dataset.dcv2Liquidar);
     const herramienta = t.closest?.("[data-dcv2-herramienta]");
     if (herramienta) return irAlDetalle(herramienta.dataset.dcv2Herramienta);
     const b = t.closest?.("[data-dcv2]");
@@ -477,7 +532,7 @@
     } else if (accion === "varios") {
       irAlDetalle("#deudaContratosDetectados .deuda-varios");
     } else if (accion === "completar") {
-      const pendientes = faltan(guard(() => debtContractSourceRows(), []) || []);
+      const pendientes = faltan(entrada().contratos, entrada());
       if (!pendientes.length) return;
       recorrido = { pendientes, i: 0, n: pendientes.length };
       abrirFicha(pendientes[0].id, { campo: pendientes[0].campo });
@@ -519,7 +574,7 @@
     box.hidden = false;
   }
 
-  const api = { MODO_KEY: MODO_CONTRATOS_KEY, faltan, faltanFrase, capacidadFrase, tarjetas, resumen, html, modelo, valoresDe, previa, fichaHtml, cambios, HERRAMIENTAS, CAMPOS };
+  const api = { MODO_KEY: MODO_CONTRATOS_KEY, liquidacionesDe, faltan, faltanFrase, capacidadFrase, tarjetas, resumen, html, modelo, valoresDe, previa, fichaHtml, cambios, HERRAMIENTAS, CAMPOS };
   root.renderDeudaContratosV2 = render;
   root.FinanceDeudaContratosV2 = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

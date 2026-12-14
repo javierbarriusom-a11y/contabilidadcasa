@@ -130,6 +130,16 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 14 de diciembre de 2026 (8): N158 Contratos más flexible — entrar en el plan con una liquidación directa, sin cuota ni TAE (petición del hogar), tras `?v3=1`
+
+**Despliegue del 815 (N145) confirmado**, tras relanzar el job e2e 3/3 que falló por la instalación del navegador (apt, código 100), sin ninguna prueba ejecutada.
+**Petición (captura de Contratos):** seis contratos «Pagos suspendidos» y «Sin TAE», «fuera del plan: le falta la cuota o la TAE», y una banda de «14 datos que mueven las cifras» que pedía TAE para «entrar en el plan». El hogar los quita a veces con una liquidación directa, sin cuota ni TAE.
+**Hallazgo:** el motor ya sabía hacerlo; la pantalla no lo decía. `Plan › Decisiones` admite pago único con un mes sobre una deuda suspendida (`debtTargetIsSuspended`, quita = `discount`); la Ruta ya incluye acuerdos aceptados de pago único sin cuota (`classify`/`acceptedAgreement`). Lo que fallaba era Contratos: pedía datos que no cambian ninguna cifra y no enseñaba esa salida.
+**Hecho (solo vista, `views/deuda-contratos-v2.js`, nada en `app.js`):** con `?v3=1`, (1) lo suspendido o con salida **deja de pedir TAE y cuota** (el capital inicial sigue, para el % pagado); (2) la tarjeta con una decisión de liquidación en el plan (o un acuerdo aceptado de un solo pago) dice «Se salda en <mes>» y «se salda de golpe: X €», y «Ver la liquidación»; (3) la que está fuera del plan ofrece **«Liquidación directa»**, que abre Plan › Decisiones con ese contrato elegido (se carga antes el trozo `debt-control`: `prepareAgentDebtDecision` falla en frío con `stageDebtDecision is not defined`; el selector se rellena tarde, de ahí el reintento); (4) la vista previa de la ficha lo dice. Sin la bandera, todo como antes. **No cambia ninguna cifra** y no se crea ninguna deuda ni decisión sola.
+**Lo que NO hice:** no pedí justificante (el de SVD-3 es para acuerdos aceptados con la entidad); no cambié `Camino a deuda cero` (una deuda sin cuota ni TAE sigue sin entrar en el calendario de cuotas: entra como decisión del plan, que es lo que es); no puse la liquidación por defecto a ninguna deuda.
+**Validación:** `npm run verify` **7.458/7.458** (`tests/n158-liquidacion-directa.test.cjs`, 4 casos); e2e `tests/n158-liquidacion-directa.spec.cjs` (390 y 1280 px, con la liquidación ya en el plan y sin bandera) y 30 e2e de Contratos, N137 (fichas 13 → 14) y UND-01 en verde. Registrada en `v3-funciones.json` y «Funciones en prueba» (`v3-n158`). Se archivó a `docs/historial/` la entrada del 20/11 (506) para no pasar de 120.
+**Pendiente / pregunta:** ¿la liquidación es siempre por el saldo entero o a veces una quita (menos de lo que se debe)? La decisión ya admite las dos; lo que importe es cómo queréis verlo después en Contratos. La tanda semanal del 31/12 empieza en N159.
+
 ## Cierre de sesión — 14 de diciembre de 2026 (7): N145 recortada y construida tras `?v3=1` y `?agenda=1` («Confirma el despliegue del 814 y sigue con N145»)
 
 **Despliegue del 814 confirmado** (`41250ec6`, «Verify and deploy Pages» con éxito).
@@ -185,7 +195,7 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 ## Cierre de sesión — 14 de diciembre de 2026: veinte funcionalidades nuevas N138-N157 («Propón 20 nuevas mejoras y features… usando la skill /impeccable»)
 
 Solo documentación; ningún código ni cifra cambia. **Comprobado:** `8eb0928` (#807) desplegado en verde («Verify and deploy Pages» y «Published availability» con éxito). La tanda B del distill **no se ha tocado** (espera la respuesta del hogar, decisión del 14/12).
-**Hecho:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-14_N138-N157.md` (análisis crítico, veinte propuestas con estados, 390 px, qué retiran, riesgo y voto; descartes; D-N91 con cinco preguntas) y backlog §2.11 (`docs/BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md`, ahora N25-N157). Cuenta como la tanda semanal del 24/12; la siguiente, el 31/12 (N158-).
+**Hecho:** `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-14_N138-N157.md` (análisis crítico, veinte propuestas con estados, 390 px, qué retiran, riesgo y voto; descartes; D-N91 con cinco preguntas) y backlog §2.11 (`docs/BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md`, ahora N25-N157). Cuenta como la tanda semanal del 24/12; la siguiente, el 31/12 (N159-).
 **Verificado en el código:** Movimientos no tiene selección múltiple; `tema-v2.css` y `rediseno-v3.css` no tienen `prefers-contrast` ni `forced-colors`. **No verificado:** nada se ha visto en navegador; N140, N141 y N143 empiezan por auditar lo que ya existe. **Falta `PRODUCT.md`** (lo avisa Impeccable). Voto: P1 en N138, N144, N145, N149, N151 y N156.
 
 ## Cierre de sesión — 9 de diciembre de 2026 (8): «Ver saldos» del traspaso arreglado («arregla también "Ver saldos" del traspaso»)
@@ -1614,12 +1624,6 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
   - el nombre de esa entidad sigue en el código, sin importe, en las reglas que reconocen conceptos del banco y en el identificador del plan reunificado; no es una cifra del hogar y no se ha tocado.
 - **Pruebas:** `tests/refinanciacion-datos.test.cjs` (4: la prueba de la migración se cambia por la de que no vuelvan ni el importe, ni la regla por etiqueta, ni la migración, y de que sin dato no hay cuota); versión de `app.js` (`20261120refi2`) en 28 pruebas.
 - **Validación:** `npm run verify` en verde, salida 0: `npm test` 6.801/6.801. Batería completa en local: 465 de 467 a la primera; los 2 que cayeron (WP-37, el esqueleto de una vista que tarda, y SVD-2, el aviso del simulador al cambiar la TAE en Contratos) son de tiempos y pasaron al repetirlos (2/2, y SVD-2 tres veces seguidas 3/3).
-
-## Cierre de sesión — 20 de noviembre de 2026 (506): despliegues de #644, #645 y #646
-
-- **«Verify and deploy Pages» 1482** (main 19ace754, #645) en verde, Safari incluido: publica también #644 (DAT-07 y DEC-12), cuyo despliegue 1480 cayó por una caída de Chromium (SEGV) en XDA-04; en la 1482 esa prueba pasó.
-- **1484** (main 5ff282fb, #646, la cuota de la refinanciación a los datos del hogar, paso 1) en verde. «Published availability» 377 y 378 en verde sobre 5ff282fb; la 379, lanzada.
-- **Esperando al hogar:** abrir la app una vez (con la nube) para que la cuota de la refinanciación pase a sus datos, y confirmarlo; entonces, el paso 2 (borrar `LEGACY_REUNIFIED_DEBT` del código). Confirmado el 20/11: el paso 2, en la 507.
 
 ## Cierre de sesión — 11 de diciembre de 2026 (3): N134 «Qué cambia» antes de importar («Continúa»)
 
