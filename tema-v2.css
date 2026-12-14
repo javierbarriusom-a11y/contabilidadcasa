@@ -8204,3 +8204,34 @@
     min-height: 44px;
   }
 }
+
+/* N149 (14/12/2026, «sí, ya»): modo de contraste alto y colores forzados del sistema, en el tema v2.
+   Los tokens de design-tokens.css ya cubrían `prefers-contrast: more`; lo que faltaba en el tema v2 era (a) reforzar el borde de los campos y
+   (b) los colores forzados de Windows: ahí el navegador anula los fondos, así que un botón o una pestaña que solo se distinguía por su
+   relleno perdía el contorno, y el estado «seleccionado» (relleno) desaparecía. Aquí solo se usan palabras de color del sistema
+   (ButtonText, Highlight…), nunca un color literal. `!important` solo aquí: reglas con id (#plan #planTabs…) ganan en especificidad y
+   dejarían la pestaña activa sin contorno. Sin la opción del sistema activada no cambia nada. */
+@media (prefers-contrast: more) {
+  :root[data-tema="v2"] {
+    --e19-field-border: var(--e19-ink);
+  }
+
+  :root[data-tema="v2"] :is(input, select, textarea) {
+    border-color: var(--e19-ink);
+  }
+}
+
+@media (forced-colors: active) {
+  /* Contorno propio para lo que el relleno delimitaba (botones planos, pestañas, filtros, interruptores, columnas de la banda). */
+  :root[data-tema="v2"] :is(.prevision-band-col, .e19-registrar-tab, .registrar-mes-filter, .mov-v2-chip, .plan-v2-ir, .dpv2-acceso, .deuda-decidir-tab, .nav-v2-pie-enlace, .barra-destinos-v2 a, .nav-v2-mas a) {
+    border: 1px solid ButtonText !important;
+  }
+
+  /* Estado seleccionado: antes solo relleno. Ahora borde grueso del color de selección y subrayado, que se ven sin color. */
+  :root[data-tema="v2"] :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], .is-active, .is-selected):is(.prevision-band-col, .e19-registrar-tab, .registrar-mes-filter, .mov-v2-chip, .deuda-decidir-tab, .nav-v2-pie-enlace, .barra-destinos-v2 a, .nav-v2-mas a, button) {
+    border: 3px solid Highlight !important;
+    transition: none !important;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}

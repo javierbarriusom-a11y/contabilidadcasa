@@ -157,14 +157,14 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 | N146 | Bolsa de gastos anuales | ⏸ **«sí» del 14/12, con condición** | **Solo como trozo de la reserva protegida** (N118); si no encaja, se descarta |
 | N147 | Retomar donde estabas tras reiniciarse la PWA | ⏳ | P2; solo si el contador de N136 sale alto |
 | N148 | Hojas inferiores: pulgar, arrastre y foco | ⏳ | P2 |
-| N149 | Contraste alto y colores forzados (solo CSS) | ⏸ **«sí, ya» del 14/12** | Siguiente en construirse; no cambia lo que se enseña |
+| N149 | Contraste alto y colores forzados (solo CSS) | ✅ 14/12 | Los tokens ya traían `prefers-contrast`; se añadió el tema v2 y `forced-colors`. Falta N150 (estados sin color) |
 | N150 | Estados que no dependen del color | ⏳ | P2 |
-| N151 | Presupuesto de peso y de arranque con puerta en el CI | ⏸ **«sí, ya» del 14/12** | Previene N153 |
+| N151 | Presupuesto de peso y de arranque con puerta en el CI | ✅ 14/12 | Base: 1,32 MB JS gzip al abrir Hoy; es el dato de N153 |
 | N152 | CSS sin uso medido por cobertura (informe) | ⏳ ✂ | P2; alimenta N40 |
 | N153 | Carga por demanda de las vistas | ⏳ **«medir primero» (14/12)** | Solo si N97 pasa de 1,5 s |
 | N154 | Catálogo de estados vacíos | ⏳ ✂ | P2 |
 | N155 | Un solo «Hecho · Deshacer» | ⏳ ✂ | P2; de una vez, no de cinco en cinco |
-| N156 | Ficha de adopción del 14/1, generada con los datos de uso | ⏸ **«sí, ya» del 14/12** | Antes del 14/1; un iPhone no decide «Retirar» |
+| N156 | Ficha de adopción del 14/1, generada con los datos de uso | ✅ 14/12 | `tools/ficha-adopcion.mjs`; falta pegarle el informe real del hogar antes del 14/1 |
 | N157 | Capturas de referencia a 390 px de las 14 pantallas | ⏳ | P2; red de seguridad de la tanda B |
 
 
