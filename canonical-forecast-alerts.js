@@ -40,7 +40,9 @@
 
   /** El día más bajo de un campo en el tramo (el primero, si hay empate). */
   function lowest(tramo, field) {
-    return tramo.reduce((low, row) => (Number(row[field]) < Number(low[field]) ? row : low), tramo[0]);
+    // N161: la reducción vive en el contrato de la previsión (lowRow); aquí solo se llama. Sin contrato cargado, el primer día del tramo.
+    const contract = typeof module === "object" && module.exports ? require("./canonical-forecast-contract.js") : globalThis.FinanceCanonicalForecastContract;
+    return (contract && contract.lowRow(tramo, { field })) || tramo[0];
   }
 
   function sueloAlert(tramo, floor) {

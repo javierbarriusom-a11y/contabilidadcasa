@@ -67,6 +67,30 @@
         }
       ],
       "comprobacionEnNavegador": "tests/qa1-flujos-completos.spec.cjs · N121 · Cifras gemelas"
+    },
+    "puntoMasBajo": {
+      "queEs": "el día en que la liquidez (o la cuenta corriente) llega a su valor más bajo; con empate, el primero",
+      "medidas": [
+        {
+          "pantalla": "Previsión, Hoy (avisos) y suelo de la cuenta corriente",
+          "etiqueta": "function lowRow",
+          "archivo": "canonical-forecast-contract.js",
+          "base": "saldo de FIN DE DÍA de las filas del motor diario; una sola reducción (N161)"
+        },
+        {
+          "pantalla": "Cierre y conciliación («Mínimo diario»)",
+          "etiqueta": "function extremePoint",
+          "archivo": "canonical-daily-engine.js",
+          "base": "mínimo DENTRO del día (tras cada evento): puede ser menor que el de fin de día. Diferencia declarada, no un error"
+        },
+        {
+          "pantalla": "Plan mensual, Deuda y Análisis anual",
+          "etiqueta": "minLiquidity",
+          "archivo": "app.js",
+          "base": "mínimo de las filas MENSUALES (fin de mes) del modelo de plan; otro modelo, no el motor diario"
+        }
+      ],
+      "cerrado": "N161 (15/12/2026): las tres reducciones de fin de día se unieron en lowRow. Quedan las dos medidas distintas por diseño que se declaran aquí."
     }
   }
 }

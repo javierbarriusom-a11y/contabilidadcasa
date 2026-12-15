@@ -330,7 +330,9 @@
     const tramo = (rows || []).filter((row) => row.date >= today && row.date <= to && finite(row.checking));
     if (!tramo.length) return null;
     const floor = Math.max(0, Number(checkingFloor) || 0);
-    const lowest = tramo.reduce((low, row) => (Number(row.checking) < Number(low.checking) ? row : low));
+    // N161: la misma reducción que el resto de la previsión (canonical-forecast-contract.js · lowRow).
+    const contract = typeof module === "object" && module.exports ? require("./canonical-forecast-contract.js") : globalThis.FinanceCanonicalForecastContract;
+    const lowest = (contract && contract.lowRow(tramo, { field: "checking" })) || tramo[0];
     const first = tramo.find((row) => Number(row.checking) < floor - 0.5) || null;
     const gap = first ? round2(floor - Number(lowest.checking)) : 0;
     // El último traspaso de la cuenta al ahorro antes de cruzar: si basta, el remedio es traspasar menos ese día, no deshacerlo después.

@@ -181,8 +181,8 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
-| N161 | Un solo «punto más bajo» (seis reducciones → una; prueba de gemelas) | ⏳ | **P1**, M; tabla de diferencias antes de fusionar |
-| N162 | Ajustar con alcance y con memoria (N76 + N77): «de ene a dic», «Ajustes hechos» tras recargar | ⏳ | **P1**, M; antes, saber qué vio «confuso» el hogar en N75 (D-N79) |
+| N161 | Un solo «punto más bajo» (lowRow en el contrato; avisos de Hoy y suelo de la cuenta corriente la usan) | ✅ **hecha 15/12, sin cambio visible** | **Premisa corregida:** `lowPoint` ya existía (FX-02) y Previsión ya lo usaba; se unieron tres reducciones de fin de día. Mínimo dentro del día (Cierre) y plan mensual **se quedan aparte por diseño** y se declaran en `cifras-gemelas.json`. `tests/n161-un-solo-punto-mas-bajo.test.cjs` |
+| N162 | Ajustar con alcance y con memoria (N76 + N77) | ✅ **hecha 15/12 (`?v3=1`)**, recortada | Selector de alcance (solo este mes · 3 · 6 · 12 · hasta fin de año) y «Ajustes hechos» (almacén `prevision-ajustes`, en la copia) que se deshace tras recargar sin pisar cambios posteriores. **Solo cubre «Ajustar»**: «Usar lo medido», «Usar el día N» y «+ Movimiento previsto» siguen con «Deshacer hasta recargar». Sin vista previa al deshacer. `tests/n162-ajustes-hechos.spec.cjs` |
 | N163 | Mapa de pagos y Esperados leen la Agenda (N65-C recortada, con N96) | ⏳ | **P1**, L; depende de N161 |
 | N164 | «Por revisar»: lo que la previsión no sabe (une N73 y la tarjeta «no cuenta X €») | ⏳ ✂ | **P1**, L; tope de 5 filas, contador de uso |
 | N165 | Naturaleza de la partida sugerida (N78) | ⏳ | P2, tras N164 |

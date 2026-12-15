@@ -168,6 +168,14 @@
     {
       "version": "20261215cierrehb",
       "sha256": "5286a3854ab483cddc3856640f8ef186684c436704e48d40d19e4cd835d3e5f4"
+    },
+    {
+      "version": "20261215n162",
+      "sha256": "b1e033441f7a37b392c236362ec8dc2be66c2e4b77dffb34b74304cae373c6dd"
+    },
+    {
+      "version": "20261215n162b",
+      "sha256": "0f73c525f92775044c92753be52375e6d0a51b2e15221a102b857ed17dcc4270"
     }
   ]
 }
