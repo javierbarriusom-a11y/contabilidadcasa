@@ -48,7 +48,32 @@ function informeUsoCalidad() {
   } catch {
     calidad.nombres = null;
   }
+  calidad.efectivo = informeUsoEfectivo(filas, hoy);
   return calidad;
+}
+
+// N143 (15/12/2026, «sí» del hogar): qué parte del gasto variable operativo de los últimos 12 meses es la categoría «Efectivo» (lo que se retira en cajero cuenta el día de
+// la retirada, no cuando se gasta). Solo agregados: décimas de %, número de movimientos y meses con gasto; ningún concepto ni importe. Sin gasto variable: null, no 0.
+function informeUsoEfectivo(filas, hoy) {
+  try {
+    if (typeof isVariableOperationalTransaction !== "function") return null;
+    const limite = isoLocalDate(new Date(Number(hoy.slice(0, 4)) - 1, Number(hoy.slice(5, 7)) - 1, Number(hoy.slice(8, 10)) + 1));
+    let total = 0;
+    let efectivo = 0;
+    let mov = 0;
+    const meses = new Set();
+    filas.forEach((row) => {
+      const fecha = String(row.date || "");
+      if (fecha < limite || fecha > hoy || !isVariableOperationalTransaction(row)) return;
+      const importe = Math.abs(Number(row.amount));
+      total += importe;
+      meses.add(fecha.slice(0, 7));
+      if (row.category === "Efectivo") { efectivo += importe; mov += 1; }
+    });
+    return total > 0 ? { pct10: Math.round((efectivo / total) * 1000), mov, meses: meses.size } : null;
+  } catch {
+    return null;
+  }
 }
 
 // N123 (10/12/2026): lo que Chromium emulado no ve de un iPhone, medido en el propio dispositivo y SOLO como números: la letra base, la escala visual,
