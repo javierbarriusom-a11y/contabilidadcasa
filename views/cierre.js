@@ -1424,6 +1424,83 @@ function handleCierreDownloadEvidence(kind, accountRows, tasks, closure, current
   document.body.classList.remove("is-printing-cierre-evidence");
 }
 
+// Cierre histórico (15/12/2026, petición del hogar; solo con ?v3=1, D-N87): «dejar los meses anteriores cerrados, asumiendo los datos que ya existen como ciertos».
+// Solo FIRMA cada mes (congela sus reales, que no cambian ningún saldo) con el motivo «Histórico aceptado como cierto». NO guarda lo que un cierre normal sí: saldos de
+// cierre, foto de patrimonio, carta del mes, foto de deuda, valoraciones, aprendizaje ni supuestos de previsión (saldrían con los datos de HOY y la fecha de un mes viejo).
+// Alcance: los meses sin firmar ANTERIORES al primer mes que el hogar firmó de verdad. Un cierre por mes (la RPC es por mes); si se corta, se retoma por el siguiente.
+const CIERRE_HISTORICO_MOTIVO = "Histórico aceptado como cierto";
+const cierreHistoricoActivo = () => document.documentElement?.dataset?.v3 === "1";
+
+function cierreHistoricoElegibles(target) {
+  const firmados = (typeof monthClosures === "undefined" ? [] : monthClosures).filter((item) => item.status === "closed" && !String(item.reason || "").startsWith(CIERRE_HISTORICO_MOTIVO)).map((item) => item.monthKey).sort();
+  if (!firmados.length) return [];
+  return (target.pending || []).filter((key) => key < firmados[0] && !isSignedClosedMonthKey(key)).sort();
+}
+
+function cierreHistoricoHtml(target) {
+  if (!cierreHistoricoActivo()) return "";
+  const meses = cierreHistoricoElegibles(target);
+  if (!meses.length) return "";
+  attachCierreHistorico();
+  return `<p class="e19-kpi-note" data-cierre-historico-nota><button type="button" class="e19-btn e19-btn-secondary" data-cierre-historico="${escapeHtml(meses.join(","))}">Cerrar como histórico los ${meses.length} meses anteriores (${escapeHtml(ledgerMonthLabel(meses[0]))} – ${escapeHtml(ledgerMonthLabel(meses[meses.length - 1]))})</button> Solo congela sus reales tal como están: no guarda saldos, patrimonio ni cartas de esos meses.</p>`;
+}
+
+async function cierreHistoricoCerrar(meses) {
+  const status = qs("monthCloseStatus");
+  const say = (text) => { if (status) status.textContent = text; announceStatus?.(text); };
+  if (!remoteUser || !supabaseClient || !remoteHeadSnapshotId) { say("Inicia sesión y sincroniza una versión antes de cerrar meses."); return; }
+  const lista = (meses || []).filter((key) => /^\d{4}-\d{2}$/.test(key) && !isSignedClosedMonthKey(key));
+  if (!lista.length) { say("No queda ningún mes anterior sin firmar."); return; }
+  const primera = await requestOperationConfirmation({
+    title: `Cerrar ${lista.length} meses como histórico`,
+    message: `Se firmará cada mes de ${ledgerMonthLabel(lista[0])} a ${ledgerMonthLabel(lista[lista.length - 1])} con sus reales tal como están hoy, aunque haya movimientos sin clasificar o diferencias con el banco. No cambia ningún saldo. No se guardarán saldos, patrimonio ni cartas de esos meses. Cada mes crea una versión en la nube y se reabre de uno en uno.`,
+    defaultReason: CIERRE_HISTORICO_MOTIVO,
+    confirmLabel: "Seguir",
+  });
+  if (!primera.reason) return;
+  const segunda = await requestOperationConfirmation({ title: "Última confirmación", message: `¿Firmar ya los ${lista.length} meses? Son ${lista.length} cierres seguidos en la nube.`, defaultReason: primera.reason, confirmLabel: `Firmar ${lista.length} meses` });
+  if (!segunda.reason) return;
+  const motivo = String(segunda.reason).startsWith(CIERRE_HISTORICO_MOTIVO) ? String(segunda.reason).trim() : `${CIERRE_HISTORICO_MOTIVO} · ${String(segunda.reason).trim()}`;
+  const closeAdapter = window.FinanceCanonicalMonthClose;
+  const store = window.FinanceCanonicalSupabaseStore;
+  let hechos = 0;
+  try {
+    for (const month of lista) {
+      if (isSignedClosedMonthKey(month)) continue;
+      const closedAt = new Date().toISOString();
+      const closureId = store.createUuid(`month-close-${month}`);
+      const nextPayload = closeAdapter.closeMonth(appStatePayload(), month, { id: closureId, closedAt, reason: motivo, author: remoteUser?.email || "", envelopeSettlements: [] });
+      const cloudPayload = store.cloudState(nextPayload);
+      const newSnapshotId = store.createUuid("month-close-snapshot");
+      say(`Cerrando ${ledgerMonthLabel(month)} (${hechos + 1} de ${lista.length})…`);
+      const result = await supabaseClient.rpc("close_finance_month", {
+        p_source_key: sourceStateKey(), p_month_key: month, p_expected_head_snapshot_id: remoteHeadSnapshotId,
+        p_new_snapshot_id: newSnapshotId, p_new_sync_id: store.createUuid("month-close-sync"), p_closure_id: closureId,
+        p_fingerprint: store.fingerprintPayload(cloudPayload), p_state: cloudPayload, p_reason: motivo,
+      });
+      if (result.error) throw result.error;
+      monthClosures = nextPayload.monthClosures;
+      remoteHeadSnapshotId = newSnapshotId;
+      ensureRemoteSaveQueue().acknowledge(closedAt);
+      hechos += 1;
+    }
+    say(`${hechos} ${hechos === 1 ? "mes cerrado" : "meses cerrados"} como histórico.`);
+  } catch (error) {
+    say(`Se cerraron ${hechos} de ${lista.length}; se paró en ${ledgerMonthLabel(lista[hechos] || lista[0])}: ${error.message}. Los ya firmados se quedan; pulsa de nuevo para seguir.`);
+  }
+  saveLocalSnapshot();
+  if (qs("cierreSteps")) renderCierre();
+}
+
+function attachCierreHistorico() {
+  if (typeof document === "undefined" || document.__cierreHistoricoAttached) return;
+  document.__cierreHistoricoAttached = true;
+  document.addEventListener("click", (event) => {
+    const boton = event.target?.closest?.("[data-cierre-historico]");
+    if (boton) cierreHistoricoCerrar(String(boton.dataset.cierreHistorico || "").split(","));
+  });
+}
+
 // WP-09 (C2): del día 1 al 3 se cierra el mes que acaba; el resto del mes, el mes en curso. La otra opción
 // se ofrece con un botón mientras no esté firmada. El mes elegido vive en `closeTargetChoice` (app.js).
 function cierreTargetHtml(target) {
@@ -1436,8 +1513,9 @@ function cierreTargetHtml(target) {
   const pending = atrasados.length
     ? `<span class="cierre-atrasados"> Sin firmar de antes: ${atrasados.map((key) => `<button type="button" class="e19-btn e19-btn-secondary" data-cierre-mes-atrasado="${escapeHtml(key)}">Cerrar ${escapeHtml(ledgerMonthLabel(key))}</button>`).join(" ")}</span>`
     : "";
-  if (isSignedClosedMonthKey(target.monthKey)) return `Mes cerrado: <strong>${escapeHtml(label)}</strong>.${other}${pending}`;
-  return `Mes que se cierra: <strong>${escapeHtml(label)}</strong> (${escapeHtml(target.reason)}).${other}${pending}`;
+  const historico = cierreHistoricoHtml(target);
+  if (isSignedClosedMonthKey(target.monthKey)) return `Mes cerrado: <strong>${escapeHtml(label)}</strong>.${other}${pending}${historico}`;
+  return `Mes que se cierra: <strong>${escapeHtml(label)}</strong> (${escapeHtml(target.reason)}).${other}${pending}${historico}`;
 }
 
 // CIE-01: los saldos de cierre de un mes atrasado, del extracto (el saldo tras el último movimiento del banco de ese mes en cada
