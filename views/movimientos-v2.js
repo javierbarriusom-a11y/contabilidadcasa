@@ -131,42 +131,87 @@ function movV2TraspasoSi(key) {
 // añade un titular: XGO-01) y solo si hay alguna.
 let movV2ReglasAbiertas = false;
 
+// N140 (15/12/2026; solo con ?v3=1, D-N87), recortada tras la auditoría del 14/12: ninguna regla «gana la primera» (gana la más concreta) y el
+// importador no detecta choques; lo único que el hogar no puede saber es si una regla sigue acertando. Una línea por regla —«acierta N
+// veces en 90 días»— sobre el mismo recorrido que ya cuenta «ahora clasifica N», sin almacén nuevo. Los 90 días acaban en el último
+// movimiento cargado (no en hoy: un extracto llega con retraso) y, con menos de 90 días de movimientos, se dice «aún no se puede decir».
+// Nunca quita nada solo: una regla de temporada (IBI, seguro anual) sale «sin aciertos» y el texto lo advierte.
+const MOV_V2_REGLAS_VENTANA_DIAS = 90;
+const movV2ReglasHaciaDias = (iso) => Date.parse(`${String(iso).slice(0, 10)}T00:00:00Z`) / 86400000;
+
+function movV2ReglasActiva() {
+  return document.documentElement?.dataset?.v3 === "1";
+}
+
 function movV2ReglasPalabras() {
   const motor = globalThis.FinanceCanonicalPatternRules;
   if (!motor) return [];
   const reglas = motor.rulesOf(movementMappings);
   if (!reglas.length) return []; // sin reglas no se recorre el extracto
+  const v3 = movV2ReglasActiva();
+  const filas = baseData?.transactions || [];
+  let primero = Infinity;
+  let ultimo = -Infinity;
+  if (v3) {
+    filas.forEach((row) => {
+      const dia = row && row.date ? movV2ReglasHaciaDias(row.date) : NaN;
+      if (Number.isFinite(dia)) {
+        if (dia < primero) primero = dia;
+        if (dia > ultimo) ultimo = dia;
+      }
+    });
+  }
+  const puedeDecir = v3 && Number.isFinite(ultimo) && ultimo - primero >= MOV_V2_REGLAS_VENTANA_DIAS;
+  const desde = ultimo - MOV_V2_REGLAS_VENTANA_DIAS;
   const cuenta = new Map();
-  (baseData?.transactions || []).forEach((row) => {
+  const recientes = new Map();
+  filas.forEach((row) => {
     const key = row && Number(row.amount) ? mappingForMovement(row)?.patternKey : null;
-    if (key) cuenta.set(key, (cuenta.get(key) || 0) + 1);
+    if (!key) return;
+    cuenta.set(key, (cuenta.get(key) || 0) + 1);
+    if (puedeDecir && movV2ReglasHaciaDias(row.date) > desde) recientes.set(key, (recientes.get(key) || 0) + 1);
   });
   return reglas
     .map((rule) => {
       const partida = planningRowBySeriesKey(rule.kind, rule.rowKey);
-      return { ...rule, partida: partida ? `${partida.sectionName} · ${displayLabelForRow(partida)}` : "", movimientos: cuenta.get(rule.key) || 0 };
+      return {
+        ...rule,
+        partida: partida ? `${partida.sectionName} · ${displayLabelForRow(partida)}` : "",
+        movimientos: cuenta.get(rule.key) || 0,
+        // null = no se puede decir (sin bandera o con menos de 90 días de movimientos)
+        aciertos90: puedeDecir ? recientes.get(rule.key) || 0 : null,
+      };
     })
     .sort((a, b) => b.movimientos - a.movimientos || a.shown.localeCompare(b.shown, "es"));
+}
+
+function movV2ReglaLinea90(rule) {
+  if (rule.aciertos90 === null) return movV2ReglasActiva() ? "Aún no se puede decir si sigue acertando: hay menos de 90 días de movimientos." : "";
+  if (rule.aciertos90 === 0) return "Sin aciertos en 90 días (puede ser de temporada: no se quita sola).";
+  return rule.aciertos90 === 1 ? "Ha acertado una vez en 90 días." : `Ha acertado ${rule.aciertos90} veces en 90 días.`;
 }
 
 function movV2ReglasHtml() {
   const reglas = movV2ReglasPalabras();
   if (!reglas.length) return "";
   movV2ReglasAbiertas = qs("movV2Reglas")?.open ?? movV2ReglasAbiertas;
+  const paraRevisar = reglas.filter((rule) => rule.aciertos90 === 0).length; // N140: solo cuenta con ?v3=1 y 90 días cargados
   const filas = reglas.map((rule) => {
     const importe = rule.amount ? ` de unos ${money(rule.amount, true)}` : "";
     const destino = rule.partida
       ? `van a <strong>${escapeHtml(rule.partida)}</strong>`
       : `<strong>su partida ya no existe</strong>: no clasifica nada`;
     const ahora = rule.movimientos === 0 ? "ahora no clasifica ningún movimiento" : rule.movimientos === 1 ? "ahora clasifica un movimiento" : `ahora clasifica ${rule.movimientos} movimientos`;
+    const linea90 = movV2ReglaLinea90(rule);
     return `<li class="mov-v2-card mov-v2-regla">
       <div class="mov-v2-main"><strong>«${escapeHtml(rule.shown)}»</strong>
-        <span class="mov-v2-meta">Los ${rule.kind === "income" ? "ingresos" : "gastos"} con ${rule.words.length === 1 ? "esa palabra" : "esas palabras"}${importe} ${destino}; ${ahora}.</span></div>
+        <span class="mov-v2-meta">Los ${rule.kind === "income" ? "ingresos" : "gastos"} con ${rule.words.length === 1 ? "esa palabra" : "esas palabras"}${importe} ${destino}; ${ahora}.</span>${linea90 ? `
+        <span class="mov-v2-meta mov-v2-regla-90">${escapeHtml(linea90)}</span>` : ""}</div>
       <button type="button" class="e19-btn e19-btn-secondary" data-mov-v2-regla-quitar="${escapeHtml(rule.key)}" aria-label="Quitar la regla de palabras «${escapeHtml(rule.shown)}»">Quitar</button>
     </li>`;
   });
   return `<details class="mov-v2-reglas" id="movV2Reglas"${movV2ReglasAbiertas ? " open" : ""}>
-    <summary>${reglas.length === 1 ? "Una regla por palabras" : `${reglas.length} reglas por palabras`}</summary>
+    <summary>${reglas.length === 1 ? "Una regla por palabras" : `${reglas.length} reglas por palabras`}${paraRevisar ? ` · ${paraRevisar} para revisar` : ""}</summary>
     <p class="mov-v2-meta">Clasifican solas lo que llega con esas palabras, aunque cambie el resto del concepto. Se crean en Clasificar («Recordar también por palabras»).</p>
     <ul class="mov-v2-esperados" aria-label="Reglas por palabras">${filas.join("")}</ul>
   </details>`;
