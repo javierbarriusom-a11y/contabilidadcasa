@@ -72,6 +72,15 @@ Esta autorización tampoco necesita repetirse en cada sesión: ya quedó tomada 
 
 ## Cada conversación nueva: análisis crítico; cada semana, diez grandes funcionalidades
 
+**Vigente desde el 15/12/2026 (el usuario lo repitió con estas palabras y pidió que quede «para siempre»):** el ritmo de las diez vuelve a ser **cada
+conversación nueva**, no una vez por semana. Cada una: (1) revisar el backlog (`docs/BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md`) y **comprobar contra el código**
+lo que figure como pendiente antes de reproponerlo (varias «nuevas» ya existían: N130, N132, N140); (2) análisis crítico de la app con datos; (3) diez
+funcionalidades nuevas numeradas a continuación de la última `N`, guardadas en `docs/PROPUESTA_NUEVAS_FUNCIONES_<fecha>_Nxx-Nyy.md` y añadidas al backlog el
+mismo día. **Con una condición que añado yo, por crítica:** cada tanda dice cuántas pendientes hay y **qué retira o pliega**; si el backlog crece más de lo
+que se construye, la siguiente tanda empieza por recortar, no por añadir. Proponer no es construir: rige la regla E1 durante cualquier congelación. Lo de
+abajo es el texto histórico (ritmo semanal D-N88 b, vigente hasta el 15/12) y sigue valiendo en todo lo demás.
+
+
 **Ritmo cambiado el 8/12/2026 (D-N88 b, «semanales»):** el análisis crítico sigue en **cada** conversación; las diez funcionalidades nuevas,
 **una vez por semana** (de lunes a domingo): la primera conversación de la semana mira si ya hay un `docs/PROPUESTA_NUEVAS_FUNCIONES_<fecha>_*`
 con fecha de esa semana y, si no lo hay, las propone. **Aclarado el 10/12 (hoja del hogar: «semanal, empezando hoy»):** la semana se cuenta desde

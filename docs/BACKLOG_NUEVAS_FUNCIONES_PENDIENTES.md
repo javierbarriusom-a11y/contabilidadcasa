@@ -1,4 +1,4 @@
-# Backlog de funcionalidades nuevas pendientes (N25-N157) · 14/12/2026
+# Backlog de funcionalidades nuevas pendientes (N25-N170) · 15/12/2026
 
 > Mapa de todos los backlogs del repositorio: [`../BACKLOG_INDICE.md`](../BACKLOG_INDICE.md)
 
@@ -19,6 +19,8 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 ## 2. Pendientes, por tema
 
 ### 2.1 Previsión y Agenda (el refactor pedido el 9/12; ver `docs/PROPUESTA_PREVISION_PANEL_2026-12-09.md`)
+
+> **Comprobado contra el código el 15/12** (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-15_N161-N170.md` §2): **no existen** N76, N77, N78, N80, N73, N69, N74; **existen en parte** N84 (propongo cerrarla), N52 (propongo descartarla), N90, N68, N93, N96. La tanda N161-N170 absorbe N76+N77 (N162), N96 (N163), N73 (N164), N78 (N165), N90 resto (N166), N69 (N167), N80 (N169, descartar) y N65-B (N170).
 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
@@ -148,7 +150,7 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 |---|---|---|---|
 | N138 | Movimientos: selección múltiple y barra de acciones | ⏳ | **P1**; no votada en D-N91 (sigue esperando) |
 | N139 | Movimientos: vistas guardadas | ⏳ ✂ | P2; no debe sumar titulares |
-| N140 | Higiene de reglas (chocan, duermen, se pisan) | ✔ «sí» 15/12, por construir | Recortar a «aciertos en 90 días» por regla; «pisar» y «Subirla» no existen (gana la más concreta). `docs/AUDITORIA_N140_N141_N143_2026-12-14.md` |
+| N140 | Higiene de reglas, recortada a «aciertos en 90 días» | ✅ **hecha 15/12** (`?v3=1`) | **Premisa corregida otra vez:** la lista de reglas por palabras vive en **Movimientos** (`#movV2Reglas`), no en Ajustes (`#a18RuleList` es el reparto entre titulares). Ya contaba «ahora clasifica N» (todo el histórico); se añade «ha acertado N veces en 90 días» (los 90 días acaban en el último movimiento cargado; con menos de 90 días: «aún no se puede decir») y «N para revisar» en el resumen. No quita nada solo. `tests/n140-reglas-aciertos.spec.cjs` |
 | N141 | Perfil de extracto: banco reconocido y aviso de formato | ✅ recortada, hecha 15/12 (`?v3=1`) | Medio hecho (WP-51); **un cambio de formato no avisa (comprobado)**: banda en el paso 1 comparando papeles de columna con el último extracto de la cuenta. «Sí» del hogar el 15/12 |
 | N142 | Archivar partidas sin uso sin perder el histórico | ⏳ ✂ | P2; ayuda a N38 |
 | N143 | Efectivo: «retiradas de cajero» como sobre estimado | ✅ cifra hecha 15/12 (`calidad.efectivo` en el informe N26); decidir con el informe: < 5 % descartar | Aparcada: el 5 % no se puede medir hoy; pide una cifra nueva en el informe N26 (espera el «sí») |
@@ -173,6 +175,23 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 
 **Hecha:** opción A en Ajustes (diez grupos plegados) y los seis análisis de Deuda › Contratos en «Análisis de la deuda»; superficie 159 → 125. **Hecha también (N160, 14/12):** Inversión › Cartera, reordenada y plegada (11 → 7 titulares). **Decidido:** «Capacidad de endeudamiento» se queda en sus dos pantallas.
 
+### 2.13 Tanda del 15/12, «cada conversación» (N161-N170, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-15_N161-N170.md`)
+
+Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. Orden propuesto: N161 → N162 → N163 → N168 → N164 → N166 (con números) → N167 → N165 → N170. N159 queda libre (nunca se usó).
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| N161 | Un solo «punto más bajo» (seis reducciones → una; prueba de gemelas) | ⏳ | **P1**, M; tabla de diferencias antes de fusionar |
+| N162 | Ajustar con alcance y con memoria (N76 + N77): «de ene a dic», «Ajustes hechos» tras recargar | ⏳ | **P1**, M; antes, saber qué vio «confuso» el hogar en N75 (D-N79) |
+| N163 | Mapa de pagos y Esperados leen la Agenda (N65-C recortada, con N96) | ⏳ | **P1**, L; depende de N161 |
+| N164 | «Por revisar»: lo que la previsión no sabe (une N73 y la tarjeta «no cuenta X €») | ⏳ ✂ | **P1**, L; tope de 5 filas, contador de uso |
+| N165 | Naturaleza de la partida sugerida (N78) | ⏳ | P2, tras N164 |
+| N166 | La previsión parte del último saldo real (N90 resto) | ⏳ | **Cambia cifras: consultar con la tabla de diferencias** |
+| N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ⏳ | P2, S |
+| N168 | Una frase de veredicto con confianza, igual en Hoy y Previsión | ⏳ ✂ | **P1**, S-M; depende de N161 |
+| N169 | Tarjetas por titular (N80) | ⏳ | **Mi voto: descartar por ahora**; medir antes con el informe N26 |
+| N170 | Hoja de una ocurrencia (N65-B recortada) | ⏳ | P2, tras N162 |
+
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
 - **Rama sobrante `claude/colchon-nombres`** (mismo commit que la asignada): la borra el hogar en GitHub (desde aquí no hay permiso). También `claude/barra-r2-safari`.
@@ -181,7 +200,7 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 - **De la auditoría:** ~920 colores fijos (refactor grande), peso de carga, reconciliar F2/F3 de verdad (una sola medida de colchón), «Ver cuadro» (`visual-detail`).
 - **«Después de enseñarla»:** compartir datos con la cuenta de la segunda persona (A3 opción 2, hoy la RLS no lo permite), el fallo de que abrir Ajustes pide una subida (`ensureOwnership`), P4 (b), «¿Era de ago 26?», unificar «+ Nueva partida», R1 fase C, TRE-22/23, R4 (Decidir, hasta tener los datos del crédito), CAT-10/12/14/15, E10, la regla fija de «Colchón deuda» y «Hucha Coche» del Cuadro de mandos antiguo.
 - **Rediseño «De la cifra al veredicto» (R6-R12)**, `docs/PROPUESTA_REDISENO_2026-12-09.md`: D-N89 (2) mayúsculas y (3) cuándo, **sin respuesta**.
-- **Las diez funcionalidades semanales** (D-N88 b): contadas desde el 10/12 (N118-N127 es la de esa fecha); la del **17/12 (N128-N137) se hizo ya el 10/12** a petición del hogar; la del **24/12 se hizo ya el 14/12 con veinte (N138-N157)**; la siguiente, el **31/12** (N159-; **N158** = Contratos con liquidación directa, petición del hogar del 14/12, ✅ `?v3=1`).
+- **Desde el 15/12 las diez vuelven a ser «cada conversación»** (reiterado por el usuario; `CLAUDE.md`). Hecha hoy: N161-N170. Lo siguiente en este párrafo es histórico. **Las diez funcionalidades semanales** (D-N88 b): contadas desde el 10/12 (N118-N127 es la de esa fecha); la del **17/12 (N128-N137) se hizo ya el 10/12** a petición del hogar; la del **24/12 se hizo ya el 14/12 con veinte (N138-N157)**; la siguiente, el **31/12** (N159-; **N158** = Contratos con liquidación directa, petición del hogar del 14/12, ✅ `?v3=1`).
 - **Nota (14/12):** el candado de N103 («Solo mirar») no cifra los datos del dispositivo: protege de errores, no del robo del móvil. El cifrado en reposo depende de N107; el bloqueo con passkey sigue en «más tarde» (quinta auditoría).
 - **Abierto (14/12):** N75 probada con `?v3=1` y marcada «confuso» por el hogar: preguntar qué vio. B2 sin casilla, D-N85, captura de «¿Llego?», B4 (extracto) y N26 sin cerrar: el hito sigue siendo el 22/12.
 - **Esperando al hogar:** N15 (entrevista), N17/N18 (14/1 y 14/12), D-N68 (c-g), D-N69, informe de N26 hacia el 18-20/12.
