@@ -1334,6 +1334,7 @@ function isActiveInMonth(monthStart, endDate) {
 // como excluida con motivo, cualquier clave nueva. Declarada junto a storageSet(), que la consulta.
 const BACKUP_LOCAL_STORES = [
   "fiscal-data", // WP-23 PR-2: los datos fiscales que teclea el hogar (por declarante) para la campaña de fin de año
+  "prevision-ajustes", // N162: el libro de «Ajustes hechos» de Previsión (qué se ajustó, de qué mes a cuál y cómo deshacerlo; lo escribe Previsión únicamente con la bandera v3)
   "fiscal-done", // WP-23 PR-3: qué tareas de la campaña fiscal ha marcado el hogar como hechas y el día en que las marcó
   "nombres-movimientos", // 3/12/2026: el nombre propio que el hogar le pone a un movimiento o a todos los de un concepto (solo se lee; el texto del banco no cambia)
   "forecast-bridge-snapshots", // WP-43: la previsión a 31/12 congelada en cada cierre firmado

@@ -15,6 +15,7 @@
     { "id": "N145", "nombre": "Del gráfico a la agenda: «Qué pasa ese día» abre la Agenda en ese día", "desde": "2026-12-14", "archivos": ["views/prevision-v2.js"] },
     { "id": "N158", "nombre": "Contratos: una deuda entra en el plan sin cuota ni TAE si se quita con una liquidación directa", "desde": "2026-12-14", "archivos": ["views/deuda-contratos-v2.js"] },
     { "id": "N141", "nombre": "Importar extracto: avisa si el fichero no se parece al último extracto de la misma cuenta", "desde": "2026-12-15", "archivos": ["extracto-perfiles-ui.js"] },
+    { "id": "N162", "nombre": "Previsión › Ajustar: alcance elegible («solo este mes» a «hasta fin de año») y «Ajustes hechos», que se pueden deshacer también tras recargar", "desde": "2026-12-15", "archivos": ["views/prevision-v2.js"] },
     { "id": "N140", "nombre": "Movimientos › reglas por palabras: cuántas veces ha acertado cada una en 90 días y cuántas hay para revisar", "desde": "2026-12-15", "archivos": ["views/movimientos-v2.js"] },
     { "id": "Cierre histórico", "nombre": "Cierre: cerrar como histórico los meses anteriores al primero firmado, sin guardar saldos ni patrimonio", "desde": "2026-12-15", "archivos": ["views/cierre.js"] },
     { "id": "N75 (estilos)", "nombre": "Estilos de la vista previa del suelo", "desde": "2026-12-10", "archivos": ["tema-v2.css"] }

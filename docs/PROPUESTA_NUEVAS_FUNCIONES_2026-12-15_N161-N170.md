@@ -118,3 +118,8 @@ Cada una: **sección · problema · diseño (390 px, vacío/error/carga, teclado
 - **Pendientes antes de hoy:** 79 filas del backlog sin ✅ ni ✔ (contadas con `grep`; alguna es «ya existía» y cuenta). **Esta tanda añade 10** y **propone cerrar o recortar 5** (N84 cerrar, N52 descartar, N68/N93/N96 recortar) → neto +5 si todo se acepta.
 - **Mi orden:** N161 → N162 → N163 → N168 → N164 → (N166 con números) → N167 → N165 → N170; **N169 descartar**.
 - **Preguntas al hogar (D-N92):** (a) ¿qué vio «confuso» en N75?; (b) ¿sí al orden N161→N162→N163 a partir del 23/12?; (c) ¿cerrar N84 y descartar N52?; (d) ¿ver la tabla de diferencias de N166 antes de decidir?
+
+## 6. Lo construido el mismo día (N161 y N162, con «sí» del usuario) y lo que corrigieron de esta propuesta
+
+- **N161 — premisa corregida:** el contrato de la previsión ya tenía `lowPoint` (FX-02) y Previsión lo usaba en 8 sitios; lo que sobraba eran **dos** reducciones de fin de día (avisos de Hoy, suelo de la cuenta corriente), no cinco. El «mínimo dentro del día» (`extremePoint`, Cierre) y el mínimo mensual del plan (`minLiquidity`) **miden otra cosa**: ahora constan como diferencias declaradas en `docs/gobierno/cifras-gemelas.json`. Sin cambio visible.
+- **N162 — premisa corregida:** el «Qué ocurrirá» **ya decía** «de ene 2027 a dic 2027: 12 meses»; lo que faltaba era poder elegirlo y que el deshacer sobreviviera a recargar. Hecho solo para «Ajustar». **Fuera de esta entrega** (a decir): «Usar lo medido», «Usar el día N» y «+ Movimiento previsto» siguen sin libro; deshacer no enseña vista previa del suelo (podría empeorarlo); la lista vacía no se muestra (en vez del texto «Aún no habéis ajustado nada» propuesto) para no sumar ruido.
