@@ -258,5 +258,42 @@
     };
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, anclaje });
+  /**
+   * N163 (15/12/2026, solo lectura): cotejo de los pagos del mapa anual (canonical-large-payments.js) con lo que la previsión de caja cuenta
+   * en la Agenda. Casa por nombre (sin mayúsculas) y mes, solo con salidas; si hay varias ese mes, suma los importes y toma la primera fecha.
+   * No decide cuál es la verdad: dice si coinciden. Lo que no casa no aparece (no se avisa de lo que no se sabe comparar).
+   * pagos: [{ id, label, monthKey, day, amount }]; items: las ocurrencias de build() (con dias 365). Devuelve { [id]: { fecha, dia, certeza,
+   * porQue, importe, coincideDia (null si el mapa no tiene día), coincideImporte (null si no tiene importe) } }.
+   */
+  function cotejar(pagos, items) {
+    const salidas = (Array.isArray(items) ? items : []).filter((item) => item && item.kind === "outflow");
+    const porClave = new Map();
+    salidas.forEach((item) => {
+      const clave = `${text(item.label).toLowerCase()}|${text(item.date).slice(0, 7)}`;
+      if (!porClave.has(clave)) porClave.set(clave, []);
+      porClave.get(clave).push(item);
+    });
+    const salida = {};
+    (Array.isArray(pagos) ? pagos : []).forEach((pago) => {
+      const lista = porClave.get(`${text(pago?.label).toLowerCase()}|${text(pago?.monthKey)}`);
+      if (!pago?.id || !lista?.length) return;
+      const orden = lista.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+      const primero = orden[0];
+      const importe = round2(orden.reduce((sum, item) => sum + item.amount, 0));
+      const tieneDia = Number.isFinite(Number(pago.day)) && Number(pago.day) > 0;
+      const tieneImporte = pago.amount !== null && pago.amount !== undefined && Number.isFinite(Number(pago.amount));
+      salida[pago.id] = {
+        fecha: primero.date,
+        dia: Number(primero.date.slice(8, 10)),
+        certeza: primero.certeza,
+        porQue: primero.porQue,
+        importe,
+        coincideDia: tieneDia ? orden.some((item) => Number(item.date.slice(8, 10)) === Number(pago.day)) : null,
+        coincideImporte: tieneImporte ? Math.abs(importe - Number(pago.amount)) <= 0.5 : null,
+      };
+    });
+    return salida;
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, anclaje, cotejar });
 });
