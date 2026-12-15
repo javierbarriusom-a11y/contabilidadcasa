@@ -300,7 +300,8 @@
    * dinero de una meta ya está ahorrado (o no) y no sale el día de la fecha, así que no entran en «entra/sale» ni en «saldo después».
    * Una meta vencida con algo por reunir se incluye marcada (`vencida`), porque es lo que más conviene ver. Pura: no lee ni guarda nada.
    */
-  function metas(goals, { today, dias } = {}) {
+  function metas(goals, opciones) {
+    const { today, dias } = /** @type {{ today?: string, dias?: number }} */ (opciones || {});
     const hoy = text(today);
     const limite = addDays(hoy, Number(dias) || 0);
     return (Array.isArray(goals) ? goals : [])
