@@ -621,6 +621,7 @@ function datosImportarStep1Markup() {
     <strong>${escapeHtml(session.fileMeta.fileName)}</strong>
     <p class="e19-kpi-note">Formato reconocido · ${session.rows.length} ${session.rows.length === 1 ? "movimiento" : "movimientos"} · del ${escapeHtml(formatIsoDate(summary.from))} al ${escapeHtml(formatIsoDate(summary.to))}.</p>
     ${repeatedNote}${closedNote}
+    <div id="extractoParecidoBanda">${typeof extractoParecidoHtml === "function" ? extractoParecidoHtml(session.fileMeta.bankAccount || "", session.fileMeta.fileName) : ""}</div>
     ${typeof datosImportarQueCambiaHtml === "function" ? datosImportarQueCambiaHtml(session, summary) : ""}
     <label class="datos-importar-account-select">
       <span>¿De qué cuenta es este extracto?</span>
@@ -641,6 +642,7 @@ function handleDatosImportarAccountChange() {
   const select = qs(datosImportarTarget().accountSelectId);
   if (!select || !datosImportarSession) return;
   datosImportarSession.fileMeta.bankAccount = select.value || "";
+  if (typeof extractoParecidoRender === "function") extractoParecidoRender(); // N141
   datosImportarPersistDraft();
 }
 
@@ -763,6 +765,7 @@ async function handleDatosImportarConfirmar() {
   });
   if (!motivo) return;
   const result = datosImportarApply(session, { motivo });
+  if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
   datosImportarSession = null;
   datosImportarLastResult = { ...result, fileName: session.fileMeta.fileName };
   renderDatosImportar();

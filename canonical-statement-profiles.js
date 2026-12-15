@@ -509,6 +509,22 @@
 
   const removeProfile = (list, name) => normalizeProfiles(list).filter((p) => p.name.toLowerCase() !== text(name).toLowerCase());
 
+  // ---------------------------------------------------------------- N141: ¿se parece al último extracto de esta cuenta?
+  /** Papeles de columna de una lectura (sin repetir, sin «ignorar»): lo que identifica el formato aunque el banco renombre las cabeceras. */
+  function roleSignature(analysis) {
+    if (!analysis || !analysis.ok || !Array.isArray(analysis.columns)) return [];
+    return [...new Set(analysis.columns.map((c) => c.role).filter((r) => r && r !== "ignore"))].sort();
+  }
+
+  /** Compara la lectura con los papeles recordados del último extracto importado de la misma cuenta. {estado:"primero"|"igual"|"distinto", faltan, nuevas}. */
+  function compareToPrevious(previousRoles, analysis) {
+    const now = roleSignature(analysis);
+    if (!Array.isArray(previousRoles) || !previousRoles.length) return { estado: "primero", faltan: [], nuevas: [] };
+    const faltan = previousRoles.filter((r) => !now.includes(r));
+    const nuevas = now.filter((r) => !previousRoles.includes(r));
+    return { estado: faltan.length || nuevas.length ? "distinto" : "igual", faltan, nuevas };
+  }
+
   // ---------------------------------------------------------------- diagnóstico
   const ROLE_LABEL = { date: "fecha", valueDate: "fecha valor", movement: "concepto", details: "más datos", amount: "importe", debit: "debe", credit: "haber", balance: "saldo", sign: "signo", ignore: "ignorar", "": "sin papel" };
   const DELIM_LABEL = { ";": "punto y coma", ",": "coma", "\t": "tabulador", "|": "barra vertical" };
@@ -535,6 +551,6 @@
   return Object.freeze({
     SCHEMA_ID, MAX_PROFILES, ROLES, DATE_ORDERS, DELIMITERS, ROLE_LABEL, DELIM_LABEL,
     decode, parseRecords, detectDelimiter, headerRole, parseNumber, detectDecimal, parseDate, detectDateOrder,
-    analyze, normalizeProfiles, profileFromAnalysis, upsertProfile, removeProfile, diagnosticText,
+    analyze, roleSignature, compareToPrevious, normalizeProfiles, profileFromAnalysis, upsertProfile, removeProfile, diagnosticText,
   });
 });

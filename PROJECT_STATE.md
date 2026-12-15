@@ -130,6 +130,15 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 15 de diciembre de 2026 (1): N141 recortada, tras `?v3=1`, y respuestas de la hoja de revisión del 22/12
+
+**Respuestas del hogar (hoja de revisión):** los 7 pasos para «declarar cerrada» siguen **abiertos**; las diez funciones del 8/12 marcadas «gradúa» con «usos: ?»; N144/N145/N146/N158 «bien»; **sí** a N140 recortada, N141 recortada y N143 (una cifra en el informe N26); N75 «confuso» sin explicar.
+**Decisión mía, razonada:** hoy **no se gradúa nada**. El criterio (`docs/gobierno/graduacion.md`) pide ≥ 3 usos en 14 días medidos («sin datos no se gradúa»), la revisión toca el 22/12 y graduar quita la bandera para todo el hogar, incluida la segunda persona. El 22/12 hacen falta los usos por función (Ajustes › Funciones en prueba). N75 no es graduable mientras «confuso» no se explique.
+**N141 construida (solo con `?v3=1`):** al importar un extracto con cuenta elegida se recuerda en `statement-profiles-data` (ya en la copia) los **papeles de columna** del último importado de esa cuenta (solo estructura, nunca conceptos ni importes). En el paso 1 una banda dice: «Primer extracto de <cuenta>», «✔ Mismo formato» o, ámbar, «no se parece al último extracto de <cuenta> (faltan: fecha valor…)». Se compara por papeles, no por nombres (cabeceras renombradas con los mismos papeles = igual). Sin cuenta elegida no dice nada (no hay alarma falsa). Motor: `roleSignature` y `compareToPrevious` en `canonical-statement-profiles.js`.
+**Hallazgo:** renombrar «Importe» a «Cantidad neta» **no** es un hueco: el motor lo sigue reconociendo como importe por el contenido; el hueco real era la columna que desaparece (p. ej. la fecha valor).
+**Pruebas:** `tests/n141-extracto-parecido.test.cjs` (3) y `tests/n141-extracto-parecido.spec.cjs` (3 e2e, 390 y 1280 px, y sin bandera nada). N137: 15 funciones en la lista. Se archivó a `docs/historial/` la entrada 20/11 (508).
+**Siguiente:** N143 (cifra «% del gasto variable en Efectivo» en el informe N26) y N140 (aciertos en 90 días por regla).
+
 ## Cierre de sesión — 14 de diciembre de 2026 (9): N160 Inversión › Cartera plegada («Confirma el despliegue del 816 y sigue con plegar Cartera»)
 
 **Despliegue del 816 (N158) confirmado** (`e0ad282c`, «Verify and deploy Pages» con éxito).
@@ -1609,19 +1618,6 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **El CI vio tres más** (primera pasada en rojo, a los 5 minutos, en `test:mobile-overflow`): con sus fuentes, algo más anchas que las de la máquina de desarrollo, a 320 px se salían también los botones de guardar de Plan › partidas y del detalle visual (`.visual-save-panel`, ahora el texto encima y los botones debajo) y los de cada estrategia de Deuda › Comparar (ahora bajan de línea). No es un fallo al azar: es el margen de las fuentes. Arreglados con el mismo criterio (solo por debajo de 360 px) y comprobado en local a 320, 300 y 290 px (204 visitas sin nada cortado), para dejar margen.
 - **Pruebas:** `tests/dec38-reflujo-320.test.cjs` (1) y el anchos de `t9-recorte-pantalla`; versiones de `styles.css` y `design-tokens.css` a `20261120dec38`.
 - **Validación:** `npm run verify` en verde, salida 0: `npm test` 6.810/6.810 (+1). Batería completa en local: **468/468** (24,6 min).
-
-## Cierre de sesión — 20 de noviembre de 2026 (508): DEC-14 y DEC-39; lo que queda de la décima, con lo que necesita decisión
-
-- **El hogar:** «Sigue con todo lo que puedas que no depende de nosotros». Lo que queda de la décima auditoría (§5 y §6), separado en lo que se puede hacer sin decisión y lo que no.
-- **DEC-14** (Clasificar): sin reglas del comercio, nombre de partida ni palabras en común (o si CLA-03 solo da confianza baja), la propuesta puede venir del calendario: `canonical-pattern-rules.js`, `recurring`, la partida a la que ya fueron en dos meses distintos o más movimientos del mismo signo con importe ± 10 % (mínimo 1 €) y a ± 3 días del mismo día del mes (con la vuelta del cambio de mes). Confianza media como mucho y el porqué («Se carga cada mes hacia el día 5 por unos 42 €; en 2 meses distintos lo llevasteis a esta partida»); con empate, nada. Solo propone: la regla guardada no mira el día. Falta validarla con la huella del banco del hogar (DEC-13).
-- **DEC-39** (todas las pantallas): sin red, una línea ámbar bajo el chip de la nube («Sin conexión · los datos son los de este dispositivo. Lo que cambiéis se guarda aquí», y con sesión, «…y se subirá a la nube al volver la conexión») y los botones de la nube apagados con «Necesita conexión a internet»; al volver, como estaban (solo enciende los que apagó él) y, con sesión, se intenta ya el guardado pendiente (la cola lo reintenta sola cada 10 s y la bandeja durable sobrevive a una recarga). `sin-conexion-ui.js`; app.js lo repinta al cambiar el chip.
-- **No hecho, y por qué:**
-  - **DEC-21** (un nombre para cada colchón): unas 800 apariciones de «colchón», «reserva protegida», «reserva operativa», «suelo» y «fondo de emergencia», que no son sinónimos sino conceptos distintos (el suelo de la política, la reserva operativa de Ajustes, el objetivo en meses). Elegir qué palabra es qué es una decisión de vocabulario del hogar, no un barrido.
-  - **DEC-03** (una insignia de procedencia): fundiría tres indicadores que dicen cosas distintas (real/simulación/decisión aplicada, dónde se guardan los datos y «Saldos estimados» de Hoy); quitaría «Simulación» de esas pantallas y cambia Hoy fuera de su cambio semanal. Se consulta.
-  - **DEC-17** (deshacer una tanda días después): con extractos nuevos de por medio, los reales hay que recalcularlos sin tocar los meses firmados; riesgo de cifras. Más adelante, con su diseño.
-  - **DEC-38** (texto al 200 %): la app usa tamaños fijos en px; el texto grande del sistema no les afecta y lo que cuenta es el zoom de página (≈ 195 px de ancho a 390 px). Primero medir.
-- **Pruebas:** `tests/dec14-recibo-importe-dia.test.cjs` (4), `tests/dec39-sin-conexion.test.cjs` (3), una de integración en `redis-a5-clasificar` y la e2e «DEC-39 · Sin conexión» (red cortada de verdad). Versiones: `app.js` y `styles.css` a `20261120dec39`, `novedades.js`, `canonical-pattern-rules.js` y `views/clasificar-v2.js`. Dos líneas de Novedades.
-- **Validación:** `npm run verify` en verde, salida 0: `npm test` 6.809/6.809 (+8). Batería completa en local: 467/467 con DEC-14 solo y **468/468** con DEC-39 (25,4 min).
 
 ## Cierre de sesión — 11 de diciembre de 2026 (3): N134 «Qué cambia» antes de importar («Continúa»)
 

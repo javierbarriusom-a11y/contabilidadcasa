@@ -14,6 +14,7 @@
     { "id": "N146", "nombre": "Gastos anuales: lo que debería llevarse apartado (línea del mapa de pagos grandes)", "desde": "2026-12-14", "archivos": ["mapa-pagos-ui.js", "canonical-large-payments.js"] },
     { "id": "N145", "nombre": "Del gráfico a la agenda: «Qué pasa ese día» abre la Agenda en ese día", "desde": "2026-12-14", "archivos": ["views/prevision-v2.js"] },
     { "id": "N158", "nombre": "Contratos: una deuda entra en el plan sin cuota ni TAE si se quita con una liquidación directa", "desde": "2026-12-14", "archivos": ["views/deuda-contratos-v2.js"] },
+    { "id": "N141", "nombre": "Importar extracto: avisa si el fichero no se parece al último extracto de la misma cuenta", "desde": "2026-12-15", "archivos": ["extracto-perfiles-ui.js"] },
     { "id": "N75 (estilos)", "nombre": "Estilos de la vista previa del suelo", "desde": "2026-12-10", "archivos": ["tema-v2.css"] }
   ]
 }

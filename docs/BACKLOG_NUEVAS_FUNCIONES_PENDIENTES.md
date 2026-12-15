@@ -148,10 +148,10 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 |---|---|---|---|
 | N138 | Movimientos: selección múltiple y barra de acciones | ⏳ | **P1**; no votada en D-N91 (sigue esperando) |
 | N139 | Movimientos: vistas guardadas | ⏳ ✂ | P2; no debe sumar titulares |
-| N140 | Higiene de reglas (chocan, duermen, se pisan) | 🔎 auditada 14/12 | Recortar a «aciertos en 90 días» por regla; «pisar» y «Subirla» no existen (gana la más concreta). `docs/AUDITORIA_N140_N141_N143_2026-12-14.md` |
-| N141 | Perfil de extracto: banco reconocido y aviso de formato | 🔎 auditada 14/12 | Medio hecho (WP-51); **un cambio de formato no avisa (comprobado)**: aviso dentro del panel, de M a S. Espera el «sí» |
+| N140 | Higiene de reglas (chocan, duermen, se pisan) | ✔ «sí» 15/12, por construir | Recortar a «aciertos en 90 días» por regla; «pisar» y «Subirla» no existen (gana la más concreta). `docs/AUDITORIA_N140_N141_N143_2026-12-14.md` |
+| N141 | Perfil de extracto: banco reconocido y aviso de formato | ✅ recortada, hecha 15/12 (`?v3=1`) | Medio hecho (WP-51); **un cambio de formato no avisa (comprobado)**: banda en el paso 1 comparando papeles de columna con el último extracto de la cuenta. «Sí» del hogar el 15/12 |
 | N142 | Archivar partidas sin uso sin perder el histórico | ⏳ ✂ | P2; ayuda a N38 |
-| N143 | Efectivo: «retiradas de cajero» como sobre estimado | 🔎 auditada 14/12 | Aparcada: el 5 % no se puede medir hoy; pide una cifra nueva en el informe N26 (espera el «sí») |
+| N143 | Efectivo: «retiradas de cajero» como sobre estimado | ✔ «sí» 15/12 (una cifra en el informe N26), por construir | Aparcada: el 5 % no se puede medir hoy; pide una cifra nueva en el informe N26 (espera el «sí») |
 | N144 | «Mes raro»: marcar un periodo como excepcional | ✅ 14/12 (`?v3=1`) | Reutiliza el «mes excepcional» de PVC16 (no hay segunda lista); excluye de base, estacionalidad y «Usar lo medido»; tope de 3 de los últimos 12. «¿Me fío?» no se toca a propósito |
 | N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ✅ 14/12 (`?v3=1` + `?agenda=1`, recortada) | El panel del día y «Qué lo mueve» ya existían (FX-10); se añadió solo el puente inverso al ya existente «Ver ese día en el gráfico». Sin etiqueta flotante nueva ni atajos de teclado nuevos |
 | N146 | Bolsa de gastos anuales (trozo de la reserva protegida) | ✅ 14/12 (`?v3=1`, recortada) | **No es una tarjeta nueva**: ~80 % ya existía (mapa WP-49, «De verdad libre» XPR-08, huchas). Se añadió una línea «Debería llevarse apartado» al mapa; no cambia cifras ni compara con la cuenta de ahorro |
