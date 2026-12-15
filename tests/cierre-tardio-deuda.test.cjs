@@ -18,3 +18,7 @@ test("un cierre tardío no pisa la foto de deuda de un cierre posterior", () => 
   assert.equal(guard("2026-11", "2026-12"), true);
   assert.equal(guard("", "2026-08"), true);
 });
+
+test("el cierre histórico no cuenta como «último cierre» para «qué cambió» (usa el motivo, que sobrevive a la recarga desde la nube)", () => {
+  assert.match(read("app.js"), /isClosedMonthKey\(item\.monthKey\) && !String\(item\.reason \|\| ""\)\.startsWith\("Histórico aceptado como cierto"\)/);
+});

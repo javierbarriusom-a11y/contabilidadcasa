@@ -241,8 +241,8 @@ const VIEW_CHUNKS = {
   "inversion-fiscal": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-fiscal" },
   "inversion-jubilacion": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-jubilacion" },
   "inversion-apalancamiento": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-apalancamiento" },
-  cierre: { src: "views/cierre.js?v=20261129n13", rootId: "cierre" },
-  conciliar: { src: "views/cierre.js?v=20261129n13", rootId: "conciliar" },
+  cierre: { src: "views/cierre.js?v=20261215cierreh", rootId: "cierre" },
+  conciliar: { src: "views/cierre.js?v=20261215cierreh", rootId: "conciliar" },
   analisis: { src: "views/analisis.js?v=20261130n28", rootId: "analisis" },
   "escenario-simular": { src: "views/escenarios.js?v=20261116xda10", rootId: "escenario-simular" },
   "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10", rootId: "escenario-aplicar" },
@@ -25462,7 +25462,7 @@ window.FinanceP2Bridge = {
     // HD-2: sin revisión E15 previa, "qué cambió" caía a sinceTime=0 y volcaba el historial
     // completo de movimientos. Decidido el 3-sep-2026: el último cierre de mes (A1-2) como fuente
     // por defecto; si tampoco hay ningún mes cerrado, 30 días como último recurso.
-    const lastClosedMonth = monthClosures.filter((item) => item.status === "closed" && isClosedMonthKey(item.monthKey))
+    const lastClosedMonth = monthClosures.filter((item) => item.status === "closed" && isClosedMonthKey(item.monthKey) && !String(item.reason || "").startsWith("Histórico aceptado como cierto"))
       .sort((a, b) => String(b.closedAt || b.occurredAt).localeCompare(String(a.closedAt || a.occurredAt)))[0];
     const lastReviewAt = lastReview?.completedAt || lastClosedMonth?.closedAt || lastClosedMonth?.occurredAt
       || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
