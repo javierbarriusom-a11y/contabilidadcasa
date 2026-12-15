@@ -99,6 +99,7 @@
     if (!c || typeof c !== "object") return null;
     const r = c.recibos && typeof c.recibos === "object" ? c.recibos : null;
     const n = c.nombres && typeof c.nombres === "object" ? c.nombres : null;
+    const e = c.efectivo && typeof c.efectivo === "object" ? c.efectivo : null;
     return {
       meses: entOnull(c.meses, 600),
       movimientos: entOnull(c.movimientos),
@@ -106,6 +107,7 @@
       reglas: entOnull(c.reglas),
       recibos: r ? { vivos: entero(r.vivos), subida: entero(r.subida), nuevo: entero(r.nuevo), variable: entero(r.variable), parados: entero(r.parados) } : null,
       nombres: n ? { conceptos: entero(n.conceptos), reconocidos: entero(n.reconocidos), movimientos: entero(n.movimientos), movReconocidos: entero(n.movReconocidos) } : null,
+      efectivo: e ? { pct10: entOnull(e.pct10, 1000), mov: entero(e.mov), meses: entero(e.meses) } : null, // N143: décimas de % del gasto variable de 12 meses en «Efectivo»; null = no medible (dato ausente no es cero)
     };
   }
 
@@ -183,7 +185,7 @@
   }
 
   const CLAVES = new Set(["v", "generado", "uso", "dispositivos", "ancho", "alto", "instalada", "nube", "copiaDias", "persistente", "desde", "hoy", "calidad", "area", "px", "n", "clasico", "pantallas", "ruta", "fallos", "arranque", "mediana", "p90", "vueltas", "cortas",
-    "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos",
+    "meses", "movimientos", "pctPartida", "reglas", "recibos", "vivos", "subida", "nuevo", "variable", "parados", "nombres", "conceptos", "reconocidos", "movReconocidos", "efectivo", "pct10", "mov",
     "sistema", "dpr10", "seguraArriba", "seguraAbajo", "letraBase", "escala", "camposPequenos", "minTexto", "minSelect", "minArea", "zoomsAlEnfocar", "campos", "motorN", "motorPrimera", "motorMediana", "motorP95"]);
 
   /**

@@ -130,6 +130,13 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 15 de diciembre de 2026 (3): N143 — una cifra nueva en el informe N26 («Confirma el despliegue del 819 y sigue con N143»)
+
+**Despliegue del 819 (agosto) confirmado** (`bb85d71a`, «Verify and deploy Pages» con éxito).
+**N143 (el «sí» del hogar era para una sola cifra):** `calidad.efectivo` en el informe de N26 = `{ pct10, mov, meses }`: décimas de % del gasto variable operativo de los últimos 12 meses que es la categoría «Efectivo» (lo que se retira en cajero cuenta el día de la retirada), número de movimientos en Efectivo y meses con gasto variable. **Solo agregados** (la segunda comprobación de privacidad la pasa; claves nuevas en la lista blanca: `efectivo`, `pct10`, `mov`). Sin gasto variable en el periodo: `null`, no 0. Cálculo en `informeUsoEfectivo` (`views/informe-uso.js`), motor en `informe-uso-motor.js`.
+**Cómo se usa (criterio de la auditoría):** con el informe del hogar, `pct10` < 50 (5 %) → N143 se descarta; > 50 → se diseña el sobre estimado, con la crítica de la doble cuenta ya anotada. No se construye nada más.
+**Pruebas:** `tests/n143-efectivo-informe.test.cjs` (3: motor, privacidad con datos hostiles, cálculo con ventana de 12 meses).
+
 ## Cierre de sesión — 15 de diciembre de 2026 (2): «¿Por qué no puedo cerrar agosto?» — arreglo del bloqueo por la foto de deuda de noviembre
 
 **Despliegue:** #818 (N141) fusionado, CI 8/8.
@@ -1616,13 +1623,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **El CI vio dos más a 260 px** (primera pasada en rojo, a los 6 minutos, en `test:mobile-overflow`): justo los dos restos que en local salían a 240 px, Registrar › Lote y Excel (`.data-card`, ahora `minmax(0, 1fr)`) y una pastilla de «nueva vida» (`.module-heading` y la cabecera de `.e6-quality-card` bajan de línea por debajo de 360 px). La diferencia de las fuentes del CI es, por tanto, de unos 20 px: en local, ahora nada cortado a 240 px.
 - **Margen para el CI:** sus fuentes miden algo más que las de la máquina de desarrollo (en el paso 1, el CI vio a 320 px lo que aquí salía a 300). Comprobado en local a 250 px sin nada cortado y a 240 px con solo dos restos (Registrar › Lote y Excel y una pastilla de «nueva vida»).
 - **Pruebas:** `tests/dec38-reflujo-320.test.cjs` (2: +1), `t9-recorte-pantalla`, y dos que fijaban el formato del sello de `fiscal-campana.css` y `tema-v2.css`. Sellos de `styles.css`, `design-tokens.css`, `tema-v2.css`, `fiscal-campana.css` y `prestamo-deuda.css` a `20261120dec38b`.
-
-## Cierre de sesión — 20 de noviembre de 2026 (509): DEC-38, paso 1 (reflujo a 320 px); #648 fusionado
-
-- **Publicado de antes:** #648 (DEC-14 y DEC-39) fusionado con su CI en verde (main 1c7cfe07); su despliegue, en la siguiente entrada.
-- **DEC-38, medido el 20/11** con la misma comprobación del CI (`tools/check-mobile-overflow.mjs`, la demo, todas las pantallas y sus pestañas): la app usa tamaños fijos en px, así que el texto grande del sistema no les afecta y lo que cuenta es el zoom de la página, que estrecha el ancho útil. A **320 px** (WCAG 1.4.10; un móvil de 390 px con el zoom al 120 %) se salían **2** pantallas; a **260 px** (al 150 %), **12**; a **195 px** (al 200 %), **43**.
-- **Paso 1 (este PR):** las de 320 px, solo con CSS y solo por debajo de 360 px (por encima nada cambia): el simulador «nueva vida» (las etiquetas de mes del cono, `.pv4-cone-labels`, se encogen y se recortan) y Análisis (el segmentado de la ventana con sus dos descargas pasa a dos líneas). La comprobación del CI mira ahora también **320 px**: 68 visitas sin nada cortado.
-- **Lo que queda de DEC-38:** a 260 px, entre las doce, **Movimientos**, Plan › partidas y Deuda › Comparar y Préstamo; el resto son «Versiones anteriores» pendientes de D-N15 (arreglarlas puede ser trabajo perdido). A 195 px es trabajo de varias sesiones.
-- **El CI vio tres más** (primera pasada en rojo, a los 5 minutos, en `test:mobile-overflow`): con sus fuentes, algo más anchas que las de la máquina de desarrollo, a 320 px se salían también los botones de guardar de Plan › partidas y del detalle visual (`.visual-save-panel`, ahora el texto encima y los botones debajo) y los de cada estrategia de Deuda › Comparar (ahora bajan de línea). No es un fallo al azar: es el margen de las fuentes. Arreglados con el mismo criterio (solo por debajo de 360 px) y comprobado en local a 320, 300 y 290 px (204 visitas sin nada cortado), para dejar margen.
-- **Pruebas:** `tests/dec38-reflujo-320.test.cjs` (1) y el anchos de `t9-recorte-pantalla`; versiones de `styles.css` y `design-tokens.css` a `20261120dec38`.
-- **Validación:** `npm run verify` en verde, salida 0: `npm test` 6.810/6.810 (+1). Batería completa en local: **468/468** (24,6 min).
