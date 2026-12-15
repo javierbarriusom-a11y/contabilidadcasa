@@ -176,7 +176,7 @@ function loadClose({ today, rpcError = null, closures = [], balanceDate = "2026-
     function sourceStateKey() { return "demo"; }
     function ensureRemoteSaveQueue() { return { acknowledge() {} }; }
     let cierreSobresChoices = {};
-    ${["recordCierreAprendizaje", "recalibrateForecastLearning", "recordPvc6ForecastSnapshot", "renderPvc6SnapshotOptions", "saveDebtCapitalSnapshotAtClose", "recordCierreReportArchive", "recordIv1ValuationSnapshot", "renderIv1ValuationHistoryNote", "saveLocalSnapshot", "refreshReconciliationView", "renderConciliar", "renderCierre"].map((name) => `function ${name}() {}`).join("\n")}
+    ${["recordCierreAprendizaje", "recalibrateForecastLearning", "recordPvc6ForecastSnapshot", "renderPvc6SnapshotOptions", "saveDebtCapitalSnapshotAtClose", "loadDebtCapitalSnapshotAtClose", "recordCierreReportArchive", "recordIv1ValuationSnapshot", "renderIv1ValuationHistoryNote", "saveLocalSnapshot", "refreshReconciliationView", "renderConciliar", "renderCierre"].map((name) => `function ${name}() {}`).join("\n")}
     function homeDebtOutlook() { return { pendingPrincipal: 0 }; }
     ${wp09Block()}
     ${extractFunction("closeCurrentMonthTransaction")}

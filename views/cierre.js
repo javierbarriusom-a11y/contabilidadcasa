@@ -1556,7 +1556,7 @@ function renderCierre() {
   // tarea de cierre más — nunca en silencio. Como mucho una entrada, derivada en vivo (C-4).
   const debtCuadre = debtCapitalCuadre();
   const debtCapitalMismatches =
-    debtCuadre.status === "descuadra"
+    debtCuadre.status === "descuadra" && !target.late // cerrar tarde un mes atrasado: la deuda de hoy no se compara con la foto de un cierre POSTERIOR (15/12/2026: agosto quedaba bloqueado por la foto de nov)
       ? [{ id: "debt-capital", label: `El capital de deuda no cuadra con el cierre de ${ledgerMonthLabel(debtCuadre.monthKey)}: diferencia de ${money(Math.abs(debtCuadre.diff), true)}` }]
       : [];
   const porMes = cierreTaskSourcesByMonth({ unclassified, differences, balanceGaps, debtCapitalMismatches }, entries, currentMonthKey);

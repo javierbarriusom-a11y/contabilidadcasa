@@ -5008,7 +5008,7 @@ async function closeCurrentMonthTransaction(options = {}) {
     renderPvc6SnapshotOptions();
     // D-2b: cada cierre firmado congela una foto nueva de la deuda viva — mismo espíritu local que
     // C-13, no toca el RPC transaccional ni el esquema remoto.
-    saveDebtCapitalSnapshotAtClose({ total: homeDebtOutlook().pendingPrincipal, monthKey: month, closedAt });
+    if (!((loadDebtCapitalSnapshotAtClose()?.monthKey || "") > month)) saveDebtCapitalSnapshotAtClose({ total: homeDebtOutlook().pendingPrincipal, monthKey: month, closedAt }); // un cierre tardío no pisa la foto de un cierre posterior
     // #5 del plan de mejora: archiva el informe de este mes tal como quedó en el momento del
     // cierre — mismo espíritu local que C-13/D-2b.
     recordCierreReportArchive(month, closedAt);
