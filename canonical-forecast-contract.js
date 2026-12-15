@@ -158,13 +158,25 @@
    * @param {Array<{date: string, total: number}>} rows
    * @param {{from?: string, to?: string}} [range]
    */
-  function lowPoint(rows, { from, to } = {}) {
+  function lowPoint(rows, range = {}) {
+    const row = lowRow(rows, range);
+    return row ? { date: row.date, monthKey: row.date.slice(0, 7), value: Number(row.total) } : null;
+  }
+
+  /**
+   * N161 (15/12/2026): LA reducción del mínimo. Devuelve la fila entera (no solo el valor) del día más bajo de un campo (`total` por
+   * defecto; `checking` para la cuenta corriente), entre `from` y `to`, con el primer día en caso de empate. `lowPoint`, los avisos de
+   * Hoy (canonical-forecast-alerts.js) y el suelo de la cuenta corriente (canonical-stress-scenarios.js) la usan: ya no hay tres reduce.
+   * @param {Array<{date: string}>} rows
+   * @param {{from?: string, to?: string, field?: string}} [range]
+   */
+  function lowRow(rows, { from, to, field = "total" } = {}) {
     let low = null;
     (Array.isArray(rows) ? rows : []).forEach((row) => {
-      if (!row || !isIsoDate(row.date) || !Number.isFinite(Number(row.total))) return;
+      if (!row || !isIsoDate(row.date) || !Number.isFinite(Number(row[field]))) return;
       if (from && row.date < from) return;
       if (to && row.date > to) return;
-      if (!low || Number(row.total) < low.value) low = { date: row.date, monthKey: row.date.slice(0, 7), value: Number(row.total) };
+      if (!low || Number(row[field]) < Number(low[field])) low = row;
     });
     return low;
   }
@@ -324,6 +336,7 @@
     cushionToday,
     isApproximate,
     lowPoint,
+    lowRow,
     monthLows,
     describeLow,
     WEEK_DAYS,

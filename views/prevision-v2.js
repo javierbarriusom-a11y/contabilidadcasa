@@ -2251,10 +2251,74 @@ const PREVISION_V2_AJUSTE_MESES = 12;
 let previsionV2AjustePendiente = null; // { key, kind, label, delta }
 let previsionV2AjusteHecho = null; // { label, cambios: [{ key, previo }] }
 
-function previsionV2AjusteCambios({ key, kind, delta }, refKey) {
+// N162 (15/12/2026; solo con ?v3=1, D-N87): el alcance del ajuste se elige («solo este mes», 3, 6, 12 o hasta fin de año) y lo ajustado queda en un libro
+// («Ajustes hechos») que sobrevive a recargar y viaja en la copia. Sin la bandera, 12 meses y «Deshacer (hasta recargar)», como siempre.
+const PREVISION_V2_LIBRO = "prevision-ajustes";
+const PREVISION_V2_LIBRO_MAX = 30;
+const PREVISION_V2_ALCANCES = [["1", "Solo este mes"], ["3", "3 meses"], ["6", "6 meses"], ["12", "12 meses"], ["fin", "Hasta fin de año"]];
+let previsionV2LibroAbierto = false;
+
+function previsionV2AlcanceMeses(valor, refKey) {
+  if (valor === "fin") return Math.max(1, 12 - Number(String(refKey).slice(5, 7)) + 1);
+  const n = Number(valor);
+  return [1, 3, 6, 12].includes(n) ? n : PREVISION_V2_AJUSTE_MESES;
+}
+
+function previsionV2LibroLeer() {
+  try {
+    const lista = JSON.parse(storageGet(storageKey(PREVISION_V2_LIBRO), "[]"));
+    return Array.isArray(lista) ? lista.filter((e) => e && typeof e.id === "string" && Array.isArray(e.cambios)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function previsionV2LibroGuardar(lista) {
+  storageSet(storageKey(PREVISION_V2_LIBRO), JSON.stringify(lista.slice(-PREVISION_V2_LIBRO_MAX)));
+}
+
+// Devuelve cuántos meses se devolvieron a su valor anterior y cuántos se dejaron como están porque el hogar los cambió después del ajuste
+// (deshacer nunca pisa un cambio posterior).
+function previsionV2LibroDeshacer(id) {
+  const lista = previsionV2LibroLeer();
+  const entrada = lista.find((e) => e.id === id && !e.deshecho);
+  if (!entrada) return null;
+  let restaurados = 0;
+  let omitidos = 0;
+  entrada.cambios.forEach(({ key, previo, despues }) => {
+    if (JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) { omitidos += 1; return; }
+    if (previo === undefined || previo === null) delete seriesOverrides[key]; else seriesOverrides[key] = previo;
+    restaurados += 1;
+  });
+  entrada.deshecho = isoLocalDate(new Date());
+  previsionV2LibroGuardar(lista);
+  saveSeriesOverrides();
+  refreshAllSectionsAfterDataChange();
+  return { restaurados, omitidos };
+}
+
+function previsionV2LibroHtml() {
+  if (!previsionV2V3()) return "";
+  const lista = previsionV2LibroLeer();
+  if (!lista.length) return ""; // sin ajustes no ocupa sitio
+  const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  const mes = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short", year: "numeric" });
+  const filas = lista.slice().reverse().map((e) => `<li class="prev-v2-libro-fila">
+      <span><strong>«${escapeHtml(e.label)}»</strong> ${e.delta > 0 ? "+" : "−"}${money(Math.abs(Number(e.delta) || 0))} al mes · de ${escapeHtml(mes(e.desde))} a ${escapeHtml(mes(e.hasta))} · hecho el ${escapeHtml(dia(e.fecha))}${e.deshecho ? ` · <em>deshecho el ${escapeHtml(dia(e.deshecho))}</em>` : ""}</span>
+      ${e.deshecho ? "" : `<button type="button" class="hoy-v2-link" data-prevision-v2-libro-deshacer="${escapeHtml(e.id)}" aria-label="Deshacer el ajuste de «${escapeHtml(e.label)}» del ${escapeHtml(dia(e.fecha))}">Deshacer</button>`}
+    </li>`).join("");
+  return `<details class="prev-v2-libro" id="prevV2Libro"${previsionV2LibroAbierto ? " open" : ""}>
+      <summary>Ajustes hechos (${lista.length})</summary>
+      <ul class="prev-v2-libro-lista">${filas}</ul>
+      <p class="e19-kpi-note">«Deshacer» devuelve cada mes a lo que era antes, salvo los que cambiasteis después (esos se dejan como están). Seguís pudiendo cambiar cada partida en Plan › Partidas.</p>
+    </details>`;
+}
+
+function previsionV2AjusteCambios({ key, kind, delta, alcance }, refKey) {
   const row = planningRowBySeriesKey(kind, key);
   if (!row) return [];
-  return forecastMonths().filter((month) => month.key >= refKey).slice(0, PREVISION_V2_AJUSTE_MESES).map((month) => {
+  const meses = previsionV2V3() && alcance ? previsionV2AlcanceMeses(alcance, refKey) : PREVISION_V2_AJUSTE_MESES;
+  return forecastMonths().filter((month) => month.key >= refKey).slice(0, meses).map((month) => {
     const antes = round2(plannedValueForRow(row, month));
     if (!(antes > 0)) return null;
     const overrideKey = overrideKeyForRow(row, month);
@@ -2264,7 +2328,7 @@ function previsionV2AjusteCambios({ key, kind, delta }, refKey) {
 
 function previsionV2AjusteHtml(c) {
   if (previsionV2AjusteHecho) {
-    return `<p class="e19-kpi-note prev-v2-ajuste" role="status">Ajustado «${escapeHtml(previsionV2AjusteHecho.label)}» en ${previsionV2AjusteHecho.cambios.length} meses. La previsión ya lo usa; también se cambia en Plan › Partidas. <button type="button" class="hoy-v2-link" data-prevision-v2-ajuste-deshacer>Deshacer</button> (hasta recargar).</p>`;
+    return `<p class="e19-kpi-note prev-v2-ajuste" role="status">Ajustado «${escapeHtml(previsionV2AjusteHecho.label)}» en ${previsionV2AjusteHecho.cambios.length} meses. La previsión ya lo usa; también se cambia en Plan › Partidas. <button type="button" class="hoy-v2-link" data-prevision-v2-ajuste-deshacer>Deshacer</button> ${previsionV2AjusteHecho.id ? "(queda en «Ajustes hechos» y se puede deshacer también tras recargar)." : "(hasta recargar)."}</p>`;
   }
   const p = previsionV2AjustePendiente;
   if (!p) return "";
@@ -2274,8 +2338,12 @@ function previsionV2AjusteHtml(c) {
   const primero = cambios[0];
   const distintos = cambios.filter((cambio) => cambio.antes !== primero.antes).length;
   const mes = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short", year: "numeric" });
+  const selector = previsionV2V3()
+    ? `<p class="prev-v2-ajuste-alcance"><label for="prevV2AjusteAlcance">Alcance del ajuste </label><select id="prevV2AjusteAlcance" data-prevision-v2-ajuste-alcance>${PREVISION_V2_ALCANCES.map(([valor, texto]) => `<option value="${valor}"${String(p.alcance || "12") === valor ? " selected" : ""}>${texto}</option>`).join("")}</select></p>`
+    : "";
   return `<div class="prev-v2-ajuste" role="status">
-      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(p.label)}» pasa de ${money(primero.antes)} a ${money(primero.despues)} al mes (${p.delta > 0 ? "+" : "−"}${money(Math.abs(p.delta))}), de ${escapeHtml(mes(cambios[0].month))} a ${escapeHtml(mes(cambios.at(-1).month))}: ${cambios.length} meses.${distintos ? ` En ${distintos} ${distintos === 1 ? "mes" : "meses"} con otro importe (una extra, un pago anual) se suma la misma diferencia y lo demás se conserva.` : ""}</p>
+      ${selector}
+      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(p.label)}» pasa de ${money(primero.antes)} a ${money(primero.despues)} al mes (${p.delta > 0 ? "+" : "−"}${money(Math.abs(p.delta))}), de ${escapeHtml(mes(cambios[0].month))} a ${escapeHtml(mes(cambios.at(-1).month))}: ${cambios.length === 1 ? "1 mes" : `${cambios.length} meses`}.${distintos ? ` En ${distintos} ${distintos === 1 ? "mes" : "meses"} con otro importe (una extra, un pago anual) se suma la misma diferencia y lo demás se conserva.` : ""}</p>
       ${vistaPrevia.html}
       <p>${vistaPrevia.estado ? previsionV2VistaBoton(vistaPrevia.estado, "data-prevision-v2-ajuste-aplicar") : `<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-ajuste-aplicar>Aplicar</button>`} <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-ajuste-cancelar>Cancelar</button></p>
     </div>`;
@@ -2286,6 +2354,17 @@ function previsionV2AjusteClick(event) {
   const aplicar = event.target.closest("[data-prevision-v2-ajuste-aplicar]");
   const cancelar = event.target.closest("[data-prevision-v2-ajuste-cancelar]");
   const deshacer = event.target.closest("[data-prevision-v2-ajuste-deshacer]");
+  const libro = event.target.closest("[data-prevision-v2-libro-deshacer]");
+  if (libro) {
+    const r = previsionV2LibroDeshacer(libro.dataset.previsionV2LibroDeshacer);
+    previsionV2AjusteHecho = null;
+    previsionV2ContrasteCache = { key: "", value: null };
+    previsionV2Render();
+    qs("prevV2Libro")?.setAttribute("open", "");
+    previsionV2LibroAbierto = true;
+    globalThis.announceStatus?.(r ? (r.omitidos ? `Ajuste deshecho en ${r.restaurados} meses; ${r.omitidos} se dejan como están porque se cambiaron después.` : "Ajuste deshecho: la partida vuelve a lo previsto antes.") : "Ese ajuste ya estaba deshecho.");
+    return true;
+  }
   if (!pedir && !aplicar && !cancelar && !deshacer) return false;
   previsionV2ContrasteAbierto = Boolean((pedir || aplicar || cancelar || deshacer).closest("details")) || previsionV2ContrasteAbierto;
   if (pedir) {
@@ -2309,10 +2388,23 @@ function previsionV2AjusteClick(event) {
     previsionV2Peligro().reiniciar();
     cambios.forEach((cambio) => { seriesOverrides[cambio.key] = { ...(cambio.previo || {}), planned: cambio.despues }; });
     previsionV2AjusteHecho = { label: previsionV2AjustePendiente.label, cambios: cambios.map(({ key, previo }) => ({ key, previo })) };
+    if (previsionV2V3() && cambios.length) {
+      const id = `aj-${Date.now().toString(36)}`;
+      previsionV2AjusteHecho.id = id;
+      previsionV2LibroGuardar([...previsionV2LibroLeer(), {
+        id, fecha: isoLocalDate(new Date()), label: previsionV2AjustePendiente.label, delta: previsionV2AjustePendiente.delta,
+        desde: cambios[0].month, hasta: cambios.at(-1).month,
+        cambios: cambios.map((cambio) => ({ key: cambio.key, previo: cambio.previo, despues: { ...(cambio.previo || {}), planned: cambio.despues } })),
+      }]);
+    }
     previsionV2AjustePendiente = null;
     globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
     saveSeriesOverrides();
     refreshAllSectionsAfterDataChange();
+  } else if (deshacer && previsionV2AjusteHecho?.id) {
+    const r = previsionV2LibroDeshacer(previsionV2AjusteHecho.id);
+    previsionV2AjusteHecho = null;
+    globalThis.announceStatus?.(r?.omitidos ? `Ajuste deshecho en ${r.restaurados} meses; ${r.omitidos} se dejan como están porque se cambiaron después.` : "Ajuste deshecho: la partida vuelve a lo previsto antes.");
   } else if (deshacer && previsionV2AjusteHecho) {
     previsionV2AjusteHecho.cambios.forEach(({ key, previo }) => { if (previo === undefined) delete seriesOverrides[key]; else seriesOverrides[key] = previo; });
     previsionV2AjusteHecho = null;
@@ -2559,6 +2651,7 @@ function previsionV2ContrasteHtml(today) {
       ${revisar.length ? previsionV2ContrasteAccionesHtml(revisar.slice(0, PREVISION_V2_CONTRASTE_TOP), c.ajustables) : ""}
       ${previsionV2ContrasteRestoHtml(revisar, c)}
       ${previsionV2AjusteEnPeso ? "" : previsionV2AjusteHtml(c)}
+      ${previsionV2LibroHtml()}
       ${previsionV2CargoDiaVistaHtml()}
       <details class="prev-v2-contraste-detalle"${previsionV2ContrasteAbierto ? " open" : ""}><summary>Todas las partidas (${c.rows.length}) y por qué la previsión no cambia al importar</summary>
         ${previsionV2ContrasteTabla(c.rows, "Todas las partidas: plan frente a extractos", c.refLabel)}
@@ -4032,8 +4125,18 @@ function previsionV2Init() {
   box?.addEventListener("toggle", (event) => {
     if (event.target.classList?.contains("prev-v2-viene")) previsionV2VieneAbierto = event.target.open;
     if (event.target.classList?.contains("prev-v2-supuestos")) previsionV2SupuestosAbierto = event.target.open;
+    if (event.target.classList?.contains("prev-v2-libro")) previsionV2LibroAbierto = event.target.open;
   }, true);
   box?.addEventListener("change", (event) => {
+    const alcance = event.target.closest?.("[data-prevision-v2-ajuste-alcance]");
+    if (alcance && previsionV2AjustePendiente) {
+      previsionV2AjustePendiente.alcance = alcance.value;
+      previsionV2Peligro().reiniciar();
+      previsionV2ContrasteCache = { key: "", value: null };
+      previsionV2Render();
+      qs("prevV2AjusteAlcance")?.focus();
+      return;
+    }
     const campo = event.target.closest?.("[data-prevision-v2-ysi]");
     if (campo) {
       const [palanca, clave] = campo.dataset.previsionV2Ysi.split(".");

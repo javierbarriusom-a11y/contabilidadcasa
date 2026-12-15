@@ -130,6 +130,14 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 15 de diciembre de 2026 (6): N161 y N162 construidas (arranque del refactor de Previsión) y comprobación de producción
+
+- **Producción comprobada** (el proxy no dejaba `github.io`; el usuario lo permitió): `index.html` publicado pide `movimientos-v2.js?v=20261215n140` y ese JS lleva «aciertos en 90 días». Con `?v3=1` únicamente. **El usuario preguntó si podían quitarse las banderas de N140, N141 y el cierre histórico: no se ha hecho** (criterio de `docs/gobierno/graduacion.md`: ≥3 usos en 14 días medidos, sin datos no se gradúa; revisión el 22/12).
+- **N161 (sin cambio visible):** `lowRow(rows, {from, to, field})` en `canonical-forecast-contract.js`; `lowPoint`, los avisos de Hoy (`canonical-forecast-alerts.js`) y el suelo de la cuenta corriente (`canonical-stress-scenarios.js`) la usan. **Premisa corregida:** `lowPoint` ya existía y Previsión ya lo usaba; sobraban dos reducciones, no cinco. «Mínimo dentro del día» (Cierre) y mínimo mensual (plan) se declaran distintos en `docs/gobierno/cifras-gemelas.json`. `tests/n161-un-solo-punto-mas-bajo.test.cjs` (4).
+- **N162 (solo `?v3=1`):** en «Ajustar», selector de alcance (solo este mes, 3, 6, 12, hasta fin de año) y «Ajustes hechos» (almacén `prevision-ajustes`, añadido a `BACKUP_LOCAL_STORES`): lista que sobrevive a recargar, con «Deshacer» que no pisa lo cambiado después. Solo cubre «Ajustar» (no «Usar lo medido», «Usar el día N» ni «+ Movimiento previsto»); deshacer no enseña vista previa. Ficha en Funciones en prueba (**18**). `tests/n162-ajustes-hechos.spec.cjs` (3, e2e). Versiones: `prevision-v2.js` y `funciones-en-prueba.js` `20261215n162`, `app.js` `20261215n162b` (huella regenerada).
+- **Validación:** `npm run verify` en verde, `npm test` **7.475/7.475**; e2e locales de N162 (3/3) y de N75, N72, N128, N129, N131 y N137 (18/18); entrada 512 archivada (`docs/historial/`).
+- **Pendiente del hogar:** D-N92 (a-d) de la propuesta N161-N170; decidir graduaciones el 22/12 con usos medidos.
+
 ## Cierre de sesión — 15 de diciembre de 2026 (5): N140 recortada (reglas: «aciertos en 90 días»), backlog de Previsión comprobado contra el código y tanda N161-N170
 
 - **Publicado de antes:** #821 (cierre histórico), `main` `eb21ea6`, «Verify and deploy Pages» en verde (comprobado).
@@ -1614,11 +1622,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Grupos clasificados:** el repaso cuenta los grupos sin partida al abrirse y al terminar (`repasoV2ContarGrupos`) y guarda la diferencia (`clasificados`, solo el número) en su registro. **Desviación anotada en la décima:** si durante el repaso se importa un extracto con conceptos nuevos, se queda corto, nunca de más.
 - **Pruebas:** `tests/dec23-hecho-esta-semana.test.cjs` (5); e2e «DEC-23» (3: la puerta, y 390 px `@safari` y 1440 px con la vuelta de la entrada el lunes); axe en claro y oscuro; `redis-b5-repaso` vigila el registro con el número nuevo. En la demo, a 2/12, no hay gasto importado en 90 días y la línea no dice el %, como debe. Versiones de `tema-v2.css`, `views/hoy-v2.js`, `views/repaso-v2.js` y `novedades.js` a `20261120dec23`.
 - **Validación:** `npm run verify` en verde, salida 0: `npm test` **6.823/6.823** (+5). Batería completa en local (e2e + a11y, Chromium): **476/476** (23,4 min).
-
-## Cierre de sesión — 20 de noviembre de 2026 (512): despliegue 1494; #651 fusionado; #652 cerrado; traspaso del 20/11
-
-- **Publicado de antes:** «Verify and deploy Pages» **1494** (main 57c8b88c: #649 y #650, DEC-38 pasos 1 y 2) en verde, publicado a las 20:23 UTC. La «Published availability» programada **382** (20:09) corrió antes de publicarse, así que se lanzó otra a mano: **383** (20:31), en verde. #651 (DEC-22) fusionado con su CI en verde a la primera (ejecución 1495, 71 min, Safari incluido), squash con la cabeza 1e9f6542 comprobada: main **56a1875a**. Su despliegue, **1497**, en curso al cerrar esta entrada.
-- **#652 cerrado sin fusionar** (decisión del hogar, 20/11): otra conversación, la de `claude/awesome-newton-8i898z`, hizo DEC-22 en paralelo y abrió #652 a las 20:24 con otro mecanismo (`?abrir=repaso#home` en la búsqueda, sin medirlo aparte). Con #651 ya en `main` chocaba y habría dejado dos maneras de abrir el repaso. Se le avisó para que no lo reabra. De #652 se aprovecha solo su traspaso público.
-- **Traspaso:** `docs/traspasos/2026-11-20_traspaso.md` (el de #652, corregido: #650 al tercer CI, DEC-22 por #651 con su mecanismo, #652 cerrado), y el backlog §1 apunta a él. Lección anotada en sus próximos pasos: una sola conversación por rama y por entrega; antes de empezar, mirar los PR abiertos.
-- **Pendiente del hogar:** cuando acabe el 1497, volver a descargar los recordatorios en Ajustes › «Recordatorios en el calendario del móvil» e importarlos en el móvil (actualiza los avisos ya puestos; no los duplica).
-- **Validación:** solo documentación: `npm test` **6.818/6.818**, incluida la prueba de privacidad que recorre todo el repositorio (también el traspaso).
