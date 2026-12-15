@@ -12,7 +12,7 @@ async function preparar(page, url) {
     baseData.transactions = mergeTransactions(baseData.transactions || [], ["2026-01", "2026-02", "2026-03", "2026-08"].map((m) => fila(m, "10")));
     monthClosures = [{ id: "c-jul", monthKey: "2026-07", status: "closed", closedAt: "2026-07-31T10:00:00.000Z", occurredAt: "2026-07-31T10:00:00.000Z", reason: "Mes conciliado y revisado", actuals: { income: {}, expense: {} } }];
     window.__rpc = [];
-    remoteUser = { email: "ficticio@example.test" };
+    remoteUser = { id: "usuario-ficticio", email: "ficticio@example.test" };
     remoteHeadSnapshotId = "head-0";
     supabaseClient = { rpc: async (nombre, args) => { window.__rpc.push({ nombre, mes: args.p_month_key, motivo: args.p_reason, esperado: args.p_expected_head_snapshot_id }); return { error: null }; } };
     window.__confirmaciones = 0;
