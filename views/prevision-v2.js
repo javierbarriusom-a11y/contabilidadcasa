@@ -3299,6 +3299,29 @@ function previsionV2AgendaListaHtml() {
   return `${bloques}${resto > 0 ? `<p class="e19-kpi-note">Y ${resto} más: afinad con los filtros o la búsqueda.</p>` : ""}`;
 }
 
+/**
+ * N96 (15/12/2026, con ?v3=1 y ?agenda=1): las metas con fecha que caen en la ventana de la Agenda, como HITOS aparte. No son salidas
+ * de caja (el dinero de una meta ya se ahorró o no): no suman en «entra/sale» ni cambian ningún «saldo después». Solo lee.
+ */
+function previsionV2AgendaMetasHtml({ O, datos, today }) {
+  if (!previsionV2V3() || typeof O.metas !== "function") return "";
+  const e15 = globalThis.FinanceCanonicalE15;
+  let goals = [];
+  try { goals = typeof p2State === "function" ? (p2State().goals || []) : []; } catch { goals = []; }
+  const lista = O.metas(goals.filter((goal) => goal?.type !== "emergency").map((goal) => (e15 ? e15.normalizeGoal(goal) : goal)), { today, dias: datos.dias });
+  if (!lista.length) return "";
+  const filas = lista.map((meta) => `<li class="prev-v2-agenda-meta${meta.vencida ? " is-vencida" : ""}" data-agenda-meta="${escapeHtml(meta.id)}">
+      <span class="prev-v2-agenda-dia">${escapeHtml(previsionV2AgendaDia(meta.fecha, today))}</span>
+      <span class="prev-v2-agenda-que">${escapeHtml(meta.nombre)}<small>${meta.vencida ? "la fecha ya pasó · " : ""}ahorrado ${escapeHtml(money(Math.round(meta.saved)))} de ${escapeHtml(money(Math.round(meta.target)))} (${meta.pct} %)</small></span>
+      <span class="prev-v2-agenda-cifras"><strong>faltan ${escapeHtml(money(Math.round(meta.falta)))}</strong></span>
+    </li>`).join("");
+  return `<div class="prev-v2-agenda-metas" data-agenda-metas>
+    <p class="prev-v2-viene-semana-titulo"><span>Metas con fecha en este periodo</span></p>
+    <ul class="prev-v2-agenda-lista-items" aria-label="Metas con fecha">${filas}</ul>
+    <p class="e19-kpi-note">Son fechas objetivo, no pagos: no suman en lo que entra o sale ni cambian ningún saldo. <button type="button" class="hoy-v2-link" data-prevision-v2-agenda-metas-ir>Ver Ahorro y objetivos</button></p>
+  </div>`;
+}
+
 function previsionV2AgendaHtml({ rows, today, floor }) {
   previsionV2AgendaUltimo = { rows, today, floor };
   const d = previsionV2AgendaDatos();
@@ -3325,6 +3348,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
     ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
     <div class="prev-v2-agenda-controles">${ventanas}${tipos}${filtros}${busca}</div>
     <div class="prev-v2-agenda-lista" aria-live="polite">${previsionV2AgendaListaHtml()}</div>
+    ${previsionV2AgendaMetasHtml({ O, datos, today })}
     ${datos.traspasos ? `<p class="e19-kpi-note">No salen ${datos.traspasos === 1 ? "un traspaso" : `${datos.traspasos} traspasos`} entre vuestras cuentas: no cambian el total.</p>` : ""}
     <p class="e19-kpi-note">Son las mismas cifras del gráfico: la agenda no cambia la previsión. Tocad una línea para ver por qué ese día.</p>
   </section>`;
@@ -4297,6 +4321,11 @@ function previsionV2Init() {
     if (event.target.closest("[data-prevision-v2-plan-mes]")) {
       globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
       document.querySelector('[data-plan-tab="mes"]')?.click();
+      return;
+    }
+    if (event.target.closest("[data-prevision-v2-agenda-metas-ir]")) {
+      globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+      document.querySelector('[data-plan-tab="ahorro"]')?.click();
       return;
     }
     const nav = event.target.closest("[data-prevision-v2-nav]");

@@ -295,5 +295,26 @@
     return salida;
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, anclaje, cotejar });
+  /**
+   * N96 (15/12/2026): metas con fecha que caen dentro de la ventana de la Agenda. Son HITOS informativos, no salidas de caja: el
+   * dinero de una meta ya está ahorrado (o no) y no sale el día de la fecha, así que no entran en «entra/sale» ni en «saldo después».
+   * Una meta vencida con algo por reunir se incluye marcada (`vencida`), porque es lo que más conviene ver. Pura: no lee ni guarda nada.
+   */
+  function metas(goals, opciones) {
+    const { today, dias } = /** @type {{ today?: string, dias?: number }} */ (opciones || {});
+    const hoy = text(today);
+    const limite = addDays(hoy, Number(dias) || 0);
+    return (Array.isArray(goals) ? goals : [])
+      .filter((goal) => goal && goal.type !== "emergency" && (goal.status === undefined || goal.status === "active"))
+      .map((goal) => {
+        const target = Math.max(0, round2(goal.target));
+        const saved = Math.max(0, round2(goal.saved));
+        return { id: text(goal.id), nombre: text(goal.name) || "Objetivo", fecha: text(goal.targetDate).slice(0, 10), target, saved, falta: round2(Math.max(0, target - saved)) };
+      })
+      .filter((meta) => /^\d{4}-\d{2}-\d{2}$/.test(meta.fecha) && meta.target > 0 && meta.falta > 0 && meta.fecha <= limite)
+      .map((meta) => ({ ...meta, vencida: meta.fecha < hoy, pct: Math.min(100, Math.round((meta.saved / meta.target) * 100)) }))
+      .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, anclaje, cotejar, metas });
 });

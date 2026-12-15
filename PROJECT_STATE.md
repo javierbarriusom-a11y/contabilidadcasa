@@ -130,6 +130,14 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 15 de diciembre de 2026 (8): N96 construida, recortada (metas con fecha como hitos de la Agenda, `?v3=1` + `?agenda=1`)
+
+- **Premisa corregida:** las metas **no son eventos de caja** y no están en el motor diario; el dinero de una meta ya está ahorrado (o no) el día de su fecha. Meterlas como salidas habría falseado «entra/sale», «saldo después» y el cruce del suelo. Van como **hitos informativos aparte**, debajo de la lista, sin importe en saldos.
+- **Qué hace:** `canonical-ocurrencias.js` gana `metas(goals,{today,dias})` (pura): metas activas con fecha dentro de la ventana de la Agenda, o vencidas con algo por reunir (marcadas «la fecha ya pasó»), sin el fondo de emergencia, completas ni pausadas. `views/prevision-v2.js` las pinta en «Metas con fecha en este periodo» (ahorrado X de Y, «faltan Z») con enlace a Ahorro y objetivos.
+- **Fuera (a propósito):** no se pueden mover ni editar desde la Agenda; no obedecen a los filtros Cobros/Pagos/Solo; no se cuenta nada de ellas en las frases de la cabecera.
+- **Pruebas:** `tests/n96-metas-agenda.test.cjs` (4), `tests/n96-metas-agenda.spec.cjs` (3 e2e: 390 y 1280 px, y sin bandera). Ficha `v3-n96` (20 fichas) y entrada en `v3-funciones.json`. Versiones `?v=20261215n96`.
+- **Validación:** `npm run verify` en verde: `npm test` **7.481/7.481** (+4). e2e local N96 3/3. CI y despliegue: ver el PR.
+
 ## Cierre de sesión — 15 de diciembre de 2026 (7): N163 construida, muy recortada (mapa de pagos frente a la previsión de caja, `?v3=1`)
 
 - **Premisa corregida:** «Esperados lee la Agenda» no tiene sentido: Esperados mira lo que ya debió llegar y la Agenda solo mira hacia delante. Medido con un hogar sembrado (seguro, IBI, colegio): **importes iguales, fecha distinta**: el seguro, el día 5 en el mapa (renovación declarada) y el día 8 en la previsión de caja (día estimado por convención).
@@ -1608,15 +1616,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Pruebas:** `tests/dec45-te-sirve.test.cjs` (6); e2e «DEC-45» a 390 px (`@safari`) y 1440 px (responder, cambiar, quitar, lo antiguo sin botones, se recuerda al recargar, nada del texto en lo guardado y el informe de Uso de la app) y con el diseño de siempre; axe de Novedades con una respuesta marcada en claro y oscuro. Versiones ajustadas en `audit-svg-tablas-oscuro`, `e17-interface`, `t8-alto-contraste-y-reduced-motion`, `nielsen-2026-11`, `cierre-coste`, `dec22-enlace-repaso`, `dec23-hecho-esta-semana` y `dec30-semana-que-viene`.
 - **Validación:** `npm run verify` en verde, salida 0: `npm test` **6.834/6.834** (+6). Batería completa en local (e2e + a11y, Chromium): **483/483** (21,5 min).
 
-## Cierre de sesión — 21 de noviembre de 2026 (514): DEC-30, la semana que viene en una frase
-
-- **Publicado de antes:** #654 (DEC-23) fusionado con su CI en verde: main 56901fb3. «Verify and deploy Pages» **1501** en verde, publicado a las 23:50 UTC del 20/11; «Published availability» **385** (lanzada a mano a las 00:02 del 21/11, tras publicarse), en verde. DEC-23 está en el sitio y se ve desde el lunes 30/11.
-- **Qué (décima auditoría §4.6, «sigue con todo lo que puedas que no depende de nosotros»):** una frase con la semana que viene, en Plan › Previsión (debajo del gráfico y del panel del día, en la misma tarjeta) y la primera del «Listo» del repaso: «En los próximos 7 días salen unos 410 € y no entra nada» (la demo) o, con un cobro a media semana, «…; el jueves es el día más justo». Dos cifras como mucho: lo que sale y lo que entra de hoy a dentro de 6 días, de las filas del motor diario (los traspasos entre cuentas propias no cuentan), a la decena (FX-04). Lectura, no previsión nueva: no cambia con el horizonte ni con una prueba superpuesta. Sin titular ni tarjeta nuevos.
-- **Decisiones de diseño, anotadas en la décima y en ESTADO.md §2:**
-  - «los próximos 7 días» y no «esta semana»: en un repaso de domingo, la de lunes a domingo sería un día, y así no se confunde con «Esta semana» de «Lo que viene», que suma solo desde 150 €;
-  - el día más justo (el de saldo previsto más bajo) solo se dice si no es el último de los 7: con el gasto del día a día repartido y sin cobro, el saldo baja hasta el final y el día lo pondría el corte, no la semana;
-  - **en la Previsión, debajo del gráfico y no en el titular:** la primera versión iba bajo la frase del punto más bajo y la batería lo cazó (2 de 478): empujaba el gráfico 25 px y a 1440 × 900 dejaba de caber sin desplazar (904 px) y, a 390 px, salía de la primera pantalla;
-  - **en el repaso siguen siendo tres líneas como mucho (FX-42):** semana, punto más bajo y, con aviso (bajar del suelo o de la reserva de la cuenta), el aviso; sin aviso, qué ha cambiado desde la última visita. Con aviso, esa línea se queda en la Previsión, a un toque.
-- **Código:** `canonical-forecast-contract.js` (`weekAhead`, `WEEK_DAYS` y la cifra «Los próximos 7 días» en `METRICS`), `views/prevision-v2.js` (`previsionV2SemanaFrase`, la tarjeta y `previsionV2ResumenRepaso`), `tema-v2.css`, `novedades.js`; `app.js` sin cambios. Versiones de esos cuatro a `20261121dec30`.
-- **Pruebas:** `tests/dec30-semana-que-viene.test.cjs` (5); e2e «DEC-30» a 390 px (`@safari`) y 1440 px (cifras iguales a las del motor, debajo del gráfico, igual al cambiar de horizonte y la misma frase en el «Listo»); la de FX-42 con las tres líneas nuevas; el contraste lo cubre el axe de la Previsión en claro y oscuro. Ajustadas las versiones en `xgo02-prevision-vista`, `fx10-pr3-rango`, `dec22-enlace-repaso` y `dec23-hecho-esta-semana`.
-- **Validación:** `npm run verify` en verde, salida 0: `npm test` **6.828/6.828** (+5). Batería completa en local (e2e + a11y, Chromium): 476 de 478 con la frase en el titular (los 2 de arriba, de verdad y no de tiempos) y **478/478** con ella debajo del gráfico (22,1 min).

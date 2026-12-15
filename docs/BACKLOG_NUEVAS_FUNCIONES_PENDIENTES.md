@@ -45,7 +45,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N83 | Vista calendario de la Agenda | ⏳ | **Mi voto: descartar** |
 | N84 | Ritmo del mes en Hoy | ⏳ | — |
 | N93 | La Renta como movimiento previsto | ⏳ | Caso de N72 |
-| N96 | Metas con fecha, dentro de la Agenda | ⏳ | — |
+| N96 | Metas con fecha, dentro de la Agenda | ✅ **hecha 15/12 (`?v3=1`+`?agenda=1`), recortada** | Hitos informativos aparte, no salidas de caja (premisa corregida: no están en el motor diario). Sin editar ni filtros. |
 | N116 | «El día que vais justos», aprendido del pasado | ⏳ | Necesita un año de datos |
 | N48 | Aviso de renovación | ⏳ | Tras medir N19 con datos reales |
 | N52 | Calendario de caja a 90 días | ⏳ | Encaja en «¿Llego?» |
