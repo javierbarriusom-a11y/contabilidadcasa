@@ -22,8 +22,48 @@ function extractoPerfilesLoad() {
 }
 
 function extractoPerfilesSave(profiles) {
-  storageSet(storageKey(EXTRACTO_PERFILES_STORE), JSON.stringify({ profiles }));
+  storageSet(storageKey(EXTRACTO_PERFILES_STORE), JSON.stringify({ profiles, last: extractoPerfilesUltimos() }));
   queueRemoteSave();
+}
+
+// N141 (15/12/2026; solo con ?v3=1, D-N87): papeles de columna del último extracto IMPORTADO de cada cuenta, en el mismo almacén (ya entra en la copia). Solo estructura: ni conceptos ni importes.
+const extractoParecidoActiva = () => document.documentElement?.dataset?.v3 === "1";
+
+function extractoPerfilesUltimos() {
+  let saved = {};
+  try { saved = JSON.parse(storageGet(storageKey(EXTRACTO_PERFILES_STORE), "{}")) || {}; } catch { saved = {}; }
+  return saved.last && typeof saved.last === "object" && !Array.isArray(saved.last) ? saved.last : {};
+}
+
+// Tras importar de verdad: se recuerda la firma de esa cuenta (solo CSV leído con el motor y con cuenta elegida).
+function extractoParecidoRecordar(account, fileName) {
+  const state = extractoPerfilesUltima;
+  if (!extractoParecidoActiva() || !account || !state || state.file?.name !== fileName) return;
+  const roles = extractoPerfilesEngine().roleSignature(state.analysis);
+  if (!roles.length) return;
+  const last = { ...extractoPerfilesUltimos(), [String(account).slice(0, 60)]: { roles, at: isoLocalDate(new Date()) } };
+  storageSet(storageKey(EXTRACTO_PERFILES_STORE), JSON.stringify({ profiles: extractoPerfilesLoad(), last }));
+  queueRemoteSave();
+}
+
+// Banda del paso 1: avisa si al fichero le falta una columna que el último extracto de la misma cuenta sí traía (p. ej. la fecha valor) o si cambió de papeles. Sin cuenta o sin anterior: no dice nada.
+function extractoParecidoHtml(account, fileName) {
+  const state = extractoPerfilesUltima;
+  if (!extractoParecidoActiva() || !account || !state || state.file?.name !== fileName || !state.analysis?.ok) return "";
+  const engine = extractoPerfilesEngine();
+  const previous = extractoPerfilesUltimos()[account];
+  const cmp = engine.compareToPrevious(previous?.roles, state.analysis);
+  if (cmp.estado === "primero") return `<p class="e19-kpi-note" data-parecido="primero">Primer extracto de ${escapeHtml(account)} que se compara: al importarlo se recordará su formato para avisar si el siguiente cambia.</p>`;
+  if (cmp.estado === "igual") return `<p class="e19-kpi-note" data-parecido="igual">✔ Mismo formato que el último extracto de ${escapeHtml(account)}${previous.at ? ` (${escapeHtml(previous.at)})` : ""}.</p>`;
+  const nombres = (roles) => roles.map((r) => engine.ROLE_LABEL[r] || r).join(", ");
+  const partes = [cmp.faltan.length ? `faltan: ${nombres(cmp.faltan)}` : "", cmp.nuevas.length ? `columnas nuevas: ${nombres(cmp.nuevas)}` : ""].filter(Boolean).join(" · ");
+  return `<p class="e19-kpi-note is-warn" data-parecido="distinto" role="status">⚠ Este fichero no se parece al último extracto de ${escapeHtml(account)} (${partes}). Mira «Cómo he leído» antes de seguir: con otra columna los importes o las fechas podrían leerse mal.</p>`;
+}
+
+function extractoParecidoRender() {
+  const host = qs("extractoParecidoBanda");
+  const session = typeof datosImportarSession !== "undefined" ? datosImportarSession : null;
+  if (host) host.innerHTML = session ? extractoParecidoHtml(session.fileMeta.bankAccount || "", session.fileMeta.fileName) : "";
 }
 
 // Lee un CSV con los perfiles guardados y las correcciones que el hogar haya fijado para ESTE fichero (mismo nombre y tamaño); otro fichero empieza sin correcciones.

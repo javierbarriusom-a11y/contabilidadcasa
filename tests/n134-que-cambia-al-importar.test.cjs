@@ -47,7 +47,7 @@ test("primer extracto y fichero vacío no rompen", () => {
 });
 
 test("el paso 1 lo pinta tras los avisos y el módulo solo lee (no escribe baseData ni state)", () => {
-  assert.match(ui, /\$\{repeatedNote\}\$\{closedNote\}\n\s+\$\{typeof datosImportarQueCambiaHtml === "function" \? datosImportarQueCambiaHtml\(session, summary\) : ""\}/);
+  assert.match(ui, /\$\{repeatedNote\}\$\{closedNote\}\n(?:\s+<div id="extractoParecidoBanda">.*<\/div>\n)?\s+\$\{typeof datosImportarQueCambiaHtml === "function" \? datosImportarQueCambiaHtml\(session, summary\) : ""\}/);
   const fn = ui.slice(ui.indexOf("function datosImportarQueCambiaHtml"), ui.indexOf("function datosImportarStep1Markup"));
   assert.doesNotMatch(fn, /baseData\s*=|state\.\w+\s*=|storageSet|saveBalanceSettings/);
 });
