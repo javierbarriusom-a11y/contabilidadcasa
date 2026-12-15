@@ -121,6 +121,40 @@ function mapaPagosHowTo(item) {
   return `Para llegar sin tocar la caja: ${mapaPagosEuros(f.monthlyNeeded)} al mes durante ${months} (faltan ${mapaPagosEuros(f.missing)}).`;
 }
 
+// N163 (15/12/2026; solo con ?v3=1, D-N87) · el mapa y la previsión de caja cuentan algunos pagos por separado (el mapa, por mes y con la fecha
+// declarada; la previsión, por día y con el día estimado si no se conoce). En vez de unirlos (cambiaría cifras), cada pago dice qué fecha e
+// importe le da la previsión de caja y avisa si no coinciden. Solo lectura: no escribe nada ni cambia ningún total. Lo que no se puede casar
+// por nombre y mes no dice nada. (Los «cobros esperados» no entran: miran lo que YA debió llegar; la Agenda solo mira hacia delante.)
+let mapaPagosCotejo = {};
+
+function mapaPagosCotejar(map) {
+  mapaPagosCotejo = {};
+  if (document.documentElement.dataset.v3 !== "1") return;
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  const filas = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.rows : null;
+  if (!O?.cotejar || !filas?.length) return;
+  try {
+    const hoy = isoLocalDate(new Date());
+    const agenda = O.build(filas, { today: hoy, dias: 365 });
+    mapaPagosCotejo = O.cotejar(map.months.flatMap((row) => row.items), agenda.items);
+  } catch {
+    mapaPagosCotejo = {};
+  }
+}
+
+function mapaPagosAgendaLinea(item) {
+  const c = mapaPagosCotejo[item.id];
+  if (!c) return "";
+  const fecha = new Date(`${c.fecha}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+  const estimado = c.certeza === "cierto" ? "" : " (día estimado)";
+  const partes = [];
+  if (c.coincideDia === false) partes.push(`<strong>Fecha distinta:</strong> aquí figura el día ${item.day}, pero la previsión de caja cuenta este pago el ${escapeHtml(fecha)}${estimado}.`);
+  else partes.push(`En la previsión de caja cae el ${escapeHtml(fecha)}${estimado}.`);
+  if (c.coincideImporte === false) partes.push(`<strong>Importe distinto:</strong> aquí ${escapeHtml(mapaPagosEuros(item.amount))}, en la previsión de caja ${escapeHtml(mapaPagosEuros(c.importe))}.`);
+  if (c.coincideDia === false || c.coincideImporte === false) partes.push("No se ha cambiado nada: la previsión usa lo suyo y el mapa, lo suyo.");
+  return `<p data-mapa-agenda="${c.coincideDia === false || c.coincideImporte === false ? "distinto" : "igual"}">${partes.join(" ")}</p>`;
+}
+
 function mapaPagosItemHtml(item, maxAmount) {
   const state = mapaPagosState(item);
   const hasAmount = item.amount !== null && item.amount !== undefined;
@@ -156,7 +190,7 @@ function mapaPagosItemHtml(item, maxAmount) {
         ${bar}
         <span class="mpg-estado mpg-estado-${state.cls}"><span aria-hidden="true">${state.icon}</span> ${escapeHtml(state.text)}</span>
       </summary>
-      <div class="mpg-detalle"><p class="mpg-etiquetas">${escapeHtml(tags.join(" · "))}</p>${dayLine}${reservedLine}${how ? `<p>${escapeHtml(how)}</p>` : ""}${unknownLine}${alsoLine}${planLine}${apartarLine}<p class="mpg-origen">Origen: ${escapeHtml(item.source)}.</p></div>
+      <div class="mpg-detalle"><p class="mpg-etiquetas">${escapeHtml(tags.join(" · "))}</p>${dayLine}${mapaPagosAgendaLinea(item)}${reservedLine}${how ? `<p>${escapeHtml(how)}</p>` : ""}${unknownLine}${alsoLine}${planLine}${apartarLine}<p class="mpg-origen">Origen: ${escapeHtml(item.source)}.</p></div>
     </details></li>`;
 }
 
@@ -265,6 +299,7 @@ function mapaPagosBodyHtml(engine) {
       texto: `La app no ve ningún pago de ${mapaPagosEuros(mapaPagosMin)} o más. Aparecerán los seguros con fecha de renovación y prima, los objetivos con fecha e importe, las partidas del plan que un mes pesen de golpe y los cargos que marquéis «cada N meses» en la ficha de un movimiento.`,
     })}${mapaPagosNotesHtml(map)}`;
   }
+  mapaPagosCotejar(map);
   const sentence = engine.describe(map, { labelOf: mapaPagosMonthName, euros: mapaPagosEuros });
   const maxAmount = Math.max(0, ...map.months.flatMap((row) => row.items.map((item) => (item.amount === null ? 0 : item.amount))));
   return `${select}<p class="mpg-frase"><strong>${escapeHtml(sentence)}</strong></p>${mapaPagosStatsHtml(map)}
