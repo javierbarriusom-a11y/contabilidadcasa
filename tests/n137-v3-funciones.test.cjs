@@ -7,7 +7,7 @@ const path = require("node:path");
 
 const raiz = path.join(__dirname, "..");
 const lista = JSON.parse(fs.readFileSync(path.join(raiz, "docs/gobierno/v3-funciones.json"), "utf8")).funciones;
-const DECLARA = /solo (con )?`?\?v3=1|tras `?\?v3=1|\(solo \?v3=1/;
+const DECLARA = /solo (con )?`?\?v3(visual)?=1|tras `?\?v3(visual)?=1|\(solo \?v3(visual)?=1/;
 const IGNORA = new Set(["node_modules", "dist", "tests", "docs", ".git", "test-results", "playwright-report"]);
 
 function archivosDeclarados() {

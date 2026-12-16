@@ -6,7 +6,7 @@
 
 ## 1. Dónde estamos (ACTUALIZAR)
 
-- **16/12 (5): TODO DE SERIE en la URL base.** Decisión del hogar (opción A): `v3` y la Agenda activos sin banderas; `?v3=0` / `?agenda=0` los apagan en esa pestaña. Contra mi recomendación de tandas; las 24 comprobaciones siguen en el código y se retiran una a una (14 días de uso). Lo nuevo sale de serie desde ahora (CLAUDE.md). Siguiente: N170 (fijar el día desde la línea).
+- **16/12 (5): banderas separadas en #831 (sin fusionar, a la espera del protocolo con Codex).** `v3` = funciones, de serie (`?v3=0` apaga); `v3visual` = aspecto (D2 Inversión, R5 submenú de Ajustes, R1c Movimientos), **APAGADO de serie** (`?v3visual=1` enciende). La Agenda sigue de serie (`?agenda=0`). Reglas del hogar 16/12: rediseño visual solo con su aprobación; UX/UI es de Codex; CLAUDE.md/AGENTS.md/COORDINACION_IA.md los incorpora Codex (esta rama no los toca). #702 cerrado. Siguiente: N170 (en el stash, funcional).
 - **16/12 (4): N165 hecha, muy recortada (`?v3=1`).** El detalle de la Agenda dice «fija / variable / estacional / puntual / irregular» con su porqué (24 meses), solo orientativo. No retira nada (el selector «extra» era de nóminas) ni confirma ni cambia la previsión. N167 fusionada.
 - **16/12 (3): N167 hecha, recortada (`?v3=1`).** La línea de la Agenda dice «3 de 3 últimos cerca de ese día» (±2 días, frente a la fecha de ahora: aproximación, no acierto histórico). N164 fusionada.
 - **16/12 (2): N164 hecha, muy recortada (`?v3=1`).** «Por revisar» en Previsión: 5 filas por importe (retrasadas, adelantos sin contar, días estimados), solo lectura, con verbo que navega. No retira nada aún; falta «se repite y el plan no lo cuenta». N168 fusionada.

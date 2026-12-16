@@ -24,13 +24,13 @@ test("V3 · de serie desde el 16/12; ?v3=0 lo apaga antes de pintar, solo en la 
 
 test("R5 · el submenú solo existe con la bandera, en el escritorio y sin mover grupos del DOM", () => {
   const css = read("rediseno-v3.css");
-  const bloque = css.slice(css.indexOf("/* R5 · Ajustes con submenú"));
+  const bloque = css.slice(css.indexOf("/* R5 · Ajustes con submenú"), css.indexOf("/* D2 · Inversión con el diseño"));
   assert.ok(css.indexOf("/* R5 · Ajustes con submenú") > 0, "en rediseno-v3.css: solo con la bandera");
   assert.match(bloque, /@media \(min-width: 861px\)/);
   const selectores = bloque.replace(/\/\*[\s\S]*?\*\//g, "").match(/^[^@{}\n][^{}]*\{/gm) || [];
   assert.ok(selectores.length >= 8);
   for (const sel of selectores) {
-    for (const parte of sel.replace("{", "").split(",")) assert.match(parte.trim(), /^:root\[data-tema="v2"\]\[data-v3="1"\]/, `toda regla lleva la bandera: ${parte.trim()}`);
+    for (const parte of sel.replace("{", "").split(",")) assert.match(parte.trim(), /^:root\[data-tema="v2"\]\[data-v3visual="1"\]/, `toda regla lleva la bandera: ${parte.trim()}`);
   }
   assert.match(bloque, /#ajustes:not\(\[hidden\]\) \{\s*display: grid;/, "no pisa el hidden de la vista");
   for (const area of A.AREAS.filter((a) => a !== "todo")) {
@@ -45,7 +45,7 @@ test("R5 · el submenú se anuncia vertical y responde a arriba y abajo", () => 
   assert.equal(typeof A.orientar, "function");
   const atributos = {};
   const lista = { setAttribute: (k, v) => { atributos[k] = v; } };
-  const doc = (v3) => ({ getElementById: () => lista, documentElement: { dataset: v3 ? { v3: "1", tema: "v2" } : { tema: "v2" } } });
+  const doc = (v3) => ({ getElementById: () => lista, documentElement: { dataset: v3 ? { v3visual: "1", tema: "v2" } : { tema: "v2" } } });
   const raiz = globalThis.matchMedia;
   globalThis.matchMedia = () => ({ matches: true });
   try {

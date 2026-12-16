@@ -53,11 +53,11 @@
     });
   }
 
-  // R5 (V3, 8/12/2026): con ?v3=1 y en el escritorio, el submenú es vertical (lo anuncia a los lectores de pantalla).
+  // R5 (V3 visual, 8/12/2026): con ?v3visual=1 (apagado de serie) y en el escritorio, el submenú es vertical (lo anuncia a los lectores de pantalla).
   function orientar(doc) {
     const lista = doc.getElementById("ajustesAreas");
     if (!lista) return;
-    const v3 = doc.documentElement?.dataset?.v3 === "1" && doc.documentElement?.dataset?.tema === "v2";
+    const v3 = doc.documentElement?.dataset?.v3visual === "1" && doc.documentElement?.dataset?.tema === "v2";
     const ancho = Boolean(root.matchMedia?.("(min-width: 861px)")?.matches);
     lista.setAttribute("aria-orientation", v3 && ancho ? "vertical" : "horizontal");
   }
@@ -162,7 +162,7 @@
     }, true);
     doc.addEventListener("keydown", (event) => {
       const tab = event.target?.closest?.("[data-ajustes-area-tab]");
-      // R5 (V3): en el escritorio con ?v3=1 la fila es un submenú vertical; arriba y abajo hacen lo mismo que izquierda y derecha.
+      // R5 (V3): en el escritorio con ?v3visual=1 la fila es un submenú vertical; arriba y abajo hacen lo mismo que izquierda y derecha.
       if (!tab || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
       const i = AREAS.indexOf(tab.dataset.ajustesAreaTab);

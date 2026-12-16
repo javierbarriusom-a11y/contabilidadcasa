@@ -70,24 +70,7 @@ Los frenos que siguen puestos, y que no dependen de la prisa:
 
 Esta autorización tampoco necesita repetirse en cada sesión: ya quedó tomada aquí.
 
-## Lo nuevo sale de serie (16/12/2026)
-
-Decisión del hogar del **16 de diciembre de 2026** («todo ya, invirtiendo el interruptor»), que **cambia la regla D-N87** («lo nuevo tras `?v3=1`») y deja sin
-efecto la espera al 22/12: las funciones que estaban tras `?v3=1` y la Agenda (`?agenda=1`) se ven **en la dirección base**, sin nada añadido. `?v3=0` y
-`?agenda=0` las apagan en esa pestaña (salida de emergencia; `sessionStorage`, nunca se queda en el dispositivo). Las comprobaciones del código siguen y se
-quitan una a una cuando lleven 14 días con uso medido (`docs/gobierno/graduacion.md`). **Lo que se construya a partir de ahora sale de serie**: nada nuevo
-tras bandera salvo que el hogar lo pida. Las pruebas de «sin la función» usan `?v3=0` (o `sessionStorage "rediseno-v3" = "0"`).
-
 ## Cada conversación nueva: análisis crítico; cada semana, diez grandes funcionalidades
-
-**Vigente desde el 15/12/2026 (el usuario lo repitió con estas palabras y pidió que quede «para siempre»):** el ritmo de las diez vuelve a ser **cada
-conversación nueva**, no una vez por semana. Cada una: (1) revisar el backlog (`docs/BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md`) y **comprobar contra el código**
-lo que figure como pendiente antes de reproponerlo (varias «nuevas» ya existían: N130, N132, N140); (2) análisis crítico de la app con datos; (3) diez
-funcionalidades nuevas numeradas a continuación de la última `N`, guardadas en `docs/PROPUESTA_NUEVAS_FUNCIONES_<fecha>_Nxx-Nyy.md` y añadidas al backlog el
-mismo día. **Con una condición que añado yo, por crítica:** cada tanda dice cuántas pendientes hay y **qué retira o pliega**; si el backlog crece más de lo
-que se construye, la siguiente tanda empieza por recortar, no por añadir. Proponer no es construir: rige la regla E1 durante cualquier congelación. Lo de
-abajo es el texto histórico (ritmo semanal D-N88 b, vigente hasta el 15/12) y sigue valiendo en todo lo demás.
-
 
 **Ritmo cambiado el 8/12/2026 (D-N88 b, «semanales»):** el análisis crítico sigue en **cada** conversación; las diez funcionalidades nuevas,
 **una vez por semana** (de lunes a domingo): la primera conversación de la semana mira si ya hay un `docs/PROPUESTA_NUEVAS_FUNCIONES_<fecha>_*`

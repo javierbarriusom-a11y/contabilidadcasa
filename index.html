@@ -36,8 +36,7 @@
         if (!clasico) document.documentElement.dataset.tema = "v2";
       })();
     </script>
-    <!-- V3 (8/12/2026: «Construir tras bandera»; 16/12/2026, el hogar: «todo ya, invirtiendo el interruptor»): las pantallas que terminan el
-         rediseño se ven de serie con el tema v2. ?v3=0 las apaga en esa pestaña del navegador (sessionStorage, nunca se queda en el
+    <!-- V3 funcional (8/12/2026: «Construir tras bandera»; 16/12/2026, el hogar: «todo ya, invirtiendo el interruptor»): las funciones nuevas se ven de serie con el tema v2. ?v3=0 las apaga en esa pestaña del navegador (sessionStorage, nunca se queda en el
          dispositivo) hasta ?v3=1 o cerrarla; sirve de salida de emergencia mientras se quitan las comprobaciones una a una. -->
     <script>
       (function () {
@@ -49,6 +48,22 @@
           v3 = window.sessionStorage.getItem("rediseno-v3") !== "0";
         } catch (e) {}
         if (v3 && document.documentElement.dataset.tema === "v2") document.documentElement.dataset.v3 = "1";
+      })();
+    </script>
+    <!-- V3 visual (16/12/2026, el hogar: «separar la bandera funcional de la visual; el rediseño visual permanecerá desactivado por defecto»):
+         lo que cambia el aspecto —Inversión con el diseño (D2), Ajustes con submenú vertical (R5) y Movimientos sin tira (R1c)— cuelga de
+         data-v3visual, APAGADO de serie. ?v3visual=1 lo enciende en esa pestaña (sessionStorage, nunca se queda en el dispositivo) y
+         ?v3visual=0 lo apaga. Es independiente de ?v3 (las funciones): ninguna activa la otra. Solo con el tema v2. -->
+    <script>
+      (function () {
+        var visual = false;
+        try {
+          var pedido = new URLSearchParams(window.location.search).get("v3visual");
+          if (pedido === "1") window.sessionStorage.setItem("rediseno-v3-visual", "1");
+          if (pedido === "0") window.sessionStorage.removeItem("rediseno-v3-visual");
+          visual = window.sessionStorage.getItem("rediseno-v3-visual") === "1";
+        } catch (e) {}
+        if (visual && document.documentElement.dataset.tema === "v2") document.documentElement.dataset.v3visual = "1";
       })();
     </script>
     <link rel="manifest" href="manifest.webmanifest?v=20260919t11a1" />
@@ -96,7 +111,7 @@
     <link rel="stylesheet" href="cierre-a11y.css?v=20261015d1" />
     <!-- Rediseño fase A: tema v2 detrás de bandera (?tema=v2). Va el último para poder redefinir tokens. -->
     <link rel="stylesheet" href="agenda.css?v=20261205n65" />
-    <link rel="stylesheet" href="rediseno-v3.css?v=20261208n105" />
+    <link rel="stylesheet" href="rediseno-v3.css?v=20261216vis" />
     <link rel="stylesheet" href="solo-mirar.css?v=20261208n103" />
     <link rel="stylesheet" href="tema-v2.css?v=20261214n145" />
   </head>
@@ -2776,7 +2791,7 @@
                 <p class="e19-subtitle">Registro de posiciones y su análisis.</p>
               </div>
             </div>
-            <!-- D2 · Inversión con el diseño (V3, D-N87: solo con ?v3=1). La pinta views/inversion-v3.js; solo lee. Sin la bandera, escondida. -->
+            <!-- D2 · Inversión con el diseño (V3 visual, solo con ?v3visual=1, apagado de serie). La pinta views/inversion-v3.js; solo lee. Sin esa bandera, escondida. -->
             <div class="inv3" id="inversionV3" hidden></div>
 
             <!-- WP-17 · PR-1 (siguiente-paso-ui.js): la cartera en una línea y la siguiente acción por reglas fijas, con su motivo. Oculta sin
@@ -8353,7 +8368,7 @@
     <script defer src="medidor-utilidad.js?v=20261212n136"></script>
     <script defer src="ocultar-cifras.js?v=20261122und17"></script>
     <script defer src="views/plegados-medidor.js?v=20261118dec40"></script>
-    <script defer src="funciones-en-prueba.js?v=20261216todo"></script>
+    <script defer src="funciones-en-prueba.js?v=20261216vis"></script>
     <script defer src="vendor/supabase-js-2.117.2.umd.js"></script>
     <script defer src="xlsx-loader.js?v=20260929p2a1"></script>
     <script defer src="supabase-config.js?v=20260602a"></script>
@@ -8716,7 +8731,7 @@
     <script defer src="revision-trimestral-ui.js?v=20261124dn39"></script>
     <script defer src="me-lo-puedo-permitir.js?v=20261122und08"></script>
     <script defer src="lista-espera.js?v=20261208n99"></script>
-    <script defer src="ajustes-areas.js?v=20261214n160"></script>
+    <script defer src="ajustes-areas.js?v=20261216vis"></script>
     <script defer src="ajustes-buscador.js?v=20261214pliegues"></script>
     <script defer src="atajos.js?v=20261208n106"></script>
     <script defer src="escenario-ui.js?v=20261124dn38"></script>
@@ -8812,7 +8827,7 @@
     <script defer src="views/navegacion-v2.js?v=20261129n3"></script>
     <script defer src="views/anadir-v2.js?v=20261129n23"></script>
     <script defer src="views/patrimonio-resumen.js?v=20261129n3"></script>
-    <script defer src="views/inversion-v3.js?v=20261208n104"></script>
+    <script defer src="views/inversion-v3.js?v=20261216vis"></script>
     <script defer src="views/movimientos-v2.js?v=20261215n140"></script>
     <script defer src="views/importar-v2.js?v=20261204n59"></script>
     <script defer src="views/clasificar-v2.js?v=20261208n101"></script>

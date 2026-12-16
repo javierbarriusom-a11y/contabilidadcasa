@@ -1,7 +1,7 @@
 /**
  * views/inversion-v3.js
  *
- * D2 · Inversión con el diseño (InversionDesktop.png / Inversion.png), **solo con `?v3=1`** (D-N87, 8/12/2026: «Construir tras bandera,
+ * D2 · Inversión con el diseño (InversionDesktop.png / Inversion.png), **solo con `?v3visual=1`** (apagado de serie desde el 16/12/2026) (D-N87, 8/12/2026: «Construir tras bandera,
  * estrenar el 13»). Una cabecera encima de Inversión › Cartera: una cifra (la cartera y cuándo se valoró), lo puesto frente a lo que
  * ha hecho el mercado, el reparto frente a vuestra política con su banda y tres accesos (impuestos, futuro y calma). Debajo, la
  * pantalla de siempre, entera: no se retira ni se mueve nada.
@@ -222,7 +222,7 @@
 
   function activa(doc) {
     const r = doc?.documentElement?.dataset;
-    return r?.v3 === "1" && r?.tema === "v2";
+    return r?.v3visual === "1" && r?.tema === "v2";
   }
 
   function pintar(doc = root.document) {

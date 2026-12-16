@@ -1,14 +1,14 @@
 /*
- * rediseno-v3.css — lo que termina el rediseño, SOLO con ?v3=1 (D-N87, 8/12/2026: «Construir tras bandera, estrenar el 13»).
- * Toda regla cuelga de :root[data-tema="v2"][data-v3="1"] (la pone el script en línea de <head>). Hoja aparte para que, al graduar
+ * rediseno-v3.css — lo que termina el rediseño, SOLO con ?v3visual=1 (D-N87, 8/12/2026: «Construir tras bandera, estrenar el 13»).
+ * Toda regla cuelga de :root[data-tema="v2"][data-v3visual="1"] (la pone el script en línea de <head>). Hoja aparte para que, al graduar
  * o retirar, se mueva o se borre de una vez. Se carga justo antes de tema-v2.css (que debe ser la última hoja, la de los tokens); sus reglas ganan por especificidad.
  */
 
-/* R5 · Ajustes con submenú (V3, 8/12/2026: solo con ?v3=1, docs/rediseno/referencias/png/LoQuePideDesktop.png). En el escritorio las
+/* R5 · Ajustes con submenú (V3, 8/12/2026: solo con ?v3visual=1, docs/rediseno/referencias/png/LoQuePideDesktop.png). En el escritorio las
    áreas de UND-04 pasan a ser un submenú a la izquierda y se ve una sola área (o «Ver todo»), como en el móvil. Sin la bandera, el
    escritorio sigue con todo a la vista (D-N29). Los grupos no se mueven del DOM: una rejilla de dos columnas los coloca. */
 @media (min-width: 861px) {
-  :root[data-tema="v2"][data-v3="1"] #ajustes:not([hidden]) {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes:not([hidden]) {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
     column-gap: 32px;
@@ -16,12 +16,12 @@
     align-items: start;
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes:not([hidden]) > * {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes:not([hidden]) > * {
     grid-column: 1 / -1;
     min-width: 0;
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes .ajustes-areas {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes .ajustes-areas {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -32,7 +32,7 @@
     margin: 8px 0 0;
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes .ajustes-areas [role="tab"] {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes .ajustes-areas [role="tab"] {
     min-height: 40px;
     padding: 9px 12px;
     border: 0;
@@ -45,55 +45,55 @@
     cursor: pointer;
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes .ajustes-areas [role="tab"]:hover {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes .ajustes-areas [role="tab"]:hover {
     background: var(--e19-surface-sunken);
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes .ajustes-areas [role="tab"][aria-selected="true"] {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes .ajustes-areas [role="tab"][aria-selected="true"] {
     background: var(--e19-surface);
     color: var(--e19-ink);
     font-weight: 600;
     box-shadow: 0 1px 2px rgba(17, 24, 20, 0.06);
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes .ajustes-areas [role="tab"]:focus-visible {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes .ajustes-areas [role="tab"]:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes > .e19-ajustes-group {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes > .e19-ajustes-group {
     grid-column: 2;
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes .e19-ajustes-anchors {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes .e19-ajustes-anchors {
     display: none;
   }
 
-  :root[data-tema="v2"][data-v3="1"] #ajustes[data-ajustes-area="cuentas"] .e19-ajustes-group:not([data-ajustes-area="cuentas"]),
-  :root[data-tema="v2"][data-v3="1"] #ajustes[data-ajustes-area="plan"] .e19-ajustes-group:not([data-ajustes-area="plan"]),
-  :root[data-tema="v2"][data-v3="1"] #ajustes[data-ajustes-area="patrimonio"] .e19-ajustes-group:not([data-ajustes-area="patrimonio"]),
-  :root[data-tema="v2"][data-v3="1"] #ajustes[data-ajustes-area="datos"] .e19-ajustes-group:not([data-ajustes-area="datos"]),
-  :root[data-tema="v2"][data-v3="1"] #ajustes[data-ajustes-area="laboratorio"] .e19-ajustes-group:not([data-ajustes-area="laboratorio"]),
-  :root[data-tema="v2"][data-v3="1"] #ajustes[data-ajustes-area="uso"] .e19-ajustes-group:not([data-ajustes-area="uso"]),
-  :root[data-tema="v2"][data-v3="1"] #ajustes[data-ajustes-area="navegacion"] .e19-ajustes-group:not([data-ajustes-area="navegacion"]) {
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes[data-ajustes-area="cuentas"] .e19-ajustes-group:not([data-ajustes-area="cuentas"]),
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes[data-ajustes-area="plan"] .e19-ajustes-group:not([data-ajustes-area="plan"]),
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes[data-ajustes-area="patrimonio"] .e19-ajustes-group:not([data-ajustes-area="patrimonio"]),
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes[data-ajustes-area="datos"] .e19-ajustes-group:not([data-ajustes-area="datos"]),
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes[data-ajustes-area="laboratorio"] .e19-ajustes-group:not([data-ajustes-area="laboratorio"]),
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes[data-ajustes-area="uso"] .e19-ajustes-group:not([data-ajustes-area="uso"]),
+  :root[data-tema="v2"][data-v3visual="1"] #ajustes[data-ajustes-area="navegacion"] .e19-ajustes-group:not([data-ajustes-area="navegacion"]) {
     display: none;
   }
 }
 
 
-/* D2 · Inversión con el diseño (V3, 8/12/2026: solo con ?v3=1; views/inversion-v3.js, InversionDesktop.png / Inversion.png). Móvil
+/* D2 · Inversión con el diseño (V3, 8/12/2026: solo con ?v3visual=1; views/inversion-v3.js, InversionDesktop.png / Inversion.png). Móvil
    primero: todo en una columna; desde 1024 px, «Desde que empezasteis» y el reparto lado a lado y los tres accesos en fila. */
-:root[data-tema="v2"][data-v3="1"] .inv3 {
+:root[data-tema="v2"][data-v3visual="1"] .inv3 {
   display: grid;
   gap: 16px;
   margin: 8px 0 24px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3[hidden] {
+:root[data-tema="v2"][data-v3visual="1"] .inv3[hidden] {
   display: none;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-cabecera {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -101,7 +101,7 @@
   gap: 12px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-cifra-grande {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-cifra-grande {
   margin: 2px 0 4px;
   font-size: clamp(36px, 9vw, 56px);
   font-weight: 700;
@@ -111,7 +111,7 @@
   color: var(--e19-ink);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-estado {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-estado {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -120,7 +120,7 @@
   font-size: 14px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-punto {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-punto {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -128,21 +128,21 @@
   flex: 0 0 auto;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-punto.is-aviso {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-punto.is-aviso {
   background: var(--e19-warning);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-rejilla,
-:root[data-tema="v2"][data-v3="1"] .inv3-accesos {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-rejilla,
+:root[data-tema="v2"][data-v3visual="1"] .inv3-accesos {
   display: grid;
   gap: 16px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3 .e19-card {
+:root[data-tema="v2"][data-v3visual="1"] .inv3 .e19-card {
   padding: 20px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-tit {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-tit {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -150,31 +150,31 @@
   margin-bottom: 8px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-tit h3 {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-tit h3 {
   margin: 0;
   font-size: 17px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-tit .is-sube,
-:root[data-tema="v2"][data-v3="1"] .inv3-tit .is-baja {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-tit .is-sube,
+:root[data-tema="v2"][data-v3visual="1"] .inv3-tit .is-baja {
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3 .is-sube {
+:root[data-tema="v2"][data-v3visual="1"] .inv3 .is-sube {
   color: var(--e19-success);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3 .is-baja {
+:root[data-tema="v2"][data-v3visual="1"] .inv3 .is-baja {
   color: var(--e19-danger, #b3361f);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-nota {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-nota {
   color: var(--e19-muted);
   font-size: 13px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-cascada {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-cascada {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
@@ -183,7 +183,7 @@
   list-style: none;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-col {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-col {
   display: grid;
   grid-template-rows: auto 172px auto;
   justify-items: stretch;
@@ -191,64 +191,64 @@
   font-size: 13px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-cifra {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-cifra {
   font-family: var(--e19-font-mono);
   font-size: 12px;
   color: var(--e19-muted);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-pista {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-pista {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   border-bottom: 1px solid var(--e19-border-strong);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-barra {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-barra {
   display: block;
   border-radius: 3px 3px 0 0;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-barra.is-aportado {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-barra.is-aportado {
   background: var(--e19-muted);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-barra.is-sube {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-barra.is-sube {
   background: var(--e19-success);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-barra.is-baja {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-barra.is-baja {
   background: var(--e19-danger, #b3361f);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-barra.is-hoy {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-barra.is-hoy {
   background: var(--e19-ink);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-etq {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-etq {
   padding-top: 6px;
   color: var(--e19-muted);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-fila {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-fila {
   display: grid;
   gap: 6px;
   padding: 10px 0;
   border-top: 1px solid var(--e19-border);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-fila-txt {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-fila-txt {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   font-size: 15px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-fila.is-fuera strong {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-fila.is-fuera strong {
   color: var(--e19-warning);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-banda {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-banda {
   position: relative;
   display: block;
   height: 8px;
@@ -256,7 +256,7 @@
   background: var(--e19-surface-sunken);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-banda-ok {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-banda-ok {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -264,7 +264,7 @@
   background: var(--e19-accent-soft);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-marca {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-marca {
   position: absolute;
   top: -3px;
   width: 2px;
@@ -273,12 +273,12 @@
   background: var(--e19-ink);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-fila.is-fuera .inv3-marca {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-fila.is-fuera .inv3-marca {
   background: var(--e19-warning);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-siguiente,
-:root[data-tema="v2"][data-v3="1"] .inv3-vacio {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-siguiente,
+:root[data-tema="v2"][data-v3visual="1"] .inv3-vacio {
   margin: 12px 0 0;
   padding: 12px 14px;
   border-radius: 10px;
@@ -287,7 +287,7 @@
   font-size: 14px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-acceso {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-acceso {
   display: grid;
   gap: 4px;
   min-height: 44px;
@@ -298,46 +298,46 @@
   cursor: pointer;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-acceso span:last-child {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-acceso span:last-child {
   color: var(--e19-muted);
   font-size: 13px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-acceso:focus-visible {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-acceso:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-detalle {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-detalle {
   margin: 0;
 }
 
 @media (min-width: 1024px) {
-  :root[data-tema="v2"][data-v3="1"] .inv3-rejilla {
+  :root[data-tema="v2"][data-v3visual="1"] .inv3-rejilla {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: start;
   }
 
-  :root[data-tema="v2"][data-v3="1"] .inv3-accesos {
+  :root[data-tema="v2"][data-v3visual="1"] .inv3-accesos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-eje {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-eje {
   margin: 6px 0 0;
   font-family: var(--e19-font-mono);
   font-size: 11px;
   color: var(--e19-muted);
 }
 
-/* R1 fase C · Movimientos (V3, 8/12/2026: solo con ?v3=1; MovimientosDesktop.png / Movimientos.png). Como en el diseño: el título es lo
+/* R1 fase C · Movimientos (V3, 8/12/2026: solo con ?v3visual=1; MovimientosDesktop.png / Movimientos.png). Como en el diseño: el título es lo
    primero (sin la tira de cinco cifras encima, que ya está en Hoy y en Patrimonio) y la pantalla va sin recuadro, sobre el lienzo. Solo
    con la vista nueva a la vista (#movimientosV2 sin hidden); «Ver todo el detalle» y el tema de siempre, como estaban. */
-:root[data-tema="v2"][data-v3="1"] body:has(#movements:not([hidden]) #movimientosV2:not([hidden])) #topbarStatusStrip {
+:root[data-tema="v2"][data-v3visual="1"] body:has(#movements:not([hidden]) #movimientosV2:not([hidden])) #topbarStatusStrip {
   display: none;
 }
 
-:root[data-tema="v2"][data-v3="1"] #movements.view-section:has(> #movimientosV2:not([hidden])) {
+:root[data-tema="v2"][data-v3visual="1"] #movements.view-section:has(> #movimientosV2:not([hidden])) {
   padding: 0;
   border: 0;
   background: transparent;
@@ -345,15 +345,15 @@
 }
 
 /* N104: «Este año» con cuatro barras (inicio, aportado, mercado, hoy) y el aviso de diciembre. */
-:root[data-tema="v2"][data-v3="1"] .inv3-cascada.is-cuatro {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-cascada.is-cuatro {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-barra.is-inicio {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-barra.is-inicio {
   background: var(--e19-ink);
 }
 
-:root[data-tema="v2"][data-v3="1"] .inv3-aviso {
+:root[data-tema="v2"][data-v3visual="1"] .inv3-aviso {
   margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: 10px;

@@ -83,7 +83,7 @@
     { id: "v3-n103", nombre: "Solo mirar (candado de escritura con PIN)", queHace: "Activa de serie desde el 16/12 (el hogar invirtió el interruptor); ?v3=0 la apaga en esa pestaña. Cuando lleve 14 días con uso medido se quita su comprobación del código (graduacion.md).", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva", bandera: "v3" },
     { id: "v3-n105", nombre: "La cuota que se libera", queHace: "Activa de serie desde el 16/12 (el hogar invirtió el interruptor); ?v3=0 la apaga en esa pestaña. Cuando lleve 14 días con uso medido se quita su comprobación del código (graduacion.md).", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva", bandera: "v3" },
     { id: "v3-n106", nombre: "Mapa de teclado en el escritorio", queHace: "Activa de serie desde el 16/12 (el hogar invirtió el interruptor); ?v3=0 la apaga en esa pestaña. Cuando lleve 14 días con uso medido se quita su comprobación del código (graduacion.md).", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva", bandera: "v3" },
-    { id: "v3-d2-r5-r1c", nombre: "Rediseño V3: Inversión, Ajustes con submenú, Movimientos", queHace: "Activa de serie desde el 16/12 (el hogar invirtió el interruptor); ?v3=0 la apaga en esa pestaña. Cuando lleve 14 días con uso medido se quita su comprobación del código (graduacion.md).", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva", bandera: "v3" },
+    { id: "v3-d2-r5-r1c", nombre: "Rediseño V3: Inversión, Ajustes con submenú, Movimientos", queHace: "Cambio de aspecto, APAGADO de serie (decisión del hogar del 16/12: el rediseño visual no se activa sin su aprobación expresa). ?v3visual=1 lo enciende en esa pestaña; ?v3visual=0 lo apaga.", desde: "2026-12-08", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva", bandera: "v3visual" },
     { id: "v3-n144", nombre: "Mes raro: un mes excepcional deja de pesar en el gasto variable medido (tope de 3)", queHace: "Activa de serie desde el 16/12 (el hogar invirtió el interruptor); ?v3=0 la apaga en esa pestaña. Cuando lleve 14 días con uso medido se quita su comprobación del código (graduacion.md).", desde: "2026-12-14", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva", bandera: "v3" },
     { id: "v3-n146", nombre: "Gastos anuales: lo que debería llevarse apartado (línea del mapa de pagos grandes)", queHace: "Activa de serie desde el 16/12 (el hogar invirtió el interruptor); ?v3=0 la apaga en esa pestaña. Cuando lleve 14 días con uso medido se quita su comprobación del código (graduacion.md).", desde: "2026-12-14", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva", bandera: "v3" },
     { id: "v3-n145", nombre: "Del gráfico a la agenda: «Qué pasa ese día» abre la Agenda en ese día", queHace: "Activa de serie desde el 16/12 (el hogar invirtió el interruptor); ?v3=0 la apaga en esa pestaña. Cuando lleve 14 días con uso medido se quita su comprobación del código (graduacion.md).", desde: "2026-12-14", metrica: "al menos 3 usos en 14 días, sin incidencias y que os sirva", bandera: "v3" },
@@ -167,7 +167,7 @@
     if (decision.estado === "graduada") return { estado: "graduada", fecha: decision.fecha || "" };
     const desde = item.interruptor === "propio" ? (banderas[item.id]?.on === true && banderas[item.id].desde) || item.encendidaDesde || item.desde : item.desde;
     const revision = addDays(decision.revisarDesde || desde, REVISION_DIAS);
-    const activa = item.bandera === "v3" ? Boolean(encendidas.v3) : item.parteDe ? Boolean(encendidas[item.parteDe]) : item.interruptor ? Boolean(encendidas[item.id]) : true;
+    const activa = item.bandera === "v3visual" ? Boolean(encendidas.v3visual) : item.bandera === "v3" ? Boolean(encendidas.v3) : item.parteDe ? Boolean(encendidas[item.parteDe]) : item.interruptor ? Boolean(encendidas[item.id]) : true;
     return { estado: "en-prueba", desde, revision, activa, tocaRevisar: activa && hoy >= revision };
   }
 
@@ -201,6 +201,7 @@
     const head = `<span class="fep-texto"><b>${escapeHtml(item.nombre)}</b><span class="fep-meta">${escapeHtml(item.queHace)}</span>`;
     let linea;
     if (estado.estado === "graduada") linea = `graduada el ${shortDate(estado.fecha)}${item.interruptor ? " · la versión de siempre sigue disponible" : ""}`;
+    else if (!estado.activa && item.bandera === "v3visual") linea = `apagado de serie: se enciende con ?v3visual=1 al final de la dirección (solo en esa pestaña) · no se revisa mientras esté apagado`;
     else if (!estado.activa && item.bandera === "v3") linea = `solo se ve con ?v3=1 al final de la dirección · se revisa el ${shortDate(estado.revision)}`;
     else if (!estado.activa) linea = item.parteDe ? "va con el diseño nuevo, que está apagado" : item.interruptor === "propio" ? "apagada: enciéndela para probarla; la revisión cuenta desde ese día" : "apagado: estáis viendo el diseño de siempre";
     else linea = `en prueba desde el ${shortDate(estado.desde)} · revisión el ${shortDate(estado.revision)} · mide: ${escapeHtml(item.metrica)}`;
@@ -232,7 +233,7 @@
 
   function encendidasAhora(doc, banderas = {}) {
     const propias = Object.fromEntries(CATALOGO.filter((item) => item.interruptor === "propio").map((item) => [item.id, estaEncendida(item, banderas)]));
-    return { "tema-v2": doc.documentElement.dataset.tema === "v2", v3: doc.documentElement.dataset.v3 === "1", ...propias };
+    return { "tema-v2": doc.documentElement.dataset.tema === "v2", v3: doc.documentElement.dataset.v3 === "1", v3visual: doc.documentElement.dataset.v3visual === "1", ...propias };
   }
 
   function render(doc = globalThis.document, storage = safeStorage(), hoy = isoDate(new Date())) {
@@ -244,6 +245,8 @@
     // Las que van con otro interruptor se agrupan bajo él, con un subtítulo, en vez de repetir la etiqueta en cada fila.
     const padres = CATALOGO.filter((item) => !item.parteDe && !item.bandera);
     const trasV3 = CATALOGO.filter((item) => item.bandera === "v3");
+    const trasVisual = CATALOGO.filter((item) => item.bandera === "v3visual");
+    const bloqueVisual = trasVisual.length ? [`<li class="fep-subtitulo fep-meta">Cambio de aspecto, apagado de serie: «?v3visual=1» (necesita la aprobación expresa del hogar)</li>`, ...trasVisual.map((item) => filaHtml(item, estadoDe(item, decisions, hoy, encendidas, banderas), encendidas))].join("") : "";
     const bloqueV3 = trasV3.length ? [`<li class="fep-subtitulo fep-meta">Detrás de «?v3=1» (se revisan a los ${REVISION_DIAS} días)</li>`, ...trasV3.map((item) => filaHtml(item, estadoDe(item, decisions, hoy, encendidas, banderas), encendidas))].join("") : "";
     lista.innerHTML = padres
       .map((padre) => {
@@ -251,7 +254,7 @@
         const sub = hijas.length ? `<li class="fep-subtitulo fep-meta">Pantallas que van con «${escapeHtml(padre.nombre)}»</li>` : "";
         return [filaHtml(padre, estadoDe(padre, decisions, hoy, encendidas, banderas), encendidas), sub, ...hijas.map((item) => filaHtml(item, estadoDe(item, decisions, hoy, encendidas, banderas), encendidas))].join("");
       })
-      .join("") + bloqueV3;
+      .join("") + bloqueV3 + bloqueVisual;
     const pendientes = porRevisar(decisions, hoy, encendidas, CATALOGO, banderas).length;
     const resumen = doc.getElementById("funcionesEnPruebaResumen");
     if (resumen) resumen.textContent = pendientes ? `${pendientes === 1 ? "Una función pide" : `${pendientes} funciones piden`} vuestra revisión.` : "";
