@@ -12,7 +12,7 @@ test("N171 · con datos que cuadran: ningún hallazgo y el mensaje «Todo cuadra
   const r = R.comprobar({ movimientos: [mov("2026-12-10", -20), mov("2026-12-14", 1500, "Nómina")], hoy: "2026-12-16", cuotasPlan: { items: [{ status: "en-plan", label: "Coche" }], orphanRows: [] } });
   assert.deepEqual(r.hallazgos, []);
   assert.equal(r.conAlgo, 0);
-  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 8 comprobaciones/);
+  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 10 comprobaciones/);
 });
 
 test("N171 · fecha no válida, fecha futura e importe no numérico, cada uno con su recuento y ejemplos", () => {
@@ -59,7 +59,7 @@ test("N171 · el resultado escapa el HTML y cada aviso lleva a su pantalla", () 
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img src=x/);
   assert.match(html, /data-revisar-datos-ir="movements"/);
-  assert.match(html, /1 de 8 comprobaciones con algo que mirar/);
+  assert.match(html, /1 de 10 comprobaciones con algo que mirar/);
 });
 
 test("N171 · cableado: se carga antes de app.js, está en la copia pública y en la caché; solo lee y no toca app.js", () => {
@@ -152,4 +152,29 @@ test("N173 · el cableado lee las reglas con el motor de la app", () => {
 test("N171 · los ejemplos usan el concepto real del movimiento (`movement`), no solo `label`", () => {
   const r = R.comprobar({ movimientos: [{ date: "2026-12-20", amount: -3, movement: "CAFETERIA LA ESQUINA" }], hoy: "2026-12-16" });
   assert.match(r.hallazgos[0].ejemplos[0], /CAFETERIA LA ESQUINA/);
+});
+
+// N175 · saldos: se enseña lo que ya calculan Cierre y el libro (datos INVENTADOS)
+test("N175 · saldo declarado que descuadra y saltos de saldo; «sin conciliar» y «cuadra» no son hallazgo", () => {
+  const cuentas = [
+    { id: "caixabank", label: "CaixaBank", declared: 1200, calculated: 1150, diff: 50, status: "descuadra" },
+    { id: "mediolanum", label: "Mediolanum", declared: 800, calculated: null, diff: null, status: "sin-conciliar" },
+    { id: "otra", label: "Otra", declared: 10, calculated: 10, diff: 0, status: "cuadra" },
+  ];
+  const r = R.comprobar({ movimientos: [], hoy: "2026-12-16", cuentas, saltosSaldo: 2 });
+  const por = Object.fromEntries(r.hallazgos.map((h) => [h.id, h]));
+  assert.equal(por["saldo-declarado"].n, 1);
+  assert.equal(por["saldo-declarado"].gravedad, "cambia-cifras");
+  assert.equal(por["saldo-declarado"].ir, "cierre");
+  assert.match(por["saldo-declarado"].ejemplos[0], /CaixaBank: declarado 1200\.00 €, extracto 1150\.00 € \(diferencia 50\.00 €\)/);
+  assert.equal(por["saltos-de-saldo"].n, 2);
+  assert.equal(por["saltos-de-saldo"].ir, "reconciliation");
+  assert.deepEqual(R.comprobar({ movimientos: [], hoy: "2026-12-16", cuentas: cuentas.slice(1), saltosSaldo: 0 }).hallazgos, []);
+  assert.deepEqual(R.comprobar({ movimientos: [], hoy: "2026-12-16" }).hallazgos, [], "sin libro calculado no se inventa nada");
+});
+
+test("N175 · el cableado reutiliza el cálculo de Cierre y no recalcula el libro (eso escribe)", () => {
+  const js = read("revisar-datos.js");
+  assert.match(js, /cierreAccountReconciliation\(libro\.entries\)/);
+  assert.doesNotMatch(js, /refreshCanonicalLedger\(/, "no recalcula el libro: refreshCanonicalLedger guarda en el almacenamiento");
 });
