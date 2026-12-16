@@ -130,6 +130,14 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 16 de diciembre de 2026 (4): N165 construida, muy recortada (naturaleza orientativa de la partida en el detalle de la Agenda, `?v3=1`)
+
+- **N167 (#829) fusionada** con el CI 8/8 en verde.
+- **Premisas corregidas:** (1) el «selector extra en junio y noviembre» que N165 decía retirar es el de **«Paga extra» de las nóminas** (ingreso), no algo de las partidas: **no hay nada que retirar**. (2) Lo que la propuesta hacía de verdad —cambiar cómo cuenta la previsión las partidas inciertas (al P50, con banda)— depende de N67/N79, que no existen y que **cambian cifras**.
+- **Qué hace:** `canonical-ocurrencias.js · naturaleza(movs,{today,desde})` (pura): con hasta 24 meses de reales dice si la partida parece **fija** (≥ 80 % de los meses, importe con variación ≤ 15 %), **variable** (casi todos los meses, importe que cambia), **estacional** (≤ 4 meses del año, cada uno repetido en años distintos), **puntual** (1-2 veces) o **irregular**; con menos de 6 meses de historia **en toda la app** dice «aún no se puede decir» (para no llamar «puntual» a lo que acaba de empezar a cargarse). El detalle de cada línea de la Agenda dice «Cómo la ve la app: fija, porque sale 23 de 24 meses con un importe parecido. Solo orientativo: no cambia la previsión.»
+- **Recortado:** sin confirmar con un toque (confirmar algo que no hace nada era ruido), sin guardar nada, sin tocar Plan › Partidas ni la previsión. Se podrá confirmar y usar cuando exista el consumidor (N67/N79) y el hogar quiera el cambio de cifras.
+- **Pruebas:** `tests/n165-naturaleza.test.cjs` (5), `tests/n165-naturaleza.spec.cjs` (2 e2e). Ficha `v3-n165` (24 fichas). Versiones `?v=20261216n165`.
+
 ## Cierre de sesión — 16 de diciembre de 2026 (3): N167 construida, recortada (fiabilidad de la fecha por línea de la Agenda, `?v3=1`)
 
 - **N164 (#828) fusionada** con el CI 8/8 en verde.
@@ -1569,31 +1577,4 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
   - **Repetidas aparte** sobre una construcción nueva: lo de Deuda, Escenarios, SVD, WP-19 y XGO-01, en e2e y a11y: **67/67** y luego **4/4**.
   - **Lo que esa pasada mezcló:** también lancé el proyecto `safari`. Sus 88 pruebas no arrancan aquí (no hay WebKit en el contenedor), y la lectura en Safari es la del CI.
 - **Sin tocar, de otra conversación:** #658 (el foco de DEC-22 sin opener, Plan › Mes y el índice de Ajustes a 195 px, la fila «Ahorro») sigue abierto en borrador, sin la main de #660 incorporada. No es mío y no lo toco: si al fusionar este se quiere integrar, que lo diga el hogar.
-
-## Cierre de sesión — 21 de noviembre de 2026 (518): Hoy por áreas; plan óptimo de saldo en Deuda › Ruta; undécima auditoría
-
-- **Publicado de antes:** #659 (DEC-38 tandas 3 a 5, el gráfico de Hoy, el foco del repaso en Safari) con su CI en verde a la primera (66 min, Safari incluido), comprobada la cabeza 3a170e2a: main 96088460. Su despliegue, en curso al escribir esto, publica también #657 (el 1507 no publicó).
-- **El hogar:** «La pantalla llamada Hoy ha perdido su gráfico y su detalle de mes… tiene muchos datos interesantes, pero están todos en una sola página… ¿Podemos agruparlo por áreas temáticas, como en Deuda?», «Sigue analizando la app de manera crítica… propón nuevas mejoras y features… revisa del backlog anterior lo no implementado» y «Quiero seguir con un plan optimizado de saldo de deuda».
-- **Hoy por áreas:** cinco pestañas bajo la cabecera, accesibles (`tablist`, flechas, Inicio y Fin), con el aspecto de las de Deuda **sin número** (no es un recorrido en orden):
-  - **Hoy**, la de entrada: cifra con su gráfico, «Decidir esta semana», repaso, y en la columna el mes y la deuda con «Detalle del mes ›» y «Patrimonio y deuda ›»;
-  - **Mes:** la barra del mes, las tres partidas que más se desvían (las de Cierre), «El mes en una línea» (ingresos, previsto, real, desviación, sin clasificar, irá a ahorro) y el presupuesto y objetivos del mes. Es el «detalle de mes» que el hogar echaba en falta, que solo salía con «Ver todo el detalle»;
-  - **Caja:** hasta el siguiente ingreso, meses a vigilar y el seguimiento predictivo;
-  - **Patrimonio y deuda:** la tarjeta de deuda, las cifras de deuda, capacidad, reserva y riesgo, y la salud financiera;
-  - **Seguimiento:** decisiones abiertas, qué cambió, próximos hitos, lectura del hogar, señales y la vista por titular.
-  El área dura lo que la pestaña del navegador (`sessionStorage`). Cambiar de área no cuenta como acción en el medidor. **No se retira nada:** las áreas reparten por CSS bloques de la Hoy de siempre, y «Ver todo el detalle» sigue enseñándolo todo. Una trampa anotada en el CSS: `.home-context-layout` también lleva la clase `.home-layout`.
-- **De paso, un fallo que ya existía:** en el móvil, las filas de «Decisiones abiertas» (sin número) cedían su columna de 34 px al texto, que salía letra a letra. Una columna, en los dos temas.
-- **Plan óptimo de saldo**, en Deuda › Ruta encima de «Camino a deuda cero»:
-  - lo que se pone al mes (de entrada, la capacidad libre) y un pago inicial opcional;
-  - orden recomendado con su porqué: la avalancha, salvo que la bola de nieve cueste ≤ 3 % o 150 € más y salde antes la primera deuda;
-  - libre de deuda frente a hoy, intereses ahorrados, primera deuda saldada y los tramos, con las cuotas liberadas redirigidas.
-  `canonical-debt-optimal-plan.js` es un orquestador puro sobre el motor del camino (NTC-05), no un motor nuevo. Propone, no ejecuta.
-- **XGO-01:** Deuda › Ruta pasa de 7 a 8 titulares. Excepción escrita en `docs/gobierno/superficie.json`, con la condición de retirarla si el camino se funde en el plan (UND-15).
-- **Undécima auditoría** (`docs/PROPUESTA_UNDECIMA_AUDITORIA_2026-11-21.md`, propuesta):
-  - **fiabilidad silenciosa:** todas las pruebas en navegador arrancan sin nada guardado, y la app esconde un cálculo fallido en lugar de avisar;
-  - **arquitectura:** el patrón de áreas, para Ajustes e Inversión;
-  - **Deuda:** seis superficies para una sola pregunta;
-  - **medición:** se mide, pero no decide.
-  Repasa las 31 funciones abiertas de la décima, propone 26 nuevas (UND-01 a UND-26) y da la hoja de ruta del plan óptimo (v2: quitas y liquidez mes a mes; v3: seguimiento; v4: préstamo dentro del cálculo y Deuda en tres pestañas). **Decisiones que pide:** D-N23 (sigue abierta), D-N24 (la tolerancia de la bola de nieve) y D-N25 (Deuda en tres pestañas).
-- **Pruebas:** `tests/hoy-por-areas.test.cjs` (5) y `tests/plan-optimo-deuda.test.cjs` (5), nuevas; e2e «Hoy por áreas» (a 390 `@safari` y 1440, teclado, y el gráfico tras guardar y recargar) y «plan óptimo de saldo» (a 390 `@safari` y 1280, con paridad de motor); axe de las pestañas y del área Mes en claro y oscuro. ARQ-3 pasa de 134 a 135 `canonical-*.js`. Versiones: `views/hoy-v2.js`, `tema-v2.css`, `styles.css` y `novedades.js` a `20261121areas`; `camino-deuda-ui.js`, `camino-deuda.css` y el motor a `20261121plan`; `views/deuda.js` a `20261121plan`. Las pruebas que comprueban versiones aceptan las nuevas.
-- **Validación:** `npm run verify` en verde, salida 0: `npm test` **6.854/6.854** (+11). Batería completa en local, antes de rehacer la rama sobre main (e2e + a11y, Chromium): **492/494** en 28,6 min. Las dos que fallaron eran de este cambio y ya pasan: el inventario de titulares (la excepción) y la e2e SVD-2b, que leía la primera cifra de Ruta y ahora encuentra la del plan; lee la del camino. Rehecha la rama sobre main (conflictos solo en dos pruebas de versiones): e2e y a11y de Hoy por áreas, el plan, XGO-01, SVD-2b, DEC-22, DEC-23, DEC-38, el repaso y los cambios de Hoy, **48/48**. **El primer CI de #660 falló en `test:mobile-overflow`**, que no pasé en local antes de subir (un descuido). Como el CI recorre también cada área de Hoy, a 195 px la etiqueta «Cerca del umbral» de una cifra de Patrimonio y deuda se salía. Ya baja bajo su título. **El segundo CI falló igual en otra fila de la misma área** (la cifra de cada fila de la salud financiera), que en local no se salía: el CI usa otra fuente, algo más ancha. Corregida esa lista entera, y para no depender de la fuente, las áreas de Hoy se han recorrido también a 185 px: nada fuera (a 175 px queda un desborde de 2 px en Caja, fuera de lo exigido). `npm run test:mobile-overflow` en local: **371 visitas** sin nada cortado.
 
