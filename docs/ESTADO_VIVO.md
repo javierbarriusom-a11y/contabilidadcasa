@@ -6,7 +6,7 @@
 
 ## 1. Dónde estamos (ACTUALIZAR)
 
-- **16/12 (4): N165 hecha, muy recortada (`?v3=1`).** El detalle de la Agenda dice «fija / variable / estacional / puntual / irregular» con su porqué (24 meses), solo orientativo. No retira nada (el selector «extra» era de nóminas) ni confirma ni cambia la previsión. N167 fusionada.
+- **16/12 (9): N173 hecha (`?v3=1`, en «Revisar mis datos»)** y corregido un fallo mío de N171/N174 (los ejemplos leían `label`, los movimientos reales traen `movement`). Solo se avisa de reglas que **empatan** en concreción; la más concreta manda por diseño. Siguiente: N172 o N175 (comprobar antes contra el código). Siguiente número **N172**.
 - **16/12 (8): N174 hecha (`?v3=1`, dentro de «Revisar mis datos») y revisada #836 de Codex.** Protocolo `docs/COORDINACION_IA.md` en vigor: **el recorte del backlog es solo propuesta hasta tu decisión** (corregido). `cifras-gemelas.json` ya declara «hasta cobrar» (#836 fusionada). Siguiente: N173, N172. Siguiente número **N172**.
 - **16/12 (7): N171 hecha (`?v3=1`) y tanda N171-N180 que recorta primero.** «Revisar mis datos» en Ajustes › Datos (6 comprobaciones, solo lee). Backlog 57 → 49 con la tanda (13 pasarían a Codex: propuesta a confirmar). La clave: **N180, memoria de la previsión**. #831 sin fusionar (a la espera del protocolo de Codex). Siguiente número **N172**.
 - **16/12 (6): N170 hecha, recortada (`?v3=1`).** «Fijar este día» desde la línea de la Agenda, con la vista previa del suelo de siempre (nada se guarda hasta Aplicar); sin CSS nuevo. Rama propia sobre `main`. Siguiente número **N171**.
