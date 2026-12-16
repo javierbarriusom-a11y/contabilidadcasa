@@ -1,6 +1,8 @@
 # Rediseño · estado, decisiones y siguiente paso (léelo antes de tocar cualquier pantalla)
 
-> **Última actualización, 4 de noviembre de 2026:** octubre firmado (primer cierre real), Plan › Mes (C1) y Cierre (C3)
+> **16/12/2026 · Piloto en revisión, [PR #833](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/833).** Codex lleva la presentación y Claude Code la lógica. Se conservan todas las funciones. Ante cualquier redundancia o discrepancia, consultar siempre al propietario y esperar su decisión antes de cambiar la parte afectada. Ver [inventario y pruebas](PILOTO_TABLER.md). El piloto se activa solo a petición con `?tema=tabler`. Las referencias anteriores siguen vigentes para el resto de la aplicación.
+>
+> **4 de noviembre de 2026:** octubre firmado (primer cierre real), Plan › Mes (C1) y Cierre (C3)
 > con el diseño nuevo, y las revisiones del 2/11 y el 4/11 decididas por el hogar: se gradúan el diseño nuevo,
 > Movimientos e Importar; Hoy y Clasificar, dos semanas más (§8, paso 8). El párrafo siguiente es la cabecera original.
 >
