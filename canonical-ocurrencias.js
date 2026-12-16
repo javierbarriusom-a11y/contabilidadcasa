@@ -316,5 +316,39 @@
       .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, anclaje, cotejar, metas });
+  /**
+   * N164 (16/12/2026): «Por revisar», lo que la previsión no sabe del todo, en una sola lista corta y ordenada por lo que pesa. Reúne
+   * tres fuentes que ya existían y estaban en sitios distintos: lo que debía llegar y no consta (Esperados), lo que os deben y la
+   * previsión no cuenta (adelantos: sin fecha, vencido, ya llegado sin emparejar) y los días estimados de la Agenda. Pura y de solo
+   * lectura: cada fila dice a dónde ir a resolverla, no la resuelve.
+   * @param {{ items?: any[], esperados?: any[], adelantos?: any, max?: number }} [entrada]
+   */
+  function porRevisar(entrada) {
+    const { items = [], esperados = [], adelantos = null, max = 5 } = entrada || {};
+    const filas = [];
+    (Array.isArray(esperados) ? esperados : []).forEach((e) => {
+      filas.push({
+        tipo: "retrasada", id: `esp|${text(e.id)}`, titulo: text(e.label) || "Sin nombre", importe: round2(Math.abs(Number(e.plannedAmount) || 0)),
+        detalle: `Debía ${e.kind === "income" ? "llegar" : "cargarse"} el ${text(e.expectedDate)} y no consta (${Number(e.daysLate) || 0} ${Number(e.daysLate) === 1 ? "día" : "días"})`,
+        nav: "home", verbo: "Responder en Hoy",
+      });
+    });
+    const adel = adelantos || {};
+    const quien = (a) => text(a.quien) || "Un adelanto";
+    (adel.vencidos || []).forEach((a) => filas.push({ tipo: "vencido", id: `ade|${text(a.id)}`, titulo: quien(a), importe: round2(a.importe), detalle: `Lo esperabais el ${text(a.fecha)} y ya pasó: la previsión no lo cuenta`, nav: "movements", verbo: "Ver en Movimientos" }));
+    (adel.sinFecha || []).forEach((a) => filas.push({ tipo: "sin-fecha", id: `ade|${text(a.id)}`, titulo: quien(a), importe: round2(a.importe), detalle: "Os lo deben, pero sin fecha: la previsión no lo cuenta", nav: "movements", verbo: "Ponerle fecha" }));
+    (adel.yaLlegados || []).forEach((a) => filas.push({ tipo: "llegado", id: `ade|${text(a.id)}`, titulo: quien(a), importe: round2(a.importe), detalle: "Parece haber llegado ya: falta emparejarlo", nav: "movements", verbo: "Emparejar en Movimientos" }));
+    const vistos = new Set();
+    (Array.isArray(items) ? items : []).filter((item) => item.certeza === "probable").forEach((item) => {
+      const clave = text(item.label).toLowerCase();
+      if (vistos.has(clave)) return;
+      vistos.add(clave);
+      filas.push({ tipo: "estimado", id: `est|${text(item.id)}`, titulo: text(item.label), importe: round2(item.amount), detalle: `La previsión lo pone el ${text(item.date)} por estimación (${text(item.porQue)})`, nav: "planificacion-partidas", verbo: "Decir el día", fecha: text(item.date) });
+    });
+    filas.sort((a, b) => b.importe - a.importe || (a.id < b.id ? -1 : 1));
+    const tope = Math.max(1, Number(max) || 5);
+    return { total: filas.length, filas: filas.slice(0, tope), mas: Math.max(0, filas.length - tope) };
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, anclaje, cotejar, metas, porRevisar });
 });

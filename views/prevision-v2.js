@@ -3330,6 +3330,35 @@ function previsionV2VeredictoHoy({ rows, today, floor, dias = 30 }) {
   return previsionV2VeredictoFrase(datos, { today, rows });
 }
 
+/**
+ * N164 (16/12/2026, solo con ?v3=1): «Por revisar», lo que la previsión no sabe del todo, en una lista de 5 filas como máximo por lo que
+ * pesa (canonical-ocurrencias.js · porRevisar). No resuelve nada: cada fila lleva a donde se resuelve. No retira de momento ni la nota
+ * «La previsión no cuenta X €» ni los Esperados de Hoy: se miden las dos cosas juntas antes de plegar ninguna.
+ */
+function previsionV2PorRevisarHtml({ rows, today, floor }) {
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  if (!previsionV2V3() || typeof O?.porRevisar !== "function") return "";
+  let esperados = [];
+  let adelantos = null;
+  try { esperados = typeof expectedMovementsResult === "function" ? expectedMovementsResult()?.items || [] : []; } catch { esperados = []; }
+  try { adelantos = typeof adelantosPrevision === "function" ? adelantosPrevision() : null; } catch { adelantos = null; }
+  const datos = O.build(rows, { today, dias: 90, floor });
+  const r = O.porRevisar({ items: datos.items, esperados, adelantos, max: 5 });
+  if (!r.total) return `<p class="e19-kpi-note prev-v2-revisar-vacio" data-prevision-revisar-vacio>La previsión no tiene dudas pendientes.</p>`;
+  const filas = r.filas.map((fila) => `<li class="prev-v2-revisar-fila" data-revisar-tipo="${escapeHtml(fila.tipo)}">
+      <span class="prev-v2-agenda-que">${escapeHtml(fila.titulo)}<small>${escapeHtml(fila.detalle)}</small></span>
+      <strong class="prev-v2-agenda-importe">${escapeHtml(money(Math.round(fila.importe)))}</strong>
+      <button type="button" class="hoy-v2-link" data-prevision-v2-nav="${escapeHtml(fila.nav)}">${escapeHtml(fila.verbo)}</button>
+    </li>`).join("");
+  return `<section class="e19-card prev-v2-revisar" data-prevision-revisar aria-labelledby="prevV2RevisarTitulo">
+    <p class="e19-eyebrow">En prueba · solo lectura</p>
+    <p class="prev-v2-agenda-titulo" id="prevV2RevisarTitulo">Por revisar</p>
+    <p class="e19-kpi-note">${r.total === 1 ? "Hay una cosa" : `Hay ${r.total} cosas`} que la previsión no sabe del todo${r.mas ? `; estas son las ${r.filas.length} que más pesan` : ""}.</p>
+    <ul class="prev-v2-agenda-lista-items" aria-label="Por revisar">${filas}</ul>
+    ${r.mas ? `<p class="e19-kpi-note">Y ${r.mas} más, de menos importe.</p>` : ""}
+  </section>`;
+}
+
 function previsionV2AgendaMetasHtml({ O, datos, today }) {
   if (!previsionV2V3() || typeof O.metas !== "function") return "";
   const e15 = globalThis.FinanceCanonicalE15;
@@ -3978,6 +4007,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2PuntualHtml(today)}
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
+    ${previsionV2PorRevisarHtml({ rows, today, floor })}
     ${previsionV2AgendaActiva() ? previsionV2AgendaHtml({ rows, today, floor }) : previsionV2LoQueVieneHtml({ hitos, today })}
     </section>
     ${pregunta("PorQue", "¿Por qué ha cambiado?", porQue)}

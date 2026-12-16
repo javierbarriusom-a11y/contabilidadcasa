@@ -130,6 +130,14 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 16 de diciembre de 2026 (2): N164 construida, muy recortada («Por revisar» en Previsión, `?v3=1`)
+
+- **N168 (#827) fusionada** con el CI 8/8 en verde.
+- **Qué hace:** `canonical-ocurrencias.js · porRevisar` (pura) junta tres fuentes que ya existían y estaban en sitios distintos: lo que debía llegar y no consta (Esperados: `expectedMovementsResult`), lo que os deben y la previsión no cuenta (adelantos: vencido, sin fecha, ya llegado sin emparejar) y los **días estimados** de la Agenda (90 días, una vez por partida). Se ordena por importe, **5 filas como máximo** y «Y N más». `views/prevision-v2.js` la pinta como tarjeta «Por revisar» antes de la Agenda/«Lo que viene»; sin dudas: «La previsión no tiene dudas pendientes». Cada fila lleva un verbo que **navega** a donde se resuelve (Responder en Hoy, Ver/Emparejar en Movimientos, Decir el día en Plan › Partidas).
+- **Recortado frente a la propuesta (y por qué):** (1) **no retira** la nota «La previsión no cuenta X €» ni el pliegue de Esperados: con una bandeja nueva sin uso medido, retirar lo que ya funciona era arriesgado; se plegarán cuando haya usos. (2) **Sin vista previa del suelo** en cada fila: resolver sigue en su sitio (la bandeja es solo lectura). (3) **Falta «se repite y el plan no lo cuenta»** (cruzar recurrentes con partidas): es un modelo nuevo, no una vista; queda en el backlog. (4) Sin «Este mes no llega» ni «Ya llegó» en la fila.
+- **Pruebas:** `tests/n164-por-revisar.test.cjs` (3), `tests/n164-por-revisar.spec.cjs` (3 e2e: 390 y 1280 px, y sin bandera). Ficha `v3-n164` (22 fichas) y entrada en `v3-funciones.json`. Versiones `?v=20261216n164`.
+- **Validación:** `npm run verify` en verde, `npm test` **7.484/7.484** (+3). Typecheck limpio.
+
 ## Cierre de sesión — 16 de diciembre de 2026 (1): N168 construida, recortada (una frase de veredicto con confianza en Hoy y en la Agenda, `?v3=1`)
 
 - **Producción comprobada:** N96 (#826) desplegada (`canonical-ocurrencias.js?v=20261215n96b` en la URL publicada).
@@ -1597,20 +1605,4 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **CI:** `REVISADAS_A_195` suma `plan`, `cierre`, `ajustes` y las cinco pestañas de Deuda (10 pantallas). El iframe no lo recorre el CI: lo vigila la e2e.
 - **Pruebas:** `tests/dec38-paso3-195.test.cjs` (6, +3); `tests/hoy-grafico-tras-recargar.test.cjs` (2, nueva, con la función de verdad en un `vm`); e2e «la cabecera, Plan › Mes, Cierre, Ajustes y Deuda» a 195 × 422 con contratos FICTICIOS de nombre largo, el simulador nuevo y el de siempre (el documento del iframe no puede ser más ancho que el iframe). Versiones de `styles.css` y `tema-v2.css` a `20261121dec38d`, ajustadas en las seis pruebas que las comprueban.
 - **Validación:** `npm run verify` en verde, salida 0: `npm test` **6.842/6.842** (+5). `npm run test:mobile-overflow` en verde (**347 visitas**, 10 pantallas a 195 px). Batería completa en local (e2e + a11y, Chromium): **485/486** en 27,3 min. La que falló es la e2e nueva: medía las cifras del simulador mientras se repintaban («Actualizando cálculos…»; ancho 0). Ya espera a verlas y mide con reintento; repetida 3 veces, 3 en verde. Tras el arreglo del foco: `npm run verify` **6.843/6.843** (+1) y, en Chromium, las e2e y a11y del repaso, DEC-22, DEC-23 y DEC-38 **34/34**.
-
-## Cierre de sesión — 21 de noviembre de 2026 (516): DEC-38, paso 3, primeras dos tandas: Hoy, Movimientos, Previsión y Clasificar a 195 px
-
-- **Publicado de antes:** #656 (DEC-45) fusionado con su CI en verde a la primera (70 min, Safari incluido): main 82456009. «Verify and deploy Pages» **1505** en verde, publicado a las 10:16 UTC; «Published availability» **388** (lanzada a mano a las 10:21, tras publicarse) en verde. DEC-45 está en el sitio.
-- **El hogar:** «Sigue con DEC-38, empezando por Hoy y Movimientos» y, después, «Sigue con la siguiente tanda: Clasificar y Previsión». Las dos tandas, en este PR: son la misma entrega.
-- **Qué:** a 195 px (un móvil de 390 px con el zoom de la página al 200 %), sin salirse y sin apretar el texto. Solo CSS y solo por debajo de 260 px, salvo tres rejillas sin columnas que no dejaban estrechar la suya (`minmax(0, 1fr)` en el titular de Hoy y en la tira de cobertura; no cambian nada a 260 px o más):
-  - **todas las pantallas:** 8 px de margen a los lados en vez de 14;
-  - **Hoy:** la cifra protagonista más pequeña (y puede partirse), las dos cifras de debajo una encima de otra, «Decidir esta semana» en una columna (número, texto, nivel y botón; el texto se quedaba en 18 px), títulos y filas que bajan de línea, y los botones de la guía de primeros pasos uno debajo de otro;
-  - **Movimientos:** el título a 20 px, las filas de la bandeja con el icono arriba y el texto debajo, cada movimiento con la inicial y el importe arriba y el concepto debajo a todo el ancho (se quedaba en una letra por línea) y la tira de cobertura sin cortar;
-  - **Previsión:** «Qué lo mueve» del panel del día (el concepto se partía letra a letra);
-  - **Clasificar:** el nombre del grupo a 17 px (se partía a media palabra) y los dos botones uno encima de otro, «Aceptar y siguiente» arriba (en fila, se salía por la derecha del panel).
-- **Lección, anotada en la décima:** con la comprobación del CI solo salían 5 elementos; mirando las capturas, bastantes más. «Nada se sale» no es «se lee»: a este ancho, cada pantalla se mira. Por eso hay e2e que miden el ancho que le queda al texto.
-- **Visto y no hecho aquí:** Plan › Mes no se lee a 195 px (cabeceras de bloque montadas sobre su importe); el hogar pidió después esa tanda (Plan › Mes y Cierre), que va en el PR siguiente.
-- **CI:** `tools/check-mobile-overflow.mjs` mira también a 195 px las pantallas ya revisadas (`REVISADAS_A_195`: Hoy y Movimientos); las demás se suman por tandas. Clasificar es un diálogo y no lo recorre: lo vigila la e2e.
-- **Pruebas:** `tests/dec38-paso3-195.test.cjs` (3); e2e «DEC-38 · a 195 px» (2: Hoy y Movimientos con movimientos FICTICIOS de conceptos largos; Previsión y Clasificar); `dec38-reflujo-320` y `t9-recorte-pantalla` con el ancho nuevo. Versiones de `styles.css` y `tema-v2.css` a `20261121dec38c` (ajustadas en `audit-svg-tablas-oscuro`, `e17-interface`, `t8-alto-contraste-y-reduced-motion`, `dec23-hecho-esta-semana`, `dec30-semana-que-viene` y `dec45-te-sirve`).
-- **Validación:** `npm run verify` en verde, salida 0: `npm test` **6.837/6.837** (+3). `npm run test:mobile-overflow` en verde (337 visitas, con 195 px). Batería completa en local (e2e + a11y, Chromium): **485/485** (23,0 min).
 
