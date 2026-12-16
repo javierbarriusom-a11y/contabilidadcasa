@@ -12,7 +12,7 @@ test("N171 · con datos que cuadran: ningún hallazgo y el mensaje «Todo cuadra
   const r = R.comprobar({ movimientos: [mov("2026-12-10", -20), mov("2026-12-14", 1500, "Nómina")], hoy: "2026-12-16", cuotasPlan: { items: [{ status: "en-plan", label: "Coche" }], orphanRows: [] } });
   assert.deepEqual(r.hallazgos, []);
   assert.equal(r.conAlgo, 0);
-  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 6 comprobaciones/);
+  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 7 comprobaciones/);
 });
 
 test("N171 · fecha no válida, fecha futura e importe no numérico, cada uno con su recuento y ejemplos", () => {
@@ -59,7 +59,7 @@ test("N171 · el resultado escapa el HTML y cada aviso lleva a su pantalla", () 
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img src=x/);
   assert.match(html, /data-revisar-datos-ir="movements"/);
-  assert.match(html, /1 de 6 comprobaciones con algo que mirar/);
+  assert.match(html, /1 de 7 comprobaciones con algo que mirar/);
 });
 
 test("N171 · cableado: se carga antes de app.js, está en la copia pública y en la caché; solo lee y no toca app.js", () => {
@@ -72,4 +72,38 @@ test("N171 · cableado: se carga antes de app.js, está en la copia pública y e
   assert.match(js, /if \(!doc \|\| doc\.__revisarDatos \|\| !bandera\(doc\)\) return;/);
   assert.doesNotMatch(js, /localStorage|setItem|save[A-Z]\w*\(/, "solo lee");
   assert.doesNotMatch(read("app.js"), /FinanceRevisarDatos|revisar-datos/);
+});
+
+// N174 · traspasos marcados sin su otra mitad (datos INVENTADOS)
+const tr = (date, amount, account, extra = {}) => ({ date, amount, label: "Traspaso", account, traspaso: true, ...extra });
+
+test("N174 · una pareja marcada (mismo importe, signo contrario, otra cuenta, ±2 días) no es hallazgo; una suelta, sí", () => {
+  const ok = R.comprobar({ movimientos: [tr("2026-12-10", -500, "A"), tr("2026-12-12", 500, "B")], hoy: "2026-12-16" });
+  assert.deepEqual(ok.hallazgos, []);
+  const sola = R.comprobar({ movimientos: [tr("2026-12-10", -500, "A"), tr("2026-12-14", 500, "B")], hoy: "2026-12-16" });
+  const h = sola.hallazgos.find((x) => x.id === "traspaso-sin-pareja");
+  assert.equal(h.n, 2, "a 4 días (más de 2) ninguna de las dos halla pareja");
+  assert.equal(h.gravedad, "cambia-cifras");
+});
+
+test("N174 · cada movimiento se empareja una sola vez; mismo signo, misma cuenta o importe distinto no emparejan", () => {
+  const filas = [tr("2026-12-10", -100, "A"), tr("2026-12-10", -100, "A"), tr("2026-12-11", 100, "B")];
+  assert.equal(R.traspasosSinPareja(filas, 3).length, 1, "dos salidas y una entrada: una queda sola");
+  assert.equal(R.traspasosSinPareja([tr("2026-12-10", -100, "A"), tr("2026-12-10", 100, "A")], 3).length, 2, "misma cuenta: no es traspaso entre cuentas");
+  assert.equal(R.traspasosSinPareja([tr("2026-12-10", -100, "A"), tr("2026-12-10", -100, "B")], 3).length, 2, "mismo signo");
+  assert.equal(R.traspasosSinPareja([tr("2026-12-10", -100, "A"), tr("2026-12-10", 100.5, "B")], 3).length, 2, "importe distinto");
+  assert.equal(R.traspasosSinPareja([tr("2026-12-10", -100, "", {}), tr("2026-12-10", 100, "", {})], 3).length, 0, "sin cuenta conocida no se da por sola");
+});
+
+test("N174 · lo no marcado como traspaso (y la devolución de un adelanto) no se mira", () => {
+  const filas = [{ date: "2026-12-10", amount: -500, label: "Compra", account: "A" }, { date: "2026-12-10", amount: 300, label: "Devolución de adelanto", account: "B" }];
+  assert.deepEqual(R.comprobar({ movimientos: filas, hoy: "2026-12-16" }).hallazgos, []);
+});
+
+test("N174 · la ventana viene del motor de traspasos si está cargado, y el cableado lee solo el tipo «Transferencia interna»", () => {
+  const motor = require("../canonical-internal-transfers.js");
+  assert.equal(R.DIAS_TRASPASO, motor.DAYS, "la misma ventana que «posibles traspasos» de Movimientos");
+  const js = read("revisar-datos.js");
+  assert.match(js, /actionType === "transferencia_interna"/);
+  assert.match(js, /FinanceCanonicalInternalTransfers\?\.DAYS/);
 });
