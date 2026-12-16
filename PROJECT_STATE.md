@@ -130,6 +130,14 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 16 de diciembre de 2026 (10): N175 construida como enlace (saldo declarado y saltos de saldo en «Revisar mis datos», `?v3=1`); N172 y N175 «ya existían en parte»
+
+- **Comprobado contra el código antes de construir (regla del hogar):** el cuadre del saldo declarado con el último saldo del extracto **ya existe** en Cierre (`cierreAccountReconciliation`, estados cuadra / descuadra / sin-conciliar) y los saltos de saldo y duplicados **ya los cuenta el libro** (`quality.balanceGapCount`, `duplicateCount`; vista `#reconciliation`). N175 como motor nuevo habría sido una **tercera medida** del mismo cuadre; se recorta a mostrar lo que ya hay.
+- **N175 (recortada):** comprobaciones 9 y 10 de «Revisar mis datos»: «saldo declarado que no cuadra con el último saldo del extracto» (solo «descuadra»; «sin conciliar» no es hallazgo: no hay con qué comparar) con enlace a Cierre, y «saltos en la cadena de saldos» con enlace a la conciliación. **No calcula nada**: lee el último libro calculado (`canonicalLedgerSnapshot`) **sin recalcularlo**, porque `refreshCanonicalLedger` escribe en el almacenamiento y esta pantalla solo lee (la prueba e2e de «el clic no escribe» lo vigila). Sin libro calculado no se inventa nada.
+- **N172 (duplicados probables entre extractos): NO construida, y te la consulto.** El libro ya marca duplicados por identidad (`duplicateOf`, invariante «Sin duplicados»). Lo único nuevo sería un parecido **difuso** (mismo día, importe y primera palabra) con riesgo de falsos positivos (dos cafés). Según `docs/COORDINACION_IA.md` (redundancia → preguntar y mantener lo vigente): **¿merece la pena un aviso difuso además de la identidad?** Mi voto: **no**; que `Revisar mis datos` enlace al recuento de duplicados del libro si es mayor que 0 (un cambio de una línea) y no se cree la heurística.
+- **Pruebas:** `npm test` con 18 de N171-N175; e2e de «Revisar mis datos» 3/3 con un libro simulado.
+- **Siguiente:** N180 (memoria de la previsión), la de más valor de la tanda; antes, comprobar si ya hay alguna foto previa de la previsión guardada.
+
 ## Cierre de sesión — 16 de diciembre de 2026 (9): N173 construida (reglas por palabras que empatan y se contradicen, dentro de «Revisar mis datos», `?v3=1`) y un fallo mío de N171/N174 corregido
 
 - **N173:** octava comprobación. Dos reglas por palabras que encajan con el mismo movimiento, mandan a **partidas distintas** y **empatan en concreción** (mismas palabras y las dos con importe o las dos sin él): solo decide cuál se editó la última (`best`), y el hogar no lo sabe. «Ordena». Con el motor real (`FinanceCanonicalPatternRules.matches/best`); solo lee.
@@ -1511,15 +1519,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Pruebas:** `tests/und11-und12-plan-optimo-v2.test.cjs` (8), nueva; e2e «UND-11 y UND-12» a 1280 y 390 px `@safari`, con paridad de motor y la comprobación de que ningún mes baja del suelo.
 - **Validación:** `npm run verify` en verde: `npm test` **6.882/6.882** (+8), lint y typecheck. Batería en navegador (e2e, a11y y perf-screens en Chromium, `dist` y servidor nuevos): **505/508** en 30,1 min. Los 3 fallos, de este cambio: el inventario de XGO-01 (el plegable nuevo) y mi e2e nueva a los dos anchos, que esperaba un espacio normal antes del «€» (es duro). Corregidos y repetidos: **3/3**. `npm run test:mobile-overflow`: **371 visitas** sin nada cortado. Safari, en el CI.
 - **Lo siguiente, ya hecho en local y validado por separado:** UND-17 (ocultar cifras) con UND-06 (indicador por área, activo desde el 7/12), y UND-13 (kit para hablar con la entidad), cada uno en su PR detrás de este.
-
-## Cierre de sesión — 22 de noviembre de 2026 (523): UND-01, pruebas de arranque en caliente
-
-- **Qué:** `tests/helpers/arranque-en-caliente.cjs` (`arrancarEnCaliente(page)`) deja un estado sintético con la forma del dato real y vuelve a abrir la app con lo guardado y nada en memoria. El estado:
-  - dos contratos dados de alta por «varios a la vez», con los de ejemplo ocultos;
-  - seis meses de movimientos (nómina, súper y luz) y un apunte a mano.
-  La e2e «UND-01 · Arranque en caliente» recorre, a 1280 y a 390 px `@safari`, **9 pantallas v2**: Hoy (cifra, gráfico y la previsión diaria con filas), Movimientos (los 19 movimientos guardados y la bandeja), Plan › Mes, Plan › Previsión, Cierre, Deuda › Plan (plan óptimo y camino, titular sin «sin fecha estimable»), el simulador visual, Registrar › Importar y Deuda › Contratos. En cada una, sin «No he podido recalcular» y sin errores de página.
-- **Por qué:** todas las pruebas en navegador arrancaban sin nada guardado, y el gráfico de Hoy estuvo once días perdido. Solo fallaba al volver a abrir la app con datos.
-- **Métrica de la ficha:** pantallas v2 con prueba en caliente / total = **9 / 11**. Quedan Clasificar (diálogo sobre Movimientos) y el Repaso semanal (diálogo con puerta de semana), que piden su propio estado.
-- **Lo que enseñó al escribirla:** con movimientos sin clasificar, Movimientos v2 abre por la bandeja y no por la lista de días. No es un fallo: la e2e comprueba lo que de verdad sale.
-- **Publicado de antes:** #664 (DEC-29, UND-02, UND-23, UND-26) con su CI en verde, Safari incluido. Fusionado comprobada la cabeza 948fce31: main 9856a114. Su despliegue estaba en curso al escribir esto: **lo comprueba la siguiente conversación** (el hogar continúa desde otra cuenta).
-- **Validación:** `npm test` **6.874/6.874** y lint en verde (solo cambian pruebas y documentación; ninguna pantalla). La e2e «UND-01 · Arranque en caliente», en local en Chromium: **2/2** (1280 y 390 px). Safari, en el CI.

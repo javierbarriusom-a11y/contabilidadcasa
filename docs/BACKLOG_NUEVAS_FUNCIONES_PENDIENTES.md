@@ -199,10 +199,10 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
 | N171 | «Revisar mis datos» (N110 recortada) | ✅ **hecha 16/12 (`?v3=1`)** | 6 comprobaciones, solo lee |
-| N172 | Duplicados probables entre extractos | ⏳ | media; comprobar el origen del extracto |
+| N172 | Duplicados probables entre extractos | ⏳ **ya existe en parte: el libro marca duplicados por identidad. Consulta al propietario** | Mi voto: no crear la heurística difusa; solo enlazar el recuento del libro |
 | N173 | Reglas que se contradicen (en «Revisar mis datos») | ✅ **hecha 16/12 (`?v3=1`)**: solo reglas que empatan en concreción; la más concreta manda por diseño | |
 | N174 | Transferencia interna sin pareja | ✅ **hecha 16/12 (`?v3=1`)**: séptima comprobación de «Revisar mis datos»; ±2 días como Movimientos; excluye la devolución de un adelanto | |
-| N175 | Cuadre de saldo declarado frente a movimientos | ⏳ | alta si no existe (comprobar `reconciliation.js`) |
+| N175 | Cuadre de saldo declarado frente a movimientos | ✅ **hecha 16/12 como enlace (`?v3=1`)**: ya existía en Cierre y en el libro; «Revisar mis datos» los muestra sin recalcular | |
 | N176 | Cuotas fuera del plan: «Añadir al plan» con vista previa | ⏳ | **escribe en el plan: pide tu «sí»** |
 | N177 | Copia verificada sin restaurar | ⏳ | media-alta; comprobar la copia actual |
 | N178 | Qué se sobrescribió al sincronizar (Supabase) | ⏳ | media, riesgo alto; **pide tu criterio** |
