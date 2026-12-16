@@ -1,0 +1,50 @@
+# Finanzas Casa · Coordinación de Codex y Claude Code
+
+## Regla de UX del propietario
+
+Ninguna decisión de diseño puede eliminar funcionalidades. Se pueden agrupar o unir funciones compatibles si se conservan todas las acciones, opciones, datos y vías de acceso. Antes de cambiar la organización, inventariar las funciones afectadas. En la PR registrar el acceso anterior, el nuevo y la prueba en móvil y escritorio.
+
+**Ante cualquier redundancia o discrepancia, preguntar siempre al propietario.** Identificar las pantallas, exponer las diferencias y las opciones con sus efectos. Mantener el comportamiento vigente hasta recibir su decisión explícita, incluso si una alternativa parece obvia. Registrar la decisión en la PR sin datos privados y avanzar mientras tanto en las tareas independientes. Esta regla prevalece sobre cualquier propuesta de recorte.
+
+## 1. Antes de editar
+
+1. Leer `docs/ESTADO_VIVO.md`, este documento y la parte reciente de `PROJECT_STATE.md`. Para pantallas, consultar también `docs/rediseno/ESTADO.md` y `DESIGN.md`.
+2. Consultar el último `main`, las PR abiertas y las reservas de ambos agentes. GitHub solo muestra trabajo compartido. Si hay una reserva solapada, acordar el orden antes de editar el mismo bloque.
+3. Trabajar en una rama propia desde una base actualizada. Al preparar la PR, indicar área, funciones o selectores afectados, cambios visibles, pruebas y vuelta atrás. Usar la etiqueta de área si existe o el mismo texto en el título.
+
+| Área | Responsable | Alcance |
+|---|---|---|
+| `area:funcional` | Claude Code · `claude/*` | Motores `canonical-*.js`, datos, persistencia, acciones, reglas y backlog funcional. Reutiliza componentes existentes para el marcado imprescindible. |
+| `area:visual` | Codex · `codex/*` | Diseño, estilos, componentes, presentación, adaptación móvil y accesibilidad. Conserva cálculos, almacenamiento y comportamiento. |
+
+Cada agente trabaja en sus ramas. Si una tarea necesita lógica nueva y rediseño, separarla en dos PR enlazadas. Acordar primero los datos y acciones que consumirá la vista. Si una PR cambia la presentación global o activa un rediseño, tratarla como visual aunque incluya cambios funcionales.
+
+## 2. Reservas y cierre
+
+Registrar en la descripción de una PR en borrador la reserva de cada bloque compartido antes de editarlo. Incluir la ruta, función o selector, responsable, base y alcance. Consultar las demás reservas al empezar y antes de integrar. La tabla resume las reservas que atraviesan sesiones. Si difiere de GitHub, comprobar la PR antes de actuar.
+
+| Responsable | Rama o PR | Archivo y bloque | Estado y siguiente paso |
+|---|---|---|---|
+| Claude Code | [#831](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/831) | Interruptores en `index.html`, Agenda en `views/prevision-v2.js`, separación de V3 funcional y visual | Espera al protocolo. Verificar el estado en GitHub. |
+| Codex | Sin reserva | Piloto de Hoy y navegación | Primero inventariar las acciones y capturar la situación de partida. |
+
+Documentar las dependencias técnicas en la PR correspondiente y enlazar las relacionadas. Consultarlas en cada sesión sin pedir al propietario que retransmita mensajes técnicos. Cada agente mantiene su fila y libera la reserva al cerrar o pausar el trabajo. Claude mantiene las entradas generales de `docs/ESTADO_VIVO.md` y `PROJECT_STATE.md`. Codex registra el cierre visual en `docs/rediseno/ESTADO.md` con enlace a la PR, pruebas, capturas y decisiones pendientes. Claude incorpora el enlace al próximo resumen general. Las referencias previas siguen vigentes para las vistas actuales hasta que el propietario apruebe su sustitución por pantalla.
+
+## 3. Archivos y contratos compartidos
+
+- En `app.js`, `views/*.js` y `*-ui.js`, reservar por función, especialmente en `views/prevision-v2.js`. Codex cambia el marcado de presentación y CSS. Si una función mezcla vista y cálculo, especificar las líneas de presentación y conservar la lógica.
+- Preservar identificadores, atributos `data-*`, nombres accesibles, orden de foco y clases usadas por código o pruebas. Si cambia un contrato, acordar la migración y actualizar consumidores y pruebas en la misma PR.
+- Coordinar la carga y caché en `index.html`, `service-worker.js` y `tools/build-public-site.mjs`. Mantener el orden de scripts y usar versiones distintas de recursos modificados, con sufijo `-cx` para Codex si el formato lo admite. Comprobar la actualización y el arranque sin conexión.
+- Avisar antes de compartir cambios en CSS global, navegación, Ajustes, registro de funciones en prueba, `docs/gobierno/`, configuración de Playwright, pruebas comunes, CI e instrucciones. Revisar los cambios de la otra rama antes de resolver conflictos.
+
+## 4. Piloto Tabler
+
+Usar Tabler como referencia de componentes. Empezar por Hoy y navegación con estilos aislados. Evitar la carga global de Bootstrap o Tabler. El parámetro previsto `?tema=tabler` activa una capa sobre V2 solo en esa pestaña. Conservar `data-tema="v2"` para las vistas que lo requieren y usar `data-tabler="1"` para los estilos del piloto. Mantener intacta la preferencia persistente al entrar. Salir al cerrar la pestaña o elegir explícitamente V2 o clásico. Si falla el almacenamiento, limitar la activación a la URL actual.
+
+El piloto no altera las opciones de V3 funcional, V3 visual ni Agenda. Validar URL base en sesión limpia, clásico, V2, piloto, salida y recarga. Comprobar los estados de V3 y Agenda que admita la versión integrada. Comparar cifras y acciones con los mismos datos sintéticos, fecha y opciones. Para Hoy, probar saldos estimados y confirmados, previsión incierta, teclado, claro y oscuro, 390, 1280 y 1440 px. Mantener los límites actuales de calidad y medir el piloto aparte.
+
+## 5. Integración
+
+Ejecutar `npm run verify` y las pruebas específicas. Documentar resultados y limitaciones. Actualizar con `main` y repetir las comprobaciones afectadas si cambia la base. Exigir CI en verde, sin push directo a `main`.
+
+Claude puede fusionar sus PR exclusivamente funcionales según la autorización vigente. Solo el propietario fusiona las visuales. Activar un rediseño por defecto requiere, además, su aprobación expresa por escrito en la PR que lo activa. Esta excepción prevalece sobre cualquier regla general de publicación o activación automática.
