@@ -136,7 +136,7 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 - **N174:** séptima comprobación de «Revisar mis datos». Un traspaso entre cuentas propias marcado por el hogar (tipo «Transferencia interna»; **no** la devolución de un adelanto, N8, que `movementIsInternalTransfer` también incluye) sin otro marcado del mismo importe, signo contrario, otra cuenta y a ±2 días (`FinanceCanonicalInternalTransfers.DAYS`, la misma ventana que «posibles traspasos» de Movimientos). Cada movimiento se empareja una vez; con la cuenta desconocida no se da por solo (menos falsos positivos). «Cambia cifras». Solo lee; sin CSS ni archivos nuevos (`revisar-datos.js`).
 - **Revisión de #836** (Codex, `marginUntilIncome` en `canonical-forecast-contract.js`): ejecutada en un árbol aparte (10/10), **aceptable**; comentario en la PR con 4 observaciones (medida distinta de `lowRow`/checking, `null` ≠ 0, conservar el signo, registro en `cifras-gemelas.json` a cargo mío en PR aparte). No la fusiono (no es mía).
 - **Pruebas:** `npm test` con 11 de N171/N174; `tests/n171-revisar-datos.spec.cjs` 3/3.
-- **Siguiente:** entrada de `cifras-gemelas.json` para la medida «hasta cobrar» cuando se fusione #836; N173; N172. Funciones en prueba: 26 (N174 no añade ficha: es una comprobación más de N171).
+- **Hecho tras fusionarse #836:** `docs/gobierno/cifras-gemelas.json` declara «disponibleHastaCobrar» (liquidez total frente al suelo, hasta justo antes del cobro; `null` ≠ 0), distinta de `puntoMasBajo`. Siguiente: N173; N172. Funciones en prueba: 26 (N174 no añade ficha: es una comprobación más de N171).
 
 ## Cierre de sesión — 16 de diciembre de 2026 (7): N171 construida, recortada («Revisar mis datos», `?v3=1`) y tanda N171-N180 que empieza recortando
 
