@@ -1,0 +1,75 @@
+const { test, expect } = require("./helpers/navegador-resiliente.cjs");
+const { abrirHerramientasPrevision } = require("./helpers/herramientas-prevision.cjs");
+
+// N170 (16/12/2026) · en el detalle de una línea de la Agenda con día estimado: proponer el día de sus últimos movimientos, ver «Qué pasará con el suelo»
+// y solo entonces guardar el día de cargo (el mismo almacén de Plan › Partidas). Datos FICTICIOS: una partida del mes que viene y reales el día 15.
+async function abrir(page, url) {
+  await page.goto(url);
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+  await page.reload();
+  await page.locator('[data-plan-tab="prevision"]').click();
+  await abrirHerramientasPrevision(page);
+  await page.evaluate(() => {
+    const fecha = addMonths(new Date(), 1);
+    customPlanningRows.push({ id: "e2e-seguro-coche", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Seguro del coche", monthKey: monthKey(fecha), plannedValue: 640 });
+    refreshAllSectionsAfterDataChange();
+    const hoy = new Date();
+    const dia = (meses) => { const d = new Date(hoy.getFullYear(), hoy.getMonth() - meses, 15); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-15`; };
+    globalThis.previsionV2AgendaRealesMapa = () => ({ get: () => [{ date: dia(1), amount: -640 }, { date: dia(2), amount: -640 }, { date: dia(3), amount: -640 }] });
+  });
+  await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
+  const linea = page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator(".prev-v2-agenda-linea");
+  await expect(linea).toBeVisible({ timeout: 15000 });
+  await linea.click();
+  return page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" });
+}
+
+const guardado = (page) => page.evaluate(() => loadChargeDays().series["expense|e2e-seguro-coche"]?.day ?? null);
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+  test(`propone el día, enseña el efecto en el suelo y solo guarda al aplicar, a ${viewport.width} px`, async ({ page }) => {
+    test.setTimeout(150000);
+    await page.setViewportSize(viewport);
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(String(e)));
+    const item = await abrir(page, "/index.html?v3=1&agenda=1#plan");
+    const bloque = item.locator("[data-agenda-fijar='pedir']");
+    await expect(bloque).toBeVisible();
+    await expect(bloque.locator("[data-agenda-fijar-dia]")).toHaveValue("15");
+    await expect(bloque).toContainText("el día de sus últimos movimientos");
+    expect(await guardado(page)).toBeNull();
+    await bloque.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+    const vista = item.locator("[data-agenda-fijar='vista'] [data-prevision-vista-previa]");
+    await expect(vista).toBeVisible({ timeout: 15000 });
+    expect(await guardado(page), "ver el efecto no guarda nada").toBeNull();
+    // Cancelar: vuelve a pedir y no guarda.
+    await item.locator("[data-prevision-v2-dia-cancelar]").click();
+    await expect(page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator("[data-agenda-fijar='pedir']")).toBeVisible();
+    expect(await guardado(page)).toBeNull();
+    // Aplicar (si el efecto baja del suelo pide un segundo toque).
+    await page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator("[data-prevision-v2-agenda-dia-pedir]").click();
+    const aplicar = page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]");
+    await aplicar.click();
+    if ((await guardado(page)) === null) await page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]").click();
+    await expect.poll(() => guardado(page)).toBe(15);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
+    expect(errores).toEqual([]);
+  });
+}
+
+test("un día fuera de 1-31 no abre la vista previa ni guarda", async ({ page }) => {
+  test.setTimeout(150000);
+  const item = await abrir(page, "/index.html?v3=1&agenda=1#plan");
+  const bloque = item.locator("[data-agenda-fijar='pedir']");
+  await bloque.locator("[data-agenda-fijar-dia]").fill("40");
+  await bloque.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  await expect(bloque).toContainText("Escribe un día del 1 al 31.");
+  await expect(page.locator("[data-agenda-fijar='vista']")).toHaveCount(0);
+  expect(await guardado(page)).toBeNull();
+});
+
+test("con ?v3=0 no hay «Fijar el día de cargo»", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page, "/index.html?v3=0&agenda=1#plan");
+  await expect(page.locator("[data-agenda-fijar]")).toHaveCount(0);
+});

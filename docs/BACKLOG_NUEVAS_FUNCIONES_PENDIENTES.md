@@ -190,7 +190,7 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ✅ **hecha 16/12 (`?v3=1`), recortada** | P2, S |
 | N168 | Una frase de veredicto con confianza, igual en Hoy y Previsión | ✅ **hecha 16/12 (`?v3=1`), recortada** | **P1**, S-M; depende de N161 |
 | N169 | Tarjetas por titular (N80) | ⏳ | **Mi voto: descartar por ahora**; medir antes con el informe N26 |
-| N170 | Hoja de una ocurrencia (N65-B recortada) | ⏳ | P2, tras N162 |
+| N170 | Hoja de una ocurrencia (N65-B recortada) | ✅ 16/12, recortada: «Fijar este día» desde la línea de la Agenda (`?v3=1`), sin hoja ni CSS nuevo | |
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 

@@ -2549,9 +2549,10 @@ function previsionV2ContrasteTabla(rows, caption, refLabel) {
 /** N55: «Usar el día N» de un cargo que la previsión cuenta tarde. Es el día de cargo de siempre (WP-08): se cambia en Plan › Partidas. */
 let previsionV2DiaPendiente = null; // N128 (solo con ?v3=1): { key, dia, antes, label }
 
-function previsionV2CargoDiaVistaHtml() {
+function previsionV2CargoDiaVistaHtml(origen = "contraste") {
   const p = previsionV2DiaPendiente;
   if (!p || !previsionV2V3()) return "";
+  if ((p.origen || "contraste") !== origen) return ""; // N170: se pinta solo donde se pidió (¿Me fío? o la Agenda), no en los dos
   const vistaPrevia = previsionV2VistaPrevia([], isoLocalDate(new Date()), { dias: [[p.key, p.dia]] });
   return `<div class="prev-v2-ajuste prev-v2-dia-cambio" role="status">
       <p><strong>Qué ocurrirá:</strong> «${escapeHtml(p.label)}» se cargará el día ${escapeHtml(String(p.dia))}${p.antes ? ` (hoy la previsión lo cuenta el ${escapeHtml(String(p.antes))})` : ""}, todos los meses. Se guarda como día de cargo y se cambia en Plan › Partidas.</p>
@@ -3235,6 +3236,30 @@ function previsionV2AgendaHistoriaHtml(item, historia, today) {
   return lineas.join("");
 }
 
+/**
+ * N170 (16/12/2026): fijar el día de cargo desde la propia línea de la Agenda. Para una salida con día estimado cuya partida se reconoce: propone el día
+ * de sus últimos movimientos reales (la mediana) y enseña «Qué pasará con el suelo» ANTES de guardar. Es el mismo día de cargo de Plan › Partidas y el
+ * mismo flujo de «Usar el día N» (N128): vista previa, freno en rojo, Aplicar y Cancelar; se deshace en Plan › Partidas. Nada se guarda sin pulsar «Aplicar».
+ */
+function previsionV2AgendaFijarDiaHtml(item, historia) {
+  if (!previsionV2V3()) return ""; // guardar lo hace el flujo de «Usar el día N» (previsionV2ContrasteClick), no la Agenda
+  if (item.kind !== "outflow" || item.certeza !== "probable" || !historia.serie) return "";
+  const antes = Number(item.date.slice(8, 10));
+  const pendiente = previsionV2DiaPendiente;
+  if (pendiente && pendiente.origen === "agenda" && pendiente.key === historia.serie) {
+    return `<div class="prev-v2-agenda-fijar" data-agenda-fijar="vista">${previsionV2CargoDiaVistaHtml("agenda")}</div>`;
+  }
+  const dias = historia.reales.map((r) => Number(r.date.slice(8, 10))).sort((a, b) => a - b);
+  const propuesto = dias.length >= 2 ? dias[Math.floor(dias.length / 2)] : 0;
+  const campo = `prevV2AgendaDia${escapeHtml(item.id).replace(/[^A-Za-z0-9_-]/g, "")}`;
+  return `<div class="prev-v2-agenda-fijar" data-agenda-fijar="pedir">
+      <label for="${campo}"><strong>Fijar el día de cargo</strong> (todos los meses):</label>
+      <input type="number" id="${campo}" min="1" max="31" inputmode="numeric" value="${propuesto || ""}" aria-describedby="${campo}Nota" data-agenda-fijar-dia />
+      <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-agenda-dia-pedir="${escapeHtml(historia.serie)}" data-label="${escapeHtml(item.label)}" data-antes="${antes}">Ver qué pasaría</button>
+      <p class="e19-kpi-note" id="${campo}Nota">${propuesto ? `Propuesto el ${propuesto}, el día de sus últimos movimientos.` : "Sin movimientos de esta partida con los que proponer un día: pon el que sepas."} Se ve el efecto en el suelo antes de guardar.</p>
+    </div>`;
+}
+
 function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   const abierta = previsionV2Agenda.abierta === item.id;
   const ingreso = item.kind === "income";
@@ -3265,6 +3290,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
         <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
         ${previsionV2AgendaHistoriaHtml(item, historia, today)}
         ${previsionV2AgendaNaturalezaHtml(historia.naturaleza)}
+        ${previsionV2AgendaFijarDiaHtml(item, historia)}
         ${previsionV2V3() && historia.serie && historia.reales.length < 2 ? `<p class="e19-kpi-note" data-agenda-fiabilidad-nada>Aún no hay con qué comparar la fecha: hacen falta al menos dos movimientos reales de esta partida.</p>` : ""}
         <p><strong>Después:</strong> saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}, ${escapeHtml(margenTexto)}.</p>
         <p class="e19-kpi-note">${acciones}</p>
@@ -3436,6 +3462,21 @@ function previsionV2AgendaClick(event) {
     previsionV2Render();
     if (selector) qs("planPrevisionV2")?.querySelector(selector)?.focus();
   };
+  const pedirDia = event.target.closest("[data-prevision-v2-agenda-dia-pedir]");
+  if (pedirDia) {
+    const dia = Number(pedirDia.closest("[data-agenda-fijar]")?.querySelector("[data-agenda-fijar-dia]")?.value);
+    const nota = pedirDia.closest("[data-agenda-fijar]")?.querySelector(".e19-kpi-note");
+    if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
+      if (nota) nota.textContent = "Escribe un día del 1 al 31.";
+      pedirDia.closest("[data-agenda-fijar]")?.querySelector("[data-agenda-fijar-dia]")?.focus();
+      return true;
+    }
+    previsionV2Peligro().reiniciar();
+    previsionV2ContrasteCache = { key: "", value: null };
+    previsionV2DiaPendiente = { key: pedirDia.dataset.previsionV2AgendaDiaPedir, dia, antes: pedirDia.dataset.antes, label: pedirDia.dataset.label, origen: "agenda" };
+    repinta("[data-agenda-fijar] [data-prevision-v2-dia-aplicar]");
+    return true;
+  }
   const dias = event.target.closest("[data-prevision-v2-agenda-dias]");
   if (dias) {
     previsionV2Agenda = { ...previsionV2Agenda, dias: Number(dias.dataset.previsionV2AgendaDias), abierta: "" };
