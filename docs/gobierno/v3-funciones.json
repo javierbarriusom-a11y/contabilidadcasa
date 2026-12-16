@@ -15,6 +15,7 @@
     { "id": "N145", "nombre": "Del gráfico a la agenda: «Qué pasa ese día» abre la Agenda en ese día", "desde": "2026-12-14", "archivos": ["views/prevision-v2.js"] },
     { "id": "N158", "nombre": "Contratos: una deuda entra en el plan sin cuota ni TAE si se quita con una liquidación directa", "desde": "2026-12-14", "archivos": ["views/deuda-contratos-v2.js"] },
     { "id": "N141", "nombre": "Importar extracto: avisa si el fichero no se parece al último extracto de la misma cuenta", "desde": "2026-12-15", "archivos": ["extracto-perfiles-ui.js"] },
+    { "id": "N167", "nombre": "Agenda: cada línea dice cuántos de sus últimos reales cayeron cerca del día previsto", "desde": "2026-12-16", "archivos": ["views/prevision-v2.js"] },
     { "id": "N164", "nombre": "Previsión › «Por revisar»: lo que la previsión no sabe del todo, en cinco filas como máximo", "desde": "2026-12-16", "archivos": ["views/prevision-v2.js"] },
     { "id": "N168", "nombre": "Una sola frase de veredicto con la confianza, igual en Hoy y en la Agenda de Previsión", "desde": "2026-12-16", "archivos": ["views/prevision-v2.js", "views/hoy-v2.js"] },
     { "id": "N96", "nombre": "Agenda: las metas con fecha aparecen como hitos aparte, sin tocar ningún saldo", "desde": "2026-12-15", "archivos": ["views/prevision-v2.js"] },

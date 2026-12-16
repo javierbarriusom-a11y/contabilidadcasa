@@ -226,6 +226,23 @@
   }
 
   /**
+   * N167 (16/12/2026): «cayó cerca del día previsto, 3 de 3». De los últimos reales de la partida, cuántos cayeron a ±`tolerancia` días
+   * del día que la previsión usa hoy (el día del mes, con la vuelta de fin de mes). Es una LECTURA APROXIMADA de la fiabilidad de la
+   * fecha, no el acierto histórico de la previsión: no se guardan las fechas que la previsión dio en el pasado, así que se compara con
+   * la fecha de ahora. Con menos de dos reales no se dice nada (nunca un porcentaje con tres datos). Pura.
+   */
+  function fiabilidad(item, reales, options) {
+    const tolerancia = Math.max(0, Number((options || {}).tolerancia ?? 2));
+    const lista = Array.isArray(reales) ? reales : [];
+    const previsto = Number(text(item && item.date).slice(8, 10));
+    if (lista.length < 2 || !previsto) return { juzga: false, n: lista.length, cerca: 0, texto: "", nivel: "sin" };
+    const distancia = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 30 - d); };
+    const cerca = lista.filter((r) => distancia(Number(text(r.date).slice(8, 10)), previsto) <= tolerancia).length;
+    const nivel = cerca === lista.length ? "alta" : cerca * 2 >= lista.length ? "media" : "baja";
+    return { juzga: true, n: lista.length, cerca, texto: `${cerca} de ${lista.length}`, nivel };
+  }
+
+  /**
    * N90 (D-N81, 8/12/2026, arreglo E1 de H7): de cuándo es la previsión. Solo lee: no cambia ninguna cifra. Devuelve desde qué saldo y
    * qué extracto parte, y dos avisos que el hogar no podía ver: (1) los pagos sin día conocido que la app pone el día 8 por convención
    * («estimación alisada», canonical-timing.js) en la fecha que se esté explicando —si el punto más bajo cae un día 8, suele ser por eso—, y
@@ -350,5 +367,5 @@
     return { total: filas.length, filas: filas.slice(0, tope), mas: Math.max(0, filas.length - tope) };
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, anclaje, cotejar, metas, porRevisar });
+  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, anclaje, cotejar, metas, porRevisar });
 });

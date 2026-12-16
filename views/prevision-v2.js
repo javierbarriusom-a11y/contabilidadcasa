@@ -3229,6 +3229,9 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   const historia = previsionV2AgendaHistoria(item, today);
   const detalleId = `prevV2AgendaDetalle${index}`;
   const certeza = item.certeza === "cierto" ? "● día conocido" : "◐ día estimado";
+  // N167 (solo con ?v3=1): cuántos de los últimos reales cayeron cerca del día previsto. Es una lectura aproximada, no el acierto histórico.
+  const fiable = previsionV2V3() ? globalThis.FinanceCanonicalOcurrencias.fiabilidad(item, historia.reales) : null;
+  const fiabilidadTexto = fiable?.juzga ? ` · ${fiable.texto} últimos cerca de ese día` : "";
   const aviso = `${previsionV2AgendaDiaDestino && item.date === previsionV2AgendaDiaDestino ? " · el día del gráfico" : ""}${item.cruzaSuelo ? " · queda por debajo del suelo" : ""}${previsionV2AgendaRevisar(historia) ? " · conviene revisarlo" : ""}`;
   const margen = item.saldoDespues - floor;
   const margenTexto = `${money(Math.abs(Math.round(margen)))} ${margen < 0 ? "por debajo del suelo" : "sobre el suelo"}`;
@@ -3243,12 +3246,13 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   return `<li class="prev-v2-agenda-item${item.bajoSuelo ? " is-bajo" : ""}${resaltado ? " is-dia" : ""}"${resaltado ? " data-agenda-dia-resaltado" : ""}>
       <button type="button" class="prev-v2-agenda-linea" data-prevision-v2-agenda-item="${escapeHtml(item.id)}" aria-expanded="${abierta}" aria-controls="${detalleId}">
         <span class="prev-v2-agenda-dia">${mismoDia ? "" : escapeHtml(previsionV2AgendaDia(item.date, today))}</span>
-        <span class="prev-v2-agenda-que">${escapeHtml(item.label)}<small>${escapeHtml(certeza + aviso)}</small></span>
+        <span class="prev-v2-agenda-que">${escapeHtml(item.label)}<small${fiable?.juzga ? ` data-fiabilidad="${escapeHtml(fiable.nivel)}"` : ""}>${escapeHtml(certeza + fiabilidadTexto + aviso)}</small></span>
         <span class="prev-v2-agenda-cifras"><strong class="prev-v2-agenda-importe${ingreso ? " is-pos" : ""}">${ingreso ? "+" : "−"}${escapeHtml(money(item.amount))}</strong><small>saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}</small></span>
       </button>
       <div class="prev-v2-agenda-detalle" id="${detalleId}"${abierta ? "" : " hidden"}>
         <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
         ${previsionV2AgendaHistoriaHtml(item, historia, today)}
+        ${previsionV2V3() && historia.serie && historia.reales.length < 2 ? `<p class="e19-kpi-note" data-agenda-fiabilidad-nada>Aún no hay con qué comparar la fecha: hacen falta al menos dos movimientos reales de esta partida.</p>` : ""}
         <p><strong>Después:</strong> saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}, ${escapeHtml(margenTexto)}.</p>
         <p class="e19-kpi-note">${acciones}</p>
         <p class="e19-kpi-note">En prueba: la fecha y el importe se cambian, de momento, en su partida (Plan › Partidas).</p>
