@@ -172,9 +172,16 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     eom.available ? `<div class="hoy-v2-stat hoy-v2-stat-prevision${eom.margin < 0 ? " is-danger" : ""}"><div class="hoy-v2-stat-cabecera"><span>Fin de ${escapeHtml(eom.monthLabel)}</span>${hoyV2ConfianzaHtml()}</div><strong>${escapeHtml(money(eom.projected))}</strong><small>${escapeHtml(eom.margin < 0 ? `${money(Math.abs(eom.margin))} por debajo del suelo` : `${money(eom.margin)} sobre el suelo`)}</small></div>` : "",
     `<div class="hoy-v2-stat is-${escapeHtml(reserveStatus)}"><span>${hoyV2QueEs("reserva", "Reserva protegida")}</span><strong>${escapeHtml(money(protectedReserve))}</strong><small>${escapeHtml(reserveWord)}</small></div>`,
   ].join("");
-  const chart = hoyV2ChartSvg(hoyV2Trajectory(asOf, balances?.total, payday?.nextIncomeDate), today.floor, payday?.nextIncomeDate) || hoyV2SinGraficoHtml();
+  const chart = hoyV2ChartSvg(hoyV2Trajectory(asOf, balances?.total, payday?.nextIncomeDate), today.floor, payday?.nextIncomeDate);
+  // El saldo usado para ajustar la serie es previo a los movimientos del primer día.
+  const mostrarOrigen = chart && globalThis.document?.documentElement?.dataset?.tabler === "1" && Number.isFinite(balances?.total);
+  const manual = state?.balanceMode === "manual";
+  const fechaSaldo = !mostrarOrigen || dataAge?.known === false ? "sin fecha" : `del ${hoyV2ShortDay(asOf)}`;
+  const origen = mostrarOrigen
+    ? `La curva parte del saldo ${manual ? "declarado" : "estimado"} ${fechaSaldo} (${money(balances.total)})`
+    : dataAge?.known === false ? "saldos sin fecha" : manual ? "saldos declarados" : "estimado";
   const provenance = [
-    dataAge?.known === false ? "saldos sin fecha" : state?.balanceMode === "manual" ? "saldos declarados" : "estimado",
+    origen,
     "calendario de cobros y pagos",
     dataAge?.ageLabel || "hoy",
   ].join(" · ");
@@ -191,7 +198,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
       </div>
       <div class="hoy-v2-stats">${stats}</div>
     </div>
-    ${chart}
+    ${chart || hoyV2SinGraficoHtml()}
     <p class="hoy-v2-provenance"><span class="hoy-v2-dot" aria-hidden="true"></span>${escapeHtml(provenance)}</p>
   </article>`;
 }
