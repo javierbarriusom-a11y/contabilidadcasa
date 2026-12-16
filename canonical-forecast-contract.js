@@ -245,6 +245,34 @@
   }
 
   /**
+   * «Disponible hasta cobrar». Misma apertura que Hoy, sin limitar el tramo a los días que caben en el gráfico.
+   * Compara la apertura de hoy y los cierres diarios. En la fecha del cobro se detiene justo antes del primer ingreso.
+   * Si se ha fijado una fecha sin ingreso en el calendario, cuenta también los cargos previstos de ese día.
+   */
+  function marginUntilIncome(rows, { asOf, today, nextIncomeDate, balance, floor }) {
+    if (!Array.isArray(rows) || ![asOf, today, nextIncomeDate].every(isIsoDate) ||
+        asOf > today || today > nextIncomeDate || !Number.isFinite(balance) || !Number.isFinite(floor) || floor < 0) return null;
+    const start = rows.findIndex((row) => row?.date === asOf);
+    if (start < 0) return null;
+    const span = rows.slice(start, start + daysBetween(asOf, nextIncomeDate) + 1);
+    if (span.at(-1)?.date !== nextIncomeDate || span.some((row, i) =>
+      row?.date !== addDays(asOf, i) || !Number.isFinite(row.openingTotal) || !Number.isFinite(row.total))) return null;
+
+    const todayIndex = daysBetween(asOf, today);
+    const first = span[todayIndex];
+    const last = span.at(-1);
+    const income = last.points?.find((point) => point.kind === "income");
+    if (!first || (income ? !Number.isFinite(income.beforeTotal) : last.income !== 0)) return null;
+    const low = lowPoint([
+      { date: today, total: first.openingTotal },
+      ...span.slice(todayIndex, -1),
+      { date: nextIncomeDate, total: income ? income.beforeTotal : last.total },
+    ]);
+    const shift = balance - span[0].openingTotal;
+    return { value: Math.round((low.value + shift - floor) * 100) / 100, date: low.date };
+  }
+
+  /**
    * DEC-30 · la semana que viene, de las filas del motor diario (`income` y `outflows` de cada día; los traspasos entre cuentas
    * propias, aparte, no salen ni entran). Desde hoy, incluido, hasta dentro de 6 días, como «Lo que viene» de la Previsión. Las
    * cifras, redondeadas como cualquier cifra a menos de 30 días (FX-04, a la decena) y con `approximate` si el redondeo quitó algo.
@@ -336,6 +364,7 @@
     cushionToday,
     isApproximate,
     lowPoint,
+    marginUntilIncome,
     lowRow,
     monthLows,
     describeLow,
