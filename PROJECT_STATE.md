@@ -130,6 +130,14 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 16 de diciembre de 2026 (9): N173 construida (reglas por palabras que empatan y se contradicen, dentro de «Revisar mis datos», `?v3=1`) y un fallo mío de N171/N174 corregido
+
+- **N173:** octava comprobación. Dos reglas por palabras que encajan con el mismo movimiento, mandan a **partidas distintas** y **empatan en concreción** (mismas palabras y las dos con importe o las dos sin él): solo decide cuál se editó la última (`best`), y el hogar no lo sabe. «Ordena». Con el motor real (`FinanceCanonicalPatternRules.matches/best`); solo lee.
+- **Crítica propia, por qué no se avisa de todo choque:** «amazon» frente a «amazon prime», o «con importe» frente a «sin importe», **no** es contradicción: manda la más concreta, por diseño (y Clasificar ya enseña sus choques, N101). Avisar de eso sería ruido y enseñaría a ignorar el aviso.
+- **Fallo mío corregido (N171/N174, ya fusionadas):** los ejemplos de los hallazgos leían `label`/`description`, pero los movimientos reales traen **`movement`** y `details`; con datos de verdad habrían salido «sin nombre». Mis pruebas usaban `label` y no lo cazaron. Ahora usan el concepto real y hay una prueba con `movement`.
+- **Pruebas:** `npm test` con 16 de N171/N173/N174; e2e de «Revisar mis datos» 3/3 con movimientos y reglas con la forma real.
+- **Siguiente:** N172 (duplicados probables entre extractos; comprobar antes dónde guarda el importador el extracto de origen) o N175 (cuadre de saldo; comprobar `views/reconciliation.js`).
+
 ## Cierre de sesión — 16 de diciembre de 2026 (8): N174 construida (traspasos marcados sin su otra mitad, dentro de «Revisar mis datos», `?v3=1`); revisión funcional de #836
 
 - **Nuevo protocolo (#832, `docs/COORDINACION_IA.md`):** leído al empezar. Reglas que cambian mi forma de trabajar: (1) **ante cualquier redundancia o discrepancia, consultar al propietario y mantener lo vigente**, también para recortar el backlog: la tanda N171-N180 pasa a ser **solo propuesta de recorte** (texto corregido en su documento y en el backlog; nada se descarta ni se reasigna sin decisión); (2) las PR visuales las fusiona el propietario; (3) reservas por función en PR en borrador.
@@ -1515,20 +1523,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Lo que enseñó al escribirla:** con movimientos sin clasificar, Movimientos v2 abre por la bandeja y no por la lista de días. No es un fallo: la e2e comprueba lo que de verdad sale.
 - **Publicado de antes:** #664 (DEC-29, UND-02, UND-23, UND-26) con su CI en verde, Safari incluido. Fusionado comprobada la cabeza 948fce31: main 9856a114. Su despliegue estaba en curso al escribir esto: **lo comprueba la siguiente conversación** (el hogar continúa desde otra cuenta).
 - **Validación:** `npm test` **6.874/6.874** y lint en verde (solo cambian pruebas y documentación; ninguna pantalla). La e2e «UND-01 · Arranque en caliente», en local en Chromium: **2/2** (1280 y 390 px). Safari, en el CI.
-
-## Cierre de sesión — 22 de noviembre de 2026 (522): DEC-29, UND-02, UND-23 y UND-26 (fiabilidad de la undécima auditoría)
-
-- **Publicado de antes:** #663 (Safari repintaba la sección al desplazarse) con su CI en verde, Safari incluido. Fusionado comprobada la cabeza 08c83c08: main 62ed19fc. **«Verify and deploy Pages» 1523 en verde:** se publican por fin #661, #662 y #663. «Published availability» **392 en verde**, lanzada a mano.
-- **El hogar:** «Sigue». Siguiendo el orden de la undécima auditoría (§6, semana del 23/11: fiabilidad), van las cuatro tareas acotadas. UND-01 (pruebas de arranque en caliente, M) queda para su propio PR.
-- **DEC-29, Deuda › Plan sin contradicción** (`deudaRutaTitulo`, `deudaRutaSubtitulo` en `views/deuda.js`):
-  - con deudas sin cuota, ya no dice «Sin deuda en oct 2029 · queda deuda sin cuota activa», sino «Libre de las deudas con cuota en oct 2029 · falta 1 sin cuota»;
-  - sin ninguna cuota activa: «Sin fecha: ninguna deuda tiene cuota activa (faltan N sin cuota)»; fuera del horizonte: «Libre de deuda más allá del horizonte del plan»;
-  - el subtítulo deja de decir «0 € de coste total ejecutado» cuando la ruta no cuesta nada.
-- **UND-02, «No he podido dibujar…» en lugar del hueco:** si el gráfico de la previsión de Hoy no sale (motor diario sin filas, fechas fuera de su tramo), Hoy enseña «⚠ No he podido dibujar la previsión de estos días» y «Recalcular», que rehace la previsión diaria y repinta. Antes, un fallo y un «sin datos» se veían igual. En el medidor: «Hoy · No he podido dibujar la previsión» (días en que salta y veces «Recalcular»); el objetivo es 0.
-- **UND-23, las áreas de Hoy en el medidor:** una función por área (Hoy, Mes, Caja, Patrimonio y deuda, Seguimiento). Vista = días en que se abrió el área; acción = lo que se hizo desde ella. Con la revisión de las dos semanas, el área que no se abra se funde en otra. **No se mide el tiempo en cada área:** haría falta un reloj por área y no cambia esa decisión.
-- **UND-26, fallos sin datos:** los errores de JavaScript de este navegador, contados por fichero de la app y mes (`views/hoy-v2.js`, `app.js`…). Nunca se guarda el mensaje, que puede llevar datos. Se escucha desde que carga el medidor (antes que `app.js`), para contar también el arranque. Ajustes › Uso de la app añade la fila «Fallos de la app».
-- **Versiones:** `views/hoy-v2.js`, `medidor-utilidad.js`, `tema-v2.css` y `novedades.js` a `20261122und`; `views/deuda.js` a `20261122dec29`. Las pruebas de versiones aceptan las nuevas.
-- **Pruebas:**
-  - `tests/dec29-ruta-sin-contradiccion.test.cjs` (4) y `tests/und23-und26-medidor.test.cjs` (4), nuevas;
-  - e2e de UND-02 en «Hoy por áreas»: sin filas, el aviso; con «Recalcular», el gráfico vuelve y el medidor lo cuenta.
-- **Validación:** `npm test` **6.874/6.874** (+8), lint y typecheck en verde. `npm run test:mobile-overflow` sobre un `dist` nuevo: **371 visitas** sin nada cortado. Batería en navegador (e2e, a11y y perf-screens en Chromium, servidor y `dist` nuevos): **503 pasan y 1 falla, la e2e nueva de UND-02**. Detectó un fallo real: «Recalcular» no volvía a dibujar nada, porque `render()` solo recalcula si cambia la firma del modelo (`simulationSignature`) y no se borraba. Ahora se borra. Repetidas aparte las de Hoy (áreas, cambios 1 y 2, FX-01, DEC-20, DEC-23, XGO-02) en e2e y a11y: **26/26**. Safari, en el CI.
