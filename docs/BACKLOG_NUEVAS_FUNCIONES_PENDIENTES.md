@@ -204,10 +204,10 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N174 | Transferencia interna sin pareja | ✅ **hecha 16/12 (`?v3=1`)**: séptima comprobación de «Revisar mis datos»; ±2 días como Movimientos; excluye la devolución de un adelanto | |
 | N175 | Cuadre de saldo declarado frente a movimientos | ✅ **hecha 16/12 como enlace (`?v3=1`)**: ya existía en Cierre y en el libro; «Revisar mis datos» los muestra sin recalcular | |
 | N176 | Cuotas fuera del plan: «Añadir al plan» con vista previa | ⏳ | **escribe en el plan: pide tu «sí»** |
-| N177 | Copia verificada sin restaurar | ⏳ | media-alta; comprobar la copia actual |
-| N178 | Qué se sobrescribió al sincronizar (Supabase) | ⏳ | media, riesgo alto; **pide tu criterio** |
-| N179 | Sensibilidad de la previsión («¿y si los ingresos bajan un 10 %?») | ⏳ | media; comprobar N62 y «suelo» |
-| N180 | Memoria de la previsión (back-test mensual) | ⏳ | **alta; la más importante de la tanda** |
+| N177 | Copia verificada sin restaurar | ⏳ **ya existe: la copia se valida (esquema + checksum) en reserva antes de aplicarse. Consulta al propietario** | Mi voto: no construir |
+| N178 | Qué se sobrescribió al sincronizar (Supabase) | ⏳ **ya existe en gran parte («resolver conflictos» con versión y huella de la nube). Consulta al propietario** | Lo único nuevo: listar qué almacenes difieren |
+| N179 | Sensibilidad de la previsión («¿y si los ingresos bajan un 10 %?») | ⏳ **ya existe (`canonical-forecast-sensitivity.js`, PV6, y pruebas de estrés). Consulta al propietario** | Mi voto: no construir |
+| N180 | Memoria de la previsión (back-test mensual) | ⏳ **ya existe (WP-12, `canonical-liquidity-backtest.js`); mi premisa era falsa para la liquidez.** Posible ampliación: guardar también las fechas de las partidas grandes | Esperar a sus tres primeros cierres comparables antes de tocar el esquema |
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
