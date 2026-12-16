@@ -1,0 +1,61 @@
+const { test, expect } = require("./helpers/navegador-resiliente.cjs");
+
+// N171 (16/12/2026) · «Revisar mis datos» en Ajustes › Datos: lista lo que no cuadra, por gravedad, y lleva a la pantalla donde se arregla.
+// Solo lee. Datos FICTICIOS inyectados en memoria (nada se guarda).
+async function abrir(page, url) {
+  await page.goto(url);
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+  await page.reload();
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+  test(`lista lo que no cuadra, escapa el texto, lleva a su pantalla y no guarda nada, a ${viewport.width} px`, async ({ page }) => {
+    test.setTimeout(150000);
+    await page.setViewportSize(viewport);
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(String(e)));
+    await abrir(page, "/index.html?v3=1#ajustes");
+    const tarjeta = page.locator("#revisarDatosCard");
+    await expect(tarjeta).toHaveCount(1, { timeout: 20000 });
+    await page.locator("#ajustesArea-datos").click();
+    await expect(tarjeta).toBeVisible();
+    await page.evaluate(() => {
+      const d = new Date(); d.setDate(d.getDate() + 5);
+      const futura = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      baseData.transactions = [{ date: futura, amount: -30, label: "<b>Mañana</b>" }, { date: "2026-12-01", amount: "no", label: "Sin importe" }];
+    });
+    // Solo lee: durante el clic (el manejador es síncrono) no hay ninguna escritura en el almacenamiento. Se mide dentro de la página porque la
+    // app puede escribir por su cuenta entre dos lecturas (datos de la demo en el CI) y eso no es de N171.
+    const escrituras = await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      let n = 0;
+      Storage.prototype.setItem = function (...args) { n += 1; return original.apply(this, args); };
+      try { document.querySelector('#revisarDatosCard [data-revisar-datos="ir"]').click(); } finally { Storage.prototype.setItem = original; }
+      return n;
+    });
+    expect(escrituras, "solo lee: el clic no escribe en el almacenamiento").toBe(0);
+    const futura = tarjeta.locator('[data-revisar-hallazgo="fecha-futura"]');
+    await expect(futura).toBeVisible();
+    await expect(futura).toContainText("fecha posterior a hoy");
+    await expect(tarjeta.locator('[data-revisar-hallazgo="sin-importe"]')).toBeVisible();
+    expect(await tarjeta.locator("b").count(), "el texto del movimiento no se interpreta como HTML").toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
+    await futura.locator("[data-revisar-datos-ir]").dispatchEvent("click");
+    await expect(page).toHaveURL(/#movements$/);
+    expect(errores).toEqual([]);
+  });
+}
+
+test("sin movimientos que revisar, «Todo cuadra»; y con ?v3=0 no hay tarjeta", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page, "/index.html?v3=1#ajustes");
+  const tarjeta = page.locator("#revisarDatosCard");
+  await expect(tarjeta).toHaveCount(1, { timeout: 20000 });
+  await page.locator("#ajustesArea-datos").click();
+  await expect(tarjeta).toBeVisible();
+  await page.evaluate(() => { baseData.transactions = []; globalThis.svdCuotasPlanModelo = () => null; });
+  await tarjeta.locator('[data-revisar-datos="ir"]').dispatchEvent("click");
+  await expect(tarjeta.locator("[data-revisar-vacio]")).toContainText("Todo cuadra");
+  await abrir(page, "/index.html?v3=0#ajustes");
+  await expect(page.locator("#revisarDatosCard")).toHaveCount(0);
+});

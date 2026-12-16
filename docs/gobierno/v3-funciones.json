@@ -17,6 +17,7 @@
     { "id": "N141", "nombre": "Importar extracto: avisa si el fichero no se parece al último extracto de la misma cuenta", "desde": "2026-12-15", "archivos": ["extracto-perfiles-ui.js"] },
     { "id": "N165", "nombre": "Agenda: cómo ve la app la naturaleza de cada partida (fija, variable, estacional, puntual, irregular), solo orientativo", "desde": "2026-12-16", "archivos": ["views/prevision-v2.js"] },
     { "id": "N170", "nombre": "Agenda: fijar el día de cargo desde la línea, con «Qué pasará con el suelo» antes de guardar", "desde": "2026-12-16", "archivos": ["views/prevision-v2.js"] },
+    { "id": "N171", "nombre": "Ajustes › Datos: «Revisar mis datos», lo que no cuadra en los movimientos, el extracto y las cuotas, sin corregir nada", "desde": "2026-12-16", "archivos": ["revisar-datos.js"] },
     { "id": "N167", "nombre": "Agenda: cada línea dice cuántos de sus últimos reales cayeron cerca del día previsto", "desde": "2026-12-16", "archivos": ["views/prevision-v2.js"] },
     { "id": "N164", "nombre": "Previsión › «Por revisar»: lo que la previsión no sabe del todo, en cinco filas como máximo", "desde": "2026-12-16", "archivos": ["views/prevision-v2.js"] },
     { "id": "N168", "nombre": "Una sola frase de veredicto con la confianza, igual en Hoy y en la Agenda de Previsión", "desde": "2026-12-16", "archivos": ["views/prevision-v2.js", "views/hoy-v2.js"] },

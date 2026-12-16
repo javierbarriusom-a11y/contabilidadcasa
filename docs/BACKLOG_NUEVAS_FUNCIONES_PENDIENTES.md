@@ -1,4 +1,4 @@
-# Backlog de funcionalidades nuevas pendientes (N25-N170) · 15/12/2026
+# Backlog de funcionalidades nuevas pendientes (N25-N180) · 16/12/2026
 
 > Mapa de todos los backlogs del repositorio: [`../BACKLOG_INDICE.md`](../BACKLOG_INDICE.md)
 
@@ -191,6 +191,23 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N168 | Una frase de veredicto con confianza, igual en Hoy y Previsión | ✅ **hecha 16/12 (`?v3=1`), recortada** | **P1**, S-M; depende de N161 |
 | N169 | Tarjetas por titular (N80) | ⏳ | **Mi voto: descartar por ahora**; medir antes con el informe N26 |
 | N170 | Hoja de una ocurrencia (N65-B recortada) | ✅ 16/12, recortada: «Fijar este día» desde la línea de la Agenda (`?v3=1`), sin hoja ni CSS nuevo | |
+
+### 2.14 Tanda del 16/12 (N171-N180, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-16_N171-N180.md`) — **recorta primero**
+
+**Propuesta de reasignación a Codex (UX/UI; a confirmar en `docs/COORDINACION_IA.md`):** N29, N38 (pliegue), N39, N60, N95, N147, N148, N150, N152, N154, N155, N157, N40. **Se descartan:** N83, N169, N42, N81, N45/N47. **Se pliega:** N53 en N64. Pendientes: 57 → 40, más las nuevas (N172-N180) = 49.
+
+| # | Qué | Estado | Voto / dependencia |
+|---|---|---|---|
+| N171 | «Revisar mis datos» (N110 recortada) | ✅ **hecha 16/12 (`?v3=1`)** | 6 comprobaciones, solo lee |
+| N172 | Duplicados probables entre extractos | ⏳ | media; comprobar el origen del extracto |
+| N173 | Reglas que se contradicen (en «Revisar mis datos») | ⏳ | media, barata |
+| N174 | Transferencia interna sin pareja | ⏳ | **alta**; cambia cifras |
+| N175 | Cuadre de saldo declarado frente a movimientos | ⏳ | alta si no existe (comprobar `reconciliation.js`) |
+| N176 | Cuotas fuera del plan: «Añadir al plan» con vista previa | ⏳ | **escribe en el plan: pide tu «sí»** |
+| N177 | Copia verificada sin restaurar | ⏳ | media-alta; comprobar la copia actual |
+| N178 | Qué se sobrescribió al sincronizar (Supabase) | ⏳ | media, riesgo alto; **pide tu criterio** |
+| N179 | Sensibilidad de la previsión («¿y si los ingresos bajan un 10 %?») | ⏳ | media; comprobar N62 y «suelo» |
+| N180 | Memoria de la previsión (back-test mensual) | ⏳ | **alta; la más importante de la tanda** |
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
 
