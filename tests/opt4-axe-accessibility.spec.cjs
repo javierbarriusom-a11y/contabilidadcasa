@@ -217,6 +217,7 @@ for (const scheme of ["light", "dark"]) {
   test.describe(`WP-32 · contraste de la tarjeta de recordatorios en modo ${scheme}`, () => {
     test.use({ colorScheme: scheme });
     test("#ajustes: sin fallos de contraste ni de accesibilidad dentro de la tarjeta", async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       await page.goto("/index.html#ajustes");
       await page.reload();
       await page.evaluate(() => document.querySelectorAll("details.ajustes-pliegue").forEach((d) => { d.open = true; })); // tanda B: cada grupo de Ajustes va plegado
@@ -346,6 +347,7 @@ for (const scheme of ["light", "dark"]) {
   test.describe(`D-N33 · contraste del escenario y su aviso en modo ${scheme}`, () => {
     test.use({ colorScheme: scheme, viewport: { width: 1280, height: 900 } });
     test("#escenarioAjustesCard y #escenarioAviso: sin fallos de contraste ni de accesibilidad", async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       await page.goto("/index.html#ajustes");
       await page.evaluate(() => document.querySelectorAll("details.ajustes-pliegue").forEach((d) => { d.open = true; })); // tanda B: cada grupo de Ajustes va plegado
       await page.locator('#escenarioAjustesCard [data-escenario-elegir="prudente"]').click({ timeout: 20000 });
@@ -672,6 +674,7 @@ for (const scheme of ["light", "dark"]) {
   test.describe(`auditoría 7/10 · selector de la prueba de Hoy en modo ${scheme}`, () => {
     test.use({ colorScheme: scheme });
     test("#ajustes › .prueba-hoy-modo: texto legible", async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       await page.goto("/index.html#ajustes");
       await page.reload();
       await expect(page.locator(".prueba-hoy-modo")).toBeAttached({ timeout: 15000 });
@@ -2216,6 +2219,7 @@ for (const scheme of ["light", "dark"]) {
   test.describe(`FX-12 · contraste de «Lo que viene» en modo ${scheme}`, () => {
     test.use({ colorScheme: scheme });
     test("Plan › Previsión con «Lo que viene en 90 días» abierto: sin fallos de contraste ni de accesibilidad", async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       await page.clock.install({ time: new Date(2026, 10, 9, 10, 0, 0) });
       await page.goto("/index.html#plan");
       await page.locator('[data-plan-tab="prevision"]').click();
@@ -2541,6 +2545,7 @@ for (const scheme of ["light", "dark"]) {
   test.describe(`DEC-41 · contraste del aviso de la copia en modo ${scheme}`, () => {
     test.use({ colorScheme: scheme });
     test("Ajustes y Repaso › Listo con el aviso: sin fallos de contraste ni de accesibilidad", async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       await page.clock.install({ time: new Date(2026, 10, 18, 10, 0, 0) });
       await page.goto("/index.html#ajustes");
       await expect(page.locator("#copiaAvisoAjustes")).toBeAttached({ timeout: 15000 });

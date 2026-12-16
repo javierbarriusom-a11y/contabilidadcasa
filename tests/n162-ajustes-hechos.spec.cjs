@@ -111,6 +111,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
 test("sin ?v3=1: ni selector de alcance ni libro; «Deshacer (hasta recargar)» como siempre", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await preparar(page, "/index.html#plan");
   await pedirAjuste(page);
   await expect(page.locator("#planPrevisionV2 .prev-v2-ajuste")).toContainText("12 meses");

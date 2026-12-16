@@ -52,6 +52,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
 test("sin ?v3=1 el mapa es el de siempre: ninguna línea de la previsión de caja", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   const body = await abrir(page, "/index.html#plan");
   await expect(body.locator("li.mpg-item").first()).toBeAttached();
   await expect(body.locator("[data-mapa-agenda]")).toHaveCount(0);

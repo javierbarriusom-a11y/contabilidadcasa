@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const fep = require("../funciones-en-prueba.js");
 const lista = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "docs/gobierno/v3-funciones.json"), "utf8")).funciones;
-const fichas = fep.CATALOGO.filter((item) => item.bandera === "v3");
+const fichas = fep.CATALOGO.filter((item) => item.bandera === "v3" || item.bandera === "v3visual");
 
 test("las fichas son un espejo de docs/gobierno/v3-funciones.json (mismo nombre y fecha, mismo orden)", () => {
   assert.equal(fichas.length, lista.length);

@@ -52,11 +52,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   });
 }
 
-test("sin ?v3=1 o sin ?agenda=1 no hay enlace del gráfico a la agenda", async ({ page }) => {
+test("con ?v3=0 o con ?agenda=0 no hay enlace del gráfico a la agenda", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await page.setViewportSize({ width: 1280, height: 900 });
   await abrir(page, "/index.html?agenda=1#plan");
   await expect(page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]")).toHaveCount(0);
-  await abrir(page, "/index.html?v3=1#plan");
+  await abrir(page, "/index.html?v3=1&agenda=0#plan"); // con ?agenda=0 vuelve «Lo que viene en 90 días»
   await expect(page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]")).toHaveCount(0);
 });

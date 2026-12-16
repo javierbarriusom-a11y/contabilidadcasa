@@ -55,6 +55,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
 test("sin ?v3=1 no hay línea de lo apartado", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   const body = await abrir(page, "/index.html#plan");
   await expect(body.locator(".mpg-datos")).toContainText("Suman");
   await expect(body.locator("[data-mapa-pagos-acumulado]")).toHaveCount(0);

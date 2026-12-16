@@ -31,6 +31,7 @@ test("con ?v3=1 Hoy y la Agenda dicen la misma frase con la confianza", async ({
 
 test("sin ?v3=1 Hoy no añade la frase y la Agenda dice lo de siempre, sin confianza", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await limpiar(page, "/index.html?agenda=1");
   await expect(page.locator("[data-hoy-veredicto]")).toHaveCount(0);
   await page.goto("/index.html?agenda=1#plan");

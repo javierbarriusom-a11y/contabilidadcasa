@@ -105,9 +105,10 @@ test("solo lectura: el motor no escribe en las filas que recibe", () => {
   assert.doesNotMatch(read("canonical-ocurrencias.js"), /localStorage|storageSet|document\./, "ni almacenamiento ni pantalla");
 });
 
-test("la bandera: sin ?agenda=1, «Lo que viene en 90 días» como siempre; con ella, la Agenda en su sitio", () => {
+test("la bandera (16/12: de serie): con ?agenda=0, «Lo que viene en 90 días» como siempre; si no, la Agenda en su sitio", () => {
   const vista = read("views/prevision-v2.js");
-  assert.match(vista, /new URLSearchParams\(globalThis\.location\?\.search \|\| ""\)\.get\("agenda"\) === "1"/);
+  assert.match(vista, /new URLSearchParams\(globalThis\.location\?\.search \|\| ""\)\.get\("agenda"\)/);
+  assert.match(vista, /getItem\("agenda-v2"\) === "0"/, "?agenda=0 se recuerda en la pestaña, como ?v3=0");
   assert.match(vista, /\$\{previsionV2AgendaActiva\(\) \? previsionV2AgendaHtml\(\{ rows, today, floor \}\) : previsionV2LoQueVieneHtml\(\{ hitos, today \}\)\}/);
   const fn = vista.slice(vista.indexOf("function previsionV2AgendaHtml("), vista.indexOf("function previsionV2AgendaRepintaLista("));
   assert.match(fn, /En prueba · solo lectura/);

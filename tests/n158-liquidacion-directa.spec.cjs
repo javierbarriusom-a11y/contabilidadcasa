@@ -60,6 +60,7 @@ test("con una liquidación ya en el plan, la tarjeta dice cuándo y cuánto, sin
 
 test("sin ?v3=1 la tarjeta sigue pidiendo la TAE y no ofrece la liquidación directa", async ({ page }) => {
   test.setTimeout(150000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await deudaDeSiempre(page);
   await arrancarEnCaliente(page, { viewport: { width: 1280, height: 900 } });
   const id = await suspender(page);

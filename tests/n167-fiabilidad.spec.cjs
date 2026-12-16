@@ -31,6 +31,7 @@ test("con ?v3=1&agenda=1 la línea dice «N de 3 últimos cerca de ese día» y 
 
 test("sin ?v3=1 la línea es la de siempre", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await abrir(page, "/index.html?agenda=1#plan");
   await expect(page.locator(".prev-v2-agenda-linea").first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator("[data-fiabilidad]")).toHaveCount(0);

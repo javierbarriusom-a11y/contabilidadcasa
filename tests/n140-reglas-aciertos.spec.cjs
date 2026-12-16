@@ -58,6 +58,7 @@ test("con menos de 90 días de movimientos no se juzga: «aún no se puede decir
 
 test("sin ?v3=1 la lista de reglas es la de siempre: ni línea de 90 días ni «para revisar»", async ({ page }) => {
   test.setTimeout(90000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await preparar(page, "/index.html#movimientos");
   const hechas = await lineas(page);
   expect(hechas.every((r) => r.aciertos90 === null && r.linea === "")).toBe(true);

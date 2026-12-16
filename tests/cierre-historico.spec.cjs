@@ -67,6 +67,7 @@ test("si la nube falla a mitad, se para, dice cuántos y los firmados se quedan"
 
 test("sin ?v3=1 no hay botón", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await page.setViewportSize({ width: 1280, height: 900 });
   await preparar(page, "/index.html#cierre");
   await page.evaluate(() => renderCierre());

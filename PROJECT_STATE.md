@@ -130,6 +130,15 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 16 de diciembre de 2026 (5): banderas separadas — funciones de serie (`v3`), aspecto apagado (`v3visual`), Agenda de serie
+
+- **Decisiones del hogar (16/12):** (1) «todo ya, invirtiendo el interruptor» (opción A, contra mi recomendación de tandas): `v3` y la Agenda de serie; (2) **después, con Codex:** «separar la bandera funcional de la visual; el rediseño visual permanecerá desactivado por defecto» y «los rediseños visuales requieren mi aprobación expresa». #831 **no se fusiona** hasta que Codex publique el protocolo. UX/UI, sistema de diseño y pantallas pendientes del rediseño pasan a Codex; yo sigo con arquitectura, funciones, motor, persistencia y backlog funcional. **#702 cerrado** (será sustituido por el sistema de Codex; DS-0/DS-1 quedan como referencia en el comentario de cierre).
+- **Cómo (separación):** `index.html`: `data-v3` (funciones; `var v3 = true`, `?v3=0` → `sessionStorage "rediseno-v3"="0"`) y **nuevo `data-v3visual`** (`?v3visual=1` → `sessionStorage "rediseno-v3-visual"="1"`; apagado de serie; solo con tema v2). Pasan a `v3visual`: `rediseno-v3.css` líneas R5, D2, R1c y N104 (las de N98/N99/N102/N105/N106/N75 siguen en `v3`), `ajustes-areas.js` (submenú vertical), `views/inversion-v3.js` (cabecera de Inversión). `funciones-en-prueba.js`: ficha `v3-d2-r5-r1c` con `bandera: "v3visual"` y bloque propio «apagado de serie». Guardián N137 reconoce `?v3visual=1`. `CLAUDE.md` **no se toca** (lo incorpora Codex): se retiró la sección «Lo nuevo sale de serie», que contradecía la regla del hogar. **Pendiente de enmendar en el texto de Codex:** la regla «lo nuevo sale de serie» solo vale para lo funcional.
+- **Cambios de navegación derivados de la Agenda (inventario, sin más rutas ni entradas de menú):** (a) en Previsión, la Agenda **ocupa el sitio** de «Lo que viene en 90 días» (el `<details>` solo sale con `?agenda=0`); (b) el botón «Qué pasa ese día, en la agenda» / «Qué lo causa, en la agenda» del día elegido en el gráfico (N145) cambia la ventana/filtros de la Agenda y mueve el foco y el scroll a la línea; (c) los verbos de «Por revisar» (N164) navegan dentro de la Agenda y a otras pantallas. No hay hash nuevo, ni entrada nueva en el menú, ni cambio en Hoy más allá de la frase de veredicto (N168). Es contenido funcional, no aspecto: sigue bajo `agenda`.
+- **Pruebas:** `npm test` **7.492/7.492** tras la separación; e2e de R5/D2/R1c pasan a `?v3visual=1` (y `?v3visual=0` para «sin la bandera»): 21/21 locales con las de Funciones en prueba. Con aspecto apagado, las 14 specs que fijaban `rediseno-v3=0` siguen válidas.
+- **Primer CI de #831 (rojo, corregido antes de esta separación):** 22 e2e/Safari y 6 de axe suponían la app «de antes» sin banderas (submenú R5, «Lo que viene» vs Agenda, almacén `historial-cambios`, alturas). Con `v3visual` apagado de serie, R5/D2/R1c ya no cambian la app base.
+- **Sin medir:** `alturas.json` y axe de las pantallas con funciones de serie no tienen línea base propia; N151 (peso) pasó: +0,8 %.
+
 ## Cierre de sesión — 16 de diciembre de 2026 (4): N165 construida, muy recortada (naturaleza orientativa de la partida en el detalle de la Agenda, `?v3=1`)
 
 - **N167 (#829) fusionada** con el CI 8/8 en verde.
@@ -1537,44 +1546,4 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Una advertencia que deja el traspaso, contrastada:** #660 (Hoy por áreas) **sí se saltó «un cambio de Hoy por semana»** (ESTADO §8.7): las semanas del 23/11 y del 30/11 ya tenían el suyo (FX-41 y DEC-23). Fue una petición directa del hogar, así que se publicó, pero en dos semanas entran tres cambios de Hoy. Lo de «nada de Deuda hasta D-N16» no aplica: D-N16 ya está contestada («la foto real de la deuda es los contratos que subí»).
 - **Pruebas:** de #658, las de DEC-22 (+1) y DEC-38 (+1) y dos e2e (Plan › Mes y Ajustes a 195 px; el foco sin entrada pintada, a 390 px `@safari`).
 - **Validación:** `npm test` **6.864/6.864** (+2) y lint en verde. Batería en navegador en local (e2e, a11y y perf-screens en Chromium, con un servidor arrancado por la propia batería y su `dist` recién construido): **503/503** en 26,7 min, con las dos e2e de #658. Safari, en el CI.
-
-## Cierre de sesión — 21 de noviembre de 2026 (519): D-N23, D-N27 y D-N28 decididas y hechas (el acuerdo sustituye a la cuota desde su mes; el plan óptimo pregunta antes de empezar por la más pequeña; Deuda en tres pestañas)
-
-- **Publicado de antes:** #660 (Hoy por áreas, plan óptimo, undécima auditoría) fusionado: main af7e33d7. «Verify and deploy Pages» **1516 en verde**; «Published availability» lanzada a mano después.
-- **El hogar contestó las tres decisiones de la undécima auditoría:** D-N23 «ok» (el criterio realista); la de la bola de nieve, «ok, pero me preguntas antes y poder modificar»; la de Deuda en tres pestañas, «Sí».
-- **Renumeradas:** la undécima auditoría llamó D-N24 y D-N25 a las dos nuevas, pero esos números ya eran de privacidad (19/11: el repositorio privado y los nombres en Ajustes). Pasan a ser **D-N27** (bola de nieve) y **D-N28** (tres pestañas), y así constan en la propuesta (§5.4), el backlog y el código.
-- **D-N23, el realista** (`docs/SVD_DISENO.md` §14.1):
-  - **El plan:** un acuerdo aceptado con la entidad (SVD-3, `svdAcuerdo`) deja de restar la cuota de hoy desde el propio mes del acuerdo, no desde el siguiente (`debtReliefStartIndex` en `app.js`). El mismo inicio usan el detalle de la decisión, el detalle de Deuda (`views/debt-control.js`), la hoja «Qué ocurrirá» (`deuda-simulador-puente.js`, que ya lo dice así) y el motor canónico de decisiones (`canonical-decisions.js`). Las demás decisiones de deuda del plan siguen como siempre.
-  - **Escenarios:** la estrategia guardada desde el simulador lleva `planificacion.cuotaMesCambio: "sustituye"`, un campo opcional nuevo del esquema; sin él, o con «se-paga», todo sigue igual. El motor (`buildContractSchedule`) empieza lo nuevo el propio mes. Las estrategias guardadas antes se leen con el criterio nuevo sin reescribirlas (`escenarioMotorSavedCriterio`).
-  - **Paridad:** la prueba de SVD-4 pasa de «el escenario paga exactamente una cuota de hoy más» a **la misma serie, mes a mes**, en quita, refinanciación e híbrido. El mensaje al guardar ya no avisa de una diferencia que no hay: «En Previsión sale la misma liquidez que aquí».
-  - **Lo que cambia en vuestras cifras:** con un acuerdo ya aplicado, la previsión sube una cuota de hoy el mes del acuerdo (deja de pagarse dos veces ese mes). Queda desbloqueado, sin hacer, pasar el simulador al motor de Ruta (SVD-6).
-- **D-N27, la bola de nieve se pregunta:**
-  - el plan óptimo enseña la avalancha mientras no se elija orden;
-  - si la bola de nieve cuesta como mucho el margen más y salda antes la primera deuda, sale una pregunta («¿Empezáis por la más pequeña?») con lo que cuesta y cuántos meses antes salda la primera, y dos botones;
-  - el orden elegido se recuerda (y viaja en la copia: `plan-optimo-orden`) y se cambia en «Orden»;
-  - el margen (de entrada 3 % o 150 €) se edita en «Cuándo os pregunta si empezar por la más pequeña» (`plan-optimo-margen`).
-  `canonical-debt-optimal-plan.js` ya no elige la bola de nieve: devuelve `sugerencia`, `pregunta` y `chosen`, y admite `strategy` y `tolerance`.
-- **D-N28, Deuda en tres pestañas:**
-  - arriba, **1 Plan · 2 Contratos · 3 Ofertas**; Plan es la de Ruta;
-  - dentro de Ofertas, una segunda fila sin número con Comparar, Préstamo y el simulador visual;
-  - las cinco pantallas siguen siendo propias, con su hash: los enlaces de siempre llevan a su sitio y **no se retira nada**;
-  - cabeceras «Deuda · Plan» y «Deuda · Ofertas · …»; el recorrido Anterior/Siguiente sigue el orden nuevo; el menú lateral no cambia.
-- **Lecciones de esta sesión:**
-  - **El servidor de las pruebas en navegador se reutiliza** (`reuseExistingServer`). Al parar una batería, su servidor siguió vivo con el `dist` de las 19:51, y la batería siguiente y `test:mobile-overflow` probaron esa construcción vieja, sin D-N28. Se paró todo, se reconstruyó y se repitieron las dos. Antes de una batería: ningún `serve-dist` vivo, o `npm run build:site` justo antes.
-  - Una comprobación a 195 px hecha a mano destapó un fallo en mi propia e2e de D-N27: el alta en bloque no reconoce el tipo «coche». Ahora es «préstamo».
-- **Pruebas:**
-  - `tests/d-n23-cuota-mes-acuerdo.test.cjs` (4), nueva;
-  - `tests/svd4-paridad-escenario.test.cjs`, rehecha (6: paridad exacta, el criterio de siempre sin la marca y el esquema);
-  - `tests/plan-optimo-deuda.test.cjs` (7, +2);
-  - pestañas de Deuda y NAV-4, rehechas;
-  - e2e nuevas: «pregunta antes de empezar por la más pequeña» y «D-N28 · Deuda en tres pestañas», las dos a 390 px (`@safari`) y a 1280; las de SVD-3/SVD-4 y Préstamo, al día.
-  - Versiones a `20261121dn23` (motores de escenarios, adaptador, decisiones, `escenarios-ui.js`, el puente, `app.js` y `views/debt-control.js`), `20261121dn27` (el motor del plan óptimo) y `20261121dn28` (`views/deuda.js`, `camino-deuda-ui.js`, `camino-deuda.css` y `novedades.js`).
-- **Validación:** **`npm run verify` en verde, por partes** (las 6.862 unitarias, lint, typecheck, accesibilidad, rendimiento, build, privacidad y smoke; +8). `npm run test:mobile-overflow` sobre un `dist` recién construido: **371 visitas** sin nada cortado. Además, a mano a 195 px: el plan óptimo con la pregunta y el margen abiertos, y las tres pantallas de Ofertas, sin nada fuera.
-  - **Batería en navegador** (e2e, a11y y perf-screens en Chromium): **496 pasan y 5 fallan, todas de este cambio**:
-    - el inventario de titulares (XGO-01) ya no llegaba a Préstamo ni al simulador, porque su recorrido solo seguía la primera fila de pestañas. Ahora sigue también la de Ofertas. El manifiesto solo cambia de orden, más un plegable nuevo en Plan (el del margen; los plegables no tienen techo);
-    - la e2e de D-N28 esperaba `aria-current="true"` en Comparar, que es la propia dirección de Ofertas (`"page"`);
-    - las dos de D-N27 usaban el tipo «coche», y tras recargar el plegable del margen vuelve cerrado.
-  - **Repetidas aparte** sobre una construcción nueva: lo de Deuda, Escenarios, SVD, WP-19 y XGO-01, en e2e y a11y: **67/67** y luego **4/4**.
-  - **Lo que esa pasada mezcló:** también lancé el proyecto `safari`. Sus 88 pruebas no arrancan aquí (no hay WebKit en el contenedor), y la lectura en Safari es la del CI.
-- **Sin tocar, de otra conversación:** #658 (el foco de DEC-22 sin opener, Plan › Mes y el índice de Ajustes a 195 px, la fila «Ahorro») sigue abierto en borrador, sin la main de #660 incorporada. No es mío y no lo toco: si al fusionar este se quiere integrar, que lo diga el hogar.
 

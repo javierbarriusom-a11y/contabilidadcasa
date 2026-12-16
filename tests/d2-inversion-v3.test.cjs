@@ -57,16 +57,16 @@ test("D2 · fuera de banda y sin política", () => {
 test("D2 · solo con la bandera, cableado y estilos colgados de ella", () => {
   const html = read("index.html");
   assert.match(html, /<div class="inv3" id="inversionV3" hidden><\/div>/);
-  assert.match(html, /<script defer src="views\/inversion-v3\.js\?v=(?:20261208n104|20261208d2v3)"><\/script>/);
+  assert.match(html, /<script defer src="views\/inversion-v3\.js\?v=(?:20261216vis|20261208n104|20261208d2v3)"><\/script>/);
   assert.match(read("tools/build-public-site.mjs"), /^ {2}"views\/inversion-v3\.js",$/m);
   assert.match(read("service-worker.js"), /^ {2}"\.\/views\/inversion-v3\.js",$/m);
   const js = read("views/inversion-v3.js");
-  assert.match(js, /r\?\.v3 === "1" && r\?\.tema === "v2"/);
+  assert.match(js, /r\?\.v3visual === "1" && r\?\.tema === "v2"/);
   const css = read("rediseno-v3.css");
-  const bloque = css.slice(css.indexOf("/* D2 · Inversión con el diseño"));
+  const bloque = css.slice(css.indexOf("/* D2 · Inversión con el diseño"), css.indexOf("/* N102"));
   const selectores = bloque.replace(/\/\*[\s\S]*?\*\//g, "").match(/^[^@{}\n][^{}]*\{/gm) || [];
   assert.ok(selectores.length > 20);
-  for (const sel of selectores) for (const parte of sel.replace("{", "").split(",")) assert.match(parte.trim(), /^:root\[data-tema="v2"\]\[data-v3="1"\]/, parte.trim());
+  for (const sel of selectores) for (const parte of sel.replace("{", "").split(",")) assert.match(parte.trim(), /^:root\[data-tema="v2"\]\[data-v3visual="1"\]/, parte.trim());
 });
 
 // N104 (8/12, «continua»): «Este año» sale de la serie de valoraciones que ya se guarda; sin una valoración de finales del año anterior,
