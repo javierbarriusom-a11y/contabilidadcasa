@@ -17634,7 +17634,7 @@ test("N137 · Funciones en prueba lista lo que está tras ?v3=1, una ficha por f
   await page.evaluate(() => globalThis.FinanceAjustesAreas?.mostrar?.("funcionesEnPruebaCard"));
   const lista = page.locator("#funcionesEnPruebaLista");
   await expect(lista).toContainText("Detrás de «?v3=1»");
-  await expect(lista.locator('[data-fep-id^="v3-"]')).toHaveCount(20);
+  await expect(lista.locator('[data-fep-id^="v3-"]')).toHaveCount(21);
   await expect(lista.locator('[data-fep-id="v3-n98"]')).toContainText("Qué hemos cambiado");
 });
 

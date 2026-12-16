@@ -3303,6 +3303,33 @@ function previsionV2AgendaListaHtml() {
  * N96 (15/12/2026, con ?v3=1 y ?agenda=1): las metas con fecha que caen en la ventana de la Agenda, como HITOS aparte. No son salidas
  * de caja (el dinero de una meta ya se ahorró o no): no suman en «entra/sale» ni cambian ningún «saldo después». Solo lee.
  */
+/**
+ * N168 (16/12/2026): la frase «En los próximos N días entran X y salen Y…» de la Agenda, sacada a una función para que Hoy diga lo
+ * mismo con las mismas palabras. Con ?v3=1 añade la confianza de «¿Me fío?» (la misma insignia, no otro cálculo): si es baja, empieza
+ * por «Aún no lo sabemos con seguridad:»; si no, la cierra con «Confianza media.». Sin la bandera, es la frase de siempre. Solo lee.
+ */
+function previsionV2VeredictoFrase(datos, { today, rows }) {
+  const variable = datos.variableTotal >= 1 ? `, más unos ${money(Math.round(datos.variableTotal))} del día a día` : "";
+  const justo = datos.masJusto
+    ? ` El momento más justo, el ${previsionV2Fecha(datos.masJusto.date, today)}: ${money(Math.abs(Math.round(datos.masJusto.margen)))} ${datos.masJusto.margen < 0 ? "por debajo del suelo" : "sobre el suelo"}.`
+    : "";
+  const base = `En los próximos ${datos.dias === 365 ? "12 meses" : `${datos.dias} días`} entran ${money(datos.entra)} y salen ${money(datos.sale)}${variable}.${justo}`;
+  if (!previsionV2V3()) return base;
+  const tramo = (rows || []).filter((row) => row.date >= today && Number.isFinite(Number(row.total)));
+  const confianza = tramo.length ? previsionV2Confianza(tramo, today) : null;
+  if (!confianza) return base;
+  return confianza.level === "baja" ? `Aún no lo sabemos con seguridad: ${base.charAt(0).toLowerCase()}${base.slice(1)}` : `${base} Confianza ${confianza.level}.`;
+}
+
+/** N168: lo mismo, calculado desde las filas del motor (para Hoy). Devuelve "" si no hay datos o falta algo por cargar. */
+function previsionV2VeredictoHoy({ rows, today, floor, dias = 30 }) {
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  if (!O || !previsionV2V3() || !Array.isArray(rows) || !rows.length) return "";
+  const datos = O.build(rows, { today, dias, floor });
+  if (!datos.items.length && !datos.masJusto) return "";
+  return previsionV2VeredictoFrase(datos, { today, rows });
+}
+
 function previsionV2AgendaMetasHtml({ O, datos, today }) {
   if (!previsionV2V3() || typeof O.metas !== "function") return "";
   const e15 = globalThis.FinanceCanonicalE15;
@@ -3327,11 +3354,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
   const d = previsionV2AgendaDatos();
   if (!d) return "";
   const { O, datos } = d;
-  const variable = datos.variableTotal >= 1 ? `, más unos ${money(Math.round(datos.variableTotal))} del día a día` : "";
-  const justo = datos.masJusto
-    ? ` El momento más justo, el ${previsionV2Fecha(datos.masJusto.date, today)}: ${money(Math.abs(Math.round(datos.masJusto.margen)))} ${datos.masJusto.margen < 0 ? "por debajo del suelo" : "sobre el suelo"}.`
-    : "";
-  const frase = `En los próximos ${datos.dias === 365 ? "12 meses" : `${datos.dias} días`} entran ${money(datos.entra)} y salen ${money(datos.sale)}${variable}.${justo}`;
+  const frase = previsionV2VeredictoFrase(datos, { today, rows });
   const segmento = (titulo, id, opciones, actual, attr) => `<div class="prev-v2-opcion"><span class="prev-v2-comparar-titulo" id="${id}">${titulo}</span><div class="registrar-mes-filters" role="group" aria-labelledby="${id}">${opciones
     .map(([valor, texto]) => `<button type="button" class="registrar-mes-filter${String(valor) === String(actual) ? " is-active" : ""}" data-prevision-v2-agenda-${attr}="${valor}" aria-pressed="${String(valor) === String(actual)}">${escapeHtml(texto)}</button>`)
     .join("")}</div></div>`;

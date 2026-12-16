@@ -130,6 +130,15 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 16 de diciembre de 2026 (1): N168 construida, recortada (una frase de veredicto con confianza en Hoy y en la Agenda, `?v3=1`)
+
+- **Producción comprobada:** N96 (#826) desplegada (`canonical-ocurrencias.js?v=20261215n96b` en la URL publicada).
+- **Premisa corregida:** «Hoy y Previsión dicen cosas parecidas de forma distinta» era en parte falso. Hoy ya compartía la **misma insignia de confianza** (`previsionV2Confianza`) y no tiene «dos frases propias sobre el próximo mes»: tiene un mosaico numérico (fin de mes, margen) y la frase del disponible, que dicen otra cosa. Lo que no existía era **una frase con confianza** en ningún sitio.
+- **Qué hace:** `previsionV2VeredictoFrase` (la frase de la Agenda, extraída sin cambiarla) añade con `?v3=1` la confianza: «… Confianza media.» o, si es baja, «Aún no lo sabemos con seguridad: en los próximos…». `previsionV2VeredictoHoy` la calcula desde las filas del motor y Hoy la pinta bajo su frase (`data-hoy-veredicto`, 30 días). Mismas palabras en las dos pantallas (el e2e las compara). Sin la bandera, nada cambia.
+- **No retira nada** (el mosaico de Hoy se queda: dice otra cosa y quitarlo era ir más allá de lo pedido). Hoy no repite el «momento más justo» propio de otra frase: sale en la misma.
+- **Aparte:** `tests/n145-grafico-agenda.spec.cjs` fallaba también en `main` según el día de hoy (la demo no tenía nada fijo antes del día elegido); ahora acepta que la Agenda diga «nada previsto» en vez de señalar una línea.
+- **Pruebas:** `tests/n168-veredicto.spec.cjs` (2 e2e). Ficha `v3-n168` (21 fichas), entrada en `v3-funciones.json`. Versiones `?v=20261216n168`.
+
 ## Cierre de sesión — 15 de diciembre de 2026 (8): N96 construida, recortada (metas con fecha como hitos de la Agenda, `?v3=1` + `?agenda=1`)
 
 - **Premisa corregida:** las metas **no son eventos de caja** y no están en el motor diario; el dinero de una meta ya está ahorrado (o no) el día de su fecha. Meterlas como salidas habría falseado «entra/sale», «saldo después» y el cruce del suelo. Van como **hitos informativos aparte**, debajo de la lista, sin importe en saldos.
@@ -1604,15 +1613,4 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **CI:** `tools/check-mobile-overflow.mjs` mira también a 195 px las pantallas ya revisadas (`REVISADAS_A_195`: Hoy y Movimientos); las demás se suman por tandas. Clasificar es un diálogo y no lo recorre: lo vigila la e2e.
 - **Pruebas:** `tests/dec38-paso3-195.test.cjs` (3); e2e «DEC-38 · a 195 px» (2: Hoy y Movimientos con movimientos FICTICIOS de conceptos largos; Previsión y Clasificar); `dec38-reflujo-320` y `t9-recorte-pantalla` con el ancho nuevo. Versiones de `styles.css` y `tema-v2.css` a `20261121dec38c` (ajustadas en `audit-svg-tablas-oscuro`, `e17-interface`, `t8-alto-contraste-y-reduced-motion`, `dec23-hecho-esta-semana`, `dec30-semana-que-viene` y `dec45-te-sirve`).
 - **Validación:** `npm run verify` en verde, salida 0: `npm test` **6.837/6.837** (+3). `npm run test:mobile-overflow` en verde (337 visitas, con 195 px). Batería completa en local (e2e + a11y, Chromium): **485/485** (23,0 min).
-
-## Cierre de sesión — 21 de noviembre de 2026 (515): DEC-45, «¿te sirve?» en Novedades
-
-- **Publicado de antes:** #655 (DEC-30) fusionado con su CI en verde a la primera (59 min, Safari incluido): main 18de42b5. «Verify and deploy Pages» **1503** en verde, publicado a las 06:33 UTC; «Published availability» **386** (la programada de las 07:00, ya tras publicarse) y **387** (lanzada a mano a las 07:02), las dos en verde. DEC-30 está en el sitio.
-- **El hogar:** «Sigue con DEC-45» (décima auditoría §4.9: «hoy se publica sin saber si se usa»).
-- **Qué:** las líneas de Novedades (menú, en los dos temas) preguntan «¿Te sirve?» con «Sí» y «No» (`aria-pressed`; tocar la marcada la quita; se cambia en su sitio, sin repintar la lista, y el foco no salta). Cada botón, nombrado por su línea (`role="group"` con `aria-labelledby` de la pregunta y el texto) y de 24 px de alto (WCAG 2.5.8).
-- **Al medidor** (`medidor-utilidad.js`, función «Novedades («¿te sirve?»)»): abrir Novedades es la vista; «sí», acción; «no», descarte; quitar la respuesta, deshecho. Aparte, la respuesta de cada línea (`novedades`: identificador, «si»/«no» y fecha; como mucho 300, sin texto ni importes, solo en este navegador). Ajustes › Uso de la app lo dice: «Respondidas N: X os sirven y Y no. No os sirven: «…»» (las tres más recientes, cortadas a 60 caracteres).
-- **Me aparto de la propuesta en una cosa:** no pregunta en «cada línea» sino en las de las dos últimas semanas (el plazo de P9 para juzgar una función) y en las ya respondidas, para poder cambiar la respuesta. El 21/11 hay 202 líneas, 128 de los últimos 30 días; en todas serían unos 400 botones en el menú. Sin medidor (si no cargara), la lista es la de siempre.
-- **Código:** `ux-shell.js` (`novedadPregunta`, `NOVEDADES_SIRVE_DIAS`, el pintado y el clic delegado), `medidor-utilidad.js` (`opinarNovedad`, `opinionNovedad`, `fraseNovedades`, `opinar`, `opinion`), `styles.css`, `novedades.js` (su línea); `app.js` sin cambios. Versiones de esos cuatro a `20261121dec45`.
-- **Pruebas:** `tests/dec45-te-sirve.test.cjs` (6); e2e «DEC-45» a 390 px (`@safari`) y 1440 px (responder, cambiar, quitar, lo antiguo sin botones, se recuerda al recargar, nada del texto en lo guardado y el informe de Uso de la app) y con el diseño de siempre; axe de Novedades con una respuesta marcada en claro y oscuro. Versiones ajustadas en `audit-svg-tablas-oscuro`, `e17-interface`, `t8-alto-contraste-y-reduced-motion`, `nielsen-2026-11`, `cierre-coste`, `dec22-enlace-repaso`, `dec23-hecho-esta-semana` y `dec30-semana-que-viene`.
-- **Validación:** `npm run verify` en verde, salida 0: `npm test` **6.834/6.834** (+6). Batería completa en local (e2e + a11y, Chromium): **483/483** (21,5 min).
 

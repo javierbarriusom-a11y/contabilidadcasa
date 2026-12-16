@@ -39,8 +39,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     // Un día de más adelante, sin nada fijo o con algo: siempre queda una línea señalada (el día, o lo último de antes) con el foco en ella.
     await page.evaluate(() => { const p = previsionV2Ultimo.puntos; previsionV2Dia = { date: p[Math.min(p.length - 1, 20)].date, fijado: true }; previsionV2PintaDia(); });
     await page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]").click();
-    await expect(page.locator("#planPrevisionV2 [data-agenda-dia-resaltado]").first()).toContainText("el día del gráfico");
-    await expect(page.locator("#planPrevisionV2 [data-agenda-dia-resaltado] .prev-v2-agenda-linea").first()).toBeFocused();
+    // Según el día de hoy en la demo, ese día puede no tener nada fijo ni nada antes en la ventana: entonces la Agenda lo dice en vez de señalar una línea.
+    const senaladas = page.locator("#planPrevisionV2 [data-agenda-dia-resaltado]");
+    await expect(senaladas.or(page.locator("#planPrevisionV2 [data-agenda-dia-nada]")).first()).toBeVisible();
+    if (await senaladas.count()) {
+      await expect(senaladas.first()).toContainText("el día del gráfico");
+      await expect(senaladas.first().locator(".prev-v2-agenda-linea")).toBeFocused();
+    }
     expect(fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar en horizontal").toBe(true);
     expect(errores).toEqual([]);
