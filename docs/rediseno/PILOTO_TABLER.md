@@ -35,10 +35,10 @@ En la rama `codex/tabler-hoy`, abrir `index.html?tema=tabler`. La capa añade es
 - En la demo local, `npm run verify` pasó con 7.495 pruebas. Las tres pruebas iniciales de `tests/tema-tabler.spec.cjs` compararon controles y cifra de V2 y del piloto a 390, 1280 y 1440 px. También pasó N151, que mide el peso de carga.
 - Comprobaciones adicionales en Chromium con la demo sintética. Se recorrieron los cinco destinos a 390 y 1280 px, se ocultaron y restauraron las cifras y se abrió la actualización de saldos. Axe no detectó infracciones en los elementos de navegación y Hoy examinados en claro y oscuro en ambos anchos. Se revisaron saldos estimados, declarados y antiguos, recarga sin conexión y aislamiento de otra pestaña con clásico guardado.
 - En una copia temporal que combina el piloto y `60624272` de la PR #831 pasaron 35 pruebas específicas y cinco combinaciones de Tabler, V3 funcional, V3 visual y Agenda. Repetir si cambia la implementación de los interruptores.
-- Queda pendiente la revisión visual del propietario. Las comprobaciones de Chromium no sustituyen una prueba en iPhone real.
+- El propietario aprobó publicar el piloto opcional el 16/12/2026. Las comprobaciones de Chromium no sustituyen una prueba en iPhone real.
 
 ## Comprobación tras las decisiones de caja
 
 Con #836 como base, `npm run verify` pasó con 7.501 pruebas en Node 22. En Chromium se comprobaron los tres anchos para la navegación, el desglose de cierre y el acceso al cálculo anterior. Cuatro pruebas adicionales a 390 y 1280 px cubren el cambio de año, la ayuda, el calendario vacío, la apertura de cada curva, la vista por cuentas y ocultar y restaurar cifras. También se verificó la carga sin conexión del piloto con el nuevo titular y la preferencia clásica en otra pestaña. Las capturas de la demo se entregan en la conversación del propietario.
 
-#833 se compara con la rama de #836 para revisar solo la presentación. Tras integrar la dependencia funcional, comprobar que la base de #833 sea `main`, revisar la diferencia y repetir CI antes de la fusión visual por el propietario.
+El propietario autorizó la publicación de #836 y #833 como piloto opcional. Se integran en ese orden, con las comprobaciones de GitHub en verde. Para entrar se usa `?tema=tabler`. Se mantiene el tema habitual al entrar sin parámetros en una pestaña nueva. La aprobación no incluye activar Tabler por defecto.
