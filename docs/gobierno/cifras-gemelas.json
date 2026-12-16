@@ -91,6 +91,18 @@
         }
       ],
       "cerrado": "N161 (15/12/2026): las tres reducciones de fin de día se unieron en lowRow. Quedan las dos medidas distintas por diseño que se declaran aquí."
+    },
+    "disponibleHastaCobrar": {
+      "queEs": "lo que queda sobre el suelo de liquidez en el peor día entre hoy y justo antes del próximo cobro (puede ser negativo). Liquidez total de las dos cuentas, no la cuenta corriente sola",
+      "medidas": [
+        {
+          "pantalla": "Hoy (piloto Tabler, #833)",
+          "etiqueta": "function marginUntilIncome",
+          "archivo": "canonical-forecast-contract.js",
+          "base": "menor saldo de las filas del motor diario desde la apertura de hoy hasta justo antes del primer ingreso, menos el suelo de liquidez; usa lowPoint. Devuelve null (no 0) si falta cobertura"
+        }
+      ],
+      "fuente": "Reservada y propuesta por Codex en #836; revisada por Claude Code (comentario en la PR, 16/12/2026). No es duplicado de «puntoMasBajo»: otra ventana (hasta el cobro) y otra base (liquidez total frente al suelo)."
     }
   }
 }
