@@ -311,6 +311,7 @@ const files = [
   "views/inversion-v3.js",
   "solo-mirar.js",
   "historial.js",
+  "revisar-datos.js",
   "solo-mirar.css",
   "rediseno-v3.css",
   "views/cierre.js",
