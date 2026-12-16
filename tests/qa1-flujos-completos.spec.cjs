@@ -257,6 +257,7 @@ test.describe("QA-1 · recorrido por las pantallas principales con datos reales"
 // tests/arq6-copia-completa.test.cjs obliga a que cualquier almacén nuevo entre en esa lista.
 test.describe("QA-1 · copia de seguridad completa", () => {
   test("descargar la copia, borrar el navegador y restaurarla devuelve el estado y todos los almacenes propios", async ({ page }, testInfo) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     const consoleErrors = [];
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
     const snapshot = () => page.evaluate(() => {
@@ -396,6 +397,7 @@ test.describe("QA-1 · lote de series en Planificación de partidas", () => {
 // navegador real, no un análisis de HTML estático, puede confirmar que de verdad se ven.
 test.describe("QA-1 · paneles de p2-ui.js visibles en Ajustes", () => {
   test("«Familia y paquete para asesor» y «E9 · Servicios opcionales» se muestran en Ajustes, no en #data-entry", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     const consoleErrors = [];
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
 
@@ -1698,6 +1700,7 @@ test.describe("WP-32 · recordatorios en el calendario", () => {
 
   // WP-40 PR-2: el aviso anual de la CIRBE. Sin informe tecleado no hay aviso; con uno de hace casi un año, entra en el fichero y su título no lleva datos.
   test("el aviso de la CIRBE solo existe si hay un informe tecleado, sale en el .ics sin datos en el título y se puede apagar", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     // Cuatro cargas completas de la app (dos para partir de cero, una con el informe y la del principio) y una descarga: en una máquina
     // lenta pasa de los 30 s por defecto con todo en orden. Reproducido el 20/10/2026 con la CPU saturada: 3 de 10 sin tiempo en el
     // último paso, con todas las comprobaciones anteriores en verde (sesión 330).
@@ -4879,6 +4882,7 @@ test.describe("WP-35 · previsión en capas e ingresos con certeza", () => {
 // objetivos de compra grande) se quitaban al instante y sin vuelta atrás. Ahora avisan con «Deshacer» y lo devuelven a su sitio. Datos INVENTADOS.
 test.describe("WP-37 · quitar un registro de Ajustes se puede deshacer", () => {
   test("cuentas remuneradas y pólizas: se quita con el botón real, avisa, y «Deshacer» lo devuelve en su sitio sin diálogos del navegador", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     test.setTimeout(60000);
     const pageErrors = [];
     const dialogs = [];
@@ -5798,6 +5802,7 @@ test.describe("Importar v2 · mes a mes", () => {
 test.describe("Rediseño C2 · Plan › Previsión v2", () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     test(`el punto más bajo con su fecha, el gráfico con el suelo, el horizonte, lo que viene y la tabla de siempre, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       test.setTimeout(60000);
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
@@ -6164,6 +6169,7 @@ test.describe("Rediseño C2 · panel del día e insignia de confianza", () => {
 // mide: la previsión no cambia. Movimientos INVENTADOS (13 meses de súper, compras sueltas, una tarjeta y traspasos entre cuentas).
 test.describe("PRV-01 · gasto variable previsto frente a real", () => {
   test("Previsión mide el variable a la vista, lo compara con lo previsto y no cambia la previsión", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     test.setTimeout(90000);
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
@@ -6227,6 +6233,7 @@ test.describe("PRV-01 · gasto variable previsto frente a real", () => {
   // 15/11/2026: el hogar aparta de la medición lo que no es gasto del día a día (un servicio legal pagado una vez) con un toque,
   // lo ve listado aparte, sigue apartado al recargar y lo puede devolver. Movimientos INVENTADOS.
   test("«Apartar» quita un concepto de la medición, persiste al recargar y «Devolver» lo trae de vuelta", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     test.setTimeout(90000);
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
@@ -6978,6 +6985,7 @@ test.describe("FX-51 · los supuestos desde la Previsión", () => {
 test.describe("FX-12 · lo que viene en 90 días", () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     test(`por semanas, con el umbral, «¿sabes el día?» y las marcas del gráfico, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       test.setTimeout(60000);
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
@@ -8107,6 +8115,7 @@ test.describe("XGO-03 · Funciones en prueba", () => {
   });
 
   test("a las dos semanas avisa en el menú; graduar lo anota y «Dos semanas más» aplaza", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     await page.clock.install({ time: new Date("2026-11-03T10:00:00") });
     await page.goto("/index.html#ajustes");
     await abrirPliegues(page);
@@ -9682,6 +9691,7 @@ test.describe("Rediseño B5 · Repaso semanal", () => {
 // el inventario en el manifiesto en vez de compararlo (solo «rutas»: el techo y las excepciones se cambian a mano).
 test.describe("XGO-01 · Uno entra, uno sale", () => {
   test("los titulares visibles por defecto, ruta a ruta, son los del manifiesto", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     test.setTimeout(180000);
     const superficie = require("./helpers/superficie.cjs");
     const pageErrors = [];
@@ -13031,6 +13041,7 @@ test.describe("UND-04 · Ajustes por áreas en el móvil", () => {
   });
 
   test("a 1280 px: sin pestañas y con todos los grupos a la vista", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/index.html#ajustes");
     await expect(page.locator("#ajustes-hogar")).toBeVisible({ timeout: 20000 });
@@ -13052,6 +13063,7 @@ test.describe("UND-08 · ¿Me lo puedo permitir?", () => {
 
   for (const [nombre, viewport] of [["a 1440 px", { width: 1440, height: 900 }], ["a 390 px @safari", { width: 390, height: 844 }]]) {
     test(`contesta con la previsión de Hoy, sí y no, sin guardar nada, ${nombre}`, async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
       await page.clock.install({ time: new Date(2026, 11, 15, 10, 0, 0) });
@@ -16314,6 +16326,7 @@ test.describe("N44 · El lanzador responde a un concepto", () => {
 // movimientos cada pantalla mide más; sirve para ver cuándo una entrega la engorda sin querer.
 test.describe("N38 · Techo de altura por pantalla", () => {
   test("ninguna de las ocho pantallas largas crece sobre su base, y la base baja cuando la pantalla baja", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
     test.setTimeout(180000);
     const alturas = require("./helpers/alturas.cjs");
     const pageErrors = [];
@@ -16346,6 +16359,7 @@ test.describe("N38 · Techo de altura por pantalla", () => {
 test.describe("N55 · ¿Me fío de la previsión?", () => {
   for (const viewport of [{ width: 390, height: 844, tag: " @safari" }, { width: 1440, height: 900, tag: "" }]) {
     test(`contrasta el plan con los extractos por partida (mes en curso), dice lo sin partida y no cambia la previsión, a ${viewport.width} px${viewport.tag}`, async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       test.setTimeout(120000);
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       const pageErrors = [];
@@ -16601,6 +16615,7 @@ test.describe("N61 · previsión en tres preguntas", () => {
 test.describe("N65 · Agenda de movimientos futuros (?agenda=1)", () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     test(`la agenda sustituye a «Lo que viene» solo con la bandera, despliega el porqué y filtra, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       test.setTimeout(120000);
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
@@ -17061,6 +17076,7 @@ test.describe("N101 · Vista previa de una regla antes de guardarla", () => {
 test.describe("N100 · Del cobro a la decisión", () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     test(`a ${viewport.width} px: «¿y los 1.800 € de más?» abre la escalera con 1800 escrito; sin bandera no sale`, enSafari(viewport), async ({ page }) => {
+      await page.addInitScript(() => { sessionStorage.setItem("rediseno-v3", "0"); sessionStorage.setItem("agenda-v2", "0"); }); // la app de antes del 16/12: v3 y Agenda apagados
       test.setTimeout(90000);
       const pageErrors = [];
       page.on("pageerror", (e) => pageErrors.push(e.message));

@@ -3107,8 +3107,16 @@ let previsionV2AgendaUltimo = null; // { rows, today, floor } de la última vez 
 
 function previsionV2AgendaActiva() {
   try {
-    // 16/12/2026 (el hogar: «todo ya»): la Agenda es la de serie; ?agenda=0 devuelve «Lo que viene en 90 días».
-    return new URLSearchParams(globalThis.location?.search || "").get("agenda") !== "0" && Boolean(globalThis.FinanceCanonicalOcurrencias);
+    // 16/12/2026 (el hogar: «todo ya»): la Agenda es la de serie; ?agenda=0 devuelve «Lo que viene en 90 días» en esa pestaña (sessionStorage,
+    // como ?v3=0) hasta ?agenda=1 o cerrarla.
+    const pedido = new URLSearchParams(globalThis.location?.search || "").get("agenda");
+    try {
+      if (pedido === "0") globalThis.sessionStorage?.setItem("agenda-v2", "0");
+      if (pedido === "1") globalThis.sessionStorage?.removeItem("agenda-v2");
+    } catch { /* sin almacenamiento de sesión: manda la dirección */ }
+    let apagada = pedido === "0";
+    try { apagada = globalThis.sessionStorage?.getItem("agenda-v2") === "0"; } catch { /* idem */ }
+    return !apagada && Boolean(globalThis.FinanceCanonicalOcurrencias);
   } catch {
     return false;
   }
