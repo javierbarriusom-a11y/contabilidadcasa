@@ -130,6 +130,14 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 16 de diciembre de 2026 (8): N174 construida (traspasos marcados sin su otra mitad, dentro de «Revisar mis datos», `?v3=1`); revisión funcional de #836
+
+- **Nuevo protocolo (#832, `docs/COORDINACION_IA.md`):** leído al empezar. Reglas que cambian mi forma de trabajar: (1) **ante cualquier redundancia o discrepancia, consultar al propietario y mantener lo vigente**, también para recortar el backlog: la tanda N171-N180 pasa a ser **solo propuesta de recorte** (texto corregido en su documento y en el backlog; nada se descarta ni se reasigna sin decisión); (2) las PR visuales las fusiona el propietario; (3) reservas por función en PR en borrador.
+- **N174:** séptima comprobación de «Revisar mis datos». Un traspaso entre cuentas propias marcado por el hogar (tipo «Transferencia interna»; **no** la devolución de un adelanto, N8, que `movementIsInternalTransfer` también incluye) sin otro marcado del mismo importe, signo contrario, otra cuenta y a ±2 días (`FinanceCanonicalInternalTransfers.DAYS`, la misma ventana que «posibles traspasos» de Movimientos). Cada movimiento se empareja una vez; con la cuenta desconocida no se da por solo (menos falsos positivos). «Cambia cifras». Solo lee; sin CSS ni archivos nuevos (`revisar-datos.js`).
+- **Revisión de #836** (Codex, `marginUntilIncome` en `canonical-forecast-contract.js`): ejecutada en un árbol aparte (10/10), **aceptable**; comentario en la PR con 4 observaciones (medida distinta de `lowRow`/checking, `null` ≠ 0, conservar el signo, registro en `cifras-gemelas.json` a cargo mío en PR aparte). No la fusiono (no es mía).
+- **Pruebas:** `npm test` con 11 de N171/N174; `tests/n171-revisar-datos.spec.cjs` 3/3.
+- **Siguiente:** entrada de `cifras-gemelas.json` para la medida «hasta cobrar» cuando se fusione #836; N173; N172. Funciones en prueba: 26 (N174 no añade ficha: es una comprobación más de N171).
+
 ## Cierre de sesión — 16 de diciembre de 2026 (7): N171 construida, recortada («Revisar mis datos», `?v3=1`) y tanda N171-N180 que empieza recortando
 
 - **N170 fusionada** (#834, `9dd78457`, CI 8/8). **#831** sigue sin fusionar: banderas separadas (`v3` de serie, `v3visual` apagado), `CLAUDE.md` idéntico a `main` (se había restaurado desde un `main` local atrasado: error mío, corregido). #702 cerrado.
@@ -1524,16 +1532,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
   - `tests/dec29-ruta-sin-contradiccion.test.cjs` (4) y `tests/und23-und26-medidor.test.cjs` (4), nuevas;
   - e2e de UND-02 en «Hoy por áreas»: sin filas, el aviso; con «Recalcular», el gráfico vuelve y el medidor lo cuenta.
 - **Validación:** `npm test` **6.874/6.874** (+8), lint y typecheck en verde. `npm run test:mobile-overflow` sobre un `dist` nuevo: **371 visitas** sin nada cortado. Batería en navegador (e2e, a11y y perf-screens en Chromium, servidor y `dist` nuevos): **503 pasan y 1 falla, la e2e nueva de UND-02**. Detectó un fallo real: «Recalcular» no volvía a dibujar nada, porque `render()` solo recalcula si cambia la firma del modelo (`simulationSignature`) y no se borraba. Ahora se borra. Repetidas aparte las de Hoy (áreas, cambios 1 y 2, FX-01, DEC-20, DEC-23, XGO-02) en e2e y a11y: **26/26**. Safari, en el CI.
-
-## Cierre de sesión — 22 de noviembre de 2026 (521): Safari repintaba la sección entera al desplazarse (despliegues 1518 y 1521 en rojo)
-
-- **Publicado de antes:** #662 (lo que dejó #658 y el primer arreglo del 1518) con su CI en verde, Safari incluido. Fusionado comprobada la cabeza 352183cc: main dfa50159. #658 se cerró sin fusionar, con un comentario.
-- **«Verify and deploy Pages» 1521 en rojo, otra vez en Safari a 390 px: no publicó.** Ni #661 ni #662 están en el sitio todavía. Dos pruebas distintas de las del 1518:
-  - FX-01 (Previsión): el resumen de la banda no se quedaba quieto en 60 s;
-  - la de D-N27 (Contratos): el plegable «dar de alta varios» se cerraba solo y el cuadro de texto nunca llegaba a verse.
-  La misma cabeza había pasado en el CI del PR una hora antes.
-- **Causa raíz** (el arreglo del 1518 trataba solo un síntoma): `app.js` repintaba entera la sección activa en cada `resize` de la ventana. En el móvil, Safari lanza `resize` cuando su barra se esconde o aparece al desplazarse, y solo cambia el alto. Cada desplazamiento rehacía la pantalla: los plegables se volvían a crear cerrados y lo que se iba a tocar se movía. Tres pantallas distintas con el mismo síntoma, y solo en WebKit. **Para el hogar, en un iPhone, era un fallo real:** al desplazarse se cerraban los plegables abiertos y la pantalla daba saltos.
-- **Arreglo:** solo se repinta si cambia el **ancho** (`resizeChangesLayout`/`handleWindowResize`). Lo que depende del tamaño (gráficos, tablas, el menú del móvil) depende del ancho. La e2e de D-N27 pasa a 60 s: dos recargas y el alta de tres contratos superan 30 s en Safari. `app.js` a `20261122resize`. **No se relanzó para conseguir el verde.**
-- **El arreglo del 1518 sigue:** el `scroll-margin-top` evita que el foco quede bajo la cabecera fija (WCAG 2.4.11), y la activación por teclado de la e2e sigue siendo válida.
-- **Pruebas:** `tests/resize-solo-ancho.test.cjs` (2), nueva.
-- **Validación:** `npm test` **6.866/6.866** (+2) y lint en verde. Batería en navegador en local (e2e, a11y y perf-screens en Chromium, con servidor y `dist` recién construidos): **503/503** en 26,7 min. En Chromium no se reproduce (no esconde barra al desplazarse); la lectura en Safari es la de este CI.

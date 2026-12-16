@@ -7,7 +7,7 @@
 ## 1. Dónde estamos (ACTUALIZAR)
 
 - **16/12 (4): N165 hecha, muy recortada (`?v3=1`).** El detalle de la Agenda dice «fija / variable / estacional / puntual / irregular» con su porqué (24 meses), solo orientativo. No retira nada (el selector «extra» era de nóminas) ni confirma ni cambia la previsión. N167 fusionada.
-- **16/12 (3): N167 hecha, recortada (`?v3=1`).** La línea de la Agenda dice «3 de 3 últimos cerca de ese día» (±2 días, frente a la fecha de ahora: aproximación, no acierto histórico). N164 fusionada.
+- **16/12 (8): N174 hecha (`?v3=1`, dentro de «Revisar mis datos») y revisada #836 de Codex.** Protocolo `docs/COORDINACION_IA.md` en vigor: **el recorte del backlog es solo propuesta hasta tu decisión** (corregido). Pendiente mío: `cifras-gemelas.json` («hasta cobrar») tras #836; N173, N172. Siguiente número **N172**.
 - **16/12 (7): N171 hecha (`?v3=1`) y tanda N171-N180 que recorta primero.** «Revisar mis datos» en Ajustes › Datos (6 comprobaciones, solo lee). Backlog 57 → 49 con la tanda (13 pasarían a Codex: propuesta a confirmar). La clave: **N180, memoria de la previsión**. #831 sin fusionar (a la espera del protocolo de Codex). Siguiente número **N172**.
 - **16/12 (6): N170 hecha, recortada (`?v3=1`).** «Fijar este día» desde la línea de la Agenda, con la vista previa del suelo de siempre (nada se guarda hasta Aplicar); sin CSS nuevo. Rama propia sobre `main`. Siguiente número **N171**.
 - **15/12 (8): N96 hecha, recortada (`?v3=1`+`?agenda=1`).** Las metas no son salidas de caja: van como hitos aparte en la Agenda (ahorrado X de Y, faltan Z), sin tocar «entra/sale» ni saldos. Siguiente número **N171**.
