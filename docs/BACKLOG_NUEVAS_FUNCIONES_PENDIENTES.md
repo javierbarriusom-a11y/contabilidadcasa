@@ -187,7 +187,7 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N164 | «Por revisar»: lo que la previsión no sabe (une N73 y la tarjeta «no cuenta X €») | ✅ **hecha 16/12 (`?v3=1`), muy recortada** | **P1**, L; tope de 5 filas, contador de uso |
 | N165 | Naturaleza de la partida sugerida (N78) | ⏳ | P2, tras N164 |
 | N166 | La previsión parte del último saldo real (N90 resto) | ⏳ | **Cambia cifras: consultar con la tabla de diferencias** |
-| N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ⏳ | P2, S |
+| N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ✅ **hecha 16/12 (`?v3=1`), recortada** | P2, S |
 | N168 | Una frase de veredicto con confianza, igual en Hoy y Previsión | ✅ **hecha 16/12 (`?v3=1`), recortada** | **P1**, S-M; depende de N161 |
 | N169 | Tarjetas por titular (N80) | ⏳ | **Mi voto: descartar por ahora**; medir antes con el informe N26 |
 | N170 | Hoja de una ocurrencia (N65-B recortada) | ⏳ | P2, tras N162 |
