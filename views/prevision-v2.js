@@ -3107,7 +3107,8 @@ let previsionV2AgendaUltimo = null; // { rows, today, floor } de la última vez 
 
 function previsionV2AgendaActiva() {
   try {
-    return new URLSearchParams(globalThis.location?.search || "").get("agenda") === "1" && Boolean(globalThis.FinanceCanonicalOcurrencias);
+    // 16/12/2026 (el hogar: «todo ya»): la Agenda es la de serie; ?agenda=0 devuelve «Lo que viene en 90 días».
+    return new URLSearchParams(globalThis.location?.search || "").get("agenda") !== "0" && Boolean(globalThis.FinanceCanonicalOcurrencias);
   } catch {
     return false;
   }

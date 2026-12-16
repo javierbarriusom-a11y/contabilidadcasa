@@ -70,6 +70,14 @@ Los frenos que siguen puestos, y que no dependen de la prisa:
 
 Esta autorización tampoco necesita repetirse en cada sesión: ya quedó tomada aquí.
 
+## Lo nuevo sale de serie (16/12/2026)
+
+Decisión del hogar del **16 de diciembre de 2026** («todo ya, invirtiendo el interruptor»), que **cambia la regla D-N87** («lo nuevo tras `?v3=1`») y deja sin
+efecto la espera al 22/12: las funciones que estaban tras `?v3=1` y la Agenda (`?agenda=1`) se ven **en la dirección base**, sin nada añadido. `?v3=0` y
+`?agenda=0` las apagan en esa pestaña (salida de emergencia; `sessionStorage`, nunca se queda en el dispositivo). Las comprobaciones del código siguen y se
+quitan una a una cuando lleven 14 días con uso medido (`docs/gobierno/graduacion.md`). **Lo que se construya a partir de ahora sale de serie**: nada nuevo
+tras bandera salvo que el hogar lo pida. Las pruebas de «sin la función» usan `?v3=0` (o `sessionStorage "rediseno-v3" = "0"`).
+
 ## Cada conversación nueva: análisis crítico; cada semana, diez grandes funcionalidades
 
 **Vigente desde el 15/12/2026 (el usuario lo repitió con estas palabras y pidió que quede «para siempre»):** el ritmo de las diez vuelve a ser **cada

@@ -21,3 +21,9 @@ indefinidamente a medias.
 
 Se quita la comprobación de la bandera en el código, se mueve su prueba fuera de «con `?v3=1`», se borra su entrada de la lista y se anota en `PROJECT_STATE.md`.
 Cuando la lista quede vacía, el guardián se retira.
+
+## 16/12/2026: el interruptor se invirtió
+
+El hogar pidió ver todo en la dirección base. `index.html` activa `v3` de serie con el tema v2 y `?v3=0` lo apaga en esa pestaña; `?agenda=0` devuelve «Lo que viene en 90 días».
+Las 24 funciones de la lista siguen con su comprobación en el código (apagable con `?v3=0`): se quitan una a una cuando cumplan lo de arriba. El criterio de uso (≥ 3 en 14 días)
+sigue siendo el de **retirada de la comprobación**, no el de verlas.

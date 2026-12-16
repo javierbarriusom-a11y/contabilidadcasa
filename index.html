@@ -36,17 +36,17 @@
         if (!clasico) document.documentElement.dataset.tema = "v2";
       })();
     </script>
-    <!-- V3 (8/12/2026, decisión del hogar: «Construir tras bandera, estrenar el 13»): las pantallas que terminan el rediseño se ven
-         solo con ?v3=1 (y en esa pestaña del navegador hasta ?v3=0 o cerrarla: sessionStorage, nunca se queda en el dispositivo).
-         Sin la bandera, la app es exactamente la que se enseña el 12/12. Solo con el tema v2. -->
+    <!-- V3 (8/12/2026: «Construir tras bandera»; 16/12/2026, el hogar: «todo ya, invirtiendo el interruptor»): las pantallas que terminan el
+         rediseño se ven de serie con el tema v2. ?v3=0 las apaga en esa pestaña del navegador (sessionStorage, nunca se queda en el
+         dispositivo) hasta ?v3=1 o cerrarla; sirve de salida de emergencia mientras se quitan las comprobaciones una a una. -->
     <script>
       (function () {
-        var v3 = false;
+        var v3 = true;
         try {
           var pedido = new URLSearchParams(window.location.search).get("v3");
-          if (pedido === "1") window.sessionStorage.setItem("rediseno-v3", "1");
-          if (pedido === "0") window.sessionStorage.removeItem("rediseno-v3");
-          v3 = window.sessionStorage.getItem("rediseno-v3") === "1";
+          if (pedido === "0") window.sessionStorage.setItem("rediseno-v3", "0");
+          if (pedido === "1") window.sessionStorage.removeItem("rediseno-v3");
+          v3 = window.sessionStorage.getItem("rediseno-v3") !== "0";
         } catch (e) {}
         if (v3 && document.documentElement.dataset.tema === "v2") document.documentElement.dataset.v3 = "1";
       })();
@@ -8353,7 +8353,7 @@
     <script defer src="medidor-utilidad.js?v=20261212n136"></script>
     <script defer src="ocultar-cifras.js?v=20261122und17"></script>
     <script defer src="views/plegados-medidor.js?v=20261118dec40"></script>
-    <script defer src="funciones-en-prueba.js?v=20261216n165"></script>
+    <script defer src="funciones-en-prueba.js?v=20261216todo"></script>
     <script defer src="vendor/supabase-js-2.117.2.umd.js"></script>
     <script defer src="xlsx-loader.js?v=20260929p2a1"></script>
     <script defer src="supabase-config.js?v=20260602a"></script>
@@ -8824,7 +8824,7 @@
     <script defer src="canonical-coste-mensual.js?v=20261128dn59"></script>
     <script defer src="canonical-anyo-pasado.js?v=20261128n9"></script>
     <script defer src="views/plan-v2.js?v=20261128n9"></script>
-    <script defer src="views/prevision-v2.js?v=20261216n165"></script>
+    <script defer src="views/prevision-v2.js?v=20261216todo"></script>
     <script defer src="views/cierre-v2.js?v=20261128n2"></script>
     <script defer src="buzon-extractos.js?v=20261025xda02"></script>
     <script defer src="cobertura-ui.js?v=20261116xda04b"></script>

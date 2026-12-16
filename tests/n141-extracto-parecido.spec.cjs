@@ -58,6 +58,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
 test("sin ?v3=1 no hay banda ni se recuerda nada", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await page.setViewportSize({ width: 1280, height: 900 });
   await abrir(page, "/index.html#registrar");
   await subir(page, "caixa-1.csv", COMPLETO);

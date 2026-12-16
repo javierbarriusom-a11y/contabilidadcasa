@@ -75,6 +75,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
 test("sin ?v3=1 no hay control y un mes marcado en Ajustes no cambia lo medido", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await preparar(page, "/index.html#plan");
   await expect(page.locator("#planPrevisionV2 section.prev-v2-variable")).toBeVisible();
   await expect(page.locator("#planPrevisionV2 [data-prevision-v2-raros]")).toHaveCount(0);

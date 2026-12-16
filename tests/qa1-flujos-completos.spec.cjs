@@ -16854,6 +16854,7 @@ test.describe("R5 · Ajustes con submenú (solo con ?v3=1)", () => {
   });
 
   test("a 1440 px sin la bandera: como siempre, todo a la vista y sin submenú", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/index.html#ajustes");
     await expect(page.locator("#ajustes-hogar")).toBeVisible({ timeout: 15000 });
@@ -17335,6 +17336,7 @@ test.describe("N75 · qué pasará con el suelo antes de «Aplicar» (solo con ?
   });
 
   test("sin ?v3=1 no hay vista previa y «Aplicar» aplica a la primera, como siempre", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
     test.setTimeout(120000);
     await n75Preparar(page, "/index.html#plan");
     await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
@@ -17556,6 +17558,7 @@ test.describe("N128 · vista previa del suelo: cuenta corriente y «Usar el día
   });
 
   test("sin ?v3=1, «Usar el día N» guarda a la primera, como siempre", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
     test.setTimeout(120000);
     await n75Preparar(page, "/index.html#plan");
     const fila = await page.evaluate(() => { const row = availableSeriesRows("expense").find((r) => forecastMonths().some((m) => plannedValueForRow(r, m) > 0)); return { key: seriesKeyForRow(row), label: row.label || seriesKeyForRow(row) }; });
@@ -17593,6 +17596,7 @@ test("N131 · lo que más pesa en el punto más bajo: se calcula al pulsar, orde
 });
 
 test("N131 · sin ?v3=1 la sección no existe", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await page.goto("/index.html#plan");
   await page.locator('[data-plan-tab="prevision"]').click();
   await expect(page.locator("[data-prevision-peso-seccion]")).toHaveCount(0);

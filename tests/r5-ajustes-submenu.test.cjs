@@ -9,13 +9,15 @@ const A = require("../ajustes-areas.js");
 
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
-test("V3 · la bandera se lee antes de pintar, solo en la pestaña (sessionStorage) y solo con el tema v2", () => {
+test("V3 · de serie desde el 16/12; ?v3=0 lo apaga antes de pintar, solo en la pestaña (sessionStorage) y solo con el tema v2", () => {
   const html = read("index.html");
   const i = html.indexOf('get("v3")');
   assert.ok(i > 0 && i < html.indexOf("<link rel=\"stylesheet\""), "en línea en <head>, antes de las hojas de estilo");
   const script = html.slice(html.lastIndexOf("<script>", i), html.indexOf("</script>", i));
-  assert.match(script, /sessionStorage\.setItem\("rediseno-v3", "1"\)/);
+  assert.match(script, /sessionStorage\.setItem\("rediseno-v3", "0"\)/);
   assert.match(script, /sessionStorage\.removeItem\("rediseno-v3"\)/);
+  assert.match(script, /var v3 = true;/);
+  assert.match(script, /getItem\("rediseno-v3"\) !== "0"/);
   assert.doesNotMatch(script, /localStorage/, "nunca se queda en el dispositivo");
   assert.match(script, /dataset\.tema === "v2"\) document\.documentElement\.dataset\.v3 = "1"/);
 });

@@ -37,6 +37,7 @@ test("con ?v3=1&agenda=1 el detalle dice cómo ve la app la partida y que no cam
 
 test("sin ?v3=1 el detalle no dice nada de naturaleza", async ({ page }) => {
   test.setTimeout(120000);
+  await page.addInitScript(() => sessionStorage.setItem("rediseno-v3", "0")); // ?v3=0: la app de antes de que el rediseño fuera de serie (16/12)
   await abrir(page, "/index.html?agenda=1#plan");
   const primera = page.locator(".prev-v2-agenda-linea").first();
   await primera.click();
