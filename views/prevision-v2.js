@@ -557,6 +557,20 @@ function previsionV2Vista() {
   }
 }
 
+// La curva del plan conserva la apertura del motor diario. El primer punto ya incluye los movimientos del día.
+function previsionV2OrigenGraficoHtml(fila, today, porCuenta = false) {
+  if (globalThis.document?.documentElement?.dataset?.tabler !== "1" || !fila) return "";
+  const fecha = previsionV2Fecha(fila.date, today);
+  let saldo;
+  if (porCuenta && Number.isFinite(fila.openingChecking) && Number.isFinite(fila.openingSavings)) {
+    saldo = `${money(fila.openingChecking)} en la cuenta corriente y ${money(fila.openingSavings)} en ahorro`;
+  } else if (Number.isFinite(fila.openingTotal)) {
+    saldo = money(fila.openingTotal);
+  }
+  const texto = saldo ? `El plan parte de ${saldo} al inicio del ${fecha}.` : "La previsión sigue los saldos del plan.";
+  return `<p class="e19-kpi-note" data-prevision-origen>${escapeHtml(texto)}</p>`;
+}
+
 /**
  * FX-13 · Por cuenta: la cuenta corriente (línea del plan) con su mínimo (la reserva operativa, o 0 €: no quedar en descubierto) y el
  * ahorro en discontinua. Mismas filas del motor diario, que ya separan las dos cuentas; sin la prueba (se ve en «Total»).
@@ -577,7 +591,7 @@ function previsionV2GraficoCuentasHtml({ puntos, today, horizonte }) {
   // La leyenda va dentro de la figura (noteHtml): fuera sería otro elemento de la rejilla de la tarjeta y la descolocaría.
   const leyenda = `<p class="e19-kpi-note prev-v2-leyenda">Línea continua: la cuenta corriente. Discontinua: el ahorro. En rojo, el mínimo de la cuenta corriente (${escapeHtml(money(minimo))}).</p>`;
   return kit.figureHtml({
-    id: "prevision-v2", plotHtml: plot.svg + plot.overlayHtml, plotClass: "prev-v2-plot", readings, xs: plot.xs, noteHtml: leyenda,
+    id: "prevision-v2", plotHtml: plot.svg + plot.overlayHtml, plotClass: "prev-v2-plot", readings, xs: plot.xs, noteHtml: previsionV2OrigenGraficoHtml(puntos[0], today, true) + leyenda,
     sliderLabel: `Recorrer la previsión por cuenta ${horizonte.titulo}`,
     table: { caption: `Cuenta corriente y ahorro previstos ${horizonte.titulo}`, columns: ["Día", "Cuenta corriente", "Ahorro"], rows: puntos.map((row) => [previsionV2Fecha(row.date, today), previsionV2Saldo(row.checking, row.date, today), previsionV2Saldo(row.savings, row.date, today)]) },
   });
@@ -612,7 +626,7 @@ function previsionV2GraficoHtml({ puntos, floor, today, horizonte, prueba = null
   };
   return kit.figureHtml({
     id: "prevision-v2", plotHtml: plot.svg + plot.overlayHtml, plotClass: "prev-v2-plot", readings, xs: plot.xs,
-    noteHtml: (conRango ? previsionV2RangoNotaHtml(rango, puntos, today) : "") + previsionV2AdelantosNotaHtml(today),
+    noteHtml: previsionV2OrigenGraficoHtml(puntos[0], today) + (conRango ? previsionV2RangoNotaHtml(rango, puntos, today) : "") + previsionV2AdelantosNotaHtml(today),
     sliderLabel: `Recorrer la previsión ${horizonte.titulo}`,
     table: conRango
       ? { caption: `Saldo previsto ${horizonte.titulo}, con el rango probable`, columns: ["Día", "Saldo previsto", "Sobre el suelo", "Rango probable"], rows: puntos.map((row) => [previsionV2Fecha(row.date, today), money(row.total), money(Number(row.total) - floor), rangoTexto(row)]) }

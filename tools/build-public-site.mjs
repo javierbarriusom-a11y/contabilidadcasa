@@ -49,6 +49,7 @@ const files = [
   "datos.css",
   "patrimonio.css",
   "cierre-a11y.css",
+  "tema-tabler.css",
   "tema-v2.css",
   "tema-v2.js",
   "data.js",

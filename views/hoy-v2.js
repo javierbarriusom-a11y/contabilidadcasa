@@ -134,7 +134,12 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
   const payday = nextIncome && nextIncome > asOf && nextIncome >= hoy && Number(coverage.days) > 0 ? { nextIncomeDate: nextIncome, days: hoyV2DaysBetween(hoy, nextIncome) } : null;
   const cobroPasado = nextIncome && nextIncome > asOf && nextIncome < hoy ? nextIncome : "";
   const saldosViejos = asOf < hoy;
-  const kicker = payday ? "Disponible hasta cobrar" : cobroPasado ? `Disponible con los saldos del ${hoyV2ShortDay(asOf)}` : "Disponible para gastar";
+  const piloto = globalThis.document?.documentElement?.dataset?.tabler === "1";
+  const hastaCobro = piloto && payday && margin?.status === "ok" && dataAge?.known !== false
+    ? globalThis.FinanceCanonicalForecastContract?.marginUntilIncome?.(canonicalDailyEngineRuns?.active?.rows, {
+      asOf, today: hoy, nextIncomeDate: payday.nextIncomeDate, balance: margin.today.total, floor: margin.today.floor,
+    }) : null;
+  const kicker = payday && (!piloto || hastaCobro) ? "Disponible hasta cobrar" : cobroPasado ? `Disponible con los saldos del ${hoyV2ShortDay(asOf)}` : "Disponible para gastar";
   if (margin?.status !== "ok") {
     const reason = margin?.missing?.length ? `Falta el ${margin.missing.join(" y el ")}.` : "No se puede calcular todavía.";
     return `<article class="hoy-v2-card hoy-v2-hero">
@@ -146,9 +151,14 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     </article>`;
   }
   const { today, endOfMonth: eom, spendable } = margin;
+  const disponible = hastaCobro ?? spendable;
   const sentence = [
+    piloto && payday && !hastaCobro ? "Faltan datos para estimar el mínimo hasta cobrar." : "",
+    hastaCobro ? `Mínimo previsto el ${escapeHtml(hoyV2DayMonth(hastaCobro.date))}.` : "",
     saldosViejos && !cobroPasado ? `Con los saldos del ${escapeHtml(hoyV2DayMonth(asOf))}.` : "",
-    `Sin bajar del ${hoyV2QueEs("suelo", "suelo")} de ${escapeHtml(money(today.floor))}.`,
+    hastaCobro?.value < 0
+      ? `Falta ese importe para mantener el ${hoyV2QueEs("suelo", "suelo")} de ${escapeHtml(money(today.floor))}.`
+      : `Sin bajar del ${hoyV2QueEs("suelo", "suelo")} de ${escapeHtml(money(today.floor))}.`,
     payday ? (payday.days ? `Cobráis en <strong>${payday.days} ${payday.days === 1 ? "día" : "días"}</strong>, el ${escapeHtml(hoyV2DayMonth(payday.nextIncomeDate))}.` : "Cobráis <strong>hoy</strong>.") : "",
   ].filter(Boolean).join(" ");
   const cobroAviso = cobroPasado
@@ -172,17 +182,24 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     eom.available ? `<div class="hoy-v2-stat hoy-v2-stat-prevision${eom.margin < 0 ? " is-danger" : ""}"><div class="hoy-v2-stat-cabecera"><span>Fin de ${escapeHtml(eom.monthLabel)}</span>${hoyV2ConfianzaHtml()}</div><strong>${escapeHtml(money(eom.projected))}</strong><small>${escapeHtml(eom.margin < 0 ? `${money(Math.abs(eom.margin))} por debajo del suelo` : `${money(eom.margin)} sobre el suelo`)}</small></div>` : "",
     `<div class="hoy-v2-stat is-${escapeHtml(reserveStatus)}"><span>${hoyV2QueEs("reserva", "Reserva protegida")}</span><strong>${escapeHtml(money(protectedReserve))}</strong><small>${escapeHtml(reserveWord)}</small></div>`,
   ].join("");
-  const chart = hoyV2ChartSvg(hoyV2Trajectory(asOf, balances?.total, payday?.nextIncomeDate), today.floor, payday?.nextIncomeDate) || hoyV2SinGraficoHtml();
+  const chart = hoyV2ChartSvg(hoyV2Trajectory(asOf, balances?.total, payday?.nextIncomeDate), today.floor, payday?.nextIncomeDate);
+  // El saldo usado para ajustar la serie es previo a los movimientos del primer día.
+  const mostrarOrigen = chart && piloto && Number.isFinite(balances?.total);
+  const manual = state?.balanceMode === "manual";
+  const fechaSaldo = !mostrarOrigen || dataAge?.known === false ? "sin fecha" : `del ${hoyV2ShortDay(asOf)}`;
+  const origen = mostrarOrigen
+    ? `La curva parte del saldo ${manual ? "declarado" : "estimado"} ${fechaSaldo} (${money(balances.total)})`
+    : dataAge?.known === false ? "saldos sin fecha" : manual ? "saldos declarados" : "estimado";
   const provenance = [
-    dataAge?.known === false ? "saldos sin fecha" : state?.balanceMode === "manual" ? "saldos declarados" : "estimado",
+    origen,
     "calendario de cobros y pagos",
     dataAge?.ageLabel || "hoy",
   ].join(" · ");
-  return `<article class="hoy-v2-card hoy-v2-hero${spendable.value < 0 ? " is-negative" : ""}">
+  return `<article class="hoy-v2-card hoy-v2-hero${disponible.value < 0 ? " is-negative" : ""}">
     <div class="hoy-v2-hero-head">
       <div>
-        <p class="hoy-v2-kicker">${hoyV2QueEs("disponible", kicker)}</p>
-        <p class="hoy-v2-figure">${escapeHtml(money(spendable.value))}</p>
+        <p class="hoy-v2-kicker"${hastaCobro ? " data-hasta-cobro" : ""}>${hoyV2QueEs("disponible", kicker)}</p>
+        <p class="hoy-v2-figure">${escapeHtml(money(disponible.value))}</p>
         <p class="hoy-v2-sentence">${sentence}</p>
         ${hoyV2VeredictoHtml()}
         ${cobroAviso}
@@ -191,7 +208,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
       </div>
       <div class="hoy-v2-stats">${stats}</div>
     </div>
-    ${chart}
+    ${chart || hoyV2SinGraficoHtml()}
     <p class="hoy-v2-provenance"><span class="hoy-v2-dot" aria-hidden="true"></span>${escapeHtml(provenance)}</p>
   </article>`;
 }

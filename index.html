@@ -22,18 +22,23 @@
       })();
     </script>
     <!-- Rediseño (docs/rediseno/ESTADO.md): desde el 19/10/2026 el tema v2 es el de por defecto (decisión
-         del hogar). En línea y antes de pintar por la misma razón que data-theme (T7), y como aquel solo
-         LEE: el clásico sale con ?tema=clasico o si ya se eligió antes; ?tema=v2 vuelve al de por defecto.
-         Guardar o borrar la elección lo hace tema-v2.js, con defer. Sin almacenamiento, v2 igualmente. -->
+         del hogar). El tema se resuelve antes de pintar, igual que data-theme (T7).
+         El clásico sale con ?tema=clasico o si ya se eligió antes; ?tema=v2 vuelve al de por defecto.
+         tema-v2.js guarda la preferencia del dispositivo. El piloto Tabler solo dura en esta pestaña. -->
     <script>
       (function () {
-        var clasico = false;
+        var pedido = new URLSearchParams(window.location.search).get("tema");
+        var tabler = pedido === "tabler";
         try {
-          var pedido = new URLSearchParams(window.location.search).get("tema");
-          var guardado = window.localStorage.getItem("tema-preferencia");
-          clasico = pedido === "clasico" || (pedido !== "v2" && guardado === "clasico");
-        } catch (e) {}
+          if (tabler) window.sessionStorage.setItem("piloto-tabler", "1");
+          else if (pedido === "v2" || pedido === "clasico") window.sessionStorage.removeItem("piloto-tabler");
+          else tabler = window.sessionStorage.getItem("piloto-tabler") === "1";
+        } catch (e) { /* Con el almacenamiento bloqueado solo manda la URL. */ }
+        var guardado;
+        try { guardado = window.localStorage.getItem("tema-preferencia"); } catch (e) {}
+        var clasico = !tabler && (pedido === "clasico" || (pedido !== "v2" && guardado === "clasico"));
         if (!clasico) document.documentElement.dataset.tema = "v2";
+        if (tabler) document.documentElement.dataset.tabler = "1";
       })();
     </script>
     <!-- V3 (8/12/2026, decisión del hogar: «Construir tras bandera, estrenar el 13»): las pantallas que terminan el rediseño se ven
@@ -98,6 +103,7 @@
     <link rel="stylesheet" href="agenda.css?v=20261205n65" />
     <link rel="stylesheet" href="rediseno-v3.css?v=20261208n105" />
     <link rel="stylesheet" href="solo-mirar.css?v=20261208n103" />
+    <link rel="stylesheet" href="tema-tabler.css?v=20261216-cx1" />
     <link rel="stylesheet" href="tema-v2.css?v=20261214n145" />
   </head>
   <body>
@@ -8618,7 +8624,7 @@
     <script defer src="canonical-household-split.js?v=20261119priv4"></script>
     <script defer src="canonical-share-link.js?v=20260902a191a1"></script>
     <script defer src="canonical-forecast-sensitivity.js?v=20260830pv6a1"></script>
-    <script defer src="canonical-forecast-contract.js?v=20261215n161"></script>
+    <script defer src="canonical-forecast-contract.js?v=20261215n161-cx1"></script>
     <script defer src="canonical-stress-scenarios.js?v=20261215n161"></script>
     <script defer src="canonical-forecast-confidence.js?v=20261107fx31b"></script>
     <script defer src="canonical-variable-recalibration.js?v=20261214n144"></script>
@@ -8801,8 +8807,8 @@
     <script defer src="p2-private-store.js?v=20260717a"></script>
     <script defer src="p2-export.js?v=20260829opt3a1"></script>
     <script defer src="views/cobertura-ajuste.js?v=20261019cobro"></script>
-    <script defer src="views/que-es.js?v=20261210n118"></script>
-    <script defer src="views/hoy-v2.js?v=20261216n168"></script>
+    <script defer src="views/que-es.js?v=20261210n118-cx1"></script>
+    <script defer src="views/hoy-v2.js?v=20261216n168-cx2"></script>
     <script defer src="views/deuda-simulador-v2.js?v=20261123duo01"></script>
     <script defer src="views/deuda-plan-v2.js?v=20261209copy"></script>
     <script defer src="views/componentes-v2.js?v=20261125tred4"></script>
@@ -8825,7 +8831,7 @@
     <script defer src="canonical-coste-mensual.js?v=20261128dn59"></script>
     <script defer src="canonical-anyo-pasado.js?v=20261128n9"></script>
     <script defer src="views/plan-v2.js?v=20261128n9"></script>
-    <script defer src="views/prevision-v2.js?v=20261216n170"></script>
+    <script defer src="views/prevision-v2.js?v=20261216n170-cx1"></script>
     <script defer src="views/cierre-v2.js?v=20261128n2"></script>
     <script defer src="buzon-extractos.js?v=20261025xda02"></script>
     <script defer src="cobertura-ui.js?v=20261116xda04b"></script>

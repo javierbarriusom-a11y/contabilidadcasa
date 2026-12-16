@@ -1,6 +1,10 @@
 # Rediseño · estado, decisiones y siguiente paso (léelo antes de tocar cualquier pantalla)
 
-> **Última actualización, 4 de noviembre de 2026:** octubre firmado (primer cierre real), Plan › Mes (C1) y Cierre (C3)
+> **16/12/2026 · Decisiones de caja aprobadas.** En el piloto de Hoy se muestra el menor margen diario hasta justo antes del próximo cobro y se conserva el cierre mensual aparte. Hoy y Previsión mantienen sus proyecciones e indican el saldo de partida. [Dependencia funcional #836](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/836) previa a la integración visual de #833. [Casos y ejemplo de comprobación](PILOTO_TABLER.md).
+>
+> **16/12/2026 · Piloto aprobado por el propietario para publicación opcional, [PR #833](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/833).** Codex lleva la presentación y Claude Code la lógica. Se conservan todas las funciones. Ante cualquier redundancia o discrepancia, consultar siempre al propietario y esperar su decisión antes de cambiar la parte afectada. Ver [inventario y pruebas](PILOTO_TABLER.md). El piloto se activa solo a petición con `?tema=tabler`. Las referencias anteriores siguen vigentes para el resto de la aplicación.
+>
+> **4 de noviembre de 2026:** octubre firmado (primer cierre real), Plan › Mes (C1) y Cierre (C3)
 > con el diseño nuevo, y las revisiones del 2/11 y el 4/11 decididas por el hogar: se gradúan el diseño nuevo,
 > Movimientos e Importar; Hoy y Clasificar, dos semanas más (§8, paso 8). El párrafo siguiente es la cabecera original.
 >

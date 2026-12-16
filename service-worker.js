@@ -46,6 +46,7 @@ const SHELL_URLS = [
   "./datos.css",
   "./patrimonio.css",
   "./cierre-a11y.css",
+  "./tema-tabler.css",
   "./tema-v2.css",
   "./agenda.css",
   "./tema-v2.js",

@@ -68,7 +68,9 @@ function queEsAlternar(button) {
     button.removeAttribute("aria-controls");
     return;
   }
-  const texto = globalThis.FinanceQueEs?.TERMINOS[button.dataset.queEs];
+  const texto = button.dataset.queEs === "disponible" && button.closest("[data-hasta-cobro]")
+    ? "Es el menor margen previsto sobre el suelo desde hoy hasta justo antes del próximo cobro, incluidos los pagos del mes siguiente que lleguen antes."
+    : globalThis.FinanceQueEs?.TERMINOS[button.dataset.queEs];
   if (!texto) return;
   queEsSiguiente += 1;
   const def = document.createElement("p");
