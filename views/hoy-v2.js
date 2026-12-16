@@ -184,6 +184,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
         <p class="hoy-v2-kicker">${hoyV2QueEs("disponible", kicker)}</p>
         <p class="hoy-v2-figure">${escapeHtml(money(spendable.value))}</p>
         <p class="hoy-v2-sentence">${sentence}</p>
+        ${hoyV2VeredictoHtml()}
         ${cobroAviso}
         ${caixa}
         ${coberturaAjusteAvisoHtml(e6CoverageSettings(), "hoy-v2-warning")}
@@ -193,6 +194,17 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     ${chart}
     <p class="hoy-v2-provenance"><span class="hoy-v2-dot" aria-hidden="true"></span>${escapeHtml(provenance)}</p>
   </article>`;
+}
+
+// N168 (16/12/2026, solo con ?v3=1): la misma frase de la Agenda de Previsión (30 días, con su confianza), una sola función para las dos pantallas.
+function hoyV2VeredictoHtml() {
+  if (typeof previsionV2VeredictoHoy !== "function" || typeof canonicalDailyEngineRuns === "undefined") return "";
+  try {
+    const hoy = isoLocalDate(new Date());
+    const floor = window.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
+    const texto = previsionV2VeredictoHoy({ rows: canonicalDailyEngineRuns.active?.rows || [], today: hoy, floor, dias: 30 });
+    return texto ? `<p class="hoy-v2-sentence hoy-v2-veredicto" data-hoy-veredicto>${escapeHtml(texto)}</p>` : "";
+  } catch { return ""; }
 }
 
 // FX-31 en Hoy (7/11/2026, «primero el punto de confianza en Hoy»): junto a «Fin de mes», la cifra de Hoy que sale de la previsión, un
