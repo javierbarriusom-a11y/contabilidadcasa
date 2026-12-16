@@ -602,6 +602,13 @@ function previsionV2GraficoHtml({ puntos, floor, today, horizonte, prueba = null
   if (!kit?.forecastPlotHtml || puntos.length < 2) return "";
   if (previsionV2Vista() === "cuentas" && puntos.every((row) => Number.isFinite(Number(row.checking)) && Number.isFinite(Number(row.savings)))) return previsionV2GraficoCuentasHtml({ puntos, today, horizonte });
   const markers = horizonte.paso === "mes" ? [] : previsionV2Marcadores(puntos, hitos, today);
+  // previsionV2Serie siempre incluye el mínimo del tramo, también al agrupar por semana o mes.
+  const minimo = globalThis.document?.documentElement?.dataset?.tabler === "1"
+    ? globalThis.FinanceCanonicalForecastContract?.lowRow(puntos) : null;
+  const guia = minimo ? `<div class="prev-v2-guia-grafico">
+    <span class="prev-v2-guia-minimo">Mínimo del plan</span>
+    <span class="prev-v2-guia-dia">Día seleccionado</span>
+  </div>` : "";
   // FX-10 PR-3: el rango probable, solo en 3 m (cada punto es un día). Sin pagos que puedan moverse ese día, el área se cierra en la línea.
   const banda = (row) => {
     const dia = rango?.dias?.get(row.date);
@@ -614,6 +621,7 @@ function previsionV2GraficoHtml({ puntos, floor, today, horizonte, prueba = null
     threshold: { value: floor, label: "suelo" },
     todayIndex: 0,
     markers,
+    planMarkerIndex: minimo ? puntos.indexOf(minimo) : null,
     scenarios: prueba?.rows?.length
       ? [{ name: previsionV2Corto(prueba), values: puntos.map((row) => { const hit = prueba.rows.find((item) => item.date === row.date); return hit ? Number(hit.total) : null; }) }]
       : [],
@@ -626,6 +634,7 @@ function previsionV2GraficoHtml({ puntos, floor, today, horizonte, prueba = null
   };
   return kit.figureHtml({
     id: "prevision-v2", plotHtml: plot.svg + plot.overlayHtml, plotClass: "prev-v2-plot", readings, xs: plot.xs,
+    belowPlotHtml: guia,
     noteHtml: previsionV2OrigenGraficoHtml(puntos[0], today) + (conRango ? previsionV2RangoNotaHtml(rango, puntos, today) : "") + previsionV2AdelantosNotaHtml(today),
     sliderLabel: `Recorrer la previsión ${horizonte.titulo}`,
     table: conRango

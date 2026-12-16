@@ -146,3 +146,84 @@ for (const width of [390, 1280]) {
     await expect(origen).toHaveCount(0);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Previsión mantiene el mínimo del plan al elegir otro día a ${width} px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.clock.setFixedTime(new Date(2026, 11, 16, 12));
+    const root = page.locator("#planPrevisionV2");
+    const figura = root.locator('[data-ck-id="prevision-v2"]');
+    const marca = figura.locator(".ck-marca-plan");
+    const dia = root.locator("#prevV2DiaTitulo");
+    const slider = figura.getByRole("slider");
+    const periodo = (id) => root.locator(`[data-prevision-v2-horizonte="${id}"]`);
+    const abrir = async (tema) => {
+      await page.goto(`/index.html?tema=${tema}#plan`);
+      await page.locator('[data-plan-tab="prevision"]').click();
+      await expect(slider).toBeVisible({ timeout: 15000 });
+    };
+    const plan = () => figura.locator(".ck-plan").getAttribute("points");
+    const comprobarMinimo = async () => {
+      // La marca debe coincidir con el vértice del mínimo diario, incluso en los periodos agrupados.
+      const index = await page.evaluate(() => {
+        const { tramo, puntos } = previsionV2Ultimo;
+        const low = FinanceCanonicalForecastContract.lowPoint(tramo);
+        return puntos.findIndex((row) => row.date === low.date);
+      });
+      expect(index).toBeGreaterThanOrEqual(0);
+      const [x, y] = (await plan()).split(" ")[index].split(",").map(Number);
+      const posicion = await marca.evaluate((el) => [parseFloat(el.style.left), parseFloat(el.style.top)]);
+      expect(posicion).toEqual([x, y]);
+    };
+
+    await abrir("v2");
+    await expect(marca).toHaveCount(0);
+    const trazado = await plan();
+    const titular = await root.locator(".prev-v2-cifra").textContent();
+    await abrir("tabler");
+    await expect(marca).toBeVisible();
+    expect(await plan()).toBe(trazado);
+    await comprobarMinimo();
+    if (width === 390) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      const guia = await figura.locator(".prev-v2-guia-grafico").boundingBox();
+      const nav = await page.locator("#barraDestinosV2").boundingBox();
+      expect(guia.y + guia.height).toBeLessThan(nav.y);
+    }
+    const inicial = await dia.textContent();
+    const lectura = await figura.locator("[data-ck-readout]").textContent();
+    const posicion = await marca.getAttribute("style");
+    await slider.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(dia).not.toHaveText(inicial);
+    await expect(figura.locator("[data-ck-readout]")).not.toHaveText(lectura);
+    await expect(marca).toHaveAttribute("style", posicion);
+    await expect(root.locator(".prev-v2-cifra")).toHaveText(titular);
+
+    for (const id of ["12m", "24m", "full", "3m"]) {
+      await periodo(id).click();
+      await expect(periodo(id)).toHaveAttribute("aria-pressed", "true");
+      expect((await periodo(id).boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await comprobarMinimo();
+    }
+    const confianza = root.locator("[data-prevision-v2-confianza]");
+    await confianza.click();
+    await expect(root.locator("#prevV2Confianza")).toBeVisible();
+    await confianza.click();
+    await expect(root.locator("#prevV2Confianza")).toBeHidden();
+    const tabla = figura.locator("summary");
+    await tabla.click();
+    await expect(figura.locator("table")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await tabla.click();
+    await root.locator('[data-prevision-v2-vista="cuentas"]').click();
+    await expect(marca).toHaveCount(0);
+    await expect(figura.locator(".prev-v2-guia-grafico")).toHaveCount(0);
+    await expect(figura.locator(".prev-v2-leyenda")).toBeVisible();
+    await root.locator('[data-prevision-v2-vista="total"]').click();
+    await root.locator('[data-prevision-v2-prueba="imprevisto"]').click();
+    await expect(figura.locator(".ck-escenario-1").first()).toBeVisible();
+    await comprobarMinimo();
+  });
+}
