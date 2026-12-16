@@ -22,7 +22,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await page.evaluate(() => {
       const d = new Date(); d.setDate(d.getDate() + 5);
       const futura = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      baseData.transactions = [{ date: futura, amount: -30, label: "<b>Mañana</b>" }, { date: "2026-12-01", amount: "no", label: "Sin importe" }];
+      // N174: un traspaso marcado sin su otra mitad (el tipo de acción lo da la app; aquí, una marca de prueba).
+      globalThis.actionTypeEntryForMovement = (row) => (row.marca ? { actionType: "transferencia_interna" } : null);
+      baseData.transactions = [{ date: futura, amount: -30, label: "<b>Mañana</b>" }, { date: "2026-12-01", amount: "no", label: "Sin importe" },
+        { date: "2026-12-02", amount: -500, label: "Traspaso a ahorro", account: "corriente", marca: true }];
     });
     // Solo lee: durante el clic (el manejador es síncrono) no hay ninguna escritura en el almacenamiento. Se mide dentro de la página porque la
     // app puede escribir por su cuenta entre dos lecturas (datos de la demo en el CI) y eso no es de N171.
@@ -38,6 +41,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await expect(futura).toBeVisible();
     await expect(futura).toContainText("fecha posterior a hoy");
     await expect(tarjeta.locator('[data-revisar-hallazgo="sin-importe"]')).toBeVisible();
+    await expect(tarjeta.locator('[data-revisar-hallazgo="traspaso-sin-pareja"]')).toContainText("falta la otra mitad");
     expect(await tarjeta.locator("b").count(), "el texto del movimiento no se interpreta como HTML").toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
     await futura.locator("[data-revisar-datos-ir]").dispatchEvent("click");

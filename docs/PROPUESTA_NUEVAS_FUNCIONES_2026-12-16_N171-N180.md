@@ -4,17 +4,19 @@
 > motor, datos, persistencia, integridad y backlog **funcional**; UX/UI, sistema de diseño (Tabler como capa sobre V2), navegación, responsive y accesibilidad
 > son de Codex. Por eso esta tanda es **solo funcional**, y empieza recortando.
 
-## 0. Qué retira o pliega esta tanda (antes de añadir nada)
+## 0. Qué retira o pliega esta tanda (antes de añadir nada) — **solo propuesta; nada se retira sin tu decisión explícita**
+
+> Regla del propietario (`docs/COORDINACION_IA.md`): ante cualquier redundancia o discrepancia, **consultar y mantener el comportamiento vigente** hasta su decisión; vale también para recortar el backlog. Lo de abajo son **propuestas de recorte**: hasta que decidas, todas las pendientes siguen en el backlog tal cual, y ninguna idea se descarta. Ninguna decisión de UX puede eliminar funciones.
 
 El backlog tenía **57 pendientes** (⏳). Esta semana se construyeron 11 (N161-N165, N167, N168, N96, N140, N170, N171) y aun así crece. Propuesta de recorte:
 
 | Acción | Cuáles | Por qué |
 |---|---|---|
-| **Pasan a Codex (UX/UI), propuesta de reasignación** | N29, N38 (pliegue de Partidas), N39, N60, N95, N147, N148, N150, N152, N154, N155, N157, N40 (tema clásico) | Son presentación, navegación, accesibilidad o CSS. Dejan de contar en mi backlog; Codex decide en `docs/COORDINACION_IA.md` |
-| **Se descartan** | N83 (calendario de la Agenda), N169, N42, N81, N45/N47 (ya absorbidas por N64) | Votos ya dados como «descartar» o redundantes |
-| **Se pliegan** | N53 en N64; N49/N62 se miden antes con el informe N26 | No hay datos que justifiquen construirlas |
+| **Propongo pasar a Codex (UX/UI)** | N29, N38 (pliegue de Partidas), N39, N60, N95, N147, N148, N150, N152, N154, N155, N157, N40 (tema clásico) | Son presentación, navegación, accesibilidad o CSS. Dejan de contar en mi backlog; Codex decide en `docs/COORDINACION_IA.md` |
+| **Propongo descartar (tu decisión)** | N83 (calendario de la Agenda), N169, N42, N81, N45/N47 (ya absorbidas por N64) | Votos ya dados como «descartar» o redundantes |
+| **Propongo plegar (tu decisión)** | N53 en N64; N49/N62 se miden antes con el informe N26 | No hay datos que justifiquen construirlas |
 
-Resultado: de 57 → **40**; con las 9 nuevas (N172-N180) → **49**, es decir, **8 menos que al empezar** aunque se añada una tanda. Si la siguiente no recorta otro tanto, no se propone.
+Resultado **si se aceptase todo**: de 57 → **40**; con las 9 nuevas (N172-N180) → **49**, es decir, **8 menos que al empezar** aunque se añada una tanda. Si la siguiente no recorta otro tanto, no se propone.
 
 ## 1. Análisis crítico (con lo que hay en el código hoy)
 

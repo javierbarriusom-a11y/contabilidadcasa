@@ -194,14 +194,14 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 
 ### 2.14 Tanda del 16/12 (N171-N180, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-16_N171-N180.md`) — **recorta primero**
 
-**Propuesta de reasignación a Codex (UX/UI; a confirmar en `docs/COORDINACION_IA.md`):** N29, N38 (pliegue), N39, N60, N95, N147, N148, N150, N152, N154, N155, N157, N40. **Se descartan:** N83, N169, N42, N81, N45/N47. **Se pliega:** N53 en N64. Pendientes: 57 → 40, más las nuevas (N172-N180) = 49.
+**Solo propuesta, pendiente de la decisión explícita del propietario (hasta entonces, todas siguen vigentes). Reasignar a Codex (UX/UI):** N29, N38 (pliegue), N39, N60, N95, N147, N148, N150, N152, N154, N155, N157, N40. **Descartar:** N83, N169, N42, N81, N45/N47. **Plegar:** N53 en N64. Pendientes: 57 → 40, más las nuevas (N172-N180) = 49.
 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
 | N171 | «Revisar mis datos» (N110 recortada) | ✅ **hecha 16/12 (`?v3=1`)** | 6 comprobaciones, solo lee |
 | N172 | Duplicados probables entre extractos | ⏳ | media; comprobar el origen del extracto |
 | N173 | Reglas que se contradicen (en «Revisar mis datos») | ⏳ | media, barata |
-| N174 | Transferencia interna sin pareja | ⏳ | **alta**; cambia cifras |
+| N174 | Transferencia interna sin pareja | ✅ **hecha 16/12 (`?v3=1`)**: séptima comprobación de «Revisar mis datos»; ±2 días como Movimientos; excluye la devolución de un adelanto | |
 | N175 | Cuadre de saldo declarado frente a movimientos | ⏳ | alta si no existe (comprobar `reconciliation.js`) |
 | N176 | Cuotas fuera del plan: «Añadir al plan» con vista previa | ⏳ | **escribe en el plan: pide tu «sí»** |
 | N177 | Copia verificada sin restaurar | ⏳ | media-alta; comprobar la copia actual |

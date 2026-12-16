@@ -5,10 +5,10 @@
  * (una cuota que el plan no paga, un movimiento con fecha de mañana). Un botón en Ajustes › Datos recorre unas pocas comprobaciones y dice,
  * por gravedad, qué hay que mirar y a qué pantalla ir. SOLO LEE: no corrige nada, no guarda nada, no escribe en ningún almacén.
  *
- * Seis comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
+ * Siete comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
  *  1. fecha de movimiento no válida · 2. movimiento con fecha posterior a hoy · 3. movimiento sin importe numérico ·
  *  4. último extracto atrasado (más de 45 días) · 5. cuotas de contratos que el plan no paga como el contrato (modelo de Deuda ya existente) ·
- *  6. partidas de financiación del plan sin contrato.
+ *  6. partidas de financiación del plan sin contrato · 7. (N174) traspasos entre cuentas propias marcados a los que les falta su otra mitad.
  * Lo que NO hace (a propósito): no detecta «el mismo movimiento dos veces» (el importador ya descarta duplicados por identidad) ni reglas que se
  * contradicen (cada regla ya enseña sus choques en Clasificar, N101); no retira los avisos de cada pantalla (aún no se ha medido si sobran).
  *
@@ -28,7 +28,8 @@
     { id: "ordena", titulo: "Ordena", tono: "e19-badge-warning" },
     { id: "aviso", titulo: "Solo aviso", tono: "e19-badge-neutral" },
   ]);
-  const TOTAL_COMPROBACIONES = 6;
+  const TOTAL_COMPROBACIONES = 7;
+  const DIAS_TRASPASO = 2; // los mismos que canonical-internal-transfers.js (DAYS); si el motor está cargado, manda él
 
   const ISO = /^\d{4}-\d{2}-\d{2}/;
   const diaValido = (texto) => {
@@ -44,11 +45,33 @@
     return items.filter((item) => item && ["fuera-del-plan", "suspendido-en-plan", "importe-distinto"].includes(item.status));
   }
 
+  const cuenta = (fila) => String(fila.accountId || fila.account || "");
+
+  /**
+   * N174 · un traspaso entre cuentas propias marcado por el hogar (no la devolución de un adelanto, que `traspaso` excluye) no es gasto ni ingreso;
+   * si no hay otro marcado con el mismo importe y signo contrario, en otra cuenta y a ±días, o falta la otra mitad (otro extracto) o está mal
+   * marcado. Cada movimiento se empareja una sola vez. Con la cuenta desconocida no se descarta el emparejamiento (menos falsos positivos).
+   * @param {any[]} filas  movimientos con `traspaso: true` los marcados
+   * @param {number} ventana  días de diferencia admitidos entre las dos mitades
+   */
+  function traspasosSinPareja(filas, ventana) {
+    const marcados = filas.map((fila, i) => ({ fila, i, importe: Number(fila.amount), dia: diaValido(fila.date) })).filter((m) => m.fila.traspaso === true && Number.isFinite(m.importe) && m.importe !== 0 && m.dia);
+    const usados = new Set();
+    const sin = [];
+    marcados.forEach((m) => {
+      if (usados.has(m.i)) return;
+      const par = marcados.find((o) => o.i !== m.i && !usados.has(o.i) && Math.sign(o.importe) === -Math.sign(m.importe) && Math.abs(Math.abs(o.importe) - Math.abs(m.importe)) < 0.005
+        && Math.abs(dias(o.dia) - dias(m.dia)) <= ventana && (!cuenta(o.fila) || !cuenta(m.fila) || cuenta(o.fila) !== cuenta(m.fila)));
+      if (par) { usados.add(m.i); usados.add(par.i); } else sin.push(m.fila);
+    });
+    return sin;
+  }
+
   /**
    * @param {{ movimientos?: any[], hoy: string, cuotasPlan?: any }} entrada
    * @returns {{ hallazgos: Array<{id:string, gravedad:string, titulo:string, n:number, detalle:string, ir:string, ejemplos:string[]}>, comprobaciones: number, conAlgo: number }}
    */
-  function comprobar({ movimientos = [], hoy, cuotasPlan = null } = {}) {
+  function comprobar({ movimientos = [], hoy, cuotasPlan = null, diasTraspaso = DIAS_TRASPASO } = {}) {
     const hoyIso = diaValido(hoy) || "";
     const filas = Array.isArray(movimientos) ? movimientos.filter(Boolean) : [];
     const hallazgos = [];
@@ -75,6 +98,9 @@
 
     const huerfanas = Array.isArray(cuotasPlan?.orphanRows) ? cuotasPlan.orphanRows : [];
     if (huerfanas.length) hallazgos.push({ id: "partidas-sin-contrato", gravedad: "ordena", titulo: "Partidas de financiación del plan sin contrato", n: huerfanas.length, detalle: "O son deudas sin dar de alta o partidas que sobran en Plan › Mes.", ir: "deuda-contratos", ejemplos: huerfanas.slice(0, 3).map((fila) => String(fila.label || "Partida")) });
+
+    const solos = traspasosSinPareja(filas, Number.isFinite(diasTraspaso) ? diasTraspaso : DIAS_TRASPASO);
+    if (solos.length) hallazgos.push({ id: "traspaso-sin-pareja", gravedad: "cambia-cifras", titulo: "Traspasos entre vuestras cuentas a los que les falta la otra mitad", n: solos.length, detalle: `Un traspaso no cuenta como gasto ni como ingreso. Sin una entrada o salida del mismo importe en otra cuenta (en ±${Number.isFinite(diasTraspaso) ? diasTraspaso : DIAS_TRASPASO} días), o falta cargar un extracto o no era un traspaso.`, ir: "movements", ejemplos: solos.slice(0, 3).map(etiqueta) });
 
     const orden = Object.fromEntries(GRAVEDADES.map((g, i) => [g.id, i]));
     hallazgos.sort((a, b) => orden[a.gravedad] - orden[b.gravedad]);
@@ -104,7 +130,7 @@
 
   function tarjetaHtml() {
     return `<h3 class="escenario-motor-panel-title">Revisar mis datos</h3>
-      <p class="e19-kpi-note">Recorre los movimientos, el último extracto y las cuotas de los contratos y dice qué no cuadra. Solo mira: no corrige ni guarda nada.</p>
+      <p class="e19-kpi-note">Recorre los movimientos, los traspasos, el último extracto y las cuotas de los contratos y dice qué no cuadra. Solo mira: no corrige ni guarda nada.</p>
       <button type="button" class="e19-btn e19-btn-secondary" data-revisar-datos="ir">Revisar mis datos</button>
       <div id="revisarDatosResultado" role="status" aria-live="polite"></div>`;
   }
@@ -117,9 +143,14 @@
   function entradaViva() {
     let movimientos = [];
     let cuotasPlan = null;
-    try { movimientos = (typeof baseData !== "undefined" && baseData?.transactions) || []; } catch { movimientos = []; }
+    try {
+      movimientos = (typeof baseData !== "undefined" && baseData?.transactions) || [];
+      // Solo el tipo «Transferencia interna» marcado por el hogar: `movementIsInternalTransfer` incluye también la devolución de un adelanto (N8).
+      const marcado = typeof actionTypeEntryForMovement === "function" ? (fila) => actionTypeEntryForMovement(fila)?.actionType === "transferencia_interna" : () => false;
+      movimientos = movimientos.map((fila) => (fila && marcado(fila) ? { ...fila, traspaso: true } : fila));
+    } catch { movimientos = []; }
     try { cuotasPlan = typeof root.svdCuotasPlanModelo === "function" ? root.svdCuotasPlanModelo() : null; } catch { cuotasPlan = null; }
-    return { movimientos, hoy: hoyIso(), cuotasPlan };
+    return { movimientos, hoy: hoyIso(), cuotasPlan, diasTraspaso: root.FinanceCanonicalInternalTransfers?.DAYS };
   }
 
   function colocar(doc) {
@@ -157,5 +188,5 @@
 
   if (root && root.document && typeof module === "undefined") iniciar(root.document);
 
-  return { DIAS_ATRASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, comprobar, resultadoHtml, tarjetaHtml, iniciar };
+  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, comprobar, resultadoHtml, tarjetaHtml, iniciar };
 });
