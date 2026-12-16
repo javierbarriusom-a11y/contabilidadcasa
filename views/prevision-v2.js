@@ -3192,11 +3192,23 @@ function previsionV2AgendaHistoria(item, today) {
   const O = globalThis.FinanceCanonicalOcurrencias;
   const serie = O.resolverSerie(item.label, previsionV2AgendaCandidatos(item.kind, item.date.slice(0, 7)));
   const reales = serie ? O.ultimosReales(previsionV2AgendaRealesMapa().get(serie), { today, n: 3 }) : [];
-  return { serie, reales, contraste: O.contraste(item, reales) };
+  // N165 (solo con ?v3=1): de qué naturaleza parece la partida, con todo su historial (hasta 24 meses), no solo los tres últimos.
+  let naturaleza = null;
+  if (serie && previsionV2V3()) {
+    const todos = (typeof baseData !== "undefined" ? baseData?.transactions || [] : []).map((tx) => String(tx.date || "").slice(0, 10)).filter(Boolean).sort();
+    naturaleza = O.naturaleza(previsionV2AgendaRealesMapa().get(serie) || [], { today, desde: todos[0] || "" });
+  }
+  return { serie, reales, contraste: O.contraste(item, reales), naturaleza };
 }
 
 function previsionV2AgendaRevisar(historia) {
   return historia.contraste.juzga && (historia.contraste.lectura === "optimista" || historia.contraste.fuera);
+}
+
+function previsionV2AgendaNaturalezaHtml(naturaleza) {
+  if (!naturaleza) return "";
+  const dicho = naturaleza.tipo === "sin" ? `aún no se puede decir: ${naturaleza.motivo}.` : `${naturaleza.tipo}, porque ${naturaleza.motivo}.`;
+  return `<p data-agenda-naturaleza="${escapeHtml(naturaleza.tipo)}"><strong>Cómo la ve la app:</strong> ${escapeHtml(dicho)} <span class="e19-kpi-note">Solo orientativo: no cambia la previsión.</span></p>`;
 }
 
 function previsionV2AgendaHistoriaHtml(item, historia, today) {
@@ -3252,6 +3264,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
       <div class="prev-v2-agenda-detalle" id="${detalleId}"${abierta ? "" : " hidden"}>
         <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
         ${previsionV2AgendaHistoriaHtml(item, historia, today)}
+        ${previsionV2AgendaNaturalezaHtml(historia.naturaleza)}
         ${previsionV2V3() && historia.serie && historia.reales.length < 2 ? `<p class="e19-kpi-note" data-agenda-fiabilidad-nada>Aún no hay con qué comparar la fecha: hacen falta al menos dos movimientos reales de esta partida.</p>` : ""}
         <p><strong>Después:</strong> saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}, ${escapeHtml(margenTexto)}.</p>
         <p class="e19-kpi-note">${acciones}</p>

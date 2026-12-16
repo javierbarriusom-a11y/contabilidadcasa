@@ -6,6 +6,7 @@
 
 ## 1. Dónde estamos (ACTUALIZAR)
 
+- **16/12 (4): N165 hecha, muy recortada (`?v3=1`).** El detalle de la Agenda dice «fija / variable / estacional / puntual / irregular» con su porqué (24 meses), solo orientativo. No retira nada (el selector «extra» era de nóminas) ni confirma ni cambia la previsión. N167 fusionada.
 - **16/12 (3): N167 hecha, recortada (`?v3=1`).** La línea de la Agenda dice «3 de 3 últimos cerca de ese día» (±2 días, frente a la fecha de ahora: aproximación, no acierto histórico). N164 fusionada.
 - **16/12 (2): N164 hecha, muy recortada (`?v3=1`).** «Por revisar» en Previsión: 5 filas por importe (retrasadas, adelantos sin contar, días estimados), solo lectura, con verbo que navega. No retira nada aún; falta «se repite y el plan no lo cuenta». N168 fusionada.
 - **16/12 (1): N168 hecha, recortada (`?v3=1`).** Una frase de veredicto con confianza («Confianza media.» / «Aún no lo sabemos con seguridad:») igual en Hoy y en la Agenda. Premisa corregida: Hoy ya compartía la insignia; no se retira el mosaico. N96 desplegada. Siguiente número **N171**.
@@ -65,7 +66,6 @@
 - **4/12 (tarde):** **D-N72 respondida** («N61 sí»). Hecha **N61**, Previsión en tres preguntas (¿Llego?, ¿Por qué ha cambiado?, ¿Me fío?); plan B y mapa de pagos, en «Más herramientas» plegado (se abre si salta el plan B). 390 px: 4.806 → 3.016 px de alto, superficie −2 titulares (Plan › Previsión de 3 a 1; 188 en total). Siguiente decisión libre: **D-N73**.
 - **4/12:** **D-N71 respondida** (N59 sí; N56 se queda con la desviación media; **sustituida por D-N76 el 6/12: mediana**). Hecha **N59**, «qué ha movido este extracto»: al importar, cuánto cambia la previsión y, si no, por qué. Siguiente decisión libre: **D-N72**.
 - **3/12 (noche):** **D-N70 respondida** (a, b, c sí; d 12 meses; e sí = D-N12 resuelta; **(f) sin respuesta**). Hechas **N57** (día de cobro aprendido, el más tardío de 3 meses), **N56** («Ajustar 12 meses»), **N58** (gasto variable medido desde enero) y **N55 fase 2** (variable dentro de «¿Me fío?»). Pendiente de N57: la extra como línea propia.
-- **3/12 (tarde):** **previsión fiable**: diagnóstico (`docs/PREVISION_FIABLE_2026-12-03.md`: la previsión es «plan primero», cinco causas) y **N55** «¿Me fío de la previsión?» en Plan › Previsión (solo mide). **Propuesta N55-N64 por casos de uso** y **D-N70 pedida** (`docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-03_N55-N64.md`, la vigente). Motores `canonical-*`: **149** (150 desde N65, 5/12).
 - **Último trabajo:** N25-N34 (D-N67, aprobadas). **Hechas:** N27, N26, N34, N28, N32 y, de N35-N44, **N37, N35, N44, N36 y el trinquete de N38** (1/12). **D-N68 pedida (30/11, N35-N44, sin respuesta). D-N69 pedida (1/12, N45-N54 y datos del crédito). D-N70 respondida (3/12) salvo (f); D-N71, D-N72 y D-N73 respondidas (4/12). D-N74 respondida (4/12, noche): la lista de «app cerrada». Siguiente decisión libre: D-N75.**
   **Siguiente número de `PROJECT_STATE`: 560** (es de #702) y el **561** es de «Lo hemos firmado». Las entradas recientes van **sin número**, por día.
 

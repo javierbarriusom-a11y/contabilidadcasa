@@ -243,6 +243,57 @@
   }
 
   /**
+   * N165 (16/12/2026, recortada): de qué naturaleza parece una partida, mirando hasta 24 meses de sus movimientos reales. Solo una LECTURA
+   * orientativa (la app propone, no decide): no se guarda ni cambia lo que hace la previsión. `desde` es el primer movimiento de TODA la
+   * app, para no tomar por «puntual» lo que simplemente empezó a cargarse hace poco. Con menos de 6 meses de historia, «sin».
+   *   fija: sale casi todos los meses (≥ 80 %) con importe parecido (variación ≤ 15 %) · variable: casi todos los meses, importe que varía ·
+   *   estacional: solo en unos pocos meses del año (≤ 4) y cada uno repetido en años distintos · puntual: una o dos veces · irregular: el resto.
+   * @param {Array<{date: string, amount: number}>} movs
+   * @param {{ today?: string, desde?: string, meses?: number }} [opciones]
+   */
+  function naturaleza(movs, opciones) {
+    const op = opciones || {};
+    const hoy = text(op.today).slice(0, 10);
+    const desde = text(op.desde).slice(0, 10);
+    const ventana = Math.max(6, Number(op.meses) || 24);
+    const indice = (iso) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;
+    const sin = (motivo) => ({ tipo: "sin", motivo, meses: 0, conImporte: 0 });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(hoy) || !/^\d{4}-\d{2}-\d{2}$/.test(desde)) return sin("falta saber desde cuándo hay movimientos");
+    const W = Math.min(ventana, indice(hoy) - indice(desde) + 1);
+    if (W < 6) return sin(`solo hay ${Math.max(0, W)} ${W === 1 ? "mes" : "meses"} de movimientos; hacen falta al menos 6`);
+    const primero = indice(hoy) - W + 1;
+    const porMes = new Map();
+    (Array.isArray(movs) ? movs : []).forEach((m) => {
+      const fecha = text(m && m.date).slice(0, 10);
+      const importe = Math.abs(Number(m && m.amount) || 0);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha > hoy || importe < 0.5 || indice(fecha) < primero) return;
+      porMes.set(fecha.slice(0, 7), round2((porMes.get(fecha.slice(0, 7)) || 0) + importe));
+    });
+    const k = porMes.size;
+    const base = { meses: W, conImporte: k };
+    if (!k) return { ...base, tipo: "sin", motivo: `ningún movimiento de esta partida en los últimos ${W} meses` };
+    const valores = [...porMes.values()];
+    const media = valores.reduce((a, b) => a + b, 0) / k;
+    const cv = media > 0 ? Math.sqrt(valores.reduce((a, b) => a + (b - media) ** 2, 0) / k) / media : 0;
+    const calendario = new Map();
+    [...porMes.keys()].forEach((mes) => {
+      const m = mes.slice(5, 7);
+      if (!calendario.has(m)) calendario.set(m, new Set());
+      calendario.get(m).add(mes.slice(0, 4));
+    });
+    const casiSiempre = k / W >= 0.8;
+    const repetidos = [...calendario.values()].every((anios) => anios.size >= 2);
+    const nombres = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    const estacional = W >= 13 && !casiSiempre && calendario.size <= 4 && repetidos;
+    const dichos = [...calendario.keys()].sort().map((m) => nombres[Number(m) - 1]);
+    if (casiSiempre && cv <= 0.15) return { ...base, tipo: "fija", cv: round2(cv), motivo: `sale ${k} de ${W} meses con un importe parecido` };
+    if (casiSiempre) return { ...base, tipo: "variable", cv: round2(cv), motivo: `sale ${k} de ${W} meses, pero el importe cambia bastante` };
+    if (estacional) return { ...base, tipo: "estacional", motivo: `solo en ${dichos.join(", ").replace(/, ([^,]*)$/, " y $1")}, repetido en años distintos` };
+    if (k <= 2) return { ...base, tipo: "puntual", motivo: `${k === 1 ? "una sola vez" : "dos veces"} en ${W} meses` };
+    return { ...base, tipo: "irregular", motivo: `sale ${k} de ${W} meses, sin un patrón claro` };
+  }
+
+  /**
    * N90 (D-N81, 8/12/2026, arreglo E1 de H7): de cuándo es la previsión. Solo lee: no cambia ninguna cifra. Devuelve desde qué saldo y
    * qué extracto parte, y dos avisos que el hogar no podía ver: (1) los pagos sin día conocido que la app pone el día 8 por convención
    * («estimación alisada», canonical-timing.js) en la fecha que se esté explicando —si el punto más bajo cae un día 8, suele ser por eso—, y
@@ -367,5 +418,5 @@
     return { total: filas.length, filas: filas.slice(0, tope), mas: Math.max(0, filas.length - tope) };
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, anclaje, cotejar, metas, porRevisar });
+  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
 });

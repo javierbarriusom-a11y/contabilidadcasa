@@ -37,7 +37,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ✅ **construida el 10/12 solo con `?v3=1`** (D-N90 d); falta verla en uso y en iPhone | Simula en seco, sin tocar `app.js`; mide total de liquidez vs suelo; ver `PROJECT_STATE.md` 10/12 (4) |
 | N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ | Barata |
 | N77 | Alcance visible del ajuste (hasta qué mes) | ⏸ | Cierra el fallo de ventana |
-| N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ⏳ | Base de N67 |
+| N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ✅ **hecha 16/12 como N165 (lectura orientativa)** | Falta confirmar y usarla (N67/N79); cambia cifras |
 | N79 | Banda de incertidumbre en el gráfico | ⏳ | Grande: decidir tras ver N75 en uso |
 | N80 | Tarjetas por titular | ⏳ | Arregla la asignación cruzada |
 | N81 | Borrador de previsión («Probar cambios») | ⏳ | Mi voto: recortar a N75 + N76 |
@@ -185,7 +185,7 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N162 | Ajustar con alcance y con memoria (N76 + N77) | ✅ **hecha 15/12 (`?v3=1`)**, recortada | Selector de alcance (solo este mes · 3 · 6 · 12 · hasta fin de año) y «Ajustes hechos» (almacén `prevision-ajustes`, en la copia) que se deshace tras recargar sin pisar cambios posteriores. **Solo cubre «Ajustar»**: «Usar lo medido», «Usar el día N» y «+ Movimiento previsto» siguen con «Deshacer hasta recargar». Sin vista previa al deshacer. `tests/n162-ajustes-hechos.spec.cjs` |
 | N163 | Mapa de pagos y Esperados leen la Agenda (N65-C recortada, con N96) | ✅ **hecha 15/12 (`?v3=1`), muy recortada** | **Premisa corregida:** Esperados mira lo que YA debió llegar y la Agenda solo mira hacia delante: no se unen. Midiendo con un hogar sembrado, **los importes coinciden y la fecha no**: el seguro figura el día 5 en el mapa (fecha declarada) y el 8 en la previsión de caja (día estimado por convención). Hecho: cada pago del mapa dice qué fecha e importe le da la previsión de caja y avisa si no coinciden (`cotejar`, solo lectura, no cambia cifras). **Abierto (D-N92 e):** ¿la fecha declarada de un seguro debe mandar sobre el día 8? Cambiaría la previsión. N96 (metas en la Agenda) **no** se ha hecho |
 | N164 | «Por revisar»: lo que la previsión no sabe (une N73 y la tarjeta «no cuenta X €») | ✅ **hecha 16/12 (`?v3=1`), muy recortada** | **P1**, L; tope de 5 filas, contador de uso |
-| N165 | Naturaleza de la partida sugerida (N78) | ⏳ | P2, tras N164 |
+| N165 | Naturaleza de la partida sugerida (N78) | ✅ **hecha 16/12 (`?v3=1`), muy recortada** | P2, tras N164 |
 | N166 | La previsión parte del último saldo real (N90 resto) | ⏳ | **Cambia cifras: consultar con la tabla de diferencias** |
 | N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ✅ **hecha 16/12 (`?v3=1`), recortada** | P2, S |
 | N168 | Una frase de veredicto con confianza, igual en Hoy y Previsión | ✅ **hecha 16/12 (`?v3=1`), recortada** | **P1**, S-M; depende de N161 |
