@@ -1,0 +1,254 @@
+/* Piloto de Hoy. Mantiene el DOM y los tokens de V2 en claro y oscuro.
+   No depende de Bootstrap ni de hojas o fuentes remotas. */
+:root[data-tabler="1"] {
+  --tabler-radio: 8px;
+  --tabler-espacio: clamp(14px, 1.4vw, 22px);
+}
+
+/* El buscador puede encogerse. Añadir siempre conserva sus 44 px. */
+@media (min-width: 861px) {
+  :root[data-tabler="1"] .app-shell {
+    grid-template-columns: clamp(252px, 20vw, 280px) minmax(0, 1fr);
+  }
+  :root[data-tabler="1"] #primarySidebar .brand-block {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  :root[data-tabler="1"] #primarySidebar .brand-block strong {
+    font-size: 15px;
+  }
+  :root[data-tabler="1"] #primarySidebar {
+    padding-inline: 14px;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+}
+:root[data-tabler="1"] #navDestinosV2 {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+:root[data-tabler="1"] #navDestinosV2 .nav-v2-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+:root[data-tabler="1"] #navDestinosV2 .nav-v2-buscar {
+  gap: 6px;
+  padding-inline: 8px;
+}
+:root[data-tabler="1"] #navDestinosV2 :is(button, .nav-v2-destino > a) {
+  border-radius: var(--tabler-radio);
+}
+:root[data-tabler="1"] #navDestinosV2 .nav-v2-destino > a {
+  padding: 9px 10px;
+  gap: 10px;
+  line-height: 1.35;
+}
+:root[data-tabler="1"] #navDestinosV2 .es-activo > a {
+  background: rgb(255 255 255 / 17%);
+}
+:root[data-tabler="1"] #familyContextSwitch {
+  grid-template-columns: 0.8fr 1fr 1fr;
+}
+:root[data-tabler="1"] #primarySidebar #familyContextSwitch button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 5px 2px;
+  min-height: 44px;
+}
+
+/* Guía y acciones. Reservar la mayor parte del ancho a las cifras. */
+:root[data-tabler="1"] #dex5OnboardingBanner {
+  padding: 12px 16px;
+  gap: 12px;
+  border: 1px solid var(--e19-accent-soft-border);
+  border-radius: var(--tabler-radio);
+  margin-bottom: 16px;
+}
+:root[data-tabler="1"] #dex5OnboardingBanner h2 {
+  font-size: 16px;
+  margin: 0;
+}
+:root[data-tabler="1"] #dex5OnboardingBanner p {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+:root[data-tabler="1"] #hoyV2 {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-header {
+  align-items: center;
+  gap: 10px;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-header > div:first-child {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-title {
+  font-size: 28px;
+}
+:root[data-tabler="1"] #hoyV2 :is(.hoy-v2-date, .hoy-v2-kicker) {
+  text-transform: none;
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-date {
+  margin: 0;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-age,
+:root[data-tabler="1"] #home :is(.hoy-v2-header-actions, .dex5-onboarding-actions) .e19-btn {
+  border-radius: var(--tabler-radio);
+  min-height: 44px;
+  font-size: 14px;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  border-bottom: 1px solid var(--e19-border-strong);
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-areas [role="tab"] {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--e19-muted);
+  font-size: 14px;
+  white-space: normal;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-areas [role="tab"]:hover {
+  background: var(--e19-surface-sunken);
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-areas [aria-selected="true"] {
+  color: var(--e19-accent);
+  border-bottom-color: currentColor;
+}
+
+/* Paneles de Hoy */
+:root[data-tabler="1"] #hoyV2 :is(.hoy-v2-grid, .hoy-v2-main, .hoy-v2-side) {
+  gap: var(--tabler-espacio);
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-card {
+  border-radius: var(--tabler-radio);
+  padding: var(--tabler-espacio);
+  box-shadow: 0 2px 4px rgb(15 41 36 / 4%);
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-card-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--e19-border);
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-card-head h3 {
+  font-size: 18px;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-figure {
+  font-size: clamp(40px, 4vw, 56px);
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-sentence {
+  margin-top: 8px;
+  font-size: 15px;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-hero-head {
+  gap: 14px;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-stats {
+  gap: 12px;
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-chart-plot {
+  background: repeating-linear-gradient(to bottom, var(--e19-border) 0 1px, transparent 1px 25%);
+}
+:root[data-tabler="1"] #hoyV2 .hoy-v2-chart {
+  margin-top: 24px;
+}
+@media (max-width: 640px) {
+  :root[data-tabler="1"] #dex5OnboardingBanner {
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 0;
+  }
+  :root[data-tabler="1"] #hoyV2 {
+    gap: 10px;
+  }
+  :root[data-tabler="1"] #hoyV2 .hoy-v2-header > div:first-child {
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  :root[data-tabler="1"] #hoyV2 .hoy-v2-header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  :root[data-tabler="1"] #hoyV2 .hoy-v2-header-actions > * {
+    padding-inline: 6px;
+    justify-content: center;
+  }
+  :root[data-tabler="1"] #hoyV2 .hoy-v2-age {
+    grid-column: 1 / -1;
+  }
+  :root[data-tabler="1"] #hoyV2 .hoy-v2-areas {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    border: 0;
+  }
+  :root[data-tabler="1"] #hoyV2 .hoy-v2-areas [role="tab"] {
+    grid-column: span 2;
+    justify-content: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border-radius: var(--tabler-radio);
+    padding: 6px 4px;
+    border: 1px solid var(--e19-border);
+    background: var(--e19-surface);
+  }
+  :root[data-tabler="1"] #hoyV2 .hoy-v2-areas [role="tab"]:nth-last-child(-n+2) {
+    grid-column: span 3;
+  }
+  :root[data-tabler="1"] #hoyV2 .hoy-v2-areas [aria-selected="true"] {
+    background: var(--e19-accent);
+    color: var(--e19-accent-ink);
+  }
+}
+
+/* A partir de 375 px cabe Añadir junto a los cinco destinos sin tapar la reserva.
+   Se conservan las reglas de V2 para ocultar ambos al escribir o abrir el menú. */
+@media (min-width: 375px) and (max-width: 860px) {
+  :root[data-tabler="1"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) #barraDestinosV2 ul {
+    padding-right: 64px;
+    grid-template-columns: 1fr 1.65fr 1fr 1.55fr 1.15fr;
+  }
+  :root[data-tabler="1"] #barraDestinosV2 a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  :root[data-tabler="1"] #barraDestinosV2 a .nav-v2-icono {
+    padding-inline: 8px;
+  }
+  :root[data-tabler="1"][data-barra-destinos] #anadirFabV2:not([hidden]) {
+    bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+    right: 6px;
+    z-index: 71;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 52px;
+    padding: 3px;
+    font-size: 11px;
+    border-radius: var(--tabler-radio);
+    box-shadow: none;
+  }
+}
