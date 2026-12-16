@@ -7,6 +7,14 @@ dónde está `main`, qué espera al hogar, el siguiente número y los comandos q
 reciente (lo anterior al 15/11/2026 está archivado, sin resumir, en `docs/historial/`). Al cerrar una sesión se actualiza `ESTADO_VIVO.md` además de
 `PROJECT_STATE.md`. Esto no cambia ninguna decisión de las secciones siguientes.
 
+## Coordinación con Codex
+
+Después de `docs/ESTADO_VIVO.md`, lee [el protocolo compartido](docs/COORDINACION_IA.md) y comprueba las reservas de las PR abiertas. Trabaja en `claude/*` sobre funcionalidad y datos. Reutiliza los componentes actuales. Coordina los cambios de presentación con Codex y respeta sus ramas.
+
+Ninguna decisión de UX puede eliminar funcionalidades. Se permite agrupar o unir funciones compatibles conservando todas las acciones y opciones. Ante cualquier redundancia o discrepancia, consulta siempre al propietario y espera su decisión explícita antes de intervenir en esa parte. Esta regla también rige las propuestas de recorte del backlog.
+
+La autorización para fusionar con CI en verde se limita a tus PR exclusivamente funcionales. Las PR visuales las fusiona el propietario. Activar un rediseño por defecto requiere su aprobación escrita en la PR. Esta excepción prevalece sobre las reglas generales de publicación. Claude mantiene el estado general y Codex el cierre visual según el protocolo.
+
 ## Publicación: este es el repositorio vivo
 
 Decisión del usuario del **10 de agosto de 2026**, que **invierte** la que estaba
@@ -123,9 +131,8 @@ ya publicado, las decisiones vigentes, en qué se apartó la implementación de
 
 - Cada fase cerrada actualiza `ESTADO.md` §2 (y §8 si cambia el orden), además de
   `PROJECT_STATE.md`.
-- Las referencias visuales están en `docs/rediseno/referencias/` (`png/` y `html/`), las
-  mismas del PDF «Finanzas Casa · Rediseño» de Claude Design. Son la base de toda
-  pantalla que se modifique o se cree: se copia el diseño, nunca las cifras de ejemplo.
+- Para las vistas actuales, las referencias visuales están en `docs/rediseno/referencias/` (`png/` y `html/`), las
+  mismas del PDF «Finanzas Casa · Rediseño» de Claude Design. Se mantienen para las vistas vigentes. El piloto Tabler sigue el protocolo de coordinación. Nunca se copian cifras de ejemplo.
 - El rediseño es un paquete más de la séptima auditoría
   (`docs/PROPUESTA_SEPTIMA_AUDITORIA_2026-10-17.md`), no un frente paralelo. El límite de 3 paquetes
   en curso lo levantó el hogar el 26/10/2026 («no hay límites», `BACKLOG_DEFINITIVO.md` §0).
