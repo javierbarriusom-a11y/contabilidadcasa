@@ -1,5 +1,7 @@
 # Rediseño · estado, decisiones y siguiente paso (léelo antes de tocar cualquier pantalla)
 
+> **16/12/2026 · Plan → Previsión en revisión, [PR #839](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/839).** El propietario aprobó distinguir el mínimo fijo del total y el día seleccionado manteniendo las tres lecturas. [Inventario y pruebas](TABLER_PREVISION.md). Los cambios se limitan al piloto Tabler y quedan pendientes de aprobación para publicar.
+>
 > **16/12/2026 · Decisiones de caja aprobadas.** En el piloto de Hoy se muestra el menor margen diario hasta justo antes del próximo cobro y se conserva el cierre mensual aparte. Hoy y Previsión mantienen sus proyecciones e indican el saldo de partida. [Dependencia funcional #836](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/836) previa a la integración visual de #833. [Casos y ejemplo de comprobación](PILOTO_TABLER.md).
 >
 > **16/12/2026 · Piloto aprobado por el propietario para publicación opcional, [PR #833](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/833).** Codex lleva la presentación y Claude Code la lógica. Se conservan todas las funciones. Ante cualquier redundancia o discrepancia, consultar siempre al propietario y esperar su decisión antes de cambiar la parte afectada. Ver [inventario y pruebas](PILOTO_TABLER.md). El piloto se activa solo a petición con `?tema=tabler`. Las referencias anteriores siguen vigentes para el resto de la aplicación.

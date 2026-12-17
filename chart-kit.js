@@ -140,13 +140,14 @@
    *   threshold?: {value: number, label?: string}|null,
    *   todayIndex?: number|null,
    *   seamIndex?: number|null,
+   *   planMarkerIndex?: number|null,
    *   markers?: Array<{index: number, label: string, kind?: string}>,
    *   scenarios?: Array<{name: string, values: Array<number|null>}>,
    *   format?: (n: number) => string,
    *   ticks?: number,
    * }} spec
    */
-  function forecastPlotHtml({ points, ariaLabel, threshold = null, todayIndex = null, seamIndex = null, markers = [], scenarios = [], format = (n) => String(Math.round(n)), ticks = 3 }) {
+  function forecastPlotHtml({ points, ariaLabel, threshold = null, todayIndex = null, seamIndex = null, planMarkerIndex = null, markers = [], scenarios = [], format = (n) => String(Math.round(n)), ticks = 3 }) {
     const list = Array.isArray(points) ? points : [];
     const finite = (value) => value !== null && value !== undefined && Number.isFinite(Number(value));
     const shown = (Array.isArray(scenarios) ? scenarios : []).slice(0, 2);
@@ -206,6 +207,9 @@
         const lastIndex = (scenario.values || []).map((value, index) => (finite(value) && index < list.length ? index : -1)).reduce((a, b) => Math.max(a, b), -1);
         return lastIndex < 0 ? "" : `<span class="ck-escenario-etiqueta ck-escenario-${at + 1}" style="left:${xAt(lastIndex)}%;top:${yAt(scenario.values[lastIndex])}%">${esc(scenario.name)}</span>`;
       }),
+      // Marca fija opcional en la misma escala de la curva, independiente del cursor que mueve el usuario.
+      Number.isInteger(planMarkerIndex) && finite(list[planMarkerIndex]?.plan)
+        ? `<span class="ck-marca-plan" aria-hidden="true" style="left:${xAt(planMarkerIndex)}%;top:${yAt(list[planMarkerIndex].plan)}%"></span>` : "",
       (Array.isArray(markers) ? markers : []).filter((marker) => finite(marker.index) && marker.index >= 0 && marker.index < list.length)
         .map((marker) => `<span class="ck-hito${/^[a-z]+$/.test(String(marker.kind || "")) ? ` ck-hito-${marker.kind}` : ""}" style="left:${xAt(marker.index)}%" title="${esc(marker.label)}"><span class="sr-only">${esc(marker.label)}</span></span>`).join(""),
     ].join("");

@@ -1,4 +1,4 @@
-/* Piloto de Hoy. Mantiene el DOM y los tokens de V2 en claro y oscuro.
+/* Piloto de Hoy y Previsión. Mantiene el DOM y los tokens de V2 en claro y oscuro.
    No depende de Bootstrap ni de hojas o fuentes remotas. */
 :root[data-tabler="1"] {
   --tabler-radio: 8px;
@@ -251,4 +251,146 @@
     border-radius: var(--tabler-radio);
     box-shadow: none;
   }
+}
+
+/* Plan › Previsión. El horizonte y la confianza conservan los botones originales. */
+:root[data-tabler="1"] #planPrevisionV2 {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-tabler="1"] #planPrevisionV2 :is(.prev-v2-horizontes, .prev-v2-vista) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(48px, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio);
+  background: var(--e19-surface-sunken);
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-horizontes {
+  width: min(100%, 380px);
+  grid-template-columns: repeat(3, 1fr) 1.65fr;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-vista {
+  width: min(100%, 240px);
+}
+:root[data-tabler="1"] #planPrevisionV2 :is(.prev-v2-horizontes, .prev-v2-vista) button {
+  min-height: 44px;
+  min-width: 0;
+  border-radius: 6px;
+  padding: 6px 4px;
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: normal;
+  color: var(--e19-muted);
+}
+:root[data-tabler="1"] #planPrevisionV2 :is(.prev-v2-horizontes, .prev-v2-vista) button[aria-pressed="true"] {
+  color: var(--e19-accent-ink);
+  background: var(--e19-accent);
+  box-shadow: none;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-pregunta-titulo {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--e19-heading);
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-card.con-dia {
+  padding: var(--tabler-espacio);
+  border-radius: var(--tabler-radio);
+  align-items: start;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-hero-cabecera {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-hero-cabecera .e19-eyebrow {
+  font-size: 14px;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  text-wrap: balance;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-confianza {
+  flex-shrink: 0;
+  min-height: 44px;
+  max-width: 50%;
+  border-radius: var(--tabler-radio);
+  padding: 6px 8px;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-confianza[data-nivel="baja"] {
+  background: var(--e19-warning-soft);
+  color: var(--e19-warning-badge-ink);
+  border-color: var(--e19-warning-soft-border);
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-dia {
+  background: var(--e19-surface-soft);
+  border-radius: var(--tabler-radio);
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-plot {
+  background: repeating-linear-gradient(to bottom, var(--e19-border) 0 1px, transparent 1px 25%);
+}
+:root[data-tabler="1"] #planPrevisionV2 .ck-tabla > summary {
+  min-height: 44px;
+  padding-block: 12px;
+}
+@media (max-width: 640px) {
+  :root[data-tabler="1"] #planPrevisionV2,
+  :root[data-tabler="1"] #planPrevisionV2 .prev-v2-pregunta {
+    gap: 8px;
+  }
+  :root[data-tabler="1"] #planPrevisionV2 .prev-v2-card.con-dia {
+    gap: 10px;
+  }
+  :root[data-tabler="1"] #planPrevisionV2 .prev-v2-plot {
+    height: clamp(180px, 22svh, 230px);
+  }
+  :root[data-tabler="1"] #planPrevisionV2 .ck-hoy-etiqueta {
+    bottom: -3px;
+  }
+  :root[data-tabler="1"] #planPrevisionV2 .prev-v2-frase {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+}
+
+/* El punto se queda sobre el plan al recorrer fechas y al superponer escenarios. */
+:root[data-tabler="1"] #planPrevisionV2 .ck-marca-plan,
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-guia-minimo::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--e19-forecast);
+  border: 2px solid var(--e19-surface);
+  outline: 1px solid var(--e19-forecast);
+}
+:root[data-tabler="1"] #planPrevisionV2 .ck-marca-plan {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-guia-grafico {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 8px 0 2px;
+  color: var(--e19-muted);
+  font-size: 13px;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-guia-grafico span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+:root[data-tabler="1"] #planPrevisionV2 .prev-v2-guia-dia::before {
+  content: "";
+  border-left: 2px solid var(--e19-ink);
+  height: 14px;
 }
