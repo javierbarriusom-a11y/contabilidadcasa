@@ -5,12 +5,15 @@
  * (una cuota que el plan no paga, un movimiento con fecha de mañana). Un botón en Ajustes › Datos recorre unas pocas comprobaciones y dice,
  * por gravedad, qué hay que mirar y a qué pantalla ir. SOLO LEE: no corrige nada, no guarda nada, no escribe en ningún almacén.
  *
- * Siete comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
+ * Diez comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
  *  1. fecha de movimiento no válida · 2. movimiento con fecha posterior a hoy · 3. movimiento sin importe numérico ·
  *  4. último extracto atrasado (más de 45 días) · 5. cuotas de contratos que el plan no paga como el contrato (modelo de Deuda ya existente) ·
- *  6. partidas de financiación del plan sin contrato · 7. (N174) traspasos entre cuentas propias marcados a los que les falta su otra mitad.
- * Lo que NO hace (a propósito): no detecta «el mismo movimiento dos veces» (el importador ya descarta duplicados por identidad) ni reglas que se
- * contradicen (cada regla ya enseña sus choques en Clasificar, N101); no retira los avisos de cada pantalla (aún no se ha medido si sobran).
+ *  6. partidas de financiación del plan sin contrato · 7. (N174) traspasos entre cuentas propias marcados a los que les falta su otra mitad · 8. (N173) reglas por palabras que empatan en concreción y mandan el mismo movimiento a partidas distintas ·
+ *  9. (N175) saldo declarado que no cuadra con el último saldo del extracto (el cálculo de Cierre, `cierreAccountReconciliation`) · 10. saltos en la cadena de saldos del extracto (el recuento del libro).
+ * Las comprobaciones 9 y 10 NO calculan nada nuevo: leen el último libro calculado (`canonicalLedgerSnapshot`, sin recalcularlo, porque recalcular escribe) y lo enseñan aquí.
+ * Lo que NO hace (a propósito): no detecta «el mismo movimiento dos veces» (el importador ya descarta duplicados por identidad); no avisa de reglas
+ * donde una es más concreta que otra («amazon» y «amazon prime»: manda la concreta, por diseño; cada regla ya enseña sus choques en Clasificar, N101);
+ * no retira los avisos de cada pantalla (aún no se ha medido si sobran).
  *
  * Contrato de DOM (para quien rediseñe la pantalla): #revisarDatosCard, [data-revisar-datos="ir"], [data-revisar-datos-ir="<hash>"],
  * [data-revisar-hallazgo="<id>"]. Las clases son las de siempre (e19-card, e19-btn, e19-kpi-note, e19-badge).
@@ -28,7 +31,7 @@
     { id: "ordena", titulo: "Ordena", tono: "e19-badge-warning" },
     { id: "aviso", titulo: "Solo aviso", tono: "e19-badge-neutral" },
   ]);
-  const TOTAL_COMPROBACIONES = 7;
+  const TOTAL_COMPROBACIONES = 10;
   const DIAS_TRASPASO = 2; // los mismos que canonical-internal-transfers.js (DAYS); si el motor está cargado, manda él
 
   const ISO = /^\d{4}-\d{2}-\d{2}/;
@@ -68,14 +71,44 @@
   }
 
   /**
+   * N173 · dos reglas por palabras CONTRADICEN cuando encajan con el mismo movimiento, mandan a partidas distintas y **empatan** en concreción
+   * (mismas palabras y las dos con importe o las dos sin él): solo decide la fecha de la última edición, y el hogar no lo sabe. No es una
+   * contradicción lo contrario —«amazon» frente a «amazon prime», o con importe frente a sin él—: ahí manda la más concreta, por diseño.
+   * `motor` es FinanceCanonicalPatternRules (`matches`, `best`); sin él no se comprueba nada.
+   * @param {any[]} filas movimientos
+   * @param {any[]} reglas salida de `motor.rulesOf(...)`
+   * @returns {Array<{ a: any, b: any, n: number, ejemplos: string[] }>} una entrada por pareja de reglas
+   */
+  function reglasEnConflicto(filas, reglas, motor) {
+    if (!motor || typeof motor.matches !== "function" || typeof motor.best !== "function" || !Array.isArray(reglas) || reglas.length < 2) return [];
+    const parejas = new Map();
+    filas.forEach((fila) => {
+      if (!fila || !Number(fila.amount)) return;
+      const encajan = reglas.filter((regla) => motor.matches(regla, fila));
+      if (encajan.length < 2) return;
+      const gana = motor.best(encajan, fila);
+      if (!gana) return;
+      encajan.forEach((rival) => {
+        if (rival === gana || rival.rowKey === gana.rowKey || rival.words.length !== gana.words.length || (rival.amount !== null && rival.amount !== undefined) !== (gana.amount !== null && gana.amount !== undefined)) return;
+        const clave = [gana.key, rival.key].sort().join("\n");
+        const par = parejas.get(clave) || { a: gana, b: rival, n: 0, ejemplos: [] };
+        par.n += 1;
+        if (par.ejemplos.length < 2) par.ejemplos.push(String(fila.movement || fila.label || fila.description || "sin nombre").slice(0, 40));
+        parejas.set(clave, par);
+      });
+    });
+    return [...parejas.values()].sort((x, y) => y.n - x.n);
+  }
+
+  /**
    * @param {{ movimientos?: any[], hoy: string, cuotasPlan?: any }} entrada
    * @returns {{ hallazgos: Array<{id:string, gravedad:string, titulo:string, n:number, detalle:string, ir:string, ejemplos:string[]}>, comprobaciones: number, conAlgo: number }}
    */
-  function comprobar({ movimientos = [], hoy, cuotasPlan = null, diasTraspaso = DIAS_TRASPASO } = {}) {
+  function comprobar({ movimientos = [], hoy, cuotasPlan = null, diasTraspaso = DIAS_TRASPASO, reglas = [], motorReglas = null, cuentas = null, saltosSaldo = 0, formato = null } = {}) {
     const hoyIso = diaValido(hoy) || "";
     const filas = Array.isArray(movimientos) ? movimientos.filter(Boolean) : [];
     const hallazgos = [];
-    const etiqueta = (fila) => `${String(fila.date || "sin fecha").slice(0, 10)} · ${String(fila.label || fila.description || "sin nombre").slice(0, 40)}`;
+    const etiqueta = (fila) => `${String(fila.date || "sin fecha").slice(0, 10)} · ${String(fila.movement || fila.label || fila.description || "sin nombre").slice(0, 40)}`;
 
     const sinFecha = filas.filter((fila) => !diaValido(fila.date));
     if (sinFecha.length) hallazgos.push({ id: "fecha-no-valida", gravedad: "cambia-cifras", titulo: "Movimientos con una fecha que no es una fecha", n: sinFecha.length, detalle: "No entran en ningún mes: la previsión y los reales no los cuentan.", ir: "movements", ejemplos: sinFecha.slice(0, 3).map(etiqueta) });
@@ -101,6 +134,19 @@
 
     const solos = traspasosSinPareja(filas, Number.isFinite(diasTraspaso) ? diasTraspaso : DIAS_TRASPASO);
     if (solos.length) hallazgos.push({ id: "traspaso-sin-pareja", gravedad: "cambia-cifras", titulo: "Traspasos entre vuestras cuentas a los que les falta la otra mitad", n: solos.length, detalle: `Un traspaso no cuenta como gasto ni como ingreso. Sin una entrada o salida del mismo importe en otra cuenta (en ±${Number.isFinite(diasTraspaso) ? diasTraspaso : DIAS_TRASPASO} días), o falta cargar un extracto o no era un traspaso.`, ir: "movements", ejemplos: solos.slice(0, 3).map(etiqueta) });
+
+    const choques = reglasEnConflicto(filas, reglas, motorReglas);
+    if (choques.length) {
+      const nombre = (r) => `«${r.shown || r.words.join(" ")}» → ${r.label || r.rowKey}`;
+      hallazgos.push({ id: "reglas-contradictorias", gravedad: "ordena", titulo: "Reglas por palabras que mandan el mismo movimiento a partidas distintas", n: choques.length, detalle: "Empatan en concreción: solo decide cuál se editó la última. Revisad cuál sobra o hacedla más concreta (más palabras o un importe).", ir: "movements", ejemplos: choques.slice(0, 3).map((c) => `${nombre(c.a)} frente a ${nombre(c.b)} (${c.n} ${c.n === 1 ? "movimiento" : "movimientos"})`) });
+    }
+
+    const eur = typeof formato === "function" ? formato : (n) => `${(Math.round(n * 100) / 100).toFixed(2)} €`;
+    const descuadran = (Array.isArray(cuentas) ? cuentas : []).filter((c) => c && c.status === "descuadra" && Number.isFinite(c.diff));
+    if (descuadran.length) hallazgos.push({ id: "saldo-declarado", gravedad: "cambia-cifras", titulo: "Saldo declarado que no cuadra con el último saldo del extracto", n: descuadran.length, detalle: "Lo que escribisteis en Registrar y lo que dice el extracto no coinciden: falta un movimiento, sobra uno o el saldo declarado está desfasado. Cierre lo cruza cuenta a cuenta.", ir: "cierre", ejemplos: descuadran.slice(0, 3).map((c) => `${c.label}: declarado ${eur(c.declared)}, extracto ${eur(c.calculated)} (diferencia ${eur(c.diff)})`) });
+
+    const saltos = Number(saltosSaldo);
+    if (Number.isFinite(saltos) && saltos > 0) hallazgos.push({ id: "saltos-de-saldo", gravedad: "ordena", titulo: "Saltos en la cadena de saldos del extracto", n: saltos, detalle: "El saldo de un movimiento no sale del anterior más su importe: suele faltar un movimiento (o un extracto) entre los dos. La conciliación del libro los lista.", ir: "reconciliation", ejemplos: [] });
 
     const orden = Object.fromEntries(GRAVEDADES.map((g, i) => [g.id, i]));
     hallazgos.sort((a, b) => orden[a.gravedad] - orden[b.gravedad]);
@@ -130,7 +176,7 @@
 
   function tarjetaHtml() {
     return `<h3 class="escenario-motor-panel-title">Revisar mis datos</h3>
-      <p class="e19-kpi-note">Recorre los movimientos, los traspasos, el último extracto y las cuotas de los contratos y dice qué no cuadra. Solo mira: no corrige ni guarda nada.</p>
+      <p class="e19-kpi-note">Recorre los movimientos, los traspasos, las reglas por palabras, los saldos, el último extracto y las cuotas de los contratos y dice qué no cuadra. Solo mira: no corrige ni guarda nada.</p>
       <button type="button" class="e19-btn e19-btn-secondary" data-revisar-datos="ir">Revisar mis datos</button>
       <div id="revisarDatosResultado" role="status" aria-live="polite"></div>`;
   }
@@ -150,7 +196,20 @@
       movimientos = movimientos.map((fila) => (fila && marcado(fila) ? { ...fila, traspaso: true } : fila));
     } catch { movimientos = []; }
     try { cuotasPlan = typeof root.svdCuotasPlanModelo === "function" ? root.svdCuotasPlanModelo() : null; } catch { cuotasPlan = null; }
-    return { movimientos, hoy: hoyIso(), cuotasPlan, diasTraspaso: root.FinanceCanonicalInternalTransfers?.DAYS };
+    let reglas = [];
+    const motorReglas = root.FinanceCanonicalPatternRules || null;
+    try { reglas = motorReglas && typeof movementMappings !== "undefined" ? motorReglas.rulesOf(movementMappings) : []; } catch { reglas = []; }
+    // Libro ya calculado: se lee tal cual (refreshCanonicalLedger escribe en el almacenamiento; esta pantalla solo lee).
+    let cuentas = null;
+    let saltosSaldo = 0;
+    try {
+      const libro = typeof canonicalLedgerSnapshot !== "undefined" ? canonicalLedgerSnapshot : null;
+      if (libro && Array.isArray(libro.entries) && typeof cierreAccountReconciliation === "function") {
+        cuentas = cierreAccountReconciliation(libro.entries);
+        saltosSaldo = Number(libro.quality?.balanceGapCount) || 0;
+      }
+    } catch { cuentas = null; saltosSaldo = 0; }
+    return { movimientos, hoy: hoyIso(), cuotasPlan, cuentas, saltosSaldo, formato: typeof root.money === "function" ? (n) => root.money(n, true) : null, reglas, motorReglas, diasTraspaso: root.FinanceCanonicalInternalTransfers?.DAYS };
   }
 
   function colocar(doc) {
@@ -188,5 +247,5 @@
 
   if (root && root.document && typeof module === "undefined") iniciar(root.document);
 
-  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, comprobar, resultadoHtml, tarjetaHtml, iniciar };
+  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, reglasEnConflicto, comprobar, resultadoHtml, tarjetaHtml, iniciar };
 });

@@ -12,7 +12,7 @@ test("N171 · con datos que cuadran: ningún hallazgo y el mensaje «Todo cuadra
   const r = R.comprobar({ movimientos: [mov("2026-12-10", -20), mov("2026-12-14", 1500, "Nómina")], hoy: "2026-12-16", cuotasPlan: { items: [{ status: "en-plan", label: "Coche" }], orphanRows: [] } });
   assert.deepEqual(r.hallazgos, []);
   assert.equal(r.conAlgo, 0);
-  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 7 comprobaciones/);
+  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 10 comprobaciones/);
 });
 
 test("N171 · fecha no válida, fecha futura e importe no numérico, cada uno con su recuento y ejemplos", () => {
@@ -59,7 +59,7 @@ test("N171 · el resultado escapa el HTML y cada aviso lleva a su pantalla", () 
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img src=x/);
   assert.match(html, /data-revisar-datos-ir="movements"/);
-  assert.match(html, /1 de 7 comprobaciones con algo que mirar/);
+  assert.match(html, /1 de 10 comprobaciones con algo que mirar/);
 });
 
 test("N171 · cableado: se carga antes de app.js, está en la copia pública y en la caché; solo lee y no toca app.js", () => {
@@ -106,4 +106,75 @@ test("N174 · la ventana viene del motor de traspasos si está cargado, y el cab
   const js = read("revisar-datos.js");
   assert.match(js, /actionType === "transferencia_interna"/);
   assert.match(js, /FinanceCanonicalInternalTransfers\?\.DAYS/);
+});
+
+// N173 · reglas por palabras que empatan y mandan el mismo movimiento a partidas distintas (datos INVENTADOS, motor real)
+const P = require("../canonical-pattern-rules.js");
+const reglas = (...defs) => P.rulesOf(Object.fromEntries(defs.map((d, i) => { const b = P.build({ kind: "expense", ...d, now: `2026-12-1${i}T10:00:00Z` }); return [b.key, b.value]; })));
+const compra = (label, amount = -20) => ({ date: "2026-12-10", amount, movement: label, details: "" }); // los movimientos reales traen `movement` y `details`
+
+test("N173 · dos reglas con las mismas palabras-número y partidas distintas que encajan a la vez: hallazgo, con la que gana y la tapada", () => {
+  const rs = reglas({ words: "kiosko norte", rowKey: "expense|ocio" }, { words: "kiosko centro", rowKey: "expense|prensa" });
+  // un movimiento que contiene las cuatro palabras encaja con ambas y empatan en concreción
+  const filas = [compra("KIOSKO NORTE CENTRO"), compra("KIOSKO NORTE CENTRO"), compra("OTRA COSA")];
+  const r = R.comprobar({ movimientos: filas, hoy: "2026-12-16", reglas: rs, motorReglas: P });
+  const h = r.hallazgos.find((x) => x.id === "reglas-contradictorias");
+  assert.ok(h, "empatan");
+  assert.equal(h.gravedad, "ordena");
+  assert.match(h.ejemplos[0], /2 movimientos/);
+  assert.match(h.ejemplos[0], /KIOSKO (NORTE|CENTRO)/);
+});
+
+test("N173 · la más concreta manda por diseño: más palabras, o con importe frente a sin él, no es contradicción", () => {
+  const masPalabras = reglas({ words: "amazon", rowKey: "expense|compras" }, { words: "amazon prime", rowKey: "expense|suscripciones" });
+  assert.deepEqual(R.reglasEnConflicto([compra("AMAZON PRIME VIDEO")], masPalabras, P), []);
+  const conImporte = reglas({ words: "gimnasio", rowKey: "expense|deporte" }, { words: "gimnasio", rowKey: "expense|salud", amount: 30 });
+  assert.deepEqual(R.reglasEnConflicto([compra("GIMNASIO CENTRO", -30)], conImporte, P), []);
+});
+
+test("N173 · misma partida, sentidos opuestos, sin motor o con una sola regla: nada", () => {
+  const misma = reglas({ words: "kiosko norte", rowKey: "expense|ocio" }, { words: "kiosko centro", rowKey: "expense|ocio" });
+  assert.deepEqual(R.reglasEnConflicto([compra("KIOSKO NORTE CENTRO")], misma, P), []);
+  const dos = reglas({ words: "kiosko norte", rowKey: "expense|ocio" }, { words: "kiosko centro", rowKey: "expense|prensa" });
+  assert.deepEqual(R.reglasEnConflicto([compra("KIOSKO NORTE CENTRO", 20)], dos, P), [], "un ingreso no encaja con reglas de gasto");
+  assert.deepEqual(R.reglasEnConflicto([compra("KIOSKO NORTE CENTRO")], dos, null), []);
+  assert.deepEqual(R.reglasEnConflicto([compra("KIOSKO NORTE CENTRO")], dos.slice(0, 1), P), []);
+  assert.doesNotThrow(() => R.comprobar({ movimientos: [compra("x")], hoy: "2026-12-16", reglas: dos }));
+});
+
+test("N173 · el cableado lee las reglas con el motor de la app", () => {
+  const js = read("revisar-datos.js");
+  assert.match(js, /motorReglas\.rulesOf\(movementMappings\)/);
+  assert.match(js, /root\.FinanceCanonicalPatternRules/);
+  assert.doesNotMatch(js, /saveMovementMappings|movementMappings\s*=/, "solo lee las reglas");
+});
+
+test("N171 · los ejemplos usan el concepto real del movimiento (`movement`), no solo `label`", () => {
+  const r = R.comprobar({ movimientos: [{ date: "2026-12-20", amount: -3, movement: "CAFETERIA LA ESQUINA" }], hoy: "2026-12-16" });
+  assert.match(r.hallazgos[0].ejemplos[0], /CAFETERIA LA ESQUINA/);
+});
+
+// N175 · saldos: se enseña lo que ya calculan Cierre y el libro (datos INVENTADOS)
+test("N175 · saldo declarado que descuadra y saltos de saldo; «sin conciliar» y «cuadra» no son hallazgo", () => {
+  const cuentas = [
+    { id: "caixabank", label: "CaixaBank", declared: 1200, calculated: 1150, diff: 50, status: "descuadra" },
+    { id: "mediolanum", label: "Mediolanum", declared: 800, calculated: null, diff: null, status: "sin-conciliar" },
+    { id: "otra", label: "Otra", declared: 10, calculated: 10, diff: 0, status: "cuadra" },
+  ];
+  const r = R.comprobar({ movimientos: [], hoy: "2026-12-16", cuentas, saltosSaldo: 2 });
+  const por = Object.fromEntries(r.hallazgos.map((h) => [h.id, h]));
+  assert.equal(por["saldo-declarado"].n, 1);
+  assert.equal(por["saldo-declarado"].gravedad, "cambia-cifras");
+  assert.equal(por["saldo-declarado"].ir, "cierre");
+  assert.match(por["saldo-declarado"].ejemplos[0], /CaixaBank: declarado 1200\.00 €, extracto 1150\.00 € \(diferencia 50\.00 €\)/);
+  assert.equal(por["saltos-de-saldo"].n, 2);
+  assert.equal(por["saltos-de-saldo"].ir, "reconciliation");
+  assert.deepEqual(R.comprobar({ movimientos: [], hoy: "2026-12-16", cuentas: cuentas.slice(1), saltosSaldo: 0 }).hallazgos, []);
+  assert.deepEqual(R.comprobar({ movimientos: [], hoy: "2026-12-16" }).hallazgos, [], "sin libro calculado no se inventa nada");
+});
+
+test("N175 · el cableado reutiliza el cálculo de Cierre y no recalcula el libro (eso escribe)", () => {
+  const js = read("revisar-datos.js");
+  assert.match(js, /cierreAccountReconciliation\(libro\.entries\)/);
+  assert.doesNotMatch(js, /refreshCanonicalLedger\(/, "no recalcula el libro: refreshCanonicalLedger guarda en el almacenamiento");
 });

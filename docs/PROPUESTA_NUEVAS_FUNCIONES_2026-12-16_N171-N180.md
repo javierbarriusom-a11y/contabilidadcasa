@@ -54,3 +54,18 @@ N171 (hecha) → N174 → N173 → N172 → N175 (si no existe) → N180 → N17
 ## 4. Lo que necesita al hogar
 
 Solo N176 (escribe en el plan) y N178 (toca la nube) piden tu criterio antes de construir; N166 sigue esperando D-N92 (d).
+
+## 5. Comprobado contra el código el 16/12 (corrección de esta propuesta)
+
+> `CLAUDE.md` exige comprobar contra el código antes de reproponer. Lo anoté como «comprobar» en cada una, pero **propuse varias sin hacerlo** y la comprobación posterior las desmonta. Corrijo aquí en vez de construir duplicados.
+
+| N | Premisa de la propuesta | Lo que hay en el código | Veredicto |
+|---|---|---|---|
+| N172 | «No hay duplicados entre extractos» | El libro marca duplicados por identidad (`duplicateOf`, invariante «Sin duplicados») | **Ya existe**; solo faltaría el parecido difuso. Consulta al propietario; mi voto: no |
+| N175 | «Cuadre de saldo: comprobar si existe» | `cierreAccountReconciliation` (Cierre) y `balanceGapCount` (libro) | **Existía**; construida solo como enlace desde «Revisar mis datos» |
+| N177 | «Copia verificada sin restaurar» | `state-contract.js` `validateBackupEnvelope` (esquema + checksum fnv1a32) y la copia se **valida en reserva antes de aplicarse** (`pendingStateRestore`, `app.js` 1858-2018) | **Ya existe**; quedaría, como mucho, un botón «comprobar copia» sin restaurar: no construir sin tu decisión |
+| N178 | «Qué se sobrescribió al sincronizar» | Vista «Recuperar, exportar y resolver conflictos» con la versión de la nube, su huella y confirmación antes de cargarla (`app.js` ~1790-1846, 4698) | **Ya existe en gran parte**; lo único nuevo sería listar qué almacenes difieren |
+| N179 | «Sensibilidad de la previsión» | `canonical-forecast-sensitivity.js` (PV6: qué previsión cambiaría el veredicto) y `canonical-stress-scenarios.js` | **Ya existe** |
+| N180 | «La app no guarda lo previsto; sin memoria no hay back-test» | **`canonical-liquidity-backtest.js` (WP-12)**: foto de solo añadir los días 1-3 y 15-17, comparada al firmar el cierre; sin error con menos de 3 cierres comparables. Se ve en Previsión, Cierre y la carta del mes | **Ya existe; mi premisa era falsa para la liquidez a fin de mes.** Lo que sí no se guarda son las **fechas** de las partidas grandes (el caso de N167) |
+
+**Consecuencia honesta:** de las diez, **N171, N173, N174 y N175 aportan** (todas dentro de «Revisar mis datos»); N172, N177, N178, N179 y N180 son total o casi totalmente redundantes, y N176 (arreglo con vista previa) es la única acción nueva y pide tu «sí». La corrección de rumbo sobre N180: **esperar a que el backtest de liquidez junte sus tres primeros cierres** antes de decidir si hace falta ampliar su foto con las fechas de las partidas grandes (cambiar el esquema de un almacén de solo añadir es delicado y, hoy, no hay datos que lo justifiquen).
