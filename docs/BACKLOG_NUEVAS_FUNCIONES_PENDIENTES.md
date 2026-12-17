@@ -1,4 +1,4 @@
-# Backlog de funcionalidades nuevas pendientes (N25-N181) · 16/12/2026
+# Backlog de funcionalidades nuevas pendientes (N25-N182) · 16/12/2026
 
 > Mapa de todos los backlogs del repositorio: [`../BACKLOG_INDICE.md`](../BACKLOG_INDICE.md)
 
@@ -200,6 +200,7 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 |---|---|---|---|
 | N171 | «Revisar mis datos» (N110 recortada) | ✅ **hecha 16/12 (`?v3=1`)** | 6 comprobaciones, solo lee |
 | N181 | «Revisar mis datos»: una cuenta que dejó de traer movimientos (comprobación 11) | ✅ 17/12 (`?v3=1`) | Auditoría del backlog contra el código: `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-17_N181.md` |
+| N182 | «Revisar mis datos»: incoherencias de los contratos de deuda (comprobación 12) | ✅ 17/12 (`?v3=1`) | Hueco comprobado: `validateContracts` no se mostraba en ninguna pantalla |
 | N172 | Duplicados probables entre extractos | ⏳ **ya existe en parte: el libro marca duplicados por identidad. Consulta al propietario** | Mi voto: no crear la heurística difusa; solo enlazar el recuento del libro |
 | N173 | Reglas que se contradicen (en «Revisar mis datos») | ✅ **hecha 16/12 (`?v3=1`)**: solo reglas que empatan en concreción; la más concreta manda por diseño | |
 | N174 | Transferencia interna sin pareja | ✅ **hecha 16/12 (`?v3=1`)**: séptima comprobación de «Revisar mis datos»; ±2 días como Movimientos; excluye la devolución de un adelanto | |

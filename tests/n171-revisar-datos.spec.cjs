@@ -75,3 +75,20 @@ test("sin movimientos que revisar, «Todo cuadra»; y con ?v3=0 no hay tarjeta",
   await abrir(page, "/index.html?v3=0#ajustes");
   await expect(page.locator("#revisarDatosCard")).toHaveCount(0);
 });
+
+test("N182 · contratos repetidos o activos sin cuota salen en «Revisar mis datos» y llevan a Deuda › Contratos", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page, "/index.html?v3=1#ajustes");
+  const tarjeta = page.locator("#revisarDatosCard");
+  await expect(tarjeta).toHaveCount(1, { timeout: 20000 });
+  await page.locator("#ajustesArea-datos").click();
+  await page.evaluate(() => {
+    baseData.transactions = []; globalThis.svdCuotasPlanModelo = () => null; canonicalLedgerSnapshot = null;
+    globalThis.debtContractBundle = () => ({ contracts: [{ id: "x1", entity: "Banco FICTICIO", type: "préstamo" }, { id: "x2", entity: "Caja FICTICIA", type: "tarjeta" }], quality: { issues: [{ severity: "warning", code: "duplicate-contract", contractId: "x1" }, { severity: "warning", code: "active-without-scheduled-payment", contractId: "x2" }] } });
+  });
+  await tarjeta.locator('[data-revisar-datos="ir"]').dispatchEvent("click");
+  await expect(tarjeta.locator('[data-revisar-hallazgo="contratos-duplicados"]')).toContainText("Banco FICTICIO · préstamo");
+  await expect(tarjeta.locator('[data-revisar-hallazgo="contratos-activos-sin-cuota"]')).toContainText("Caja FICTICIA · tarjeta");
+  await tarjeta.locator('[data-revisar-hallazgo="contratos-duplicados"] [data-revisar-datos-ir]').dispatchEvent("click");
+  await expect(page).toHaveURL(/#deuda-contratos$/);
+});

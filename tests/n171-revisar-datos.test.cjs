@@ -12,7 +12,7 @@ test("N171 · con datos que cuadran: ningún hallazgo y el mensaje «Todo cuadra
   const r = R.comprobar({ movimientos: [mov("2026-12-10", -20), mov("2026-12-14", 1500, "Nómina")], hoy: "2026-12-16", cuotasPlan: { items: [{ status: "en-plan", label: "Coche" }], orphanRows: [] } });
   assert.deepEqual(r.hallazgos, []);
   assert.equal(r.conAlgo, 0);
-  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 11 comprobaciones/);
+  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 12 comprobaciones/);
 });
 
 test("N171 · fecha no válida, fecha futura e importe no numérico, cada uno con su recuento y ejemplos", () => {
@@ -59,7 +59,7 @@ test("N171 · el resultado escapa el HTML y cada aviso lleva a su pantalla", () 
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img src=x/);
   assert.match(html, /data-revisar-datos-ir="movements"/);
-  assert.match(html, /1 de 11 comprobaciones con algo que mirar/);
+  assert.match(html, /1 de 12 comprobaciones con algo que mirar/);
 });
 
 test("N171 · cableado: se carga antes de app.js, está en la copia pública y en la caché; solo lee y no toca app.js", () => {
@@ -208,4 +208,33 @@ test("N181 · una cuenta al día no avisa y las filas sin cuenta se ignoran", ()
   const r = R.comprobar({ movimientos: [...alDia(), { date: "2026-05-01", amount: -5, movement: "Sin cuenta" }], hoy: "2026-12-16" });
   assert.deepEqual(r.hallazgos, []);
   assert.deepEqual(R.cuentasSinExtracto([], "2026-12-16"), []);
+});
+
+// N182 · lo que `validateContracts` ya calculaba y ninguna pantalla enseñaba. Datos INVENTADOS.
+const contratosPrueba = [{ id: "c1", entity: "Banco FICTICIO", type: "préstamo" }, { id: "c2", entity: "Caja FICTICIA", type: "tarjeta" }, { id: "c3", entity: "Otra FICTICIA", type: "préstamo" }];
+
+test("N182 · contratos repetidos, activos sin cuota y suspendidos con cuota se avisan con su nombre y gravedad", () => {
+  const problemasContratos = [
+    { severity: "warning", code: "duplicate-contract", contractId: "c1" },
+    { severity: "warning", code: "active-without-scheduled-payment", contractId: "c2" },
+    { severity: "error", code: "suspended-with-scheduled-payment", contractId: "c3" },
+    { severity: "warning", code: "missing-required-field", field: "apr", contractId: "c1" },
+  ];
+  const r = R.comprobar({ movimientos: [], hoy: "2026-12-16", problemasContratos, contratos: contratosPrueba });
+  const por = (id) => r.hallazgos.find((h) => h.id === id);
+  assert.equal(por("contratos-duplicados").gravedad, "cambia-cifras");
+  assert.deepEqual(por("contratos-duplicados").ejemplos, ["Banco FICTICIO · préstamo"]);
+  assert.equal(por("contratos-activos-sin-cuota").gravedad, "cambia-cifras");
+  assert.deepEqual(por("contratos-activos-sin-cuota").ejemplos, ["Caja FICTICIA · tarjeta"]);
+  assert.equal(por("contratos-suspendidos-con-cuota").gravedad, "ordena");
+  assert.equal(r.hallazgos.length, 3, "los campos que faltan no son un hallazgo de esta comprobación");
+  assert.equal(R.TOTAL_COMPROBACIONES, 12);
+});
+
+test("N182 · sin problemas de contratos (o sin la lista) no hay hallazgo; el cableado lee el paquete de contratos sin escribir", () => {
+  assert.deepEqual(R.comprobar({ movimientos: [], hoy: "2026-12-16", problemasContratos: [], contratos: contratosPrueba }).hallazgos, []);
+  assert.deepEqual(R.comprobar({ movimientos: [], hoy: "2026-12-16" }).hallazgos, []);
+  const src = read("revisar-datos.js");
+  assert.match(src, /debtContractBundle\(\)/);
+  assert.ok(!/storageSet|localStorage\.setItem/.test(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "solo lee");
 });

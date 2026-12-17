@@ -5,11 +5,11 @@
  * (una cuota que el plan no paga, un movimiento con fecha de mañana). Un botón en Ajustes › Datos recorre unas pocas comprobaciones y dice,
  * por gravedad, qué hay que mirar y a qué pantalla ir. SOLO LEE: no corrige nada, no guarda nada, no escribe en ningún almacén.
  *
- * Once comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
+ * Doce comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
  *  1. fecha de movimiento no válida · 2. movimiento con fecha posterior a hoy · 3. movimiento sin importe numérico ·
  *  4. último extracto atrasado (más de 45 días) · 5. cuotas de contratos que el plan no paga como el contrato (modelo de Deuda ya existente) ·
  *  6. partidas de financiación del plan sin contrato · 7. (N174) traspasos entre cuentas propias marcados a los que les falta su otra mitad · 8. (N173) reglas por palabras que empatan en concreción y mandan el mismo movimiento a partidas distintas ·
- *  9. (N175) saldo declarado que no cuadra con el último saldo del extracto (el cálculo de Cierre, `cierreAccountReconciliation`) · 11. (N181) una cuenta que dejó de traer movimientos mientras las demás siguen al día · 10. saltos en la cadena de saldos del extracto (el recuento del libro).
+ *  9. (N175) saldo declarado que no cuadra con el último saldo del extracto (el cálculo de Cierre, `cierreAccountReconciliation`) · 11. (N181) una cuenta que dejó de traer movimientos mientras las demás siguen al día · 12. (N182) contratos de deuda incoherentes (duplicados, activos sin cuota, suspendidos con cuota: `validateContracts`, que hasta ahora ninguna pantalla enseñaba) · 10. saltos en la cadena de saldos del extracto (el recuento del libro).
  * Las comprobaciones 9 y 10 NO calculan nada nuevo: leen el último libro calculado (`canonicalLedgerSnapshot`, sin recalcularlo, porque recalcular escribe) y lo enseñan aquí.
  * Lo que NO hace (a propósito): no detecta «el mismo movimiento dos veces» (el importador ya descarta duplicados por identidad); no avisa de reglas
  * donde una es más concreta que otra («amazon» y «amazon prime»: manda la concreta, por diseño; cada regla ya enseña sus choques en Clasificar, N101);
@@ -31,7 +31,7 @@
     { id: "ordena", titulo: "Ordena", tono: "e19-badge-warning" },
     { id: "aviso", titulo: "Solo aviso", tono: "e19-badge-neutral" },
   ]);
-  const TOTAL_COMPROBACIONES = 11;
+  const TOTAL_COMPROBACIONES = 12;
   const DIAS_TRASPASO = 2; // los mismos que canonical-internal-transfers.js (DAYS); si el motor está cargado, manda él
 
   const ISO = /^\d{4}-\d{2}-\d{2}/;
@@ -136,7 +136,7 @@
    * @param {{ movimientos?: any[], hoy: string, cuotasPlan?: any }} entrada
    * @returns {{ hallazgos: Array<{id:string, gravedad:string, titulo:string, n:number, detalle:string, ir:string, ejemplos:string[]}>, comprobaciones: number, conAlgo: number }}
    */
-  function comprobar({ movimientos = [], hoy, cuotasPlan = null, diasTraspaso = DIAS_TRASPASO, reglas = [], motorReglas = null, cuentas = null, saltosSaldo = 0, formato = null } = {}) {
+  function comprobar({ movimientos = [], hoy, cuotasPlan = null, diasTraspaso = DIAS_TRASPASO, reglas = [], motorReglas = null, cuentas = null, saltosSaldo = 0, formato = null, problemasContratos = [], contratos = [] } = {}) {
     const hoyIso = diaValido(hoy) || "";
     const filas = Array.isArray(movimientos) ? movimientos.filter(Boolean) : [];
     const hallazgos = [];
@@ -157,6 +157,16 @@
       const hace = Math.round(dias(hoyIso) - dias(ultimo));
       hallazgos.push({ id: "extracto-atrasado", gravedad: "aviso", titulo: "El último extracto cargado está atrasado", n: 1, detalle: `El último movimiento es del ${ultimo} (hace ${hace} días): lo real de los meses siguientes aún no está.`, ir: "movements", ejemplos: [] });
     }
+    // N182 · `validateContracts` (canonical-debt-contracts.js) ya calcula estas incoherencias, pero ninguna pantalla las enseñaba. No calcula nada nuevo.
+    const nombreContrato = new Map((Array.isArray(contratos) ? contratos : []).map((c) => [String(c?.id), [c?.entity, c?.type].filter(Boolean).join(" · ") || "Contrato"]));
+    const deContratos = (codigo) => (Array.isArray(problemasContratos) ? problemasContratos : []).filter((p) => p && p.code === codigo);
+    const ejemplosContratos = (lista) => [...new Set(lista.map((p) => nombreContrato.get(String(p.contractId)) || "Contrato"))].slice(0, 3);
+    const duplicados = deContratos("duplicate-contract");
+    if (duplicados.length) hallazgos.push({ id: "contratos-duplicados", gravedad: "cambia-cifras", titulo: "Contratos repetidos (misma entidad, tipo y número)", n: duplicados.length, detalle: "Si es el mismo, su deuda y su cuota se cuentan dos veces. Si son dos distintos sin número de contrato, ponles el número para que no se confundan.", ir: "deuda-contratos", ejemplos: ejemplosContratos(duplicados) });
+    const sinCuota = deContratos("active-without-scheduled-payment");
+    if (sinCuota.length) hallazgos.push({ id: "contratos-activos-sin-cuota", gravedad: "cambia-cifras", titulo: "Contratos activos con deuda pendiente y sin cuota", n: sinCuota.length, detalle: "La previsión no paga nada de ellos. Si están en pausa, márcalos como suspendidos; si no, falta su cuota.", ir: "deuda-contratos", ejemplos: ejemplosContratos(sinCuota) });
+    const suspendidosConCuota = deContratos("suspended-with-scheduled-payment");
+    if (suspendidosConCuota.length) hallazgos.push({ id: "contratos-suspendidos-con-cuota", gravedad: "ordena", titulo: "Contratos suspendidos que aún llevan cuota", n: suspendidosConCuota.length, detalle: "Un contrato suspendido no paga: o ya se reanudó, o la cuota sobra.", ir: "deuda-contratos", ejemplos: ejemplosContratos(suspendidosConCuota) });
     const sinExtracto = cuentasSinExtracto(filas, hoyIso);
     if (sinExtracto.length) hallazgos.push({ id: "cuenta-sin-extracto", gravedad: "aviso", titulo: "Una cuenta lleva semanas sin movimientos mientras las demás siguen al día", n: sinExtracto.length, detalle: "Suele ser un extracto sin cargar: lo real de esa cuenta no cuenta desde entonces. Si la cuenta se cerró o ya no se usa, no hace falta hacer nada.", ir: "movements", ejemplos: sinExtracto.slice(0, 3).map((c) => `${c.cuenta} · último movimiento el ${c.ultimo} (hace ${c.hace} días)`) });
 
@@ -243,7 +253,14 @@
         saltosSaldo = Number(libro.quality?.balanceGapCount) || 0;
       }
     } catch { cuentas = null; saltosSaldo = 0; }
-    return { movimientos, hoy: hoyIso(), cuotasPlan, cuentas, saltosSaldo, formato: typeof root.money === "function" ? (n) => root.money(n, true) : null, reglas, motorReglas, diasTraspaso: root.FinanceCanonicalInternalTransfers?.DAYS };
+    let problemasContratos = [];
+    let contratos = [];
+    try {
+      const paquete = typeof debtContractBundle === "function" ? debtContractBundle() : null;
+      problemasContratos = paquete?.quality?.issues || [];
+      contratos = paquete?.contracts || [];
+    } catch { problemasContratos = []; contratos = []; }
+    return { movimientos, hoy: hoyIso(), cuotasPlan, cuentas, saltosSaldo, problemasContratos, contratos, formato: typeof root.money === "function" ? (n) => root.money(n, true) : null, reglas, motorReglas, diasTraspaso: root.FinanceCanonicalInternalTransfers?.DAYS };
   }
 
   function colocar(doc) {
