@@ -2271,6 +2271,106 @@ function handleDeudaContratosRemove(id) {
 // SVD-R1 (17/11/2026, «ponerlos realistas»): ¿la previsión paga las cuotas de los contratos? Cruza cada contrato con las partidas
 // de financiación del plan del mes que viene (lo que la previsión cuenta como deuda) por el nombre de la entidad y el importe
 // (`matchPlanInstallments`, canonical-debt-contracts.js). Solo lo enseña: no cambia el plan. Plegado (XGO-01).
+// N176 (17/12/2026; solo con ?v3=1) · de «No está en el plan» a la acción. Con la cuota de un contrato activo que el plan no paga, «Añadir al
+// plan» propone UNA partida de financiación (la del contrato: entidad, cuota) en cada mes abierto desde el mes que viene hasta la última cuota
+// (o el final de la previsión) y enseña «Qué pasará con el suelo» (la simulación en seco de N75: previsionV2VistaPrevia) ANTES de escribir. Nada
+// se guarda hasta «Aplicar»; reutiliza customPlanningRows (la misma partida que «+ Partida»), así que se cambia y se borra en Plan › Partidas, y
+// «Deshacer» la quita entera. Si el plan no tiene un bloque de financiación, no propone nada y lo dice (no inventa bloques). Solo cuotas
+// «fuera del plan»: no toca partidas que ya existen (importe distinto, ¿es esta?, suspendidas) porque eso cambia lo que el hogar escribió.
+let deudaCuotaArreglo = null; // { id, fase: "vista", filas, desde, hasta } · { id, fase: "hecho", rowId, label, n }
+
+function deudaCuotaArregloActivo() {
+  const d = globalThis.document?.documentElement?.dataset || {};
+  return d.v3 === "1" && d.tema === "v2" && typeof previsionV2VistaPrevia === "function";
+}
+
+function deudaCuotaArregloSeccion() {
+  const secciones = baseData?.monthlyPlanning?.sections || [];
+  return secciones.find((s) => s.kind === "expense" && normalizedText(s.name).includes("financi")) || null;
+}
+
+/** Las filas que se añadirían, o { error }. Puro: no escribe. */
+function deudaCuotaArregloFilas(contractId, modelo = svdCuotasPlanModelo()) {
+  const item = modelo?.items?.find((x) => x.id === contractId);
+  const contrato = debtContractSourceRows().find((c) => c.id === contractId);
+  if (!item || !contrato || item.status !== "fuera-del-plan" || !(item.payment > 0)) return { error: "Esta cuota ya no está fuera del plan." };
+  const seccion = deudaCuotaArregloSeccion();
+  if (!seccion) return { error: "El plan no tiene un bloque de financiación donde ponerla: créalo en Plan › Partidas y vuelve aquí." };
+  const meses = forecastMonths();
+  const inicio = Math.max(0, meses.findIndex((m) => m.key === modelo.monthKey));
+  const tope = Math.floor(Number(contrato.remainingInstallments) || 0);
+  let candidatos = meses.slice(inicio).filter((m) => !(typeof isClosedMonthKey === "function" && isClosedMonthKey(m.key)));
+  if (tope > 0) candidatos = candidatos.slice(0, tope);
+  if (!candidatos.length) return { error: "No quedan meses abiertos en la previsión donde añadirla." };
+  const id = `custom-expense-cuota-${Date.now()}`;
+  const filas = candidatos.map((m) => ({ id, custom: true, kind: "expense", sectionName: seccion.name, label: item.label, monthKey: m.key, plannedValue: round2(item.payment) }));
+  return { filas, item, desde: candidatos[0].label, hasta: candidatos.at(-1).label, seccion: seccion.name, limitada: tope > 0 && tope < meses.length - inicio };
+}
+
+function deudaCuotaArregloHtml(item) {
+  if (!deudaCuotaArregloActivo()) return "";
+  const a = deudaCuotaArreglo && deudaCuotaArreglo.id === item.id ? deudaCuotaArreglo : null;
+  if (a?.fase === "hecho") {
+    return `<div class="prev-v2-ajuste" role="status" data-deuda-cuota-arreglo="hecho"><p class="e19-kpi-note">Añadida «${escapeHtml(a.label)}» en ${a.n} ${a.n === 1 ? "mes" : "meses"}. La previsión ya la cuenta; se cambia o se borra en Plan › Partidas. <button type="button" class="hoy-v2-link" data-deuda-cuota-arreglo-deshacer>Deshacer</button></p></div>`;
+  }
+  if (a?.fase === "vista") {
+    const today = isoLocalDate(new Date());
+    const vista = previsionV2VistaPrevia([], today, { filas: a.filas });
+    const f = a.filas[0];
+    const boton = vista.estado && typeof previsionV2VistaBoton === "function"
+      ? previsionV2VistaBoton(vista.estado, "data-deuda-cuota-arreglo-aplicar")
+      : `<button type="button" class="e19-btn e19-btn-primary" data-deuda-cuota-arreglo-aplicar>Aplicar</button>`;
+    return `<div class="e19-card prev-v2-ajuste" role="group" aria-label="Añadir la cuota al plan" data-deuda-cuota-arreglo="vista">
+      <p><strong>Qué ocurrirá:</strong> se añade la partida «${escapeHtml(f.label)}» de ${escapeHtml(money(f.plannedValue, true))} al mes en «${escapeHtml(f.sectionName)}», de ${escapeHtml(a.desde)} a ${escapeHtml(a.hasta)} (${a.filas.length} ${a.filas.length === 1 ? "mes" : "meses"}${a.limitada ? ", hasta la última cuota del contrato" : ""}). No toca ninguna otra partida.</p>
+      ${vista.html}
+      <p>${boton} <button type="button" class="hoy-v2-link" data-deuda-cuota-arreglo-cancelar>Cancelar</button></p>
+    </div>`;
+  }
+  return `<div data-deuda-cuota-arreglo="cerrado"><button type="button" class="hoy-v2-link" data-deuda-cuota-arreglo-ver="${escapeHtml(item.id)}">Añadir al plan…</button> <small>Antes de guardar se ve qué pasa con el suelo.</small></div>`;
+}
+
+function deudaCuotaArregloClick(event) {
+  const boton = event.target.closest?.("[data-deuda-cuota-arreglo-ver],[data-deuda-cuota-arreglo-aplicar],[data-deuda-cuota-arreglo-cancelar],[data-deuda-cuota-arreglo-deshacer]");
+  if (!boton || !deudaCuotaArregloActivo()) return;
+  const li = boton.closest("[data-deuda-cuota-plan]");
+  const id = li?.dataset.deudaCuotaPlan || deudaCuotaArreglo?.id;
+  const tiene = (nombre) => boton.hasAttribute(`data-deuda-cuota-arreglo-${nombre}`);
+  if (tiene("ver")) {
+    const r = deudaCuotaArregloFilas(id);
+    if (r.error) { announceStatus(r.error); deudaCuotaArreglo = null; }
+    else deudaCuotaArreglo = { id, fase: "vista", filas: r.filas, desde: r.desde, hasta: r.hasta, limitada: r.limitada };
+  } else if (tiene("cancelar")) {
+    globalThis.previsionV2Peligro?.().reiniciar();
+    deudaCuotaArreglo = null;
+  } else if (tiene("aplicar") && deudaCuotaArreglo?.fase === "vista") {
+    if (typeof laboratorioWriteGuard === "function" && laboratorioWriteGuard("Añadir la cuota al plan")) return;
+    const a = deudaCuotaArreglo;
+    const hoy = isoLocalDate(new Date());
+    if (typeof previsionV2VistaPideConfirmar === "function" && previsionV2VistaPideConfirmar(previsionV2VistaPrevia([], hoy, { sincrono: true, filas: a.filas }).estado)) { renderDeudaContratos(); return; }
+    globalThis.previsionV2Peligro?.().reiniciar();
+    a.filas.forEach((fila) => customPlanningRows.push(fila));
+    saveCustomPlanningRows();
+    deudaCuotaArreglo = { id: a.id, fase: "hecho", rowId: a.filas[0].id, label: a.filas[0].label, n: a.filas.length };
+    refreshAllSectionsAfterDataChange();
+    announceStatus(`Añadida «${a.filas[0].label}» al plan en ${a.filas.length} meses. La previsión ya la cuenta.`);
+  } else if (tiene("deshacer") && deudaCuotaArreglo?.fase === "hecho") {
+    const rowId = deudaCuotaArreglo.rowId;
+    customPlanningRows = customPlanningRows.filter((fila) => fila.id !== rowId);
+    saveCustomPlanningRows();
+    deudaCuotaArreglo = null;
+    refreshAllSectionsAfterDataChange();
+    announceStatus("Cuota quitada del plan.");
+  } else return;
+  renderDeudaContratos();
+  const caja = document.getElementById("deudaCuotasPlan");
+  if (caja) caja.open = true;
+  caja?.querySelector("[data-deuda-cuota-arreglo] button, [data-deuda-cuota-plan] button")?.focus?.();
+}
+if (typeof document !== "undefined" && !globalThis.__deudaCuotaArregloEscucha) {
+  globalThis.__deudaCuotaArregloEscucha = true;
+  document.addEventListener("click", deudaCuotaArregloClick);
+}
+
 const DEUDA_CUOTAS_PLAN_ESTADOS = {
   "en-plan": { label: "En el plan", tone: "e19-badge-success" },
   "importe-distinto": { label: "En el plan, otro importe", tone: "e19-badge-warning" },
@@ -2289,7 +2389,8 @@ function deudaContratosCuotasPlanHtml(modelo) {
     const nota = item.status === "importe-distinto" ? ` (${item.diff > 0 ? "+" : ""}${money(item.diff, true)} frente al contrato)`
       : item.status === "por-importe" ? " (mismo importe, sin el nombre de la entidad)" : "";
     const cuota = item.payment > 0 ? `cuota ${money(item.payment, true)}` : "sin cuota";
-    return `<li data-deuda-cuota-plan="${escapeHtml(item.id)}"><strong>${escapeHtml(item.label)}</strong> · ${cuota} <span class="e19-badge ${estado.tone}">${escapeHtml(estado.label)}</span>${item.row ? `<br><small>Partida: ${partida}${escapeHtml(nota)}</small>` : ""}</li>`;
+    const arreglo = item.status === "fuera-del-plan" || (deudaCuotaArreglo?.id === item.id && deudaCuotaArreglo.fase === "hecho") ? deudaCuotaArregloHtml(item) : ""; // N176: tras Aplicar la cuota ya está «en el plan» y aun así hay que ver el «Deshacer»
+    return `<li data-deuda-cuota-plan="${escapeHtml(item.id)}"><strong>${escapeHtml(item.label)}</strong> · ${cuota} <span class="e19-badge ${estado.tone}">${escapeHtml(estado.label)}</span>${item.row ? `<br><small>Partida: ${partida}${escapeHtml(nota)}</small>` : ""}${arreglo}</li>`;
   }).join("");
   const t = modelo.totals || {};
   const resumen = [];
@@ -2299,7 +2400,7 @@ function deudaContratosCuotasPlanHtml(modelo) {
   const huerfanas = (modelo.orphanRows || []).length
     ? `<p class="e19-kpi-note">Partidas de financiación del plan sin contrato: ${modelo.orphanRows.map((row) => `«${escapeHtml(row.label)}» (${money(row.amount, true)})`).join(", ")}. O son deudas que faltan en Contratos, o el nombre de la partida no dice la entidad.</p>`
     : "";
-  return `<details id="deudaCuotasPlan">
+  return `<details id="deudaCuotasPlan"${deudaCuotaArreglo ? " open" : ""}>
       <summary>¿Están las cuotas en el plan? (${mes})</summary>
       <p class="e19-kpi-note">La previsión cuenta como deuda las partidas de financiación de Plan › Mes. Aquí se cruzan con la cuota de cada contrato, por el nombre de la entidad y el importe. No se cambia nada.</p>
       <ul>${filas}</ul>

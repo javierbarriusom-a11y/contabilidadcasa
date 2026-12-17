@@ -203,7 +203,7 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N173 | Reglas que se contradicen (en «Revisar mis datos») | ✅ **hecha 16/12 (`?v3=1`)**: solo reglas que empatan en concreción; la más concreta manda por diseño | |
 | N174 | Transferencia interna sin pareja | ✅ **hecha 16/12 (`?v3=1`)**: séptima comprobación de «Revisar mis datos»; ±2 días como Movimientos; excluye la devolución de un adelanto | |
 | N175 | Cuadre de saldo declarado frente a movimientos | ✅ **hecha 16/12 como enlace (`?v3=1`)**: ya existía en Cierre y en el libro; «Revisar mis datos» los muestra sin recalcular | |
-| N176 | Cuotas fuera del plan: «Añadir al plan» con vista previa | ⏳ | **escribe en el plan: pide tu «sí»** |
+| N176 | Cuotas fuera del plan: «Añadir al plan» con vista previa | ✅ 17/12 (`?v3=1`) | Con tu «sí» del 17/12; solo cuotas «fuera del plan», `views/deuda.js` |
 | N177 | Copia verificada sin restaurar | ⏳ **ya existe: la copia se valida (esquema + checksum) en reserva antes de aplicarse. Consulta al propietario** | Mi voto: no construir |
 | N178 | Qué se sobrescribió al sincronizar (Supabase) | ⏳ **ya existe en gran parte («resolver conflictos» con versión y huella de la nube). Consulta al propietario** | Lo único nuevo: listar qué almacenes difieren |
 | N179 | Sensibilidad de la previsión («¿y si los ingresos bajan un 10 %?») | ⏳ **ya existe (`canonical-forecast-sensitivity.js`, PV6, y pruebas de estrés). Consulta al propietario** | Mi voto: no construir |
