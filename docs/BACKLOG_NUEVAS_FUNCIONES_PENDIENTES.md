@@ -1,4 +1,4 @@
-# Backlog de funcionalidades nuevas pendientes (N25-N180) · 16/12/2026
+# Backlog de funcionalidades nuevas pendientes (N25-N181) · 16/12/2026
 
 > Mapa de todos los backlogs del repositorio: [`../BACKLOG_INDICE.md`](../BACKLOG_INDICE.md)
 
@@ -35,7 +35,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N73 | Lo que se repite y el plan no cuenta | ⏸ | Une N51 |
 | N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
 | N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ✅ **construida el 10/12 solo con `?v3=1`** (D-N90 d); falta verla en uso y en iPhone | Simula en seco, sin tocar `app.js`; mide total de liquidez vs suelo; ver `PROJECT_STATE.md` 10/12 (4) |
-| N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ | Barata |
+| N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ **17/12: ya existe como «Ajustes hechos» (N162, solo «Ajustar»)** | **Propuesta: cerrar. Consulta al propietario** |
 | N77 | Alcance visible del ajuste (hasta qué mes) | ⏸ | Cierra el fallo de ventana |
 | N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ✅ **hecha 16/12 como N165 (lectura orientativa)** | Falta confirmar y usarla (N67/N79); cambia cifras |
 | N79 | Banda de incertidumbre en el gráfico | ⏳ | Grande: decidir tras ver N75 en uso |
@@ -58,7 +58,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | **N107** | Copia de seguridad cifrada con una frase (hoy se descarga en claro) | ⏸ **la primera en construirse al descongelar** (D-N88 a) | Alta |
 | **N109** | «Preparar diagnóstico»: los datos de la previsión listos para pedir ayuda | ⏸ (D-N88 a) | Alta |
 | **N117** | Respuestas de «¿Te sirve?» ligadas a su capacidad | ⏸ (aprobada el 9/12) | Una respuesta «no» solo informa, no retira |
-| N110 | «Revisar mis datos»: coherencia de todo en un toque | ⏳ | — |
+| N110 | «Revisar mis datos»: coherencia de todo en un toque | ✅ 17/12: es N171 (`?v3=1`) | **Propuesta: cerrar. Consulta al propietario** |
 | N89 | «¿De dónde sale esta cifra?» en toda la app | ⏳ | Es la defensa contra las dos medidas de «colchón» |
 | N33 | Dos móviles: «lo de aquí» o «lo de allí» | ⏳ | Solo con un segundo móvil |
 | N114 | Funciones en prueba con caducidad y voto | 🟡 **cubierta en lo esencial el 12/12 con N137**: las funciones de `?v3=1` tienen ficha con fecha de revisión y «Graduar» / «Dos semanas más»; no hay «Quitarla» ni se retiran las banderas de URL | Quitar una función es decisión del hogar |
@@ -199,6 +199,7 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
 | N171 | «Revisar mis datos» (N110 recortada) | ✅ **hecha 16/12 (`?v3=1`)** | 6 comprobaciones, solo lee |
+| N181 | «Revisar mis datos»: una cuenta que dejó de traer movimientos (comprobación 11) | ✅ 17/12 (`?v3=1`) | Auditoría del backlog contra el código: `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-17_N181.md` |
 | N172 | Duplicados probables entre extractos | ⏳ **ya existe en parte: el libro marca duplicados por identidad. Consulta al propietario** | Mi voto: no crear la heurística difusa; solo enlazar el recuento del libro |
 | N173 | Reglas que se contradicen (en «Revisar mis datos») | ✅ **hecha 16/12 (`?v3=1`)**: solo reglas que empatan en concreción; la más concreta manda por diseño | |
 | N174 | Transferencia interna sin pareja | ✅ **hecha 16/12 (`?v3=1`)**: séptima comprobación de «Revisar mis datos»; ±2 días como Movimientos; excluye la devolución de un adelanto | |

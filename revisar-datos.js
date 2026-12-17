@@ -5,11 +5,11 @@
  * (una cuota que el plan no paga, un movimiento con fecha de mañana). Un botón en Ajustes › Datos recorre unas pocas comprobaciones y dice,
  * por gravedad, qué hay que mirar y a qué pantalla ir. SOLO LEE: no corrige nada, no guarda nada, no escribe en ningún almacén.
  *
- * Diez comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
+ * Once comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
  *  1. fecha de movimiento no válida · 2. movimiento con fecha posterior a hoy · 3. movimiento sin importe numérico ·
  *  4. último extracto atrasado (más de 45 días) · 5. cuotas de contratos que el plan no paga como el contrato (modelo de Deuda ya existente) ·
  *  6. partidas de financiación del plan sin contrato · 7. (N174) traspasos entre cuentas propias marcados a los que les falta su otra mitad · 8. (N173) reglas por palabras que empatan en concreción y mandan el mismo movimiento a partidas distintas ·
- *  9. (N175) saldo declarado que no cuadra con el último saldo del extracto (el cálculo de Cierre, `cierreAccountReconciliation`) · 10. saltos en la cadena de saldos del extracto (el recuento del libro).
+ *  9. (N175) saldo declarado que no cuadra con el último saldo del extracto (el cálculo de Cierre, `cierreAccountReconciliation`) · 11. (N181) una cuenta que dejó de traer movimientos mientras las demás siguen al día · 10. saltos en la cadena de saldos del extracto (el recuento del libro).
  * Las comprobaciones 9 y 10 NO calculan nada nuevo: leen el último libro calculado (`canonicalLedgerSnapshot`, sin recalcularlo, porque recalcular escribe) y lo enseñan aquí.
  * Lo que NO hace (a propósito): no detecta «el mismo movimiento dos veces» (el importador ya descarta duplicados por identidad); no avisa de reglas
  * donde una es más concreta que otra («amazon» y «amazon prime»: manda la concreta, por diseño; cada regla ya enseña sus choques en Clasificar, N101);
@@ -31,7 +31,7 @@
     { id: "ordena", titulo: "Ordena", tono: "e19-badge-warning" },
     { id: "aviso", titulo: "Solo aviso", tono: "e19-badge-neutral" },
   ]);
-  const TOTAL_COMPROBACIONES = 10;
+  const TOTAL_COMPROBACIONES = 11;
   const DIAS_TRASPASO = 2; // los mismos que canonical-internal-transfers.js (DAYS); si el motor está cargado, manda él
 
   const ISO = /^\d{4}-\d{2}-\d{2}/;
@@ -68,6 +68,38 @@
       if (par) { usados.add(m.i); usados.add(par.i); } else sin.push(m.fila);
     });
     return sin;
+  }
+
+  /**
+   * N181 · el «extracto atrasado» (comprobación 4) mira el último movimiento de TODAS las cuentas: con una cuenta al día, otra que dejó de
+   * llegar (la tarjeta, el extracto que no se cargó) queda tapada. Aquí se mira cuenta por cuenta, y solo cuando la comprobación 4 NO salta
+   * (si todo está atrasado, ya lo dice ella). Para no avisar de una cuenta que se cerró o que nunca se mueve, hace falta que la cuenta
+   * estuviera VIVA: ≥ 6 movimientos y movimientos en ≥ 3 meses distintos de los 6 que preceden a su último movimiento.
+   * @returns {Array<{ cuenta: string, ultimo: string, hace: number }>} las más atrasadas primero
+   */
+  function cuentasSinExtracto(filas, hoy, atraso = DIAS_ATRASO) {
+    if (!hoy) return [];
+    const porCuenta = new Map();
+    filas.forEach((fila) => {
+      const id = cuenta(fila);
+      const dia = diaValido(fila.date);
+      if (!id || !dia) return;
+      if (!porCuenta.has(id)) porCuenta.set(id, []);
+      porCuenta.get(id).push(dia);
+    });
+    const ultimoGlobal = [...porCuenta.values()].flat().sort().pop();
+    if (!ultimoGlobal || dias(hoy) - dias(ultimoGlobal) > atraso) return [];
+    const salida = [];
+    porCuenta.forEach((fechas, id) => {
+      if (fechas.length < 6) return;
+      const ultimo = fechas.reduce((a, b) => (a > b ? a : b));
+      const hace = Math.round(dias(hoy) - dias(ultimo));
+      if (hace <= atraso) return;
+      const desde = dias(ultimo) - 183;
+      const meses = new Set(fechas.filter((f) => dias(f) >= desde).map((f) => f.slice(0, 7)));
+      if (meses.size >= 3) salida.push({ cuenta: id, ultimo, hace });
+    });
+    return salida.sort((a, b) => b.hace - a.hace);
   }
 
   /**
@@ -125,6 +157,8 @@
       const hace = Math.round(dias(hoyIso) - dias(ultimo));
       hallazgos.push({ id: "extracto-atrasado", gravedad: "aviso", titulo: "El último extracto cargado está atrasado", n: 1, detalle: `El último movimiento es del ${ultimo} (hace ${hace} días): lo real de los meses siguientes aún no está.`, ir: "movements", ejemplos: [] });
     }
+    const sinExtracto = cuentasSinExtracto(filas, hoyIso);
+    if (sinExtracto.length) hallazgos.push({ id: "cuenta-sin-extracto", gravedad: "aviso", titulo: "Una cuenta lleva semanas sin movimientos mientras las demás siguen al día", n: sinExtracto.length, detalle: "Suele ser un extracto sin cargar: lo real de esa cuenta no cuenta desde entonces. Si la cuenta se cerró o ya no se usa, no hace falta hacer nada.", ir: "movements", ejemplos: sinExtracto.slice(0, 3).map((c) => `${c.cuenta} · último movimiento el ${c.ultimo} (hace ${c.hace} días)`) });
 
     const flojas = cuotasFlojas(cuotasPlan);
     if (flojas.length) hallazgos.push({ id: "cuotas-fuera-del-plan", gravedad: "cambia-cifras", titulo: "Cuotas de contratos que el plan no paga como el contrato", n: flojas.length, detalle: "La previsión es optimista o pesimista en esa cifra (Deuda › Contratos tiene el cruce con cada contrato).", ir: "deuda-contratos", ejemplos: flojas.slice(0, 3).map((item) => String(item.label || "Contrato")) });
@@ -247,5 +281,5 @@
 
   if (root && root.document && typeof module === "undefined") iniciar(root.document);
 
-  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, reglasEnConflicto, comprobar, resultadoHtml, tarjetaHtml, iniciar };
+  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, reglasEnConflicto, cuentasSinExtracto, comprobar, resultadoHtml, tarjetaHtml, iniciar };
 });
