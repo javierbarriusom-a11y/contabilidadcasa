@@ -245,7 +245,7 @@ function escenarioMotorKpiCardsHtml(baseSummary, scenarioSummary) {
 
   const rows = [
     escenarioMotorCompareRowHtml(
-      "Reserva protegida",
+      globalThis.document?.documentElement?.dataset?.tabler === "1" ? "Liquidez final" : "Reserva protegida",
       baseSummary.liquidezFinal,
       scenarioSummary.liquidezFinal,
       (value) => money(value, true),
@@ -516,6 +516,10 @@ function renderEscenarioSimular() {
     guardrailField.value = escenarioMotorGuardrailValue ?? "";
   }
 
+  const nota = qs("escenarioMotorCoincidencia");
+  if (nota) {
+    nota.hidden = globalThis.document?.documentElement?.dataset?.tabler !== "1" || escenarioMotorDecisions.length > 0;
+  }
   const body = qs("escenarioMotorDecisionsList");
   const empty = qs("escenarioMotorEmpty");
   const kpis = qs("escenarioMotorKpis");
@@ -871,7 +875,7 @@ function renderEscenarioMotorLivePreview() {
     : null;
   container.hidden = false;
   container.innerHTML = `<strong>Vista previa en vivo · sin añadir todavía</strong>
-    <p>Reserva protegida: ${money(beforeSummary.liquidezFinal ?? 0, true)} → ${money(afterSummary.liquidezFinal ?? 0, true)}
+    <p>${globalThis.document?.documentElement?.dataset?.tabler === "1" ? "Liquidez final" : "Reserva protegida"}: ${money(beforeSummary.liquidezFinal ?? 0, true)} → ${money(afterSummary.liquidezFinal ?? 0, true)}
       (${reserveDelta === null ? "—" : `${reserveDelta >= 0 ? "+" : ""}${money(reserveDelta, true)}`})</p>
     <p>Meses de colchón: ${(beforeSummary.mesesColchon ?? 0).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} → ${(afterSummary.mesesColchon ?? 0).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
       (${cushionDelta === null ? "—" : `${cushionDelta >= 0 ? "+" : ""}${cushionDelta.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`})</p>`;
@@ -1209,7 +1213,7 @@ function escenarioMotorSparkHtml(series, escala) {
 
 function escenarioMotorCompareTableHtml(baseSummary, entries, baseSeries = null) {
   const rows = [
-    ["Reserva protegida", (s) => (s.liquidezFinal !== null ? money(s.liquidezFinal, true) : "—")],
+    [globalThis.document?.documentElement?.dataset?.tabler === "1" ? "Liquidez final" : "Reserva protegida", (s) => (s.liquidezFinal !== null ? money(s.liquidezFinal, true) : "—")],
     ["Meses de colchón", (s) => (s.mesesColchon !== null ? s.mesesColchon.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—")],
     ["Fecha libre de deuda", (s) => escenarioMotorMonthLabel(s.libreDeDeuda)],
     ["Ahorro anual", (s) => (s.ahorroAnual !== null ? money(s.ahorroAnual, true) : "—")],

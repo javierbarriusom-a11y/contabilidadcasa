@@ -134,6 +134,18 @@
       .filter((nav, i, todas) => todas.indexOf(nav) === i);
   }
 
+  function prepararSimulacion(cabecera) {
+    const texto = cabecera.querySelector(":scope > div > .e19-subtitle");
+    if (!texto) return; // Al volver, el párrafo ya está en el desplegable.
+    cabecera.querySelector("h2").textContent = "Simular una decisión";
+    const ayuda = doc().createElement("details");
+    ayuda.className = "simular-ayuda";
+    const resumen = doc().createElement("summary");
+    resumen.textContent = "Cómo funciona";
+    texto.replaceWith(ayuda);
+    ayuda.append(resumen, texto);
+  }
+
   function colocarBajoCabecera() {
     const main = $("mainContent");
     const tira = $("topbarStatusStrip");
@@ -155,6 +167,10 @@
       if (ultimo.nextElementSibling !== nav) ultimo.after(nav);
       ultimo = nav;
     });
+    if (seccion.id === "escenario-simular" && doc().documentElement.dataset.tabler === "1") {
+      prepararSimulacion(cabecera);
+      ultimo = seccion.querySelector(":scope > .escenario-motor-layout") || ultimo;
+    }
     if (ultimo.nextElementSibling !== tira) ultimo.after(tira);
   }
 
