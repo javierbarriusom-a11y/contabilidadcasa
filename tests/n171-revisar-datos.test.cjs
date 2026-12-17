@@ -12,7 +12,7 @@ test("N171 · con datos que cuadran: ningún hallazgo y el mensaje «Todo cuadra
   const r = R.comprobar({ movimientos: [mov("2026-12-10", -20), mov("2026-12-14", 1500, "Nómina")], hoy: "2026-12-16", cuotasPlan: { items: [{ status: "en-plan", label: "Coche" }], orphanRows: [] } });
   assert.deepEqual(r.hallazgos, []);
   assert.equal(r.conAlgo, 0);
-  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 10 comprobaciones/);
+  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 11 comprobaciones/);
 });
 
 test("N171 · fecha no válida, fecha futura e importe no numérico, cada uno con su recuento y ejemplos", () => {
@@ -59,7 +59,7 @@ test("N171 · el resultado escapa el HTML y cada aviso lleva a su pantalla", () 
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img src=x/);
   assert.match(html, /data-revisar-datos-ir="movements"/);
-  assert.match(html, /1 de 10 comprobaciones con algo que mirar/);
+  assert.match(html, /1 de 11 comprobaciones con algo que mirar/);
 });
 
 test("N171 · cableado: se carga antes de app.js, está en la copia pública y en la caché; solo lee y no toca app.js", () => {
@@ -177,4 +177,35 @@ test("N175 · el cableado reutiliza el cálculo de Cierre y no recalcula el libr
   const js = read("revisar-datos.js");
   assert.match(js, /cierreAccountReconciliation\(libro\.entries\)/);
   assert.doesNotMatch(js, /refreshCanonicalLedger\(/, "no recalcula el libro: refreshCanonicalLedger guarda en el almacenamiento");
+});
+
+// N181 · el «extracto atrasado» mira el último movimiento de todas las cuentas; aquí, cuenta por cuenta. Datos INVENTADOS.
+const delMes = (cuenta, mes, dias) => dias.map((d) => ({ date: `${mes}-${String(d).padStart(2, "0")}`, amount: -10, movement: "Compra", accountId: cuenta }));
+const vivaHastaOctubre = () => ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"].flatMap((m) => delMes("tarjeta", m, [3, 17]));
+const alDia = () => ["2026-10", "2026-11", "2026-12"].flatMap((m) => delMes("corriente", m, [2, 9]));
+
+test("N181 · una cuenta viva que dejó de traer movimientos mientras otra sigue al día: aviso con su último día", () => {
+  const r = R.comprobar({ movimientos: [...vivaHastaOctubre(), ...alDia()], hoy: "2026-12-16" });
+  const h = r.hallazgos.find((x) => x.id === "cuenta-sin-extracto");
+  assert.ok(h, "debe avisar");
+  assert.equal(h.gravedad, "aviso");
+  assert.equal(h.n, 1);
+  assert.match(h.ejemplos[0], /tarjeta · último movimiento el 2026-10-17 \(hace 60 días\)/);
+  assert.ok(!r.hallazgos.some((x) => x.id === "extracto-atrasado"), "el global no salta");
+});
+
+test("N181 · no avisa si todo está atrasado (ya lo dice «extracto atrasado»), ni de una cuenta que nunca estuvo viva", () => {
+  const todoViejo = R.comprobar({ movimientos: vivaHastaOctubre(), hoy: "2026-12-16" });
+  assert.ok(todoViejo.hallazgos.some((x) => x.id === "extracto-atrasado"));
+  assert.ok(!todoViejo.hallazgos.some((x) => x.id === "cuenta-sin-extracto"));
+  const pocas = R.comprobar({ movimientos: [...delMes("ahorro", "2026-06", [5, 20]), ...alDia()], hoy: "2026-12-16" });
+  assert.ok(!pocas.hallazgos.some((x) => x.id === "cuenta-sin-extracto"), "con 2 movimientos no estuvo viva");
+  const cada6 = R.comprobar({ movimientos: [...["2025-01", "2025-03", "2025-05", "2025-08", "2026-01", "2026-02"].flatMap((m) => delMes("depo", m, [1])), ...alDia()], hoy: "2026-12-16" });
+  assert.ok(!cada6.hallazgos.some((x) => x.id === "cuenta-sin-extracto"), "movimientos en <3 de los 6 últimos meses: no estaba viva");
+});
+
+test("N181 · una cuenta al día no avisa y las filas sin cuenta se ignoran", () => {
+  const r = R.comprobar({ movimientos: [...alDia(), { date: "2026-05-01", amount: -5, movement: "Sin cuenta" }], hoy: "2026-12-16" });
+  assert.deepEqual(r.hallazgos, []);
+  assert.deepEqual(R.cuentasSinExtracto([], "2026-12-16"), []);
 });
