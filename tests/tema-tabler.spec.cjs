@@ -227,3 +227,84 @@ for (const width of [390, 1280]) {
     await comprobarMinimo();
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Decidir conserva los tipos, la comparación y el acceso a la revisión a ${width} px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date(2026, 11, 16, 12));
+    const seccion = page.locator("#escenario-simular");
+    const tipo = seccion.locator("#escenarioMotorType");
+    const nota = seccion.locator("#escenarioMotorCoincidencia");
+    const aplicar = seccion.locator("#escenarioMotorGoApply");
+    const tabla = seccion.locator("#escenarioMotorKpis table");
+    const ayuda = seccion.locator(".simular-ayuda summary");
+    const abrir = async (tema) => {
+      await page.goto(`/index.html?tema=${tema}#escenario-simular`);
+      await expect(tipo.locator("option").first()).toBeAttached({ timeout: 15000 });
+    };
+    const catalogo = () => tipo.evaluate((el) => Array.from(el.options, (o) => [o.value, o.text]));
+    const saldos = () => seccion.locator("#topbarStatusStrip .topbar-status-figure").allTextContents();
+    const simular = async () => {
+      await tipo.selectOption("imprevisto");
+      await seccion.locator("#escenarioMotorField_importe").fill("1200");
+      await seccion.locator("#escenarioMotorForm button[type=submit]").click();
+      await expect(tabla.locator("tbody tr")).toHaveCount(6);
+      return tabla.locator("tbody tr").evaluateAll((filas) => filas.map((fila) => Array.from(fila.cells).slice(1).map((td) => td.textContent)));
+    };
+
+    await abrir("v2");
+    await expect(nota).toBeHidden();
+    await expect(ayuda).toHaveCount(0);
+    const texto = await seccion.locator(".section-title .e19-subtitle").textContent();
+    const tipos = await catalogo();
+    const cifras = await saldos();
+    expect(cifras.length).toBeGreaterThanOrEqual(5);
+    const valores = await simular();
+    await expect(tabla.locator("tbody td").first()).toHaveText("Reserva protegida");
+
+    await abrir("tabler");
+    await expect(seccion.locator(".section-title h2")).toHaveText("Simular una decisión");
+    await expect(seccion.locator(".visual-controls .e19-badge")).toBeVisible();
+    await expect(seccion.locator(".escenario-motor-layout + #topbarStatusStrip")).toBeVisible();
+    expect(await saldos()).toEqual(cifras);
+    expect(await catalogo()).toEqual(tipos);
+    await expect(nota).toBeVisible();
+    await expect(aplicar).toBeDisabled();
+    if (width === 390) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      const boton = await seccion.locator("#escenarioMotorForm button[type=submit]").boundingBox();
+      const barra = await page.locator("#barraDestinosV2").boundingBox();
+      expect(boton.y + boton.height).toBeLessThan(barra.y);
+    }
+    await ayuda.press("Enter");
+    await expect(seccion.locator(".simular-ayuda p")).toBeVisible();
+    await expect(seccion.locator(".simular-ayuda p")).toHaveText(texto);
+    await ayuda.press("Enter");
+    await seccion.locator("#escenarioMotorCustomToggle").click();
+    await expect(seccion.locator("#escenarioMotorCustomLabel")).toBeVisible();
+    await seccion.locator("#escenarioMotorCustomToggle").click();
+    await expect(seccion.locator("#escenarioMotorGuardrail")).toBeVisible();
+    expect(await simular()).toEqual(valores);
+    await expect(nota).toBeHidden();
+    await expect(tabla.locator("tbody td").first()).toHaveText("Liquidez final");
+    await expect(tabla.locator("tbody tr").first().locator("td").last()).toHaveText("-1.200 €");
+    await seccion.locator("#escenarioMotorFamilyToggle").click();
+    await expect(seccion.locator("#escenarioMotorFamilyCard")).toBeVisible();
+    await seccion.locator("#escenarioMotorFamilyToggle").click();
+    await expect(tabla).toBeVisible();
+    await aplicar.click();
+    await expect(page.locator("#escenarioAplicarKpis tbody td").first()).toHaveText("Liquidez final");
+    await page.locator("#escenarioAplicarBack").click();
+    await seccion.locator("[data-escenario-motor-remove]").click();
+    await expect(nota).toBeVisible();
+    await expect(aplicar).toBeDisabled();
+    await seccion.locator('[data-e17-target="escenario-guardados"]').click();
+    await expect(page.locator("#escenario-guardados #topbarStatusStrip")).toBeVisible();
+    await page.locator('#escenario-guardados [data-e17-target="escenario-simular"]').click();
+    await expect(ayuda).toHaveCount(1);
+    await expect(seccion.locator(".e19-registrar-tab")).toHaveCount(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

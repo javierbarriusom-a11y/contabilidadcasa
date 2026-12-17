@@ -1,6 +1,8 @@
 # Rediseño · estado, decisiones y siguiente paso (léelo antes de tocar cualquier pantalla)
 
-> **16/12/2026 · Plan → Previsión en revisión, [PR #839](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/839).** El propietario aprobó distinguir el mínimo fijo del total y el día seleccionado manteniendo las tres lecturas. [Inventario y pruebas](TABLER_PREVISION.md). Los cambios se limitan al piloto Tabler y quedan pendientes de aprobación para publicar.
+> **17/12/2026 · Decidir → Simular en revisión, [PR #840](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/840).** El propietario eligió la ayuda desplegable, el aviso visible, la explicación de las dos líneas y «Liquidez final» en la comparación. Se mantienen los 13 tipos y los accesos del formulario. [Inventario, pruebas y decisión pendiente](TABLER_DECIDIR.md). Depende de la corrección independiente de «Peor mes» [#841](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/841). Sin autorización de publicación.
+>
+> **17/12/2026 · Plan → Previsión integrada, [PR #839](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/839).** El propietario aprobó distinguir el mínimo fijo del total y el día seleccionado manteniendo las tres lecturas. [Inventario y pruebas](TABLER_PREVISION.md). El propietario autorizó la publicación con las ocho comprobaciones en verde. Tabler sigue siendo opcional.
 >
 > **16/12/2026 · Decisiones de caja aprobadas.** En el piloto de Hoy se muestra el menor margen diario hasta justo antes del próximo cobro y se conserva el cierre mensual aparte. Hoy y Previsión mantienen sus proyecciones e indican el saldo de partida. [Dependencia funcional #836](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/836) previa a la integración visual de #833. [Casos y ejemplo de comprobación](PILOTO_TABLER.md).
 >
