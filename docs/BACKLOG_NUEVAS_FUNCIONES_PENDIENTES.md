@@ -25,31 +25,31 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | # | Qué | Estado | Voto / dependencia |
 |---|---|---|---|
 | N65 fases B-E | Acciones de la hoja de una ocurrencia, conciliación, toda la app lee la Agenda, carril de inciertos | ⏸ desde el 23/12 (D-N75 d) | La fase A ya existe tras bandera |
-| N66 | Ajustar una ocurrencia (fecha e importe «solo esta vez / en adelante») | ⏸ | **Después de N75 y N77** (D-N79) |
-| N67 | Carril de inciertos «con y sin» | ⏸ | Necesita evento de ingreso en los escenarios; base: N78 |
-| N68 | Conciliación previsto ↔ real al importar | ⏸ | Umbrales con el hogar sintético |
-| N69 | Precisión por ocurrencia («19 de 24 en fecha») | ⏸ | Objetivo ≥ 80 % en fecha a tres meses |
-| N70 | Hoy › «Próximos 7 días» | ⏸ ✂ | Solo si sale otra cosa de Hoy (N29) |
+| N66 | Ajustar una ocurrencia (fecha e importe «solo esta vez / en adelante») | ⏸ | **Después de N75 y N77** (D-N79) **→ PV-1** (propuesta 18/12) |
+| N67 | Carril de inciertos «con y sin» | ⏸ | Necesita evento de ingreso en los escenarios; base: N78 **→ PV-5** (propuesta 18/12) |
+| N68 | Conciliación previsto ↔ real al importar | ⏸ | Umbrales con el hogar sintético **→ PV-3** (propuesta 18/12) |
+| N69 | Precisión por ocurrencia («19 de 24 en fecha») | ⏸ | Objetivo ≥ 80 % en fecha a tres meses **→ PV-7** (propuesta 18/12) |
+| N70 | Hoy › «Próximos 7 días» | ⏸ ✂ | Solo si sale otra cosa de Hoy (N29) **→ PV-10** (propuesta 18/12) |
 | N71 | Avisos del día anterior | ⏸ | Límite: PWA instalada (A1); alternativa `.ics` |
 | N72 | «+ Movimiento previsto» puntual | ✅ **hecha el 12/12** (`?v3=1`, en Plan › Previsión) | Partida de un solo mes con vista previa del suelo y segundo toque; sin repetición ni botón en la Agenda |
-| N73 | Lo que se repite y el plan no cuenta | ⏸ | Une N51 |
+| N73 | Lo que se repite y el plan no cuenta | ⏸ | Une N51 **→ PV-9** (propuesta 18/12) |
 | N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
 | N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ✅ **construida el 10/12 solo con `?v3=1`** (D-N90 d); falta verla en uso y en iPhone | Simula en seco, sin tocar `app.js`; mide total de liquidez vs suelo; ver `PROJECT_STATE.md` 10/12 (4) |
-| N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ **17/12: ya existe como «Ajustes hechos» (N162, solo «Ajustar»)** | **Propuesta: cerrar. Consulta al propietario** |
-| N77 | Alcance visible del ajuste (hasta qué mes) | ⏸ | Cierra el fallo de ventana |
+| N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ **17/12: ya existe como «Ajustes hechos» (N162, solo «Ajustar»)** | **Propuesta: cerrar. Consulta al propietario** **→ PV-1** (propuesta 18/12) |
+| N77 | Alcance visible del ajuste (hasta qué mes) | ⏸ | Cierra el fallo de ventana **→ PV-1** (propuesta 18/12) |
 | N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ✅ **hecha 16/12 como N165 (lectura orientativa)** | Falta confirmar y usarla (N67/N79); cambia cifras |
-| N79 | Banda de incertidumbre en el gráfico | ⏳ | Grande: decidir tras ver N75 en uso |
+| N79 | Banda de incertidumbre en el gráfico | ⏳ | Grande: decidir tras ver N75 en uso **→ PV-5** (propuesta 18/12) |
 | N80 | Tarjetas por titular | ⏳ | Arregla la asignación cruzada |
-| N81 | Borrador de previsión («Probar cambios») | ⏳ | Mi voto: recortar a N75 + N76 |
+| N81 | Borrador de previsión («Probar cambios») | ⏳ | Mi voto: recortar a N75 + N76 **→ PV-1** (propuesta 18/12) |
 | N82 | Ficha de consulta de una página | ⏳ | Depende de A3 opción 2 |
 | N83 | Vista calendario de la Agenda | ❌ descartada | Hogar 18/12: «Sí» (B3) |
-| N84 | Ritmo del mes en Hoy | ⏳ | — |
-| N93 | La Renta como movimiento previsto | ⏳ | Caso de N72 |
+| N84 | Ritmo del mes en Hoy | ⏳ | — **→ PV-10** (propuesta 18/12) |
+| N93 | La Renta como movimiento previsto | ⏳ | Caso de N72 **→ PV-8** (propuesta 18/12) |
 | N96 | Metas con fecha, dentro de la Agenda | ✅ **hecha 15/12 (`?v3=1`+`?agenda=1`), recortada** | Hitos informativos aparte, no salidas de caja (premisa corregida: no están en el motor diario). Sin editar ni filtros. |
-| N116 | «El día que vais justos», aprendido del pasado | ⏳ | Necesita un año de datos |
-| N48 | Aviso de renovación | ⏳ | Tras medir N19 con datos reales |
-| N52 | Calendario de caja a 90 días | ⏳ | Encaja en «¿Llego?» |
-| N90 (resto) | Anclar la previsión al último saldo real | ⏳ | Cambia cifras: consultar |
+| N116 | «El día que vais justos», aprendido del pasado | ⏳ | Necesita un año de datos **→ PV-7** (propuesta 18/12) |
+| N48 | Aviso de renovación | ⏳ | Tras medir N19 con datos reales **→ PV-8** (propuesta 18/12) |
+| N52 | Calendario de caja a 90 días | ⏳ | Encaja en «¿Llego?» **→ PV-10** (propuesta 18/12) |
+| N90 (resto) | Anclar la previsión al último saldo real | ⏳ | Cambia cifras: consultar **→ PV-4** (propuesta 18/12) |
 
 ### 2.2 Datos a salvo, confianza y revisión
 
@@ -90,7 +90,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N63 | Comparar dos cosas cualesquiera | ⏳ | Única de pura novedad de N55-N64 |
 | N111 | «Lo que os ha costado el dinero en 2026» | ⏳ | — |
 | N112 | Ficha de un bien (lo que cuesta de verdad el coche) | ⏳ | — |
-| N92 | Documentos con fecha | ⏳ | — |
+| N92 | Documentos con fecha | ⏳ | — **→ PV-8** (propuesta 18/12) |
 | N87 | Bancos conectados | ⏳ | Alto riesgo (PSD2, E10) |
 | N91 | Diario de decisiones (revisión a 3, 6 y 12 meses) | ⏳ | — |
 
@@ -103,7 +103,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N41 ✂ | Un solo backlog (`BACKLOG_VIVO.md`) | ⏳ | **Este documento hace de puente** sin tocar `CLAUDE.md`; N41 sigue esperando D-N68 (e) |
 | N42 ✂ | CI según lo que cambia | ❌ descartada | Hogar 18/12: «Sí» (B3) |
 | N43 ✂ | #702 «aterriza o se cierra» y cuatro módulos sin uso | ⏳ | D-N68 (f) |
-| N51 ✂ | Un solo detector de gasto fantasma | ⏳ | Toca `app.js` (techo ARQ-4) |
+| N51 ✂ | Un solo detector de gasto fantasma | ⏳ | Toca `app.js` (techo ARQ-4) **→ PV-9** (propuesta 18/12) |
 | N108 | «Pegar del banco» | ⏳ | — |
 | N97 | Hoy instantáneo | 🟡 se mide | Solo si el iPhone pasa de 1,5 s |
 
@@ -186,7 +186,7 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N163 | Mapa de pagos y Esperados leen la Agenda (N65-C recortada, con N96) | ✅ **hecha 15/12 (`?v3=1`), muy recortada** | **Premisa corregida:** Esperados mira lo que YA debió llegar y la Agenda solo mira hacia delante: no se unen. Midiendo con un hogar sembrado, **los importes coinciden y la fecha no**: el seguro figura el día 5 en el mapa (fecha declarada) y el 8 en la previsión de caja (día estimado por convención). Hecho: cada pago del mapa dice qué fecha e importe le da la previsión de caja y avisa si no coinciden (`cotejar`, solo lectura, no cambia cifras). **Abierto (D-N92 e):** ¿la fecha declarada de un seguro debe mandar sobre el día 8? Cambiaría la previsión. N96 (metas en la Agenda) **no** se ha hecho |
 | N164 | «Por revisar»: lo que la previsión no sabe (une N73 y la tarjeta «no cuenta X €») | ✅ **hecha 16/12 (`?v3=1`), muy recortada** | **P1**, L; tope de 5 filas, contador de uso |
 | N165 | Naturaleza de la partida sugerida (N78) | ✅ **hecha 16/12 (`?v3=1`), muy recortada** | P2, tras N164 |
-| N166 | La previsión parte del último saldo real (N90 resto) | ⏳ | **Cambia cifras: consultar con la tabla de diferencias** |
+| N166 | La previsión parte del último saldo real (N90 resto) | ⏳ | **Cambia cifras: consultar con la tabla de diferencias** **→ PV-4** (propuesta 18/12) |
 | N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ✅ **hecha 16/12 (`?v3=1`), recortada** | P2, S |
 | N168 | Una frase de veredicto con confianza, igual en Hoy y Previsión | ✅ **hecha 16/12 (`?v3=1`), recortada** | **P1**, S-M; depende de N161 |
 | N169 | Tarjetas por titular (N80) | ❌ descartada | Hogar 18/12: «Sí» (B3) |
@@ -232,3 +232,21 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 1. Al cerrar una sesión, si una «N» cambia de estado, se corrige **aquí** y en su documento de origen.
 2. Las diez propuestas semanales nuevas se añaden a la tabla que toque (con su número) el mismo día que se guardan.
 3. Una «N» solo sale de este documento si pasa a ✅ (con la entrada de `PROJECT_STATE.md` que lo prueba) o si el hogar la descarta con su «no» (se deja la línea, tachada, con la fecha).
+
+## Refactor de Previsiones (propuesta del 18/12/2026) — identificadores provisionales, sin numerar
+
+`docs/PROPUESTA_REFACTOR_PREVISIONES_2026-12-18.md`: libro único de ocurrencias (ajustar fecha e importe «solo esta vez / en adelante», estado llegó/tarde/no llegará, cola de fechas por confirmar,
+anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibir A1-A4 y B1-B10.** Las filas marcadas «→ PV-n» arriba se pliegan en estas piezas; **ninguna se retira sin la decisión del propietario** (D-PV c).
+
+| Id | Pieza | Pliega | Estado |
+|---|---|---|---|
+| PV-1 | Ajustar una ocurrencia (fecha, importe; esta vez / en adelante; vista previa; deshacer) | N66, N77, N76, N81 | ⏳ **P1**; espera D-PV b |
+| PV-2 | Identidad estable de ocurrencia (clave de la partida en el evento) | — (prerrequisito) | ✅ **hecha 18/12** (sin bandera, sin cambio de cifras); queda el almacén versionado, que entra con PV-1 |
+| PV-3 | Estado de la ocurrencia (llegó / tarde / no llegará): una sola verdad | N68, WP-14/27 | ⏳ P1 |
+| PV-4 | Anclar a lo último real | N166, N90 resto | ⏳ **espera el «sí» del hogar** (cambia cifras; tabla del 18/12) |
+| PV-5 | Carril de inciertos «con y sin» | N67, N79 | ⏳ P2 |
+| PV-6 | Cola de fechas por confirmar | amplía N164 y N170 | ⏳ **P1** |
+| PV-7 | Precisión por ocurrencia y en el Cierre | N69, N116 | ⏳ P2 |
+| PV-8 | Vencimientos con fecha como ocurrencias | N93, N48, N92 | ⏳ P2 |
+| PV-9 | Lo que se repite y el plan no cuenta | N73, N51 | ⏳ P2; toca `app.js`: consultar |
+| PV-10 | Hoy lee el libro: «Próximos 7 días» | N70, N84, N52 | ⏳ P3; solo si PV-1 sale bien en uso |
