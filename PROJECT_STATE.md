@@ -130,6 +130,12 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 18 de diciembre de 2026 (2): N184 = plan de pruebas del hogar (sin código); parar de construir comprobaciones hasta tener respuestas
+
+- **Decisión mía, razonada:** N181, N182 y N183 salieron de la misma veta («Revisar mis datos») y solo se han visto con datos inventados, que siempre salen limpios. Una comprobación más sin saber cuántos falsos avisos dan las trece anteriores con datos reales es adivinar. **N184 no es código: es `docs/PLAN_DE_PRUEBAS_HOGAR_2026-12-18.md`**, el plan de pruebas de lo que me hace falta para avanzar.
+- **Contenido:** A1 «Revisar mis datos» (13 comprobaciones con su falso positivo sospechado y cómo contestar), A2 «Añadir al plan» (N176; escribe: con copia previa y «Cancelar» antes de «Aplicar»; pregunta clave: ¿la cuota añadida era la real o el contrato estaba desfasado?), A3 Agenda «Fijar este día» (N170), A4 informe de uso de N26 (repetirlo hasta el 20/12); B1-B10 decisiones del hogar con mi voto (N172/N177-N180, recortes N76/N110/N84, N83/N42/N169, N166, qué fue «confuso» en N75, N155, N138, arranque del 23/12, #831, crédito); calendario (22/12 graduación, 23/12 Agenda, 14/1 adopción); lo que no puedo comprobar yo; y formato mínimo de respuesta. Reglas de privacidad: solo recuentos y veredictos.
+- **No numero N185 hasta tener las respuestas.** Pruebas: ninguna nueva (solo documentación); `npm test` 7.527/7.527.
+
 ## Cierre de sesión — 18 de diciembre de 2026 (1): N183 construida («Revisar mis datos» avisa de una partida del plan puesta dos veces en el mismo mes, `?v3=1`)
 
 - **Hueco comprobado en el código:** ninguna comprobación de la app detecta una partida **repetida en el plan** (grep de «duplic» en `app.js`, `partidas-ui.js` y `views/plan-v2.js`: solo importación, extractos y una nota de diseño). Una partida añadida con «+ Partida» que ya venía de la hoja, o un alta repetida, suma el gasto (o el ingreso) dos veces en la previsión y no avisa.
@@ -1472,11 +1478,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Versiones:** `ajustes-areas.js` y `funciones-en-prueba.js` a `20261122und04`; `styles.css` y `novedades.js` a `20261122und04`.
 - **Validación:** `npm test` **6.903/6.903** (+3), lint y typecheck. Batería en navegador (e2e, a11y y perf-screens en Chromium): la primera, **512/526** (14 fallos, todos de este cambio: las 13 e2e que entraban en Ajustes en el móvil y el fallo real de arriba) más una unitaria (el orden de los atributos que lee ARQ-0); corregidos, la segunda, **526/526**. Sobre esta rama (lo mismo más DEC-38, `git diff` solo en esos dos ficheros): `npm test` 6.903/6.903 y `test:mobile-overflow` **410 visitas** sin nada cortado. Safari, en el CI.
 - **Con esto, la semana del 7/12 de la undécima auditoría queda hecha** (UND-04, UND-08 y DEC-38 en Inversión y Escenarios).
-
-## Cierre de sesión — 22 de noviembre de 2026 (529): DEC-38 en Inversión y Escenarios (a 195 px, vigilado por el CI)
-
-- **Publicado de antes:** #670 (UND-08) con su CI en verde a la primera, Safari incluido: marcado listo y fusionado comprobada la cabeza 0ff6c949, **main d1e72051**. Su despliegue, en curso al escribir esto: lo anota la entrada siguiente.
-- **DEC-38 en Inversión y Escenarios** (undécima §6, semana del 7/12): medidas a 195 px (el zoom al 200 % en 390 px), con sus pestañas internas, las nueve pantallas (Inversión: cartera, rebalanceo, fiscal, jubilación y apalancamiento; Escenarios: simular, aplicar, guardados y comparar) **no cortan nada**: no hacía falta CSS. Pasan a la lista que `test:mobile-overflow` mira a 195 px (`REVISADAS_A_195`, de 10 a 19), así que el CI avisará si algo se sale en adelante. Lección de #660: el CI usa una fuente algo más ancha; si alguna corta allí, se arregla en ese PR.
-- **Pruebas:** `tests/dec38-paso3-195.test.cjs` comprueba las nueve en la lista.
-- **Validación:** `npm test` **6.900/6.900** y `npm run test:mobile-overflow` **380 visitas** (+9) sin nada cortado. Sin cambio de pantalla: no hace falta la batería en navegador.
-- **Detrás:** UND-04 (Ajustes por áreas en el móvil, D-N29), hecho en local; se publica cuando se fusione este.
