@@ -114,3 +114,27 @@ test("N183 · una partida puesta dos veces en el mismo mes sale en «Revisar mis
   await expect(page).toHaveURL(/#plan$/);
   expect(antes).not.toContain("e2e-n183"); // el aviso no escribió nada: las dos partidas las puso la propia prueba
 });
+
+test("N185 · «Copiar el resumen» copia solo recuentos; si el navegador no deja, enseña un cuadro para copiarlo", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page, "/index.html?v3=1#ajustes");
+  const tarjeta = page.locator("#revisarDatosCard");
+  await expect(tarjeta).toHaveCount(1, { timeout: 20000 });
+  await page.locator("#ajustesArea-datos").click();
+  await page.evaluate(() => {
+    baseData.transactions = [{ date: "mañana", amount: 5, movement: "COMERCIO SECRETO", account: "caixabank" }]; globalThis.svdCuotasPlanModelo = () => null; canonicalLedgerSnapshot = null;
+    globalThis.__copiado = null;
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { globalThis.__copiado = t; } } });
+  });
+  await tarjeta.locator('[data-revisar-datos="ir"]').dispatchEvent("click");
+  await tarjeta.locator('[data-revisar-datos="copiar"]').dispatchEvent("click");
+  await expect(tarjeta.locator("[data-revisar-copiado]")).toContainText("Copiado");
+  const copiado = await page.evaluate(() => globalThis.__copiado);
+  expect(copiado).toMatch(/^Revisar mis datos · \d{4}-\d{2}-\d{2} · 13 comprobaciones · 1 con algo/);
+  expect(copiado).toContain("- fecha-no-valida · Cambia cifras · n=1 · veredicto: ?");
+  expect(copiado).not.toContain("SECRETO");
+  // Sin permiso para el portapapeles: un cuadro con el texto.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new Error("denegado"); } } }));
+  await tarjeta.locator('[data-revisar-datos="copiar"]').dispatchEvent("click");
+  await expect(tarjeta.locator("[data-revisar-resumen]")).toHaveValue(/fecha-no-valida/);
+});

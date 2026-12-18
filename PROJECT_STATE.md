@@ -130,6 +130,13 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 18 de diciembre de 2026 (3): N185 construida («Copiar el resumen» de «Revisar mis datos», solo recuentos, `?v3=1`) y hoja de pruebas interactiva (artefacto)
+
+- **Por qué N185 pese a mi «no numero hasta tener respuestas»:** el hogar pidió seguir. Lo que no iba a hacer es otra comprobación a ciegas; N185 **no añade ninguna**: hace que contestar a A1 sea posible sin filtrar datos. Hueco comprobado: la tarjeta no tenía ninguna forma de sacar el resultado (a diferencia del informe de N26, que sí tiene «Copiar»).
+- **Qué hace:** bajo el resultado de «Revisar mis datos» (también con «Todo cuadra»), «Copiar el resumen»: una línea de cabecera (fecha, comprobaciones, cuántas con algo) y por aviso `- id · gravedad · n=… · veredicto: ?`. **Nunca los ejemplos, nombres, cuentas ni importes** (prueba unitaria con datos «SECRETO» que comprueba que no salen). Usa el portapapeles; si el navegador no deja, enseña un cuadro de texto para copiarlo a mano.
+- **Hoja de pruebas interactiva (artefacto, privado):** «Pruebas de Finanzas Casa», con los pasos de A1-A4, un veredicto por aviso, las diez decisiones con mi voto, barra de progreso y un resumen para copiar. No guarda nada fuera del navegador de quien la abre. El texto equivalente sigue en `docs/PLAN_DE_PRUEBAS_HOGAR_2026-12-18.md`.
+- **Pruebas:** unitarias de N171 26/26 (1 nueva); e2e de N171 6/6 (1 nueva: copia con el portapapeles simulado y rama sin permiso). `npm run verify` exit 0 (`npm test` 7.528/7.528).
+
 ## Cierre de sesión — 18 de diciembre de 2026 (2): N184 = plan de pruebas del hogar (sin código); parar de construir comprobaciones hasta tener respuestas
 
 - **Decisión mía, razonada:** N181, N182 y N183 salieron de la misma veta («Revisar mis datos») y solo se han visto con datos inventados, que siempre salen limpios. Una comprobación más sin saber cuántos falsos avisos dan las trece anteriores con datos reales es adivinar. **N184 no es código: es `docs/PLAN_DE_PRUEBAS_HOGAR_2026-12-18.md`**, el plan de pruebas de lo que me hace falta para avanzar.
@@ -1464,17 +1471,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **#672 fusionado** comprobada la cabeza 0822731d, **main da2d9c44**. Su despliegue, en curso al escribir esto.
 - **La semana del 7/12 de la undécima auditoría queda publicada:** UND-08 (#670), DEC-38 en Inversión y Escenarios (#671) y UND-04 (#672). Con las del 23/11 y el 30/11, las tres semanas del §6.
 - **Validación:** solo cambia este documento.
-
-## Cierre de sesión — 23 de noviembre de 2026 (530): UND-04, Ajustes por áreas en el móvil (D-N29)
-
-- **Publicado de antes:** «Verify and deploy Pages» **1537 en verde** (main d1e72051, #670: UND-08 en el sitio; la línea de Hoy, desde el 14/12); «Published availability» lanzada a mano tras él. #671 (DEC-38 en Inversión y Escenarios) con su CI en verde: fusionado comprobada la cabeza bba29853, **main 3116185e**; su despliegue, en curso al escribir esto.
-- **Decisión del hogar, D-N29** (22/11, a la pregunta de UND-04): «Áreas solo en el móvil». En el móvil se entra por un área; en el escritorio, todo como antes.
-- **UND-04** (`ajustes-areas.js`, nuevo):
-  - en el móvil (≤ 860 px), una fila de pestañas (`tablist`, flechas, Inicio y Fin; se desplaza en horizontal si no cabe) con **Cuentas y reserva · Plan y operación · Patrimonio, seguros y fiscal · Datos y avisos · Laboratorio y uso · Navegación · Ver todo**, que allí sustituye al índice de anclas; el área dura la sesión;
-  - las áreas agrupan **los diez grupos de siempre** por CSS, sin mover ninguna tarjeta. **Me aparto de la ficha:** proponía «Pareja y titulares» y «Avisos» como áreas propias, lo que obligaba a mover tarjetas entre grupos; se puede hacer después si las áreas se usan;
-  - **un fallo real que encontró la batería:** la app lleva a tarjetas de Ajustes desde otras pantallas (el camino a un supuesto desde la Previsión, la línea de la copia de seguridad, la vuelta a «Funciones en prueba») y en el móvil quedaban escondidas. Antes de desplazarse o enfocar algo dentro de Ajustes, se cambia a su área (una envoltura de `scrollIntoView` y `focus`, en vez de tocar cada sitio que lleva allí);
-  - **la métrica de la ficha, medida a 390 × 844 con la demo:** Ajustes entero, 35.234 px (41,7 pantallas). Por área: Navegación 1,4; Plan y operación 2,2; Cuentas y reserva 5,3; Patrimonio, seguros y fiscal 6,6; Datos y avisos 8,3; **Laboratorio y uso 20,0**. El objetivo (ninguna por encima de 6) se cumple en tres de seis; Laboratorio y uso es casi la mitad de Ajustes. Propuesta (sin hacer): partirla en «Laboratorio» y «Uso de la app».
-- **Pruebas:** `tests/und04-ajustes-areas.test.cjs` (3), nueva; e2e a 390 `@safari` (pestañas, teclado, «Ver todo», se recuerda, cada área más corta que el total) y a 1280 (sin pestañas, todo a la vista). 13 e2e de otras funciones que entran en Ajustes en el móvil tocan antes la pestaña de su área (`abrirAreaDeAjustes`, lo que haría el hogar); la de DEC-38 mira que el índice del móvil (las pestañas) tampoco va fijo.
-- **Versiones:** `ajustes-areas.js` y `funciones-en-prueba.js` a `20261122und04`; `styles.css` y `novedades.js` a `20261122und04`.
-- **Validación:** `npm test` **6.903/6.903** (+3), lint y typecheck. Batería en navegador (e2e, a11y y perf-screens en Chromium): la primera, **512/526** (14 fallos, todos de este cambio: las 13 e2e que entraban en Ajustes en el móvil y el fallo real de arriba) más una unitaria (el orden de los atributos que lee ARQ-0); corregidos, la segunda, **526/526**. Sobre esta rama (lo mismo más DEC-38, `git diff` solo en esos dos ficheros): `npm test` 6.903/6.903 y `test:mobile-overflow` **410 visitas** sin nada cortado. Safari, en el CI.
-- **Con esto, la semana del 7/12 de la undécima auditoría queda hecha** (UND-04, UND-08 y DEC-38 en Inversión y Escenarios).

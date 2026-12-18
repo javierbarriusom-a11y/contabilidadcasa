@@ -267,3 +267,23 @@ test("N183 · sin partidas o sin repeticiones no hay hallazgo; el ingreso repeti
   assert.equal(R.partidasRepetidas([p("2027-01", "Nómina", 2000, "Ingresos", "income"), p("2027-01", "Nómina", 2000, "Ingresos", "income")]).length, 1);
   assert.match(read("revisar-datos.js"), /plannedValueForRowRaw\(fila, mes\)/);
 });
+
+// N185 · el resumen para pegar en la conversación: solo recuentos, nunca nombres ni importes. Datos INVENTADOS.
+test("N185 · el resumen lleva ids, gravedad y recuentos, y NUNCA los ejemplos ni los importes", () => {
+  const r = R.comprobar({
+    movimientos: [{ date: "mañana", amount: 5, movement: "COMERCIO SECRETO" }],
+    hoy: "2026-12-16",
+    problemasContratos: [{ severity: "warning", code: "duplicate-contract", contractId: "c1" }],
+    contratos: [{ id: "c1", entity: "Banco SECRETO", type: "préstamo" }],
+    partidas: [{ mes: "2027-01", tipo: "expense", bloque: "Fijos", nombre: "Seguro SECRETO", importe: 777 }, { mes: "2027-01", tipo: "expense", bloque: "Fijos", nombre: "Seguro SECRETO", importe: 777 }],
+  });
+  const t = R.resumenTexto(r, "2026-12-16");
+  assert.match(t, /^Revisar mis datos · 2026-12-16 · 13 comprobaciones · 3 con algo/);
+  assert.match(t, /- fecha-no-valida · Cambia cifras · n=1 · veredicto: \?/);
+  assert.match(t, /- contratos-duplicados · Cambia cifras · n=1 · veredicto: \?/);
+  assert.match(t, /- partidas-repetidas · Cambia cifras · n=1 · veredicto: \?/);
+  assert.ok(!/SECRETO|777|Banco|Seguro|COMERCIO/.test(t), "ningún nombre ni importe");
+  assert.equal(R.resumenTexto(R.comprobar({ movimientos: [], hoy: "2026-12-16" }), "2026-12-16").split("\n").pop(), "Todo cuadra.");
+  assert.match(R.resultadoHtml(R.comprobar({ movimientos: [], hoy: "2026-12-16" }), "2026-12-16"), /data-revisar-datos="copiar"/);
+  assert.match(R.resultadoHtml(r, "2026-12-16"), /data-revisar-datos="copiar"/);
+});

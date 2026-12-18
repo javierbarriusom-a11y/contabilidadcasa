@@ -239,14 +239,29 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
 
+  /**
+   * N185 · el resumen que se puede pegar en la conversación sin datos del hogar: solo el número de comprobaciones, el id de cada aviso, su
+   * gravedad y cuántos hay. Nunca los ejemplos (nombres de comercios, contratos o cuentas) ni importes. Cada línea lleva «veredicto: ?» para
+   * que el hogar la complete (útil / ya lo sabía / falso positivo / no lo entiendo).
+   */
+  function resumenTexto(r, hoy) {
+    const gravedad = new Map(GRAVEDADES.map((g) => [g.id, g.titulo]));
+    const lineas = [`Revisar mis datos · ${hoy} · ${r.comprobaciones} comprobaciones · ${r.conAlgo} con algo`];
+    (r.hallazgos || []).forEach((h) => lineas.push(`- ${h.id} · ${gravedad.get(h.gravedad) || h.gravedad} · n=${h.n} · veredicto: ?`));
+    if (!r.conAlgo) lineas.push("Todo cuadra.");
+    return lineas.join("\n");
+  }
+
+  const BOTON_COPIAR = '<p><button type="button" class="e19-btn e19-btn-secondary" data-revisar-datos="copiar">Copiar el resumen</button> <small>Solo cuentas y tipos de aviso: ningún nombre, cuenta ni importe.</small> <span data-revisar-copiado role="status"></span></p>';
+
   function resultadoHtml(r, hoy) {
-    if (!r.conAlgo) return `<p class="e19-kpi-note" data-revisar-vacio><strong>Todo cuadra:</strong> 0 de ${r.comprobaciones} comprobaciones con algo que mirar (${esc(hoy)}).</p>`;
+    if (!r.conAlgo) return `<p class="e19-kpi-note" data-revisar-vacio><strong>Todo cuadra:</strong> 0 de ${r.comprobaciones} comprobaciones con algo que mirar (${esc(hoy)}).</p>${BOTON_COPIAR}`;
     const grupos = GRAVEDADES.map((g) => {
       const lista = r.hallazgos.filter((h) => h.gravedad === g.id);
       if (!lista.length) return "";
       return `<h4 class="e19-kpi-note"><span class="e19-badge ${g.tono}">${esc(g.titulo)}</span></h4><ul>${lista.map((h) => `<li data-revisar-hallazgo="${esc(h.id)}"><strong>${esc(h.titulo)}</strong> · ${h.n}<br /><span class="e19-kpi-note">${esc(h.detalle)}${h.ejemplos.length ? ` Por ejemplo: ${h.ejemplos.map(esc).join("; ")}.` : ""}</span> <button type="button" class="e19-btn e19-btn-secondary" data-revisar-datos-ir="${esc(h.ir)}">Ir a verlo</button></li>`).join("")}</ul>`;
     }).join("");
-    return `<p class="e19-kpi-note"><strong>${r.conAlgo} de ${r.comprobaciones} comprobaciones con algo que mirar</strong> (${esc(hoy)}). Aquí no se cambia nada: cada aviso lleva a la pantalla donde se arregla.</p>${grupos}`;
+    return `<p class="e19-kpi-note"><strong>${r.conAlgo} de ${r.comprobaciones} comprobaciones con algo que mirar</strong> (${esc(hoy)}). Aquí no se cambia nada: cada aviso lleva a la pantalla donde se arregla.</p>${grupos}${BOTON_COPIAR}`;
   }
 
   function tarjetaHtml() {
@@ -318,6 +333,25 @@
     else grupo.prepend(tarjeta);
   }
 
+  // N185 · copia el resumen (solo recuentos) al portapapeles; si el navegador no deja, lo enseña en un cuadro para copiarlo a mano.
+  async function copiarResumen(doc) {
+    const texto = doc.__revisarUltimo || "";
+    const aviso = doc.querySelector("[data-revisar-copiado]");
+    if (!texto || !aviso) return;
+    try {
+      await root.navigator.clipboard.writeText(texto);
+      aviso.textContent = "Copiado. Pégalo en la conversación y cambia cada «?» por tu veredicto.";
+    } catch {
+      aviso.textContent = "No se ha podido copiar solo: selecciona este texto y cópialo.";
+      if (!doc.querySelector("[data-revisar-resumen]")) {
+        const area = doc.createElement("textarea");
+        area.readOnly = true; area.rows = 6; area.value = texto; area.setAttribute("data-revisar-resumen", "");
+        area.setAttribute("aria-label", "Resumen para copiar");
+        aviso.after(area);
+      }
+    }
+  }
+
   function iniciar(doc) {
     if (!doc || doc.__revisarDatos || !bandera(doc)) return;
     doc.__revisarDatos = true;
@@ -329,10 +363,13 @@
           root.location.hash = ir.dataset.revisarDatosIr;
           return;
         }
+        if (event.target?.closest?.('[data-revisar-datos="copiar"]')) { copiarResumen(doc); return; }
         if (!event.target?.closest?.('[data-revisar-datos="ir"]')) return;
         const entrada = entradaViva();
         const caja = doc.getElementById("revisarDatosResultado");
-        if (caja) caja.innerHTML = resultadoHtml(comprobar(entrada), entrada.hoy);
+        const resultado = comprobar(entrada);
+        doc.__revisarUltimo = resumenTexto(resultado, entrada.hoy);
+        if (caja) caja.innerHTML = resultadoHtml(resultado, entrada.hoy);
       });
     };
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", listo, { once: true });
@@ -341,5 +378,5 @@
 
   if (root && root.document && typeof module === "undefined") iniciar(root.document);
 
-  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, reglasEnConflicto, cuentasSinExtracto, partidasRepetidas, comprobar, resultadoHtml, tarjetaHtml, iniciar };
+  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, reglasEnConflicto, cuentasSinExtracto, partidasRepetidas, resumenTexto, comprobar, resultadoHtml, tarjetaHtml, iniciar };
 });
