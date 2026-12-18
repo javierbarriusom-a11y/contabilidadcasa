@@ -580,6 +580,22 @@ for (const width of [390, 1280]) {
     await page.locator('[data-plan-tab="prevision"]').click();
     await expect(plan.locator(".ck-marca-plan")).toBeVisible();
     await agenda.locator('[data-prevision-v2-agenda-dias="90"]').click();
+    await expect(agenda.locator(".prev-v2-agenda-frase")).toBeVisible();
+    await expect(agenda.locator(".agenda-saldos dt")).toHaveText(["Cierre de hoy", "Mínimo durante el día", "Último cierre disponible"]);
+    const caso = await page.evaluate(() => {
+      const today = "2026-12-18";
+      const rows = [{ date: today, total: 2200, points: [{ total: 500 }, { total: 200 }, { total: 2200 }] }];
+      const datos = FinanceCanonicalOcurrencias.build(rows, { today, dias: 7, floor: 300 });
+      const caja = document.createElement("div");
+      caja.innerHTML = previsionV2AgendaCierres(rows, datos, today);
+      return {
+        saldos: [...caja.querySelectorAll("dd")].map((el) => el.firstChild.textContent),
+        esperado: [2200, 200, 2200].map((v) => previsionV2Saldo(v, today, today)),
+        serie: previsionV2AgendaFijarDiaHtml({ kind: "outflow", certeza: "probable", date: today, id: "pago", label: "Pago" }, { serie: "gasto", reales: [] }),
+      };
+    });
+    expect(caso.saldos).toEqual(caso.esperado);
+    expect(caso.serie).toContain("Toda la serie en Plan");
     const cierres = agenda.locator(".agenda-cierres");
     await cierres.locator("summary").click();
     const saldos = cierres.locator("li strong");

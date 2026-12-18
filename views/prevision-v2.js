@@ -3277,6 +3277,7 @@ function previsionV2AgendaFijarDiaHtml(item, historia) {
   const propuesto = dias.length >= 2 ? dias[Math.floor(dias.length / 2)] : 0;
   const campo = `prevV2AgendaDia${escapeHtml(item.id).replace(/[^A-Za-z0-9_-]/g, "")}`;
   return `<div class="prev-v2-agenda-fijar" data-agenda-fijar="pedir">
+      ${globalThis.document?.documentElement?.dataset?.tabler === "1" ? '<p class="e19-eyebrow">Toda la serie en Plan</p>' : ""}
       <label for="${campo}"><strong>Fijar el día de cargo</strong> (todos los meses):</label>
       <input type="number" id="${campo}" min="1" max="31" inputmode="numeric" value="${propuesto || ""}" aria-describedby="${campo}Nota" data-agenda-fijar-dia />
       <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-agenda-dia-pedir="${escapeHtml(historia.serie)}" data-label="${escapeHtml(item.label)}" data-antes="${antes}">Ver qué pasaría</button>
@@ -3461,7 +3462,18 @@ function previsionV2AgendaCierres(rows, datos, today) {
       : fecha;
     return `<li><span>${dia}</span><strong>${saldo}</strong></li>`;
   }).join("");
-  return `<details class="agenda-cierres">
+  const tarjeta = (titulo, fila) => {
+    const fecha = fila ? previsionV2Fecha(fila.date, today) : "Sin datos";
+    const saldo = fila ? previsionV2Saldo(fila.total, fila.date, today) : "—";
+    return `<div><dt>${titulo}</dt><dd>${escapeHtml(saldo)}<small>${escapeHtml(fecha)}</small></dd></div>`;
+  };
+  return `<dl class="agenda-saldos" aria-label="Saldos del plan antes de filtrar">
+    ${tarjeta("Cierre de hoy", dias.find((dia) => dia.date === today))}
+    ${tarjeta("Mínimo durante el día", datos.masJusto)}
+    ${tarjeta("Último cierre disponible", dias.at(-1))}
+  </dl>
+  <p class="e19-kpi-note">El mínimo incluye los saldos entre movimientos de todo el periodo, aunque ese día cierre con más dinero.</p>
+  <details class="agenda-cierres">
     <summary>Saldos al cierre de cada día</summary>
     <p class="e19-kpi-note">Incluyen todo el plan, incluso los días sin movimientos fijos. Los filtros de la lista no cambian estos saldos.</p>
     <ul tabindex="0" aria-label="Cierres previstos del plan">${cierres}</ul>

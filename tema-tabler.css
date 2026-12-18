@@ -1127,3 +1127,32 @@
 :root[data-tabler="1"] .agenda-cierres button {
   min-height: 44px;
 }
+
+:root[data-tabler="1"] .agenda-saldos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin: 14px 0 8px;
+}
+
+:root[data-tabler="1"] .agenda-saldos > div {
+  padding: 14px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio);
+  background: var(--e19-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+:root[data-tabler="1"] .agenda-saldos dd {
+  margin: 4px 0 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-tabler="1"] .agenda-saldos :is(dt, small) {
+  display: block;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--e19-muted);
+}
