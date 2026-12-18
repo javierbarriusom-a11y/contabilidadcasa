@@ -138,9 +138,11 @@ function expectedMovementExpectations(today) {
           const history = kind === "expense"
             ? [1, 2, 3, 4, 5, 6].map((back) => timingEngine().expenseTimingFromMovements(row, { key: expectedPreviousMonthKey(key, back) }, planned)).filter(Boolean).map((found) => ({ date: found.date, amount: planned }))
             : [];
+          // PV-3: una ocurrencia movida «solo esta vez» (PV-1) se espera el día al que se movió, y ese día es seguro (lo dijo el hogar): no se pregunta por la fecha original.
+          const movida = expectedRescheduleForRow(row, month);
           expectations.push({
             id: `${seriesKeyForRow(row)}|${key}`, kind, seriesKey: seriesKeyForRow(row), label: displayLabelForRow(row), month: key,
-            expectedDate: timing.date, certain: timing.confidence === "rule" || timing.confidence === "declared",
+            expectedDate: movida ? movida.date : timing.date, certain: Boolean(movida) || timing.confidence === "rule" || timing.confidence === "declared",
             plannedAmount: planned, arrived: Boolean(info.hasActual || fromMovements), hasActual: Boolean(info.hasActual), cancelled: info.status === "cancelled", history,
           });
         });
