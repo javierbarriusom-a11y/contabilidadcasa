@@ -130,6 +130,15 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 18 de diciembre de 2026 (4): tabla de diferencias de N166 y textos de tres avisos de «Revisar mis datos» (sin construir N166)
+
+- **Qué entra:** `docs/TABLA_DIFERENCIAS_N166_2026-12-18.md` (la regla de decisión de N166 **sin datos del hogar**: sin nota de anclaje o solo con el día 8 → retirar; aviso «ya se cobró» con importe > ~1 % del margen, o extracto ≥ 15 días → construir). **Es regla mía, no del hogar**: N166 cambia cifras y no se construye sin su «sí» tras aplicarla.
+- **Textos (`revisar-datos.js`):** tres avisos («cuotas fuera del plan», «partidas sin contrato», «saltos de saldo») con «qué hacer» en lenguaje llano, porque el hogar contestó «no lo entiendo». No cambia ningún cálculo ni ningún id.
+- **Backlog:** N83, N42 y N169 pasan a ❌ descartadas (B3: «Sí» del hogar). Siguen **sin numerar** N186+ hasta recibir A1-A4 y B1-B10.
+- **Traspaso:** `docs/TRASPASO_2026-12-18.md` (estado, decisiones vigentes, pendientes, prompt de arranque).
+- **Archivo:** la entrada 531 (23/11) pasa a `docs/historial/` sin resumir (tope de 120 entradas).
+- **Validación:** ver la PR (`npm run verify`).
+
 ## Cierre de sesión — 18 de diciembre de 2026 (3): N185 construida («Copiar el resumen» de «Revisar mis datos», solo recuentos, `?v3=1`) y hoja de pruebas interactiva (artefacto)
 
 - **Por qué N185 pese a mi «no numero hasta tener respuestas»:** el hogar pidió seguir. Lo que no iba a hacer es otra comprobación a ciegas; N185 **no añade ninguna**: hace que contestar a A1 sea posible sin filtrar datos. Hueco comprobado: la tarjeta no tenía ninguna forma de sacar el resultado (a diferencia del informe de N26, que sí tiene «Copiar»).
@@ -1462,12 +1471,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Versiones:** `ajustes-areas.js` y `styles.css` a `20261122und04b`.
 - **Pruebas:** `tests/und04-ajustes-areas.test.cjs` con las ocho áreas; la e2e de UND-04 recorre las ocho; la de XDA-01 toca la pestaña «Uso de la app» después del interruptor de «Laboratorio» (la tarjeta y su interruptor quedan en áreas distintas, como para el hogar).
 - **Validación:** `npm test` **6.903/6.903**. Batería en navegador (e2e, a11y y perf-screens en Chromium): **523/526**; los 3 fallos: XDA-01 (de este cambio, arriba) y dos que este cambio no toca y que fallan con el contenedor cargado (WP-37, el esqueleto de 1,5 s, ya anotado en la 528; y WP-44 · aviso de calma en Cierre, «renderCierre is not defined» al cargar Cierre). Repetidas aparte, con las de UND-04: **9/9**. `test:mobile-overflow` **415 visitas** sin nada cortado. Safari, en el CI.
-
-## Cierre de sesión — 23 de noviembre de 2026 (531): #672 (UND-04) fusionado tras un relanzamiento diagnóstico autorizado; la semana del 7/12, publicada
-
-- **«Verify and deploy Pages» 1539 en verde** (main 3116185e, #671: DEC-38 en Inversión y Escenarios); «Published availability» lanzada a mano tras él.
-- **El primer CI de #672 (UND-04) falló solo en Safari**, en «Rediseño A4 · Importar v2» a 390 px, que UND-04 no toca: en el iPhone simulado, el toque en la pestaña «Importar» de Registrar no cambió de pestaña, en el intento y en su reintento. No se reprodujo aquí: Chromium con el iPhone emulado (táctil, modo móvil) pasa 3/3, y el contenedor no tiene WebKit; en el código de UND-04 no hay nada que llegue a Registrar (su única pieza global, la envoltura de `focus` y `scrollIntoView`, solo actúa dentro de un grupo de Ajustes).
-- **Relanzamiento diagnóstico, con el visto bueno del hogar** (la regla es no relanzar sin arreglar; se pidió permiso para esta excepción): un solo relanzamiento del trabajo fallido, para separar una carrera de WebKit de un fallo de UND-04. **Pasó entero, Safari incluido**: era una carrera de WebKit en esa prueba, como las de #555 y #556 en Importar. Si vuelve a salir, la siguiente vez se arregla la prueba (activar la pestaña con el teclado, como en el 1518), no se relanza.
-- **#672 fusionado** comprobada la cabeza 0822731d, **main da2d9c44**. Su despliegue, en curso al escribir esto.
-- **La semana del 7/12 de la undécima auditoría queda publicada:** UND-08 (#670), DEC-38 en Inversión y Escenarios (#671) y UND-04 (#672). Con las del 23/11 y el 30/11, las tres semanas del §6.
-- **Validación:** solo cambia este documento.
