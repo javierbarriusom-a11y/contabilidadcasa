@@ -12,7 +12,7 @@ test("N171 · con datos que cuadran: ningún hallazgo y el mensaje «Todo cuadra
   const r = R.comprobar({ movimientos: [mov("2026-12-10", -20), mov("2026-12-14", 1500, "Nómina")], hoy: "2026-12-16", cuotasPlan: { items: [{ status: "en-plan", label: "Coche" }], orphanRows: [] } });
   assert.deepEqual(r.hallazgos, []);
   assert.equal(r.conAlgo, 0);
-  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 12 comprobaciones/);
+  assert.match(R.resultadoHtml(r, "2026-12-16"), /Todo cuadra:<\/strong> 0 de 13 comprobaciones/);
 });
 
 test("N171 · fecha no válida, fecha futura e importe no numérico, cada uno con su recuento y ejemplos", () => {
@@ -59,7 +59,7 @@ test("N171 · el resultado escapa el HTML y cada aviso lleva a su pantalla", () 
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img src=x/);
   assert.match(html, /data-revisar-datos-ir="movements"/);
-  assert.match(html, /1 de 12 comprobaciones con algo que mirar/);
+  assert.match(html, /1 de 13 comprobaciones con algo que mirar/);
 });
 
 test("N171 · cableado: se carga antes de app.js, está en la copia pública y en la caché; solo lee y no toca app.js", () => {
@@ -228,7 +228,7 @@ test("N182 · contratos repetidos, activos sin cuota y suspendidos con cuota se 
   assert.deepEqual(por("contratos-activos-sin-cuota").ejemplos, ["Caja FICTICIA · tarjeta"]);
   assert.equal(por("contratos-suspendidos-con-cuota").gravedad, "ordena");
   assert.equal(r.hallazgos.length, 3, "los campos que faltan no son un hallazgo de esta comprobación");
-  assert.equal(R.TOTAL_COMPROBACIONES, 12);
+  assert.equal(R.TOTAL_COMPROBACIONES, 13);
 });
 
 test("N182 · sin problemas de contratos (o sin la lista) no hay hallazgo; el cableado lee el paquete de contratos sin escribir", () => {
@@ -237,4 +237,33 @@ test("N182 · sin problemas de contratos (o sin la lista) no hay hallazgo; el ca
   const src = read("revisar-datos.js");
   assert.match(src, /debtContractBundle\(\)/);
   assert.ok(!/storageSet|localStorage\.setItem/.test(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "solo lee");
+});
+
+// N183 · una partida del plan repetida en el mismo mes (mismo bloque, nombre e importe). Datos INVENTADOS.
+const p = (mes, nombre, importe, bloque = "Gastos fijos", tipo = "expense") => ({ mes, tipo, bloque, nombre, importe });
+
+test("N183 · repetición exacta en el mismo mes: avisa con la partida y los meses; no avisa de importes distintos, otro bloque u otro mes", () => {
+  const partidas = [
+    p("2027-01", "Seguro del coche", 640), p("2027-01", "seguro del  coche", 640), p("2027-02", "Seguro del coche", 640), p("2027-02", "Seguro del coche", 640),
+    p("2027-01", "Colegio", 300), p("2027-01", "Colegio", 320),            // importes distintos: puede ser legítimo
+    p("2027-01", "Gimnasio", 40), p("2027-01", "Gimnasio", 40, "Ocio"),    // otro bloque
+    p("2027-01", "Agua", 30), p("2027-02", "Agua", 30),                    // mismo nombre en meses distintos: una por mes
+    p("2027-01", "Cero", 0), p("2027-01", "Cero", 0),                      // sin importe no cuenta
+  ];
+  const rep = R.partidasRepetidas(partidas);
+  assert.equal(rep.length, 1);
+  assert.deepEqual(rep[0], { nombre: "Seguro del coche", bloque: "Gastos fijos", importe: 640, meses: ["2027-01", "2027-02"] });
+  const r = R.comprobar({ movimientos: [], hoy: "2026-12-16", partidas, formato: (n) => `${n} €` });
+  const h = r.hallazgos.find((x) => x.id === "partidas-repetidas");
+  assert.equal(h.gravedad, "cambia-cifras");
+  assert.equal(h.ir, "plan");
+  assert.match(h.ejemplos[0], /«Seguro del coche» \(640 €\) en Gastos fijos, 2 meses desde 2027-01/);
+});
+
+test("N183 · sin partidas o sin repeticiones no hay hallazgo; el ingreso repetido también se avisa; el cableado solo lee", () => {
+  assert.deepEqual(R.partidasRepetidas([]), []);
+  assert.deepEqual(R.partidasRepetidas(undefined), []);
+  assert.deepEqual(R.comprobar({ movimientos: [], hoy: "2026-12-16", partidas: [p("2027-01", "Nómina", 2000, "Ingresos", "income")] }).hallazgos, []);
+  assert.equal(R.partidasRepetidas([p("2027-01", "Nómina", 2000, "Ingresos", "income"), p("2027-01", "Nómina", 2000, "Ingresos", "income")]).length, 1);
+  assert.match(read("revisar-datos.js"), /plannedValueForRowRaw\(fila, mes\)/);
 });

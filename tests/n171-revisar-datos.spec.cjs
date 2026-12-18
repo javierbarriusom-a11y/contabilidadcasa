@@ -92,3 +92,25 @@ test("N182 · contratos repetidos o activos sin cuota salen en «Revisar mis dat
   await tarjeta.locator('[data-revisar-hallazgo="contratos-duplicados"] [data-revisar-datos-ir]').dispatchEvent("click");
   await expect(page).toHaveURL(/#deuda-contratos$/);
 });
+
+test("N183 · una partida puesta dos veces en el mismo mes sale en «Revisar mis datos»; el plan de la demo no da falsos positivos", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page, "/index.html?v3=1#ajustes");
+  const tarjeta = page.locator("#revisarDatosCard");
+  await expect(tarjeta).toHaveCount(1, { timeout: 20000 });
+  await page.locator("#ajustesArea-datos").click();
+  await page.evaluate(() => { baseData.transactions = []; globalThis.svdCuotasPlanModelo = () => null; canonicalLedgerSnapshot = null; });
+  await tarjeta.locator('[data-revisar-datos="ir"]').dispatchEvent("click");
+  await expect(tarjeta.locator("[data-revisar-vacio]")).toContainText("Todo cuadra"); // el plan de la demo, sin repeticiones
+  const antes = await page.evaluate(() => JSON.stringify(customPlanningRows));
+  await page.evaluate(() => {
+    const mes = forecastMonths()[1];
+    const seccion = baseData.monthlyPlanning.sections.find((s) => s.kind === "expense");
+    ["a", "b"].forEach((x) => customPlanningRows.push({ id: `e2e-n183-${x}`, custom: true, kind: "expense", sectionName: seccion.name, label: "Seguro FICTICIO", monthKey: mes.key, plannedValue: 321 }));
+  });
+  await tarjeta.locator('[data-revisar-datos="ir"]').dispatchEvent("click");
+  await expect(tarjeta.locator('[data-revisar-hallazgo="partidas-repetidas"]')).toContainText("«Seguro FICTICIO»");
+  await tarjeta.locator('[data-revisar-hallazgo="partidas-repetidas"] [data-revisar-datos-ir]').dispatchEvent("click");
+  await expect(page).toHaveURL(/#plan$/);
+  expect(antes).not.toContain("e2e-n183"); // el aviso no escribió nada: las dos partidas las puso la propia prueba
+});
