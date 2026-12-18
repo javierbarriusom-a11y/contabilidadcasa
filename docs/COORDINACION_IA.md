@@ -6,6 +6,12 @@ Ninguna decisión de diseño puede eliminar funcionalidades. Se pueden agrupar o
 
 **Ante cualquier redundancia o discrepancia, preguntar siempre al propietario.** Identificar las pantallas, exponer las diferencias y las opciones con sus efectos. Mantener el comportamiento vigente hasta recibir su decisión explícita, incluso si una alternativa parece obvia. Registrar la decisión en la PR sin datos privados y avanzar mientras tanto en las tareas independientes. Esta regla prevalece sobre cualquier propuesta de recorte.
 
+## Desarrollo en paralelo
+
+Leer [el acuerdo de trabajo #854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854) y [el recorrido de Previsión](rediseno/PREVISION_AGENDA.md). Claude Code continúa las funcionalidades autorizadas de toda la app con la interfaz disponible mientras Codex desarrolla el panel sobre Agenda. Cada entrega se prueba y publica según su ámbito. Si falta una decisión o un dato del motor, documentar la dependencia concreta y continuar las tareas independientes. Indicar en #854 qué se está haciendo y enlazar las PR.
+
+En cada conversación nueva, revisar críticamente la app y contrastar diez propuestas con el código, las capacidades y el [backlog compartido](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md). Registrar por sección el problema, interacción móvil y teclado, estados, dependencias, riesgo y prioridad. Conservar lo pendiente y enlazar coincidencias para evitar duplicados. Consultar antes de agrupar, cerrar o descartar. Hasta completar A1–A4 y B1–B10, mantener las propuestas sin numerar desde N186. El cambio de saldo inicial N166 requiere aprobación específica.
+
 ## 1. Antes de editar
 
 1. Leer `docs/ESTADO_VIVO.md`, este documento y la parte reciente de `PROJECT_STATE.md`. Para pantallas, consultar también `docs/rediseno/ESTADO.md` y `DESIGN.md`.
