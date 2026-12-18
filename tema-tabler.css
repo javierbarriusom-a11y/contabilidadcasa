@@ -1,4 +1,4 @@
-/* Piloto de Hoy y Previsión. Mantiene el DOM y los tokens de V2 en claro y oscuro.
+/* Piloto de Hoy, Previsión y Decidir. Mantiene el DOM y los tokens de V2 en claro y oscuro.
    No depende de Bootstrap ni de hojas o fuentes remotas. */
 :root[data-tabler="1"] {
   --tabler-radio: 8px;
@@ -393,4 +393,167 @@
   content: "";
   border-left: 2px solid var(--e19-ink);
   height: 14px;
+}
+
+/* Decidir · La explicación completa se abre en el mismo sitio. */
+:root[data-tabler="1"] #escenario-simular .section-title {
+  max-width: none;
+  width: 100%;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+}
+:root[data-tabler="1"] #escenario-simular .visual-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: none;
+  width: auto;
+}
+:root[data-tabler="1"] #escenario-simular .visual-controls .e19-badge {
+  flex: 1 1 150px;
+  font-size: 13px;
+  line-height: 1.3;
+  text-transform: none;
+  letter-spacing: normal;
+  border-radius: var(--tabler-radio);
+  padding: 6px 10px;
+}
+:root[data-tabler="1"] #escenario-simular .simular-ayuda summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--e19-accent);
+  cursor: pointer;
+}
+:root[data-tabler="1"] #escenario-simular .simular-ayuda p {
+  max-width: 62ch;
+  margin-bottom: 8px;
+}
+:root[data-tabler="1"] #escenario-simular .e19-registrar-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-block: 0 14px;
+}
+:root[data-tabler="1"] #escenario-simular button {
+  min-height: 44px;
+  border-radius: var(--tabler-radio);
+}
+:root[data-tabler="1"] #escenario-simular .e19-registrar-tab {
+  padding: 6px;
+  font-size: 14px;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
+:root[data-tabler="1"] #escenario-simular :is(.e19-card, .escenario-motor-compare-wrap) {
+  border-radius: var(--tabler-radio);
+  box-shadow: none;
+}
+:root[data-tabler="1"] #escenario-simular .e19-card {
+  padding: var(--tabler-espacio);
+}
+:root[data-tabler="1"] #escenario-simular .escenario-motor-layout {
+  grid-template-columns: minmax(320px, 40%) minmax(0, 1fr);
+  gap: var(--tabler-espacio);
+}
+:root[data-tabler="1"] #escenario-simular .escenario-motor-form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr));
+  gap: 10px;
+}
+:root[data-tabler="1"] #escenario-simular .escenario-motor-field {
+  min-width: 0;
+}
+:root[data-tabler="1"] #escenario-simular .escenario-motor-field-check {
+  grid-column: 1 / -1;
+}
+:root[data-tabler="1"] #escenario-simular .escenario-motor-field-check > span {
+  flex: 1;
+}
+:root[data-tabler="1"] #escenario-simular :is(select, input:not([type="checkbox"])) {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--tabler-radio);
+}
+:root[data-tabler="1"] #escenario-simular :is(.escenario-motor-type-hint, .escenario-motor-custom-toggle) {
+  margin: 0;
+}
+:root[data-tabler="1"] #escenario-simular #escenarioMotorForm button[type="submit"] {
+  width: 100%;
+}
+:root[data-tabler="1"] #escenario-simular #escenarioMotorKpis:empty {
+  display: none;
+}
+:root[data-tabler="1"] #escenario-simular #escenarioMotorKpis {
+  margin: 0;
+}
+:root[data-tabler="1"] #escenario-simular .escenario-motor-compare-table :is(th, td) {
+  font-variant-numeric: tabular-nums;
+  padding: 10px 6px;
+}
+:root[data-tabler="1"] #escenario-simular .escenario-motor-compare-table th {
+  text-transform: none;
+  font-size: 13px;
+  letter-spacing: normal;
+}
+:root[data-tabler="1"] #escenario-simular .escenario-motor-compare-table :is(td, th):nth-child(3) {
+  background-color: var(--e19-accent-soft);
+}
+:root[data-tabler="1"] #escenario-simular #escenarioMotorChart {
+  min-height: 0;
+  height: auto;
+}
+:root[data-tabler="1"] #escenario-simular .chart-line-base {
+  stroke: var(--e19-muted);
+  stroke-dasharray: 6 4;
+}
+:root[data-tabler="1"] #escenario-simular #escenarioMotorCoincidencia {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--e19-muted);
+}
+@media (max-width: 1110px) {
+  :root[data-tabler="1"] #escenario-simular .escenario-motor-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  :root[data-tabler="1"] #escenario-simular .section-title {
+    gap: 0;
+    margin-bottom: 10px;
+  }
+  :root[data-tabler="1"] #escenario-simular .visual-controls {
+    width: 100%;
+  }
+  :root[data-tabler="1"] #escenario-simular .e19-registrar-tabs {
+    grid-template-columns: 1fr 1.3fr 1fr 1.35fr;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  :root[data-tabler="1"] #escenario-simular .escenario-motor-compare-table :is(th, td) {
+    padding-inline: 3px;
+  }
+  :root[data-tabler="1"] #escenario-simular .escenario-motor-compare-table th:first-child {
+    width: 28%;
+  }
+  :root[data-tabler="1"] #escenario-simular .escenario-motor-compare-table th:not(:first-child) {
+    width: 24%;
+  }
+  :root[data-tabler="1"] #escenario-simular .e19-registrar-tab {
+    padding: 4px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 369px) {
+  :root[data-tabler="1"] #escenario-simular .escenario-motor-account-band {
+    gap: 2px;
+  }
+  :root[data-tabler="1"] #escenario-simular .e19-registrar-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
