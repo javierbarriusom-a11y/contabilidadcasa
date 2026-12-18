@@ -81,9 +81,7 @@ function summaryContext() {
     escenarioMotorLibreDeDeuda: () => "2029-07",
     FinanceCanonicalForecastContract: require("../canonical-forecast-contract.js"), // N118: el colchón es la liquidez sobre la reserva ÷ lo que se paga al mes
     agentCaixaFloor: () => 500,
-    FinanceCanonicalCushion: {
-      worstMonthOf: (rows) => rows.reduce((worst, row) => (worst === null || row.totalLiquidity < worst.totalLiquidity ? row : worst), null),
-    },
+    FinanceCanonicalCushion: require("../canonical-cushion.js"),
   });
 }
 
@@ -116,6 +114,26 @@ test("E-3 · escenarioMotorSummaryFor calcula los seis indicadores de un resulta
   assert.equal(summary.peorMesValor, 1000);
   assert.equal(summary.capacidadLibre, 300);
   assert.equal(summary.libreDeDeuda, "2029-07");
+});
+
+test("E-3 · Peor mes muestra el mínimo real del plan y del imprevisto al cambiar de año", () => {
+  const context = summaryContext();
+  const months = [{ monthKey: "2026-12" }, { monthKey: "2027-01" }];
+  const resumen = (...saldos) => context.escenarioMotorSummaryFor({
+    valid: true,
+    series: saldos.map((totalLiquidity, i) => ({ detailMonthKey: months[i].monthKey, totalLiquidity, coreSpend: 1000, saving: 0 })),
+    debtStateFinal: [],
+  }, months);
+  const plan = resumen(13020, 13500);
+  const simulado = resumen(11820, 12300);
+  assert.deepEqual([plan.peorMesClave, plan.peorMesValor], ["2026-12", 13020]);
+  assert.deepEqual([simulado.peorMesClave, simulado.peorMesValor], ["2026-12", 11820]);
+  assert.equal(simulado.peorMesValor - plan.peorMesValor, -1200);
+  const perdida = resumen(0, -50);
+  assert.deepEqual([perdida.peorMesClave, perdida.peorMesValor], ["2027-01", -50]);
+  assert.equal(resumen(0, 0).peorMesClave, "2026-12");
+  assert.equal(resumen(350).peorMesValor, 350, "un mes sin fila no aporta un saldo cero");
+  assert.equal(resumen().peorMesValor, null);
 });
 
 test("E-3 · escenarioMotorSummaryFor no divide por cero si el gasto corriente medio es 0", () => {

@@ -384,12 +384,12 @@ function escenarioMotorSummaryFor(result, months) {
     };
   }
   const series = result.series;
-  const worst = series.length
-    ? FinanceCanonicalCushion.worstMonthOf(
-        months.map((month, index) => ({ key: month.key, totalLiquidity: series[index]?.totalLiquidity ?? 0 })),
-        { monthKeyField: "key" },
-      )
-    : null;
+  const worst = FinanceCanonicalCushion.worstMonthOf(
+    series.map((row, index) => ({
+      detailMonthKey: row.detailMonthKey || months[index]?.monthKey || months[index]?.key,
+      totalLiquidity: row.totalLiquidity,
+    })),
+  );
   const liquidezFinal = series.length ? series.at(-1).totalLiquidity : null;
   return {
     minimoLiquidez: series.length ? Math.min(...series.map((row) => row.totalLiquidity)) : null,
@@ -399,7 +399,7 @@ function escenarioMotorSummaryFor(result, months) {
     mesesColchon: series.length && liquidezFinal !== null ? FinanceCanonicalForecastContract.cushionMonthsAt(series, series.length - 1, typeof agentCaixaFloor === "function" ? agentCaixaFloor() : 0) : null,
     ahorroAnual: series.length ? escenarioMotorAhorroAnual(series) : null,
     peorMesClave: worst?.key || null,
-    peorMesValor: worst ? Number(worst.totalLiquidity ?? 0) : null,
+    peorMesValor: worst?.value ?? null,
     capacidadLibre: series.length ? monthlyFreeCapacity(series) : null,
   };
 }
