@@ -5,11 +5,11 @@
  * (una cuota que el plan no paga, un movimiento con fecha de mañana). Un botón en Ajustes › Datos recorre unas pocas comprobaciones y dice,
  * por gravedad, qué hay que mirar y a qué pantalla ir. SOLO LEE: no corrige nada, no guarda nada, no escribe en ningún almacén.
  *
- * Doce comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
+ * Trece comprobaciones, todas sobre datos que la app ya tiene (sin cálculo nuevo):
  *  1. fecha de movimiento no válida · 2. movimiento con fecha posterior a hoy · 3. movimiento sin importe numérico ·
  *  4. último extracto atrasado (más de 45 días) · 5. cuotas de contratos que el plan no paga como el contrato (modelo de Deuda ya existente) ·
  *  6. partidas de financiación del plan sin contrato · 7. (N174) traspasos entre cuentas propias marcados a los que les falta su otra mitad · 8. (N173) reglas por palabras que empatan en concreción y mandan el mismo movimiento a partidas distintas ·
- *  9. (N175) saldo declarado que no cuadra con el último saldo del extracto (el cálculo de Cierre, `cierreAccountReconciliation`) · 11. (N181) una cuenta que dejó de traer movimientos mientras las demás siguen al día · 12. (N182) contratos de deuda incoherentes (duplicados, activos sin cuota, suspendidos con cuota: `validateContracts`, que hasta ahora ninguna pantalla enseñaba) · 10. saltos en la cadena de saldos del extracto (el recuento del libro).
+ *  9. (N175) saldo declarado que no cuadra con el último saldo del extracto (el cálculo de Cierre, `cierreAccountReconciliation`) · 11. (N181) una cuenta que dejó de traer movimientos mientras las demás siguen al día · 13. (N183) partidas del plan repetidas (mismo bloque, nombre e importe, dos veces en el mismo mes) · 12. (N182) contratos de deuda incoherentes (duplicados, activos sin cuota, suspendidos con cuota: `validateContracts`, que hasta ahora ninguna pantalla enseñaba) · 10. saltos en la cadena de saldos del extracto (el recuento del libro).
  * Las comprobaciones 9 y 10 NO calculan nada nuevo: leen el último libro calculado (`canonicalLedgerSnapshot`, sin recalcularlo, porque recalcular escribe) y lo enseñan aquí.
  * Lo que NO hace (a propósito): no detecta «el mismo movimiento dos veces» (el importador ya descarta duplicados por identidad); no avisa de reglas
  * donde una es más concreta que otra («amazon» y «amazon prime»: manda la concreta, por diseño; cada regla ya enseña sus choques en Clasificar, N101);
@@ -31,7 +31,7 @@
     { id: "ordena", titulo: "Ordena", tono: "e19-badge-warning" },
     { id: "aviso", titulo: "Solo aviso", tono: "e19-badge-neutral" },
   ]);
-  const TOTAL_COMPROBACIONES = 12;
+  const TOTAL_COMPROBACIONES = 13;
   const DIAS_TRASPASO = 2; // los mismos que canonical-internal-transfers.js (DAYS); si el motor está cargado, manda él
 
   const ISO = /^\d{4}-\d{2}-\d{2}/;
@@ -103,6 +103,35 @@
   }
 
   /**
+   * N183 · una partida del plan puesta dos veces en el mismo mes (el mismo bloque, el mismo nombre y el mismo importe) suma el gasto, o el
+   * ingreso, dos veces en la previsión: pasa al añadir con «+ Partida» una que ya venía de la hoja, o al repetir un alta. Solo se avisa de la
+   * repetición EXACTA (nombre e importe): dos partidas con el mismo nombre e importes distintos pueden ser legítimas.
+   * @param {Array<{ mes: string, tipo: string, bloque: string, nombre: string, importe: number }>} partidas las del plan, mes a mes
+   * @returns {Array<{ nombre: string, bloque: string, importe: number, meses: string[] }>} una entrada por partida repetida, con los meses afectados
+   */
+  function partidasRepetidas(partidas) {
+    const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const porMes = new Map();
+    (Array.isArray(partidas) ? partidas : []).forEach((p) => {
+      const importe = Math.round(Number(p?.importe) * 100) / 100;
+      if (!p || !p.mes || !Number.isFinite(importe) || importe <= 0 || !norm(p.nombre)) return;
+      const clave = `${p.tipo}|${norm(p.bloque)}|${norm(p.nombre)}|${importe}`;
+      const celda = `${clave}|${p.mes}`;
+      const dato = porMes.get(celda) || { clave, nombre: String(p.nombre), bloque: String(p.bloque || ""), importe, mes: p.mes, n: 0 };
+      dato.n += 1;
+      porMes.set(celda, dato);
+    });
+    const grupos = new Map();
+    porMes.forEach((d) => {
+      if (d.n < 2) return;
+      const g = grupos.get(d.clave) || { nombre: d.nombre, bloque: d.bloque, importe: d.importe, meses: [] };
+      g.meses.push(d.mes);
+      grupos.set(d.clave, g);
+    });
+    return [...grupos.values()].map((g) => ({ ...g, meses: g.meses.sort() })).sort((a, b) => b.importe - a.importe);
+  }
+
+  /**
    * N173 · dos reglas por palabras CONTRADICEN cuando encajan con el mismo movimiento, mandan a partidas distintas y **empatan** en concreción
    * (mismas palabras y las dos con importe o las dos sin él): solo decide la fecha de la última edición, y el hogar no lo sabe. No es una
    * contradicción lo contrario —«amazon» frente a «amazon prime», o con importe frente a sin él—: ahí manda la más concreta, por diseño.
@@ -136,7 +165,7 @@
    * @param {{ movimientos?: any[], hoy: string, cuotasPlan?: any }} entrada
    * @returns {{ hallazgos: Array<{id:string, gravedad:string, titulo:string, n:number, detalle:string, ir:string, ejemplos:string[]}>, comprobaciones: number, conAlgo: number }}
    */
-  function comprobar({ movimientos = [], hoy, cuotasPlan = null, diasTraspaso = DIAS_TRASPASO, reglas = [], motorReglas = null, cuentas = null, saltosSaldo = 0, formato = null, problemasContratos = [], contratos = [] } = {}) {
+  function comprobar({ movimientos = [], hoy, cuotasPlan = null, diasTraspaso = DIAS_TRASPASO, reglas = [], motorReglas = null, cuentas = null, saltosSaldo = 0, formato = null, problemasContratos = [], contratos = [], partidas = [] } = {}) {
     const hoyIso = diaValido(hoy) || "";
     const filas = Array.isArray(movimientos) ? movimientos.filter(Boolean) : [];
     const hallazgos = [];
@@ -167,6 +196,8 @@
     if (sinCuota.length) hallazgos.push({ id: "contratos-activos-sin-cuota", gravedad: "cambia-cifras", titulo: "Contratos activos con deuda pendiente y sin cuota", n: sinCuota.length, detalle: "La previsión no paga nada de ellos. Si están en pausa, márcalos como suspendidos; si no, falta su cuota.", ir: "deuda-contratos", ejemplos: ejemplosContratos(sinCuota) });
     const suspendidosConCuota = deContratos("suspended-with-scheduled-payment");
     if (suspendidosConCuota.length) hallazgos.push({ id: "contratos-suspendidos-con-cuota", gravedad: "ordena", titulo: "Contratos suspendidos que aún llevan cuota", n: suspendidosConCuota.length, detalle: "Un contrato suspendido no paga: o ya se reanudó, o la cuota sobra.", ir: "deuda-contratos", ejemplos: ejemplosContratos(suspendidosConCuota) });
+    const repetidas = partidasRepetidas(partidas);
+    if (repetidas.length) hallazgos.push({ id: "partidas-repetidas", gravedad: "cambia-cifras", titulo: "Partidas del plan puestas dos veces en el mismo mes", n: repetidas.length, detalle: "Mismo bloque, mismo nombre y mismo importe: la previsión suma el gasto (o el ingreso) dos veces. Si son dos pagos distintos con el mismo importe, cambia el nombre de uno.", ir: "plan", ejemplos: repetidas.slice(0, 3).map((r) => `«${r.nombre}» (${formato ? formato(r.importe) : r.importe}) en ${r.bloque || "el plan"}, ${r.meses.length === 1 ? r.meses[0] : `${r.meses.length} meses desde ${r.meses[0]}`}`) });
     const sinExtracto = cuentasSinExtracto(filas, hoyIso);
     if (sinExtracto.length) hallazgos.push({ id: "cuenta-sin-extracto", gravedad: "aviso", titulo: "Una cuenta lleva semanas sin movimientos mientras las demás siguen al día", n: sinExtracto.length, detalle: "Suele ser un extracto sin cargar: lo real de esa cuenta no cuenta desde entonces. Si la cuenta se cerró o ya no se usa, no hace falta hacer nada.", ir: "movements", ejemplos: sinExtracto.slice(0, 3).map((c) => `${c.cuenta} · último movimiento el ${c.ultimo} (hace ${c.hace} días)`) });
 
@@ -260,7 +291,19 @@
       problemasContratos = paquete?.quality?.issues || [];
       contratos = paquete?.contracts || [];
     } catch { problemasContratos = []; contratos = []; }
-    return { movimientos, hoy: hoyIso(), cuotasPlan, cuentas, saltosSaldo, problemasContratos, contratos, formato: typeof root.money === "function" ? (n) => root.money(n, true) : null, reglas, motorReglas, diasTraspaso: root.FinanceCanonicalInternalTransfers?.DAYS };
+    // Las partidas del plan de los próximos meses abiertos (las de la hoja y las propias; sin los gastos personales, que no se repiten por nombre).
+    const partidas = [];
+    try {
+      if (typeof forecastMonths === "function" && typeof planningSectionsForMonth === "function") {
+        forecastMonths().slice(0, 12).forEach((mes) => ["expense", "income"].forEach((tipo) => {
+          planningSectionsForMonth(tipo, mes).forEach((seccion) => {
+            const filasSeccion = [...(seccion.sourceRows || []).filter((fila) => !isPlanningRowDeleted(fila, mes, seccion.name)), ...customRowsForSection(tipo, seccion.name, mes)];
+            filasSeccion.forEach((fila) => partidas.push({ mes: mes.key, tipo, bloque: seccion.name, nombre: displayLabelForRow(fila), importe: plannedValueForRowRaw(fila, mes) }));
+          });
+        }));
+      }
+    } catch { partidas.length = 0; }
+    return { movimientos, hoy: hoyIso(), cuotasPlan, cuentas, saltosSaldo, problemasContratos, contratos, partidas, formato: typeof root.money === "function" ? (n) => root.money(n, true) : null, reglas, motorReglas, diasTraspaso: root.FinanceCanonicalInternalTransfers?.DAYS };
   }
 
   function colocar(doc) {
@@ -298,5 +341,5 @@
 
   if (root && root.document && typeof module === "undefined") iniciar(root.document);
 
-  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, reglasEnConflicto, cuentasSinExtracto, comprobar, resultadoHtml, tarjetaHtml, iniciar };
+  return { DIAS_ATRASO, DIAS_TRASPASO, GRAVEDADES, TOTAL_COMPROBACIONES, diaValido, traspasosSinPareja, reglasEnConflicto, cuentasSinExtracto, partidasRepetidas, comprobar, resultadoHtml, tarjetaHtml, iniciar };
 });
