@@ -4456,6 +4456,13 @@ function previsionControlInit() {
   qs("abrirControl").hidden = false;
   const pintar = () => {
     if (vista.hidden) return;
+    if (!qs("controlCuentasCss")) {
+      const css = document.createElement("link");
+      css.id = "controlCuentasCss";
+      css.rel = "stylesheet";
+      css.href = "control-cuentas.css";
+      document.head.append(css);
+    }
     const today = isoLocalDate(new Date());
     const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state.liquidityFloor) ?? 0;
     const rows = canonicalDailyEngineRuns.active?.rows || [];
