@@ -55,6 +55,7 @@
    *   transactions: () => Array<any>,
    *   chargeDay?: (row: any) => ({ day: number | "eom", source?: string } | null),
    *   deferral?: (row: any, month: any) => ({ date: string } | null),
+   *   rescheduled?: (row: any, month: any) => ({ date: string } | null),
    *   learnedIncomeDay?: (row: any) => ({ day: number, months: number } | null),
    * }} deps
    */
@@ -106,6 +107,12 @@
 
     // Aplaza una fecha cierta ya vencida hasta `deferral.date`. Cualquier otra cosa (estimada, observada, aún no vencida) queda como estaba.
     function deferred(timing, row, month, options) {
+      // PV-1: una ocurrencia movida «solo esta vez» (cualquier día del mes, cobro o pago, fecha cierta o estimada). Un real casado manda: lo observado no se mueve.
+      if (!options?.ignoreDeferral && deps.rescheduled && timing.confidence !== "observed") {
+        const moved = deps.rescheduled(row, month);
+        const to = localDateFromIso(moved?.date);
+        if (to && moved.date !== timing.date) return { ...timing, day: to.getDate(), date: isoLocalDate(new Date(to.getFullYear(), to.getMonth(), to.getDate(), 12)), label: shortDate(to), source: `movido por vosotros al ${shortDate(to)}`, confidence: "declared", endOfMonth: false, movedFrom: timing.date };
+      }
       if (options?.ignoreDeferral || !deps.deferral || !["rule", "declared"].includes(timing.confidence)) return timing;
       const entry = deps.deferral(row, month);
       const target = localDateFromIso(entry?.date);

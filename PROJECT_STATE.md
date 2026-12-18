@@ -130,6 +130,15 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 18 de diciembre de 2026 (6): PV-1 construida, solo el almacén y el motor: mover una ocurrencia a otro día «solo esta vez» (D-PV b, d y e: «sí»)
+
+- **El hogar:** «Sí a b, d y e: construye el almacén de ajustes». b = adelantar el 23/12; d = copia y nube; e = adelantar un cobro, con aviso.
+- **Qué hace:** generaliza el aplazamiento de «Llegará tarde» (clave `serie|mes`). Almacén `ocurrencia-fechas` (**en `BACKUP_LOCAL_STORES`: copia y nube**). `canonical-ocurrencias.js`: `normalizarFechas`, `validarMovimiento`, `moverFecha`, `quitarFecha`, `fechaMovida`, `podarFechas`, `fechasVigentes`. `canonical-timing.js` (`deferred`): aplica el movimiento antes que el aplazamiento, a cualquier fecha cierta o estimada, cobro o pago, y la deja como «declared» («movido por vosotros al…»). `esperados-ui.js`: `expectedRescheduleForRow` y `saveOcurrenciaFecha({serie, mes, kind, from, date, today})` (devuelve la validación; sin `date`, devuelve la ocurrencia a su fecha). **No hay botón: es de Codex (#858 reserva la línea de la Agenda).**
+- **Reglas (cada una con prueba):** solo **el mismo mes** (un cambio de mes rompería la paridad mensual-diaria del motor; queda para después); nunca al pasado; **adelantar un cobro** devuelve `adelanto: true` para que la pantalla avise y pida segundo toque (D-PV e); **un movimiento real casado manda** sobre el ajuste (caduca solo al llegar); `ignoreDeferral` sigue enseñando la fecha original; un día de cargo de fin de mes movido deja de contar como gasto de fin de mes. No cambia ninguna cifra mientras nadie mueva nada.
+- **`app.js`:** 32.154/32.155 (el `rescheduled` va en la misma línea del motor; +1 línea de registro en la copia). **Margen: 1 línea.** Versión `?v=20261218pv1` (también de cinco scripts tocados) y huella (CAT-17).
+- **Pendiente:** el botón y el libro de lo movido (Codex); mover a otro mes; PV-3 (llegó / tarde / no llegará) sobre el mismo almacén.
+- **Validación:** ver la PR.
+
 ## Cierre de sesión — 18 de diciembre de 2026 (5): #856 fusionada; PV-2 construida (cada movimiento previsto lleva la clave de su partida); propuesta de refactor de Previsiones
 
 - **#856 fusionada (squash 119e8281)** tras **un único relanzamiento diagnóstico autorizado por el hogar** (la regla es no relanzar sin arreglar): `axe en Chromium (2/2)` falló una vez con «No se pudo cargar la app: `createTimingEngine` de undefined» (el script `canonical-timing.js` no llegó a cargarse tras `page.reload()` en «Tus datos fiscales», modo oscuro), ajeno a lo que tocaba la PR; pasó entero al relanzar. **Si vuelve a salir, se arregla la prueba (esperar a que el script esté cargado tras recargar), no se relanza.**
@@ -1463,13 +1472,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Pantalla:** `#escenarioAjustesCard` en Ajustes › Plan y operación (detrás de «Viabilidad del día de cargo»), con los ids de siempre (`scenarioName`, `scenarioStatus`, `miniSavingsRate`, `miniRunway`, `miniDebtShift`), así que app.js no cambia dónde escribe; `#escenarioAviso` en la cabecera (`role="status"`, ámbar, en claro y oscuro). El botón activo usa un verde fijo (#0f766e): con el `--teal` del modo oscuro el blanco se quedaba en 3,41:1. Novedades: una línea. XGO-01: un plegado menos en cada ruta (la caja de la barra lateral, 155 → 123) y un titular más en Ajustes (233 sobre un techo de 232): inventario actualizado y una excepción anotada (+1, decisión del hogar).
 - **Validación:** `npm test` 6907/6907 (4 nuevas en `tests/dn33-escenario-ajustes.test.cjs`). Batería de Chromium (e2e + a11y + perf-screens): 528/530; los dos fallos, XGO-01 (el inventario, esperado y actualizado) y «Rediseño C3 · Cierre nuevo» a 390 px (botón no visible bajo carga), pasan solos y repetidos (8/8). `check-mobile-overflow`: 415 visitas sin contenido cortado. Safari solo en el CI.
 - **Siguiente número de decisión libre: D-N34.**
-
-## Cierre de sesión — 23 de noviembre de 2026 (533): tres propuestas de Claude, aceptadas por el hogar (D-N30, D-N31 y D-N32)
-
-- **Publicado de antes:** #674 («Laboratorio y uso» en dos áreas) con su CI en verde, Safari incluido: fusionado comprobada la cabeza 335b4d56, main f2e00f01. «Verify and deploy Pages» **1543** (#673) y **1545** (#674) **en verde**; «Published availability» lanzada a mano tras cada uno.
-- **El hogar** (23/11): «ok a las tres, mantenlas así». Pasan de propuesta a decisión:
-  - **D-N30 · Un cambio de Hoy por semana, con puertas de fecha:** el indicador por área (UND-06) entra el **7/12** y «¿Me lo puedo permitir?» (UND-08) el **14/12**; así la revisión de las áreas de UND-23 se mide sin indicadores y Hoy no cambia dos veces la misma semana (ESTADO §8.7).
-  - **D-N31 · Rendimiento equivalente de una quita sin cuota** (UND-11): lo perdonado entre lo pagado (400 € por 600 €, un 66,7 %), no el 40 % del texto de la ficha; es lo que compara dónde rinde más cada euro.
-  - **D-N32 · Ocultar cifras emborrona todos los campos numéricos** (UND-17), no solo los de importe; al tocarlos para escribir se ven.
-- **Siguiente número de decisión libre: D-N33.**
-- **Validación:** solo cambia la documentación.
