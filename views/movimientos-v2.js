@@ -410,17 +410,47 @@ function movV2ListaConSuma(all) {
   return `${movV2SumaHtml(filtered)}${movV2List(filtered)}`;
 }
 
-function movV2Header(hasRows) {
+// Los accesos mueven el foco dentro de la pantalla. La ruta sigue siendo #movements.
+function movV2Accesos(hayFilas, hayBandeja) {
+  return `<nav class="mov-accesos" aria-label="Ir a una sección de Movimientos">
+    ${hayBandeja ? '<button type="button" data-mov-ir="bandeja">Bandeja</button>' : ""}
+    ${hayFilas ? '<button type="button" data-mov-ir="lista">Movimientos</button>' : ""}
+    <button type="button" data-mov-ir="detalle">Detalle completo</button>
+  </nav>`;
+}
+
+function movV2Enfocar(elemento) {
+  if (!elemento) return;
+  if (elemento.matches("h2, h3")) elemento.tabIndex = -1;
+  elemento.focus({ preventScroll: true });
+  elemento.scrollIntoView({ block: "start", behavior: "instant" });
+}
+
+function movV2PrepararDetalle() {
+  const cabecera = qs("movements").querySelector(".movement-detail-title");
+  if (!cabecera || cabecera.querySelector(".mov-aviso-filtros")) return;
+  cabecera.querySelector("h2").textContent = "Detalle completo";
+  qs("movementImportLegacyCard").querySelector("h3").textContent = "Importar un extracto CSV o Excel";
+  const ayuda = document.createElement("p");
+  ayuda.className = "mov-aviso-filtros";
+  ayuda.textContent = "La búsqueda y los filtros de este detalle son independientes de los de la lista.";
+  cabecera.querySelector(".e19-subtitle").after(ayuda);
+  qs("movementDateFrom").closest("label").querySelector("span").textContent = "Desde";
+  qs("movementDateTo").closest("label").querySelector("span").textContent = "Hasta";
+}
+
+function movV2Header(hasRows, hayBandeja = hasRows) {
+  const piloto = document.documentElement.dataset.tabler === "1";
   const search = hasRows
-    ? `<button type="button" class="e19-btn e19-btn-secondary mov-v2-icon-btn mov-v2-solo-movil" data-mov-v2-search aria-label="Buscar movimientos" aria-expanded="${movV2SearchOpen}" aria-controls="movV2Buscar">${movV2Icon('<circle cx="11" cy="11" r="6.5"></circle><path d="m20 20-4.2-4.2"></path>')}</button>`
+    ? `<button type="button" class="e19-btn e19-btn-secondary mov-v2-icon-btn mov-v2-solo-movil" data-mov-v2-search aria-label="Buscar movimientos" aria-expanded="${movV2SearchOpen || Boolean(piloto && movV2Search)}" aria-controls="movV2Buscar">${movV2Icon('<circle cx="11" cy="11" r="6.5"></circle><path d="m20 20-4.2-4.2"></path>')}</button>`
     : "";
   const cierre = hasRows ? `<button type="button" class="e19-btn e19-btn-secondary mov-v2-solo-ancho" data-mov-v2-nav="cierre">${escapeHtml(movV2CloseTitle())}</button>` : "";
   return `<div class="mov-v2-header">
     <h2 class="mov-v2-title">Movimientos</h2>
     <div class="mov-v2-actions">${search}${cierre}
-      <button type="button" class="e19-btn e19-btn-primary mov-v2-importar" data-mov-v2-nav="datos-importar" aria-label="Importar extracto">${movV2Icon('<path d="M12 5v14M5 12h14"></path>')}<span class="mov-v2-solo-ancho">Importar</span></button>
+      <button type="button" class="e19-btn e19-btn-primary mov-v2-importar" data-mov-v2-nav="datos-importar" aria-label="Importar extracto">${movV2Icon('<path d="M12 5v14M5 12h14"></path>')}<span class="${piloto ? "mov-importar-texto" : "mov-v2-solo-ancho"}">Importar</span></button>
     </div>
-  </div>`;
+  </div>${piloto ? movV2Accesos(hasRows, hayBandeja) : ""}`;
 }
 
 // Cobros y cargos esperados (WP-14 + WP-27, esperados-ui.js): «¿ha llegado la nómina?», «el recibo no ha llegado».
@@ -459,7 +489,17 @@ function movV2EsperadosList(esperados) {
     : "";
 }
 
-function movV2BandejaHead(count) {
+function movV2BandejaHead(count, grupos = 0, traspasos = 0, esperados = 0) {
+  if (count && document.documentElement.dataset.tabler === "1") {
+    const partes = [
+      grupos ? `<li>1 bloque de clasificación con ${grupos === 1 ? "un concepto" : `${grupos} conceptos`} sin partida</li>` : "",
+      traspasos ? `<li>${traspasos === 1 ? "1 posible traspaso" : `${traspasos} posibles traspasos`}</li>` : "",
+      esperados ? `<li>${esperados === 1 ? "1 cobro o cargo por confirmar" : `${esperados} cobros o cargos por confirmar`}</li>` : "",
+    ];
+    return `<div class="mov-v2-section-head"><h3>Bandeja</h3>
+      <details class="mov-asuntos"><summary>${count === 1 ? "1 asunto" : `${count} asuntos`}</summary><ul>${partes.join("")}</ul></details>
+    </div>`;
+  }
   return `<div class="mov-v2-section-head"><h3>Bandeja</h3><span>${count ? `${count} ${count === 1 ? "cosa" : "cosas"}` : "nada pendiente"}</span></div>`;
 }
 
@@ -491,7 +531,7 @@ function movV2Bandeja(all, esperados = []) {
   const groupKey = typeof movementMappingGroupKey === "function" ? movementMappingGroupKey : movementMappingKey; // sin el mes, como Clasificar
   const grupos = new Set(sinPartida.map((item) => groupKey(item.row))).size;
   const traspasos = movV2Traspasos();
-  const head = movV2BandejaHead((grupos ? 1 : 0) + esperados.length + traspasos.length);
+  const head = movV2BandejaHead((grupos ? 1 : 0) + esperados.length + traspasos.length, grupos, traspasos.length, esperados.length);
   const body = grupos
     ? `<button type="button" class="mov-v2-card mov-v2-fila-bandeja" data-mov-v2-clasificar>
         <span class="mov-v2-av is-warn" aria-hidden="true">${grupos}</span>
@@ -522,7 +562,7 @@ function movV2Repaso() {
 
 // Sin movimientos también se puede contestar si ha llegado un cobro (registra el real): la bandeja sale solo con eso.
 function movV2BandejaSoloEsperados(esperados) {
-  return esperados.length ? `<section class="mov-v2-bandeja" aria-label="Bandeja">${movV2BandejaHead(esperados.length)}${movV2EsperadosList(esperados)}</section>` : "";
+  return esperados.length ? `<section class="mov-v2-bandeja" aria-label="Bandeja">${movV2BandejaHead(esperados.length, 0, 0, esperados.length)}${movV2EsperadosList(esperados)}</section>` : "";
 }
 
 function movV2Chips(all) {
@@ -572,8 +612,9 @@ function movV2Row(item, index) {
   const limpio = movV2NombreLimpio(row);
   const concept = limpio || banco;
   const distinto = Boolean(limpio) && normalizedText(limpio) !== normalizedText(banco);
+  const cuenta = document.documentElement.dataset.tabler === "1" && account ? `, ${account}` : "";
   const initial = partida ? concept.trim().charAt(0).toUpperCase() || "·" : "?";
-  return `<li><button type="button" class="mov-v2-fila" data-mov-v2-index="${index}" aria-label="${escapeHtml(`${concept}${distinto ? ` (en el banco: ${banco})` : ""}, ${movV2Amount(amount)}, ${movV2Date(row.date, { day: "numeric", month: "long" })}${partida ? `, ${partida}` : ", sin partida"}. Abrir el detalle`)}">
+  return `<li><button type="button" class="mov-v2-fila" data-mov-v2-index="${index}" aria-label="${escapeHtml(`${concept}${distinto ? ` (en el banco: ${banco})` : ""}, ${movV2Amount(amount)}, ${movV2Date(row.date, { day: "numeric", month: "long" })}${partida ? `, ${partida}` : ", sin partida"}${cuenta}. Abrir el detalle`)}">
     <span class="mov-v2-fecha">${escapeHtml(movV2Date(row.date, { day: "numeric", month: "short" }))}</span>
     <span class="mov-v2-av${amount > 0 ? " is-pos" : ""}" aria-hidden="true">${escapeHtml(initial)}</span>
     <span class="mov-v2-main"><strong${distinto ? ` title="${escapeHtml(`En el banco: ${banco}`)}"` : ""}>${escapeHtml(concept)}</strong><span class="mov-v2-solo-movil">${movV2Tag(partida)}</span></span>
@@ -666,6 +707,18 @@ function movV2BindOnce(root) {
     // XGO-02: abrir, filtrar, clasificar o ir a otra pantalla es usarla; «Ver todo el detalle» es apartarse de ella.
     if (event.target.closest("[data-mov-v2-nav], [data-mov-v2-clasificar], [data-mov-v2-repaso], [data-mov-v2-filtro], [data-mov-v2-index], [data-home-expected]")) globalThis.FinanceMedidor?.anotar("movimientos-v2", "accion");
     else if (event.target.closest("[data-mov-v2-detail]") && !qs("movements")?.classList.contains(MOV_V2_DETAIL_CLASS)) globalThis.FinanceMedidor?.anotar("movimientos-v2", "descarte");
+    const piloto = document.documentElement.dataset.tabler === "1";
+    const salto = event.target.closest("[data-mov-ir]")?.dataset.movIr;
+    if (piloto && salto) {
+      const section = qs("movements");
+      if (salto === "detalle" && !section.classList.contains(MOV_V2_DETAIL_CLASS)) {
+        // Mismo botón y registro de uso que al final de la lista.
+        section.querySelector("[data-mov-v2-detail]").click();
+        return;
+      }
+      const destino = { bandeja: ".mov-v2-bandeja h3", lista: ".mov-lista-titulo", detalle: ".movement-detail-title h2" };
+      return movV2Enfocar(section.querySelector(destino[salto]));
+    }
     const nav = event.target.closest("[data-mov-v2-nav]");
     // XDA-02 · PR-1: «Importar» abre ya el selector de archivos (views/importar-v2.js).
     if (nav?.dataset.movV2Nav === "datos-importar" && typeof globalThis.importarV2Elegir === "function") return globalThis.importarV2Elegir();
@@ -695,6 +748,7 @@ function movV2BindOnce(root) {
       movV2Filter = filtro.dataset.movV2Filtro;
       movV2Limit = MOV_V2_PAGE;
       movimientosV2Render();
+      if (piloto) qs("movimientosV2Lista").querySelector('[data-mov-v2-filtro][aria-pressed="true"]')?.focus({ preventScroll: true });
       return;
     }
     const fila = event.target.closest("[data-mov-v2-index]");
@@ -705,10 +759,21 @@ function movV2BindOnce(root) {
       return;
     }
     if (event.target.closest("[data-mov-v2-mas]")) {
+      const primeraNueva = movV2Limit;
       movV2Limit += MOV_V2_PAGE;
-      return movimientosV2Render();
+      movimientosV2Render();
+      if (piloto) movV2Enfocar(qs("movimientosV2Lista").querySelector(`[data-mov-v2-index="${primeraNueva}"]`));
+      return;
     }
     if (event.target.closest("[data-mov-v2-search]")) {
+      if (piloto) {
+        const input = qs("movV2Buscar");
+        movV2SearchOpen = Boolean(movV2Search) || !movV2SearchOpen;
+        input.classList.toggle("is-open", movV2SearchOpen);
+        event.target.closest("[data-mov-v2-search]").setAttribute("aria-expanded", String(movV2SearchOpen));
+        if (movV2SearchOpen) movV2Enfocar(input);
+        return;
+      }
       movV2SearchOpen = !movV2SearchOpen;
       movimientosV2Render();
       if (movV2SearchOpen) qs("movV2Buscar")?.focus();
@@ -719,6 +784,11 @@ function movV2BindOnce(root) {
       const open = !section.classList.contains(MOV_V2_DETAIL_CLASS);
       section.classList.toggle(MOV_V2_DETAIL_CLASS, open);
       movimientosV2Render();
+      if (piloto) {
+        if (open) movV2Enfocar(section.querySelector(".movement-detail-title h2"));
+        else section.querySelector("[data-mov-v2-detail]")?.focus();
+        return;
+      }
       if (open) qs("movements")?.querySelector(".movement-detail-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
@@ -743,6 +813,8 @@ function movimientosV2Render() {
   }
   const all = movV2AllRows();
   const esperados = movV2Esperados();
+  const piloto = document.documentElement.dataset.tabler === "1";
+  if (piloto) movV2PrepararDetalle();
   // Sin movimientos, un solo bloque que lleva a Importar: la tarjeta de anomalías (que solo diría «importa el
   // extracto» otra vez) queda tras «Ver todo el detalle».
   qs("movements")?.classList.toggle("mov-v2-vacia", !all.length);
@@ -750,13 +822,14 @@ function movimientosV2Render() {
   movV2BindOnce(bottom);
   if (!all.length) {
     movV2Shown = [];
-    top.innerHTML = `${movV2Header(false)}${movV2Buzon()}${movV2Repaso()}${movV2BandejaSoloEsperados(esperados)}${movV2Empty()}`;
+    top.innerHTML = `${movV2Header(false, esperados.length > 0)}${movV2Buzon()}${movV2Repaso()}${movV2BandejaSoloEsperados(esperados)}${movV2Empty()}`;
     bottom.innerHTML = movV2DetailButton();
   } else {
     if (movV2Filter !== "todas" && movV2Filter !== "sin-partida" && !all.some((item) => item.account === movV2Filter)) movV2Filter = "todas";
     top.innerHTML = `${movV2Header(true)}${movV2Buzon()}${movV2Repaso()}${movV2Bandeja(all, esperados)}`;
     bottom.innerHTML = `${globalThis.FinanceCobertura?.tiraHtml?.({ titulo: true }) || ""}${movV2Pending()}
       <div class="mov-v2-filtros">
+        ${piloto ? '<h3 class="mov-lista-titulo">Movimientos</h3>' : ""}
         <input type="search" id="movV2Buscar" class="mov-v2-buscar${movV2SearchOpen || movV2Search ? " is-open" : ""}" placeholder="Buscar concepto, importe o partida" aria-label="Buscar concepto, importe o partida" value="${escapeHtml(movV2Search)}" />
         ${movV2Chips(all)}
       </div>
