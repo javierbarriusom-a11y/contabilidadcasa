@@ -134,10 +134,14 @@
       .filter((nav, i, todas) => todas.indexOf(nav) === i);
   }
 
-  function prepararSimulacion(cabecera) {
+  function prepararAyudaDecidir(cabecera, simulacion) {
     const texto = cabecera.querySelector(":scope > div > .e19-subtitle");
     if (!texto) return; // Al volver, el párrafo ya está en el desplegable.
-    cabecera.querySelector("h2").textContent = "Simular una decisión";
+    if (simulacion) cabecera.querySelector("h2").textContent = "Simular una decisión";
+    else {
+      cabecera.querySelector(".e19-eyebrow").textContent = "Decidir";
+      $("escenarioGuardadosEmpty").textContent = "Todavía no tienes escenarios guardados";
+    }
     const ayuda = doc().createElement("details");
     ayuda.className = "simular-ayuda";
     const resumen = doc().createElement("summary");
@@ -167,9 +171,16 @@
       if (ultimo.nextElementSibling !== nav) ultimo.after(nav);
       ultimo = nav;
     });
-    if (seccion.id === "escenario-simular" && doc().documentElement.dataset.tabler === "1") {
-      prepararSimulacion(cabecera);
-      ultimo = seccion.querySelector(":scope > .escenario-motor-layout") || ultimo;
+    if (doc().documentElement.dataset.tabler === "1") {
+      if (seccion.id === "escenario-simular") {
+        prepararAyudaDecidir(cabecera, true);
+        ultimo = seccion.querySelector(":scope > .escenario-motor-layout") || ultimo;
+      } else if (seccion.id === "escenario-guardados") {
+        prepararAyudaDecidir(cabecera, false);
+        ultimo = $("escenarioGuardadosEmpty") || ultimo;
+      } else if (seccion.id === "escenario-comparar") {
+        ultimo = $("escenarioCompararLayout") || ultimo;
+      }
     }
     if (ultimo.nextElementSibling !== tira) ultimo.after(tira);
   }
