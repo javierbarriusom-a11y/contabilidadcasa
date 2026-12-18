@@ -104,7 +104,7 @@
     <link rel="stylesheet" href="rediseno-v3.css?v=20261208n105" />
     <link rel="stylesheet" href="solo-mirar.css?v=20261208n103" />
     <link rel="stylesheet" href="tema-tabler.css?v=20261218-cx10" />
-    <link rel="stylesheet" href="tema-v2.css?v=20261214n145" />
+    <link rel="stylesheet" href="tema-v2.css?v=20261214n145cx1" />
   </head>
   <body>
     <a class="skip-link" href="#mainContent">Saltar al contenido</a>
@@ -436,6 +436,11 @@
             <p><strong>No se ha podido recalcular el plan con el último cambio.</strong> Las cifras que ves son las de antes. Deshaz el último cambio o prueba con otro valor: la app lo vuelve a intentar sola.</p>
             <details><summary>Detalle técnico</summary><p data-recalculo-detalle></p></details>
           </div>
+          <section class="view-section" id="control-cuentas" hidden>
+            <a href="#home">‹ Hoy</a>
+            <h2 class="e19-heading">Saldos y próximos movimientos</h2>
+            <article class="control-cuentas e19-card">Activa el piloto de Agenda y Tabler para consultar tus cuentas.</article>
+          </section>
           <section class="home-dashboard view-section e19-home" id="home">
             <!-- DEX5: guía de primeros pasos, no ocultamiento de pantallas — decisión explícita del
                  usuario (3-sep-2026): todas las pantallas quedan visibles desde el primer día, esto
@@ -444,6 +449,7 @@
                  en #updateNextStep — ninguna clase de banner nueva. -->
             <article class="dex5-onboarding-banner e19-next-step" id="dex5OnboardingBanner" aria-live="polite" hidden></article>
             <!-- Rediseño A3: Hoy v2 (views/hoy-v2.js), solo con el tema v2; la Hoy de siempre sigue debajo. -->
+            <button type="button" class="e19-btn e19-btn-secondary" data-home-nav="control-cuentas" id="abrirControl" hidden>Control de cuentas</button>
             <div class="hoy-v2" id="hoyV2" hidden></div>
             <div class="section-title with-action">
               <div>
@@ -8825,7 +8831,7 @@
     <script defer src="canonical-debt-offers.js?v=20261125tred5"></script>
     <script defer src="views/deuda-ofertas-v2.js?v=20261125tred5"></script>
     <script defer src="views/marco-v2.js?v=20261126r1b-cx2"></script>
-    <script defer src="views/navegacion-v2.js?v=20261129n3"></script>
+    <script defer src="views/navegacion-v2.js?v=20261129n3cx1"></script>
     <script defer src="views/anadir-v2.js?v=20261129n23"></script>
     <script defer src="views/patrimonio-resumen.js?v=20261129n3"></script>
     <script defer src="views/inversion-v3.js?v=20261208n104"></script>
@@ -8858,7 +8864,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261209saldos"></script>
-    <script defer src="app.js?v=20261218pv1"></script>
+    <script defer src="app.js?v=20261218pv1cx1"></script>
     <script defer src="p2-ui.js?v=20261209audit"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {

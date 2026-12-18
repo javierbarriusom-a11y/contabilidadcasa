@@ -4274,10 +4274,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2RitmoHtml({ rows, today })}
     ${previsionV2SupuestosHtml({ rows, today })}`;
   const meFio = previsionV2MeFioHtml(today);
-  const control = agendaActiva && agendaFechaHabilitada()
-    ? `<details class="e19-card control-cuentas"><summary>Control de cuentas y próximos movimientos</summary><div data-control-cuerpo></div></details>` : "";
   return `${segmentado}
-    ${control}
     <section class="prev-v2-pregunta" aria-labelledby="prevV2PreguntaLlego">
     <p class="prev-v2-pregunta-titulo" id="prevV2PreguntaLlego">¿Llego?</p>
     <article class="e19-card prev-v2-card con-dia">
@@ -4453,7 +4450,65 @@ function previsionV2AbrirConfianza() {
   qs("planPrevisionV2")?.querySelector("[data-prevision-v2-confianza]")?.focus();
 }
 
+function previsionControlInit() {
+  const vista = qs("control-cuentas");
+  if (!vista || !previsionV2AgendaActiva() || !agendaFechaHabilitada()) return;
+  qs("abrirControl").hidden = false;
+  const pintar = () => {
+    if (vista.hidden) return;
+    const today = isoLocalDate(new Date());
+    const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state.liquidityFloor) ?? 0;
+    const rows = canonicalDailyEngineRuns.active?.rows || [];
+    const datos = globalThis.FinanceCanonicalOcurrencias.build(rows, { today, dias: previsionV2Agenda.dias, floor });
+    vista.querySelector(".control-cuentas").innerHTML = previsionControlCuentas(datos, today);
+  };
+  new MutationObserver(pintar).observe(vista, { attributes: true, attributeFilter: ["hidden"] });
+  pintar();
+  vista.addEventListener("change", (event) => {
+    if (!event.target.matches("[data-control-mes]")) return;
+    const matriz = event.target.closest("[data-control-matriz]");
+    previsionControlClave = event.target.value;
+    matriz.innerHTML = previsionControlMes(previsionControlClave);
+    matriz.querySelector("select")?.focus({ preventScroll: true });
+  });
+  vista.addEventListener("click", (event) => {
+    const editar = event.target.closest("[data-control-editar]");
+    const agenda = event.target.closest("[data-control-agenda]");
+    const destino = editar || agenda ? "plan" : event.target.closest("[data-prevision-v2-nav]")?.dataset.previsionV2Nav;
+    if (!destino || !qs(destino)?.classList.contains("view-section")) return;
+    history.pushState(null, "", "#" + destino);
+    setActiveView(destino, { focus: destino !== "plan" });
+    if (destino === "plan") {
+      const plan = qs("plan");
+      const abrir = () => {
+        if (plan.hidden) return;
+        if (editar) {
+          setPlanTab("mes");
+          planV2GoToMonth(editar.dataset.controlEditar);
+          return;
+        }
+        previsionV2Detalle = false;
+        setPlanTab("prevision");
+        previsionV2Render();
+        const titulo = qs("prevV2AgendaTitulo");
+        if (titulo) {
+          titulo.tabIndex = -1;
+          titulo.focus();
+        }
+      };
+      if (!plan.hasAttribute("aria-busy")) return abrir();
+      const espera = new MutationObserver(() => {
+        if (plan.hasAttribute("aria-busy") && !plan.hidden) return;
+        espera.disconnect();
+        abrir();
+      });
+      espera.observe(plan, { attributes: true, attributeFilter: ["aria-busy", "hidden"] });
+    } else if (event.target.closest("[data-control-saldos]")) setRegistrarTab("balances");
+  });
+}
+
 function previsionV2Init() {
+  previsionControlInit();
   const box = qs("planPrevisionV2");
   // XGO-02: la visita se anota al abrir la pestaña, al llegar a Plan con ella abierta o al pintarse la vista nueva, venga de donde
   // venga (la pestaña, el punto de Hoy, «Ver la previsión», «Hasta 2036»).
@@ -4488,10 +4543,6 @@ function previsionV2Init() {
   // FX-20: un escenario guardado en «Comparar con»; sustituye a la prueba elegida (y a la segunda).
   // FX-12: recordar si «Lo que viene» está abierto, para que un repintado no lo cierre.
   box?.addEventListener("toggle", (event) => {
-    if (event.target.classList?.contains("control-cuentas") && event.target.open) {
-      const d = previsionV2AgendaDatos();
-      if (d) event.target.querySelector("[data-control-cuerpo]").innerHTML = previsionControlCuentas(d.datos, d.today);
-    }
     if (event.target.classList?.contains("prev-v2-viene")) previsionV2VieneAbierto = event.target.open;
     if (event.target.classList?.contains("prev-v2-supuestos")) previsionV2SupuestosAbierto = event.target.open;
     if (event.target.classList?.contains("prev-v2-libro")) previsionV2LibroAbierto = event.target.open;
@@ -4523,34 +4574,7 @@ function previsionV2Init() {
     previsionV2Render();
     qs("prevV2Guardado")?.focus();
   });
-  box?.addEventListener("change", (event) => {
-    if (!event.target.matches("[data-control-mes]")) return;
-    const matriz = event.target.closest("[data-control-matriz]");
-    previsionControlClave = event.target.value;
-    matriz.innerHTML = previsionControlMes(previsionControlClave);
-    matriz.querySelector("select")?.focus({ preventScroll: true });
-  });
   box?.addEventListener("input", previsionV2AgendaInput); // N65 fase A: buscar en la Agenda (solo con ?agenda=1)
-  box?.addEventListener("click", (event) => {
-    const editarMes = event.target.closest("[data-control-editar]");
-    if (editarMes) {
-      // Volver a consultar las partidas al abrir el control después de editar.
-      editarMes.closest(".control-cuentas").open = false;
-      setPlanTab("mes");
-      planV2GoToMonth(editarMes.dataset.controlEditar);
-      return;
-    }
-    if (event.target.closest("[data-control-agenda]")) {
-      const titulo = qs("prevV2AgendaTitulo");
-      if (titulo) {
-        titulo.tabIndex = -1;
-        titulo.focus({ preventScroll: true });
-        titulo.scrollIntoView({ block: "center" });
-      }
-      return;
-    }
-    if (event.target.closest("[data-control-saldos]")) setRegistrarTab("balances");
-  });
   box?.addEventListener("click", (event) => {
     if (previsionV2AgendaClick(event)) return; // N65 fase A
     if (previsionV2ApartarClick(event)) return;

@@ -196,6 +196,10 @@
     {
       "version": "20261218pv1",
       "sha256": "965dcd0490a1be62a67ac698ec616b9ecc8b7e244caa6ba242b93dd9d5e07791"
+    },
+    {
+      "version": "20261218pv1cx1",
+      "sha256": "b80d1cdde6af9d1377b21c90dfbee4618af719e40165b66beb12fb32636593a4"
     }
   ]
 }

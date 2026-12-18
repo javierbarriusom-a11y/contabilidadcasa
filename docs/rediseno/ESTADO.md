@@ -1,5 +1,7 @@
 # Rediseño · estado, decisiones y siguiente paso (léelo antes de tocar cualquier pantalla)
 
+> **Control de cuentas · piloto pendiente de revisión visual.** Pantalla independiente desde Hoy con el enlace conjunto. Conserva los editores de Registrar, Plan Mes y Agenda y los recorridos de Movimientos e Importar. Al volver consulta los datos vigentes. Sin cambios en los criterios financieros.
+>
 > **18/12/2026 · Movimientos, [PR #853](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/853).** El [enlace de pruebas del hogar](https://javierbarriusom-a11y.github.io/contabilidadcasa/?tema=tabler&v3=1&agenda=1#home) reúne V3, Agenda y Tabler. El piloto conserva la bandeja abierta y añade accesos directos a la lista y al detalle independiente. [Inventario, decisiones y pruebas](TABLER_MOVIMIENTOS.md). Demo local y capturas en móvil y escritorio en la conversación. Tabler sigue siendo opcional.
 >
 > **18/12/2026 · Decidir → Guardados y Comparar integrados en f1038abe y publicados en 10b86c4a, [PR #851](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/851).** El propietario autorizó publicar tras las comprobaciones en verde, solo en Tabler. [Inventario, decisiones y pruebas](TABLER_GUARDADOS.md). Se identifican los archivados sin desmarcarlos, se distingue el fin de las cuotas activas y se confirma el borrado con nombre y efectos. Capturas de la demo a 390, 1280 y 1440 px en claro y oscuro, facilitadas en la conversación. Pendiente de comprobación en un iPhone físico.
