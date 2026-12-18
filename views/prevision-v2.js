@@ -3214,7 +3214,8 @@ function previsionV2AgendaCandidatos(kind, monthKeyValue) {
 /** La partida, sus últimos reales y el contraste de una línea (todo puede salir vacío: entonces no se dice nada que no se sepa). */
 function previsionV2AgendaHistoria(item, today) {
   const O = globalThis.FinanceCanonicalOcurrencias;
-  const serie = O.resolverSerie(item.label, previsionV2AgendaCandidatos(item.kind, item.date.slice(0, 7)));
+  // PV-2: la clave viaja en el evento; casar por nombre solo queda de reserva (ejecuciones guardadas sin ella) y falla si dos partidas se llaman igual.
+  const serie = item.serie || O.resolverSerie(item.label, previsionV2AgendaCandidatos(item.kind, item.date.slice(0, 7)));
   const reales = serie ? O.ultimosReales(previsionV2AgendaRealesMapa().get(serie), { today, n: 3 }) : [];
   // N165 (solo con ?v3=1): de qué naturaleza parece la partida, con todo su historial (hasta 24 meses), no solo los tres últimos.
   let naturaleza = null;

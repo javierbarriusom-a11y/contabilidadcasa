@@ -130,6 +130,17 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 18 de diciembre de 2026 (5): #856 fusionada; PV-2 construida (cada movimiento previsto lleva la clave de su partida); propuesta de refactor de Previsiones
+
+- **#856 fusionada (squash 119e8281)** tras **un único relanzamiento diagnóstico autorizado por el hogar** (la regla es no relanzar sin arreglar): `axe en Chromium (2/2)` falló una vez con «No se pudo cargar la app: `createTimingEngine` de undefined» (el script `canonical-timing.js` no llegó a cargarse tras `page.reload()` en «Tus datos fiscales», modo oscuro), ajeno a lo que tocaba la PR; pasó entero al relanzar. **Si vuelve a salir, se arregla la prueba (esperar a que el script esté cargado tras recargar), no se relanza.**
+- **Coordinación:** hay una reserva de Codex (#855, `codex/prevision-paralelo`) sobre `AGENTS.md`, la frecuencia de propuestas de `CLAUDE.md` y `docs/COORDINACION_IA.md`; **no los he tocado** (la rutina «cada conversación: análisis crítico + diez propuestas + backlog» ya está en `CLAUDE.md` desde el 15/12 y #855 la reafirma). Comentario de contrato de datos en el issue #854 (qué lleva hoy cada ocurrencia y qué falta: serie, cuenta real, alcance del ajuste).
+- **PV-2 (provisional; sin numerar hasta A1-A4 y B1-B10): identidad estable de la ocurrencia.** El evento del motor mensual y del diario lleva `serie` (`tipo|id` de la partida, la misma `seriesKeyForRow`): `app.js` (misma línea que `concept`, **cero líneas nuevas**, techo ARQ-4 32.153/32.155), `canonical-daily-input.js`, `canonical-daily-engine.js` (`normalizeEvent`), `canonical-ocurrencias.js` (`item.serie`) y la Agenda (`item.serie` antes de casar por nombre). **Corrige un fallo real:** con dos partidas del mismo nombre el mismo mes, `resolverSerie` devolvía vacío y la línea perdía histórico, fiabilidad y «Fijar este día». **No cambia ninguna cifra ni ningún `id`**; una ejecución guardada sin clave sigue valiendo (cae al casado por nombre). Sin bandera: no hay nada visible que cambie.
+- **Versión de `app.js`:** `?v=20261218pv2` y `docs/gobierno/huella-app.json` (CAT-17).
+- **Propuesta:** `docs/PROPUESTA_REFACTOR_PREVISIONES_2026-12-18.md` (la Agenda ya existe pero es de solo lectura; arquitectura de «libro de ocurrencias» en tres capas; diez piezas PV-1…PV-10 que pliegan 19 filas del backlog; decisiones D-PV a-f con mi voto; orden de PR). **Pide al hogar:** D-PV a (N166 tras la tabla), b (adelantar el 23/12), d (ajustes en copia y nube), e (adelantar cobros con aviso). Backlog: las filas plegadas llevan «→ PV-n».
+- **Revisión del backlog:** contrastadas todas las `N` de `docs/PROPUESTA_*` y `docs/TAREAS_*` con el backlog: ninguna sin construir se ha perdido (N99, N101, N102 y N104 faltaban por número, pero están hechas el 8/12).
+- **Archivo:** la entrada 532 (23/11) pasa a `docs/historial/` sin resumir (tope de 120).
+- **Validación:** `npm run verify` exit 0; `npm test` **7.533/7.533** (5 nuevas en `tests/pv2-serie-ocurrencia.test.cjs`). Un primer `npm test` falló en dos guardas mías (CAT-17: subir `?v=` de `app.js` y `node tools/huella-app.mjs`; XGO-01: leer `app.js` con `codigoApp()`), corregidas antes de publicar.
+
 ## Cierre de sesión — 18 de diciembre de 2026 (4): tabla de diferencias de N166 y textos de tres avisos de «Revisar mis datos» (sin construir N166)
 
 - **Qué entra:** `docs/TABLA_DIFERENCIAS_N166_2026-12-18.md` (la regla de decisión de N166 **sin datos del hogar**: sin nota de anclaje o solo con el día 8 → retirar; aviso «ya se cobró» con importe > ~1 % del margen, o extracto ≥ 15 días → construir). **Es regla mía, no del hogar**: N166 cambia cifras y no se construye sin su «sí» tras aplicarla.
@@ -1461,13 +1472,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
   - **D-N32 · Ocultar cifras emborrona todos los campos numéricos** (UND-17), no solo los de importe; al tocarlos para escribir se ven.
 - **Siguiente número de decisión libre: D-N33.**
 - **Validación:** solo cambia la documentación.
-
-## Cierre de sesión — 23 de noviembre de 2026 (532): «Laboratorio y uso» se parte en dos áreas (decisión del hogar)
-
-- **Publicado de antes:** «Verify and deploy Pages» **1541 en verde** (main da2d9c44, #672: UND-04 en el sitio); «Published availability» lanzada a mano tras él. #673 (PROJECT_STATE 531) fusionado, main 5329848c; su despliegue, en curso al escribir esto.
-- **El hogar** (23/11, a la propuesta de la entrada 530): «sí, parte Laboratorio y uso en dos áreas».
-- **Hecho:** Ajustes en el móvil pasa de seis áreas a siete: «Laboratorio» (Funciones en prueba y Laboratorio) y «Uso de la app» (panel de uso, lo que la app te pide, medidor de utilidad, huella del extracto, prueba de 30 s). Sin mover tarjetas: cada grupo de siempre ya era uno de los dos.
-- **La métrica, medida otra vez a 390 × 844 con la demo:** Laboratorio **11,9** pantallas (antes, con Uso, 20,0) y Uso de la app **8,6**; el resto igual (Navegación 1,4; Plan y operación 2,2; Cuentas y reserva 5,3; Patrimonio, seguros y fiscal 6,6; Datos y avisos 8,3). El área más alta baja de 20 a 11,9, pero cuatro de siete siguen por encima del objetivo de 6. Lo que queda ya no se arregla con áreas: son tarjetas largas (Laboratorio, el medidor), y se decide con lo que se use (UND-24).
-- **Versiones:** `ajustes-areas.js` y `styles.css` a `20261122und04b`.
-- **Pruebas:** `tests/und04-ajustes-areas.test.cjs` con las ocho áreas; la e2e de UND-04 recorre las ocho; la de XDA-01 toca la pestaña «Uso de la app» después del interruptor de «Laboratorio» (la tarjeta y su interruptor quedan en áreas distintas, como para el hogar).
-- **Validación:** `npm test` **6.903/6.903**. Batería en navegador (e2e, a11y y perf-screens en Chromium): **523/526**; los 3 fallos: XDA-01 (de este cambio, arriba) y dos que este cambio no toca y que fallan con el contenedor cargado (WP-37, el esqueleto de 1,5 s, ya anotado en la 528; y WP-44 · aviso de calma en Cierre, «renderCierre is not defined» al cargar Cierre). Repetidas aparte, con las de UND-04: **9/9**. `test:mobile-overflow` **415 visitas** sin nada cortado. Safari, en el CI.

@@ -50,6 +50,7 @@
       kind: input.kind || "outflow",
       field: input.field || "fixedCoreSpend",
       label: input.label || "Movimiento estimado",
+      serie: input.serie || "", // PV-2: la clave de la partida (`tipo|id`); vacía en lo que no sale de una partida (reparto del variable, traspaso…)
       amount,
       accountId: input.accountId || "checking",
       fromAccountId: input.fromAccountId || "checking",
@@ -82,6 +83,7 @@
         amount,
         date: item.date || defaults.date,
         label: item.concept || item.label || defaults.label,
+        serie: item.serie || "",
         source: item.source || defaults.source,
         confidence: item.confidence || defaults.confidence,
         role: item.role || defaults.role,
