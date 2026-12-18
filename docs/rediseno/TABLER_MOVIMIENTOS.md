@@ -21,3 +21,24 @@ Prueba con 53 operaciones ficticias de dos cuentas el 18/12/2026. A 390 px los f
 | Extracto detallado | Comercios, filtros de tipo, reconciliación, pendientes, exportar, recuento y totales, seleccionar uno o todos, cambiar partida o tipo en lote, cancelar y abrir la ficha |
 
 El alcance es la pantalla de entrada de Movimientos y las puertas a sus recorridos. Se preservan las pantallas de destino, motores, reglas de clasificación, importación, exportación y persistencia. El piloto sigue sobre V2 con `?tema=tabler#movements`. Salir con `?tema=v2#movements` o al cerrar la pestaña.
+
+## Piloto de la PR #853
+
+El propietario delegó el orden de los bloques. Se conserva la bandeja abierta y se añaden tres accesos junto al título. La navegación interna lleva el foco a la sección correspondiente sin cambiar la ruta ni duplicar los datos. Solo se ofrecen los destinos disponibles.
+
+| Acceso nuevo | Resultado y recorrido anterior conservado |
+|---|---|
+| Bandeja | El título recibe el foco. El desglose de asuntos identifica el bloque de conceptos, las propuestas de traspaso y los cobros o cargos. Las tarjetas conservan todas sus respuestas y el orden anterior. |
+| Movimientos | Lleva a los filtros y la primera operación. Siguen disponibles la cobertura y las anomalías justo antes. La cuenta se lee junto al importe en móvil y se anuncia al abrir la ficha con lector de pantalla. |
+| Lupa | Si hay texto, se vuelve al campo sin borrarlo. Con el campo vacío puede abrirse o cerrarse. Los filtros de cuenta y de fechas se distribuyen en las filas necesarias. Al cargar más se enfoca la primera operación añadida. |
+| Detalle completo | Abre la sección existente o vuelve a ella si ya está abierta. El botón original permite abrirla y cerrarla. Se explican las búsquedas independientes y se etiquetan las fechas de inicio y fin. |
+| Importar | Se conserva el selector de archivos de la cabecera con texto visible en móvil y el botón del estado vacío. |
+
+El propietario eligió aclarar el recuento en un desplegable, conservar la búsqueda al pulsar la lupa, distinguir los filtros del detalle y mostrar la cuenta, todos los filtros y ambos accesos de importación.
+
+## Validación
+
+- A 390 y 1280 px se compararon las mismas filas, importes, suma y descripción del gráfico entre V2 y Tabler. La prueba cubre el estado vacío, clasificación, filtros, ficha, eventos, los cuatro rangos, carga de más resultados, selección en lote, cancelación, CSV filtrado y apertura del selector de archivos.
+- Con los 53 movimientos de la demo, el salto a la lista deja la primera operación a 299 px del borde superior a 390 px. Buscar «Mercado» da 13 resultados y −609,40 €. Buscar «Farmacia» en el detalle devuelve una fila sin cambiar los 13 resultados de la lista.
+- Se probaron Repaso, recibos, descartar y marcar un traspaso ficticio de 250 € entre cuentas, deshacer y entrar en Cierre. La suma excluye ambas anotaciones del traspaso tanto en V2 como en Tabler.
+- Node 22 y `npm run verify` con 7.528 pruebas superadas. Se probó la recarga sin conexión, el aislamiento entre pestañas, la salida a V2 y la demo local sin peticiones de red. Las capturas son de datos ficticios. Falta la comprobación en un iPhone físico.

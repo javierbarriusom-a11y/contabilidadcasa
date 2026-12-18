@@ -1,4 +1,4 @@
-/* Piloto de Hoy, Previsión y Decidir. Mantiene el DOM y los tokens de V2 en claro y oscuro.
+/* Piloto de Hoy, Previsión, Decidir y Movimientos. Mantiene el DOM y los tokens de V2 en claro y oscuro.
    No depende de Bootstrap ni de hojas o fuentes remotas. */
 :root[data-tabler="1"] {
   --tabler-radio: 8px;
@@ -775,5 +775,301 @@
   }
   :root[data-tabler="1"] #escenarioCompararBody th:not(:first-child) {
     scroll-snap-align: end;
+  }
+}
+
+/* Movimientos · bandeja, lista por día y detalle con filtros propios. */
+:root[data-tabler="1"] #movements:has(> #movimientosV2:not([hidden])) {
+  gap: var(--tabler-espacio);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  scroll-margin-top: 84px;
+}
+:root[data-tabler="1"] #movements .mov-v2 {
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+:root[data-tabler="1"] #movements :is(.mov-v2-card, .mov-v2-grupo, .mov-v2-tabla, .mov-v2-buscar, .mov-v2-pending, #anomaliasCard, button:not(.mov-v2-fila)) {
+  border-radius: var(--tabler-radio);
+}
+:root[data-tabler="1"] #movements :is(.mov-v2, .movement-detail-title) button {
+  min-height: 44px;
+  white-space: normal;
+}
+:root[data-tabler="1"] #movements :is(button, input, summary, select):focus-visible {
+  outline: 2px solid var(--e19-ink);
+  outline-offset: -3px;
+}
+:root[data-tabler="1"] #movements :is(.e19-btn-primary, .mov-v2-chip.is-active):focus-visible {
+  outline-color: var(--e19-surface);
+}
+:root[data-tabler="1"] #movements :is(h2, h3, .mov-v2-fila, .mov-v2-buscar) {
+  scroll-margin-top: 84px;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-header {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-accesos {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-accesos button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--e19-surface);
+  border: 1px solid var(--e19-border);
+  color: var(--e19-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-accesos button::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid var(--e19-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  flex: none;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-repaso {
+  margin: 0;
+  background: var(--e19-accent-soft);
+  border-color: transparent;
+}
+:root[data-tabler="1"] #movimientosV2 :is(.mov-v2-fila-bandeja, .mov-v2-esperado) {
+  padding: 12px 14px;
+  gap: 10px;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-section-head {
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-section-head h3 {
+  flex: none;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-asuntos {
+  min-width: 0;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-asuntos summary {
+  cursor: pointer;
+  min-height: 44px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 4px;
+  color: var(--e19-accent);
+}
+:root[data-tabler="1"] #movimientosV2 .mov-asuntos ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-meta-partida {
+  padding: 10px 12px;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-meta {
+  font-size: 13px;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-esperados {
+  grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-esperado-acciones .cuadro-mandos-controls {
+  gap: 6px;
+}
+:root[data-tabler="1"] #movimientosV2 .mov-v2-reglas > summary {
+  display: list-item;
+  padding-block: 12px;
+}
+:root[data-tabler="1"] #movements .mov-v2-filtros {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+:root[data-tabler="1"] #movements .mov-lista-titulo {
+  margin: 0;
+  font-size: 20px;
+}
+:root[data-tabler="1"] #movimientosV2Lista .mov-v2-buscar {
+  min-width: 0;
+  font-size: 16px;
+}
+:root[data-tabler="1"] #movimientosV2Lista .mov-v2-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+:root[data-tabler="1"] #movimientosV2Lista .mov-v2-chip {
+  flex: 0 1 auto;
+  padding: 6px 12px;
+  min-width: 0;
+  font-size: 14px;
+}
+:root[data-tabler="1"] #movimientosV2Lista .mov-v2-pista {
+  margin: 0 0 12px;
+}
+:root[data-tabler="1"] #movimientosV2Lista .mov-v2-dia {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+:root[data-tabler="1"] #movimientosV2Lista .mov-v2-importe {
+  font-size: 16px;
+  font-weight: 650;
+}
+:root[data-tabler="1"] #movimientosV2Lista .mov-v2-tag {
+  font-size: 12px;
+  border-radius: 5px;
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+}
+:root[data-tabler="1"] #movements .movement-detail-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 12px 0 0;
+  border-top: 1px solid var(--e19-border);
+  padding-top: 18px;
+  max-width: none;
+}
+:root[data-tabler="1"] #movements .mov-aviso-filtros {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--e19-ink);
+  font-weight: 600;
+}
+:root[data-tabler="1"] #movements .movement-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  width: 100%;
+  max-width: none;
+  gap: 10px;
+}
+:root[data-tabler="1"] #movements .movement-filters :is(label, input, select) {
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+}
+:root[data-tabler="1"] #movements .movement-filters :is(input, select) {
+  height: 44px;
+  font-size: 16px;
+}
+:root[data-tabler="1"] #movements #movementRangeShortcuts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  border-radius: var(--tabler-radio);
+  gap: 4px;
+  max-width: 100%;
+  width: 100%;
+}
+:root[data-tabler="1"] #movements #movementRangeShortcuts button {
+  padding: 6px;
+  border-radius: 6px;
+}
+@media (min-width: 1024px) {
+  :root[data-tabler="1"] #movements .mov-v2-filtros {
+    grid-template-columns: auto minmax(250px, 1fr);
+  }
+  :root[data-tabler="1"] #movements .mov-v2-filtros .mov-v2-chips {
+    grid-column: 1 / -1;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista :is(.mov-v2-fila, .mov-v2-cabecera) {
+    grid-template-columns: 72px minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(120px, 1fr);
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-fila .mov-v2-importe {
+    white-space: normal;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-cabecera {
+    font: 600 13px/1.3 var(--e19-font-sans);
+    text-transform: none;
+    letter-spacing: normal;
+    background: var(--e19-accent-soft);
+  }
+}
+@media (max-width: 1023px) {
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 40%);
+    gap: 3px 8px;
+    align-items: start;
+    padding: 12px;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-fila .mov-v2-av {
+    display: none;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-fila .mov-v2-main {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-cuenta {
+    display: block;
+    grid-area: 2 / 2;
+    color: var(--e19-muted);
+    font-size: 13px;
+    text-align: right;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-fila .mov-v2-importe {
+    grid-area: 1 / 2;
+    text-align: right;
+    white-space: normal;
+  }
+}
+@media (max-width: 640px) {
+  :root[data-tabler="1"] #movimientosV2 .mov-v2-title {
+    font-size: clamp(24px, 7vw, 29px);
+  }
+  :root[data-tabler="1"] #movimientosV2 .mov-v2-importar {
+    padding-inline: 10px;
+  }
+  :root[data-tabler="1"] #movimientosV2 .mov-accesos button {
+    flex: 1 1 26%;
+    padding: 6px 4px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-chip {
+    flex: 1 1 42%;
+    padding: 6px;
+    font-size: 13px;
+  }
+  :root[data-tabler="1"] #movements .movement-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :root[data-tabler="1"] #movements .movement-filters label:is(:first-child, :nth-child(4)) {
+    grid-column: 1 / -1;
+  }
+}
+/* A 150 % y 200 % de zoom, que el nombre y la fecha dispongan de la fila entera. */
+@media (max-width: 300px) {
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-fila,
+  :root[data-tabler="1"] #movements .movement-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-fila :is(.mov-v2-main, .mov-v2-cuenta, .mov-v2-importe) {
+    grid-area: auto;
+    order: 0;
+    text-align: left;
+    margin-left: 0;
+  }
+  :root[data-tabler="1"] #movimientosV2 .mov-accesos button {
+    flex-basis: 100%;
+  }
+  :root[data-tabler="1"] #movimientosV2Lista .mov-v2-chip {
+    flex-basis: 98px;
+  }
+  :root[data-tabler="1"] #movimientosV2 :is(.mov-v2-esperado, .mov-v2-fila-bandeja) {
+    flex-wrap: wrap;
+  }
+  :root[data-tabler="1"] #movimientosV2 .mov-v2-esperado .mov-v2-main {
+    flex-basis: 100%;
   }
 }

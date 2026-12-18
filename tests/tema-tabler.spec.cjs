@@ -431,3 +431,119 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Movimientos mantiene bandeja, lista, búsquedas, lotes y exportación a ${width} px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date(2026, 11, 18, 12));
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(e.message));
+    const top = page.locator("#movimientosV2");
+    const lista = page.locator("#movimientosV2Lista");
+    const filas = lista.locator(".mov-v2-fila");
+    const buscar = lista.locator("#movV2Buscar");
+    const lupa = top.locator("[data-mov-v2-search]");
+    const filtro = (cuenta) => lista.locator(`[data-mov-v2-filtro="${cuenta}"]`);
+    const ir = (id) => top.locator(`[data-mov-ir="${id}"]`).click();
+    const abrir = async (tema) => {
+      await page.goto(`/index.html?tema=${tema}#movements`);
+      await expect(top.locator(".mov-v2-vacio")).toBeVisible({ timeout: 15000 });
+      await expect(top.locator('[data-mov-v2-nav="datos-importar"]')).toHaveCount(2);
+      await page.evaluate(() => {
+        const rows = Array.from({ length: 44 }, (_, i) => ({
+          date: i < 2 ? "2026-12-18" : "2026-11-15", month: i < 2 ? "2026-12" : "2026-11",
+          account: i === 1 ? "Mediolanum" : "CaixaBank", amount: i === 1 ? -20 : -10,
+          movement: i < 3 ? "Mercado " + i : "Ejemplo " + i, details: "", balance: 2000 - i,
+        }));
+        baseData.transactions = mergeTransactions([], rows);
+        refreshMovementRollups();
+        renderDetailedMovements();
+        renderAnomalias(FinanceCanonicalStatementAnomalies);
+        movimientosV2Render();
+      });
+      await expect(filas).toHaveCount(40);
+    };
+    const lectura = async () => {
+      if (width === 390) await lupa.click();
+      await buscar.fill("Mercado");
+      await expect(filas).toHaveCount(3);
+      return {
+        conceptos: await filas.locator("strong").allTextContents(),
+        importes: await filas.locator(".mov-v2-importe").allTextContents(),
+        suma: await lista.locator("[data-mov-v2-suma] [role=status]").innerText(),
+        meses: await lista.locator("[data-mov-v2-suma] svg").getAttribute("aria-label"),
+      };
+    };
+    await abrir("v2");
+    await expect(top.locator(".mov-accesos")).toHaveCount(0);
+    const original = await lectura();
+    await abrir("tabler");
+    await ir("bandeja");
+    await expect(top.locator(".mov-v2-bandeja h3")).toBeFocused();
+    await top.locator(".mov-asuntos summary").press("Enter");
+    await expect(top.locator(".mov-asuntos ul")).toContainText("bloque de clasificación");
+    await expect(page.locator("#anomaliasCard")).toBeVisible();
+    await top.locator("[data-mov-v2-clasificar]").click();
+    await expect(page.locator("#clasificarV2")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await ir("lista");
+    await expect(lista.locator(".mov-lista-titulo")).toBeFocused();
+    await expect(filas.first()).toBeInViewport();
+    await expect(filas.first().locator(".mov-v2-cuenta")).toBeVisible();
+    await lista.locator("[data-mov-v2-mas]").click();
+    await expect(filas).toHaveCount(44);
+    await expect(filas.nth(40)).toBeFocused();
+    await filtro("Mediolanum").click();
+    await expect(filtro("Mediolanum")).toBeFocused();
+    await expect(filas).toHaveCount(1);
+    await expect(filas).toContainText("Mercado 1");
+    await filas.click();
+    await expect(page.locator("#movementDetailDialog")).toContainText("Mercado 1");
+    await page.keyboard.press("Escape");
+    await filtro("sin-partida").click();
+    await expect(filtro("sin-partida")).toHaveAttribute("aria-pressed", "true");
+    await filtro("todas").click();
+    expect(await lectura()).toEqual(original);
+    if (width === 390) {
+      await lupa.click();
+      await expect(buscar).toBeFocused();
+      await expect(buscar).toHaveValue("Mercado");
+      await expect(lupa).toHaveAttribute("aria-expanded", "true");
+    }
+    await lista.locator('[data-mov-v2-rango="mes"]').click();
+    await expect(lista.locator("[data-mov-v2-suma-total]")).toHaveText("-30 €");
+    await expect(filas).toHaveCount(2);
+    await expect(lista.locator("[data-mov-v2-rango]")).toHaveCount(4);
+    await lista.locator("[data-mov-v2-evento]").click();
+    await expect(page.locator("#eventoBloqueDialogo")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await ir("detalle");
+    const titulo = page.locator("#movements .movement-detail-title h2");
+    await expect(titulo).toHaveText("Detalle completo");
+    await expect(titulo).toBeFocused();
+    await expect(page.locator("#movementRows tr")).toHaveCount(44);
+    await page.locator("#movementSearch").fill("Ejemplo 43");
+    await expect(page.locator("#movementRows tr")).toHaveCount(1);
+    await expect(buscar).toHaveValue("Mercado");
+    await expect(filas).toHaveCount(2);
+    await page.locator("#movementsSelectAll").check();
+    await expect(page.locator("#movementsBulkBar")).toBeVisible();
+    await page.locator("#movementsBulkClear").click();
+    await expect(page.locator("#movementsBulkBar")).toBeHidden();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#movementsExportButton").click()]);
+    const csv = await require("node:fs/promises").readFile(await download.path(), "utf8");
+    expect(csv).toContain("Ejemplo 43");
+    expect(csv).not.toContain("Mercado");
+    await ir("detalle");
+    await expect(titulo).toBeVisible();
+    await lista.locator("[data-mov-v2-detail]").click();
+    await expect(titulo).toBeHidden();
+    expect(await lista.locator(".mov-v2-chips").evaluateAll((grupos) => grupos.every((g) => g.scrollWidth <= g.clientWidth))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const [selector] = await Promise.all([page.waitForEvent("filechooser"), top.locator(".mov-v2-importar").click()]);
+    expect(await selector.element().getAttribute("type")).toBe("file");
+    expect(errores).toEqual([]);
+  });
+}
