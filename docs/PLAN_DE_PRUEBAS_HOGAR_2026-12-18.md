@@ -8,15 +8,15 @@
 
 1. **Una pestaña, un dispositivo.** Probad en el iPhone en **una pestaña de Safari** (como acordasteis en D-N67 b) o en el ordenador. No hace falta probar en los dos.
 2. **Copia de seguridad antes de tocar nada que escriba.** Solo la prueba A2 (y A3 si pulsáis «Aplicar») escribe en el plan. En Ajustes, en «Recuperar, exportar y resolver conflictos», exportad una copia. Si no encontráis el botón, decídmelo y no probéis A2.
-3. **Dirección.** La base es `https://javierbarriusom-a11y.github.io/contabilidadcasa/`. Todo lo nuevo se ve **añadiendo `?v3=1`** a la dirección (dura mientras la pestaña esté abierta; `?v3=0` lo quita). La Agenda necesita además `agenda=1`: `…/contabilidadcasa/?v3=1&agenda=1#plan`.
-4. **Tema.** Las funciones nuevas solo se ven con el tema por defecto (v2), no con `?tema=clasico`.
+3. **[Abrir Finanzas Casa con las novedades](https://javierbarriusom-a11y.github.io/contabilidadcasa/?tema=tabler&v3=1&agenda=1#home).** Guardad este enlace completo en favoritos. Abre Hoy con el diseño Tabler, las funciones V3 y Agenda. Usad la misma pestaña para todas las pruebas.
+4. **Cómo volver.** Para retomar las pruebas, abrid el favorito. Agenda necesita que la dirección conserve `agenda=1`. Al cerrar la pestaña y entrar por la dirección habitual se recupera el tema del dispositivo.
 5. **Marcad lo que veis, no lo que esperáis.** «No entiendo lo que dice» es una respuesta tan válida como «útil».
 
 ## A. Pruebas de funciones nuevas
 
 ### A1 · «Revisar mis datos» — 10 minutos · **no escribe nada, sin riesgo** · prioridad 1
 
-**Dónde:** `?v3=1` → Ajustes → grupo **Datos** → tarjeta «Revisar mis datos» → botón de revisar.
+**Dónde:** Ajustes → grupo **Datos** → tarjeta «Revisar mis datos» → botón de revisar.
 
 **Qué hace:** recorre **13 comprobaciones** (algunas dan varios avisos distintos, hasta 15 títulos posibles) y dice, por gravedad («Cambia cifras», «Ordena», «Solo aviso»), qué no cuadra y a qué pantalla ir. Solo lee.
 
@@ -48,7 +48,7 @@
 
 **Solo si tenéis hecha la copia del paso 0.2.**
 
-**Dónde:** `?v3=1` → Deuda → Contratos → «¿Están las cuotas en el plan?» (desplegable). Cada cuota marcada **«No está en el plan»** tiene un enlace «Añadir al plan…». Si ninguna lo está, esta prueba no se puede hacer con vuestros datos: decídmelo y pasamos a la siguiente.
+**Dónde:** Deuda → Contratos → «Ver todo el detalle» (si está plegado) → «¿Están las cuotas en el plan?» (desplegable). Cada cuota marcada **«No está en el plan»** tiene un enlace «Añadir al plan…». Si ninguna lo está, esta prueba no se puede hacer con vuestros datos: decídmelo y pasamos a la siguiente.
 
 **Pasos:**
 1. Pulsad «Añadir al plan…» en **una** cuota que sepáis con seguridad que **sí se paga** y que falta en el plan.
@@ -65,7 +65,7 @@
 
 ### A3 · Agenda: «Fijar este día» (N170) — 10 minutos · escribe solo si pulsáis «Aplicar» · prioridad 3
 
-**Dónde:** `…/contabilidadcasa/?v3=1&agenda=1#plan` → Previsión → «Más herramientas» → Agenda → 90 días → abrid una línea con **día estimado** y serie de reales.
+**Dónde:** Plan → Previsión → «Agenda de movimientos futuros» → 90 días → abrid una línea con **día estimado** y serie de reales.
 
 **Pasos:** mirad el día propuesto (la mediana de los últimos reales), pulsad «Fijar este día», leed «Qué pasará con el suelo», y **Cancelar**. Solo «Aplicar» si el día propuesto es el correcto en la vida real.
 

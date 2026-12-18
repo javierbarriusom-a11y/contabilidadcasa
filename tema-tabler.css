@@ -779,6 +779,11 @@
 }
 
 /* Movimientos · bandeja, lista por día y detalle con filtros propios. */
+/* Recupera las cinco cifras que V3 oculta. V2 conserva el desplazamiento horizontal en móvil. */
+:root[data-tabler="1"][data-tema="v2"][data-v3="1"] body:has(#movements:not([hidden]) #movimientosV2:not([hidden])) #topbarStatusStrip:not([hidden]) {
+  display: flex;
+}
+
 :root[data-tabler="1"] #movements:has(> #movimientosV2:not([hidden])) {
   gap: var(--tabler-espacio);
   padding: 0;

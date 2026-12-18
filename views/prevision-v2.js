@@ -4051,6 +4051,8 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     : previsionV2Segunda ? previsionV2PruebaDoble([previsionV2Escenario, previsionV2Segunda], rows, today, tramo.at(-1).date, floor)
     : previsionV2Prueba(previsionV2Escenario, rows, today, tramo.at(-1).date, floor);
   const hitos = previsionV2Hitos(tramo, today);
+  const agendaActiva = previsionV2AgendaActiva();
+  const mostrarResumen90 = !agendaActiva || (previsionV2V3() && globalThis.document?.documentElement?.dataset?.tabler === "1");
   const rango = horizonte.id === "3m" ? previsionV2Rango(rows, today) : null; // FX-10 PR-3
   previsionV2Ultimo = { tramo, puntos, today, floor, horizonte, prueba, rows, rango };
   const cambios = previsionV2Cambios({ rows, tramo, today, horizonte });
@@ -4089,7 +4091,8 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
     ${previsionV2PorRevisarHtml({ rows, today, floor })}
-    ${previsionV2AgendaActiva() ? previsionV2AgendaHtml({ rows, today, floor }) : previsionV2LoQueVieneHtml({ hitos, today })}
+    ${agendaActiva ? previsionV2AgendaHtml({ rows, today, floor }) : ""}
+    ${mostrarResumen90 ? previsionV2LoQueVieneHtml({ hitos, today }) : ""}
     </section>
     ${pregunta("PorQue", "¿Por qué ha cambiado?", porQue)}
     ${pregunta("MeFio", "¿Me fío?", `${meFio}

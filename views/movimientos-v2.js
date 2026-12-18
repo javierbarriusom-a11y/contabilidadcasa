@@ -430,6 +430,7 @@ function movV2PrepararDetalle() {
   const cabecera = qs("movements").querySelector(".movement-detail-title");
   if (!cabecera || cabecera.querySelector(".mov-aviso-filtros")) return;
   cabecera.querySelector("h2").textContent = "Detalle completo";
+  qs("movementImportLegacyCard").querySelector("h3").textContent = "Importar un extracto CSV o Excel";
   const ayuda = document.createElement("p");
   ayuda.className = "mov-aviso-filtros";
   ayuda.textContent = "La búsqueda y los filtros de este detalle son independientes de los de la lista.";

@@ -522,6 +522,7 @@ for (const width of [390, 1280]) {
     await ir("detalle");
     const titulo = page.locator("#movements .movement-detail-title h2");
     await expect(titulo).toHaveText("Detalle completo");
+    await expect(page.locator("#movementImportLegacyCard h3")).toHaveText("Importar un extracto CSV o Excel");
     await expect(titulo).toBeFocused();
     await expect(page.locator("#movementRows tr")).toHaveCount(44);
     await page.locator("#movementSearch").fill("Ejemplo 43");
@@ -544,6 +545,56 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const [selector] = await Promise.all([page.waitForEvent("filechooser"), top.locator(".mov-v2-importar").click()]);
     expect(await selector.element().getAttribute("type")).toBe("file");
+    expect(errores).toEqual([]);
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`El enlace conjunto mantiene Tabler, V3 y Agenda al navegar y recargar a ${width} px`, async ({ page }) => {
+    test.setTimeout(90000);
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.setViewportSize({ width, height: 844 });
+    const nav = page.locator(width < 861 ? "#barraDestinosV2" : "#navDestinosV2");
+    const html = page.locator("html");
+    const comprobar = async (id) => {
+      await expect(page.locator("#" + id)).toBeVisible({ timeout: 15000 });
+      await expect(page).toHaveURL(new RegExp("\\?tema=tabler&v3=1&agenda=1#" + id + "$"));
+      await expect(html).toHaveAttribute("data-tema", "v2");
+      await expect(html).toHaveAttribute("data-tabler", "1");
+      await expect(html).toHaveAttribute("data-v3", "1");
+    };
+    const plan = page.locator("#planPrevisionV2");
+    const agenda = plan.locator(".prev-v2-agenda");
+    const resumen = plan.locator(".prev-v2-viene");
+    await page.goto("/index.html?v3=1&agenda=1#plan");
+    await page.locator('[data-plan-tab="prevision"]').click();
+    await expect(agenda).toBeVisible();
+    await expect(resumen).toHaveCount(0);
+    await page.goto("/index.html?tema=tabler&v3=1&agenda=1#home");
+    await expect(page.locator("#hoyV2 .hoy-v2-figure")).toBeVisible({ timeout: 15000 });
+    await comprobar("home");
+    await nav.locator('a[href="#plan"]').first().click();
+    await comprobar("plan");
+    await page.locator('[data-plan-tab="prevision"]').click();
+    await expect(plan.locator(".ck-marca-plan")).toBeVisible();
+    await agenda.locator('[data-prevision-v2-agenda-dias="90"]').click();
+    await agenda.locator(".prev-v2-agenda-linea").first().click();
+    await resumen.locator("summary").click();
+    const otro = resumen.locator('[data-prevision-v2-umbral][aria-pressed="false"]').first();
+    const valor = await otro.getAttribute("data-prevision-v2-umbral");
+    await otro.click();
+    await expect(resumen.locator(`[data-prevision-v2-umbral="${valor}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(agenda).toBeVisible();
+    await nav.locator('a[href="#movements"]').first().click();
+    await comprobar("movements");
+    await expect(page.locator("#movimientosV2 .mov-accesos")).toBeVisible();
+    await expect(page.locator("#topbarStatusStrip .topbar-status-figure:visible")).toHaveCount(5);
+    await page.reload();
+    await comprobar("movements");
+    await nav.locator('a[href="#plan"]').first().click();
+    await page.locator('[data-plan-tab="prevision"]').click();
+    await expect(agenda).toBeVisible();
     expect(errores).toEqual([]);
   });
 }

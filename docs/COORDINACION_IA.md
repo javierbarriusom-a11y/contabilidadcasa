@@ -39,6 +39,12 @@ Documentar las dependencias técnicas en la PR correspondiente y enlazar las rel
 
 ## 4. Piloto Tabler
 
+### Acceso del hogar
+
+Codex y Claude Code usan [un único enlace de producción para las pruebas del hogar](https://javierbarriusom-a11y.github.io/contabilidadcasa/?tema=tabler&v3=1&agenda=1#home) en las entregas, las guías y sus versiones interactivas. Indicar la ruta dentro de la app desde Hoy. Conservar los tres parámetros al navegar y recargar. Reservar las direcciones con opciones aisladas para diagnóstico y comparación. La entrada habitual sigue respetando las preferencias del dispositivo.
+
+Antes de publicar cambios que afecten a este acceso, comprobar en móvil y escritorio el recorrido de `tests/tema-tabler.spec.cjs` desde el favorito. En Plan → Previsión se mantienen Agenda y el resumen desplegable de 90 días. En Movimientos se conservan las cinco cifras. Comprobar también la entrada habitual y la salida del piloto.
+
 Usar Tabler como referencia de componentes. Empezar por Hoy y navegación con estilos aislados. Evitar la carga global de Bootstrap o Tabler. El parámetro previsto `?tema=tabler` activa una capa sobre V2 solo en esa pestaña. Conservar `data-tema="v2"` para las vistas que lo requieren y usar `data-tabler="1"` para los estilos del piloto. Mantener intacta la preferencia persistente al entrar. Salir al cerrar la pestaña o elegir explícitamente V2 o clásico. Si falla el almacenamiento, limitar la activación a la URL actual.
 
 El piloto no altera las opciones de V3 funcional, V3 visual ni Agenda. Validar URL base en sesión limpia, clásico, V2, piloto, salida y recarga. Comprobar los estados de V3 y Agenda que admita la versión integrada. Comparar cifras y acciones con los mismos datos sintéticos, fecha y opciones. Para Hoy, probar saldos estimados y confirmados, previsión incierta, teclado, claro y oscuro, 390, 1280 y 1440 px. Mantener los límites actuales de calidad y medir el piloto aparte.

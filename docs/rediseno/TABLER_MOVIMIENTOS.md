@@ -1,5 +1,9 @@
 # Movimientos · piloto opcional
 
+## Acceso compartido con V3 y Agenda
+
+El [favorito del hogar](../COORDINACION_IA.md#acceso-del-hogar) parte de Hoy. Antes de este ajuste, V3 ocultaba las cinco cifras en Movimientos y Agenda sustituía «Lo que viene en 90 días» en Previsión. Con Tabler y V3, Movimientos mantiene las cinco cifras y su desplazamiento horizontal en móvil. El detalle remite al mismo asistente de importación con el título «Importar un extracto CSV o Excel». En Previsión, el resumen conserva sus umbrales, semanas e hitos bajo Agenda. Fuera del piloto, Agenda conserva su presentación habitual.
+
 ## Inventario previo sobre 10b86c4a
 
 Prueba con 53 operaciones ficticias de dos cuentas el 18/12/2026. A 390 px los filtros de cuenta exceden en 139 px el espacio disponible. Con cuatro asuntos en la bandeja, la primera operación comienza a 2.815 px del inicio en móvil y a 1.946 px a 1280 px. La bandeja cuenta la clasificación por conceptos como un asunto, cada traspaso propuesto y cada cobro o cargo esperado como uno. No equivale al número de movimientos.

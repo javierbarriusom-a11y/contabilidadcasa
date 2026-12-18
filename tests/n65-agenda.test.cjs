@@ -108,7 +108,10 @@ test("solo lectura: el motor no escribe en las filas que recibe", () => {
 test("la bandera: sin ?agenda=1, «Lo que viene en 90 días» como siempre; con ella, la Agenda en su sitio", () => {
   const vista = read("views/prevision-v2.js");
   assert.match(vista, /new URLSearchParams\(globalThis\.location\?\.search \|\| ""\)\.get\("agenda"\) === "1"/);
-  assert.match(vista, /\$\{previsionV2AgendaActiva\(\) \? previsionV2AgendaHtml\(\{ rows, today, floor \}\) : previsionV2LoQueVieneHtml\(\{ hitos, today \}\)\}/);
+  assert.match(vista, /const agendaActiva = previsionV2AgendaActiva\(\)/);
+  assert.match(vista, /const mostrarResumen90 = !agendaActiva \|\| /);
+  assert.match(vista, /agendaActiva \? previsionV2AgendaHtml\(\{ rows, today, floor \}\) : ""/);
+  assert.match(vista, /mostrarResumen90 \? previsionV2LoQueVieneHtml\(\{ hitos, today \}\) : ""/);
   const fn = vista.slice(vista.indexOf("function previsionV2AgendaHtml("), vista.indexOf("function previsionV2AgendaRepintaLista("));
   assert.match(fn, /En prueba · solo lectura/);
   assert.match(fn, /la agenda no cambia la previsión/);
