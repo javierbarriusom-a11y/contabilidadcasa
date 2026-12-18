@@ -43,6 +43,20 @@ function expectedDeferralForRow(row, month) {
   return snooze && isoLocalDate(new Date()) < snooze.until ? { date: snooze.until } : null;
 }
 
+// PV-1: ocurrencias movidas «solo esta vez» (canonical-ocurrencias.js; almacén `ocurrencia-fechas`, en la copia y la nube). El motor de fechas lo consulta fila a fila.
+function loadOcurrenciaFechas() { return cachedLocalStore("ocurrencia-fechas", (raw) => globalThis.FinanceCanonicalOcurrencias.normalizarFechas(raw), { moves: {} }); }
+function expectedRescheduleForRow(row, month) { return globalThis.FinanceCanonicalOcurrencias?.fechaMovida(loadOcurrenciaFechas(), seriesKeyForRow(row), month.key) || null; }
+/** Mueve (date) o devuelve a su fecha (date vacío) una ocurrencia; recalcula la previsión. Devuelve la validación para que la pantalla avise (adelanto de un cobro, otro mes…). */
+function saveOcurrenciaFecha({ serie, mes, kind, from, date, today }) {
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  if (!date) { storageSet(storageKey("ocurrencia-fechas"), JSON.stringify(O.quitarFecha(loadOcurrenciaFechas(), serie, mes))); render(); return { ok: true, quitado: true }; }
+  const check = O.validarMovimiento({ kind, from, to: date, today });
+  if (!check.ok) return check;
+  storageSet(storageKey("ocurrencia-fechas"), JSON.stringify(O.moverFecha(loadOcurrenciaFechas(), serie, mes, date, { from, now: new Date().toISOString() })));
+  render();
+  return check;
+}
+
 // Las partidas que se esperan: ingresos y gastos del mes anterior y del actual, con la fecha que el plan les da y lo bien que la sabe.
 function expectedMovementExpectations(today) {
   const currentKey = today.slice(0, 7);

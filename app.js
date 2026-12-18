@@ -1389,6 +1389,7 @@ const BACKUP_LOCAL_STORES = [
   "datos-importar-ignorados", // movimientos que el hogar decidió ignorar al importar
   "month-close-balances", // WP-09: saldo por cuenta y su fecha en cada cierre firmado
   "charge-days", // WP-08: día de cargo indicado por el hogar para cada partida
+  "ocurrencia-fechas", // PV-1: ocurrencias movidas a otro día «solo esta vez» (clave serie|mes)
   "personal-allowances", // WP-24: asignación personal de cada persona (importe y meses)
   "liquidity-backtest", // WP-12: liquidez prevista a fin de mes, congelada los días 1 y 15 (solo se añade)
   "card-cycles", // WP-30: ciclo de corte y cargo de cada tarjeta de crédito y la fila donde se liquida
@@ -6006,7 +6007,7 @@ function isPrePayrollIncomeRow(row) {
 // inyectan las utilidades de fecha y texto y los movimientos importados. Se crea al primer uso.
 let timingEngineInstance = null;
 function timingEngine() {
-  return (timingEngineInstance ||= window.FinanceCanonicalTiming.createTimingEngine({ displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel, transactions: () => baseData?.transactions || [], chargeDay: chargeDayForRow, deferral: expectedDeferralForRow, learnedIncomeDay: (row) => globalThis.previsionV2DiaCobroAprendido?.(row) || null }));
+  return (timingEngineInstance ||= window.FinanceCanonicalTiming.createTimingEngine({ displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel, transactions: () => baseData?.transactions || [], chargeDay: chargeDayForRow, deferral: expectedDeferralForRow, rescheduled: expectedRescheduleForRow, learnedIncomeDay: (row) => globalThis.previsionV2DiaCobroAprendido?.(row) || null }));
 }
 // Almacenes locales de WP-08 (`charge-days`) y WP-24 (`personal-allowances`), en la copia y la nube. La previsión los
 // consulta fila a fila en cada mes: se releen solo si cambió el texto guardado (también al llegar de la nube o de una copia).

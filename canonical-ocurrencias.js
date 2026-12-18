@@ -419,5 +419,67 @@
     return { total: filas.length, filas: filas.slice(0, tope), mas: Math.max(0, filas.length - tope) };
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
+  // ---- PV-1 (18/12/2026; D-PV b, d, e respondidas «sí»): mover una ocurrencia a otro día SOLO ESTA VEZ -------------------------------------------------
+  // Generaliza el aplazamiento de «Llegará tarde» (clave `serie|mes`): cualquier día del MISMO mes (no hacia el pasado), cobro o pago, fecha cierta o estimada.
+  // No toca la partida (la fecha de los demás meses no cambia) ni el importe (eso es «Ajustar» › «Solo este mes», N162). Almacén `ocurrencia-fechas`, en la
+  // copia y la nube (BACKUP_LOCAL_STORES). Un movimiento real casado ese mes manda sobre el ajuste (canonical-timing.js): el ajuste caduca solo al llegar el real.
+  const FECHAS_STORE = "ocurrencia-fechas";
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const claveFecha = (serie, mes) => `${text(serie)}|${text(mes)}`;
+
+  function normalizarFechas(raw) {
+    const moves = {};
+    const origen = raw && typeof raw === "object" && raw.moves && typeof raw.moves === "object" && !Array.isArray(raw.moves) ? raw.moves : {};
+    Object.entries(origen).forEach(([clave, v]) => {
+      const m = /^(.+)\|(\d{4}-\d{2})$/.exec(clave);
+      if (!m || !v || !ISO.test(text(v.date)) || text(v.date).slice(0, 7) !== m[2]) return;
+      moves[clave] = { date: text(v.date), from: ISO.test(text(v.from)) ? text(v.from) : "", at: text(v.at) };
+    });
+    return { moves };
+  }
+
+  /**
+   * Qué pasaría al mover: `ok` si se puede; `adelanto` si es un COBRO que se adelanta (D-PV e: avisar y pedir un segundo toque); `motivo` si no se puede.
+   * @param {{kind?: "income"|"outflow", from?: string, to?: string, today?: string}} [datos]
+   */
+  function validarMovimiento({ kind, from, to, today } = {}) {
+    if (!ISO.test(text(from)) || !ISO.test(text(to))) return { ok: false, motivo: "fecha-no-valida" };
+    if (text(to).slice(0, 7) !== text(from).slice(0, 7)) return { ok: false, motivo: "otro-mes" };
+    if (text(to) < text(today)) return { ok: false, motivo: "pasado" };
+    if (text(to) === text(from)) return { ok: false, motivo: "igual" };
+    return { ok: true, adelanto: kind === "income" && text(to) < text(from) };
+  }
+
+  function moverFecha(store, serie, mes, date, { from = "", now = "" } = {}) {
+    const actual = normalizarFechas(store);
+    if (!text(serie) || !/^\d{4}-\d{2}$/.test(text(mes)) || !ISO.test(text(date)) || text(date).slice(0, 7) !== text(mes)) return actual;
+    return { moves: { ...actual.moves, [claveFecha(serie, mes)]: { date: text(date), from: ISO.test(text(from)) ? text(from) : "", at: text(now) } } };
+  }
+
+  function quitarFecha(store, serie, mes) {
+    const moves = { ...normalizarFechas(store).moves };
+    delete moves[claveFecha(serie, mes)];
+    return { moves };
+  }
+
+  function fechaMovida(store, serie, mes) {
+    return normalizarFechas(store).moves[claveFecha(serie, mes)] || null;
+  }
+
+  /** Los ajustes ya inertes (su día pasó hace más de `dias`): se pueden podar. Los vigentes no se tocan. */
+  function podarFechas(store, today, dias = 90) {
+    const limite = addDays(text(today), -Math.max(1, Number(dias) || 90));
+    const moves = {};
+    Object.entries(normalizarFechas(store).moves).forEach(([k, v]) => { if (v.date >= limite) moves[k] = v; });
+    return { moves };
+  }
+
+  /** Lo movido que sigue vigente (día de hoy en adelante), para el libro de ajustes: [{ clave, serie, mes, date, from }]. */
+  function fechasVigentes(store, today) {
+    return Object.entries(normalizarFechas(store).moves).filter(([, v]) => v.date >= text(today))
+      .map(([clave, v]) => ({ clave, serie: clave.slice(0, clave.lastIndexOf("|")), mes: clave.slice(-7), date: v.date, from: v.from }))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.clave.localeCompare(b.clave));
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, normalizarFechas, validarMovimiento, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
 });
