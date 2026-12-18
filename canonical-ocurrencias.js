@@ -481,5 +481,53 @@
       .sort((a, b) => a.date.localeCompare(b.date) || a.clave.localeCompare(b.clave));
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, normalizarFechas, validarMovimiento, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
+  // ---- PV-3 (18/12/2026): el estado de una ocurrencia, UNA sola verdad -----------------------------------------------------------------------------------
+  // Hoy «¿ha llegado?» solo se responde desde la bandeja de Hoy (WP-14/27) y solo cuando el día ya venció. Aquí se define el estado de cualquier ocurrencia y las respuestas
+  // que se pueden dar desde la Agenda: llegó (por lo previsto o por otro importe), mover a otro día (PV-1), no llegará ESTE mes (la partida sigue) y deshacer. No inventa un
+  // almacén nuevo: «llegó» es el real de la partida, «no llegará» es el mes anulado de la partida y «mover» es el almacén de PV-1; solo los junta y los nombra.
+  const ESTADOS = Object.freeze({ previsto: "Previsto", movido: "Movido por vosotros", tarde: "Llegará tarde", llego: "Ya llegó", "no-llegara": "No llegará este mes" });
+  const RESPUESTAS = Object.freeze(["llego", "llegoOtro", "mover", "noLlegara", "deshacer"]);
+
+  /** Prioridad: anulada > llegó > aplazada («Llegará tarde») > movida > previsto. Todo opcional: sin datos, «previsto». */
+  function estadoOcurrencia({ anulada = false, real = null, aplazadaHasta = "", movida = null } = {}) {
+    if (anulada) return { id: "no-llegara", texto: ESTADOS["no-llegara"] };
+    if (real !== null && real !== undefined && Number.isFinite(Number(real))) return { id: "llego", texto: ESTADOS.llego, importe: round2(real) };
+    if (text(aplazadaHasta)) return { id: "tarde", texto: `${ESTADOS.tarde} (se vuelve a mirar el ${text(aplazadaHasta)})`, hasta: text(aplazadaHasta) };
+    if (movida && text(movida.date)) return { id: "movido", texto: `${ESTADOS.movido}: el ${text(movida.date)}`, date: text(movida.date), from: text(movida.from) };
+    return { id: "previsto", texto: ESTADOS.previsto };
+  }
+
+  /**
+   * Qué hay que hacer con una respuesta dada desde la Agenda (la pantalla lo ejecuta, con deshacer). Puro: no escribe nada.
+   * @param {{item?: any, respuesta?: string, today?: string, importe?: number|string|null, fecha?: string|null}} [entrada]
+   */
+  function resolverOcurrencia({ item, respuesta, today, importe = null, fecha = null } = {}) {
+    if (!RESPUESTAS.includes(respuesta)) return { ok: false, motivo: "respuesta-desconocida" };
+    const serie = text(item?.serie);
+    const date = text(item?.date);
+    if (!serie || !ISO.test(date)) return { ok: false, motivo: "sin-serie" }; // una línea sin la clave de su partida (ejecución guardada antes de PV-2) no se puede responder
+    const kind = item.kind === "income" ? "income" : "outflow";
+    const mes = date.slice(0, 7);
+    const base = { ok: true, respuesta, serie, mes, kind };
+    switch (respuesta) {
+      case "llego":
+        return { ...base, efecto: { tipo: "real", importe: round2(item.amount) } };
+      case "llegoOtro": {
+        const n = typeof importe === "string" ? Number(importe.trim().replace(/\./g, "").replace(",", ".")) : Number(importe);
+        if (importe === null || importe === "" || !Number.isFinite(n) || n < 0) return { ok: false, motivo: "falta-importe" };
+        return { ...base, efecto: { tipo: "real", importe: round2(n) } };
+      }
+      case "mover": {
+        const v = validarMovimiento({ kind, from: date, to: text(fecha), today });
+        if (!v.ok) return { ok: false, motivo: v.motivo };
+        return { ...base, adelanto: v.adelanto, efecto: { tipo: "mover", from: date, date: text(fecha) } };
+      }
+      case "noLlegara":
+        return { ...base, efecto: { tipo: "anular-mes" } };
+      default: // deshacer: devolver la ocurrencia a su fecha (lo demás se deshace con el aviso «Deshacer» de cada acción)
+        return { ...base, efecto: { tipo: "mover", from: date, date: "" } };
+    }
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, ESTADOS, RESPUESTAS, estadoOcurrencia, resolverOcurrencia, normalizarFechas, validarMovimiento, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
 });
