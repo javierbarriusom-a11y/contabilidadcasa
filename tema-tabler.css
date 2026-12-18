@@ -1091,3 +1091,68 @@
     flex-basis: 100%;
   }
 }
+
+:root[data-tabler="1"] .agenda-cierres {
+  margin-block: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio);
+  background: var(--e19-surface-sunken);
+}
+
+:root[data-tabler="1"] .agenda-cierres summary {
+  padding-block: 13px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+:root[data-tabler="1"] .agenda-cierres ul {
+  max-height: 16rem;
+  overflow: auto;
+  list-style: none;
+  padding: 0 8px 0 0;
+  margin: 8px 0;
+}
+
+:root[data-tabler="1"] .agenda-cierres li {
+  border-top: 1px solid var(--e19-border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-tabler="1"] .agenda-cierres button {
+  min-height: 44px;
+}
+
+:root[data-tabler="1"] .agenda-saldos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin: 14px 0 8px;
+}
+
+:root[data-tabler="1"] .agenda-saldos > div {
+  padding: 14px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio);
+  background: var(--e19-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+:root[data-tabler="1"] .agenda-saldos dd {
+  margin: 4px 0 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-tabler="1"] .agenda-saldos :is(dt, small) {
+  display: block;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--e19-muted);
+}

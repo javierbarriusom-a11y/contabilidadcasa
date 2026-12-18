@@ -3277,6 +3277,7 @@ function previsionV2AgendaFijarDiaHtml(item, historia) {
   const propuesto = dias.length >= 2 ? dias[Math.floor(dias.length / 2)] : 0;
   const campo = `prevV2AgendaDia${escapeHtml(item.id).replace(/[^A-Za-z0-9_-]/g, "")}`;
   return `<div class="prev-v2-agenda-fijar" data-agenda-fijar="pedir">
+      ${globalThis.document?.documentElement?.dataset?.tabler === "1" ? '<p class="e19-eyebrow">Toda la serie en Plan</p>' : ""}
       <label for="${campo}"><strong>Fijar el día de cargo</strong> (todos los meses):</label>
       <input type="number" id="${campo}" min="1" max="31" inputmode="numeric" value="${propuesto || ""}" aria-describedby="${campo}Nota" data-agenda-fijar-dia />
       <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-agenda-dia-pedir="${escapeHtml(historia.serie)}" data-label="${escapeHtml(item.label)}" data-antes="${antes}">Ver qué pasaría</button>
@@ -3286,6 +3287,8 @@ function previsionV2AgendaFijarDiaHtml(item, historia) {
 
 function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   const abierta = previsionV2Agenda.abierta === item.id;
+  const piloto = previsionV2V3() && globalThis.document?.documentElement?.dataset?.tabler === "1";
+  const cuenta = item.accountId === "checking" ? "Corriente" : item.accountId === "savings" ? "Ahorro" : "";
   const ingreso = item.kind === "income";
   const historia = previsionV2AgendaHistoria(item, today);
   const detalleId = `prevV2AgendaDetalle${index}`;
@@ -3311,6 +3314,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
         <span class="prev-v2-agenda-cifras"><strong class="prev-v2-agenda-importe${ingreso ? " is-pos" : ""}">${ingreso ? "+" : "−"}${escapeHtml(money(item.amount))}</strong><small>saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}</small></span>
       </button>
       <div class="prev-v2-agenda-detalle" id="${detalleId}"${abierta ? "" : " hidden"}>
+        ${piloto && cuenta ? `<p class="agenda-cuenta-plan"><strong>Cuenta del plan · ${cuenta}</strong> Categoría de la previsión, sin identificar la cuenta bancaria.</p>` : ""}
         <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
         ${previsionV2AgendaHistoriaHtml(item, historia, today)}
         ${previsionV2AgendaNaturalezaHtml(historia.naturaleza)}
@@ -3445,6 +3449,37 @@ function previsionV2AgendaMetasHtml({ O, datos, today }) {
   </div>`;
 }
 
+function previsionV2AgendaCierres(rows, datos, today) {
+  if (!previsionV2V3() || globalThis.document?.documentElement?.dataset?.tabler !== "1") return "";
+  const dias = rows.filter((row) => row.date >= today && row.date <= datos.hasta && Number.isFinite(row.total));
+  if (!dias.length) return "";
+  const fechasGrafico = new Set(previsionV2Ultimo?.puntos?.map((row) => row.date));
+  const cierres = dias.map(({ date, total }) => {
+    const fecha = escapeHtml(previsionV2Fecha(date, today));
+    const saldo = escapeHtml(previsionV2Saldo(total, date, today));
+    const dia = fechasGrafico.has(date)
+      ? `<button type="button" class="hoy-v2-link" data-prevision-v2-agenda-dia="${escapeHtml(date)}" aria-label="Ver ${fecha} en el gráfico">${fecha} · Ver gráfico</button>`
+      : fecha;
+    return `<li><span>${dia}</span><strong>${saldo}</strong></li>`;
+  }).join("");
+  const tarjeta = (titulo, fila) => {
+    const fecha = fila ? previsionV2Fecha(fila.date, today) : "Sin datos";
+    const saldo = fila ? previsionV2Saldo(fila.total, fila.date, today) : "—";
+    return `<div><dt>${titulo}</dt><dd>${escapeHtml(saldo)}<small>${escapeHtml(fecha)}</small></dd></div>`;
+  };
+  return `<dl class="agenda-saldos" aria-label="Saldos del plan antes de filtrar">
+    ${tarjeta("Cierre de hoy", dias.find((dia) => dia.date === today))}
+    ${tarjeta("Mínimo durante el día", datos.masJusto)}
+    ${tarjeta("Último cierre disponible", dias.at(-1))}
+  </dl>
+  <p class="e19-kpi-note">El mínimo incluye los saldos entre movimientos de todo el periodo, aunque ese día cierre con más dinero.</p>
+  <details class="agenda-cierres">
+    <summary>Saldos al cierre de cada día</summary>
+    <p class="e19-kpi-note">Incluyen todo el plan, incluso los días sin movimientos fijos. Los filtros de la lista no cambian estos saldos.</p>
+    <ul tabindex="0" aria-label="Cierres previstos del plan">${cierres}</ul>
+  </details>`;
+}
+
 function previsionV2AgendaHtml({ rows, today, floor }) {
   previsionV2AgendaUltimo = { rows, today, floor };
   const d = previsionV2AgendaDatos();
@@ -3465,6 +3500,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
     <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo">Agenda de movimientos futuros</p>
     <p class="prev-v2-agenda-frase">${escapeHtml(frase)}</p>
     ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
+    ${previsionV2AgendaCierres(rows, datos, today)}
     <div class="prev-v2-agenda-controles">${ventanas}${tipos}${filtros}${busca}</div>
     <div class="prev-v2-agenda-lista" aria-live="polite">${previsionV2AgendaListaHtml()}</div>
     ${previsionV2AgendaMetasHtml({ O, datos, today })}

@@ -571,6 +571,7 @@ for (const width of [390, 1280]) {
     await page.locator('[data-plan-tab="prevision"]').click();
     await expect(agenda).toBeVisible();
     await expect(resumen).toHaveCount(0);
+    await expect(agenda.locator(".agenda-cierres")).toHaveCount(0);
     await page.goto("/index.html?tema=tabler&v3=1&agenda=1#home");
     await expect(page.locator("#hoyV2 .hoy-v2-figure")).toBeVisible({ timeout: 15000 });
     await comprobar("home");
@@ -579,6 +580,36 @@ for (const width of [390, 1280]) {
     await page.locator('[data-plan-tab="prevision"]').click();
     await expect(plan.locator(".ck-marca-plan")).toBeVisible();
     await agenda.locator('[data-prevision-v2-agenda-dias="90"]').click();
+    await expect(agenda.locator(".prev-v2-agenda-frase")).toBeVisible();
+    await expect(agenda.locator(".agenda-saldos dt")).toHaveText(["Cierre de hoy", "Mínimo durante el día", "Último cierre disponible"]);
+    const caso = await page.evaluate(() => {
+      const today = "2026-12-18";
+      const rows = [{ date: today, total: 2200, points: [{ total: 500 }, { total: 200 }, { total: 2200 }] }];
+      const datos = FinanceCanonicalOcurrencias.build(rows, { today, dias: 7, floor: 300 });
+      const caja = document.createElement("div");
+      caja.innerHTML = previsionV2AgendaCierres(rows, datos, today);
+      return {
+        saldos: [...caja.querySelectorAll("dd")].map((el) => el.firstChild.textContent),
+        esperado: [2200, 200, 2200].map((v) => previsionV2Saldo(v, today, today)),
+        serie: previsionV2AgendaFijarDiaHtml({ kind: "outflow", certeza: "probable", date: today, id: "pago", label: "Pago" }, { serie: "gasto", reales: [] }),
+      };
+    });
+    expect(caso.saldos).toEqual(caso.esperado);
+    expect(caso.serie).toContain("Toda la serie en Plan");
+    const cierres = agenda.locator(".agenda-cierres");
+    await cierres.locator("summary").click();
+    const saldos = cierres.locator("li strong");
+    const previstos = await page.evaluate(() => {
+      const { rows, today } = previsionV2AgendaUltimo;
+      const hasta = previsionV2AgendaDatos().datos.hasta;
+      return rows.filter((r) => r.date >= today && r.date <= hasta).map((r) => previsionV2Saldo(r.total, r.date, today));
+    });
+    expect(previstos.length).toBeGreaterThan(1);
+    await expect(saldos).toHaveText(previstos);
+    await agenda.locator("input[type=search]").fill("sin coincidencias xyz");
+    await expect(saldos).toHaveText(previstos);
+    await agenda.locator("input[type=search]").fill("");
+    await cierres.locator("summary").click();
     await agenda.locator(".prev-v2-agenda-linea").first().click();
     await resumen.locator("summary").click();
     const otro = resumen.locator('[data-prevision-v2-umbral][aria-pressed="false"]').first();
