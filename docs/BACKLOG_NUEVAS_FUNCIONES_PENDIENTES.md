@@ -36,7 +36,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
 | N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ✅ **construida el 10/12 solo con `?v3=1`** (D-N90 d); falta verla en uso y en iPhone | Simula en seco, sin tocar `app.js`; mide total de liquidez vs suelo; ver `PROJECT_STATE.md` 10/12 (4) |
 | N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ **17/12: ya existe como «Ajustes hechos» (N162, solo «Ajustar»)** | **Propuesta: cerrar. Consulta al propietario** **→ PV-1** (propuesta 18/12) |
-| N77 | Alcance visible del ajuste (hasta qué mes) | En revisión · N162 cubre el selector de alcance. Verificar Agenda 13 meses / ajuste 12 antes de decidir | **Propuesta: cerrar. Consulta al propietario** **→ PV-1** (corrección 18/12) |
+| N77 | Alcance visible del ajuste (hasta qué mes) | ✅ Cerrada por decisión del propietario con el alcance actual de N162 | Solo este mes, 3, 6, 12 o hasta fin de año. No amplía el ajuste a 13 meses. |
 | N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ✅ **hecha 16/12 como N165 (lectura orientativa)** | Falta confirmar y usarla (N67/N79); cambia cifras |
 | N79 | Banda de incertidumbre en el gráfico | ⏳ | Grande: decidir tras ver N75 en uso **→ PV-5** (propuesta 18/12) |
 | N80 | Tarjetas por titular | ⏳ | Arregla la asignación cruzada |

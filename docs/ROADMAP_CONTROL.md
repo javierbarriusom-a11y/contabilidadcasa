@@ -4,7 +4,7 @@ Codex dirige arquitectura, prioridades, roadmap, UX, pruebas de integración y s
 
 ## Dos vías simultáneas
 
-- Control de cuentas. Conectar saldos declarados y extractos, movimientos, Agenda y plan. Mostrar origen y fecha de cada saldo. Conservar las diferencias entre el saldo real, el de apertura del plan, el mínimo intradía y el cierre. Los datos se editan mediante la acción que ya los gobierna. Al confirmar, recalcular y volver a leer. Prohibido copiar datos privados a la demo o al repositorio.
+- Control de cuentas. Pantalla independiente de Plan, accesible desde Hoy. Conectar saldos declarados y extractos, movimientos, Agenda y plan. Mostrar origen y fecha de cada saldo. Conservar las diferencias entre el saldo real, el de apertura del plan, el mínimo intradía y el cierre. Los datos se editan mediante la acción que ya los gobierna. Al confirmar, recalcular y volver a leer. Prohibido copiar datos privados a la demo o al repositorio.
 - Cierre funcional. Validar PV-1 a PV-3 en conjunto, mantener decisiones de N77 y N166 separadas, continuar con PV-6 y los estados pendientes. Conservar la numeración PV hasta completar el plan de pruebas A1–A4 y B1–B10.
 
 ## Inventario antes del panel
@@ -18,13 +18,13 @@ Hoy ya muestra liquidez y acceso a saldos. Movimientos ya tiene búsqueda, filtr
 | Ahora · PV-1 y PV-2 | #857, #860 y #862. Revisar la fecha de una única ocurrencia, persistencia y restauración en Agenda. Distinguir la edición del importe variable N162. | Una operación movida conserva su serie. Los meses vecinos y los homónimos permanecen intactos. Comparar después de recargar. |
 | Ahora · PV-3 | #861 y #863 en esperados-ui.js y views/prevision-v2.js. Falta integrar en Agenda las respuestas de llegada por el importe previsto u otro y ausencia ese mes. Pedir decisión para la fecha de retraso. | Hoy, Agenda y Por revisar muestran el mismo estado tras responder y deshacer. Una fecha pospuesta no cambia por sí sola el importe real. |
 | Ahora · control de cuentas | balancePulseAccounts y canonical-balance-pulse.js eligen el dato conocido por cuenta. Registrar o importar por los flujos existentes. Agenda conserva su motor diario. | Conservar origen y fecha, no sumar saldos de días distintos como si fueran simultáneos. Comprobar el retorno desde el editor y la actualización de la previsión. |
-| Hogar · validación | [Plan de pruebas](PLAN_DE_PRUEBAS_HOGAR_2026-12-18.md). Recoger A1 avisos, A2 cuotas, A3 fechas, A4 uso y B1–B10 sin pedir de nuevo lo resuelto, incluida B3. | Registrar veredicto, evidencia y fecha por decisión. N77 abierta hasta decisión. PV-4/N166 solo tras aprobación específica y tabla de diferencias. |
+| Hogar · validación | [Plan de pruebas](PLAN_DE_PRUEBAS_HOGAR_2026-12-18.md). Recoger A1 avisos, A2 cuotas, A3 fechas, A4 uso y B1–B10 sin pedir de nuevo lo resuelto, incluida B3. | Registrar veredicto, evidencia y fecha por decisión. N77 cerrada por decisión del propietario con el alcance actual de N162. PV-4/N166 solo tras aprobación específica y tabla de diferencias. |
 | Siguiente · PV-6 y PV-5 | Priorizar fechas con mayor impacto y comparar cobros inciertos incluidos y excluidos. | Poder explicar el cambio de margen y volver a la previsión previa sin escritura. |
 | Después · PV-7 a PV-10 | Medir precisión al cierre, integrar vencimientos, detectar recurrencias omitidas y llevar la semana a Hoy. | Conciliar una vez por serie y mes. Validar que un vencimiento ya incluido no se descuenta otra vez. |
 
 ### Riesgos de la lista antigua
 
-- N76 y N77 se solapan parcialmente con N162. Conservar su alcance original hasta revisar límites y la reversión después de recargar. N84 y N110 requieren verificar cobertura de ritmo y revisión de datos antes de cierre.
+- N77 cerrada con el selector de N162 sin ampliar plazos. N76 sigue en revisión. Conservar su alcance original hasta revisar límites y la reversión después de recargar. N84 y N110 requieren verificar cobertura de ritmo y revisión de datos antes de cierre.
 - N172 y N177–N180 siguen pendientes de veredicto. Separar coincidencia exacta de duplicado probable, comprobación de copia de restauración efectiva, conflicto de sincronización de registro histórico, sensibilidad del plan de precisión pasada. Contrastar con el libro, el gestor de copias, conflictos, canonical-forecast-sensitivity.js y canonical-liquidity-backtest.js.
 - N181–N185 tienen entregas en main. El siguiente paso es validar falsos positivos y uso. N83, N42 y N169 conservan el descarte B3. La revisión de prioridades no sustituye la auditoría individual de las filas históricas.
 
