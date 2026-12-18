@@ -13,3 +13,5 @@ Al iniciar una tarea, lee `docs/ESTADO_VIVO.md` y [el protocolo de coordinación
 Trabaja en `codex/*` y limita el rediseño a presentación y accesibilidad. Preserva los contratos de la interfaz y los cálculos financieros. Coordina los archivos compartidos por función antes de editarlos. Registra el cierre visual en `docs/rediseno/ESTADO.md`.
 
 Deja las PR visuales para que las fusione el propietario. Mantén Tabler desactivado por defecto. Respeta las ramas `claude/*`.
+
+Al iniciar cada conversación aplica «Desarrollo en paralelo» de docs/COORDINACION_IA.md, incluido el análisis crítico y las diez propuestas. Mantén el avance funcional independiente de las entregas visuales.
