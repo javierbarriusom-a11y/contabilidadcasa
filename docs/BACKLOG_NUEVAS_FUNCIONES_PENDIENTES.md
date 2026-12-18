@@ -36,7 +36,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
 | N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ✅ **construida el 10/12 solo con `?v3=1`** (D-N90 d); falta verla en uso y en iPhone | Simula en seco, sin tocar `app.js`; mide total de liquidez vs suelo; ver `PROJECT_STATE.md` 10/12 (4) |
 | N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ **17/12: ya existe como «Ajustes hechos» (N162, solo «Ajustar»)** | **Propuesta: cerrar. Consulta al propietario** **→ PV-1** (propuesta 18/12) |
-| N77 | Alcance visible del ajuste (hasta qué mes) | ✅ **ya existe desde N162 (15/12)**; queda solo el desajuste Agenda 13 meses / ajuste 12 | **Propuesta: cerrar. Consulta al propietario** **→ PV-1** (corrección 18/12) |
+| N77 | Alcance visible del ajuste (hasta qué mes) | ✅ Cerrada por decisión del propietario con el alcance actual de N162 | Solo este mes, 3, 6, 12 o hasta fin de año. No amplía el ajuste a 13 meses. |
 | N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ✅ **hecha 16/12 como N165 (lectura orientativa)** | Falta confirmar y usarla (N67/N79); cambia cifras |
 | N79 | Banda de incertidumbre en el gráfico | ⏳ | Grande: decidir tras ver N75 en uso **→ PV-5** (propuesta 18/12) |
 | N80 | Tarjetas por titular | ⏳ | Arregla la asignación cruzada |
@@ -240,9 +240,9 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 
 | Id | Pieza | Pliega | Estado |
 |---|---|---|---|
-| PV-1 | **Mover una ocurrencia «solo esta vez»**: generalizar el aplazamiento `serie\|mes` (hoy solo «Llegará tarde», solo hacia después) a cualquier día; el importe ya es N162 «Solo este mes» | N66, N77, N76, N81 | ⏳ **P1**; espera D-PV b (y la acción visual es de Codex, #858) |
-| PV-2 | Identidad estable de ocurrencia (clave de la partida en el evento) | — (prerrequisito) | ✅ **hecha 18/12** (sin bandera, sin cambio de cifras); queda el almacén versionado, que entra con PV-1 |
-| PV-3 | Estado de la ocurrencia (llegó / tarde / no llegará): una sola verdad | N68, WP-14/27 | ⏳ P1 |
+| PV-1 | **Mover una ocurrencia «solo esta vez»**: generalizar el aplazamiento `serie\|mes` (hoy solo «Llegará tarde», solo hacia después) a cualquier día; el importe ya es N162 «Solo este mes» | N66, N77, N76, N81 | Parcial · #860 y #862 permiten mover la fecha dentro del mes y restaurarla. Mantener pendientes el alcance de N77 y la validación del importe individual. |
+| PV-2 | Identidad estable de ocurrencia (clave de la partida en el evento) | — (prerrequisito) | ✅ Identidad en #857 y almacén en #860 |
+| PV-3 | Estado de la ocurrencia (llegó / tarde / no llegará): una sola verdad | N68, WP-14/27 | Parcial · #861 y #863 conectan motor, Hoy y Por revisar. Pendientes las respuestas adicionales en Agenda y la decisión sobre «Llegará tarde». |
 | PV-4 | Anclar a lo último real | N166, N90 resto | ⏳ **espera el «sí» del hogar** (cambia cifras; tabla del 18/12) |
 | PV-5 | Carril de inciertos «con y sin» | N67, N79 | ⏳ P2 |
 | PV-6 | Cola de fechas por confirmar | amplía N164 y N170 | ⏳ **P1** |
@@ -250,3 +250,5 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 | PV-8 | Vencimientos con fecha como ocurrencias | N93, N48, N92 | ⏳ P2 |
 | PV-9 | Lo que se repite y el plan no cuenta | N73, N51 | ⏳ P2; toca `app.js`: consultar |
 | PV-10 | Hoy lee el libro: «Próximos 7 días» | N70, N84, N52 | ⏳ P3; solo si PV-1 sale bien en uso |
+
+[Dirección del roadmap, auditoría y propuestas sin numerar](ROADMAP_CONTROL.md)

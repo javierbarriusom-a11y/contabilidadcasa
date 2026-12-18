@@ -1,5 +1,11 @@
 # Instrucciones del proyecto
 
+## Dirección permanente del proyecto
+
+Codex dirige la arquitectura de la solución, el roadmap de desarrollo y funcionalidades y la UX/UI. Leer [el roadmap compartido](docs/ROADMAP_CONTROL.md) al arrancar junto al estado vivo y la coordinación. Claude Code continúa con motores y datos en paralelo. Acordar por GitHub las dependencias, sin exigir al propietario que retransmita las tareas.
+
+En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
+
 ## Lectura de arranque
 
 Desde el **30 de noviembre de 2026** (N32; el hogar dio el visto bueno: «ok»), cada sesión empieza por **`docs/ESTADO_VIVO.md`**: una página con
