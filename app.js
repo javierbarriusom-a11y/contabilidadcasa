@@ -244,10 +244,10 @@ const VIEW_CHUNKS = {
   cierre: { src: "views/cierre.js?v=20261215cierreh", rootId: "cierre" },
   conciliar: { src: "views/cierre.js?v=20261215cierreh", rootId: "conciliar" },
   analisis: { src: "views/analisis.js?v=20261130n28", rootId: "analisis" },
-  "escenario-simular": { src: "views/escenarios.js?v=20261116xda10-cx2", rootId: "escenario-simular" },
-  "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10-cx2", rootId: "escenario-aplicar" },
-  "escenario-guardados": { src: "views/escenarios.js?v=20261116xda10-cx2", rootId: "escenario-guardados" },
-  "escenario-comparar": { src: "views/escenarios.js?v=20261116xda10-cx2", rootId: "escenario-comparar" },
+  "escenario-simular": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-simular" },
+  "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-aplicar" },
+  "escenario-guardados": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-guardados" },
+  "escenario-comparar": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-comparar" },
   "debt-liquidation-plan": { src: "views/debt-liquidation-plan.js?v=20261204n46", rootId: "debt-liquidation-plan" },
   "virtual-advisor": { src: "views/virtual-advisor.js?v=20260918t14d1", rootId: "virtual-advisor" },
   "executive-advisor": { src: "views/executive-advisor.js?v=20261125tre10", rootId: "executive-advisor" },
@@ -31370,7 +31370,7 @@ async function init() {
     const restoreButton = event.target.closest("[data-escenario-guardado-restore]");
     if (restoreButton) { handleEscenarioGuardadosRestore(restoreButton.dataset.escenarioGuardadoRestore); return; }
     const deleteButton = event.target.closest("[data-escenario-guardado-delete]");
-    if (deleteButton) handleEscenarioGuardadosDelete(deleteButton.dataset.escenarioGuardadoDelete);
+    if (deleteButton) solicitarBorradoEscenario(deleteButton.dataset.escenarioGuardadoDelete);
   });
   qs("escenarioMotorLimitDialog")?.addEventListener("close", () => {
     if (qs("escenarioMotorLimitDialog")?.returnValue === "archive") escenarioMotorNavigate("escenario-guardados");

@@ -1061,7 +1061,13 @@ function handleEscenarioAplicarConfirm(event) {
 // uno a la vez». "aplicado" se lee como alias legado de "vigente" para no perder tarjetas ya
 // guardadas antes de esta sesión.
 // ---------------------------------------------------------------------------------------------
+// El resumen del motor conserva el aviso junto a la fecha de las cuotas que sí tienen calendario.
+function rotuloDeudaGuardados(resumenes) {
+  return resumenes.some((s) => s.libreDeDeuda?.includes("sin cuota activa")) ? "Fin de cuotas activas" : "Libre de deuda";
+}
+
 function escenarioMotorSavedCardHtml(entry) {
+  const piloto = globalThis.document?.documentElement?.dataset?.tabler === "1";
   const baseInput = escenarioMotorBaseInput();
   const result = runEscenarioMotor(baseInput, entry.decisiones || [], entry.guardrailValue ?? null);
   const summary = escenarioMotorSummaryFor(result, baseInput.months);
@@ -1094,7 +1100,7 @@ function escenarioMotorSavedCardHtml(entry) {
         <small>${escapeHtml(entry.motivo || "")}${fecha ? ` · ${escapeHtml(fecha)}` : ""}</small>
       </div>
       <div class="escenario-motor-saved-meta">
-        <div><span>Libre de deuda</span><strong>${escapeHtml(escenarioMotorMonthLabel(summary.libreDeDeuda))}</strong></div>
+        <div><span>${piloto ? rotuloDeudaGuardados([summary]) : "Libre de deuda"}</span><strong>${escapeHtml(escenarioMotorMonthLabel(summary.libreDeDeuda))}</strong></div>
         <div><span>Caja mínima</span><strong>${money(summary.minimoLiquidez ?? 0, true)}</strong></div>
         <div><span>Liquidez final</span><strong>${money(summary.liquidezFinal ?? 0, true)}</strong></div>
       </div>
@@ -1144,13 +1150,32 @@ function handleEscenarioGuardadosLoad(id) {
   escenarioMotorNavigate("escenario-simular");
 }
 
+function solicitarBorradoEscenario(id) {
+  if (document.documentElement.dataset.tabler !== "1") return handleEscenarioGuardadosDelete(id);
+  const entry = loadEscenarioMotorSaved().find((item) => item.id === id);
+  if (!entry) return;
+  const dialogo = qs("escenarioGuardadosBorrar");
+  const titulo = `¿Eliminar «${entry.nombre || "Escenario"}»?`;
+  const efectos = entry.estado === "vigente" || entry.estado === "aplicado"
+    ? "Este escenario está vigente. También se retirarán las liquidaciones de deuda, los proyectos y las partidas del plan vinculados a él. No se puede deshacer."
+    : "Se eliminará el escenario con sus decisiones guardadas. No se puede deshacer.";
+  qs("escenarioBorrarTitulo").textContent = titulo;
+  qs("escenarioBorrarEfectos").textContent = efectos;
+  // Escape conserva el último returnValue del diálogo. Restablecerlo en cada apertura.
+  dialogo.returnValue = "cancelar";
+  dialogo.onclose = () => {
+    if (dialogo.returnValue !== "eliminar") return;
+    handleEscenarioGuardadosDelete(id);
+    qs("escenarioGuardadosNew").focus();
+  };
+  dialogo.showModal();
+}
+
 function handleEscenarioGuardadosDelete(id) {
   const list = loadEscenarioMotorSaved();
   const entry = list.find((item) => item.id === id);
   saveEscenarioMotorSavedList(list.filter((item) => item.id !== id));
-  // Eliminar un plan vigente es posible desde aquí (sin confirmación propia, fuera del alcance de
-  // este cambio) — si ocurre, sus reflejos en debtLiquidations/projects/customPlanningRows se
-  // retractan con él en vez de quedar huérfanos, apuntando a un plan que ya no existe.
+  // Al eliminar un plan vigente se retiran también sus reflejos para evitar referencias huérfanas.
   if (entry && (entry.estado === "aplicado" || entry.estado === "vigente")) {
     if (retractDebtLiquidationsFromEscenario(id)) saveDebtLiquidations();
     if (retractProjectsFromEscenario(id)) saveProjects();
@@ -1212,16 +1237,19 @@ function escenarioMotorSparkHtml(series, escala) {
 }
 
 function escenarioMotorCompareTableHtml(baseSummary, entries, baseSeries = null) {
+  const piloto = globalThis.document?.documentElement?.dataset?.tabler === "1";
+  const deuda = piloto ? rotuloDeudaGuardados([baseSummary, ...entries.map((entry) => entry.summary)]) : "Fecha libre de deuda";
   const rows = [
-    [globalThis.document?.documentElement?.dataset?.tabler === "1" ? "Liquidez final" : "Reserva protegida", (s) => (s.liquidezFinal !== null ? money(s.liquidezFinal, true) : "—")],
+    [piloto ? "Liquidez final" : "Reserva protegida", (s) => (s.liquidezFinal !== null ? money(s.liquidezFinal, true) : "—")],
     ["Meses de colchón", (s) => (s.mesesColchon !== null ? s.mesesColchon.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—")],
-    ["Fecha libre de deuda", (s) => escenarioMotorMonthLabel(s.libreDeDeuda)],
+    [deuda, (s) => escenarioMotorMonthLabel(s.libreDeDeuda)],
     ["Ahorro anual", (s) => (s.ahorroAnual !== null ? money(s.ahorroAnual, true) : "—")],
     ["Peor mes", (s) => (s.peorMesClave ? `${escenarioMotorMonthLabel(s.peorMesClave)} · ${money(s.peorMesValor ?? 0, true)}` : "—")],
     ["Capacidad libre real", (s) => (s.capacidadLibre !== null ? money(s.capacidadLibre, true) : "—")],
   ];
   const multiClass = entries.length > 2 ? " is-multi" : "";
-  const headerCells = entries.map(({ nombre }) => `<th>${escapeHtml(nombre)}</th>`).join("");
+  const headerCells = entries.map(({ nombre, archived }) =>
+    `<th>${escapeHtml(nombre)}${archived ? ' <small class="comparar-archivado">Archivado</small>' : ""}</th>`).join("");
   const todas = [baseSeries, ...entries.map((entry) => entry.series)].filter((series) => Array.isArray(series) && series.length > 1);
   const valores = todas.flatMap((series) => series.map((row) => Number(row.totalLiquidity)).filter(Number.isFinite));
   const escala = valores.length ? { min: Math.min(...valores), max: Math.max(...valores) } : null;
@@ -1290,6 +1318,12 @@ function renderEscenarioComparar() {
   if (!picker || !body) return;
 
   // FX-23 (BACKLOG_NOVIEMBRE_OLEADA_1.md): basta un escenario; la tabla ya lleva el plan vigente como referencia.
+  const piloto = globalThis.document?.documentElement?.dataset?.tabler === "1";
+  if (piloto) {
+    body.setAttribute("role", "region");
+    body.setAttribute("aria-label", "Comparación de escenarios con el plan");
+    body.tabIndex = 0;
+  }
   const list = escenarioMotorCompareCandidates();
   const presets = typeof escenarioMotorComparePresets === "function" ? escenarioMotorComparePresets() : [];
   if (!list.length && !presets.length) {
@@ -1320,7 +1354,7 @@ function renderEscenarioComparar() {
   picker.innerHTML = list
     .map(
       (entry) =>
-        `<label><input type="checkbox" data-escenario-comparar-pick="${escapeHtml(entry.id)}" ${escenarioCompararSelected.includes(entry.id) ? "checked" : ""} /><span>${escapeHtml(entry.nombre || "Escenario")}</span></label>`,
+        `<label><input type="checkbox" data-escenario-comparar-pick="${escapeHtml(entry.id)}" ${escenarioCompararSelected.includes(entry.id) ? "checked" : ""} /><span>${escapeHtml(entry.nombre || "Escenario")}${piloto && entry.archived ? ' <small class="comparar-archivado">Archivado</small>' : ""}</span></label>`,
     )
     .join("") + pruebas;
 
@@ -1334,8 +1368,14 @@ function renderEscenarioComparar() {
   const baseSummary = escenarioMotorSummaryFor(baseResult, baseInput.months);
   const entries = selected.map((entry) => {
     const result = runEscenarioMotor(baseInput, entry.decisiones || [], entry.guardrailValue ?? null);
-    return { nombre: entry.nombre || "Escenario", summary: escenarioMotorSummaryFor(result, baseInput.months), series: result?.series };
+    return { nombre: entry.nombre || "Escenario", archived: piloto && entry.archived, summary: escenarioMotorSummaryFor(result, baseInput.months), series: result?.series };
   });
+  if (piloto) {
+    body.style.setProperty("--columnas", String(entries.length + 2));
+    if (entries.length > 1) {
+      picker.insertAdjacentHTML("beforeend", '<p id="escenarioCompararPista" class="e19-subtitle">Desliza la tabla a los lados para ver más columnas.</p>');
+    }
+  }
   body.innerHTML = escenarioMotorCompareTableHtml(baseSummary, entries, baseResult?.series || null);
 }
 
@@ -1346,5 +1386,9 @@ function handleEscenarioCompararPick(checkbox) {
     ? [...escenarioCompararSelected, id].filter((value, index, arr) => arr.indexOf(value) === index)
     : escenarioCompararSelected.filter((existing) => existing !== id);
   renderEscenarioComparar();
+  if (globalThis.document?.documentElement?.dataset?.tabler === "1") {
+    const opciones = qs("escenarioCompararPicker").querySelectorAll("[data-escenario-comparar-pick]");
+    Array.from(opciones).find((el) => el.dataset.escenarioCompararPick === id)?.focus({ preventScroll: true });
+  }
 }
 

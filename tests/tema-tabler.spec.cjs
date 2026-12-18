@@ -322,3 +322,112 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Guardados y Comparar mantienen decisiones, importes y acciones a ${width} px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date(2026, 11, 18, 12));
+    const guardados = page.locator("#escenario-guardados");
+    const lista = guardados.locator("#escenarioGuardadosList");
+    const tabla = page.locator("#escenarioCompararBody");
+    const casilla = (id) => page.locator(`[data-escenario-comparar-pick="${id}"]`);
+    const accion = (nombre, id) => lista.locator(`[data-escenario-guardado-${nombre}="${id}"]`);
+    const abrir = async (tema) => {
+      await page.goto(`/index.html?tema=${tema}#escenario-guardados`);
+      await page.waitForFunction(() => typeof renderEscenarioGuardados === "function");
+      await expect(guardados).toBeVisible();
+    };
+    const comparar = async () => {
+      const fichas = await lista.locator(".escenario-motor-saved-meta strong").allTextContents();
+      await page.locator("#escenarioGuardadosCompare").click();
+      await expect(tabla.locator("tbody tr")).toHaveCount(7);
+      const valores = await tabla.locator("tbody tr").evaluateAll((filas) =>
+        filas.map((fila) => Array.from(fila.cells).slice(1).map((td) => td.querySelector("polyline")?.getAttribute("points") || td.textContent)));
+      return { fichas, valores };
+    };
+    await abrir("v2");
+    const texto = await guardados.locator(".section-title .e19-subtitle").textContent();
+    await page.evaluate(() => {
+      const lista = ["vigente", "guardado", "aviso", "propuesto", "guardado"].map((estado, n) => ({
+        id: "s" + n, estado, nombre: n ? "Escenario " + n : "Cocina <pendiente>", archived: n === 4,
+        fecha: "2026-12-10", motivo: "Ejemplo", guardrailValue: 7000,
+        decisiones: [{ id: "d" + n, tipo: "imprevisto", titulo: "Gasto", activa: true, orden: 0,
+          planificacion: { modo: "manual", mesManual: "2026-12" }, params: { importe: 1200 + n * 100, mes: "2026-12" } }],
+      }));
+      saveEscenarioMotorSavedList(lista);
+      renderEscenarioGuardados();
+    });
+    const anterior = await comparar();
+    await expect(tabla.locator(".comparar-archivado")).toHaveCount(0);
+    await abrir("tabler");
+    await expect(guardados.locator(".e19-eyebrow")).toHaveText("Decidir");
+    await expect(guardados.locator(".e19-registrar-tab")).toHaveText(["Simular", "Guardados", "Asesor", "Segunda opinión"]);
+    await guardados.locator(".simular-ayuda summary").press("Enter");
+    await expect(guardados.locator(".simular-ayuda p")).toHaveText(texto);
+    await expect(lista.locator(".escenario-motor-saved-card")).toHaveCount(5);
+    await expect(lista.locator(".escenario-motor-saved-meta").first()).toContainText("Fin de cuotas activas");
+    expect(await page.evaluate(() => rotuloDeudaGuardados([{ libreDeDeuda: "2029-11" }]))).toBe("Libre de deuda");
+    expect(await lista.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await comparar()).toEqual(anterior);
+    await expect(tabla.locator("svg")).toHaveCount(5);
+    await expect(tabla.locator("tr").filter({ hasText: "Peor mes" })).toContainText("dic 26 · 11.820 €");
+    await expect(tabla.locator("tr").filter({ hasText: "Fin de cuotas activas" })).toContainText("queda deuda sin cuota activa");
+    await expect(casilla("s2")).toHaveCount(0);
+    await expect(casilla("s4")).toBeChecked();
+    await expect(page.locator("#escenarioCompararPicker .comparar-archivado")).toBeVisible();
+    await expect(tabla.locator("th").last()).toHaveText("Escenario 4 Archivado");
+    if (width === 390) {
+      const etiqueta = tabla.locator("th").first();
+      const inicio = (await etiqueta.boundingBox()).x;
+      await tabla.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+      expect(await tabla.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      expect((await etiqueta.boundingBox()).x).toBeCloseTo(inicio);
+    }
+    await expect(casilla("preset:euribor")).toBeDisabled();
+    await expect(page.locator("#escenarioCompararPicker .is-off")).toContainText("falta");
+    for (const id of ["s4", "s3", "s1", "s0"]) {
+      await casilla(id).press("Space");
+      await expect(casilla(id)).toBeFocused();
+    }
+    await expect(tabla).toContainText("Marca al menos un escenario");
+    await casilla("preset:imprevisto").check();
+    await expect(tabla.locator("th")).toHaveCount(3);
+    expect(await tabla.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await casilla("preset:sueldo-menos").check();
+    await expect(tabla.locator("th")).toHaveCount(4);
+    await page.locator("#escenarioCompararBack").click();
+    await accion("archive", "s1").click();
+    await lista.locator("summary").click();
+    await expect(lista.locator("summary")).toHaveText("Archivados · 2");
+    await accion("restore", "s1").click();
+    await accion("load", "s1").click();
+    await expect(page.locator("#escenarioMotorGuardrail")).toHaveValue("7000");
+    expect(await page.evaluate(() => escenarioMotorDecisions[0].params.importe)).toBe(1300);
+    const volver = page.locator('#escenario-simular [data-e17-target="escenario-guardados"]');
+    await volver.click();
+    await page.locator("#escenarioGuardadosNew").click();
+    await expect(page.locator("#escenarioMotorGuardrail")).toHaveValue("");
+    await expect(page.locator("#escenarioMotorCoincidencia")).toBeVisible();
+    await volver.click();
+    const dialogo = page.locator("#escenarioGuardadosBorrar");
+    await accion("delete", "s0").click();
+    await expect(dialogo).toContainText("Cocina <pendiente>");
+    await expect(dialogo).toContainText("liquidaciones de deuda");
+    await expect(dialogo.locator('[value="cancelar"]')).toBeFocused();
+    await dialogo.locator('[value="cancelar"]').click();
+    await expect(accion("delete", "s0")).toBeFocused();
+    await accion("delete", "s1").click();
+    await expect(dialogo).not.toContainText("liquidaciones de deuda");
+    await dialogo.locator('[value="eliminar"]').click();
+    await expect(accion("delete", "s1")).toHaveCount(0);
+    await accion("delete", "s0").click();
+    await page.keyboard.press("Escape");
+    await expect(dialogo).toBeHidden();
+    expect(await page.evaluate(() => loadEscenarioMotorSaved().map((entry) => entry.id))).toEqual(["s0", "s2", "s3", "s4"]);
+    await page.evaluate(() => { saveEscenarioMotorSavedList([]); renderEscenarioGuardados(); });
+    await expect(page.locator("#escenarioGuardadosEmpty")).toHaveText("Todavía no tienes escenarios guardados");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
