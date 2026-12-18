@@ -1,5 +1,11 @@
 # Finanzas Casa · Coordinación de Codex y Claude Code
 
+## Dirección permanente del proyecto
+
+Codex dirige la arquitectura de la solución, el roadmap de desarrollo y funcionalidades y la UX/UI. Leer [el roadmap compartido](ROADMAP_CONTROL.md) al arrancar junto al estado vivo y la coordinación. Claude Code continúa con motores y datos en paralelo. Acordar por GitHub las dependencias, sin exigir al propietario que retransmita las tareas.
+
+En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
+
 ## Regla de UX del propietario
 
 Ninguna decisión de diseño puede eliminar funcionalidades. Se pueden agrupar o unir funciones compatibles si se conservan todas las acciones, opciones, datos y vías de acceso. Antes de cambiar la organización, inventariar las funciones afectadas. En la PR registrar el acceso anterior, el nuevo y la prueba en móvil y escritorio.
@@ -20,7 +26,8 @@ En cada conversación nueva, revisar críticamente la app y contrastar diez prop
 
 | Área | Responsable | Alcance |
 |---|---|---|
-| `area:funcional` | Claude Code · `claude/*` | Motores `canonical-*.js`, datos, persistencia, acciones, reglas y backlog funcional. Reutiliza componentes existentes para el marcado imprescindible. |
+| `area:funcional` | Claude Code · `claude/*` | Motores `canonical-*.js`, datos, persistencia, acciones, reglas y evidencias del avance funcional. Reutiliza componentes existentes para el marcado imprescindible. |
+| `area:arquitectura` | Codex · `codex/*` | Roadmap, prioridades, contratos entre módulos, auditoría de pendientes y pruebas integradas. |
 | `area:visual` | Codex · `codex/*` | Diseño, estilos, componentes, presentación, adaptación móvil y accesibilidad. Conserva cálculos, almacenamiento y comportamiento. |
 
 Cada agente trabaja en sus ramas. Si una tarea necesita lógica nueva y rediseño, separarla en dos PR enlazadas. Acordar primero los datos y acciones que consumirá la vista. Si una PR cambia la presentación global o activa un rediseño, tratarla como visual aunque incluya cambios funcionales.
