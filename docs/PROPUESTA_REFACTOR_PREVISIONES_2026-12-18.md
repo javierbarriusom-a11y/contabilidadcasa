@@ -163,3 +163,14 @@ y PV-6, la cola de fechas por confirmar); PV-3 une dos detectores que ya existen
   (N99, N101, N102, N104) están **hechas** el 8/12.
 - Pendientes de construir hoy (⏳ y ⏸): 58 ⏳ + las fases B-E de N65 (⏸, 23/12). Las de previsión quedan **absorbidas por PV-1…PV-10** (tabla de §5) y se marcan en el backlog con «→ PV-n».
 - Siguen sin tocarse (no son de previsión): N29, N60, N62, N88, N94, N95, N113, N39, N38, N64 y compañía, N138-N157, N172, N177-N180 (consulta al propietario ya abierta).
+
+## 10. Corrección del 18/12 (tarde), tras leer el código antes de construir PV-1
+
+Al ir a construir PV-1 comprobé tres cosas que **reducen su alcance** y que mi §0.3 y §5 afirmaban mal:
+
+1. **N77 (alcance visible) ya existe, desde N162 (15/12):** «Ajustar» ofrece solo este mes / 3 / 6 / 12 meses / hasta fin de año y dice «de X a Y» antes de aplicar (`PREVISION_V2_ALCANCES`, `previsionV2AjusteHtml`). Lo único que queda es el desajuste «Agenda 12 meses = 13 meses naturales frente a 12 ajustables», que es un arreglo de una línea, no una pieza. **N77 se cierra (consulta al propietario).**
+2. **El importe «solo esta vez» ya existe:** es «Ajustar» con alcance «Solo este mes» (N162), con vista previa (N75) y libro con deshacer tras recargar.
+3. **La fecha «solo esta vez» tiene ya su mecanismo, a medias:** el motor de fechas consulta un aplazamiento por ocurrencia con clave `serie|mes` (`deps.deferral` → `expectedDeferralForRow`, `esperados-ui.js:39`; viaja en la copia). Hoy solo lo escriben «Aún no» / «Llegará tarde», **solo mueve hacia después**, solo fechas ciertas ya vencidas, y caduca solo. Lo que falta de verdad es **generalizarlo**: mover una ocurrencia futura a cualquier día (también antes, con aviso), también si su fecha es estimada, con la misma clave `serie|mes`.
+
+**Efecto:** PV-1 deja de ser «un motor nuevo de ajustes» y pasa a ser «**generalizar el aplazamiento por ocurrencia + ponerle una acción en la Agenda**». Menos código, menos riesgo, y la unificación con PV-3 (llegó / tarde / no llegará) es natural: las dos escriben en el mismo almacén. Coste de `app.js` (techo 32.153/32.155): un `moved` en la línea de `timingEngine()` y una línea de registro del almacén en la copia, es decir, **justo el margen**; si hiciera falta más, se extrae antes algo de `app.js`.
+**La acción visual en la Agenda queda reservada a Codex** (#858 reserva `previsionV2AgendaItemHtml`); yo entrego el almacén y el contrato, no el botón.
