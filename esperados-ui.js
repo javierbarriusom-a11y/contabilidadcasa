@@ -57,6 +57,66 @@ function saveOcurrenciaFecha({ serie, mes, kind, from, date, today }) {
   return check;
 }
 
+// PV-3: el estado de una ocurrencia de la Agenda y sus respuestas, sin depender de que ya haya vencido (la bandeja de Hoy solo pregunta cuando vence). Reúne lo que ya existe:
+// «llegó» = el real de la partida ese mes, «no llegará» = ese mes anulado, «mover» = el almacén de PV-1, «tarde» = el aplazamiento de «Llegará tarde».
+function ocurrenciaEstado(item) {
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  const row = item?.serie ? rowForSeriesKey(item.serie) : null;
+  const month = row ? monthByKey(item.date.slice(0, 7)) : null;
+  if (!row || !month) return O.estadoOcurrencia({});
+  const kind = item.kind === "income" ? "income" : "expense";
+  const actual = actualsForKind(kind)[actualKeyForRow(row, month)];
+  return O.estadoOcurrencia({
+    anulada: Boolean(seriesOverrides[overrideKeyForRow(row, month)]?.deleted),
+    real: actual === undefined ? null : actual,
+    aplazadaHasta: expectedDeferralForRow(row, month)?.date || "",
+    movida: expectedRescheduleForRow(row, month),
+  });
+}
+
+/** Responde una ocurrencia desde la Agenda: ejecuta el efecto con «Deshacer» y recalcula. Devuelve la validación ({ ok, adelanto } o { ok:false, motivo }) para que la pantalla avise. */
+function answerOcurrencia({ item, respuesta, importe = null, fecha = null }) {
+  const O = globalThis.FinanceCanonicalOcurrencias;
+  const today = isoLocalDate(new Date());
+  const resolved = O.resolverOcurrencia({ item, respuesta, today, importe, fecha });
+  if (!resolved.ok) return resolved;
+  const row = rowForSeriesKey(resolved.serie);
+  const month = monthByKey(resolved.mes);
+  if (!row || !month) return { ok: false, motivo: "partida-no-encontrada" };
+  const kind = resolved.kind === "income" ? "income" : "expense";
+  const antesFechas = storageGet(storageKey("ocurrencia-fechas"), "");
+  const efecto = resolved.efecto;
+  let undo = () => {};
+  let message = "";
+  if (efecto.tipo === "real") {
+    const applied = expectedApplySetActual({ kind, seriesKey: resolved.serie, month: resolved.mes, amount: efecto.importe });
+    if (!applied) return { ok: false, motivo: "partida-no-encontrada" };
+    expectedPersistActuals(kind);
+    message = `«${item.label}» registrado: ${money(efecto.importe, true)}.`;
+    undo = () => {
+      if (applied.before.actual === undefined) delete applied.actuals[applied.actualKey]; else applied.actuals[applied.actualKey] = applied.before.actual;
+      if (applied.before.override) seriesOverrides[applied.overrideKey] = applied.before.override; else delete seriesOverrides[applied.overrideKey];
+      expectedPersistActuals(kind);
+    };
+  } else if (efecto.tipo === "anular-mes") {
+    const key = overrideKeyForRow(row, month);
+    const previo = seriesOverrides[key] ? { ...seriesOverrides[key] } : undefined;
+    seriesOverrides[key] = { deleted: true };
+    saveSeriesOverrides();
+    message = `«${item.label}» no llegará este mes: la previsión ya no lo cuenta en ${ledgerMonthLabel(resolved.mes)}. Los demás meses siguen igual.`;
+    undo = () => { if (previo) seriesOverrides[key] = previo; else delete seriesOverrides[key]; saveSeriesOverrides(); };
+  } else {
+    const hecho = saveOcurrenciaFecha({ serie: resolved.serie, mes: resolved.mes, kind: resolved.kind, from: efecto.from, date: efecto.date, today });
+    if (!hecho.ok) return hecho;
+    message = efecto.date ? `«${item.label}» se mueve al ${displayShortDate(efecto.date)}, solo esta vez.` : `«${item.label}» vuelve a su fecha.`;
+    undo = () => { storageSet(storageKey("ocurrencia-fechas"), antesFechas); };
+  }
+  refreshAllSectionsAfterDataChange();
+  showUndoToast(message, () => { undo(); refreshAllSectionsAfterDataChange(); });
+  announceStatus(message);
+  return { ok: true, adelanto: Boolean(resolved.adelanto) };
+}
+
 // Las partidas que se esperan: ingresos y gastos del mes anterior y del actual, con la fecha que el plan les da y lo bien que la sabe.
 function expectedMovementExpectations(today) {
   const currentKey = today.slice(0, 7);

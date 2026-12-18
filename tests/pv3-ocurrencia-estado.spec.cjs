@@ -1,0 +1,83 @@
+const { test, expect } = require("./helpers/navegador-resiliente.cjs");
+const { abrirHerramientasPrevision } = require("./helpers/herramientas-prevision.cjs");
+
+// PV-3 (18/12/2026) · responder una ocurrencia de la Agenda (mover, no llegará este mes, llegó) con «Deshacer», sobre lo que ya existía. Sin botón todavía (es de Codex):
+// la prueba llama a la misma función que llamará la pantalla. Datos FICTICIOS: una partida de 640 € del mes que viene.
+async function abrir(page) {
+  await page.goto("/index.html?v3=1&agenda=1#plan");
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+  await page.reload();
+  await page.locator('[data-plan-tab="prevision"]').click();
+  await abrirHerramientasPrevision(page);
+  await page.evaluate(() => {
+    const fecha = addMonths(new Date(), 1);
+    customPlanningRows.push({ id: "e2e-pv3", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Seguro PV3", monthKey: monthKey(fecha), plannedValue: 640 });
+    refreshAllSectionsAfterDataChange();
+  });
+  await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
+  await expect(page.locator(".prev-v2-agenda-item", { hasText: "Seguro PV3" })).toBeVisible({ timeout: 15000 });
+}
+
+const linea = (page) => page.evaluate(() => {
+  const d = previsionV2AgendaDatos();
+  const item = d.datos.items.find((i) => i.label === "Seguro PV3");
+  return item ? { date: item.date, serie: item.serie, kind: item.kind, amount: item.amount, label: item.label, estado: ocurrenciaEstado(item).id } : null;
+});
+
+test("la ocurrencia lleva su serie y empieza «previsto»", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const it = await linea(page);
+  expect(it.serie).toBe("expense|e2e-pv3");
+  expect(it.estado).toBe("previsto");
+});
+
+test("mover a otro día del mes: la Agenda la pone ese día, pasa a «movido» y Deshacer la devuelve", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const antes = await linea(page);
+  const nueva = `${antes.date.slice(0, 7)}-25`;
+  const r = await page.evaluate((it) => answerOcurrencia({ item: it, respuesta: "mover", fecha: `${it.date.slice(0, 7)}-25` }), antes);
+  expect(r.ok).toBe(true);
+  await expect.poll(async () => (await linea(page)).date).toBe(nueva);
+  expect((await linea(page)).estado).toBe("movido");
+  await page.evaluate(() => handleUndoToastClick());
+  await expect.poll(async () => (await linea(page)).date).toBe(antes.date);
+  expect((await linea(page)).estado).toBe("previsto");
+});
+
+test("un día pasado o de otro mes se rechaza sin escribir nada", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const antes = await linea(page);
+  const otroMes = await page.evaluate((it) => answerOcurrencia({ item: it, respuesta: "mover", fecha: "2099-01-02" }), antes);
+  expect(otroMes).toMatchObject({ ok: false, motivo: "otro-mes" });
+  const pasado = await page.evaluate((it) => answerOcurrencia({ item: it, respuesta: "mover", fecha: "2020-01-01" }), antes);
+  expect(pasado.ok).toBe(false);
+  expect((await linea(page)).date).toBe(antes.date);
+  expect(await page.evaluate(() => storageGet(storageKey("ocurrencia-fechas"), ""))).toBe("");
+});
+
+test("no llegará este mes: desaparece de ese mes; la partida sigue y Deshacer la devuelve", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const antes = await linea(page);
+  const r = await page.evaluate((it) => answerOcurrencia({ item: it, respuesta: "noLlegara" }), antes);
+  expect(r.ok).toBe(true);
+  await expect.poll(() => linea(page)).toBeNull();
+  await page.evaluate(() => handleUndoToastClick());
+  await expect.poll(async () => (await linea(page))?.date).toBe(antes.date);
+});
+
+test("llegó por otro importe: queda «llegó» con ese importe y Deshacer vuelve a «previsto»", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const antes = await linea(page);
+  const sin = await page.evaluate((it) => answerOcurrencia({ item: it, respuesta: "llegoOtro", importe: "" }), antes);
+  expect(sin).toMatchObject({ ok: false, motivo: "falta-importe" });
+  const r = await page.evaluate((it) => answerOcurrencia({ item: it, respuesta: "llegoOtro", importe: "700,50" }), antes);
+  expect(r.ok).toBe(true);
+  expect(await page.evaluate((it) => { const e = ocurrenciaEstado(it); return [e.id, e.importe]; }, antes)).toEqual(["llego", 700.5]);
+  await page.evaluate(() => handleUndoToastClick());
+  expect(await page.evaluate((it) => ocurrenciaEstado(it).id, antes)).toBe("previsto");
+});
