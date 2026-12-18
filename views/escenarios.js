@@ -167,7 +167,7 @@ function escenarioMotorValidationChecks(result, scenarioSummary, guardrailValue)
     },
     {
       id: "reserva",
-      label: "Reserva protegida",
+      label: globalThis.document?.documentElement?.dataset?.tabler === "1" ? "Saldo mínimo indicado" : "Reserva protegida",
       status: !hasGuardrail ? "pending" : guardrailBroken ? "fail" : "ok",
       detail: !hasGuardrail
         ? "Sin saldo mínimo indicado: no hay nada que comprobar."

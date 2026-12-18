@@ -180,6 +180,10 @@
     {
       "version": "20261217cx1",
       "sha256": "ca1ea95984f62129dd2e08224eff6df2ce60dba79d0b16420052a1e6d920b8d4"
+    },
+    {
+      "version": "20261218cx1",
+      "sha256": "d6a1cfc3179bdb671e2dbbb1ac7640e8a3593cf3c300fe03d6fd3c90b0fd2151"
     }
   ]
 }

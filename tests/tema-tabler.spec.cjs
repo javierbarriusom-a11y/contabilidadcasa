@@ -262,6 +262,8 @@ for (const width of [390, 1280]) {
     const cifras = await saldos();
     expect(cifras.length).toBeGreaterThanOrEqual(5);
     const valores = await simular();
+    const validacion = seccion.locator("#escenarioMotorValidationList");
+    await expect(validacion.getByText("Reserva protegida", { exact: true })).toBeVisible();
     await expect(tabla.locator("tbody td").first()).toHaveText("Reserva protegida");
 
     await abrir("tabler");
@@ -287,6 +289,10 @@ for (const width of [390, 1280]) {
     await seccion.locator("#escenarioMotorCustomToggle").click();
     await expect(seccion.locator("#escenarioMotorGuardrail")).toBeVisible();
     expect(await simular()).toEqual(valores);
+    await expect(validacion.getByText("Saldo mínimo indicado", { exact: true })).toBeVisible();
+    await expect(seccion.locator("#topbarStatusStrip")).toContainText("Reserva protegida");
+    const peorMes = tabla.locator("tr").filter({ hasText: "Peor mes" });
+    await expect(peorMes.locator("td")).toHaveText(["Peor mes", "dic 26 · 13.020 €", "dic 26 · 11.820 €", "-1.200 €"]);
     await expect(nota).toBeHidden();
     await expect(tabla.locator("tbody td").first()).toHaveText("Liquidez final");
     await expect(tabla.locator("tbody tr").first().locator("td").last()).toHaveText("-1.200 €");
@@ -296,7 +302,15 @@ for (const width of [390, 1280]) {
     await expect(tabla).toBeVisible();
     await aplicar.click();
     await expect(page.locator("#escenarioAplicarKpis tbody td").first()).toHaveText("Liquidez final");
+    await expect(page.locator("#escenarioAplicarValidationList").getByText("Saldo mínimo indicado", { exact: true })).toBeVisible();
     await page.locator("#escenarioAplicarBack").click();
+    const minimo = seccion.locator("#escenarioMotorGuardrail");
+    await minimo.fill("12000");
+    await expect(aplicar).toBeDisabled();
+    await expect(seccion.locator("#escenarioMotorAutoAdjust")).toBeVisible();
+    await expect(seccion.locator("#escenarioMotorSaveAviso")).toBeVisible();
+    await minimo.fill("");
+    await expect(aplicar).toBeEnabled();
     await seccion.locator("[data-escenario-motor-remove]").click();
     await expect(nota).toBeVisible();
     await expect(aplicar).toBeDisabled();
