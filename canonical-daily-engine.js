@@ -150,6 +150,7 @@
       kind,
       field,
       label: text(event?.label, "Movimiento sin nombre"),
+      serie: text(event?.serie),
       amount: round(event?.amount),
       accountId: text(event?.accountId, "checking"),
       fromAccountId: text(event?.fromAccountId, "checking"),

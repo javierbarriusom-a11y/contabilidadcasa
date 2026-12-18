@@ -98,8 +98,8 @@
         const antes = Number.isFinite(Number(point.beforeTotal)) ? Number(point.beforeTotal) : despues;
         const label = text(event.label) || "Sin nombre";
         const kind = event.kind === "income" ? "income" : "outflow";
-        // Identidad estable entre repintados: nombre, mes y tipo (y un ordinal si se repite en el mismo mes). La fase B la cambia por
-        // la clave de la partida (`serie|AAAA-MM`), que el evento del motor aún no lleva.
+        // Identidad estable entre repintados: nombre, mes y tipo (y un ordinal si se repite en el mismo mes). Se mantiene tal cual (la UI y las pruebas
+        // la usan); desde PV-2 (18/12/2026) el evento lleva además `serie`, la clave de la partida, que es la que identifica la serie de verdad.
         const base = `${kind}|${label}|${row.date.slice(0, 7)}`;
         const n = (porId.get(base) || 0) + 1;
         porId.set(base, n);
@@ -107,6 +107,7 @@
           id: n > 1 ? `${base}|${n}` : base,
           date: row.date,
           label,
+          serie: text(event.serie), // PV-2: clave de la partida (`tipo|id`); vacía si el motor no la lleva (ejecución guardada antes de este cambio)
           kind,
           amount,
           confidence: text(event.confidence) || "estimated",

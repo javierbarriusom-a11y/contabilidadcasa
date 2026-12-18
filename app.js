@@ -6044,7 +6044,7 @@ function incomeEventsForMonth(month, forecastIndex, options = {}) {
       if (!amount) return;
       const timing = incomeTimingForRow(row, month, amount);
       events.push({
-        concept: displayLabelForRow(row),
+        concept: displayLabelForRow(row), serie: seriesKeyForRow(row),
         amount,
         day: timing.day,
         date: timing.date,
@@ -6119,7 +6119,7 @@ function planningBreakdownForForecastMonth(forecastIndex, date, options = {}) {
       if (value) {
         const timing = expenseTimingForRow(row, month, value);
         breakdown.expenseEvents.push({
-          concept: displayLabelForRow(row),
+          concept: displayLabelForRow(row), serie: seriesKeyForRow(row),
           amount: round2(value),
           field,
           day: timing.day,
