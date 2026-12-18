@@ -81,3 +81,31 @@ test("llegó por otro importe: queda «llegó» con ese importe y Deshacer vuelv
   await page.evaluate(() => handleUndoToastClick());
   expect(await page.evaluate((it) => ocurrenciaEstado(it).id, antes)).toBe("previsto");
 });
+
+test("Hoy espera la ocurrencia movida el día al que se movió, y ese día es seguro; sin mover, como siempre", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const r = await page.evaluate(() => {
+    const hoy = isoLocalDate(new Date());
+    const mes = hoy.slice(0, 7);
+    customPlanningRows.push({ id: "e2e-pv3-hoy", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Recibo PV3 hoy", monthKey: mes, plannedValue: 90 });
+    refreshAllSectionsAfterDataChange();
+    const buscar = () => expectedMovementExpectations(hoy).find((e) => e.seriesKey === "expense|e2e-pv3-hoy" && e.month === mes);
+    const antes = buscar();
+    storageSet(storageKey("ocurrencia-fechas"), JSON.stringify({ moves: { [`expense|e2e-pv3-hoy|${mes}`]: { date: `${mes}-02`, from: "", at: "" } } }));
+    const despues = buscar();
+    return { antes: [antes.expectedDate, antes.certain], despues: [despues.expectedDate, despues.certain], mes };
+  });
+  expect(r.antes[1]).toBe(false);
+  expect(r.despues).toEqual([`${r.mes}-02`, true]);
+});
+
+test("lo movido pasa a fecha segura, así que «Por revisar» no lo lista como estimada", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const antes = await linea(page);
+  const certezaAntes = await page.evaluate(() => previsionV2AgendaDatos().datos.items.find((i) => i.label === "Seguro PV3").certeza);
+  expect(certezaAntes).toBe("probable");
+  await page.evaluate((it) => answerOcurrencia({ item: it, respuesta: "mover", fecha: `${it.date.slice(0, 7)}-25` }), antes);
+  await expect.poll(() => page.evaluate(() => previsionV2AgendaDatos().datos.items.find((i) => i.label === "Seguro PV3")?.certeza)).toBe("cierto");
+});

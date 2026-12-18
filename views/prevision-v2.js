@@ -3414,7 +3414,9 @@ function previsionV2PorRevisarHtml({ rows, today, floor }) {
   try { esperados = typeof expectedMovementsResult === "function" ? expectedMovementsResult()?.items || [] : []; } catch { esperados = []; }
   try { adelantos = typeof adelantosPrevision === "function" ? adelantosPrevision() : null; } catch { adelantos = null; }
   const datos = O.build(rows, { today, dias: 90, floor });
-  const r = O.porRevisar({ items: datos.items, esperados, adelantos, max: 5 });
+  // PV-3: lo que el hogar ya respondió desde la Agenda (llegó, no llegará este mes) no se vuelve a listar como duda; lo movido ya es fecha segura y sale solo.
+  const sinResolver = datos.items.filter((item) => item.certeza !== "probable" || !["llego", "no-llegara"].includes(ocurrenciaEstado(item).id));
+  const r = O.porRevisar({ items: sinResolver, esperados, adelantos, max: 5 });
   if (!r.total) return `<p class="e19-kpi-note prev-v2-revisar-vacio" data-prevision-revisar-vacio>La previsión no tiene dudas pendientes.</p>`;
   const filas = r.filas.map((fila) => `<li class="prev-v2-revisar-fila" data-revisar-tipo="${escapeHtml(fila.tipo)}">
       <span class="prev-v2-agenda-que">${escapeHtml(fila.titulo)}<small>${escapeHtml(fila.detalle)}</small></span>

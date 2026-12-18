@@ -51,3 +51,10 @@ test("PV-3 cableado: esperados-ui lee el estado de lo que ya existe y ejecuta co
   const eng = fs.readFileSync(path.join(__dirname, "..", "canonical-expected-movements.js"), "utf8");
   assert.doesNotMatch(eng, /noLlegara|ocurrencia/i, "el detector de Hoy no se toca: sus respuestas y botones son los de siempre");
 });
+
+test("PV-3 lectura: Hoy espera lo movido el día al que se movió (seguro) y «Por revisar» no lista lo ya respondido", () => {
+  const raiz = path.join(__dirname, "..");
+  const esp = fs.readFileSync(path.join(raiz, "esperados-ui.js"), "utf8");
+  assert.match(esp, /expectedDate: movida \? movida\.date : timing\.date, certain: Boolean\(movida\) \|\|/);
+  assert.match(fs.readFileSync(path.join(raiz, "views/prevision-v2.js"), "utf8"), /\["llego", "no-llegara"\]\.includes\(ocurrenciaEstado\(item\)\.id\)/);
+});
