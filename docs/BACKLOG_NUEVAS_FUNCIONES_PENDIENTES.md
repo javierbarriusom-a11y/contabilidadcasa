@@ -42,7 +42,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N80 | Tarjetas por titular | ⏳ | Arregla la asignación cruzada |
 | N81 | Borrador de previsión («Probar cambios») | ⏳ | Mi voto: recortar a N75 + N76 |
 | N82 | Ficha de consulta de una página | ⏳ | Depende de A3 opción 2 |
-| N83 | Vista calendario de la Agenda | ⏳ | **Mi voto: descartar** |
+| N83 | Vista calendario de la Agenda | ❌ descartada | Hogar 18/12: «Sí» (B3) |
 | N84 | Ritmo del mes en Hoy | ⏳ | — |
 | N93 | La Renta como movimiento previsto | ⏳ | Caso de N72 |
 | N96 | Metas con fecha, dentro de la Agenda | ✅ **hecha 15/12 (`?v3=1`+`?agenda=1`), recortada** | Hitos informativos aparte, no salidas de caja (premisa corregida: no están en el motor diario). Sin editar ni filtros. |
@@ -101,7 +101,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N30 | Recibos de varios meses y ficha del comercio | ⏳ | Medir N19 con datos reales |
 | N40 ✂ | Medir y retirar el tema clásico | ⏳ | Decisión del 14/1 |
 | N41 ✂ | Un solo backlog (`BACKLOG_VIVO.md`) | ⏳ | **Este documento hace de puente** sin tocar `CLAUDE.md`; N41 sigue esperando D-N68 (e) |
-| N42 ✂ | CI según lo que cambia | ⏳ | **Mi voto: descartar** |
+| N42 ✂ | CI según lo que cambia | ❌ descartada | Hogar 18/12: «Sí» (B3) |
 | N43 ✂ | #702 «aterriza o se cierra» y cuatro módulos sin uso | ⏳ | D-N68 (f) |
 | N51 ✂ | Un solo detector de gasto fantasma | ⏳ | Toca `app.js` (techo ARQ-4) |
 | N108 | «Pegar del banco» | ⏳ | — |
@@ -189,7 +189,7 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N166 | La previsión parte del último saldo real (N90 resto) | ⏳ | **Cambia cifras: consultar con la tabla de diferencias** |
 | N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ✅ **hecha 16/12 (`?v3=1`), recortada** | P2, S |
 | N168 | Una frase de veredicto con confianza, igual en Hoy y Previsión | ✅ **hecha 16/12 (`?v3=1`), recortada** | **P1**, S-M; depende de N161 |
-| N169 | Tarjetas por titular (N80) | ⏳ | **Mi voto: descartar por ahora**; medir antes con el informe N26 |
+| N169 | Tarjetas por titular (N80) | ❌ descartada | Hogar 18/12: «Sí» (B3) |
 | N170 | Hoja de una ocurrencia (N65-B recortada) | ✅ 16/12, recortada: «Fijar este día» desde la línea de la Agenda (`?v3=1`), sin hoja ni CSS nuevo | |
 
 ### 2.14 Tanda del 16/12 (N171-N180, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-16_N171-N180.md`) — **recorta primero**
