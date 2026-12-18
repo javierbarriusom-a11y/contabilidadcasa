@@ -11,7 +11,7 @@ async function abrir(page, url, sembrar) {
   if (sembrar) {
     await page.evaluate(() => {
       const date = addMonths(new Date(), 1);
-      customPlanningRows.push({ id: "e2e-seguro-coche", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Seguro del coche", monthKey: monthKey(date), plannedValue: 640 });
+      customPlanningRows.push({ id: "e2e-seguro-coche", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Seguro del coche", monthKey: monthKey(date), plannedValue: 9000 }); // importe alto a propósito: «Por revisar» enseña las 5 que más pesan y, pasado el día 15, los ingresos de la demo ya «no constan» y ocupan sitio
       refreshAllSectionsAfterDataChange();
     });
   }
