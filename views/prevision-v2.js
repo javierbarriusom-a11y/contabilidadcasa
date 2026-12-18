@@ -3285,6 +3285,98 @@ function previsionV2AgendaFijarDiaHtml(item, historia) {
     </div>`;
 }
 
+function agendaFechaHabilitada() {
+  return previsionV2V3() && globalThis.document?.documentElement?.dataset?.tabler === "1"
+    && typeof answerOcurrencia === "function" && typeof loadOcurrenciaFechas === "function";
+}
+
+function agendaFechaEditor(item, today) {
+  if (!agendaFechaHabilitada() || !item.serie) return "";
+  const estado = ocurrenciaEstado(item);
+  if (!["previsto", "movido"].includes(estado.id)) return `<p>${escapeHtml(estado.texto)}</p>`;
+  const mes = item.date.slice(0, 7);
+  const primero = mes + "-01";
+  const fin = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
+  return `<details class="agenda-fecha" data-fecha-item="${escapeHtml(item.id)}" data-serie-fecha="${escapeHtml(item.serie)}" data-fecha-base="${escapeHtml(item.date)}">
+    <summary>Mover fecha · Solo esta vez</summary>
+    <p>Al confirmar, solo cambia este movimiento de este mes. Los demás meses mantienen la fecha del plan.</p>
+    <label>Nueva fecha <input type="date" min="${today > primero ? today : primero}" max="${fin}" value="${item.date}"></label>
+    <p role="status"></p>
+    <button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="cancelar">Cancelar</button>
+    <button type="button" class="e19-btn e19-btn-primary" data-fecha-accion="ver">Revisar cambio</button>
+  </details>`;
+}
+
+function agendaFechaLibro() {
+  const filas = globalThis.FinanceCanonicalOcurrencias.fechasVigentes(loadOcurrenciaFechas(), isoLocalDate(new Date())).map(({ serie, date }) => {
+    const row = rowForSeriesKey(serie);
+    if (!row || ocurrenciaEstado({ serie, date, kind: row.kind }).id !== "movido") return "";
+    return `<li data-serie-fecha="${escapeHtml(serie)}" data-fecha-base="${escapeHtml(date)}">
+      <strong>${escapeHtml(row.label)}</strong> · ${escapeHtml(displayShortDate(date))}
+      <button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="volver">Volver a la fecha del plan</button>
+      <p role="status"></p></li>`;
+  }).filter(Boolean);
+  return `<details class="agenda-fecha agenda-fecha-libro"><summary>Ajustes de fecha activos (${filas.length})</summary>
+    <p>${filas.length ? "Último ajuste por partida y mes, incluidos los que quedan fuera de los filtros." : "No tienes cambios de fecha activos."}</p>
+    ${filas.length ? `<ul>${filas.join("")}</ul>` : ""}</details>`;
+}
+
+function agendaFechaReiniciar(caja) {
+  const boton = caja.querySelector('[data-fecha-accion="ver"]');
+  delete boton.dataset.revisada;
+  boton.textContent = "Revisar cambio";
+  caja.querySelector('[role="status"]').textContent = "";
+}
+
+function agendaFechaClick(boton) {
+  const caja = boton.closest("[data-serie-fecha]");
+  const { serieFecha: serie, fechaBase: date, fechaItem } = caja.dataset;
+  const aviso = caja.querySelector('[role="status"]');
+  const campo = caja.querySelector("input");
+  const accion = boton.dataset.fechaAccion;
+  if (accion === "cancelar") {
+    campo.value = date;
+    agendaFechaReiniciar(caja);
+    caja.open = false;
+    caja.querySelector("summary").focus();
+    return;
+  }
+  const volver = accion === "volver";
+  const row = rowForSeriesKey(serie);
+  const item = volver ? { serie, date, kind: row?.kind, label: row?.label }
+    : previsionV2AgendaDatos()?.datos.items.find((i) => i.id === fechaItem && i.serie === serie && i.date === date);
+  if (!row || !item || (volver && ocurrenciaEstado(item).date !== date)) {
+    aviso.textContent = "El movimiento ha cambiado. Vuelve a abrir la Agenda.";
+    return;
+  }
+  const fecha = campo?.value;
+  if (!volver) {
+    const check = globalThis.FinanceCanonicalOcurrencias.validarMovimiento({ kind: item.kind, from: date, to: fecha, today: isoLocalDate(new Date()) });
+    if (!check.ok || !campo.validity.valid) {
+      agendaFechaReiniciar(caja);
+      aviso.textContent = ({ igual: "Elige un día diferente.", pasado: "Elige hoy o un día posterior.", "otro-mes": "Elige un día del mismo mes." })[check.motivo] || "Indica una fecha válida.";
+      campo.focus();
+      return;
+    }
+    if (boton.dataset.revisada !== fecha) {
+      aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}`;
+      boton.dataset.revisada = fecha;
+      boton.textContent = "Confirmar cambio";
+      return;
+    }
+  }
+  const resultado = answerOcurrencia({ item, respuesta: volver ? "deshacer" : "mover", fecha });
+  if (!resultado.ok) {
+    aviso.textContent = "No se pudo actualizar la partida. Revisa la fecha y vuelve a intentarlo.";
+    return;
+  }
+  const libro = qs("planPrevisionV2")?.querySelector(".agenda-fecha-libro");
+  if (libro) {
+    libro.open = true;
+    libro.querySelector("summary").focus();
+  }
+}
+
 function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   const abierta = previsionV2Agenda.abierta === item.id;
   const piloto = previsionV2V3() && globalThis.document?.documentElement?.dataset?.tabler === "1";
@@ -3318,6 +3410,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
         <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
         ${previsionV2AgendaHistoriaHtml(item, historia, today)}
         ${previsionV2AgendaNaturalezaHtml(historia.naturaleza)}
+        ${agendaFechaEditor(item, today)}
         ${previsionV2AgendaFijarDiaHtml(item, historia)}
         ${previsionV2V3() && historia.serie && historia.reales.length < 2 ? `<p class="e19-kpi-note" data-agenda-fiabilidad-nada>Aún no hay con qué comparar la fecha: hacen falta al menos dos movimientos reales de esta partida.</p>` : ""}
         <p><strong>Después:</strong> saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}, ${escapeHtml(margenTexto)}.</p>
@@ -3496,16 +3589,17 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
   const filtros = `<div class="prev-v2-opcion"><span class="prev-v2-comparar-titulo" id="prevV2AgendaFiltros">Solo</span><div class="registrar-mes-filters" role="group" aria-labelledby="prevV2AgendaFiltros">${interruptor("revisar", previsionV2Agenda.revisar, `Día estimado (${estimados})`)}${interruptor("grandes", previsionV2Agenda.grandes, `Desde ${money(previsionV2Umbral())}`)}</div></div>`;
   const busca = `<div class="prev-v2-agenda-busca"><label for="prevV2AgendaBusca">Buscar por nombre</label><input type="search" id="prevV2AgendaBusca" data-prevision-v2-agenda-busca value="${escapeHtml(previsionV2Agenda.busca)}" autocomplete="off" /></div>`;
   return `<section class="e19-card prev-v2-agenda" aria-labelledby="prevV2AgendaTitulo">
-    <p class="e19-eyebrow">En prueba · solo lectura</p>
+    <p class="e19-eyebrow">${agendaFechaHabilitada() ? "Ajustes de fecha" : "En prueba · solo lectura"}</p>
     <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo">Agenda de movimientos futuros</p>
     <p class="prev-v2-agenda-frase">${escapeHtml(frase)}</p>
     ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
     ${previsionV2AgendaCierres(rows, datos, today)}
+    ${agendaFechaHabilitada() ? agendaFechaLibro() : ""}
     <div class="prev-v2-agenda-controles">${ventanas}${tipos}${filtros}${busca}</div>
     <div class="prev-v2-agenda-lista" aria-live="polite">${previsionV2AgendaListaHtml()}</div>
     ${previsionV2AgendaMetasHtml({ O, datos, today })}
     ${datos.traspasos ? `<p class="e19-kpi-note">No salen ${datos.traspasos === 1 ? "un traspaso" : `${datos.traspasos} traspasos`} entre vuestras cuentas: no cambian el total.</p>` : ""}
-    <p class="e19-kpi-note">Son las mismas cifras del gráfico: la agenda no cambia la previsión. Tocad una línea para ver por qué ese día.</p>
+    <p class="e19-kpi-note">${agendaFechaHabilitada() ? "Al confirmar un ajuste individual, solo cambia ese movimiento de ese mes." : "Son las mismas cifras del gráfico: la agenda no cambia la previsión."} Tocad una línea para ver por qué ese día.</p>
   </section>`;
 }
 
@@ -3516,6 +3610,11 @@ function previsionV2AgendaRepintaLista() {
 
 /** Los toques de la Agenda; devuelve true si el clic era suyo. */
 function previsionV2AgendaClick(event) {
+  const fechaBoton = event.target.closest("[data-fecha-accion]");
+  if (fechaBoton && agendaFechaHabilitada()) {
+    agendaFechaClick(fechaBoton);
+    return true;
+  }
   const box = qs("planPrevisionV2");
   const repinta = (selector) => {
     globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
@@ -3612,6 +3711,8 @@ function previsionV2AgendaClick(event) {
 
 /** Buscar repinta solo la lista: el campo conserva el foco y el cursor. */
 function previsionV2AgendaInput(event) {
+  const editor = event.target.closest?.("[data-fecha-item]");
+  if (editor) return agendaFechaReiniciar(editor);
   const campo = event.target.closest?.("[data-prevision-v2-agenda-busca]");
   if (!campo) return;
   previsionV2Agenda = { ...previsionV2Agenda, busca: campo.value, abierta: "" };

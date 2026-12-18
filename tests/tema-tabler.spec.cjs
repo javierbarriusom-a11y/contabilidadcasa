@@ -629,3 +629,48 @@ for (const width of [390, 1280]) {
     expect(errores).toEqual([]);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Solo esta vez permite revisar, cancelar y volver al plan tras recargar a ${width} px`, async ({ page }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/index.html?tema=tabler&v3=1&agenda=1#plan");
+    const abrir = async () => {
+      await page.locator('[data-plan-tab="prevision"]').click();
+      await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
+    };
+    await abrir();
+    await page.evaluate(() => {
+      customPlanningRows.push({ id: "agenda-test", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Seguro demostración", monthKey: monthKey(addMonths(new Date(), 1)), plannedValue: 640 });
+      saveCustomPlanningRows();
+      refreshAllSectionsAfterDataChange();
+    });
+    const linea = page.locator(".prev-v2-agenda-linea", { hasText: "Seguro demostración" }).first();
+    await linea.click();
+    const editor = page.locator('[data-fecha-item][data-serie-fecha="expense|agenda-test"]:visible');
+    await editor.locator("summary").click();
+    const campo = editor.locator("input");
+    const antes = await campo.inputValue();
+    const nueva = antes.slice(0, 8) + (antes.endsWith("25") ? "24" : "25");
+    await campo.fill(nueva);
+    await editor.getByText("Revisar cambio").click();
+    await editor.getByText("Cancelar").click();
+    await editor.locator("summary").click();
+    await expect(campo).toHaveValue(antes);
+    await editor.getByText("Revisar cambio").click();
+    await expect(editor.getByRole("status")).toContainText("diferente");
+    await campo.fill(nueva);
+    await editor.getByText("Revisar cambio").click();
+    await editor.getByText("Confirmar cambio").click();
+    const libro = page.locator(".agenda-fecha-libro");
+    await expect(libro).toContainText("Seguro demostración");
+    await page.reload();
+    await abrir();
+    await libro.locator("summary").click();
+    const ajuste = libro.locator('[data-serie-fecha="expense|agenda-test"]');
+    await expect(ajuste).toHaveAttribute("data-fecha-base", nueva);
+    await ajuste.locator("button").click();
+    await expect(ajuste).toHaveCount(0);
+    await expect(page.locator('[data-fecha-item][data-serie-fecha="expense|agenda-test"]').first()).toHaveAttribute("data-fecha-base", antes);
+  });
+}
