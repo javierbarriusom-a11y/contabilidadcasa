@@ -38,6 +38,8 @@
 | 12 | (N182) «Contratos repetidos…» / «Contratos activos con deuda pendiente y sin cuota» / «Contratos suspendidos que aún llevan cuota» | Contratos de Deuda incoherentes | **Dos préstamos distintos de la misma entidad sin número de contrato salen como repetidos** | ¿Son el mismo o son dos? |
 | 13 | (N183) «Partidas del plan puestas dos veces en el mismo mes» | Mismo bloque, nombre e importe dos veces en el mismo mes | **Dos pagos distintos con el mismo nombre e importe** | ¿Es una repetición o son dos pagos? |
 
+**Atajo desde N185:** bajo el resultado hay un botón **«Copiar el resumen»** que copia solo recuentos (id de cada aviso, gravedad y cuántos), con `veredicto: ?` en cada línea para que lo completéis. Nunca incluye nombres, cuentas ni importes. Además, la hoja interactiva «Pruebas de Finanzas Casa» (artefacto) recoge todas las respuestas de este documento y genera el resumen completo.
+
 **Cómo me lo contestáis (una línea por aviso):** `Nº del aviso · Útil / Ya lo sabía / Falso positivo / No lo entiendo · (opcional) por qué`. Ejemplo: `11 · Falso positivo · la cuenta se cerró en octubre`.
 
 **Qué decido yo con ello:** cada «Falso positivo» → afino o retiro esa comprobación; «Útil» → propongo graduarla (quitar `?v3=1`, hace falta ≥ 3 usos en 14 días); «No lo entiendo» → reescribo el texto. **Si salen 0 avisos reales en las 13, la mejor decisión es dejar de construir comprobaciones nuevas** y lo diré así.
