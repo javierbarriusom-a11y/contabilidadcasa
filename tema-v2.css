@@ -7549,7 +7549,7 @@
 
 :root[data-tema="v2"] .nav-v2-destinos {
   display: grid;
-  gap: 4px;
+  gap: 2px; /* #869: seis destinos; el menú sigue cabiendo en 900 px de alto */
 }
 
 :root[data-tema="v2"] .nav-v2-destino > a {
@@ -7558,7 +7558,7 @@
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  padding: 6px 12px;
+  padding: 4px 12px;
   border-radius: 10px;
   color: #e7eff1;
   text-decoration: none;
@@ -7588,12 +7588,12 @@
 :root[data-tema="v2"] .nav-v2-mas {
   display: grid;
   gap: 2px;
-  margin: 4px 0 6px 46px;
+  margin: 2px 0 4px 46px; /* #869: con seis destinos el menú sigue cabiendo en 900 px */
 }
 
 :root[data-tema="v2"] .nav-v2-mas a {
   display: block;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: 8px;
   color: rgba(231, 239, 241, 0.86);
   font-size: 13px;
@@ -7697,7 +7697,8 @@
 
   :root[data-tema="v2"] .barra-destinos-v2 ul {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* #869: seis destinos; Movimientos y Patrimonio, los nombres largos, con algo más de sitio. */
+    grid-template-columns: 1fr 1fr 1.45fr 1fr 1.35fr 1fr;
   }
 
   :root[data-tema="v2"] .barra-destinos-v2 a {

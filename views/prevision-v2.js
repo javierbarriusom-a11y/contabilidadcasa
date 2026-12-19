@@ -4209,8 +4209,13 @@ function previsionControlMes(clave) {
 /** Control de cuentas. Solo lee el pulso bancario y el tramo ya calculado de Agenda. */
 let previsionControlClave = "";
 
+/** #869: Control financiero no depende de V3, Agenda ni Tabler; solo de que estén el pulso bancario y el libro de ocurrencias. */
+function previsionControlDisponible() {
+  return typeof balancePulseAccounts === "function" && Boolean(globalThis.FinanceCanonicalOcurrencias);
+}
+
 function previsionControlCuentas(datos, today) {
-  if (!agendaFechaHabilitada() || typeof balancePulseAccounts !== "function") return "";
+  if (!previsionControlDisponible()) return "";
   const cuentas = balancePulseAccounts();
   const saldos = cuentas.map(({ label, known }) => {
     const disponible = Number.isFinite(known.value);
@@ -4236,7 +4241,7 @@ function previsionControlCuentas(datos, today) {
     <h3>Próximos movimientos del plan</h3>
     <p class="e19-kpi-note">Hasta cinco cobros y pagos con fecha en los próximos ${datos.dias} días. La previsión usa el saldo del plan y conserva los filtros de Agenda por separado.</p>
     ${filas ? `<ul>${filas}</ul>` : "<p>Sin cobros ni pagos con fecha en este periodo.</p>"}
-    <button type="button" class="e19-btn e19-btn-secondary" data-control-agenda>Revisar fechas en Agenda</button>`;
+    <button type="button" class="e19-btn e19-btn-secondary" data-control-agenda>${previsionV2AgendaActiva() ? "Revisar fechas en Agenda" : "Ver la previsión"}</button>`;
 }
 
 function previsionV2Html({ rows, today, floor, horizonte }) {
@@ -4452,15 +4457,16 @@ function previsionV2AbrirConfianza() {
 
 function previsionControlInit() {
   const vista = qs("control-cuentas");
-  if (!vista || !previsionV2AgendaActiva() || !agendaFechaHabilitada()) return;
-  qs("abrirControl").hidden = false;
+  if (!vista || !previsionControlDisponible()) return;
+  // El acceso desde Hoy sigue (#866), en los temas con la Hoy nueva; el destino propio está en la navegación (#869).
+  if (document.documentElement.dataset.tema === "v2") qs("abrirControl").hidden = false;
   const pintar = () => {
     if (vista.hidden) return;
     if (!qs("controlCuentasCss")) {
       const css = document.createElement("link");
       css.id = "controlCuentasCss";
       css.rel = "stylesheet";
-      css.href = "control-cuentas.css";
+      css.href = "control-cuentas.css?v=20261219c869";
       document.head.append(css);
     }
     const today = isoLocalDate(new Date());
@@ -4497,7 +4503,7 @@ function previsionControlInit() {
         previsionV2Detalle = false;
         setPlanTab("prevision");
         previsionV2Render();
-        const titulo = qs("prevV2AgendaTitulo");
+        const titulo = qs("prevV2AgendaTitulo") || qs("planPrevisionV2")?.querySelector(".prev-v2-cifra");
         if (titulo) {
           titulo.tabIndex = -1;
           titulo.focus();

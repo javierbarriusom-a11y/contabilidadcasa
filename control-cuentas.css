@@ -1,27 +1,29 @@
-:root[data-tabler="1"] .control-cuentas summary {
+/* Control financiero (#866, #869). Solo se carga al abrir el panel y todo cuelga de #control-cuentas, así que vale en Tabler, en v2 y en el
+   clásico sin tocar ninguna otra pantalla (antes colgaba de data-tabler y en v2 el panel salía sin estilos). */
+#control-cuentas .control-cuentas summary {
   font-weight: 650;
   cursor: pointer;
   padding-block: 12px;
 }
 
-:root[data-tabler="1"] .control-acciones {
+#control-cuentas .control-acciones {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 14px 0 20px;
 }
 
-:root[data-tabler="1"] .control-cuentas button {
+#control-cuentas .control-cuentas button {
   min-height: 44px;
   white-space: normal;
 }
 
-:root[data-tabler="1"] .control-cuentas ul {
+#control-cuentas .control-cuentas ul {
   padding: 0;
   list-style: none;
 }
 
-:root[data-tabler="1"] .control-cuentas li {
+#control-cuentas .control-cuentas li {
   display: grid;
   grid-template-columns: minmax(4em, 1fr) minmax(0, 3fr) minmax(0, 2fr);
   gap: 10px;
@@ -31,23 +33,23 @@
   overflow-wrap: anywhere;
 }
 
-:root[data-tabler="1"] .control-cuentas li strong {
+#control-cuentas .control-cuentas li strong {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-:root[data-tabler="1"] .control-cuentas :is(time, small) {
+#control-cuentas .control-cuentas :is(time, small) {
   display: block;
   font-size: .85rem;
   color: var(--e19-muted);
 }
 
-:root[data-tabler="1"] .control-cuentas {
+#control-cuentas .control-cuentas {
   padding: clamp(12px, 2vw, 22px);
   margin-block: 12px;
 }
 
-:root[data-tabler="1"] .control-cuentas .control-fila {
+#control-cuentas .control-cuentas .control-fila {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
   gap: 6px;
@@ -58,29 +60,59 @@
   border-bottom: 1px solid var(--e19-border);
 }
 
-:root[data-tabler="1"] .control-fila > :not(:first-child) {
+#control-cuentas .control-fila > :not(:first-child) {
   text-align: right;
 }
 
-:root[data-tabler="1"] summary.control-fila > span:first-child::before {
+#control-cuentas summary.control-fila > span:first-child::before {
   content: "+ ";
 }
 
-:root[data-tabler="1"] details[open] > summary.control-fila > span:first-child::before {
+#control-cuentas details[open] > summary.control-fila > span:first-child::before {
   content: "− ";
 }
 
-:root[data-tabler="1"] .control-cuentas select {
+#control-cuentas .control-cuentas select {
   max-width: 100%;
   min-height: 44px;
 }
 
-:root[data-tabler="1"] [data-control-editar] {
+#control-cuentas [data-control-editar] {
   margin-block: 14px;
 }
 
 @media (max-width: 540px) {
-  :root[data-tabler="1"] .control-cuentas .control-fila {
+  #control-cuentas .control-cuentas .control-fila {
     font-size: .83rem;
   }
+}
+
+/* Las tarjetas de saldo, como en la Agenda del piloto, aquí sin depender del tema. */
+#control-cuentas .agenda-saldos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin: 14px 0 8px;
+}
+
+#control-cuentas .agenda-saldos > div {
+  padding: 14px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio, 10px);
+  background: var(--e19-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+#control-cuentas .agenda-saldos dd {
+  margin: 4px 0 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+#control-cuentas .agenda-saldos :is(dt, small) {
+  display: block;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--e19-muted);
 }

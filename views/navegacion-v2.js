@@ -2,9 +2,9 @@
  * views/navegacion-v2.js · R2 (auditoría de diseño §4, D-N50; decimocuarta auditoría, CAT-06; 27/11/2026): la navegación de cinco
  * destinos del tema v2, de `Navegacion.png`, `HoyDesktop.png` (la barra lateral) y `Hoy.png` (la barra inferior).
  *
- *  - **El menú del escritorio:** «Buscar o hacer… ⌘K» arriba (el buscador de siempre, E17) y cinco destinos con su pregunta: Hoy,
+ *  - **El menú del escritorio:** «Buscar o hacer… ⌘K» arriba (el buscador de siempre, E17) y los destinos con su pregunta: Hoy, Control financiero (#869),
  *    Movimientos, Plan, Patrimonio y Decidir. Bajo el destino en que se está, sus pantallas («Más»), con la actual marcada.
- *  - **La barra inferior del móvil:** los cinco destinos con su icono. Se esconde al bajar y vuelve al subir (DUO-05 rehecha: fija,
+ *  - **La barra inferior del móvil:** los seis destinos con su icono. Se esconde al bajar y vuelve al subir (DUO-05 rehecha: fija,
  *    tapaba controles cerca del borde), mientras se escribe en un campo y con el menú abierto; el cuerpo deja su alto libre al final,
  *    así que nada queda debajo de ella para siempre.
  *  - **No se retira ninguna pantalla** (decisión 5): el menú de siempre sigue en el DOM, con sus enlaces, ids y manejadores. Con el
@@ -20,6 +20,7 @@
 
   const ICONOS = {
     hoy: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/>',
+    control: '<rect x="4" y="4.5" width="16" height="15.5" rx="2"/><path d="m8 12.5 2.5 2.5L16 9.5"/>',
     movimientos: '<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="5" cy="7" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17" r="1"/>',
     plan: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
     patrimonio: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>',
@@ -33,7 +34,14 @@
   const DESTINOS = [
     {
       id: "hoy", nombre: "Hoy", pregunta: "¿Vamos bien?", href: "home",
-      vistas: ["home", "control-cuentas", "cuadro-mandos", "cambios-pendientes", "visual-detail", "alerts-center", "widget"],
+      vistas: ["home", "cuadro-mandos", "cambios-pendientes", "visual-detail", "alerts-center", "widget"],
+      mas: [],
+    },
+    // #869 (19/12/2026, aprobado por el propietario): Control financiero, destino propio tras Hoy, sobre el panel de #866. En la barra del
+    // móvil se lee «Control» con el nombre completo como nombre accesible. Hoy conserva su botón de acceso.
+    {
+      id: "control", nombre: "Control financiero", corto: "Control", pregunta: "¿Cuadran las cuentas?", href: "control-cuentas",
+      vistas: ["control-cuentas"],
       mas: [],
     },
     {
@@ -95,10 +103,10 @@
     return PIE.map(([vista, texto, nota], i) => `<a class="nav-v2-pie-enlace" href="#${vista}"${actual(vista === viewId)}><strong>${esc(texto)}</strong><small>${esc(i === 0 && guardado ? guardado : nota)}</small></a>`).join("");
   }
 
-  /** La barra inferior del móvil: cinco destinos con su icono y su nombre. */
+  /** La barra inferior del móvil: los destinos con su icono y su nombre (el corto, si lo tiene, con el completo como nombre accesible). */
   function barraHtml(viewId) {
     const activo = destinoDe(viewId);
-    return `<ul>${DESTINOS.map((d) => `<li><a href="#${d.href}" data-destino="${d.id}"${d.id === activo ? ' aria-current="page"' : ""}>${icono(d.id)}<span>${esc(d.nombre)}</span></a></li>`).join("")}</ul>`;
+    return `<ul>${DESTINOS.map((d) => `<li><a href="#${d.href}" data-destino="${d.id}"${d.corto ? ` aria-label="${esc(d.nombre)}"` : ""}${d.id === activo ? ' aria-current="page"' : ""}>${icono(d.id)}<span>${esc(d.corto || d.nombre)}</span></a></li>`).join("")}</ul>`;
   }
 
   // «Local · guardado a las 14:49»: las palabras del chip de guardado de siempre (`updateSyncUi`), en una línea.
