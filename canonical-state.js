@@ -393,7 +393,10 @@
         .sort(([left], [right]) => left.localeCompare(right)),
     );
     const deletedIds = new Set(Object.keys(deletedPlanningRows));
-    const planningRows = stableDedupeRows(payload.customPlanningRows, (row) => planningRowIdentity(row))
+    // Una partida personalizada vive como una fila por mes con el mismo id (Cierre · «Crear partida», Clasificar, la ficha del movimiento):
+    // se deduplica por id Y mes. Antes la clave era solo el id y al recargar sobrevivía un único mes de la serie (19/12/2026, hallado con
+    // la prueba de coherencia del cambio de fecha de Agenda, seguimiento de #868).
+    const planningRows = stableDedupeRows(payload.customPlanningRows, (row) => `${planningRowIdentity(row)}|${row.monthKey || row.startMonthKey || ""}`)
       .filter((row) => {
         const legacyId = String(row.rowId || row.id || "");
         return !deletedIds.has(legacyId) && !deletedIds.has(planningRowIdentity(row));
