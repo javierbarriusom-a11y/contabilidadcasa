@@ -228,9 +228,18 @@
   }
 }
 
-/* A partir de 375 px cabe Añadir junto a los seis destinos sin tapar la reserva.
+/* Decisión de Codex en #872 (19/12, opción A): por debajo de 430 px «Añadir», con su texto, flota por encima de la barra como en V2 y los seis
+   destinos usan el ancho completo (con Añadir al lado, «Movimientos» y «Control» no cabían a 11 px). El cuerpo reserva la barra y el
+   botón: al final del desplazamiento el último control se puede pulsar sin que lo tape (botón a 76 px del borde y 48 de alto + 8). */
+@media (max-width: 429px) {
+  :root[data-tabler="1"][data-tema="v2"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) body {
+    padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* A partir de 430 px cabe Añadir junto a los seis destinos sin tapar la reserva.
    Se conservan las reglas de V2 para ocultar ambos al escribir o abrir el menú. */
-@media (min-width: 375px) and (max-width: 860px) {
+@media (min-width: 430px) and (max-width: 860px) {
   :root[data-tabler="1"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) #barraDestinosV2 ul {
     padding-right: 64px;
     grid-template-columns: 1fr 1fr 1.65fr 1fr 1.55fr 1.15fr; /* #869: Control tras Hoy */
