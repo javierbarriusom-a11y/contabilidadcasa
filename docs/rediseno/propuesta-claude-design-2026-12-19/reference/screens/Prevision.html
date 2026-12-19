@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · previsión · Finanzas Casa</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B2B4B}a:hover{color:#141B2B}
+.n{font-variant-numeric:tabular-nums;letter-spacing:-0.01em}
+</style>
+<style>html{background:#D9DDE5}body{display:flex;justify-content:center;padding:24px 0}body>div,body>nav{box-shadow:0 0 0 1px #C5CBD8}</style>
+</head>
+<body>
+<div style="width: 390px; height: 1040px; box-sizing: border-box; background: #F4F5F8; font-family: Inter, system-ui, sans-serif; color: #141B2B; position: relative; display: flex; flex-direction: column">
+  <header style="padding: 22px 20px 0; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Plan</h1>
+    <div role="tablist" style="padding: 4px; background: #E8EBF1; border-radius: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+      <a href="Plan.html" role="tab" aria-selected="false" style="height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #485166; text-decoration: none; display: flex; align-items: center; justify-content: center">Mes</a>
+      <span role="tab" aria-selected="true" style="height: 40px; border-radius: 10px; background: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">Previsión</span>
+      <a href="Ahorro.html" role="tab" aria-selected="false" style="height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #485166; text-decoration: none; display: flex; align-items: center; justify-content: center">Ahorro</a>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <button type="button" aria-pressed="true" style="height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: #1B2B4B; color: #FFFFFF; font: 600 13px Inter, sans-serif">12 meses</button>
+      <button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border: 1px solid #D3D8E2; border-radius: 18px; background: #FFFFFF; color: #141B2B; font: 600 13px Inter, sans-serif">24</button>
+      <button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border: 1px solid #D3D8E2; border-radius: 18px; background: #FFFFFF; color: #141B2B; font: 600 13px Inter, sans-serif">48</button>
+      <button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border: 1px solid #D3D8E2; border-radius: 18px; background: #FFFFFF; color: #141B2B; font: 600 13px Inter, sans-serif">Hasta 2036</button>
+    </div>
+  </header>
+
+  <main style="padding: 16px 20px 110px; display: flex; flex-direction: column; gap: 16px">
+    <section style="background: #FFFFFF; border: 1px solid #E1E4EB; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 14px; color: #5A6375; font-weight: 500">El punto más justo</span>
+        <span style="font-size: 12px; font-weight: 700; color: #9A3A25; background: #FDEBE6; padding: 4px 8px; border-radius: 6px">CONFIANZA BAJA</span>
+      </div>
+      <span style="font-size: 36px; font-weight: 700; letter-spacing: -0.02em">7 ene 2027</span>
+      <span style="font-size: 14px; color: #3E4759">La caja no baja del suelo de •.••• € en todo el año.</span>
+      <svg viewBox="0 0 350 130" role="img" aria-label="Liquidez prevista mes a mes durante 12 meses, siempre por encima del suelo" style="width: 100%; height: auto; margin-top: 12px">
+        <line x1="0" y1="112" x2="350" y2="112" stroke="#E8664A" stroke-width="1.5" stroke-dasharray="4 4"></line>
+        <path d="M0 40 L29 58 L58 50 L88 46 L117 42 L146 40 L175 36 L204 34 L233 30 L263 28 L292 24 L321 22 L350 18 L350 112 L0 112 Z" fill="#E7ECF5"></path>
+        <path d="M0 40 L29 58 L58 50 L88 46 L117 42 L146 40 L175 36 L204 34 L233 30 L263 28 L292 24 L321 22 L350 18" fill="none" stroke="#1B2B4B" stroke-width="2.5" stroke-linejoin="round"></path>
+        <circle cx="29" cy="58" r="4.5" fill="#FFFFFF" stroke="#1B2B4B" stroke-width="2"></circle>
+        <text x="350" y="126" text-anchor="end" fill="#9A3A25" font-size="11" font-family="Inter">Suelo •.••• €</text>
+      </svg>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #5A6375"><span>dic 26</span><span>jun 27</span><span>dic 27</span></div>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #E1E4EB; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Por qué la confianza es baja</h2>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Gasto con día conocido</span><span class="n" style="font-weight: 700">0 % <span style="font-weight: 500; color: #5A6375">/ 70 %</span></span></div>
+        <div style="position: relative; height: 8px; border-radius: 4px; background: #E9ECF2"><div style="position: absolute; left: 70%; top: -3px; width: 2px; height: 14px; background: #1B2B4B"></div></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Cierres para medir el acierto</span><span class="n" style="font-weight: 700">0 <span style="font-weight: 500; color: #5A6375">/ 3</span></span></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px"><div style="height: 8px; border-radius: 4px; background: #E9ECF2"></div><div style="height: 8px; border-radius: 4px; background: #E9ECF2"></div><div style="height: 8px; border-radius: 4px; background: #E9ECF2"></div></div>
+      </div>
+      <a href="Importar.html" style="display: flex; justify-content: center; align-items: center; height: 46px; border-radius: 14px; background: #1B2B4B; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Importar extractos para afinarla</a>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700">Punto de partida</h2>
+      <div style="background: #FFFFFF; border: 1px solid #E1E4EB; border-radius: 18px; padding: 0 16px">
+        <div style="display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #E9ECF2; font-size: 15px"><span>Banco 1</span><span class="n" style="font-weight: 600">•.••• €</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #E9ECF2; font-size: 15px"><span>Banco 2</span><span class="n" style="font-weight: 600">•.••• €</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 14px 0; font-size: 15px; font-weight: 700"><span>Liquidez a 19 dic</span><span class="n">•.••• €</span></div>
+      </div>
+      <a href="#" style="font-size: 14px; font-weight: 600">Ver la previsión mes a mes</a>
+    </section>
+  </main>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0"><nav aria-label="Principal" style="width: 390px; height: 84px; background: #FFFFFF; border-top: 1px solid #E1E4EB; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 8px 14px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; color: #141B2B">
+  <a href="Main.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5A6375; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6375" stroke-width="1.9" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Hoy</a>
+  <a href="Movimientos.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5A6375; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6375" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>Movimientos</a>
+  <a href="Registrar.html" aria-label="Añadir" style="justify-self: center; width: 52px; height: 52px; border-radius: 26px; background: #1B2B4B; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+  <a href="Plan.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #1B2B4B; font-size: 11px; font-weight: 700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2B4B" stroke-width="1.9" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Plan</a>
+  <a href="Patrimonio.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5A6375; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6375" stroke-width="1.9" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg>Patrimonio</a>
+</nav></div>
+</div>
+</body>
+</html>

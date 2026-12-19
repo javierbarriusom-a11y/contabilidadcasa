@@ -14220,3 +14220,24 @@ html body select.ep-nativo {
   gap: 8px;
   margin-top: 8px;
 }
+
+/* Recuperar partidas (19/12/2026): lista de meses perdidos dentro del estado de la copia. Casillas de 44 px y sin desbordar a 390 px. */
+.recuperar-partidas-lista {
+  display: grid;
+  gap: 0;
+  margin: 8px 0;
+  border: 0;
+  padding: 0;
+}
+.recuperar-partidas-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.recuperar-partidas-fila input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
