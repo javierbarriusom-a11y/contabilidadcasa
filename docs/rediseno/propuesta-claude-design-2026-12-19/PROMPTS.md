@@ -1,80 +1,22 @@
-# Encargos para los agentes · propuesta de rediseño del 19/12/2026
+# Encargos a Claude Code · diseño del 19/12
 
-Adaptados al protocolo de `docs/COORDINACION_IA.md`. Orden obligatorio: **primero Codex analiza; el propietario decide; después Claude Code implementa lo aprobado, fase a fase**.
+Estos encargos sustituyen al borrador inicial. Son instrucciones condicionales. Lee primero AGENTS.md, CLAUDE.md, docs/COORDINACION_IA.md, DESIGN.md, docs/rediseno/ESTADO.md, [el análisis](ANALISIS_CODEX.md) y el acuerdo del propietario en [#854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854). Ninguna fase está autorizada por este archivo.
 
----
+## Secuencia de trabajo
 
-## A · Codex: análisis de la propuesta (lo primero)
+Antes de empezar cada bloque, cita el comentario del propietario y sus identificadores D en #854. Declara archivos y rutas, parte de main actualizado en claude/* y abre PR en borrador. Una entrega revisable por bloque. Mantén en paralelo los trabajos ya autorizados, en particular la recuperación de partidas, los aplazamientos y el dashboard. No introducir datos reales en pruebas, capturas ni documentación.
 
-```
-Lee AGENTS.md, docs/COORDINACION_IA.md, docs/rediseno/ESTADO.md y DESIGN.md.
-Después lee docs/rediseno/propuesta-claude-design-2026-12-19/LEEME_CODEX.md y PROPUESTA_DISENO.md, y abre reference/screens/index.html.
-No modifiques código. En una rama codex/*:
-1. Contrasta la propuesta con el código y con los pilotos Tabler ya publicados (#833, #836, #839, #840, #841, #851, #853 y Control de cuentas): qué ya existe, qué mejora, qué choca.
-2. Verifica contra el código las 5 incoherencias de datos de PROPUESTA_DISENO.md §8. Para cada una: causa, si es fallo de cálculo o de presentación, y corrección propuesta.
-3. Inventaria las funciones de cada pantalla afectada por route-map.csv y marca cada agrupación como "conserva todo", "pierde X" o "requiere decisión".
-4. Decide el encaje técnico (evolucionar la capa Tabler opcional o capa nueva; relación entre tokens --fc-* y E19).
-5. Prepara para el propietario las decisiones de LEEME_CODEX.md con alternativas y efectos.
-Entrega: docs/rediseno/propuesta-claude-design-2026-12-19/ANALISIS_CODEX.md en una PR en borrador, y un comentario en #854 con el resumen, las decisiones pendientes y el orden de fases que recomiendas.
-```
+| Orden | Encargo si se aprueba | Criterio de aceptación |
+|---|---|---|
+| F1 · D8 | Reproducir A–E por separado con datos sintéticos. Registrar definición, perímetro, anclaje, período y precisión. Elevar discrepancias antes de cambiar motores. | A concilia mínimo, suelo y saldo. B explica el cierre al céntimo. C cuadra serie y fecha. D enlaza contrato e hipótesis por id y versión. E separa bloqueo, firma y comparabilidad. Cada caso incluye contraejemplo y prueba de regresión. |
+| F0 · D1–D4 | Crear variante voluntaria de Tabler con tokens locales E19. Mantener temas y accesos no autorizados para cambio. | Entrada limpia, enlace combinado, tema guardado, vuelta atrás y modo sin red. Sin cambio en V3, Agenda, cálculos o persistencia financiera. |
+| F2 · D5a | Prototipar Hoy y Control juntos. Vincular cada indicador a su desglose y origen. Contrastar la tabla de Control con la hoja de referencia sin copiarla al repo. | Mantener los seis destinos salvo decisión distinta. Diferenciar ausente, cero y borrador. Editar y volver al mes original. Verificar mínimo, cierre, caja y retorno. |
+| F3 · D5g | Revisar Movimientos, Añadir, Importar y Cierre por recorridos. | Probar carga solapada, selección, filtros, edición, exportación, conciliación, firma, reapertura y cancelación. |
+| F4 · D5b, D5h y D7 | Plan, detalle, flujo operativo, previsión y ahorro. Conservar selector directo de mes junto a navegación paso a paso. | Comparar cinco ediciones, serie, lotes y candados. Probar fecha única, deshacer tras recarga y ambos saldos. No ampliar el cruce de mes fuera del acuerdo de «Llegará tarde». |
+| F5 · D5c y D5i | Patrimonio, inversión y deuda. Identificar fuentes antes de reagrupar. | No fusionar contrato original y sustituto. Conservar negociación, simulación y calendario fiscal. Exigir cierre de D financiera o mantener vistas previas. |
+| F6 · D5d–f y D6 | Decidir, análisis, alertas, ajustes, ayuda y acceso a cuenta en PR independientes. | Simular sin escritura, confirmar al aplicar, comparar guardados, exportar, acceder a cuenta y manual sin conexión. |
+| F7 · todas las filas aprobadas | Recorrer enlaces antiguos y nuevos con matriz de equivalencia. | Entregar evidencia antes y después por acción. Una fila sin equivalencia conserva el acceso actual. |
 
-## B · Propietario: decidir
+## Salida de cada PR
 
-Responde en #854 (o en la PR de Codex) a cada decisión. Hasta entonces no se implementa nada.
-
----
-
-## C · Claude Code: fases aprobadas
-
-Usa estos encargos **solo para las fases que Codex haya especificado en #854 y el propietario haya aprobado**. Si Codex reescribe el alcance, manda su versión.
-
-### F1 · Integridad de datos (recomendada antes que cualquier cambio visual)
-
-```
-Lee CLAUDE.md, docs/COORDINACION_IA.md, la especificación de Codex en #854 y docs/rediseno/propuesta-claude-design-2026-12-19/PROPUESTA_DISENO.md §8 y ANALISIS_CODEX.md.
-En una rama claude/*, PR en borrador con reserva de los bloques afectados (motores canonical-*.js y vistas que muestran las cifras):
-- Corrige las incoherencias que Codex haya confirmado, con una sola fuente por métrica (libre para gastar, en cuentas, colchón, mínimo previsto, fin de mes, patrimonio neto).
-- Unifica la entidad de contrato de deuda entre Contratos y Plan de deuda si Codex lo confirma.
-- Tests que garanticen que Hoy, Previsión, Análisis y Decidir dan el mismo valor para la misma fecha, y uno por cada incoherencia.
-- Sin cambios visuales. Si cambia el formato guardado, migración versionada con test.
-npm run verify en verde. Pide revisión a Codex indicando el SHA y los riesgos.
-```
-
-### F0 · Carcasa (solo dentro del piloto opcional, salvo autorización escrita)
-
-```
-Lee la especificación de Codex en #854, PROPUESTA_DISENO.md §3-§5 y reference/screens/TabBar.html y Sidebar.html.
-En una rama claude/*, dentro del piloto opcional que Codex haya fijado:
-- Tokens que Codex haya decidido y tipografía Inter.
-- TabBar móvil y Sidebar de escritorio según la propuesta, conservando todas las entradas actuales (lo que salga de la navegación principal debe seguir accesible y localizable; documéntalo en la PR).
-- Retirar la franja de KPI repetida solo si el propietario lo aprobó.
-Inventario de accesos antes/después, capturas a 390, 1280 y 1440 px en claro y oscuro, tests/tema-tabler.spec.cjs en verde. Revisión de Codex.
-```
-
-### F2-F6 · Pantallas
-
-Para cada bloque aprobado (F2 Hoy · F3 Movimientos, Añadir, Importar, Cierre · F4 Plan · F5 Patrimonio y deuda · F6 Decidir, Análisis, Alertas, Ajustes, Ayuda):
-
-```
-Lee la especificación de Codex en #854 para <BLOQUE>, PROPUESTA_DISENO.md §6 y §6B (fichas de <PANTALLAS>) y sus referencias en reference/screens/.
-En una rama claude/* con reserva de las funciones y selectores afectados:
-- Implementa el diseño dentro del piloto opcional, con las cifras de la fuente única de F1. Nada inventado: estados vacíos si falta dato.
-- Inventario de funciones antes/después: ninguna se pierde; las agrupaciones solo si el propietario las aprobó.
-- Preserva identificadores, data-*, nombres accesibles, foco y clases usadas por pruebas.
-- Capturas a 390, 1280 y 1440 px en claro y oscuro comparadas con la referencia; teclado; sin errores de consola.
-npm run verify en verde. Pide revisión a Codex. Publica solo con su dictamen favorable, CI verde y la aprobación del propietario.
-```
-
-### F7 · Accesos y verificación
-
-```
-Con las fases anteriores fusionadas: comprueba con un test que cada ruta de route-map.csv aprobada abre su destino y que ninguna función del inventario se ha perdido. Auditoría de accesibilidad en Hoy, Movimientos, Plan y Decidir. No elimines código de pantallas sin decisión explícita del propietario.
-```
-
----
-
-## Cómo revisar (propietario)
-
-1. Lee el resumen de Codex en #854 y decide.
-2. En cada PR de Claude Code, abre la vista previa en móvil y ordenador y compárala con `reference/screenshots/`.
-3. Comprueba que las cifras de Hoy, Previsión y Análisis coinciden (tras F1).
+Publica origen y destino, controles dinámicos, datos y permisos, costes de interacción, estados vacío/error/carga, privacidad, navegación por teclado, capturas sintéticas a 390 y 1440 px, ampliación y ancho intermedio. Prueba Chromium y WebKit. Identifica por separado cualquier prueba en iPhone real. Adjunta npm run verify, CI, SHA y reversión. Codex revisa el último SHA. Claude integra y verifica Pages con CI verde y autorización aplicable. Cambiar el valor predeterminado de la variante requiere aprobación específica. No retirar opciones ni resolver solapes por silencio.
