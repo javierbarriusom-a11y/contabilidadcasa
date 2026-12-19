@@ -46,14 +46,17 @@ propietario. Sin datos del hogar.
   retira ninguna función). «Aún no» de los cobros, igual.
 - **Una sola regla de prioridad:** lo movido manda sobre lo aplazado, en el motor y en el estado (corregir `estadoOcurrencia`).
 - **Al mover, el aplazamiento de esa `serie|mes` se borra** (y «Deshacer» lo restaura): no quedan dos verdades.
-- **Fin de mes:** dos opciones para el propietario: (a) el selector admite hasta N días del mes siguiente solo desde «Llegará tarde» (la ocurrencia
-  sigue siendo del mes original en presupuesto y cierre); (b) se mantiene «dentro del mes» y, si no cabe, el selector lo dice y ofrece «No sé
-  cuándo». Mi voto: (a) con N = 10, porque (b) deja sin respuesta justo el caso que motiva la función.
+- **Fin de mes — DECIDIDO por el propietario el 19/12/2026: opción (a)** («Permite hasta 10 días del mes siguiente desde “Llegará tarde”»). El
+  selector admite fechas hasta el **día 10 del mes siguiente**, y **solo** cuando se abre desde «Llegará tarde» (el selector de «Solo esta vez»
+  en la Agenda sigue limitado al mismo mes). La ocurrencia sigue siendo del mes original en presupuesto y cierre; solo cambia el día en que la
+  previsión diaria la descuenta. Más allá del día 10, el error junto al campo lo dice y ofrece «No sé cuándo». Descartada la (b) («dentro del mes»),
+  que dejaba sin respuesta el caso que motiva la función. Queda abierto (punto 4) si «Aún no» de los cobros recibe el mismo margen: el propietario
+  habló solo de «Llegará tarde»; se consulta antes de construirlo.
 - **Accesibilidad y estados:** el selector es el mismo (campo de fecha con etiqueta, error junto al campo para «otro mes», «pasado» o «igual»;
   anuncio por `aria-live`; foco al botón de la bandeja tras aplicar o deshacer; 44 px; 390 px sin desbordar). Vacío: sin esperados, la bandeja no se
   pinta. Error de almacenamiento: el mismo aviso que hoy.
 - **Criterio de aceptación:** (1) un cargo aplazado con fecha aparece ese día en la previsión, en Hoy, en Control y en la Agenda, con el mismo
-  estado; (2) el mínimo previsto cambia en la cantidad exacta y el aviso lo dice antes de aplicar; (3) «Deshacer» deja el almacén byte a byte como
+  estado, también si la fecha cae entre el día 1 y el 10 del mes siguiente (y entonces cuenta en el mes original en presupuesto y cierre); (2) el mínimo previsto cambia en la cantidad exacta y el aviso lo dice antes de aplicar; (3) «Deshacer» deja el almacén byte a byte como
   estaba; (4) la bandeja no vuelve a preguntar antes del día elegido; (5) «No sé cuándo» se comporta como hoy; (6) prueba con homónimo y mes
   vecino, como la de #868.
 - **Dependencias:** PV-1 y PV-3 (en `main`), el aviso de mínimo de N170. **Prioridad:** después de #870/#871/#872.
