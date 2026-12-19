@@ -90,6 +90,12 @@ V3; lo desata #870 (#869). Con las dos fusionadas, la entrada limpia llega a Con
 - Plan › Previsión a 195 px (390 px con zoom al 200 %, WCAG 1.4.4): título y confianza no se partían y la cabecera salía cortada
   (lo cazó `test:mobile-overflow` en el CI); por debajo de 300 px ahora se parten.
 
+**Junto a #870 (seis destinos), validado en una combinación local de las dos ramas** (sin subir): a 1440 × 900, el menú mide 900 px en Hoy,
+Control, Cierre (con «Más» abierto), Presupuesto, Contratos y Guardados, en Tabler y en v2, con los seis destinos a la vista (capturas
+`menu-con-870-{tabler,v2}-1440-cierre.jpg`); a 390 px, la barra lleva «Hoy, Control, Movimientos, Plan, Patrimonio, Decidir» («Control
+financiero» como nombre accesible), sin cortes ni desbordamiento, y Control se abre desde la entrada limpia. `npm test` 7.553/7.553 y 42/42 pruebas de
+navegador (c869, Tabler, enlace conjunto, coherencia de Agenda, R2, XGO-01 y axe de Hoy y navegación).
+
 ## 7. Sin probar aquí
 
 - **Safari / WebKit:** no hay WebKit en este contenedor; lo cubre el trabajo «safari» del CI (pruebas `@safari` a 390 px).
