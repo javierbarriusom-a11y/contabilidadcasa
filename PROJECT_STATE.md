@@ -130,6 +130,19 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 19 de diciembre de 2026 (6): F1 del rediseño (D8), conciliación de las cifras A–E con datos sintéticos, sin cambiar motores
+
+- **Decisión del propietario (19/12):** aprueba las recomendaciones de Codex D1–D8 y el desarrollo progresivo por fases, sin activar el rediseño por defecto (#854, `DECISIONES_PROPIETARIO.md` en #874). F1 va primero.
+- **Entrega:** `docs/rediseno/F1_CONCILIACION_A-E.md`, con definición, perímetro, anclaje, período, precisión, caso sintético, contraejemplo y dictamen de cada cifra, y `tests/f1-conciliacion-a-e.test.cjs`, con 18 pruebas de regresión y contraejemplo.
+- **Dictámenes:**
+  - A: fallo de presentación (70/60/80; la diferencia es el desfase de apertura).
+  - B: el puente cuadra al céntimo; el anclaje mensual queda pendiente de dato del hogar.
+  - C: coherente (son agregados distintos).
+  - D: pendiente de dato del hogar; «por id y versión» no se puede cumplir hoy porque los contratos no tienen versión.
+  - E: coherente en los motores, pero hacen falta tres rótulos; un mes reabierto sigue siendo comparable.
+  Las cinco discrepancias se elevan a Codex.
+- **Validación:** `node --test tests/f1-conciliacion-a-e.test.cjs` 18/18; `npm test` 7.572/7.572.
+
 ## Cierre de sesión — 19 de diciembre de 2026 (4): Tabler pasa a ser el diseño por defecto (encargo de Codex en #854, autorizado por el propietario); PR para revisión
 
 - **Regla del tema** (script de `<head>`): manda `?tema=`; si no, lo guardado en el dispositivo (`v2` o `clasico`); si no, **Tabler**. `tema-v2.js` guarda v2 y clásico y borra la clave al elegir Tabler (antes borraba al elegir v2, que era el defecto: con Tabler por defecto habría devuelto a Tabler a quien eligió v2). La marca de sesión `piloto-tabler` se borra al cargar y ya no se lee. V3 y Agenda siguen aparte; ningún otro interruptor se enciende.
@@ -1432,14 +1445,4 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
   lo usan las dos e2e de Safari que empiezan así (Importar v2 y el ensayo del cierre de octubre). No se relaja ninguna comprobación.
 - Traspaso del hilo en `docs/traspasos/2026-11-24_traspaso.md`.
 - **Validación:** `npm test` **6.964/6.964**; lint en verde; las dos e2e tocadas, en Chromium, **4/4** (390 y 1440 px). Safari, en el CI.
-- **Siguiente número de decisión libre: D-N40.**
-
-## Cierre de sesión — 24 de noviembre de 2026 (540): todo lo de la duodécima hecho hasta hoy, en el sitio
-
-- **#680 (DUO-D3 y D-N38):** «Verify and deploy Pages» **1558 en verde** (main 0533def2) y «Published availability» **413 en verde**.
-- **#681 (D-N39, DUO-D6, DUO-D10 y DUO-D8):** CI en verde a la primera, Safari incluido, sin relanzar. Paso a listo y fusión con squash comprobada la cabeza 31f6ac29: **main 85aee9df**. «Verify and deploy Pages» **1560 en verde**; «Published availability» lanzada sobre main.
-- Rama de trabajo rehecha desde origin/main + `merge -s ours` de la rama remota anterior.
-- **Desde hoy, en Hoy y a la vez** (D-N39): «Hecho esta semana», el indicador por área, «¿Me lo puedo permitir?», los extractos atrasados, la pregunta del seguimiento del plan y el hito al saldar una deuda. Riesgo a vigilar en la revisión trimestral: el medidor no separa el efecto de cada cambio y Hoy puede saturarse; una función sin uso puede deberse a la avalancha y no a que sobre.
-- **Pendiente del hogar:** DUO-05 rehecha como barra que se esconde al bajar (sí/no); DUO-02 (un solo «¿Y si…?») retira una pantalla en uso; UND-21 depende de D-N11.
-- **Validación:** solo documentación; `npm test` sin cambios de código respecto a la 539 (6.964/6.964).
 - **Siguiente número de decisión libre: D-N40.**
