@@ -291,7 +291,7 @@
    La bandeja de decisiones (#homeDecisionInboxCard: cobros esperados, cargos que no llegaron…) NO se oculta:
    con el v2 por defecto tiene que seguir saliendo sola cuando hay algo que responder (se oculta sin preguntas,
    con su propio [hidden]). Su sitio final es la bandeja de Movimientos (referencias/png/Movimientos.png, A4). */
-:root[data-tema="v2"] #home:has(> #hoyV2:not([hidden])):not(.hoy-v2-detalle):not(.hoy-v2-area-clasica) > :not(#hoyV2):not(#dex5OnboardingBanner):not(.home-secondary-section),
+:root[data-tema="v2"] #home:has(> #hoyV2:not([hidden])):not(.hoy-v2-detalle):not(.hoy-v2-area-clasica) > :not(#hoyV2):not(#abrirControl):not(#dex5OnboardingBanner):not(.home-secondary-section),
 :root[data-tema="v2"] #home:has(> #hoyV2:not([hidden])):not(.hoy-v2-detalle):not(.hoy-v2-area-clasica) > .home-secondary-section > :not(#homeDecisionInboxCard) {
   display: none !important;
 }
@@ -299,7 +299,7 @@
 /* Hoy por áreas (21/11/2026): en Mes, Caja, Patrimonio y deuda y Seguimiento, de la Hoy de siempre solo se ve lo de esa área; lo
    demás, como en «Hoy», solo con «Ver todo el detalle» (que sigue enseñándolo todo a la vez). Con la misma condición que la regla de
    arriba (:has): si views/hoy-v2.js no carga, se ve la de siempre entera. */
-:root[data-tema="v2"] #home.hoy-v2-area-clasica:has(> #hoyV2:not([hidden])):not(.hoy-v2-detalle) > :not(#hoyV2):not(#dex5OnboardingBanner):not(.home-primary-section):not(.home-secondary-section):not(#homeBudgetGlance):not(#e16-monitoring):not(#gob4-member-view),
+:root[data-tema="v2"] #home.hoy-v2-area-clasica:has(> #hoyV2:not([hidden])):not(.hoy-v2-detalle) > :not(#hoyV2):not(#abrirControl):not(#dex5OnboardingBanner):not(.home-primary-section):not(.home-secondary-section):not(#homeBudgetGlance):not(#e16-monitoring):not(#gob4-member-view),
 :root[data-tema="v2"] #home.hoy-v2-area-clasica:has(> #hoyV2:not([hidden])):not(.hoy-v2-detalle) > .home-secondary-section > #homeDecisionInboxCard,
 /* Mes: «El mes en una línea» y el presupuesto y objetivos del mes. */
 :root[data-tema="v2"] #home.hoy-v2-area-mes:has(> #hoyV2:not([hidden])):not(.hoy-v2-detalle) > :is(.home-secondary-section, #e16-monitoring, #gob4-member-view),

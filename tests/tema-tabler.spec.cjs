@@ -674,3 +674,55 @@ for (const width of [390, 1280]) {
     await expect(page.locator('[data-fecha-item][data-serie-fecha="expense|agenda-test"]').first()).toHaveAttribute("data-fecha-base", antes);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Control mensual abre el mes elegido y consulta fechas de ambos extractos a ${width} px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/index.html?tema=tabler&v3=1&agenda=1#home");
+
+    const panel = page.locator(".control-cuentas");
+
+    await page.evaluate(() => {
+      baseData.transactions = [
+        { date: "2026-01-03", amount: 20, balance: 1234.56, account: "CaixaBank" },
+        { date: "2026-01-02", amount: -50, balance: 3456.78, account: "Mediolanum" },
+      ];
+      state.balanceMode = "auto";
+      previsionV2Render();
+    });
+    await page.locator("#abrirControl").click();
+    await expect(page).toHaveURL(/#control-cuentas$/);
+    await expect(panel).toContainText("fechas distintas");
+    await expect(panel.locator("dd").first()).toContainText("234,56");
+    await expect(panel.locator("dd").last()).toContainText("456,78");
+    await panel.locator("summary.control-fila").first().click();
+    await expect(panel.locator("details[open] div.control-fila").first()).toBeVisible();
+    await expect(panel.locator("select")).toBeVisible();
+    await panel.locator("select").selectOption({ index: 1 });
+    const key = await panel.locator("select").inputValue();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await panel.locator("[data-control-editar]").click();
+    await expect(page.locator("#planMesMonth")).toHaveValue(key);
+
+    await page.goBack();
+    await expect(panel.locator("select")).toHaveValue(key);
+    await panel.locator("[data-control-agenda]").click();
+    await expect(page.locator("#prevV2AgendaTitulo")).toBeFocused();
+    await page.goBack();
+    for (const destino of ["datos-importar", "movements"]) {
+      await panel.locator(`[data-prevision-v2-nav="${destino}"]`).click();
+      if (destino === "datos-importar") await expect(page.locator("#registrarTab-import")).toHaveAttribute("aria-selected", "true");
+      else await expect(page.locator("#movements")).toBeVisible();
+      await page.goBack();
+      await expect(panel.locator("select")).toHaveValue(key);
+    }
+    await panel.locator("[data-control-saldos]").click();
+    await expect(page.locator("#registrarTab-balances")).toHaveAttribute("aria-selected", "true");
+    await page.evaluate(() => { baseData.transactions[0].balance = 1987.65; });
+    await page.goBack();
+    await expect(panel.locator("dd").first()).toContainText("987,65");
+    await page.reload();
+    await expect(panel.locator("select")).toBeVisible();
+  });
+}

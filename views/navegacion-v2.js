@@ -33,7 +33,7 @@
   const DESTINOS = [
     {
       id: "hoy", nombre: "Hoy", pregunta: "¿Vamos bien?", href: "home",
-      vistas: ["home", "cuadro-mandos", "cambios-pendientes", "visual-detail", "alerts-center", "widget"],
+      vistas: ["home", "control-cuentas", "cuadro-mandos", "cambios-pendientes", "visual-detail", "alerts-center", "widget"],
       mas: [],
     },
     {
