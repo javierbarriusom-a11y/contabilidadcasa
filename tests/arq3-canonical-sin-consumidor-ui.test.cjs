@@ -196,6 +196,8 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // en views/prevision-v2.js, en Plan › Previsión).
 // 149 → 150 (N65 fase A · Agenda de movimientos futuros, 5/12/2026, D-N75 a = opción 2): canonical-ocurrencias.js, con consumidor real
 // (previsionV2AgendaDatos en views/prevision-v2.js, en Plan › Previsión con ?agenda=1).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 150 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 150);
+// 150 → 151 (recuperar partidas, 19/12/2026, decisión del propietario): canonical-recuperar-partidas.js, con consumidor real
+// (prepareLostPlanningRowsRecovery en views/recuperar-partidas.js, en Ajustes › Copia y restauración).
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 151 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 151);
 });

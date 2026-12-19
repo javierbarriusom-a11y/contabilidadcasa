@@ -1,0 +1,124 @@
+/* Finanzas Casa · PROPUESTA de tokens (19/12/2026), pendiente de análisis de Codex.
+   No sustituye a los tokens E19 de DESIGN.md (raíz). Ver PROPUESTA_DISENO.md §4 y LEEME_CODEX.md. */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  /* Marca */
+  --fc-primary: #1B2B4B;
+  --fc-primary-strong: #131F38;
+  --fc-primary-hover: #26395E;
+  --fc-primary-soft: #E7ECF5;
+  --fc-on-primary: #FFFFFF;
+  --fc-on-primary-muted: #C9D3E6;
+  --fc-line-on-primary: #34476B;
+
+  /* Superficies */
+  --fc-bg: #F4F5F8;
+  --fc-surface: #FFFFFF;
+  --fc-border: #E1E4EB;
+  --fc-divider: #E9ECF2;
+  --fc-segment: #E8EBF1;
+  --fc-input-border: #D3D8E2;
+  --fc-dashed: #B3BACA;
+
+  /* Texto */
+  --fc-ink: #141B2B;
+  --fc-ink-2: #3E4759;
+  --fc-muted: #5A6375;
+  --fc-disabled-text: #485166;
+
+  /* Semánticos */
+  --fc-accent: #E8664A;          /* coral: solo alertas y línea de suelo */
+  --fc-accent-on-dark: #FF9F87;
+  --fc-accent-soft: #FDEBE6;
+  --fc-accent-text: #9A3A25;
+  --fc-positive: #1D6B45;        /* ingresos y estados OK */
+  --fc-sim: #0F7C86;             /* simulación y "lo esperado" */
+  --fc-sim-soft: #E1F3F4;
+  --fc-sim-text: #0B5E66;
+
+  /* Series de gráficos */
+  --fc-chart-1: var(--fc-primary);
+  --fc-chart-2: #4A6593;
+  --fc-chart-3: #9DB0D1;
+  --fc-chart-4: var(--fc-accent);
+  --fc-debt: #F2B3A3;
+
+  /* Tipografía */
+  --fc-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fc-fs-hero: 52px;
+  --fc-fs-hero-desktop: 60px;
+  --fc-fs-h1: 32px;
+  --fc-fs-stat: 28px;
+  --fc-fs-stat-sm: 22px;
+  --fc-fs-h2: 18px;
+  --fc-fs-card-title: 16px;
+  --fc-fs-body: 15px;
+  --fc-fs-text: 14px;
+  --fc-fs-small: 13px;
+  --fc-fs-label: 12px;
+  --fc-fs-tab: 11px;
+
+  /* Espacio */
+  --fc-space-1: 4px;
+  --fc-space-2: 8px;
+  --fc-space-3: 12px;
+  --fc-space-4: 16px;
+  --fc-space-5: 20px;
+  --fc-space-6: 24px;
+  --fc-page-x: 20px;
+  --fc-block-gap: 16px;
+
+  /* Radios */
+  --fc-radius-sm: 10px;
+  --fc-radius-md: 14px;
+  --fc-radius-card: 18px;
+  --fc-radius-hero: 24px;
+  --fc-radius-pill: 999px;
+
+  /* Tamaños */
+  --fc-touch: 44px;
+  --fc-btn-h: 48px;
+  --fc-tabbar-h: 84px;
+  --fc-sidebar-w: 248px;
+  --fc-content-max: 1120px;
+}
+
+/* Base */
+body { margin: 0; background: var(--fc-bg); color: var(--fc-ink); font-family: var(--fc-font); }
+a { color: var(--fc-primary); }
+.fc-num { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* Piezas mínimas reutilizables */
+.fc-card { background: var(--fc-surface); border: 1px solid var(--fc-border); border-radius: var(--fc-radius-card); padding: var(--fc-space-4); }
+.fc-hero { background: var(--fc-primary); color: var(--fc-on-primary); border-radius: var(--fc-radius-hero); padding: 22px; }
+.fc-hero__label { font-size: var(--fc-fs-text); color: var(--fc-on-primary-muted); font-weight: 500; }
+.fc-hero__value { font-size: var(--fc-fs-hero); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+.fc-btn { height: var(--fc-btn-h); border-radius: var(--fc-radius-md); font: 600 15px var(--fc-font); padding: 0 16px; cursor: pointer; }
+.fc-btn--primary { background: var(--fc-primary); color: var(--fc-on-primary); border: 0; }
+.fc-btn--secondary { background: var(--fc-surface); color: var(--fc-ink); border: 1px solid var(--fc-input-border); }
+.fc-btn--ghost { background: transparent; color: var(--fc-primary); border: 0; }
+.fc-btn:disabled { background: var(--fc-input-border); color: var(--fc-disabled-text); border: 0; cursor: not-allowed; }
+
+.fc-badge { display: inline-block; font-size: var(--fc-fs-label); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; }
+.fc-badge--alert { background: var(--fc-accent-soft); color: var(--fc-accent-text); }
+.fc-badge--neutral { background: var(--fc-divider); color: var(--fc-ink-2); }
+.fc-badge--sim { background: var(--fc-sim-soft); color: var(--fc-sim-text); border-radius: var(--fc-radius-pill); }
+
+.fc-segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--fc-segment); border-radius: var(--fc-radius-md); }
+.fc-segmented > [aria-selected="true"] { background: var(--fc-surface); border-radius: var(--fc-radius-sm); }
+
+.fc-row { display: flex; align-items: center; gap: var(--fc-space-3); min-height: var(--fc-touch); padding: 12px 0; border-bottom: 1px solid var(--fc-divider); }
+.fc-row:last-child { border-bottom: 0; }
+
+.fc-progress { height: 8px; border-radius: 4px; background: var(--fc-divider); overflow: hidden; }
+.fc-progress > span { display: block; height: 100%; background: var(--fc-primary); border-radius: inherit; }
+
+.fc-provenance { font-size: var(--fc-fs-label); color: var(--fc-muted); }
+.fc-positive { color: var(--fc-positive); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
