@@ -235,13 +235,12 @@
     padding-right: 64px;
     grid-template-columns: 1fr 1fr 1.65fr 1fr 1.55fr 1.15fr; /* #869: Control tras Hoy */
   }
-  /* Safari (CI de #872 con #870): con seis destinos y Añadir al lado, «Movimientos» a 11 px no cabía en una línea, la barra subía a 70 px y
-     el cuerpo solo dejaba 66 libres. Etiqueta a 10,5 px y 74 px libres abajo, por si aun así se parte. */
+  /* CI de #872 con #870 (Safari y Chromium del CI): con seis destinos y Añadir al lado, «Movimientos» a 11 px puede partirse en dos líneas
+     y la barra sube a 70 px; el cuerpo solo dejaba 66 libres. Se deja en 11 px (N115: nada por debajo) y el cuerpo reserva 74 px. */
   :root[data-tabler="1"] #barraDestinosV2 a {
     min-width: 0;
     overflow-wrap: anywhere;
     text-align: center;
-    font-size: 10.5px;
   }
   :root[data-tabler="1"][data-tema="v2"][data-barra-destinos] body {
     padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
