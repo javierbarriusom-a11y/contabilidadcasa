@@ -33,17 +33,15 @@ Quien usaba v2 sin haberlo elegido (era el defecto) pasa a ver Tabler y puede vo
 
 ## 3. Elegir el diseño desde Ajustes
 
-Ajustes › «Simuladores y Laboratorio» › desplegable «**Diseño de la app**, funciones en prueba y Laboratorio» (antes «Funciones en prueba y
-Laboratorio»: se renombra para que se encuentre; es donde ya vivía el interruptor «Diseño nuevo» y donde se llega también desde el clásico). Tres
-opciones: «Tabler (el de por defecto)», «Diseño v2», «El de siempre (clásico)». Cambiar recarga con `?tema=…#ajustes` y lo recuerda en el
-dispositivo. El interruptor «Diseño nuevo» de Funciones en prueba enciende ahora Tabler (antes v2).
-
-**A decidir por Codex (UX):** si el selector debe estar más a mano (por ejemplo, en un área «General» o arriba de Ajustes). No se ha movido para no
-cambiar la estructura de Ajustes sin su criterio.
+**Decisión de UX de Codex (19/12, #872):** en los ajustes generales, fuera de Laboratorio. Va arriba de Ajustes, junto al «Modo sesión con asesor o
+pareja», antes de las áreas: no depende del área elegida en el móvil ni de ningún desplegable, y se ve igual en Tabler, v2 y el clásico (capturas
+`ajustes-diseno-{tabler,v2,clasico}-{390,1280}.jpg`). Tres opciones: «Tabler (el de por defecto)», «Diseño v2», «El de siempre (clásico)», cada una
+con 44 px de alto. Cambiar recarga con `?tema=…#ajustes` y lo recuerda en el dispositivo. El interruptor «Diseño nuevo» de Funciones en prueba
+sigue en Laboratorio y enciende ahora Tabler.
 
 ## 4. Vuelta atrás
 
-- **Un dispositivo:** Ajustes › Diseño de la app › «Diseño v2» o «El de siempre», o un enlace con `?tema=v2` / `?tema=clasico` (queda guardado).
+- **Un dispositivo:** Ajustes (arriba) › Diseño de la app › «Diseño v2» o «El de siempre», o un enlace con `?tema=v2` / `?tema=clasico` (queda guardado).
 - **Toda la casa (revertir el defecto):** en el script de `<head>`, cambiar el último `"tabler"` por `"v2"` y, en `tema-v2.js`, que `guardar("v2")`
   vuelva a borrar la clave y `guardar("tabler")` la guarde. Lo guardado como `v2`/`clasico` sigue valiendo en los dos sentidos. Alternativa
   inmediata: revertir la PR (no hay migración de datos: solo una clave de preferencia).
@@ -84,9 +82,11 @@ volver a Tabler desde Ajustes → borra la clave; **sin conexión** (service wor
 V3; lo desata #870 (#869). Con las dos fusionadas, la entrada limpia llega a Control sin parámetros.
 
 **Arreglos de Tabler que salieron al hacerlo el defecto** (antes no los medía ninguna prueba porque corrían en v2):
-- Pestañas de Hoy a 390 px: la elegida quedaba 0,16 s con texto blanco sobre fondo claro (1,13:1) por una transición de fondo; sin transición.
+- Pestañas de Hoy a 390 px: además del hover (abajo), el fondo de la elegida tardaba 0,16 s en llegar con el texto ya blanco; sin transición.
 - Menú del escritorio con «Más» abierto: 912 px en una ventana de 900 (barra de desplazamiento); cada destino pasa de 54 a 46 px de alto (como v2,
   ≥ 44 px) y la cabecera, de 20 a 14 px de margen. Ahora 900 en todas las rutas.
+- Pestañas de Hoy: con el puntero encima (o pegado tras un toque) la elegida tomaba el fondo gris del hover con el texto blanco (1,13:1; lo cazó
+  axe en el CI); el hover ya no toca la elegida.
 - Plan › Previsión a 195 px (390 px con zoom al 200 %, WCAG 1.4.4): título y confianza no se partían y la cabecera salía cortada
   (lo cazó `test:mobile-overflow` en el CI); por debajo de 300 px ahora se parten.
 

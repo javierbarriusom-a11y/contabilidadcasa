@@ -63,7 +63,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-tabler" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -5507,6 +5507,17 @@
               </label>
             </div>
 
+            <!-- 19/12/2026 (#854, decisión de UX de Codex): elegir y recordar el diseño en este dispositivo, en los ajustes generales de arriba
+                 (fuera de las áreas y de Laboratorio: se ve en las tres apariencias y en cualquier área). tema-v2.js lo pinta y recarga con
+                 ?tema=…; V3 y Agenda no dependen de esta elección. -->
+            <fieldset class="e19-kpi-note tema-app-selector" id="temaAppSelector">
+              <legend class="escenario-motor-panel-title">Diseño de la app</legend>
+              <p class="e19-kpi-note">Se recuerda en este dispositivo. Cambiarlo recarga la página; no toca vuestros datos.</p>
+              <label><input type="radio" name="temaApp" value="tabler" /> Tabler (el de por defecto)</label>
+              <label><input type="radio" name="temaApp" value="v2" /> Diseño v2</label>
+              <label><input type="radio" name="temaApp" value="clasico" /> El de siempre (clásico)</label>
+            </fieldset>
+
             <!-- UND-04 (undécima auditoría; D-N29, 22/11/2026: «Áreas solo en el móvil»): en el móvil se entra por un área y las demás
                  se eligen aquí o con «Ver todo»; en el escritorio todo sigue a la vista con el índice de siempre. Lo pinta ajustes-areas.js. -->
             <div class="ajustes-areas" id="ajustesAreas" role="tablist" aria-label="Áreas de Ajustes">
@@ -6076,16 +6087,7 @@
             <div class="e19-ajustes-group" id="ajustes-laboratorio" aria-labelledby="ajustes-laboratorio-title" data-ajustes-area="laboratorio">
               <h3 class="e19-ajustes-group-title" id="ajustes-laboratorio-title">Simuladores y Laboratorio</h3>
               <details class="e19-card revision-trimestral-card ajustes-pliegue" id="ajustesPliegue-laboratorio" data-ajustes-pliegue="laboratorio">
-                <summary>Diseño de la app, funciones en prueba y Laboratorio</summary>
-            <!-- 19/12/2026 (#854): elegir y recordar el diseño en este dispositivo sin enlaces especiales. tema-v2.js lo pinta y recarga con
-                 ?tema=…; V3 y Agenda no dependen de esta elección. En los tres temas. -->
-            <fieldset class="e19-medicion-item tema-app-selector" id="temaAppSelector">
-              <legend class="escenario-motor-panel-title">Diseño de la app</legend>
-              <p class="e19-kpi-note">Se recuerda en este dispositivo. Cambiarlo recarga la página; no toca vuestros datos.</p>
-              <label><input type="radio" name="temaApp" value="tabler" /> Tabler (el de por defecto)</label>
-              <label><input type="radio" name="temaApp" value="v2" /> Diseño v2</label>
-              <label><input type="radio" name="temaApp" value="clasico" /> El de siempre (clásico)</label>
-            </fieldset>
+                <summary>Funciones en prueba y Laboratorio</summary>
             <!-- XGO-03 (funciones-en-prueba.js): «Funciones en prueba» (P8). Lo nuevo se prueba aquí antes de quedarse;
                  el primer interruptor es el diseño nuevo. En los dos temas: desde el clásico es la forma de volver. -->
             <article class="e19-medicion-item fep-card" id="funcionesEnPruebaCard" aria-labelledby="funcionesEnPruebaTitulo">

@@ -118,8 +118,9 @@
   border-bottom: 1px solid var(--e19-border-strong);
 }
 :root[data-tabler="1"] #hoyV2 .hoy-v2-areas [role="tab"] {
-  /* Sin transición: el texto cambia de color al instante y el fondo tardaba 0,16 s; en ese
-     intervalo la pestaña recién elegida quedaba blanca sobre claro (1,13:1). */
+  /* Sin transición: el texto cambia de color al instante y el fondo tardaba 0,16 s en llegar.
+     El hover no toca la elegida: en el móvil su fondo es el acento y el texto, blanco; con el
+     hover encima (o pegado tras un toque) quedaba blanco sobre gris claro (1,13:1). */
   transition: none;
   min-height: 44px;
   padding: 8px 12px;
@@ -131,7 +132,7 @@
   font-size: 14px;
   white-space: normal;
 }
-:root[data-tabler="1"] #hoyV2 .hoy-v2-areas [role="tab"]:hover {
+:root[data-tabler="1"] #hoyV2 .hoy-v2-areas [role="tab"]:not([aria-selected="true"]):hover {
   background: var(--e19-surface-sunken);
 }
 :root[data-tabler="1"] #hoyV2 .hoy-v2-areas [aria-selected="true"] {

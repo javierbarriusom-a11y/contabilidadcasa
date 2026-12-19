@@ -68,6 +68,10 @@ test("Ajustes ofrece los tres diseños en un solo grupo de opciones", () => {
   const caja = html.slice(html.indexOf('id="temaAppSelector"'), html.indexOf("</fieldset>", html.indexOf('id="temaAppSelector"')));
   assert.deepEqual([...caja.matchAll(/name="temaApp" value="([a-z0-9]+)"/g)].map((m) => m[1]), ["tabler", "v2", "clasico"]);
   assert.match(caja, /<legend/);
+  // Decisión de UX de Codex (19/12): en los ajustes generales de arriba, antes de las áreas; no dentro de un área ni de Laboratorio.
+  const pos = html.indexOf('id="temaAppSelector"');
+  assert.ok(pos > html.indexOf('id="gob7AdvisorModeToggle"') && pos < html.indexOf('id="ajustesAreas"'), "entre el modo asesor y las áreas");
+  assert.ok(pos < html.indexOf('id="ajustes-hogar"') && pos < html.indexOf('id="ajustes-laboratorio"'), "fuera de los grupos de área");
 });
 
 test("el CSS del piloto está en el sitio y en la precarga, siempre limitado a data-tabler", () => {
