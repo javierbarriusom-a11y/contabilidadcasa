@@ -39,6 +39,11 @@ que hace falta está en el repositorio.
 
 ## 2. Lo que ya está hecho (en `main` y publicado)
 
+**Desde el 19/12/2026 (al fusionar su PR) la entrada limpia es Tabler** (encargo de Codex en #854, autorizado por el propietario): v2 y el
+clásico se eligen y se recuerdan en Ajustes › «Diseño de la app» o con `?tema=v2` / `?tema=clasico`; V3 y Agenda siguen aparte. Regla, transición
+de lo guardado, vuelta atrás y evidencias en `docs/rediseno/tabler-por-defecto/TRANSICION.md`. Lo de abajo describe v2, que sigue siendo la base
+sobre la que Tabler es una capa (`data-tabler="1"`).
+
 **Desde el 19/10 el tema v2 es el de por defecto** en `https://javierbarriusom-a11y.github.io/contabilidadcasa/`, que es
 donde se trabaja y se revisa. El clásico sigue como salida con `?tema=clasico` (se recuerda en
 `localStorage["tema-preferencia"] = "clasico"`; `?tema=v2` lo olvida). Las reglas de `tema-v2.css` siguen colgando de

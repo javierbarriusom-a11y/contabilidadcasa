@@ -44,19 +44,19 @@ test("sin la bandera no cambia nada: todas las reglas cuelgan de data-tema=\"v2\
   }
 });
 
-test("desde el 19/10 el v2 es el de por defecto; el clásico sale con ?tema=clasico y se recuerda", () => {
+test("el clásico sale con ?tema=clasico y se recuerda; desde el 19/12 el de por defecto es Tabler, sobre v2", () => {
   assert.match(js, /pedido === "clasico"/);
-  assert.match(js, /pedido !== "v2" && guardado === "clasico"/);
-  assert.match(js, /if \(!clasico\) document\.documentElement\.dataset\.tema = "v2"/);
+  assert.match(js, /guardado === "v2" \|\| guardado === "clasico"/);
+  assert.match(js, /if \(tema !== "clasico"\) document\.documentElement\.dataset\.tema = "v2"/);
   const saver = read("tema-v2.js");
-  assert.match(saver, /setItem\("tema-preferencia", "clasico"\)/);
+  assert.match(saver, /setItem\("tema-preferencia", tema\)/);
   assert.match(saver, /removeItem\("tema-preferencia"\)/);
   assert.ok(read("index.html").includes('<script defer src="tema-v2.js'), "quien escribe va con defer");
   assert.ok(read("service-worker.js").includes('"./tema-v2.js"'));
   assert.ok(read("tools/build-public-site.mjs").includes('"tema-v2.js"'));
 });
 
-test("el script de <head> decide bien en los seis casos (URL, preferencia guardada, sin almacenamiento)", () => {
+test("el script de <head> decide bien en los casos de URL, preferencia guardada y sin almacenamiento", () => {
   const vm = require("node:vm");
   const src = [...js.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((code) => code.includes("tema-preferencia"));
   assert.ok(src, "falta el script en línea de la bandera");
@@ -64,14 +64,14 @@ test("el script de <head> decide bien en los seis casos (URL, preferencia guarda
     const dataset = {};
     const localStorage = { getItem: (key) => { if (brokenStorage) throw new Error("bloqueado"); return key === "tema-preferencia" ? stored : null; } };
     vm.runInNewContext(src, { window: { location: { search }, localStorage }, document: { documentElement: { dataset } }, URLSearchParams });
-    return dataset.tema || "clasico";
+    return dataset.tema !== "v2" ? "clasico" : dataset.tabler === "1" ? "tabler" : "v2";
   };
-  assert.equal(run("", null), "v2", "sin nada: v2 por defecto");
+  assert.equal(run("", null), "tabler", "sin nada: Tabler por defecto");
   assert.equal(run("?tema=clasico", null), "clasico");
   assert.equal(run("", "clasico"), "clasico", "la elección guardada se respeta");
   assert.equal(run("?tema=v2", "clasico"), "v2", "?tema=v2 manda sobre lo guardado");
-  assert.equal(run("", "v2"), "v2", "quien ya tenía v2 guardado sigue en v2");
-  assert.equal(run("", null, { brokenStorage: true }), "v2", "sin almacenamiento, v2");
+  assert.equal(run("", "v2"), "v2", "quien eligió v2 sigue en v2");
+  assert.equal(run("", null, { brokenStorage: true }), "tabler", "sin almacenamiento, Tabler");
 });
 
 test("cableado: index.html (en <head>, hoja la última), service worker y sitio público", () => {

@@ -32,9 +32,9 @@ for (const width of [390, 1280, 1440]) {
     const boton = await abrir.boundingBox();
     expect(boton.width).toBeGreaterThanOrEqual(44);
     if (movil) {
-      const ultimo = await page.locator("#barraDestinosV2 a").last().boundingBox();
-      expect(ultimo.x + ultimo.width).toBeLessThanOrEqual(boton.x);
-      expect(boton.y).toBeGreaterThanOrEqual(ultimo.y);
+      // Decisión de Codex en #872 (opción A): por debajo de 430 px Añadir flota por encima de la barra, separado en vertical.
+      const barra = await page.locator("#barraDestinosV2").boundingBox();
+      expect(boton.y + boton.height).toBeLessThanOrEqual(barra.y);
     } else {
       const lateral = await page.locator("#primarySidebar").boundingBox();
       expect(boton.x + boton.width).toBeLessThanOrEqual(lateral.width);
@@ -567,7 +567,8 @@ for (const width of [390, 1280]) {
     const plan = page.locator("#planPrevisionV2");
     const agenda = plan.locator(".prev-v2-agenda");
     const resumen = plan.locator(".prev-v2-viene");
-    await page.goto("/index.html?v3=1&agenda=1#plan");
+    // Línea base en V2 (con Tabler por defecto desde el 19/12 hay que pedirla): V3 + Agenda sin Tabler no muestra el resumen de Tabler.
+    await page.goto("/index.html?tema=v2&v3=1&agenda=1#plan");
     await page.locator('[data-plan-tab="prevision"]').click();
     await expect(agenda).toBeVisible();
     await expect(resumen).toHaveCount(0);
@@ -724,5 +725,71 @@ for (const width of [390, 1280]) {
     await expect(panel.locator("dd").first()).toContainText("987,65");
     await page.reload();
     await expect(panel.locator("select")).toBeVisible();
+  });
+}
+
+// Decisión de Codex en #872 (19/12, opción A): por debajo de 430 px «Añadir» con texto flota sobre la barra y los seis destinos tienen
+// el ancho completo; desde 430 px va al lado sin solaparse. En todos: etiquetas completas en una línea, letra ≥ 11 px, dianas ≥ 44 px, y
+// al final del desplazamiento el último control no queda bajo el botón ni bajo la barra.
+for (const width of [375, 390, 429, 430]) {
+  test(`Tabler: barra de seis destinos y Añadir a ${width} px`, async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/index.html?tema=tabler#home");
+    await expect(page.locator("#hoyV2 .hoy-v2-figure")).toBeVisible({ timeout: 15000 });
+    const enlaces = page.locator("#barraDestinosV2 a");
+    await expect(enlaces).toHaveCount(6);
+    const fab = page.locator("#anadirFabV2");
+    await expect(fab).toBeVisible();
+    await expect(fab).toContainText("Añadir");
+    const boton = await fab.boundingBox();
+    const barra = await page.locator("#barraDestinosV2").boundingBox();
+    const ultimo = await enlaces.last().boundingBox();
+    expect(boton.width).toBeGreaterThanOrEqual(44);
+    expect(boton.height).toBeGreaterThanOrEqual(44);
+    if (width < 430) {
+      expect(boton.y + boton.height).toBeLessThanOrEqual(barra.y);
+      expect(ultimo.x + ultimo.width).toBeGreaterThan(width - 70);
+    } else {
+      expect(ultimo.x + ultimo.width).toBeLessThanOrEqual(boton.x);
+    }
+    const medidas = await enlaces.evaluateAll((els) => els.map((a) => {
+      const span = a.querySelector("span");
+      const r = a.getBoundingClientRect();
+      return {
+        cortado: span ? span.scrollWidth > span.clientWidth + 1 || span.getBoundingClientRect().height > 20 : false,
+        letra: span ? parseFloat(getComputedStyle(span).fontSize) : 99,
+        ancho: r.width,
+        alto: r.height,
+      };
+    }));
+    for (const m of medidas) {
+      expect(m.cortado).toBe(false);
+      expect(m.letra).toBeGreaterThanOrEqual(11);
+      expect(Math.min(m.ancho, m.alto)).toBeGreaterThanOrEqual(44);
+    }
+    // Al final del desplazamiento, el último elemento pulsable del contenido queda por encima del botón y de la barra.
+    // La página puede crecer al desplazarse (contenido diferido): se baja hasta que el alto se estabiliza.
+    let alto = -1;
+    for (let i = 0; i < 10; i += 1) {
+      const nuevo = await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); return document.documentElement.scrollHeight; });
+      await page.waitForTimeout(400);
+      if (nuevo === alto) break;
+      alto = nuevo;
+    }
+    const libre = await page.evaluate(() => {
+      const fab = document.querySelector("#anadirFabV2").getBoundingClientRect();
+      const barra = document.querySelector("#barraDestinosV2").getBoundingClientRect();
+      const tope = Math.min(fab.top, barra.top);
+      const visibles = [...document.querySelectorAll("main a, main button, main summary, main input, main select")]
+        .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0 && r.bottom > 0);
+      const ultimo = visibles.sort((a, b) => b.bottom - a.bottom)[0];
+      return { ultimo: ultimo ? ultimo.bottom : 0, tope, fin: document.querySelector("#mainContent").getBoundingClientRect().bottom };
+    });
+    expect(libre.ultimo).toBeLessThanOrEqual(libre.tope + 1);
+    // Y todo el contenido, no solo el último control: el cuerpo reserva la barra y el botón.
+    expect(libre.fin).toBeLessThanOrEqual(libre.tope + 1);
   });
 }
