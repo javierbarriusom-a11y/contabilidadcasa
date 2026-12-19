@@ -139,6 +139,7 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 - **Titular de Hoy (Tabler) contrastado con un cálculo independiente:** mínimo hasta el cobro 12.621 € − 3.398 € de ajuste al saldo de hoy − 1.500 € de suelo = 7.723 €, lo que se ve (demo). Sin divergencia.
 - **Evidencias y transición:** `docs/rediseno/tabler-por-defecto/TRANSICION.md` (regla, tabla de lo guardado, vuelta atrás, capturas a 390/1280 en claro, oscuro y cifras ocultas, recorrido por las seis pantallas, preferencias con recarga, pestaña nueva, sin conexión y sin almacenamiento). Control desde la entrada limpia necesita #870.
 - **Validación:** `npm run verify` código 0 (`npm test` **7.548/7.548**). Batería de Chromium (e2e + a11y): ver la PR. Sin probar aquí: WebKit (lo hace el CI) e iPhone real.
+- **CI de 3127987c (axe, dianas a 1440 px):** la casilla del modo asesor (18 px) quedaba pegada al resumen «Diseño de la app» (WCAG 2.5.8). `#temaAppPliegue` con 8 px de margen superior; la prueba de dianas, Tabler, N38 y XGO-01 pasan en local (29/29).
 
 ## Cierre de sesión — 19 de diciembre de 2026 (1): nuevo reparto Codex dirige / Claude programa; #866 y #867 publicadas; prueba de coherencia del cambio de fecha de Agenda
 
