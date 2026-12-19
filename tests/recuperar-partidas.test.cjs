@@ -83,3 +83,37 @@ test("la app lo carga, lo publica y lo cablea al botón de Ajustes", () => {
   const cuerpo = app.slice(app.indexOf("function confirmLostPlanningRowsRecovery"), app.indexOf("function undoLostPlanningRowsRecovery"));
   assert.doesNotMatch(cuerpo, /applyPersistedPayload|restore_finance_snapshot/);
 });
+
+test("distingue lo que coincide con el fallo (un solo mes vivo) de los posibles meses ausentes", () => {
+  const otra = (mes) => ({ ...fila(mes), id: "custom-academia", label: "Academia" });
+  const r = motor.findLost({
+    currentRows: [fila("2026-12"), otra("2026-12"), otra("2027-02")],
+    snapshots: [copia("2026-12-12T10:00:00Z", [fila("2026-12"), fila("2027-01"), otra("2026-12"), otra("2027-01"), otra("2027-02")])],
+  });
+  const porMes = Object.fromEntries(r.candidates.map((c) => [`${c.row.id}|${c.monthKey}`, c]));
+  assert.equal(porMes["custom-gimnasio|2027-01"].evidence, "patron-871");
+  assert.equal(porMes["custom-gimnasio|2027-01"].selected, true);
+  assert.equal(porMes["custom-academia|2027-01"].evidence, "posible");
+  assert.equal(porMes["custom-academia|2027-01"].selected, false);
+});
+
+test("undo retira solo lo recuperado e intacto: lo añadido o editado después se queda", () => {
+  const { rows } = motor.restore([fila("2026-12")], [{ row: fila("2027-01") }, { row: fila("2027-02") }]);
+  const huellas = Object.fromEntries(rows.slice(1).map((r) => [motor.keyOf(r), motor.fingerprintOf(r)]));
+  // Después de recuperar: se añade B (otro mes y otra partida) y se edita febrero.
+  const despues = rows.map((r) => (r.monthKey === "2027-02" ? { ...r, plannedValue: 99 } : r));
+  despues.push(fila("2027-03"), { ...fila("2027-01"), id: "custom-otra" });
+  const congelada = JSON.stringify(despues);
+  const { rows: tras, removed, kept } = motor.undo(despues, huellas);
+  assert.equal(JSON.stringify(despues), congelada);
+  assert.deepEqual(removed.map((r) => r.monthKey), ["2027-01"]);
+  assert.equal(kept, 1);
+  assert.deepEqual(tras.map((r) => `${r.id}|${r.monthKey}|${r.plannedValue}`), [
+    "custom-gimnasio|2026-12|40", "custom-gimnasio|2027-02|99", "custom-gimnasio|2027-03|40", "custom-otra|2027-01|40",
+  ]);
+});
+
+test("la huella no depende del orden de las claves", () => {
+  assert.equal(motor.fingerprintOf({ a: 1, b: { c: 2, d: 3 } }), motor.fingerprintOf({ b: { d: 3, c: 2 }, a: 1 }));
+  assert.notEqual(motor.fingerprintOf({ a: 1 }), motor.fingerprintOf({ a: 2 }));
+});

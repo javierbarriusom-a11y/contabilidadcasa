@@ -13,6 +13,10 @@
  *     papelera sin dejar marca no se distingue de uno perdido: por eso nada se recupera sin la vista previa y la confirmación.
  *   · De cada mes se toma la versión de la copia más reciente que lo tenía (el último importe que vio el hogar).
  *   · Los meses cerrados se señalan (`closed`): restaurarlos cambia el plan de un cierre ya firmado, y van desmarcados por defecto.
+ *   · Ninguna ausencia es una pérdida confirmada: un mes quitado a mano puede no dejar marca. Se distinguen dos grados (revisión de
+ *     Codex en #875, 19/12): `evidence: "patron-871"` cuando la serie conserva hoy un único mes, que es exactamente lo que dejaba el
+ *     fallo (van marcados), y `evidence: "posible"` en el resto (van desmarcados: el hogar decide).
+ *   · `undo` solo retira las filas añadidas que siguen intactas; un mes editado después, o cualquier fila añadida luego, se queda.
  *
  * Motor puro: sin DOM, red ni almacenamiento. `restore` devuelve una lista nueva; no toca la que recibe.
  */
@@ -22,7 +26,7 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.FinanceRecuperarPartidas = api;
 })(typeof window !== "undefined" ? window : globalThis, function factoryRecuperarPartidas() {
-  const SCHEMA_ID = "recuperar-partidas.v1";
+  const SCHEMA_ID = "recuperar-partidas.v2";
 
   function monthOf(row = {}) {
     return String(row.monthKey || row.startMonthKey || "");
@@ -59,10 +63,11 @@
    */
   function findLost({ currentRows = [], snapshots = [], isExcluded = () => false, isClosedMonth = () => false } = {}) {
     const present = new Set();
-    const liveSeries = new Set();
+    const liveSeries = new Map();
     (Array.isArray(currentRows) ? currentRows : []).filter(usable).forEach((row) => {
+      if (present.has(keyOf(row))) return;
       present.add(keyOf(row));
-      liveSeries.add(seriesOf(row));
+      liveSeries.set(seriesOf(row), (liveSeries.get(seriesOf(row)) || 0) + 1);
     });
     const ordered = (Array.isArray(snapshots) ? snapshots : []).slice().sort((a, b) => timeOf(a) - timeOf(b));
     const found = new Map();
@@ -83,7 +88,8 @@
         return;
       }
       const closed = Boolean(isClosedMonth(monthOf(item.row)));
-      candidates.push({ ...item, monthKey: monthOf(item.row), closed, selected: !closed });
+      const evidence = liveSeries.get(seriesOf(item.row)) === 1 ? "patron-871" : "posible";
+      candidates.push({ ...item, monthKey: monthOf(item.row), closed, evidence, selected: !closed && evidence === "patron-871" });
     });
     candidates.sort((a, b) => String(a.row.label || "").localeCompare(String(b.row.label || ""), "es") || a.monthKey.localeCompare(b.monthKey) || a.key.localeCompare(b.key));
     return { schemaId: SCHEMA_ID, scanned: ordered.length, candidates, excluded };
@@ -105,5 +111,36 @@
     return { rows, added };
   }
 
-  return Object.freeze({ SCHEMA_ID, keyOf, findLost, restore });
+  function stable(value) {
+    if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
+    if (value && typeof value === "object") {
+      return `{${Object.keys(value).sort().filter((k) => value[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stable(value[k])}`).join(",")}}`;
+    }
+    return JSON.stringify(value === undefined ? null : value);
+  }
+
+  /** Huella estable de una fila, para saber si sigue intacta. */
+  function fingerprintOf(row) {
+    return stable(row);
+  }
+
+  /**
+   * Deshace una recuperación sin tocar nada posterior: retira solo las filas cuyo mes se recuperó y que siguen idénticas a como quedaron
+   * (`addedFingerprints`: { clave: huella }). Lo editado después y lo añadido luego se queda. Devuelve una lista nueva.
+   */
+  function undo(currentRows = [], addedFingerprints = {}) {
+    const pending = new Map(Object.entries(addedFingerprints || {}));
+    const removed = [];
+    const rows = (Array.isArray(currentRows) ? currentRows : []).filter((row) => {
+      if (!usable(row)) return true;
+      const key = keyOf(row);
+      if (!pending.has(key) || pending.get(key) !== fingerprintOf(row)) return true;
+      pending.delete(key);
+      removed.push(row);
+      return false;
+    });
+    return { rows, removed, kept: pending.size };
+  }
+
+  return Object.freeze({ SCHEMA_ID, keyOf, fingerprintOf, findLost, restore, undo });
 });
