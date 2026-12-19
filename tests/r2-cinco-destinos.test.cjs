@@ -14,9 +14,10 @@ const Nav = require("../views/navegacion-v2.js");
 
 const vistas = [...html.matchAll(/<section[^>]*class="[^"]*view-section[^"]*"[^>]*>/g)].map((m) => (m[0].match(/id="([^"]+)"/) || [])[1]).filter(Boolean);
 
-test("R2 · cinco destinos, con la pregunta del diseño, en su orden", () => {
+test("R2 · los destinos, con la pregunta del diseño, en su orden (Control financiero tras Hoy desde #869)", () => {
   assert.deepEqual(Nav.DESTINOS.map((d) => [d.nombre, d.pregunta]), [
     ["Hoy", "¿Vamos bien?"],
+    ["Control financiero", "¿Cuadran las cuentas?"],
     ["Movimientos", "¿Qué ha pasado?"],
     ["Plan", "¿Qué viene?"],
     ["Patrimonio", "¿Cuánto tenemos y debemos?"],
@@ -51,7 +52,7 @@ test("R2 · cada entrada y cada «Más» lleva a una pantalla de su destino, y e
 test("R2 · el menú: buscador arriba, el destino actual marcado y su «Más» con la pantalla actual", () => {
   const menu = Nav.menuHtml("deuda-contratos");
   assert.match(menu, /^<div class="nav-v2-fila"><button type="button" class="nav-v2-buscar" data-e17-open="launcher"[^>]*>.*Buscar o hacer….*⌘K.*Añadir/);
-  assert.equal((menu.match(/class="nav-v2-destino[ "]/g) || []).length, 5);
+  assert.equal((menu.match(/class="nav-v2-destino[ "]/g) || []).length, 6);
   assert.match(menu, /data-destino="patrimonio"><a href="#patrimonio-resumen" aria-current="true">/); // N3: Patrimonio entra por su Resumen
   assert.match(menu, /<a href="#deuda-contratos" aria-current="page">Contratos de deuda<\/a>/);
   assert.equal((menu.match(/class="nav-v2-mas"/g) || []).length, 1, "solo el «Más» del destino actual");
@@ -63,9 +64,9 @@ test("R2 · el menú: buscador arriba, el destino actual marcado y su «Más» c
   assert.match(Nav.pieHtml("ajustes", "Local · guardado a las 14:49"), /<a class="nav-v2-pie-enlace" href="#ajustes" aria-current="page"><strong>Ajustes<\/strong><small>Local · guardado a las 14:49<\/small><\/a>/);
 });
 
-test("R2 · la barra inferior: cinco destinos con icono y nombre, el actual marcado", () => {
+test("R2 · la barra inferior: seis destinos con icono y nombre, el actual marcado", () => {
   const barra = Nav.barraHtml("cierre");
-  assert.equal((barra.match(/<li><a href="#/g) || []).length, 5);
+  assert.equal((barra.match(/<li><a href="#/g) || []).length, 6);
   assert.match(barra, /<a href="#movements" data-destino="movimientos" aria-current="page"><svg[^>]*aria-hidden="true"/);
   assert.equal((barra.match(/aria-current/g) || []).length, 1);
 });
@@ -74,7 +75,7 @@ test("R2 · cableado: contenedores, script, la llamada de setActiveView y los es
   assert.match(html, /<nav class="nav-destinos-v2" id="navDestinosV2" aria-label="Destinos" hidden><\/nav>\s*<nav class="side-nav"/);
   assert.match(html, /<nav class="nav-pie-v2" id="navPieV2" aria-label="Ajustes y ayuda" hidden><\/nav>/);
   assert.match(html, /<\/aside>\s*<!--[^]*?-->\s*<nav class="barra-destinos-v2" id="barraDestinosV2" aria-label="Destinos" hidden><\/nav>/);
-  assert.match(html, /<script defer src="views\/navegacion-v2\.js\?v=(?:20261127r2|20261128barra|20261129n3|20261129n3cx1|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36)"><\/script>/);
+  assert.match(html, /<script defer src="views\/navegacion-v2\.js\?v=(?:20261127r2|20261128barra|20261129n3|20261129n3cx1|20261130n26|20261130n34|20261201n37|20261201n44|20261201n36|20261219c869)"><\/script>/);
   assert.match(app, /renderE17ViewGuide\(viewId\);\n  globalThis\.renderNavegacionV2\?\.\(viewId\);/);
   // El menú de siempre solo se esconde cuando los destinos se han pintado (si el script falla, se ve entero).
   assert.match(css, /\.sidebar:has\(> #navDestinosV2:not\(\[hidden\]\)\) \.side-nav > :is\(\.nav-section-label, \.nav-primary-link, \.e17-nav-actions\) \{\s*display: none;/);

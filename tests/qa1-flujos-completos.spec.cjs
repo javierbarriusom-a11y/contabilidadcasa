@@ -14645,8 +14645,8 @@ test.describe("R2 · Cinco destinos", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/index.html#home");
     const menu = page.locator("#navDestinosV2");
-    await expect(menu.locator(".nav-v2-destino")).toHaveCount(5);
-    await expect(menu.locator(".nav-v2-destino strong")).toHaveText(["Hoy", "Movimientos", "Plan", "Patrimonio", "Decidir"]);
+    await expect(menu.locator(".nav-v2-destino")).toHaveCount(6); // #869: Control financiero tras Hoy
+    await expect(menu.locator(".nav-v2-destino strong")).toHaveText(["Hoy", "Control financiero", "Movimientos", "Plan", "Patrimonio", "Decidir"]);
     await expect(menu.locator('.nav-v2-destino[data-destino="plan"] small')).toHaveText("¿Qué viene?");
     await expect(menu.locator('a[href="#home"]')).toHaveAttribute("aria-current", "page");
     // Las entradas de siempre no se ven (cada una está en un destino, en su «Más» o en el pie), pero siguen en el DOM.
@@ -14654,7 +14654,7 @@ test.describe("R2 · Cinco destinos", () => {
     await expect(page.locator('.side-nav a.nav-primary-link[href="#cierre"]')).toHaveCount(1);
     await expect(page.locator("#advancedNav > summary")).toContainText("Más pantallas");
     // En cada destino, con su «Más» abierto, el menú cabe en la ventana; y una pantalla que solo está en «Más pantallas» no lo abre.
-    for (const [ruta, destino, actual] of [["home", "hoy", null], ["cierre", "movimientos", "Cierre del mes"], ["presupuesto-mes", "plan", "Presupuesto del mes"], ["deuda-contratos", "patrimonio", "Contratos de deuda"], ["escenario-guardados", "decidir", "Escenarios guardados"], ["mapa-calor", "plan", null]]) {
+    for (const [ruta, destino, actual] of [["home", "hoy", null], ["control-cuentas", "control", null], ["cierre", "movimientos", "Cierre del mes"], ["presupuesto-mes", "plan", "Presupuesto del mes"], ["deuda-contratos", "patrimonio", "Contratos de deuda"], ["escenario-guardados", "decidir", "Escenarios guardados"], ["mapa-calor", "plan", null]]) {
       await page.evaluate((h) => { location.hash = h; }, ruta);
       await expect(menu.locator(`.nav-v2-destino[data-destino="${destino}"]`)).toHaveClass(/es-activo/);
       if (actual) await expect(menu.locator('.nav-v2-mas a[aria-current="page"]')).toHaveText(actual);
@@ -14685,7 +14685,7 @@ test.describe("R2 · Cinco destinos", () => {
     await page.goto("/index.html#home");
     const barra = page.locator("#barraDestinosV2");
     await expect(barra).toBeVisible();
-    await expect(barra.locator("a")).toHaveText(["Hoy", "Movimientos", "Plan", "Patrimonio", "Decidir"]);
+    await expect(barra.locator("a")).toHaveText(["Hoy", "Control", "Movimientos", "Plan", "Patrimonio", "Decidir"]); // #869
     await expect(barra.locator('a[href="#home"]')).toHaveAttribute("aria-current", "page");
     const caja = await barra.boundingBox();
     expect(caja.y + caja.height, "pegada abajo").toBeGreaterThan(838);
@@ -14729,7 +14729,7 @@ test.describe("R2 · Cinco destinos", () => {
     await expect(barra).not.toHaveAttribute("data-escribiendo", "");
     // Con el menú abierto, tampoco; el menú lleva los mismos destinos.
     await page.locator("#mobileNavToggle").click();
-    await expect(page.locator("#navDestinosV2 .nav-v2-destino")).toHaveCount(5);
+    await expect(page.locator("#navDestinosV2 .nav-v2-destino")).toHaveCount(6);
     expect(await barra.evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
     await page.locator("#mobileNavToggle").click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

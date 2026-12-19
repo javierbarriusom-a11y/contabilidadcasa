@@ -396,7 +396,7 @@ const CANONICAL_DECISIONS_KEY = "canonicalDecisionsV1";
 const DECISION_WORKFLOW_KEY = "decisionWorkflowV1";
 
 const viewTitles = {
-  "control-cuentas": { eyebrow: "Hoy", title: "Control de cuentas" },
+  "control-cuentas": { eyebrow: "Control", title: "Control financiero" },
   home: {
     // Hoy.pdf: la cabecera genérica queda oculta en Hoy (ver setActiveView/renderE17ViewGuide) a
     // favor del propio título «Qué necesita tu atención» de #home — este par solo alimenta ya el
