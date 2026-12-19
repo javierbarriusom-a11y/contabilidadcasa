@@ -12,7 +12,7 @@
   }
   :root[data-tabler="1"] #primarySidebar .brand-block {
     gap: 8px;
-    margin-bottom: 20px;
+    margin-bottom: 14px;
   }
   :root[data-tabler="1"] #primarySidebar .brand-block strong {
     font-size: 15px;
@@ -39,7 +39,8 @@
   border-radius: var(--tabler-radio);
 }
 :root[data-tabler="1"] #navDestinosV2 .nav-v2-destino > a {
-  padding: 9px 10px;
+  /* 46 px de alto, como en V2: el menú con «Más» abierto cabe en 900 px (antes 912 px, con barra de desplazamiento). */
+  padding: 5px 10px;
   gap: 10px;
   line-height: 1.35;
 }
@@ -117,6 +118,9 @@
   border-bottom: 1px solid var(--e19-border-strong);
 }
 :root[data-tabler="1"] #hoyV2 .hoy-v2-areas [role="tab"] {
+  /* Sin transición: el texto cambia de color al instante y el fondo tardaba 0,16 s; en ese
+     intervalo la pestaña recién elegida quedaba blanca sobre claro (1,13:1). */
+  transition: none;
   min-height: 44px;
   padding: 8px 12px;
   border-radius: 0;

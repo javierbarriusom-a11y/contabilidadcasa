@@ -567,7 +567,8 @@ for (const width of [390, 1280]) {
     const plan = page.locator("#planPrevisionV2");
     const agenda = plan.locator(".prev-v2-agenda");
     const resumen = plan.locator(".prev-v2-viene");
-    await page.goto("/index.html?v3=1&agenda=1#plan");
+    // Línea base en V2 (con Tabler por defecto desde el 19/12 hay que pedirla): V3 + Agenda sin Tabler no muestra el resumen de Tabler.
+    await page.goto("/index.html?tema=v2&v3=1&agenda=1#plan");
     await page.locator('[data-plan-tab="prevision"]').click();
     await expect(agenda).toBeVisible();
     await expect(resumen).toHaveCount(0);

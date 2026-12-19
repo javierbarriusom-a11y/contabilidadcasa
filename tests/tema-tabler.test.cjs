@@ -14,30 +14,60 @@ function visitar(search, sessionStorage, localStorage) {
   return dataset;
 }
 
-test("Tabler se superpone a V2 por pestaña, sin escribir la preferencia del dispositivo", () => {
-  const datos = new Map();
+// 19/12/2026 (#854): Tabler es el de por defecto. Manda la URL; sin URL, lo guardado (v2 o clásico); sin nada, Tabler.
+// La marca de sesión del piloto («piloto-tabler») ya no decide nada y se borra para que no anule una elección posterior.
+test("Tabler por defecto; v2 y clásico guardados se respetan; la URL manda; la marca de sesión ya no cuenta", () => {
+  const datos = new Map([["piloto-tabler", "1"]]);
   const sesion = {
     getItem: (clave) => datos.get(clave),
     setItem: (clave, valor) => datos.set(clave, valor),
     removeItem: (clave) => datos.delete(clave),
   };
-  const local = { getItem: () => "clasico" };
-  const piloto = { tema: "v2", tabler: "1" };
-  assert.deepEqual(visitar("", sesion, local), {});
-  assert.deepEqual(visitar("?tema=tabler", sesion, local), piloto);
-  assert.deepEqual(visitar("?agenda=1&v3=0", sesion, local), piloto);
-  assert.deepEqual(visitar("", undefined, local), {});
-  assert.deepEqual(visitar("?tema=clasico", sesion, local), {});
-  assert.deepEqual(visitar("", sesion, local), {});
-  visitar("?tema=tabler", sesion, local);
-  assert.deepEqual(visitar("?tema=v2", sesion, local), { tema: "v2" });
-  assert.equal(datos.size, 0);
+  const guardado = (valor) => ({ getItem: (clave) => (clave === "tema-preferencia" ? valor : null) });
+  const tabler = { tema: "v2", tabler: "1" };
+  assert.deepEqual(visitar("", sesion, guardado(null)), tabler, "entrada limpia: Tabler");
+  assert.equal(datos.size, 0, "la marca antigua del piloto se borra");
+  assert.deepEqual(visitar("", sesion, guardado("clasico")), {}, "el clásico guardado se respeta");
+  assert.deepEqual(visitar("", sesion, guardado("v2")), { tema: "v2" }, "v2 guardado se respeta");
+  assert.deepEqual(visitar("?tema=tabler&v3=1&agenda=1", sesion, guardado("clasico")), tabler, "el enlace combinado manda en esa carga");
+  assert.deepEqual(visitar("?tema=v2", sesion, guardado(null)), { tema: "v2" });
+  assert.deepEqual(visitar("?tema=clasico", sesion, guardado(null)), {});
+  assert.deepEqual(visitar("?v3=1&agenda=1", sesion, guardado(null)), tabler, "V3 y Agenda no deciden el tema");
+  assert.deepEqual(visitar("", sesion, guardado("tabler-raro")), tabler, "un valor desconocido no rompe: Tabler");
 });
 
-test("sin almacenamiento, Tabler solo se activa por URL", () => {
+test("sin almacenamiento manda la URL y, sin ella, Tabler", () => {
   assert.deepEqual(visitar("?tema=tabler"), { tema: "v2", tabler: "1" });
-  assert.deepEqual(visitar(""), { tema: "v2" });
+  assert.deepEqual(visitar(""), { tema: "v2", tabler: "1" });
+  assert.deepEqual(visitar("?tema=v2"), { tema: "v2" });
   assert.deepEqual(visitar("?tema=clasico"), {});
+});
+
+test("tema-v2.js recuerda v2 y clásico, y elegir Tabler olvida la elección (vuelve al de por defecto)", () => {
+  const vm = require("node:vm");
+  const correr = (search, inicial) => {
+    const datos = new Map(inicial ? [["tema-preferencia", inicial]] : []);
+    const localStorage = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v), removeItem: (k) => datos.delete(k) };
+    const contexto = { window: { localStorage }, location: { search, href: "https://x.test/app/" + search }, document: { readyState: "complete", getElementById: () => null }, URLSearchParams, URL };
+    contexto.globalThis = contexto;
+    vm.runInNewContext(leer("tema-v2.js"), contexto);
+    return { valor: datos.get("tema-preferencia") ?? null, api: contexto.FinanceTemaApp };
+  };
+  assert.equal(correr("?tema=v2", null).valor, "v2");
+  assert.equal(correr("?tema=clasico", "v2").valor, "clasico");
+  assert.equal(correr("?tema=tabler", "clasico").valor, null);
+  assert.equal(correr("", "v2").valor, "v2", "sin parámetro no se toca");
+  assert.equal(correr("?tema=otro", "v2").valor, "v2");
+  const { api } = correr("", null);
+  assert.equal(api.urlTema("https://x.test/app/?v3=1#movements", "v2"), "https://x.test/app/?v3=1&tema=v2#ajustes");
+  assert.equal(api.urlTema("https://x.test/app/", "raro"), "https://x.test/app/?tema=tabler#ajustes");
+});
+
+test("Ajustes ofrece los tres diseños en un solo grupo de opciones", () => {
+  const html = leer("index.html");
+  const caja = html.slice(html.indexOf('id="temaAppSelector"'), html.indexOf("</fieldset>", html.indexOf('id="temaAppSelector"')));
+  assert.deepEqual([...caja.matchAll(/name="temaApp" value="([a-z0-9]+)"/g)].map((m) => m[1]), ["tabler", "v2", "clasico"]);
+  assert.match(caja, /<legend/);
 });
 
 test("el CSS del piloto está en el sitio y en la precarga, siempre limitado a data-tabler", () => {

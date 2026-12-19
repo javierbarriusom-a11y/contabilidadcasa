@@ -71,7 +71,7 @@ test("las decisiones se guardan en este navegador y un almacenamiento roto o aje
 
 test("el interruptor del diseño nuevo recarga con ?tema=… en Ajustes: tema-v2.js sigue siendo el único que guarda la elección", () => {
   assert.equal(fep.urlTema("https://x.test/contabilidadcasa/index.html?tema=v2#movements", false), "https://x.test/contabilidadcasa/index.html?tema=clasico#ajustes");
-  assert.equal(fep.urlTema("https://x.test/contabilidadcasa/?a=1", true), "https://x.test/contabilidadcasa/?a=1&tema=v2#ajustes");
+  assert.equal(fep.urlTema("https://x.test/contabilidadcasa/?a=1", true), "https://x.test/contabilidadcasa/?a=1&tema=tabler#ajustes");
   const js = read("funciones-en-prueba.js");
   assert.ok(!/localStorage\.setItem\(\s*["']tema-preferencia/.test(js), "no escribe la preferencia de tema");
   assert.match(js, /role="switch" aria-checked="\$\{on\}"/);
