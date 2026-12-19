@@ -1,6 +1,6 @@
 # Dirección de producto y arquitectura · Finanzas Casa
 
-Codex dirige arquitectura, prioridades, roadmap, UX, pruebas de integración y seguimiento de entregas. Claude Code desarrolla en paralelo motores, persistencia y acciones según el contrato acordado en GitHub. El propietario decide cambios de criterio financiero, redundancias, recortes y publicación visual. Se conserva el [inventario completo](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md), incluidos los trabajos parciales y su procedencia.
+Codex dirige arquitectura, prioridades, roadmap, UX, pruebas de integración y seguimiento de entregas. Claude Code implementa funcionalidad, datos e interfaz, prueba y publica tras la revisión de Codex según el protocolo compartido. El propietario decide cambios de criterio financiero, redundancias, recortes y publicación visual. Se conserva el [inventario completo](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md), incluidos los trabajos parciales y su procedencia.
 
 ## Dos vías simultáneas
 

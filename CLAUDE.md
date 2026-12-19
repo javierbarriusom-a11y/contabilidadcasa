@@ -2,7 +2,7 @@
 
 ## Dirección permanente del proyecto
 
-Codex dirige la arquitectura de la solución, el roadmap de desarrollo y funcionalidades y la UX/UI. Leer [el roadmap compartido](docs/ROADMAP_CONTROL.md) al arrancar junto al estado vivo y la coordinación. Claude Code continúa con motores y datos en paralelo. Acordar por GitHub las dependencias, sin exigir al propietario que retransmita las tareas.
+Codex dirige la arquitectura de la solución, el roadmap de desarrollo y funcionalidades y la UX/UI. Leer [el roadmap compartido](docs/ROADMAP_CONTROL.md) al arrancar junto al estado vivo y la coordinación. Claude Code programa toda la aplicación, incluida la interfaz, y publica tras la revisión de Codex. Al empezar, consultar el hilo #854 y las PR pendientes. Acordar por GitHub las dependencias, sin exigir al propietario que retransmita las tareas.
 
 En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
 
@@ -15,11 +15,11 @@ reciente (lo anterior al 15/11/2026 está archivado, sin resumir, en `docs/histo
 
 ## Coordinación con Codex
 
-Después de `docs/ESTADO_VIVO.md`, lee [el protocolo compartido](docs/COORDINACION_IA.md) y comprueba las reservas de las PR abiertas. Trabaja en `claude/*` sobre funcionalidad y datos. Reutiliza los componentes actuales. Coordina los cambios de presentación con Codex y respeta sus ramas.
+Después de `docs/ESTADO_VIVO.md`, lee [el protocolo compartido](docs/COORDINACION_IA.md) y comprueba las reservas de las PR abiertas. Trabaja en `claude/*` sobre funcionalidad, datos e interfaz. Reutiliza los componentes actuales. Coordina los cambios de presentación con Codex y respeta sus ramas.
 
 Ninguna decisión de UX puede eliminar funcionalidades. Se permite agrupar o unir funciones compatibles conservando todas las acciones y opciones. Ante cualquier redundancia o discrepancia, consulta siempre al propietario y espera su decisión explícita antes de intervenir en esa parte. Esta regla también rige las propuestas de recorte del backlog.
 
-La autorización para fusionar con CI en verde se limita a tus PR exclusivamente funcionales. Las PR visuales las fusiona el propietario. Activar un rediseño por defecto requiere su aprobación escrita en la PR. Esta excepción prevalece sobre las reglas generales de publicación. Claude mantiene el estado general y Codex el cierre visual según el protocolo.
+Claude Code fusiona y publica las entregas funcionales y visuales tras revisión favorable de Codex sobre la versión final y CI verde. Para cada entrega visual se conserva la aprobación del propietario. Activar un rediseño por defecto requiere autorización escrita específica. El propietario ha autorizado la publicación de #866 con Tabler opcional. Esta regla sustituye el reparto anterior.
 
 ## Publicación: este es el repositorio vivo
 
@@ -63,14 +63,14 @@ cada turno antes de `git add`/`commit`/`push`):
 Confirmado después, ya explícitamente sobre la fusión: la autorización llega hasta
 el final del recorrido, no solo hasta el push.
 
-El ciclo completo, sin preguntar en ningún punto:
+Ciclo de entrega conforme al protocolo de revisión y a las autorizaciones vigentes
 
 1. **Validar** (`npm run verify`, o como mínimo `npm test` diciéndolo).
 2. **Actualizar `PROJECT_STATE.md`** —y `BACKLOG_STATUS.md` si cambia el estado de
    una entrega— con las cifras reales de esa validación, nunca inventadas.
 3. **Commit y push** a la rama de trabajo en curso.
 4. **Abrir el PR** (en borrador) y esperar a su CI.
-5. **Fusionar a `main` en cuanto el CI esté en verde**, con lo que el sitio se
+5. **Fusionar a `main` tras revisión favorable de Codex sobre el último SHA, CI verde y autorización aplicable**, con lo que el sitio se
    despliega solo vía `.github/workflows/pages.yml`.
 
 Los frenos que siguen puestos, y que no dependen de la prisa:
