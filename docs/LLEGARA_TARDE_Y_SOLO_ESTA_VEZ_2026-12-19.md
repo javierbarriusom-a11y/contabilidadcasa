@@ -50,8 +50,8 @@ propietario. Sin datos del hogar.
   selector admite fechas hasta el **día 10 del mes siguiente**, y **solo** cuando se abre desde «Llegará tarde» (el selector de «Solo esta vez»
   en la Agenda sigue limitado al mismo mes). La ocurrencia sigue siendo del mes original en presupuesto y cierre; solo cambia el día en que la
   previsión diaria la descuenta. Más allá del día 10, el error junto al campo lo dice y ofrece «No sé cuándo». Descartada la (b) («dentro del mes»),
-  que dejaba sin respuesta el caso que motiva la función. Queda abierto (punto 4) si «Aún no» de los cobros recibe el mismo margen: el propietario
-  habló solo de «Llegará tarde»; se consulta antes de construirlo.
+  que dejaba sin respuesta el caso que motiva la función. **Cobros, DECIDIDO el 19/12/2026:** «Aún no» recibe el mismo selector y el mismo
+  margen (hasta el día 10 del mes siguiente); el propietario: «aplica el mismo margen a los cobros». Una sola regla para cargos y cobros.
 - **Accesibilidad y estados:** el selector es el mismo (campo de fecha con etiqueta, error junto al campo para «otro mes», «pasado» o «igual»;
   anuncio por `aria-live`; foco al botón de la bandeja tras aplicar o deshacer; 44 px; 390 px sin desbordar). Vacío: sin esperados, la bandeja no se
   pinta. Error de almacenamiento: el mismo aviso que hoy.
