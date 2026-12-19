@@ -242,7 +242,10 @@
 @media (min-width: 430px) and (max-width: 860px) {
   :root[data-tabler="1"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) #barraDestinosV2 ul {
     padding-right: 64px;
-    grid-template-columns: 1fr 1fr 1.65fr 1fr 1.55fr 1.15fr; /* #869: Control tras Hoy */
+    /* #869: Control tras Hoy. CI de #872 (opción A): con pesos fijos, a 430 px y con fuentes anchas (DejaVu Sans, la del CI)
+       «Movimientos» no cabía; cada columna toma el ancho de su nombre (al menos 44 px de diana) y el resto se reparte entre ellas. */
+    grid-template-columns: repeat(6, minmax(44px, auto));
+    justify-content: space-between;
   }
   /* CI de #872 con #870 (Safari y Chromium del CI): con seis destinos y Añadir al lado, «Movimientos» a 11 px puede partirse en dos líneas
      y la barra sube a 70 px; el cuerpo solo dejaba 66 libres. Se deja en 11 px (N115: nada por debajo) y el cuerpo reserva 74 px. */

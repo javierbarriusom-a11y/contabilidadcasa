@@ -44,5 +44,6 @@ test("título de la pantalla y aviso inicial sin pedir el piloto", () => {
 
 test("la barra del móvil reparte seis columnas en v2 y en Tabler", () => {
   assert.match(read("tema-v2.css"), /\.barra-destinos-v2 ul \{\s*display: grid;\s*\/\*[^*]*\*\/\s*grid-template-columns: 1fr 1fr 1\.45fr 1fr 1\.35fr 1fr;/);
-  assert.match(read("tema-tabler.css"), /grid-template-columns: 1fr 1fr 1\.65fr 1fr 1\.55fr 1\.15fr;/);
+  // Tabler con Añadir al lado (430-860 px, opción A de #872): seis columnas al ancho de cada nombre, con 44 px de diana como mínimo.
+  assert.match(read("tema-tabler.css"), /grid-template-columns: repeat\(6, minmax\(44px, auto\)\);/);
 });

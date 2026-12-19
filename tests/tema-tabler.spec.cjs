@@ -731,12 +731,14 @@ for (const width of [390, 1280]) {
 // Decisión de Codex en #872 (19/12, opción A): por debajo de 430 px «Añadir» con texto flota sobre la barra y los seis destinos tienen
 // el ancho completo; desde 430 px va al lado sin solaparse. En todos: etiquetas completas en una línea, letra ≥ 11 px, dianas ≥ 44 px, y
 // al final del desplazamiento el último control no queda bajo el botón ni bajo la barra.
-for (const width of [375, 390, 429, 430]) {
-  test(`Tabler: barra de seis destinos y Añadir a ${width} px`, async ({ page }) => {
+// «ancha»: la barra con DejaVu Sans, la fuente ancha del CI (en local la del sistema es más estrecha y escondía el corte a 430 px).
+for (const fuente of ["sistema", "ancha"]) for (const width of [375, 390, 429, 430]) {
+  test(`Tabler: barra de seis destinos y Añadir a ${width} px (fuente ${fuente})`, async ({ page }) => {
     test.setTimeout(60000);
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/index.html?tema=tabler#home");
     await expect(page.locator("#hoyV2 .hoy-v2-figure")).toBeVisible({ timeout: 15000 });
+    if (fuente === "ancha") await page.addStyleTag({ content: '#barraDestinosV2 *, #anadirFabV2 { font-family: "DejaVu Sans", sans-serif !important; }' });
     const enlaces = page.locator("#barraDestinosV2 a");
     await expect(enlaces).toHaveCount(6);
     const fab = page.locator("#anadirFabV2");
