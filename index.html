@@ -41,6 +41,24 @@
         if (tabler) document.documentElement.dataset.tabler = "1";
       })();
     </script>
+    <!-- F0 del rediseño (D1, propietario 19/12/2026, #854): piloto marino/coral, voluntario y reversible, solo sobre Tabler. ?variante=marino
+         lo activa y tema-v2.js lo recuerda en este dispositivo («tabler-variante»; aquí solo se lee); ?variante=0 lo quita. Apagado por defecto. Su hoja (tema-marino.css)
+         solo se carga si está activo, así que no pesa en el arranque normal. No toca V3, Agenda, cálculos ni datos financieros. -->
+    <script>
+      (function () {
+        var raiz = document.documentElement;
+        var pedido = new URLSearchParams(window.location.search).get("variante");
+        var guardada = null;
+        try { guardada = window.localStorage.getItem("tabler-variante"); } catch (e) { /* Sin almacenamiento solo manda la URL. */ }
+        var variante = pedido === "marino" || pedido === "0" ? pedido : guardada;
+        if (variante !== "marino" || raiz.dataset.tabler !== "1") return;
+        raiz.dataset.variante = "marino";
+        var hoja = document.createElement("link");
+        hoja.rel = "stylesheet";
+        hoja.href = "tema-marino.css?v=20261219f0";
+        document.head.appendChild(hoja);
+      })();
+    </script>
     <!-- V3 (8/12/2026, decisión del hogar: «Construir tras bandera, estrenar el 13»): las pantallas que terminan el rediseño se ven
          solo con ?v3=1 (y en esa pestaña del navegador hasta ?v3=0 o cerrarla: sessionStorage, nunca se queda en el dispositivo).
          Sin la bandera, la app es exactamente la que se enseña el 12/12. Solo con el tema v2. -->
@@ -8371,7 +8389,7 @@
     <script defer src="solo-mirar.js?v=20261208n103b"></script>
     <script defer src="historial.js?v=20261208n98"></script>
     <script defer src="revisar-datos.js?v=20261216n171"></script>
-    <script defer src="tema-v2.js?v=20261019v2defecto"></script>
+    <script defer src="tema-v2.js?v=20261219f0"></script>
     <script defer src="household-members.js?v=20261119priv4"></script>
     <script defer src="medidor-utilidad.js?v=20261212n136"></script>
     <script defer src="ocultar-cifras.js?v=20261122und17"></script>

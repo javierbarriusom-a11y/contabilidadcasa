@@ -130,6 +130,17 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 19 de diciembre de 2026 (7): F0 del rediseño (D1), piloto marino/coral aislado sobre Tabler, voluntario y reversible
+
+- **Encargo:** Codex en #877 (19/12), sobre la decisión del propietario D1–D8 (#854). No se activa por defecto.
+- **Cómo se activa:** `?variante=marino` (solo con Tabler: `data-tabler="1"`). El `<head>` solo lee, y `tema-v2.js` recuerda la elección en este dispositivo (`tabler-variante`). `?variante=0` la quita. `tema-marino.css` solo se carga con la variante activa, así que no pesa en el arranque normal; está en la caché del service worker, de modo que funciona sin red.
+- **Tokens:** se mapean sobre E19, como recomendó Codex: marino #1B2B4B para marca y acción, con superficies y tinta del mismo tono. El coral #E8664A solo se usa en la línea discontinua del suelo; su rótulo va en #9A3A25. Los estados semánticos y la fuente no cambian, no hay fuentes remotas y el modo oscuro tiene su propia pareja de colores. No se toca V3, Agenda, cálculos ni persistencia financiera.
+- **Vuelta atrás desde la interfaz:** pendiente de #872. Su selector «Diseño de la app», en Ajustes, es donde irá la opción. Mientras tanto se vuelve con `?variante=0`.
+- **Pruebas:**
+  - `tests/f0-piloto-marino.spec.cjs`, 6 casos: entrada limpia sin variante, enlace combinado con V3 y Agenda, la misma cifra protagonista, sin efecto fuera de Tabler, vuelta atrás tras recargar, axe de contraste en Hoy a 390 y 1440 px en claro y oscuro con el suelo coral discontinuo, y funcionamiento sin red.
+  - `tests/f0-piloto-marino.test.cjs`, 3 casos: aislamiento de selectores, sin recursos remotos, estados semánticos intactos y el `<head>` sin escrituras.
+- **Capturas sintéticas:** `docs/rediseno/f0-capturas/` (Hoy a 390 y 1440 px: Tabler, marino y marino en oscuro).
+
 ## Cierre de sesión — 19 de diciembre de 2026 (5): recuperar las partidas perdidas por el fallo de #871 (decisión del propietario)
 
 - **Pedido:** el propietario respondió «Sí, recupéralos» a recuperar desde la nube los meses de partidas personalizadas que el fallo de #871 quitaba al recargar. También decidió dos cosas de «Llegará tarde» (#873): hasta el día 10 del mes siguiente, y el mismo margen para «Aún no» de los cobros.
@@ -1430,19 +1441,4 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - **Desde hoy, en Hoy y a la vez** (D-N39): «Hecho esta semana», el indicador por área, «¿Me lo puedo permitir?», los extractos atrasados, la pregunta del seguimiento del plan y el hito al saldar una deuda. Riesgo a vigilar en la revisión trimestral: el medidor no separa el efecto de cada cambio y Hoy puede saturarse; una función sin uso puede deberse a la avalancha y no a que sobre.
 - **Pendiente del hogar:** DUO-05 rehecha como barra que se esconde al bajar (sí/no); DUO-02 (un solo «¿Y si…?») retira una pantalla en uso; UND-21 depende de D-N11.
 - **Validación:** solo documentación; `npm test` sin cambios de código respecto a la 539 (6.964/6.964).
-- **Siguiente número de decisión libre: D-N40.**
-
-## Cierre de sesión — 24 de noviembre de 2026 (539): D-N39, todo lo que esperaba fecha, ya; DUO-D6, DUO-D10 y DUO-D8; la barra inferior, aparte
-
-- **Publicado de antes:** «Verify and deploy Pages» **1556 en verde** (#679 en el sitio) y «Published availability» **412 en verde**. #680 (DUO-D3 y D-N38) con su CI en verde, Safari incluido: fusionado comprobada la cabeza c15bf737, **main 0533def2**; su despliegue, en curso al escribir esto.
-- **D-N39** (24/11, el hogar: «quiero que adelantes todo lo que esté bloqueado por fechas»). **Sustituye a D-N30** («un cambio de Hoy por semana»). Las seis puertas de fecha pasan al 24/11: DEC-23 «Hecho esta semana» (antes 30/11), UND-06 indicador por área (7/12), UND-08 «¿Me lo puedo permitir?» (14/12), los extractos atrasados de DUO-04 (21/12), la pregunta del seguimiento de DUO-D1 (28/12) y el hito de DUO-D2 (4/1/2027); la revisión trimestral, ya. **Coste, dicho al hogar:** el medidor ya no puede atribuir a cada cambio de Hoy su efecto por separado. Las constantes `*_DESDE` se conservan con la fecha nueva; las pruebas de «antes de la fecha» pasan al 24/11 (`tests/dn39-adelantos.test.cjs` fija que ninguna quede por delante).
-- **Lo que esperaba al cierre de diciembre:**
-  - **DUO-D6** (D-N36): en el kit para hablar con la entidad, solo en tarjetas revolving, «¿Es abusiva la TAE de la tarjeta?»: la TAE frente a la media de las revolving del mes de la contratación (la escribe el hogar, del Banco de España; nunca se supone). Más de 6 puntos (criterio del Supremo, 2023) es **indicio**, nunca «es usura»; con a quién consultar y cómo reclamar.
-  - **DUO-D10** (D-N36): el ratio deuda/ingresos y su aviso (H-9, umbral configurable) **ya existían**; con el 40 % o más de los ingresos previstos, una línea neutra en las decisiones de Hoy sobre la ayuda profesional y la Ley de Segunda Oportunidad.
-  - **DUO-D8**: «Al 0 % hasta (mes)» por contrato, junto a la comisión. El motor no cobra intereses durante la promoción, también en el calendario de hoy (si no, el ahorro contaría intereses que nunca se iban a pagar); el plan dice si se salda antes o cuánto quedará y cuánto más al mes la saldaría. El control de contenido cortado encontró el grupo de campos saliéndose 8 px a 320 px: pasa a una rejilla que se adapta.
-  - **DUO-D4 y DUO-D7 ya existían** (la escalera del próximo euro de WP-42 y la pestaña Préstamo, con comisiones y la trampa de volver a usar la tarjeta): error mío de la duodécima no verlas; no se duplican, el plan lleva a ellas.
-- **DUO-05 (barra inferior, D-N37) no sale todavía.** Fija abajo, tapaba controles cerca del borde inferior y la batería dio decenas de fallos en pantallas ajenas (Playwright desplaza el control hasta el borde y queda debajo). Ocultarla en las pruebas sería relajarlas; desplazar la página dentro de un contenedor cambiaría el desplazamiento de toda la app. **Se revierte** (d65041b) y se rehará como barra que se esconde al bajar y vuelve al subir (DEC-10), con su propia batería.
-- **Pendiente del hogar:** DUO-02 (un solo «¿Y si…?») retira una pantalla en uso; se consulta. UND-21 depende de D-N11.
-- **Versiones:** `views/hoy-v2.js`, `seguimiento-plan-ui.js`, `hitos-deuda-ui.js`, `revision-trimestral-ui.js`, `camino-deuda-ui.js` y `seguimiento-plan.css` a `20261124dn39`; `canonical-debt-optimal-plan.js` y `canonical-debt-payoff-path.js` a `20261124duod8`; `kit-entidad-ui.js` y `app.js` a `20261124duod6` (pruebas de versión al día).
-- **Validación:** `npm test` **6.964/6.964**; lint y typecheck en verde. Batería en Chromium (e2e + a11y + perf-screens) sin la barra: **547/547**. Con la barra: 44 fallos en la primera parte, cortada para revertirla. Tras el arreglo de la rejilla: `test:mobile-overflow` **415 visitas** sin contenido cortado y las e2e/axe de DUO-D3 y DUO-01, 5/5. Safari, en el CI.
 - **Siguiente número de decisión libre: D-N40.**
