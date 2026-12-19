@@ -1,0 +1,66 @@
+ruta_antigua,pantalla_nueva,ruta_nueva,accion
+#home,Hoy,#home,mantener
+#estado-semana,Hoy (Para hoy),#home,agrupar (propuesta)
+#widget,Hoy,#home,agrupar (propuesta)
+#asesor-decision,Hoy (Para hoy + recomendación),#home,agrupar (propuesta)
+#executive-advisor,Hoy (Para hoy + recomendación),#home,agrupar (propuesta)
+#virtual-advisor,Hoy (Para hoy + recomendación),#home,agrupar (propuesta)
+#control-cuentas,Hoy (En cuentas) / Añadir (saldos),#home,agrupar (propuesta)
+#movements,Movimientos,#movements,mantener
+#registrar,Añadir,#registrar,mantener
+#registrar-mes,Añadir,#registrar,agrupar (propuesta)
+#data-entry,Añadir,#registrar,agrupar (propuesta)
+#update-hub,Añadir (saldos),#registrar,agrupar (propuesta)
+#update-data,Añadir,#registrar,agrupar (propuesta)
+#datos-importar,Importar extracto,#datos-importar,mantener
+#cierre,Cierre del mes,#cierre,mantener
+#conciliar,Cierre del mes,#cierre,agrupar (propuesta)
+#reconciliation,Cierre del mes,#cierre,agrupar (propuesta)
+#data-audit,Cierre del mes,#cierre,agrupar (propuesta)
+#plan,Plan · Mes,#plan,mantener
+#planificacion-partidas,Plan · Mes,#plan,agrupar (propuesta)
+#presupuesto-mes,Plan · Mes,#plan,agrupar (propuesta)
+#income-detail,Plan · Detalle de partida,#plan,agrupar (propuesta)
+#expense-detail,Plan · Detalle de partida,#plan,agrupar (propuesta)
+#visual-detail,Plan · Detalle de partida,#plan,agrupar (propuesta)
+#prevision,Plan · Previsión,#prevision,mantener
+#forecast,Plan · Previsión,#prevision,agrupar (propuesta)
+#cashflow,Plan · Previsión,#prevision,agrupar (propuesta)
+#savings-plan,Plan · Ahorro,#savings-plan,mantener
+#savings-agent,Plan · Ahorro,#savings-plan,agrupar (propuesta)
+#patrimonio-resumen,Patrimonio · Resumen,#patrimonio-resumen,mantener
+#herramientas-patrimonio,Patrimonio · Resumen,#patrimonio-resumen,agrupar (propuesta)
+#inversion,Patrimonio · Inversión,#inversion-cartera,agrupar (propuesta)
+#inversion-cartera,Patrimonio · Inversión (Cartera),#inversion-cartera,mantener
+#inversion-rebalanceo,Patrimonio · Inversión (Rebalanceo),#inversion-cartera,agrupar (propuesta)
+#inversion-fiscal,Patrimonio · Inversión (Fiscal),#inversion-cartera,agrupar (propuesta)
+#inversion-jubilacion,Patrimonio · Inversión (Jubilación),#inversion-cartera,agrupar (propuesta)
+#inversion-apalancamiento,Patrimonio · Inversión (Cartera),#inversion-cartera,agrupar (propuesta)
+#deuda-ruta,Plan de deuda,#deuda-ruta,mantener
+#debt-roadmap,Plan de deuda,#deuda-ruta,agrupar (propuesta)
+#debt-liquidation-plan,Plan de deuda,#deuda-ruta,agrupar (propuesta)
+#deuda-contratos,Contratos,#deuda-contratos,mantener
+#deuda-comparar,Ofertas y estrategias,#deuda-comparar,mantener
+#deuda-prestamo,Ofertas y estrategias (Préstamo),#deuda-comparar,agrupar (propuesta)
+#deuda-simulador,Decidir (Amortizar),#escenario-simular,agrupar (propuesta)
+#debt-control,Decidir (Amortizar),#escenario-simular,agrupar (propuesta)
+#escenario-simular,Decidir,#escenario-simular,mantener
+#simulator,Decidir,#escenario-simular,agrupar (propuesta)
+#new-life-simulation,Decidir,#escenario-simular,agrupar (propuesta)
+#new-life-definitive,Decidir,#escenario-simular,agrupar (propuesta)
+#escenario-aplicar,Decidir,#escenario-simular,agrupar (propuesta)
+#escenario-guardados,Decidir · Guardados,#escenario-guardados,mantener
+#escenario-comparar,Decidir · Guardados,#escenario-guardados,agrupar (propuesta)
+#segunda-opinion,Decidir (Propuesta externa),#escenario-simular,agrupar (propuesta)
+#analisis,Análisis,#analisis,mantener
+#cuadro-mandos,Análisis,#analisis,agrupar (propuesta)
+#mapa-calor,Análisis,#analisis,agrupar (propuesta)
+#herramientas-analizar,Análisis,#analisis,agrupar (propuesta)
+#alerts-center,Alertas,#alerts-center,mantener
+#ajustes,Ajustes,#ajustes,mantener
+#herramientas-datos,Ajustes (Exportar e importar),#ajustes,agrupar (propuesta)
+#herramientas-seguros,Ajustes (Seguros y fiscal),#ajustes,agrupar (propuesta)
+#herramientas-fiscal,Ajustes (Seguros y fiscal),#ajustes,agrupar (propuesta)
+#cambios-pendientes,Ajustes (Historial de cambios),#ajustes,agrupar (propuesta)
+#faqs-ayuda,Ayuda,#faqs-ayuda,mantener
+#operations-manual,Ayuda,#faqs-ayuda,agrupar (propuesta)

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar extracto · paso 1 · Finanzas Casa</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B2B4B}a:hover{color:#141B2B}
+.n{font-variant-numeric:tabular-nums;letter-spacing:-0.01em}
+</style>
+<style>html{background:#D9DDE5}body{display:flex;justify-content:center;padding:24px 0}body>div,body>nav{box-shadow:0 0 0 1px #C5CBD8}</style>
+</head>
+<body>
+<div style="width: 390px; height: 1000px; box-sizing: border-box; background: #F4F5F8; font-family: Inter, system-ui, sans-serif; color: #141B2B; position: relative; display: flex; flex-direction: column">
+  <header style="padding: 14px 20px 0; display: flex; flex-direction: column; gap: 10px">
+    <a href="Movimientos.html" style="display: flex; align-items: center; gap: 4px; height: 44px; font-size: 15px; font-weight: 600; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B2B4B" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Movimientos</a>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <div style="height: 4px; border-radius: 2px; background: #1B2B4B"></div><div style="height: 4px; border-radius: 2px; background: #D3D8E2"></div><div style="height: 4px; border-radius: 2px; background: #D3D8E2"></div>
+    </div>
+    <span style="font-size: 13px; font-weight: 600; color: #5A6375">Paso 1 de 3 · Elegir archivo</span>
+    <h1 style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Importar extracto</h1>
+  </header>
+
+  <main style="padding: 18px 20px 120px; display: flex; flex-direction: column; gap: 18px">
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: #3E4759">¿De qué cuenta es?</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <button type="button" aria-pressed="true" style="padding: 14px; border: 2px solid #1B2B4B; border-radius: 16px; background: #E7ECF5; text-align: left; font-family: Inter, sans-serif; color: #141B2B; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700">Banco 1</span><span class="n" style="font-size: 13px; color: #3E4759">•.••• €</span></button>
+        <button type="button" aria-pressed="false" style="padding: 14px; border: 1px solid #E1E4EB; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: Inter, sans-serif; color: #141B2B; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700">Banco 2</span><span class="n" style="font-size: 13px; color: #3E4759">•.••• €</span></button>
+      </div>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1.5px dashed #C5CBD8; border-radius: 22px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+      <div style="width: 56px; height: 56px; border-radius: 28px; background: #E7ECF5; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1B2B4B" stroke-width="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"></path></svg></div>
+      <h2 style="margin: 4px 0 0; font-size: 18px; font-weight: 700">Sube el archivo del banco</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3E4759">CSV o Excel. El formato se detecta solo.</p>
+      <button type="button" style="margin-top: 6px; width: 100%; height: 48px; border: 0; border-radius: 14px; background: #1B2B4B; color: #FFFFFF; font: 600 15px Inter, sans-serif">Elegir archivo</button>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #E1E4EB; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 700">¿Tu banco solo da PDF?</h2>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #3E4759">Copia los movimientos del PDF o de la web y pégalos aquí
+        <textarea rows="3" placeholder="12/12/2026  Mercadona  -54,20" style="border: 1px solid #D3D8E2; border-radius: 12px; padding: 12px; font: 400 14px Inter, sans-serif; color: #141B2B; resize: none"></textarea>
+      </label>
+    </section>
+
+    <div style="display: flex; gap: 10px; align-items: flex-start; padding: 0 4px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A6375" stroke-width="1.8" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5A6375">Antes de guardar verás cada línea con su partida propuesta. Nada se guarda sin tu confirmación.</p>
+    </div>
+  </main>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 26px; background: #FFFFFF; border-top: 1px solid #E1E4EB">
+    <button type="button" disabled style="width: 100%; height: 50px; border: 0; border-radius: 14px; background: #D3D8E2; color: #485166; font: 600 16px Inter, sans-serif">Continuar</button>
+  </div>
+</div>
+</body>
+</html>
