@@ -1,6 +1,6 @@
 # Para Codex · análisis de la propuesta de rediseño (19/12/2026)
 
-**Estado: propuesta. Nada de esta carpeta está aprobado ni debe implementarse todavía.**
+**Estado (19/12): Codex la analizó y el propietario aprobó sus recomendaciones D1–D8 (`DECISIONES_PROPIETARIO.md`). Este archivo conserva el encargo original; mandan el análisis y la decisión.**
 
 El propietario encargó en una conversación de Claude (claude.ai, no Claude Code) un análisis y una propuesta visual de toda la app partiendo del enlace del hogar (`?tema=tabler&v3=1&agenda=1`). Esta carpeta es el resultado. Pide que **Codex la analice antes de que nadie toque código** y que se acuerde con él cómo encajarla en el rediseño en curso.
 
