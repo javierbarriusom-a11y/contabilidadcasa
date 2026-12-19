@@ -34,9 +34,10 @@ Quien usaba v2 sin haberlo elegido (era el defecto) pasa a ver Tabler y puede vo
 ## 3. Elegir el diseño desde Ajustes
 
 **Decisión de UX de Codex (19/12, #872):** en los ajustes generales, fuera de Laboratorio. Va arriba de Ajustes, junto al «Modo sesión con asesor o
-pareja», antes de las áreas: no depende del área elegida en el móvil ni de ningún desplegable, y se ve igual en Tabler, v2 y el clásico (capturas
-`ajustes-diseno-{tabler,v2,clasico}-{390,1280}.jpg`). Tres opciones: «Tabler (el de por defecto)», «Diseño v2», «El de siempre (clásico)», cada una
-con 44 px de alto. Cambiar recarga con `?tema=…#ajustes` y lo recuerda en el dispositivo. El interruptor «Diseño nuevo» de Funciones en prueba
+pareja», antes de las áreas: no depende del área elegida en el móvil, y se ve igual en Tabler, v2 y el clásico. **Plegado**, con el diseño actual en
+la línea («Diseño de la app: Tabler»): visible entero, Ajustes pasaba de 1.080 a 1.239 caracteres y rompía su techo de N38 (+5 %); la línea plegada
+dice lo que hay y se abre con un toque o con el teclado, y vuelve abierta tras elegir (capturas `ajustes-diseno-plegado-v2-{390,1280}.jpg`). Tres
+opciones: «Tabler (el de por defecto)», «Diseño v2», «El de siempre (clásico)», cada una con 44 px de alto, como la línea plegada. Cambiar recarga con `?tema=…#ajustes` y lo recuerda en el dispositivo. El interruptor «Diseño nuevo» de Funciones en prueba
 sigue en Laboratorio y enciende ahora Tabler.
 
 ## 4. Vuelta atrás

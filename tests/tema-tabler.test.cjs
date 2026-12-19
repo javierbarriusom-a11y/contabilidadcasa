@@ -72,6 +72,10 @@ test("Ajustes ofrece los tres diseños en un solo grupo de opciones", () => {
   const pos = html.indexOf('id="temaAppSelector"');
   assert.ok(pos > html.indexOf('id="gob7AdvisorModeToggle"') && pos < html.indexOf('id="ajustesAreas"'), "entre el modo asesor y las áreas");
   assert.ok(pos < html.indexOf('id="ajustes-hogar"') && pos < html.indexOf('id="ajustes-laboratorio"'), "fuera de los grupos de área");
+  // N38: plegado, con el diseño actual en la línea; tema-v2.js la rellena y lo abre al volver de un cambio.
+  const pliegue = html.slice(html.lastIndexOf('<details', html.indexOf('id="temaAppPliegue"')), pos);
+  assert.match(pliegue, /<details[^>]*id="temaAppPliegue"[\s\S]*<summary>Diseño de la app<span data-tema-app-actual><\/span><\/summary>/);
+  assert.match(leer("tema-v2.js"), /data-tema-app-actual/);
 });
 
 test("el CSS del piloto está en el sitio y en la precarga, siempre limitado a data-tabler", () => {

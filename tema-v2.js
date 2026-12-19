@@ -29,11 +29,17 @@
     url.hash = "ajustes";
     return url.toString();
   }
+  const NOMBRES = { tabler: "Tabler", v2: "diseño v2", clasico: "el de siempre" };
   function pintarSelector(doc = root.document) {
     const caja = doc?.getElementById("temaAppSelector");
     if (!caja) return;
     const elegido = actual(doc);
     caja.querySelectorAll('input[name="temaApp"]').forEach((input) => { input.checked = input.value === elegido; });
+    const pliegue = caja.closest("details");
+    const resumen = pliegue?.querySelector("[data-tema-app-actual]");
+    if (resumen) resumen.textContent = `: ${NOMBRES[elegido] || NOMBRES.tabler}`;
+    // Tras elegir, la página vuelve con ?tema=…#ajustes: el desplegable se abre para que se vea lo elegido.
+    if (pliegue && TEMAS.includes(new URLSearchParams(root.location?.search || "").get("tema"))) pliegue.open = true;
     if (caja.dataset.listo) return;
     caja.dataset.listo = "1";
     caja.addEventListener("change", (event) => {

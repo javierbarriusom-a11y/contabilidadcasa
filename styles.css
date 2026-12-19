@@ -14222,9 +14222,20 @@ html body select.ep-nativo {
 }
 
 /* 19/12/2026 (#854): «Diseño de la app» en los ajustes generales, igual en los tres temas; cada opción, objetivo táctil de 44 px. */
+#temaAppPliegue > summary {
+  display: list-item;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding-block: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
 #temaAppSelector {
   display: grid;
   gap: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
 }
 #temaAppSelector label {
   display: flex;

@@ -63,7 +63,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25-tabler" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-tabler-b" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -5508,15 +5508,19 @@
             </div>
 
             <!-- 19/12/2026 (#854, decisión de UX de Codex): elegir y recordar el diseño en este dispositivo, en los ajustes generales de arriba
-                 (fuera de las áreas y de Laboratorio: se ve en las tres apariencias y en cualquier área). tema-v2.js lo pinta y recarga con
+                 (fuera de las áreas y de Laboratorio: se ve en las tres apariencias y en cualquier área). Plegado con el diseño actual en la línea
+                 (N38: el techo de texto de Ajustes); se abre solo al volver de un cambio. tema-v2.js lo pinta y recarga con
                  ?tema=…; V3 y Agenda no dependen de esta elección. -->
-            <fieldset class="e19-kpi-note tema-app-selector" id="temaAppSelector">
-              <legend class="escenario-motor-panel-title">Diseño de la app</legend>
+            <details class="e19-kpi-note tema-app-pliegue" id="temaAppPliegue">
+              <summary>Diseño de la app<span data-tema-app-actual></span></summary>
+            <fieldset class="tema-app-selector" id="temaAppSelector">
+              <legend class="sr-only">Diseño de la app</legend>
               <p class="e19-kpi-note">Se recuerda en este dispositivo. Cambiarlo recarga la página; no toca vuestros datos.</p>
               <label><input type="radio" name="temaApp" value="tabler" /> Tabler (el de por defecto)</label>
               <label><input type="radio" name="temaApp" value="v2" /> Diseño v2</label>
               <label><input type="radio" name="temaApp" value="clasico" /> El de siempre (clásico)</label>
             </fieldset>
+            </details>
 
             <!-- UND-04 (undécima auditoría; D-N29, 22/11/2026: «Áreas solo en el móvil»): en el móvil se entra por un área y las demás
                  se eligen aquí o con «Ver todo»; en el escritorio todo sigue a la vista con el índice de siempre. Lo pinta ajustes-areas.js. -->
@@ -8379,7 +8383,7 @@
     <script defer src="solo-mirar.js?v=20261208n103b"></script>
     <script defer src="historial.js?v=20261208n98"></script>
     <script defer src="revisar-datos.js?v=20261216n171"></script>
-    <script defer src="tema-v2.js?v=20261219tabler"></script>
+    <script defer src="tema-v2.js?v=20261219tabler-b"></script>
     <script defer src="household-members.js?v=20261119priv4"></script>
     <script defer src="medidor-utilidad.js?v=20261212n136"></script>
     <script defer src="ocultar-cifras.js?v=20261122und17"></script>
