@@ -65,7 +65,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-rec" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -6448,6 +6448,7 @@
                 </label>
                 <button id="previewCloudRestore" class="restore-cloud" type="button" hidden>Previsualizar versión</button>
                 <button id="verifyCloudBackups" class="restore-cloud" type="button">Verificar copias</button>
+                <button id="recoverLostPlanningRows" class="restore-cloud" type="button">Recuperar partidas perdidas</button>
                 <label class="state-backup-picker">
                   <span>Seleccionar copia</span>
                   <input id="stateBackupFile" type="file" accept=".json,application/json" />
@@ -8657,6 +8658,7 @@
     <script defer src="canonical-forecast-alerts.js?v=20261215n161"></script>
     <script defer src="canonical-variable-pace.js?v=20261116fx14a"></script>
     <script defer src="canonical-charge-day-moves.js?v=20261116xpr11"></script>
+    <script defer src="canonical-recuperar-partidas.js?v=20261219rec"></script>
     <script defer src="canonical-long-horizon.js?v=20261116fx50a"></script>
     <script defer src="canonical-self-insurance.js?v=20260830sp4a1"></script>
     <script defer src="canonical-mortgage-rate-scenarios.js?v=20260829di1a1"></script>
@@ -8834,6 +8836,7 @@
     <script defer src="views/navegacion-v2.js?v=20261129n3cx1"></script>
     <script defer src="views/anadir-v2.js?v=20261129n23"></script>
     <script defer src="views/patrimonio-resumen.js?v=20261129n3"></script>
+    <script defer src="views/recuperar-partidas.js?v=20261219rec"></script>
     <script defer src="views/inversion-v3.js?v=20261208n104"></script>
     <script defer src="views/movimientos-v2.js?v=20261215n140-cx2"></script>
     <script defer src="views/importar-v2.js?v=20261204n59"></script>
