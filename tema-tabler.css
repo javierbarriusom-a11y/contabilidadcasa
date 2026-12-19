@@ -312,6 +312,15 @@
   flex-wrap: nowrap;
   gap: 8px;
 }
+/* 195 px (390 px con el zoom al 200 %, WCAG 1.4.4): en una sola línea, título y confianza no caben; aquí sí se parten. */
+@media (max-width: 300px) {
+  :root[data-tabler="1"] #planPrevisionV2 .prev-v2-hero-cabecera {
+    flex-wrap: wrap;
+  }
+  :root[data-tabler="1"] #planPrevisionV2 .prev-v2-confianza {
+    max-width: 100%;
+  }
+}
 :root[data-tabler="1"] #planPrevisionV2 .prev-v2-hero-cabecera .e19-eyebrow {
   font-size: 14px;
   line-height: 1.35;
