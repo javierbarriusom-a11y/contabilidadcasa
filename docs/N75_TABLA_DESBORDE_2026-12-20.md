@@ -54,6 +54,61 @@ tema v2, que anulan la regla genérica (`tema-v2.css` y `styles.css` lo dicen en
 
 ## 5. Estado
 
-- **Pendiente de Codex.** No se toca fuera de la cola en #883.
-- Mientras tanto, a 390 px, en la Agenda y en «Ajustar» el hogar no ve las cifras de la vista previa antes de aplicar (sí el veredicto en texto: «El punto más
-  bajo no baja», «baja, sin llegar al suelo… Quedan X € sobre el suelo»).
+**Arreglado el 20/12/2026 en la rama `claude/n75-tabla-vista-previa` (PR separada, aprobada por Codex en #854: «min-width 0 y ajuste de celdas limitado a
+la tabla compartida»). Pendiente de su revisión.** Lo anterior (§1-§4) queda como el hallazgo.
+
+### 5.1 Qué se ha hecho
+
+- `tema-v2.css`, bloque N75 (`:root[data-tema="v2"] .prev-v2-vista-tabla`): `min-width: 0` y celdas con `white-space: normal`. Los títulos (`th`) con
+  `overflow-wrap: anywhere`; las cifras (`td`) con `overflow-wrap: break-word`. No se toca la regla genérica `table` ni ninguna otra tabla.
+- **Desviación de §4, medida:** con `overflow-wrap: anywhere` también en las cifras, a 390 px la cola de PV-6 partía «−2.333.467 €» en dos líneas, y con
+  solo `min-width: 0` los títulos de fila acababan letra a letra («P/u/n/t/o…») y una cifra de 8 dígitos salía de la caja en «Ajustar». Por eso, solo en
+  esta tabla:
+  - `break-word` en las cifras (no rebaja su ancho mínimo: no se parten mientras quepan);
+  - **hasta 600 px, cada fila en dos líneas**: su título arriba, a todo lo ancho, y debajo Ahora | Después | Diferencia bajo sus títulos de columna
+    (`tr` en rejilla de 3 columnas iguales). Mismas celdas, mismo orden, `caption` y `scope`; la cabecera vacía «Medida» queda solo para el lector de
+    pantalla. La prueba comprueba con roles ARIA que sigue siendo una tabla (tabla con nombre, «Punto más bajo» como título de fila, Ahora/Después/
+    Diferencia como títulos de columna, celdas);
+  - **hasta 420 px, las cifras a 0,8rem** (12,8 px; mínimo N115 de 11 px): así cabe entera «−1.234.567 €» con su «€» en ~95 px por columna. Una cifra de
+    8 dígitos («−14.798.996 €») cabe con sus dígitos enteros y el «€» en la línea de abajo.
+  Es presentación de una vista compartida: **Codex decide en la revisión si la acepta así** (alternativa: quedarse con §4 literal y aceptar títulos letra
+  a letra o cifras partidas a 390 px).
+- El bloque de PV-6 (`.cola-fechas .prev-v2-vista-tabla`) sobraba y se ha quitado; `tests/pv6-cola-fechas.spec.cjs` sigue en verde (6/6, incluida «nada
+  se sale de la tarjeta» y axe en la cola).
+- `index.html`: `tema-v2.css?v=20261214n145c869-f2hoy-f4-pv6b-ventana-pv5-n75`.
+- **Tema clásico (comprobado):** la vista previa no se pinta. `previsionV2VistaPrevia` devuelve `html: ""` si no hay `data-tema="v2"` y `?v3=1`
+  (`previsionV2V3()`); con `?tema=clasico&v3=1` no hay ninguna `.prev-v2-vista-tabla`. La prueba lo fija.
+- No se ha añadido la vista previa a `npm run test:mobile-overflow`: esa herramienta visita pantallas por ruta y la vista previa solo se abre pulsando
+  (Agenda, «Ajustar», cola). La cubre la prueba nueva.
+
+### 5.2 Prueba
+
+`tests/n75-tabla-vista-previa.spec.cjs` (proyecto e2e, 7 pruebas; datos ficticios con importes de 7 cifras y decimales: 1.234.567,89 €, 2.345.678,91 € y un
+ajuste de +1.234.567,89 €/mes). A 390 y 1440 px, en Agenda «Fijar el día de cargo», «Ajustar» y la cola de PV-6: el borde de **cada** `th`/`td` dentro de la
+vista previa, de su contenedor, de cada antepasado hasta `#planPrevisionV2` y de la ventana; ninguna celda recorta su contenido; los dígitos de cada cifra en
+una sola línea (y, hasta 7 dígitos, con su «€»); con el teclado (Intro para abrir, Tab) se llega a «Aplicar»/«Confirmar» sin que el foco caiga en `<body>`;
+con las cifras ocultas, ningún importe; abrir la vista previa y tabular no escribe en el almacenamiento (las mismas claves excluidas que PV-6). Más el
+tema clásico.
+
+Con el CSS de `main` falla: **5 de 7** (Agenda 390 y 1440, Ajustar 390 y 1440, cola 390 por cifra partida); pasan la cola a 1440 y el clásico. Con el
+arreglo: **7 de 7**.
+
+### 5.3 Mediciones (Chromium de Playwright, tema por defecto, `?v3=1`)
+
+| Recorrido | Ancho | `main`: min-width · tabla · borde derecho · contenedor | Arreglo: min-width · tabla · borde derecho · contenedor |
+|---|---|---|---|
+| Agenda «Fijar el día de cargo» | 390 | 1120px · 1.120 · 1.171 · 1.146 (estirado) | 0 · 297 · 348 · 323 |
+| Agenda «Fijar el día de cargo» | 1440 | 1120px · 1.120 · 1.552 (> 1.440) · 1.146 | 0 · 945 · 1.377 · 971 |
+| «Ajustar» | 390 | 1120px · 1.120 · 1.168 · 320 | 0 · 294 · 342 · 320 |
+| «Ajustar» | 1440 | 1120px · 1.120 · 1.463 (> 1.440) · 1.060 | 0 · 1.034 · 1.377 · 1.060 |
+| Cola de PV-6 | 390 | 0 (anulado en la cola) · 334 · 362 · 362, cifra de 7 dígitos partida | 0 · 334 · 362 · 362, enteras |
+| Cola de PV-6 | 1440 | 0 · 1.074 · 1.397 · 1.102 | igual |
+
+A 1440 px también se salía de la ventana en Agenda y «Ajustar» (el «no medido» de §2).
+
+### 5.4 Observado de paso, sin tocar
+
+- En la Agenda sembrada de la prueba, alternar el ojo (cifras ocultas) guarda el estado completo (`canonicalDecisionsV1`, `canonicalLedgerV1`,
+  `scenarioSettings`). No lo provoca la vista previa (abrirla y tabular no escribe); la prueba comprueba la escritura antes de pulsar el ojo.
+- No medido: «Usar lo medido» del gasto variable, «Usar el día N» (¿Me fío?), el movimiento puntual (N96/N176) y Deuda › Contratos. Usan la misma tabla y la
+  misma regla, así que heredan el arreglo; no tienen prueba propia de N75.
