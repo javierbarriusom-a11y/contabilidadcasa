@@ -231,48 +231,37 @@ la URL → 3; axe con 12 meses plegado y abierto y un botón desactivado).
 
 ## 11. Pendiente frente a la hoja (20/12/2026)
 
-Corte: `main` 50b026c1 (tras #890). La hoja **sigue fuera del repositorio** y no se sube: ninguna fila pasa a «equivale» sin la respuesta del
-propietario. Esta tabla convierte §5 en **una pregunta cerrada por fila**, para que pueda contestarla mirando su hoja, y dice quién tiene la última
-palabra si la respuesta obliga a cambiar la app. No se inventa ninguna equivalencia: donde la app ya tiene un criterio, la pregunta es si la hoja
-hace lo mismo, no cuál es el bueno.
+Corte: `main` 50b026c1 (tras #890); corregido tras la revisión de Codex en #891. La hoja **sigue fuera del repositorio** y no se sube. **Ninguna
+equivalencia numérica está validada**: la columna «Equivalente en la hoja» de §2 sigue en «pendiente» en las 23 filas. Esta sección no es un
+cuestionario para el propietario: separa lo que ya está decidido de lo que sigue abierto, y lo abierto se queda como está hasta que haya un criterio.
 
-**Estado** (de la acción abierta, no de la equivalencia, que sigue pendiente en las 23 filas):
-- **pendiente**: basta la respuesta del propietario para clasificar la fila como «equivale», «difiere (motivo)» o «no existe»; si difiere, Codex
-  decide si la app cambia.
-- **decidido por Codex**: el comportamiento de la app lo fijó Codex en una revisión (#880, #884, #889 o #890); la respuesta solo dice si la hoja
-  coincide. Una diferencia se eleva, no se corrige sola.
-- **criterio del propietario**: la respuesta es un criterio financiero (qué cuenta, qué no) y la decide el propietario; mientras tanto, se queda
-  como está (huecos H3, H4, H5 y las columnas que Control no tiene).
+### 11.1 Resueltas (decididas; la app ya las aplica)
 
-| # | Indicador o columna | Pregunta exacta para el propietario (con su hoja delante) | Estado |
+| Filas | Qué está decidido | Fuente | Matiz que la app distingue |
 |---|---|---|---|
-| 1 | Saldo por cuenta (valor) | ¿Tu hoja tiene una fila o celda con el saldo de cada cuenta? ¿Es el último saldo del extracto, el que tú escribes a mano o el resultado de sus fórmulas? ¿Incluye el efectivo y las cuentas de ahorro? | pendiente |
-| 2 | Origen del saldo | ¿Tu hoja distingue de dónde sale cada saldo (extracto frente a anotado a mano) o solo guarda la cifra? | pendiente |
-| 3 | Fecha del saldo | ¿Cada saldo de tu hoja lleva su fecha? Si no, ¿a qué día se refiere: al de la última actualización de la hoja, al último día del mes o a otro? | decidido por Codex (H8: sin fecha se rotula «sin fecha», #880) |
-| 4 | Aviso de fechas distintas | Cuando dos cuentas están actualizadas en días distintos, ¿tu hoja las suma igualmente o lo señala de algún modo? | pendiente |
-| 5 | Mes de control (selector) | ¿Tu hoja trabaja por mes natural (del 1 al último día) o por otro periodo (de nómina a nómina, ciclo de la tarjeta)? ¿Marca de alguna forma los meses cerrados? | decidido por Codex (H6: «· cerrado» y «· firmado», #880); el periodo, pendiente |
-| 6 | Plan vigente por grupo | ¿Los grupos de tu hoja son los mismos bloques del plan de la app? ¿El previsto del grupo es la suma de sus partidas, con los gastos en negativo o en positivo? | pendiente |
-| 7 | Registrado por grupo | En un grupo con partidas sin registrar todavía, ¿tu hoja suma solo lo registrado, rellena con el previsto o pone cero en lo que falta? | criterio del propietario (H1: hoy suma solo lo registrado y lo rotula «registrado parcial», #880) |
-| 8 | Cobertura por grupo | ¿Tu hoja dice cuánto del grupo está registrado? Si lo dice, ¿en número de partidas o en importe? | criterio del propietario (H1: hoy en número de partidas) |
-| 9 | Plan vigente por partida | ¿El previsto de cada partida de tu hoja coincide con el guardado en el plan de la app? ¿Tienes algo parecido a un borrador (un importe cambiado sin dar por bueno)? | decidido por Codex (H2: el borrador se marca «borrador · guardado X», #880) |
-| 10 | Registrado por partida | Una partida sin registro, ¿sale vacía, a cero o con el previsto? Una cancelada, ¿a cero, vacía o rotulada? Una compra con tarjeta aún no cargada, ¿cuenta? Y el gasto del mes en curso, ¿lo rotulas como parcial? | criterio del propietario (H3, H4 y H5) |
-| 11 | Diferencia plan − registrado / pendiente | ¿Tu hoja tiene una columna de diferencia o de pendiente por partida? Si la tiene: ¿es previsto − registrado, registrado − previsto o previsto de lo no registrado? | criterio del propietario (columna que Control no tiene; añadirla es decisión, H11) |
-| 12 | Total del mes (ingresos, gastos, neto) | ¿Tu hoja tiene un total del mes? ¿Es ingresos − gastos del plan, del registrado o una mezcla (registrado donde lo hay y previsto donde no)? ¿Resta el ahorro como un gasto? | criterio del propietario (en parte cubierto por el resultado de §8; la mezcla no existe en la app) |
-| 13 | Revisar partidas en Plan · Mes (editar) | ¿Corriges el previsto de un mes directamente en la misma tabla de la hoja? ¿Hay meses que tu hoja no deja tocar (cerrados)? | decidido por Codex (H7: ida y vuelta al mismo mes, #880) |
-| 14 | Próximos movimientos: fecha | ¿Tu hoja lista los cobros y pagos de los próximos días con su fecha? ¿Cuántos días mira hacia delante? | decidido por Codex (H10: hereda la ventana de la Agenda y la dice, #880) |
-| 15 | Próximos movimientos: partida y certeza | ¿Tu hoja distingue un día conocido (siempre el mismo) de uno estimado? | pendiente |
-| 16 | Próximos movimientos: importe | El importe de un movimiento próximo en tu hoja, ¿es el previsto del plan o el último que llegó de verdad? | pendiente |
-| 17 | Nota de la ventana | Sin pregunta propia: se contesta con la fila 14. | decidido por Codex (H10) |
-| 18 | Acciones generales | No es una cifra: ¿echas en falta en Control alguna acción que hagas desde la hoja (por ejemplo, anotar un saldo o un real sin salir de la tabla)? | pendiente |
-| 19 | Original (referencia congelada) · resultado, saldo máximo, saldo mínimo | ¿Tu hoja guarda el presupuesto inicial de cada mes aparte del que vas corrigiendo? ¿Guarda también el saldo máximo y el mínimo previstos de ese mes? ¿En qué momento lo congelas (al empezar el mes, al cerrar el anterior, a mano)? | criterio del propietario (decidido el 20/12: congelado por mes y «Sin referencia» si falta, #884); la fecha de congelación, pendiente |
-| 20 | Previsión vigente · resultado, máximo, mínimo | El «resultado» del mes en tu hoja, ¿es ingresos − gastos de las partidas o el resultado tras ahorro y deuda que la previsión llama «Resultado mes»? ¿De dónde salen tu máximo y tu mínimo: de un saldo diario o de un cálculo mensual? | pendiente (discrepancia de §8 elevada: la app usa ingresos − gastos de las partidas) |
-| 21 | Real · resultado y cobertura | ¿Cuándo das por bueno el resultado real de un mes en tu hoja: al cerrar el mes, al registrar todas las partidas o al cuadrar con el extracto? ¿Tienes saldo máximo y mínimo reales? | decidido por Codex (regla de «real cerrado» de #884); la equivalencia, pendiente |
-| 22 | Desviación frente al original | ¿Tu hoja calcula la desviación como real − original, previsión − original o al revés? Si el mes no está cerrado, ¿con qué compara? | decidido por Codex (regla de #884: real cerrado − original; si no, vigente − original) |
-| 23 | Comparar meses (3, 6 o 12 meses) | ¿Tu hoja pone varios meses en columnas? ¿Cuántos (3, 6, 12, el año natural)? ¿La variación entre meses compara real con real, previsto con previsto o lo que haya? ¿Tiene acumulado del periodo? | decidido por Codex (contratos de #889 y #890; sin acumulado ni rango libre) |
+| 19 | **Original mensual congelado** de resultado, saldo máximo y saldo mínimo; sin original, «Sin referencia» y nunca reconstruido desde el plan actual | Propietario (20/12, §8), publicado en #884 | Los **extremos de la app son simulados** (máximo y mínimo de la simulación diaria del plan), no saldos reales: se rotulan «simulado»; el máximo y mínimo real no existen y salen «—» |
+| 22 | **Desviación definitiva = real cerrado − original** (mes cerrado y todas las partidas con dato real) | Propietario y Codex (#884) | Si el mes no tiene real cerrado, la desviación es **provisional: previsión vigente − original**, y se rotula «vigente», no «real cerrado». Los extremos solo tienen desviación provisional (frente a la vigente simulada) |
+| 23 | **Comparación entre meses**: el mes elegido y los anteriores (3, 6 o 12) con totales, original, desviación con su base y variación con la misma base en los dos meses; sin acumulado ni rango libre | Codex (#889, #890) | Un mes que el plan no tiene sale «Sin datos», nunca 0; la variación tras una columna «Sin datos» no se calcula |
 
-**Huecos que no son filas** (ya en §4 y §7): H9 (declarado nulo leído como 0) es del motor y no depende de la hoja: va en PR aparte. H12 está resuelto.
-H11 se cierra con las respuestas de las filas 11 y 12.
+Decididas también, por Codex en la revisión de #880, como presentación (no como equivalencia): borrador marcado (fila 9, H2), mes cerrado y firmado
+distinguidos (fila 5, H6), ida y vuelta al mismo mes (fila 13, H7), saldo sin fecha rotulado «sin fecha» (fila 3, H8) y ventana de la Agenda dicha
+(filas 14 y 17, H10).
 
-**Cómo se recogen las respuestas:** una línea por fila, sin cifras ni nombres de la hoja («fila 7: rellena con el previsto»), en #854 o en la PR que
-las incorpore. Con ellas, la columna «Equivalente en la hoja» de §2 pasa de «pendiente» a «equivale», «difiere (motivo)» o «no existe», y las
-diferencias que pidan cambiar la app se proponen una a una a Codex (presentación) o al propietario (criterio).
+### 11.2 Abiertas (sin decidir; la app se queda como está)
+
+| Filas | Qué está abierto | Tipo | Mientras tanto |
+|---|---|---|---|
+| 1, 2, 4 | Si el saldo de referencia es el del extracto, el anotado o uno calculado; si incluye efectivo y ahorro; cómo se tratan cuentas con fechas distintas | Equivalencia sin contrastar | Saldo, origen y fecha por cuenta, sin sumar fechas distintas |
+| 5 | Período: mes natural u otro ciclo (nómina, tarjeta) | Equivalencia sin contrastar | Mes natural |
+| 6, 9 | Si los grupos y el previsto coinciden con los bloques del plan guardado | Equivalencia sin contrastar | Plan guardado; el borrador, marcado |
+| 7, 8 | Registrado parcial y cobertura en partidas o en importe (H1) | Cambio de criterio sin decidir | Suma solo lo registrado, rotulado «registrado parcial · N de M partidas» |
+| 10 | Cancelado sin importe (H3), mes en curso (H4) y compras con tarjeta sin cargo (H5) | Cambio de criterio sin decidir | «—» y sin rótulo «en curso» |
+| 11, 12 | Diferencia o pendiente por partida y total del mes mezclando real y previsto (H11) | Cambio de criterio sin decidir (columnas que Control no tiene) | Solo el resultado del mes de §8 |
+| 15, 16 | Si el día estimado y el importe de los próximos movimientos coinciden con la referencia | Equivalencia sin contrastar | Los del motor diario |
+| 18 | Si falta alguna acción en Control | Equivalencia sin contrastar | Abren los flujos que gobiernan cada dato |
+| 19 | Momento de la congelación del original | Equivalencia sin contrastar | La captura lleva fecha, origen y disparador |
+| 20 | «Resultado» = ingresos − gastos de las partidas frente al «Resultado mes» del motor (discrepancia de §8) | Equivalencia sin contrastar | Ingresos − gastos de las partidas |
+| 21 | Cuándo un real se da por definitivo | Equivalencia sin contrastar | Regla de «real cerrado» de #884 |
+
+**Fuera de la hoja:** H9 (declarado nulo leído como 0) es del motor; va aislado en su PR, después de N75. H12 está resuelto. Ninguna fila abierta
+bloquea el trabajo de Agenda ni de las pantallas F3-F7.

@@ -371,9 +371,13 @@ N29 decide si se pliega algo. Hasta entonces, no se tome el 11.400 como dato vig
 
 **20/12 · orden siguiente (mandato del propietario en #854: F0 → F2 → Previsiones → resto de pantallas por D1–D8 → F7).** F0 (#878), F1, F2 Hoy y F2
 Control (#880, #881, #884, #889, #890) y la parte publicada de Previsiones (#882; PV-6 #883 y PV-5 #888 tras `?v3=1`) están en `main` (§2). Lo
-siguiente, con el detalle, la dependencia y quién decide en `docs/ROADMAP_CONTROL.md` § «Entregas restantes»: (1) N75 a 390 px
-(`docs/N75_TABLA_DESBORDE_2026-12-20.md`, solución de Codex); (2) la matriz de Control por grupos y partidas, cuando Codex apruebe el contrato de
-#854; (3) H9 en PR aparte (motor); (4) la equivalencia con la hoja, con las preguntas de `F2_MATRIZ_CONTROL_EXCEL.md` §11 (el propietario); (5) lo
-que falta de PV-1, PV-3 y PV-6; (6) F3 (D5g), F4 (D5b, D5h, D7), F5 (D5c, D5i) y F6 (D5d-f, D6), cada una en su PR, y la parte de asesores de D5a;
-(7) F7, el recorrido de las 65 rutas de `propuesta-claude-design-2026-12-19/ANALISIS_CODEX.md` con evidencia antes y después. Nada se activa por
+siguiente, con el detalle en `docs/ROADMAP_CONTROL.md` § «Entregas restantes» (revisado por Codex en #891): **en curso**, N75 a 390 px en PR
+separada (solución del §4 de `docs/N75_TABLA_DESBORDE_2026-12-20.md`, aprobada en #854), «Por partidas» dentro de «Comparar meses» (aprobado en
+#854) y una PR solo de pruebas que endurece «sin escrituras» en `tests/control-comparar-meses.spec.cjs`; **después**, H9 aislado (nulo frente a
+cero); lo que falta de PV-1, PV-3 y PV-6 en la Agenda; F3 (D5g), F4 (D5b, D5h, D7), F5 (D5c, D5i) y F6 (D5d-f, D6), cada una en su PR, y la
+parte de asesores de D5a; y F7, el recorrido de las 65 rutas de `propuesta-claude-design-2026-12-19/ANALISIS_CODEX.md`. La fase 5 no se bloquea
+por opciones reservadas al propietario: se conserva el acceso actual. **D2:** implementado en #869 y #872 (pruebas a 375, 390, 429 y 430 px con
+dos fuentes, 3407553d); se mantiene la barra vigente y falta verificar los seis destinos y «Añadir» en el piloto marino antes de cerrar la
+paridad. **D3** (resumen plegable): pendiente de evidencia específica. La equivalencia con la hoja (§11 de `F2_MATRIZ_CONTROL_EXCEL.md`) no se
+da por validada. Nada se activa por
 defecto sin autorización escrita específica.

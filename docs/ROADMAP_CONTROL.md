@@ -40,8 +40,8 @@ Corte 20/12/2026 en 50b026c1, tras #890. Lo hecho se comprueba contra el código
 | PV-2 | Hecha (#857). | Nada. |
 | PV-3 | Parcial (#861, #863, #882). | Respuestas de llegada en Agenda: importe previsto u otro y «no llegará este mes». |
 | PV-4 | Sin construir. | El «sí» del propietario con la tabla de N166. Cambia cifras. |
-| PV-5 | Hecha tras ?v3=1 (#888). | Uso con datos del hogar y paso fuera de la bandera. |
-| PV-6 | Hecha tras ?v3=1 (#883). | Cobros estimados, acceso desde Hoy y Control, «saltar» persistente y plegado de N164. Decide el propietario. |
+| PV-5 | Hecha en #888, voluntaria (solo con ?v3=1). | Uso con datos del hogar y paso fuera de la bandera. |
+| PV-6 | Hecha en #883, voluntaria (solo con ?v3=1). | Cobros estimados, acceso desde Hoy y Control, «saltar» persistente y plegado de N164. Decide el propietario. |
 | PV-7 | Sin construir. | Depende de PV-2 y PV-3. |
 | PV-8 | Sin construir. | Sin dependencia bloqueante. |
 | PV-9 | Sin construir. | Toca app.js (ARQ-4). Consultar antes. |
@@ -51,15 +51,16 @@ Corte 20/12/2026 en 50b026c1, tras #890. Lo hecho se comprueba contra el código
 
 | Orden | Entrega | Dependencia | Decide | Criterio de aceptación |
 |---|---|---|---|---|
-| 1 | N75 a 390 px. La tabla de la vista previa mide 1.120 px en Agenda y Ajustar ([detalle](N75_TABLA_DESBORDE_2026-12-20.md)). | Ninguna de motor. Presentación compartida. | Codex elige la solución. | A 390 px se leen Ahora, Después y Diferencia sin desbordar. La prueba mide el borde de la tabla, no solo scrollWidth. |
-| 2 | Control · matriz por grupos y partidas. | Contrato propuesto en #854, sin aprobar. Reutiliza las funciones de #880 y #884. | Codex aprueba el contrato. | Mismas cifras que el bloque del mes al céntimo. Ausente, cero, borrador y parcial distinguidos. Edición y vuelta al mismo mes. Sin escrituras. |
-| 3 | H9 · declarado nulo leído como 0 en knownBalance. | Ninguna. Cambio de motor en PR aparte. | Codex revisa. | Un saldo nulo sale «Sin saldo», nunca «0,00 €». Un 0 declarado sigue siendo 0. Prueba de regresión. |
-| 4 | Equivalencia con la hoja ([§11 de la matriz](rediseno/F2_MATRIZ_CONTROL_EXCEL.md)). | Respuestas del propietario. La hoja no entra en el repositorio. | Propietario para H3, H4, H5 y las filas 11 y 12. Codex para la presentación. | Cada una de las 23 filas pasa a equivale, difiere con motivo o no existe. Cada cambio de app se propone aparte. |
+| 1 | N75 a 390 px. La tabla de la vista previa mide 1.120 px en Agenda y Ajustar ([detalle](N75_TABLA_DESBORDE_2026-12-20.md)). | En curso. Aprobado por Codex en #854 en PR separada con la solución del §4: min-width 0 y ajuste de celdas limitado a la tabla compartida. | Codex aprobó la solución. | Medir las celdas en Agenda, Ajustar y PV-6 a 390 px y en escritorio. Se leen Ahora, Después y Diferencia sin desbordar. |
+| 2 | Control · «Por partidas» dentro de «Comparar meses». | En curso. Aprobado por Codex en #854. Mismo contrato de ventanas, años y retorno de #889 y #890. | Codex aprobó el contrato. | Totales por defecto y grupos plegados con subtotales, sin media ni acumulado. Identificadores estables con partidas renombradas u homónimas, sin duplicar al cambiar de grupo ni mover histórico. Ausencia, cero, cobertura parcial y borradores excluidos distinguidos. Sin recortar filas por rendimiento. Subtotales al céntimo con el plan guardado. |
+| 2b | Pruebas · endurecer «sin escrituras» en tests/control-comparar-meses.spec.cjs. | En curso. PR solo de pruebas aprobada por Codex en #854. | Codex. | La escritura de canonicalLedgerV1 tras el arranque en Pages es idéntica antes y después de comparar. |
+| 3 | H9 · declarado nulo leído como 0 en knownBalance. | Después de N75, aislado en su PR. Cambio de motor. | Codex revisa. | Un saldo nulo sale «Sin saldo», nunca «0,00 €». Un 0 declarado sigue siendo 0. Prueba de regresión. |
+| 4 | Equivalencia con la hoja ([§11 de la matriz](rediseno/F2_MATRIZ_CONTROL_EXCEL.md)). | Resueltos el original congelado, la comparación entre meses y la desviación real cerrado menos original. Lo demás sigue abierto. | Propietario para los cambios de criterio sin decidir (H1, H3, H4, H5, H11). | Ninguna equivalencia numérica se da por validada. Los criterios sin decidir no cambian. No bloquea Agenda ni F3–F7. |
 | 5 | PV-3 en Agenda y hoja de PV-1. | PV-1 hoja visual de Codex. | Codex diseña. Claude implementa. | Hoy, Agenda y Por revisar dan el mismo estado tras responder, deshacer y recargar. |
 | 6 | Pendientes de PV-6 y paso de PV-5 y PV-6 fuera de ?v3=1. | Uso real. Peso N151 y altura N38 para cualquier acceso desde Hoy. | Propietario para salir de la bandera. Codex para los accesos. | Confirmar una fecha cambia el mínimo explicado y se deshace sin pisar otras ediciones. |
 | 7 | PV-4 (N166). | Tabla de diferencias con el extracto real. | Propietario. | No se construye sin la nota de anclaje y el «sí» expreso. |
 | 8 | PV-7, PV-8, PV-9 y PV-10. | PV-2 y PV-3 para PV-7. ARQ-4 para PV-9. Uso de PV-1 para PV-10. | Codex prioriza. Propietario autoriza lo que cambie cifras. | Conciliar una vez por serie y mes. Un vencimiento ya incluido no se descuenta dos veces. |
-| 9 | Fase 5 · resto de pantallas por D1–D8, hasta F7. | Las fases F3 a F6 de PROMPTS.md, cada una en su PR. Regla de la barra entre 375 y 429 px pendiente de Codex. | Codex especifica cada fase. Propietario autoriza cada agrupación sin equivalencia. | Ver la tabla siguiente. |
+| 9 | Fase 5 · Agenda y resto de pantallas por D1–D8, hasta F7. | Las fases F3 a F6 de PROMPTS.md, cada una en su PR. D2 implementado en #869 y #872, con pruebas a 375, 390, 429 y 430 px con dos fuentes (3407553d). Se mantiene la barra vigente. Falta verificar los seis destinos y Añadir en el piloto marino antes de cerrar la paridad. D3 queda pendiente de evidencia específica. | Codex especifica cada fase. Propietario autoriza cada agrupación sin equivalencia. | No se bloquea por opciones reservadas al propietario: se conserva el acceso actual. Ver la tabla siguiente. |
 
 ### Fase 5 · pantallas y rutas restantes
 
