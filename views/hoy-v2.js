@@ -249,6 +249,13 @@ function hoyV2SoltarDiaFicha() {
   return previsionV2Dia;
 }
 
+// Ruta alternativa del ojo (ocultar-cifras.js): si al enseñar las cifras no se pudo repintar la pantalla activa, Hoy se repinta solo
+// con su último modelo para recuperar lo que pintó sin importe (el aviso de ventana corta). Sin recalcular ni guardar.
+globalThis.document?.addEventListener?.("ocultar-cifras:cambio", (event) => {
+  if (event.detail?.repintado || event.detail?.activo || !hoyV2UltimoModelo || qs("home")?.hidden !== false) return;
+  hoyV2Render(hoyV2UltimoModelo);
+});
+
 let hoyV2FichaAbierta = false;
 globalThis.document?.addEventListener?.("toggle", (event) => {
   if (event.target?.matches?.("[data-hoy-v2-ficha]")) hoyV2FichaAbierta = event.target.open;

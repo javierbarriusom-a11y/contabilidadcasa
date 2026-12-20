@@ -33,7 +33,7 @@ test("UND-17 · el ojo está en la cabecera, es un interruptor accesible y el sc
   const html = read("index.html");
   assert.match(html, /<button class="ocultar-cifras-toggle" id="ocultarCifrasToggle" type="button" aria-pressed="false" aria-label="Ocultar las cifras"/);
   assert.ok(html.indexOf('id="ocultarCifrasToggle"') < html.indexOf('id="mobileNavToggle"'), "en el móvil, a la izquierda de «Menú»");
-  assert.match(html, /<script defer src="ocultar-cifras\.js\?v=20261122und17"><\/script>/);
+  assert.match(html, /<script defer src="ocultar-cifras\.js\?v=20261122und17(?:-ojo-sin-guardado)?"><\/script>/); // 20/12/2026: sufijo del ojo sin guardado
   assert.ok(html.indexOf('src="ocultar-cifras.js?v=') < html.indexOf('src="app.js?v='), "antes que app.js: tapa desde el primer pintado");
   assert.ok(html.indexOf('src="medidor-utilidad.js?v=') < html.indexOf('src="ocultar-cifras.js?v='), "el medidor ya está");
   assert.match(read("tools/build-public-site.mjs"), /^ {2}"ocultar-cifras\.js",$/m);
