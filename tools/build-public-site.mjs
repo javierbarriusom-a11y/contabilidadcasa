@@ -189,6 +189,7 @@ const files = [
   "canonical-overdraft-fix.js",
   "canonical-decision-freshness.js",
   "esperados-ui.js",
+  "views/llegara-tarde.js",
   "canonical-rate-indices.js",
   "indices-ui.js",
   "canonical-rate-review.js",

@@ -151,6 +151,7 @@
       field,
       label: text(event?.label, "Movimiento sin nombre"),
       serie: text(event?.serie),
+      mes: /^\d{4}-\d{2}$/.test(text(event?.mes)) ? text(event.mes) : date.slice(0, 7), // fase 4: el mes al que pertenece (por defecto, el de su fecha)
       amount: round(event?.amount),
       accountId: text(event?.accountId, "checking"),
       fromAccountId: text(event?.fromAccountId, "checking"),
@@ -296,8 +297,16 @@
     }, null);
   }
 
+  // Fase 4 de «Llegará tarde» (20/12/2026): una ocurrencia puede caer hasta el día 10 del mes siguiente y seguir siendo de su mes (`event.mes`). La paridad
+  // con el motor mensual cuenta cada evento en SU mes (ingresos, gastos, ahorro) y, en los cierres, suma lo que su mes aún no ha pagado o cobrado porque
+  // cae después (y resta lo que el mes recibe de antes). Sin eventos desplazados, todo da lo mismo que antes (el mes de cada evento es el de su fecha).
   function aggregateMonths(rows, rawInput = {}) {
     const input = normalizeInput(rawInput);
+    const allEvents = rows.flatMap((row) => (row.events || []).map((event) => ({ event, monthKey: row.monthKey })));
+    // Lo arrastrado de un mes ANTERIOR al primero de la entrada (saldos puestos ya en el mes siguiente; canonical-ocurrencias.js conArrastres) no se
+    // desplaza: el motor mensual lo cuenta en la caja del mes en que cae, igual que el diario. Solo lleva su mes original como identidad.
+    const primero = input.months[0]?.monthKey || "";
+    const desplazados = allEvents.filter(({ event, monthKey }) => event.mes && event.mes !== monthKey && !(primero && event.mes < primero));
     return input.months.map((month) => {
       const days = rows.filter((row) => row.monthKey === month.monthKey);
       const first = days[0];
@@ -310,13 +319,29 @@
         });
         day.events.forEach((event) => { confidence[event.confidence] += 1; });
       });
+      // Lo desplazado: sale de los totales del mes en que cae y entra en los del suyo; los cierres del mes llevan lo que queda pendiente al cerrar.
+      const pendiente = { checking: 0, savings: 0 };
+      desplazados.forEach(({ event, monthKey }) => {
+        if (monthKey === month.monthKey) fieldTotals[event.field] = round(number(fieldTotals[event.field]) - event.amount);
+        if (event.mes === month.monthKey) fieldTotals[event.field] = round(number(fieldTotals[event.field]) + event.amount);
+        if (event.kind === "transfer") return;
+        const signo = event.kind === "income" ? -1 : 1; // un cargo aún no pagado deja más saldo; un cobro aún no llegado, menos
+        const cuenta = event.accountId === "savings" ? "savings" : "checking";
+        if (event.mes <= month.monthKey && monthKey > month.monthKey) pendiente[cuenta] = round(pendiente[cuenta] + signo * event.amount);
+        if (event.mes > month.monthKey && monthKey <= month.monthKey) pendiente[cuenta] = round(pendiente[cuenta] - signo * event.amount);
+      });
       const minTotalPoint = extremePoint(days, "total", "min");
       const minCheckingPoint = extremePoint(days, "checking", "min");
       const maxTotalPoint = extremePoint(days, "total", "max");
       const payrollPoint = days
         .flatMap((day) => day.points.map((point) => ({ ...point, date: day.date })))
         .find((point) => point.role === "main-payroll");
-      const expected = month.expected || {};
+      const expected = { ...(month.expected || {}) };
+      if (pendiente.checking || pendiente.savings) {
+        if (Number.isFinite(Number(expected.closingChecking))) expected.closingChecking = round(number(expected.closingChecking) + pendiente.checking);
+        if (Number.isFinite(Number(expected.closingSavings))) expected.closingSavings = round(number(expected.closingSavings) + pendiente.savings);
+        if (Number.isFinite(Number(expected.closingLiquidity))) expected.closingLiquidity = round(number(expected.closingLiquidity) + pendiente.checking + pendiente.savings);
+      }
       const actual = {
         income: round(fieldTotals.income),
         outflowsBeforeSaving: round(
