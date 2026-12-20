@@ -353,6 +353,8 @@ function datosImportarApply(session, { motivo }) {
   refreshMovementRollups();
   // DEC-12: los esperados que ya están en el extracto se confirman solos, dentro del lote (su «Deshacer» los devuelve).
   const confirmadosSolos = typeof expectedAutoConfirmOnImport === "function" ? expectedAutoConfirmOnImport(incoming) : [];
+  // Fase 4: lo movido del mes anterior a un día de este que llega en el extracto cuenta para su mes, o queda por revisar (views/llegara-tarde.js), dentro del lote.
+  globalThis.llegaraTardeImputarAlImportar?.(incoming);
   const appliedActuals = applyMovementMappingsToActuals();
   const balance = applyDatosImportarBalanceOffer(session); // WP-26 · ND-02: dentro del lote, para que «Deshacer» lo devuelva
   globalThis.FinanceCobertura?.registrar(session, incoming); // XDA-04: el periodo que cubre el extracto, también dentro del lote

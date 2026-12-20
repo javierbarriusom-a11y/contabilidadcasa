@@ -303,7 +303,10 @@
   function aggregateMonths(rows, rawInput = {}) {
     const input = normalizeInput(rawInput);
     const allEvents = rows.flatMap((row) => (row.events || []).map((event) => ({ event, monthKey: row.monthKey })));
-    const desplazados = allEvents.filter(({ event, monthKey }) => event.mes && event.mes !== monthKey);
+    // Lo arrastrado de un mes ANTERIOR al primero de la entrada (saldos puestos ya en el mes siguiente; canonical-ocurrencias.js conArrastres) no se
+    // desplaza: el motor mensual lo cuenta en la caja del mes en que cae, igual que el diario. Solo lleva su mes original como identidad.
+    const primero = input.months[0]?.monthKey || "";
+    const desplazados = allEvents.filter(({ event, monthKey }) => event.mes && event.mes !== monthKey && !(primero && event.mes < primero));
     return input.months.map((month) => {
       const days = rows.filter((row) => row.monthKey === month.monthKey);
       const first = days[0];

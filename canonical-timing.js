@@ -57,11 +57,15 @@
    *   deferral?: (row: any, month: any) => ({ date: string } | null),
    *   rescheduled?: (row: any, month: any) => ({ date: string } | null),
    *   learnedIncomeDay?: (row: any) => ({ day: number, months: number } | null),
+   *   mesDeMovimiento?: (transaction: any) => string,
    * }} deps
    */
   function createTimingEngine(deps) {
     const { displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel } = deps;
     const transactions = () => deps.transactions() || [];
+    // Fase 4 (revisión de Codex, 20/12/2026): el mes al que cuenta un movimiento real. Por defecto, el de su fecha; un cargo de diciembre movido al 8 de
+    // enero que llega ese día cuenta para diciembre (o para ninguno, mientras está por revisar) y no se toma como la mensualidad propia de enero.
+    const mesDe = (transaction) => (deps.mesDeMovimiento ? deps.mesDeMovimiento(transaction) : transaction.month);
 
     // La nómina principal es la de la persona 1 (privacidad, fase 3: se reconoce por household-members.js, sin el nombre).
     function isMainPayrollIncomeRow(row) {
@@ -75,7 +79,7 @@
       const monthKeyValue = month?.key || "";
       if (!label || !monthKeyValue || !amount) return null;
       const candidates = transactions()
-        .filter((transaction) => transaction.month === monthKeyValue && Number(transaction.amount || 0) > 0)
+        .filter((transaction) => mesDe(transaction) === monthKeyValue && Number(transaction.amount || 0) > 0)
         .map((transaction) => {
           const text = normalizedText(`${transaction.movement || ""} ${transaction.details || ""} ${transaction.category || ""}`);
           const amountDistance = Math.abs(Number(transaction.amount || 0) - Number(amount || 0));
@@ -177,7 +181,7 @@
       const tokens = label.split(/\s+/).filter((token) => token.length >= 4 && !["gasto", "cuota", "pago", "tarjeta"].includes(token));
       if (!month?.key || !tokens.length || !Number(amount || 0)) return null;
       const candidates = transactions()
-        .filter((transaction) => transaction.month === month.key && Number(transaction.amount || 0) < 0)
+        .filter((transaction) => mesDe(transaction) === month.key && Number(transaction.amount || 0) < 0)
         .map((transaction) => {
           const text = normalizedText(`${transaction.movement || ""} ${transaction.details || ""} ${transaction.category || ""}`);
           const tokenHits = tokens.filter((token) => text.includes(token)).length;

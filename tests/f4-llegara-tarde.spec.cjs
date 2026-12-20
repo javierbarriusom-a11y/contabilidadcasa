@@ -313,3 +313,293 @@ for (const [tema, url, lista] of [
     expect(errores, errores.join(" | ")).toEqual([]);
   });
 }
+
+// ---- Revisión de Codex (20/12/2026) ---------------------------------------------------------------------------------------------------------------------------
+
+test("Deshacer por clave: mover A, mover después B desde la Agenda, deshacer A conserva B; si A cambió después, no se toca y se dice", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.setViewportSize({ width: 390, height: 900 });
+  await abrir(page, "/index.html?v3=1&agenda=1#movements");
+  const antes = await almacenes(page);
+  const q = pregunta(page, "«Recibo tarde F4» no ha llegado");
+  await expect(q).toBeVisible({ timeout: 20000 });
+  await q.locator('[data-expected-response="late"]').click();
+  await q.locator("[data-expected-fecha]").fill("2027-01-08");
+  await q.locator('[data-expected-fecha-accion="aplicar"]').click();
+  await expect(q).toBeHidden();
+  // B: el cobro de diciembre se mueve al 28/12 desde la Agenda («Solo esta vez», PV-1), con el aviso de A todavía en pantalla.
+  const cobroDesde = (await leer(page, COBRO)).esperado.find((e) => e.mes === MES).date;
+  const hechoB = await page.evaluate(({ serie, from }) => saveOcurrenciaFecha({ serie, mes: "2026-12", kind: "income", from, date: "2026-12-28", today: "2026-12-20" }), { serie: COBRO, from: cobroDesde });
+  expect(hechoB.ok).toBe(true);
+  const conB = await almacenes(page);
+  expect(Object.keys(JSON.parse(conB.fechas).moves).sort()).toEqual([`${COBRO}|${MES}`, ID_CARGO].sort());
+  await page.locator("#undoToastButton").click();
+  const tras = await almacenes(page);
+  expect(JSON.parse(tras.fechas).moves, "A deshecho; B se conserva").toEqual({ [`${COBRO}|${MES}`]: JSON.parse(conB.fechas).moves[`${COBRO}|${MES}`] });
+  expect(tras.respuestas).toBe(antes.respuestas);
+  expect((await leer(page, CARGO)).eventos[0]).toEqual({ date: "2026-12-12", mes: "2026-12", amount: 90, kind: "outflow" });
+  expect((await leer(page, COBRO)).ocurrencias.find((o) => o.mes === MES)).toMatchObject({ date: "2026-12-28", estado: "movido" });
+  await expect(q.locator('[data-expected-response="late"]')).toBeFocused();
+
+  // Si la propia A cambia después (otra fecha, desde la Agenda), «Deshacer» no la pisa: lo dice y no escribe nada.
+  await q.locator('[data-expected-response="late"]').click();
+  await q.locator("[data-expected-fecha]").fill("2027-01-08");
+  await q.locator('[data-expected-fecha-accion="aplicar"]').click();
+  await expect(q).toBeHidden();
+  await page.evaluate((serie) => saveOcurrenciaFecha({ serie, mes: "2026-12", kind: "outflow", from: "2026-12-12", date: "2026-12-30", today: "2026-12-20" }), CARGO);
+  const cambiada = await almacenes(page);
+  await page.locator("#undoToastButton").click();
+  await expect(page.locator("#appLiveStatus")).toContainText("No se ha deshecho");
+  expect(await almacenes(page)).toEqual(cambiada);
+  expect(errores, errores.join(" | ")).toEqual([]);
+});
+
+test("Bandeja vacía: tras aplicar la última pregunta, el foco va a «Deshacer»; y Control enseña la fila movida (menos de cinco movimientos)", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.setViewportSize({ width: 390, height: 900 });
+  await abrir(page, "/index.html?v3=1&agenda=1#movements");
+  // Solo el cargo en la bandeja.
+  await page.evaluate((cargo) => {
+    const real = globalThis.__f4Real;
+    expectedMovementExpectations = (today) => real(today).filter((e) => e.seriesKey === cargo);
+    renderDecisionInboxCard();
+  }, CARGO);
+  const q = pregunta(page, "«Recibo tarde F4» no ha llegado");
+  await expect(q).toBeVisible({ timeout: 20000 });
+  await expect(bandeja(page).locator("[data-home-expected]")).toHaveCount(4);
+  await q.locator('[data-expected-response="late"]').click();
+  await q.locator("[data-expected-fecha]").fill("2027-01-08");
+  await q.locator('[data-expected-fecha-accion="aplicar"]').click();
+  await expect(q).toBeHidden();
+  await expect(page.locator("#undoToastButton")).toBeFocused();
+
+  // Control: con una ventana corta y solo las partidas de la prueba en el plan (todas las demás fuera de diciembre y enero), la lista tiene menos de cinco
+  // filas y la del 8 de enero se ve, con su día conocido.
+  await page.evaluate(({ cargo, cobro }) => {
+    ["2026-12", "2027-01"].forEach((key) => {
+      const month = monthByKey(key);
+      ["income", "expense"].forEach((kind) => planningSectionsForMonth(kind, month).forEach((section) => section.rows.forEach((row) => {
+        const serie = seriesKeyForRow(row);
+        if (serie !== cargo && serie !== cobro) seriesOverrides[overrideKeyForRow(row, month)] = { deleted: true };
+      })));
+    });
+    saveSeriesOverrides();
+    refreshAllSectionsAfterDataChange();
+  }, { cargo: CARGO, cobro: COBRO });
+  await page.goto("/index.html?v3=1&agenda=1#control-cuentas");
+  const lista = page.locator(".control-cuentas h3:has-text('Próximos movimientos') ~ ul li");
+  await expect(page.locator(".control-cuentas")).toBeVisible({ timeout: 20000 });
+  const n = await lista.count();
+  expect(n, "menos de cinco movimientos").toBeLessThan(5);
+  const fila = lista.filter({ hasText: "Recibo tarde F4" }).first();
+  await expect(fila).toBeVisible();
+  await expect(fila.locator("time")).toHaveAttribute("datetime", "2027-01-08");
+  await expect(fila).toContainText("Día conocido");
+  await expect(fila).toContainText("−90");
+  expect(errores, errores.join(" | ")).toEqual([]);
+});
+
+test("Repaso semanal: pinta la pregunta, abre el selector dentro del diálogo, aplica y vuelve a pintar; Escape cierra el selector, no el repaso", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.setViewportSize({ width: 390, height: 900 });
+  await abrir(page, "/index.html?v3=1&agenda=1#movements");
+  await page.waitForFunction(() => typeof repasoV2Open === "function" && document.querySelector("[data-mov-v2-repaso]"), null, { timeout: 20000 });
+  await page.click("[data-mov-v2-repaso]");
+  const dialogo = page.locator("#repasoV2");
+  await expect(dialogo).toBeVisible();
+  await page.evaluate(() => { repasoV2.paso = 2; repasoV2Render(); });
+  const q = dialogo.locator(".rep-v2-esperado", { hasText: "«Recibo tarde F4» no ha llegado" });
+  await expect(q).toBeVisible();
+  const antes = await almacenes(page);
+  await q.locator('[data-expected-response="late"]').click();
+  const campo = q.locator("[data-expected-fecha]");
+  await expect(campo).toBeVisible();
+  await expect(campo).toBeFocused();
+  await expect(campo).toHaveAttribute("max", "2027-01-10");
+  await page.keyboard.press("Escape");
+  await expect(dialogo).toBeVisible();
+  await expect(q.locator('[data-expected-response="late"]')).toBeFocused();
+  expect(await almacenes(page)).toEqual(antes);
+  await q.locator('[data-expected-response="late"]').click();
+  await campo.fill("2027-01-08");
+  await expect(q.locator("[data-expected-fecha-minimo]")).toContainText("Punto más bajo previsto");
+  await q.locator('[data-expected-fecha-accion="aplicar"]').click();
+  await expect(dialogo.locator(".rep-v2-esperado", { hasText: "«Recibo tarde F4»" })).toHaveCount(0);
+  await expect(dialogo).toBeVisible();
+  expect(JSON.parse((await almacenes(page)).fechas).moves[ID_CARGO]).toMatchObject({ date: "2027-01-08" });
+  await expect(dialogo.locator(".rep-v2-esperado [data-home-expected]").first()).toBeFocused(); // la siguiente pregunta, dentro del diálogo
+  expect(errores, errores.join(" | ")).toEqual([]);
+});
+
+// Cruce de mes: los saldos se ponen ya en enero (la previsión empieza en enero) con el recibo de diciembre movido al 8 o al 10 de enero.
+async function enEnero(page, { dia = 2, movidoA = "2027-01-08" } = {}) {
+  await page.clock.install({ time: new Date(2027, 0, dia, 9, 0, 0) });
+  await page.goto("/index.html?v3=1&agenda=1#movements");
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+  await page.reload();
+  await page.waitForFunction(() => typeof saveCustomPlanningRows === "function" && typeof monthByKey === "function" && monthByKey("2027-01") && typeof llegaraTardeAbrir === "function");
+  await sembrar(page);
+  await page.evaluate(({ clave, movidoA: fecha }) => {
+    localStorage.setItem(storageKey("ocurrencia-fechas"), JSON.stringify({ moves: { [clave]: { date: fecha, from: "2026-12-12", at: "2026-12-20T09:00:00.000Z" } } }));
+    state.balanceDate = "2027-01-02";
+    ["balanceDate", "registrarBalanceDate"].forEach((id) => { if (qs(id)) qs(id).value = "2027-01-02"; });
+    saveBalanceSettings();
+    refreshAllSectionsAfterDataChange();
+  }, { clave: ID_CARGO, movidoA });
+  await page.waitForFunction(() => monthKey(modelStartDate()) === "2027-01");
+}
+
+// Un extracto con el recibo (dentro del mismo lote que la importación: DEC-12, la casación de fase 4 y los reales), con una regla de concepto a la partida.
+const importar = (page, { fecha, importe }) => page.evaluate(({ fecha: date, importe: amount, cargo }) => {
+  const t = { date, valueDate: date, month: date.slice(0, 7), movement: "RECIBO TARDE F4", details: "Recibo sintético", amount, balance: null, account: "" };
+  movementMappings = { ...movementMappings, [movementMappingKey(t)]: { kind: "expense", rowKey: cargo, label: "Recibo tarde F4", updatedAt: "t" } };
+  baseData = { ...baseData, transactions: mergeTransactions(baseData.transactions || [], [t]) };
+  refreshMovementRollups();
+  expectedAutoConfirmOnImport([t]);
+  const hechos = llegaraTardeImputarAlImportar([t]);
+  applyMovementMappingsToActuals();
+  saveMovementMappings(); saveIncomeActuals(); saveExpenseActuals();
+  refreshAllSectionsAfterDataChange();
+  renderDecisionInboxCard();
+  return { hechos, id: transactionIdentity(t) };
+}, { fecha, importe, cargo: CARGO });
+
+const realesDe = (page) => page.evaluate((cargo) => {
+  const row = rowForSeriesKey(cargo);
+  return { dic: expenseActuals[actualKeyForRow(row, expectedMonthByKey("2026-12"))] ?? null, ene: expenseActuals[actualKeyForRow(row, expectedMonthByKey("2027-01"))] ?? null };
+}, CARGO);
+
+test("Cruce de mes: con los saldos de enero, el recibo de diciembre movido al 8/01 sigue en la previsión; al importarlo cuenta para diciembre y el de enero se conserva", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errores.push(m.text()); });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await enEnero(page);
+  const d = await leer(page, CARGO);
+  expect(d.eventos, "la de diciembre el 8 (de diciembre) y la propia de enero el 12; una vez cada una").toEqual([
+    { date: "2027-01-08", mes: "2026-12", amount: 90, kind: "outflow" },
+    { date: "2027-01-12", mes: "2027-01", amount: 90, kind: "outflow" },
+  ]);
+  expect(d.ocurrencias.map((o) => [o.date, o.mes, o.estado])).toEqual([["2027-01-08", "2026-12", "movido"], ["2027-01-12", "2027-01", "previsto"]]);
+  expect(d.preguntas, "aún no toca preguntar por ninguna").toEqual([]);
+  // Importe exacto en caja el día movido, no antes.
+  const caja = await page.evaluate(() => {
+    const rows = canonicalDailyEngineRuns.active.rows;
+    const r = (date) => rows.find((row) => row.date === date);
+    return { siete: r("2027-01-07").outflows, ocho: r("2027-01-08").events.filter((e) => e.mes === "2026-12").map((e) => e.amount), valido: canonicalDailyEngineRuns.active.invariants.valid };
+  });
+  expect(caja.ocho).toEqual([90]);
+  expect(caja.valido).toBe(true);
+  // Recarga: igual.
+  await page.reload();
+  await page.waitForFunction(() => typeof monthByKey === "function" && monthByKey("2027-01") && canonicalDailyEngineRuns?.active?.rows?.length);
+  expect((await leer(page, CARGO)).eventos).toEqual(d.eventos);
+
+  // Llega el recibo el 8/01 (extracto): cuenta para diciembre; la mensualidad de enero sigue prevista el 12; nada se pregunta dos veces.
+  await page.clock.setFixedTime(new Date(2027, 0, 9, 9, 0, 0));
+  const imp = await importar(page, { fecha: "2027-01-08", importe: -90 });
+  expect(imp.hechos.map((h) => [h.decision, h.mes])).toEqual([["movida", "2026-12"]]);
+  expect(await realesDe(page)).toEqual({ dic: 90, ene: null });
+  const tras = await leer(page, CARGO);
+  expect(tras.eventos.filter((e) => e.mes === "2026-12"), "ya llegó: no se arrastra").toEqual([]);
+  expect(tras.eventos.filter((e) => e.mes === "2027-01")).toEqual([{ date: "2027-01-12", mes: "2027-01", amount: 90, kind: "outflow" }]);
+  expect(tras.esperado.find((e) => e.mes === "2027-01")).toMatchObject({ date: "2027-01-12", certain: true });
+  expect(tras.preguntas).toEqual([]);
+  await expect(bandeja(page).locator("li", { hasText: "Recibo tarde F4" })).toHaveCount(0);
+  expect(errores, errores.join(" | ")).toEqual([]);
+});
+
+test("Cruce de mes ambiguo: el recibo del 10/01 encaja con diciembre (movido al 10) y con enero (el 12): queda por revisar, sin marcar enero; el hogar elige y puede deshacer", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.setViewportSize({ width: 390, height: 900 });
+  await enEnero(page, { dia: 16, movidoA: "2027-01-10" });
+  await page.evaluate(() => { expectedLedgerCoveredUntil = () => "2027-01-16"; expectedLedgerCoveredRanges = () => [{ from: "2000-01-01", to: "2027-01-16" }]; });
+  // Antes de importar, el 16/01 ya toca preguntar por el de diciembre (movido al 10): la bandeja lo pregunta aunque la previsión empiece en enero.
+  expect((await leer(page, CARGO)).preguntas).toEqual([ID_CARGO]);
+  const imp = await importar(page, { fecha: "2027-01-10", importe: -90 });
+  expect(imp.hechos.map((h) => [h.decision, h.candidatos])).toEqual([["revisar", ["2026-12", "2027-01"]]]);
+  expect(await realesDe(page), "no cuenta en ninguno mientras está por revisar").toEqual({ dic: null, ene: null });
+  const d = await leer(page, CARGO);
+  expect(d.preguntas, "sin pregunta duplicada: solo «¿De qué mes es?»").toEqual([]);
+  const q = bandeja(page).locator("li", { hasText: "¿De qué mes es «Recibo tarde F4»?" });
+  await expect(q).toBeVisible({ timeout: 20000 });
+  await expect(q).toContainText("no cuenta en ninguno de los dos");
+  await expect(bandeja(page).locator("li", { hasText: "Recibo tarde F4" })).toHaveCount(1);
+  const dic = q.getByRole("button", { name: "Es el de dic 26" });
+  await expect(q.getByRole("button", { name: "Es el de ene 27" })).toBeVisible();
+  const medidas = await q.locator("button").evaluateAll((ns) => ns.map((n) => Math.round(n.getBoundingClientRect().height)));
+  for (const alto of medidas) expect(alto).toBeGreaterThanOrEqual(44);
+  await dic.click();
+  await expect(page.locator("#undoToastMessage")).toContainText("cuenta para dic 26");
+  expect(await realesDe(page)).toEqual({ dic: 90, ene: null });
+  await expect(bandeja(page).locator("li", { hasText: "¿De qué mes es" })).toHaveCount(0);
+  await page.locator("#undoToastButton").click();
+  expect(await realesDe(page), "Deshacer: otra vez por revisar").toEqual({ dic: null, ene: null });
+  await expect(bandeja(page).locator("li", { hasText: "¿De qué mes es «Recibo tarde F4»?" })).toBeVisible();
+  expect(errores, errores.join(" | ")).toEqual([]);
+});
+
+test("Cruce de mes y registro: en enero, «Ya está pagado» del recibo de diciembre movido escribe en diciembre; la mensualidad de enero se conserva", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.setViewportSize({ width: 390, height: 900 });
+  await enEnero(page, { dia: 16, movidoA: "2027-01-10" });
+  await page.evaluate(() => { expectedLedgerCoveredUntil = () => "2027-01-16"; expectedLedgerCoveredRanges = () => [{ from: "2000-01-01", to: "2027-01-16" }]; renderDecisionInboxCard(); });
+  const q = pregunta(page, "«Recibo tarde F4» no ha llegado");
+  await expect(q).toBeVisible({ timeout: 20000 });
+  await expect(q).toContainText("10 ene");
+  await q.locator('[data-expected-response="paid"]').click();
+  await expect(page.locator("#undoToastMessage")).toContainText("registrado");
+  expect(await realesDe(page)).toEqual({ dic: 90, ene: null });
+  const d = await leer(page, CARGO);
+  expect(d.eventos, "la de diciembre ya no se arrastra; la de enero, en su día").toEqual([{ date: "2027-01-12", mes: "2027-01", amount: 90, kind: "outflow" }]);
+  expect(d.esperado.find((e) => e.mes === "2027-01"), "la de enero se sigue esperando el 12").toEqual({ mes: "2027-01", date: "2027-01-12", certain: true });
+  expect(d.preguntas, "la de diciembre ya llegó: no se vuelve a preguntar").toEqual([]);
+  await expect(bandeja(page).locator("li", { hasText: "Recibo tarde F4" })).toHaveCount(0);
+  expect(errores, errores.join(" | ")).toEqual([]);
+});
+
+test("Hoy: «Disponible hasta cobrar» y su mínimo no anticipan el cobro movido (Tabler, por defecto)", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.setViewportSize({ width: 390, height: 900 });
+  await abrir(page, "/index.html#movements");
+  const titular = async () => {
+    await page.evaluate(() => { history.pushState(null, "", "#home"); setActiveView("home"); });
+    const hero = page.locator("#hoyV2 .hoy-v2-hero");
+    await expect(hero).toBeVisible({ timeout: 20000 });
+    const datos = await page.evaluate(() => {
+      const hero = document.querySelector("#hoyV2 .hoy-v2-hero");
+      return { kicker: hero.querySelector(".hoy-v2-kicker")?.textContent.trim(), cifra: hero.querySelector(".hoy-v2-figure")?.textContent.trim(), frase: hero.querySelector(".hoy-v2-sentence")?.textContent.trim() };
+    });
+    await page.evaluate(() => { history.pushState(null, "", "#movements"); setActiveView("movements"); });
+    await soloLosDeLaPrueba(page);
+    return datos;
+  };
+  const antes = await titular();
+  expect(antes.kicker).toContain("Disponible hasta cobrar");
+  const q = pregunta(page, "¿Ha llegado «Cobro tarde F4»?");
+  await expect(q).toBeVisible({ timeout: 20000 });
+  await q.locator('[data-expected-response="notYet"]').click();
+  await q.locator("[data-expected-fecha]").fill("2027-01-10");
+  await q.locator('[data-expected-fecha-accion="aplicar"]').click();
+  await expect(q).toBeHidden();
+  // El cobro de diciembre ya no está antes del 10/01 en la serie de la que sale la cifra.
+  const serie = await page.evaluate((s) => canonicalDailyEngineRuns.active.rows.filter((r) => r.date >= "2026-12-20" && r.date < "2027-01-10").flatMap((r) => r.events.filter((e) => e.serie === s && e.mes === "2026-12")).length, COBRO);
+  expect(serie).toBe(0);
+  const despues = await titular();
+  // La cifra hasta cobrar y su mínimo no cuentan con esos 500 € antes: no suben al moverlo (ya no se suponía cobrado) y el mínimo no cambia de día.
+  expect(despues).toEqual(antes);
+  expect(errores, errores.join(" | ")).toEqual([]);
+});

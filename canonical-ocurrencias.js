@@ -652,5 +652,132 @@
     return { ok: true, clave, fechas: nuevasFechas, answers: nuevasAnswers };
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, ESTADOS, RESPUESTAS, DIA_LIMITE_SIGUIENTE, limiteLlegaraTarde, dentroDelMargen, desplazarSerie, minimoPrevisto, avisoMinimo, planLlegaraTarde, estadoOcurrencia, resolverOcurrencia, normalizarFechas, validarMovimiento, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
+  // ---- Fase 4, revisión de Codex (20/12/2026): deshacer por clave, cruce de mes al poner los saldos y casación del extracto en el mes siguiente ---------------
+
+  /** El texto guardado, leído sin normalizar (para conservar todo lo demás tal cual). Un texto ilegible cuenta como vacío. */
+  function leerCrudo(raw) {
+    if (raw === null || raw === undefined || raw === "") return {};
+    try { const v = JSON.parse(raw); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; }
+  }
+  const igualJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+  /**
+   * «Deshacer» de «Llegará tarde» / «Aún no» sin pisar lo que pasó después. `antes` y `despues` son los textos de los dos almacenes al aplicar (null = no
+   * existía); `ahora`, los de este momento. Si un almacén sigue EXACTAMENTE como se dejó, vuelve a su texto de antes (byte a byte, o sin la clave si no
+   * existía). Si ha cambiado otra cosa, solo se revierte la entrada de esa `serie|mes` y lo demás (otra ocurrencia movida, otra respuesta) se conserva. Si
+   * la propia entrada ha cambiado desde entonces (se volvió a mover, se aplazó otra vez, llegó de otro dispositivo), no se toca nada: `invalidada`.
+   * Devuelve lo que hay que escribir en cada almacén: `undefined` = no tocar, `null` = quitar la clave, texto = guardar ese texto. Puro.
+   * @param {{clave?: string, antes?: {fechas?: string|null, respuestas?: string|null}, despues?: {fechas?: string|null, respuestas?: string|null}, ahora?: {fechas?: string|null, respuestas?: string|null}}} [datos]
+   */
+  function deshacerLlegaraTarde({ clave, antes = {}, despues = {}, ahora = {} } = {}) {
+    const k = text(clave);
+    const fechaDe = (raw) => leerCrudo(raw).moves?.[k] ?? null;
+    const aplazadoDe = (raw) => leerCrudo(raw).snoozes?.[k] ?? null;
+    const tocaRespuestas = (despues.respuestas ?? null) !== (antes.respuestas ?? null);
+    if (!k) return { ok: false, invalidada: true, motivo: "sin-clave" };
+    // La propia ocurrencia: si su fecha (o su aplazamiento) ya no es la que se dejó, deshacer pisaría algo posterior.
+    if (!igualJson(fechaDe(ahora.fechas), fechaDe(despues.fechas))) return { ok: false, invalidada: true, motivo: "fecha-cambiada" };
+    if (tocaRespuestas && !igualJson(aplazadoDe(ahora.respuestas), aplazadoDe(despues.respuestas))) return { ok: false, invalidada: true, motivo: "respuesta-cambiada" };
+    const revertir = (store, campo, previa) => {
+      const obj = leerCrudo(store);
+      const mapa = { ...(obj[campo] && typeof obj[campo] === "object" ? obj[campo] : {}) };
+      if (previa === null) delete mapa[k]; else mapa[k] = previa;
+      return JSON.stringify({ ...obj, [campo]: mapa });
+    };
+    const fechas = (ahora.fechas ?? null) === (despues.fechas ?? null) ? (antes.fechas ?? null) : revertir(ahora.fechas, "moves", fechaDe(antes.fechas));
+    const respuestas = !tocaRespuestas ? undefined
+      : (ahora.respuestas ?? null) === (despues.respuestas ?? null) ? (antes.respuestas ?? null) : revertir(ahora.respuestas, "snoozes", aplazadoDe(antes.respuestas));
+    return { ok: true, invalidada: false, fechas, respuestas, exacto: (ahora.fechas ?? null) === (despues.fechas ?? null) && (!tocaRespuestas || (ahora.respuestas ?? null) === (despues.respuestas ?? null)) };
+  }
+
+  /**
+   * Cruce de mes al poner los saldos: lo movido EXPLÍCITAMENTE desde un mes anterior al de inicio de la previsión (`inicio`, AAAA-MM) a un día de ese mes de
+   * inicio. Con los saldos de enero la previsión empieza en enero y diciembre ya no se calcula; sin esto, un cargo de diciembre movido al 8 de enero que aún
+   * no ha llegado desaparecía. Solo lo movido con fecha (no los aplazamientos automáticos ni otros pendientes). Si llegó, lo descarta quien llama. Puro.
+   * @returns {Array<{clave: string, serie: string, mes: string, date: string, from: string}>}
+   */
+  function arrastres(store, inicio) {
+    const ini = text(inicio);
+    if (!/^\d{4}-\d{2}$/.test(ini)) return [];
+    return Object.entries(normalizarFechas(store).moves)
+      .map(([clave, v]) => ({ clave, serie: clave.slice(0, clave.lastIndexOf("|")), mes: clave.slice(-7), date: v.date, from: v.from }))
+      .filter((a) => a.mes < ini && a.date.slice(0, 7) === ini)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.clave.localeCompare(b.clave));
+  }
+
+  /**
+   * Mete lo arrastrado en el mes de inicio de la entrada del motor mensual (months[0]), como hace adelantos con lo que os deben: el motor mensual lo cuenta en
+   * la caja de ese mes y el diario, el día movido, con su identidad (`serie` y `mes` = el mes original). El importe en caja es exacto: se suma a la base
+   * dividido por el factor que el motor le aplica (`factorIngreso` a los ingresos, `factorGasto` al gasto fijo; coche y financiación no llevan factor) y el
+   * peso del evento se escala para que el reparto proporcional de canonical-daily-input.js le dé justo su importe. Sin arrastres, devuelve `months`. Puro.
+   * @param {Array<any>} months
+   * @param {Array<{serie: string, mes: string, date: string, kind: "income"|"expense", amount: number, label?: string, field?: string}>} lista
+   * @param {{factorIngreso?: number, factorGasto?: number}} [factores]
+   */
+  function conArrastres(months, lista, { factorIngreso = 1, factorGasto = 1 } = {}) {
+    if (!Array.isArray(months) || !months.length || !Array.isArray(lista) || !lista.length) return months;
+    const inicio = text(months[0]?.monthKey);
+    const validos = lista.filter((a) => a && text(a.date).slice(0, 7) === inicio && Number(a.amount) > 0 && text(a.mes) < inicio);
+    if (!validos.length) return months;
+    let mes = { ...months[0], arrastres: validos.map((a) => ({ serie: text(a.serie), mes: text(a.mes), date: text(a.date), kind: a.kind, amount: round2(a.amount) })) };
+    const evento = (a, peso) => ({ concept: text(a.label) || "Sin nombre", serie: text(a.serie), mes: text(a.mes), amount: peso, day: Number(text(a.date).slice(8, 10)), date: text(a.date),
+      dateLabel: text(a.date), source: `movido por vosotros al ${text(a.date)}`, confidence: "declared", role: "", arrastre: true });
+    validos.forEach((a) => {
+      const importe = round2(a.amount);
+      if (a.kind === "income") {
+        const f = Number(factorIngreso) > 0 ? Number(factorIngreso) : 1;
+        const fila = (Number(mes.income) || 0) * f; // lo que el motor mensual pone como ingreso del mes
+        const eventos = (mes.incomeEvents || []).filter((e) => Math.abs(Number(e?.amount) || 0) >= 0.005);
+        const suma = eventos.reduce((s, e) => s + Math.abs(Number(e.amount)), 0);
+        let base = (mes.incomeEvents || []).slice();
+        let peso = importe;
+        if (fila > 0 && suma > 0) peso = importe * suma / fila;
+        else if (fila > 0) base = [{ concept: "Ingresos del mes", amount: round2(fila), day: 8, date: `${inicio}-08`, source: "planificación mensual", confidence: "estimated", role: "" }, ...base];
+        mes = { ...mes, income: (Number(mes.income) || 0) + importe / f, incomeEvents: [evento(a, peso), ...base] };
+        return;
+      }
+      const field = ["car", "refi"].includes(a.field) ? a.field : "fixedCoreSpend";
+      const m = field === "fixedCoreSpend" ? (Number(factorGasto) > 0 ? Number(factorGasto) : 1) : 1;
+      const fila = field === "fixedCoreSpend" ? Math.max(0, (Number(mes.coreSpend) || 0) - (Number(mes.variableOperationalSpend) || 0)) * m : Number(mes[field]) || 0;
+      const suma = (mes.expenseEvents || []).filter((e) => e?.field === field).reduce((s, e) => s + Math.abs(Number(e.amount) || 0), 0);
+      const peso = fila > 0 && suma > 0 ? importe * suma / fila : importe;
+      let base = (mes.expenseEvents || []).slice();
+      if (fila > 0 && !(suma > 0)) base = [{ concept: field === "car" ? "Coche" : field === "refi" ? "Financiación" : "Gastos fijos", amount: round2(fila), field, day: 8, date: `${inicio}-08`, source: "planificación mensual", confidence: "estimated", role: "" }, ...base];
+      const extra = field === "fixedCoreSpend" ? { coreSpend: (Number(mes.coreSpend) || 0) + importe / m } : { [field]: (Number(mes[field]) || 0) + importe };
+      mes = { ...mes, ...extra, expenseEvents: [{ ...evento(a, peso), field }, ...base] };
+    });
+    return [mes, ...months.slice(1)];
+  }
+
+  // Casación del extracto en el mes siguiente (la misma vara que DEC-12: ± 2 % del importe y de 3 días antes a 5 después de la fecha).
+  const CASAR = Object.freeze({ tolerancia: 0.02, antes: 3, despues: 5 });
+  const diasEntre = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+  function encajaCon(mov, o, { conFecha = true } = {}) {
+    if (!o || o.satisfecha || !(Number(o.importe) > 0) || !ISO.test(text(mov?.date))) return false;
+    const imp = Number(o.importe);
+    if (Math.abs(Math.abs(Number(mov.amount)) - imp) > imp * CASAR.tolerancia + 0.005) return false;
+    if (!conFecha) return true;
+    if (!ISO.test(text(o.date))) return false;
+    const d = diasEntre(text(o.date), text(mov.date));
+    return d >= -CASAR.antes && d <= CASAR.despues;
+  }
+
+  /**
+   * Un movimiento real del mes M de una partida que tiene su ocurrencia del mes ANTERIOR movida a un día de M y aún sin llegar: ¿de qué mes es?
+   * - `movida` (la del mes anterior) si encaja con ella (importe ± 2 %, fecha de −3 a +5 días de la fecha movida) y no con la propia de M;
+   * - `revisar` si encaja con las dos (la evidencia no decide): no se marca la de M sola; queda por revisar y el hogar elige;
+   * - `""` si no encaja con la movida: se queda en su mes, como siempre (la propia de M).
+   * La propia de M encaja por importe y, si su fecha es segura, también por fecha; con fecha estimada basta el importe (no hay fecha con la que descartarla).
+   * @param {{movimiento?: {date: string, amount: number}, movida?: {mes: string, date: string, importe: number, satisfecha?: boolean}, propia?: {mes: string, date?: string, importe: number, satisfecha?: boolean, cierta?: boolean}}} [datos]
+   */
+  function imputarCruce({ movimiento, movida, propia } = {}) {
+    if (!movida || !ISO.test(text(movida.date)) || text(movida.date).slice(0, 7) !== text(movimiento?.date).slice(0, 7)) return { decision: "", mes: "" };
+    const aLaMovida = encajaCon(movimiento, movida);
+    if (!aLaMovida) return { decision: "", mes: "" };
+    const aLaPropia = Boolean(propia) && encajaCon(movimiento, propia, { conFecha: propia.cierta !== false && ISO.test(text(propia.date)) });
+    if (aLaPropia) return { decision: "revisar", mes: "", candidatos: [text(movida.mes), text(propia.mes)] };
+    return { decision: "movida", mes: text(movida.mes) };
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, ESTADOS, RESPUESTAS, DIA_LIMITE_SIGUIENTE, limiteLlegaraTarde, dentroDelMargen, desplazarSerie, minimoPrevisto, avisoMinimo, planLlegaraTarde, deshacerLlegaraTarde, arrastres, conArrastres, imputarCruce, CASAR, estadoOcurrencia, resolverOcurrencia, normalizarFechas, validarMovimiento, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
 });

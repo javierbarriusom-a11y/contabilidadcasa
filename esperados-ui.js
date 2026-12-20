@@ -43,6 +43,12 @@ function expectedDeferralForRow(row, month) {
   return snooze && isoLocalDate(new Date()) < snooze.until ? { date: snooze.until } : null;
 }
 
+// Fase 4 (revisión de Codex): con los saldos ya en enero, diciembre no está entre los meses de la previsión, pero una ocurrencia suya movida al 1-10 de enero
+// sigue viva (Agenda, bandeja, «Ya llegó»). Se busca entonces en los meses del plan, salvo que esté firmado (sus reales están congelados).
+function expectedMonthByKey(key) {
+  return monthByKey(key) || (isSignedClosedMonthKey(key) ? null : monthByKey(key, baseData?.monthlyPlanning?.months || []));
+}
+
 // PV-1: ocurrencias movidas «solo esta vez» (canonical-ocurrencias.js; almacén `ocurrencia-fechas`, en la copia y la nube). El motor de fechas lo consulta fila a fila.
 function loadOcurrenciaFechas() { return cachedLocalStore("ocurrencia-fechas", (raw) => globalThis.FinanceCanonicalOcurrencias.normalizarFechas(raw), { moves: {} }); }
 function expectedRescheduleForRow(row, month) { return globalThis.FinanceCanonicalOcurrencias?.fechaMovida(loadOcurrenciaFechas(), seriesKeyForRow(row), month.key) || null; }
@@ -63,7 +69,7 @@ function saveOcurrenciaFecha({ serie, mes, kind, from, date, today }) {
 function ocurrenciaEstado(item) {
   const O = globalThis.FinanceCanonicalOcurrencias;
   const row = item?.serie ? rowForSeriesKey(item.serie) : null;
-  const month = row ? monthByKey(/^\d{4}-\d{2}$/.test(String(item.mes || "")) ? item.mes : item.date.slice(0, 7)) : null;
+  const month = row ? expectedMonthByKey(/^\d{4}-\d{2}$/.test(String(item.mes || "")) ? item.mes : item.date.slice(0, 7)) : null;
   if (!row || !month) return O.estadoOcurrencia({});
   const kind = item.kind === "income" ? "income" : "expense";
   const actual = actualsForKind(kind)[actualKeyForRow(row, month)];
@@ -82,7 +88,7 @@ function answerOcurrencia({ item, respuesta, importe = null, fecha = null }) {
   const resolved = O.resolverOcurrencia({ item, respuesta, today, importe, fecha });
   if (!resolved.ok) return resolved;
   const row = rowForSeriesKey(resolved.serie);
-  const month = monthByKey(resolved.mes);
+  const month = expectedMonthByKey(resolved.mes);
   if (!row || !month) return { ok: false, motivo: "partida-no-encontrada" };
   const kind = resolved.kind === "income" ? "income" : "expense";
   const antesFechas = storageGet(storageKey("ocurrencia-fechas"), "");
@@ -123,13 +129,16 @@ function expectedMovementExpectations(today) {
   const currentKey = today.slice(0, 7);
   const expectations = [];
   [expectedPreviousMonthKey(currentKey, 1), currentKey].forEach((key) => {
-    const month = monthByKey(key);
+    // El mes anterior fuera de la previsión (saldos ya puestos este mes): solo lo movido con fecha a este mes que sigue vivo (views/llegara-tarde.js).
+    const soloSeries = monthByKey(key) ? null : globalThis.llegaraTardeSeriesArrastradas?.(key) || new Set();
+    const month = soloSeries ? (soloSeries.size ? expectedMonthByKey(key) : null) : monthByKey(key);
     if (!month) return;
     ["income", "expense"].forEach((kind) => {
       planningSectionsForMonth(kind, month).forEach((section) => {
         section.rows.forEach((row) => {
           // El gasto variable y la asignación personal llegan repartidos por el mes: no hay un recibo que esperar.
           if (kind === "expense" && (section.name === VARIABLE_OPERATIONAL_SECTION || isVariableOperationalRow(row))) return;
+          if (soloSeries && !soloSeries.has(seriesKeyForRow(row))) return;
           const info = actualAwareInfo(row, month);
           const planned = Number(info.planned || 0);
           if (!(planned > 0) && !info.hasActual) return;
@@ -157,7 +166,10 @@ function expectedMovementsResult() {
   const engine = globalThis.FinanceCanonicalExpectedMovements;
   if (!engine || typeof baseData === "undefined" || !baseData) return null;
   const today = isoLocalDate(new Date());
-  return engine.detect({ today, ledgerCoveredUntil: expectedLedgerCoveredUntil(), coveredRanges: expectedLedgerCoveredRanges(), answers: loadExpectedAnswers(), expectations: expectedMovementExpectations(today) });
+  // Fase 4: lo que está por revisar entre el mes movido y el propio (views/llegara-tarde.js) ya tiene su pregunta «¿De qué mes es?»: no se pregunta dos veces.
+  const enRevision = globalThis.llegaraTardeEnRevision?.();
+  const expectations = expectedMovementExpectations(today).filter((e) => !enRevision?.has(e.id));
+  return engine.detect({ today, ledgerCoveredUntil: expectedLedgerCoveredUntil(), coveredRanges: expectedLedgerCoveredRanges(), answers: loadExpectedAnswers(), expectations });
 }
 
 function expectedItemHtml(item) {
@@ -299,6 +311,7 @@ function expectedMovementInboxItems() {
       title: item.kind === "income" ? `¿Ha llegado «${item.label}»?` : `«${item.label}» no ha llegado`,
       text: expectedItemText(item), target: "registrar", html: expectedItemHtml(item),
     }));
+    items.unshift(...(globalThis.llegaraTardeRevisarItems?.() || [])); // fase 4: «¿De qué mes es?» (views/llegara-tarde.js)
     if (auto) items.unshift(auto);
     if (result.overflow > 0) items.push({ id: "decision-inbox-expected-more", source: "Cobros y cargos", tone: "warn", title: `${result.overflow} más por responder`, text: "Responde estas y aparecerán las siguientes.", target: "registrar" });
     return items;
@@ -311,7 +324,7 @@ function expectedMovementInboxItems() {
 // ---- ejecutar la respuesta ----
 function expectedApplySetActual(effect) {
   const row = rowForSeriesKey(effect.seriesKey);
-  const month = monthByKey(effect.month);
+  const month = expectedMonthByKey(effect.month);
   if (!row || !month) return null;
   const actuals = actualsForKind(effect.kind);
   const actualKey = actualKeyForRow(row, month);

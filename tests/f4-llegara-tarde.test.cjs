@@ -207,3 +207,220 @@ test("F4 cableado: la vista se carga tras esperados-ui, en la caché sin conexi�
   assert.match(vista, /margen: "dia10"/);
   assert.match(fs.readFileSync(path.join(raiz, "tema-tabler.css"), "utf8"), /:root\[data-tabler="1"\] [^{]*\.expected-fecha/);
 });
+
+// ---- Revisión de Codex (20/12/2026): paridad por cuenta en el recorrido diario, deshacer por clave, cruce de mes al poner los saldos y casación --------
+const Mensual = require("../canonical-engine.js");
+const Contrato = require("../canonical-forecast-contract.js");
+const r2 = (v) => Math.round(v * 100) / 100;
+
+test("F4 paridad por cuenta: el saldo real del recorrido diario (corriente y ahorro, día a día) en el cruce de mes; el importe exacto el día movido, no antes", () => {
+  const base = correr();
+  const foto = correr({ seguroDic: "2027-01-08" });
+  assert.equal(foto.invariants.valid, true, JSON.stringify(foto.invariants.issues));
+  const dia = (f, d) => f.rows.find((row) => row.date === d);
+  // Del 12/12 al 7/01 la cuenta corriente lleva 300 € de más (el seguro aún no se ha cargado); el 8/01 se carga justo 300 y desde ahí todo es igual.
+  for (let d = "2026-12-01"; d <= "2027-01-31"; d = new Date(Date.parse(`${d}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)) {
+    const extra = d >= "2026-12-12" && d < "2027-01-08" ? 300 : 0;
+    assert.equal(dia(foto, d).checking, r2(dia(base, d).checking + extra), `corriente el ${d}`);
+    assert.equal(dia(foto, d).savings, dia(base, d).savings, `ahorro el ${d}`);
+  }
+  const ocho = dia(foto, "2027-01-08");
+  assert.equal(r2(ocho.openingChecking - ocho.checking), 300, "el 8/01 sale exactamente el importe");
+  assert.equal(dia(foto, "2027-01-07").outflows, 0, "nada del seguro antes del día movido");
+  // Los cierres previstos ajustados por cuenta coinciden con el saldo real del recorrido diario a fin de mes.
+  const meses = Motor.aggregateMonths(foto.rows, entrada({ seguroDic: "2027-01-08" }));
+  assert.equal(meses[0].closingChecking, dia(foto, "2026-12-31").checking);
+  assert.equal(meses[0].closingSavings, dia(foto, "2026-12-31").savings);
+  assert.equal(meses[1].closingChecking, dia(foto, "2027-01-31").checking);
+  assert.equal(meses[0].expected.closingChecking, r2(1800 + 300), "lo previsto de diciembre lleva el cargo aún pendiente");
+  assert.equal(meses[1].expected.closingChecking, 1600, "enero, sin ajuste");
+});
+
+test("F4 Deshacer por clave: sin cambios posteriores, byte a byte; con otra ocurrencia movida después, se conserva; si cambió la propia, no se toca", () => {
+  const k = "expense|seguro|2026-12";
+  const otraB = "expense|alquiler|2026-12";
+  const antes = { fechas: JSON.stringify({ moves: { "income|otro|2026-12": { date: "2026-12-29", from: "2026-12-26", at: "x" } } }), respuestas: JSON.stringify({ snoozes: { [k]: { until: "2026-12-23", count: 2 } }, moved: {} }) };
+  const plan = O.planLlegaraTarde({ fechas: JSON.parse(antes.fechas), answers: JSON.parse(antes.respuestas), serie: "expense|seguro", mes: "2026-12", from: "2026-12-12", date: "2027-01-08", now: "t" });
+  const despues = { fechas: JSON.stringify(plan.fechas), respuestas: JSON.stringify(plan.answers) };
+  // 1. Sin cambios: el texto exacto de antes.
+  const exacto = O.deshacerLlegaraTarde({ clave: k, antes, despues, ahora: despues });
+  assert.deepEqual([exacto.ok, exacto.exacto, exacto.fechas, exacto.respuestas], [true, true, antes.fechas, antes.respuestas]);
+  // 2. Mover A y después editar B (otra ocurrencia) y otra respuesta: deshacer A conserva B y la otra respuesta.
+  const ahoraB = {
+    fechas: JSON.stringify({ moves: { ...plan.fechas.moves, [otraB]: { date: "2026-12-30", from: "2026-12-03", at: "t2" } } }),
+    respuestas: JSON.stringify({ ...plan.answers, snoozes: { ...plan.answers.snoozes, "income|otro|2026-12": { until: "2026-12-24", count: 1 } } }),
+  };
+  const conB = O.deshacerLlegaraTarde({ clave: k, antes, despues, ahora: ahoraB });
+  assert.equal(conB.ok, true);
+  assert.equal(conB.exacto, false);
+  assert.deepEqual(JSON.parse(conB.fechas).moves, { "income|otro|2026-12": { date: "2026-12-29", from: "2026-12-26", at: "x" }, [otraB]: { date: "2026-12-30", from: "2026-12-03", at: "t2" } }, "A vuelve a no estar movida; B se conserva");
+  assert.deepEqual(JSON.parse(conB.respuestas).snoozes, { [k]: { until: "2026-12-23", count: 2 }, "income|otro|2026-12": { until: "2026-12-24", count: 1 } }, "el aplazamiento de A vuelve; la otra respuesta se conserva");
+  // 3. La propia A cambió después (se movió otra vez, o llegó de otro dispositivo): no se toca nada.
+  const ahoraA = { fechas: JSON.stringify({ moves: { ...plan.fechas.moves, [k]: { date: "2027-01-09", from: "2026-12-12", at: "t3" } } }), respuestas: despues.respuestas };
+  assert.deepEqual(O.deshacerLlegaraTarde({ clave: k, antes, despues, ahora: ahoraA }), { ok: false, invalidada: true, motivo: "fecha-cambiada" });
+  const ahoraR = { fechas: despues.fechas, respuestas: JSON.stringify({ ...plan.answers, snoozes: { ...plan.answers.snoozes, [k]: { until: "2026-12-26", count: 3 } } }) };
+  assert.equal(O.deshacerLlegaraTarde({ clave: k, antes, despues, ahora: ahoraR }).motivo, "respuesta-cambiada");
+  // 4. Sin almacén antes: deshacer lo quita (null); si después alguien añadió otra, solo se quita la clave.
+  const sinNada = O.planLlegaraTarde({ fechas: {}, answers: null, serie: "expense|seguro", mes: "2026-12", from: "2026-12-12", date: "2027-01-08", now: "t" });
+  const d2 = { fechas: JSON.stringify(sinNada.fechas), respuestas: null };
+  assert.deepEqual(O.deshacerLlegaraTarde({ clave: k, antes: { fechas: null, respuestas: null }, despues: d2, ahora: d2 }), { ok: true, invalidada: false, fechas: null, respuestas: undefined, exacto: true });
+  const conOtra = JSON.stringify({ moves: { ...sinNada.fechas.moves, [otraB]: { date: "2026-12-30", from: "", at: "" } } });
+  assert.deepEqual(JSON.parse(O.deshacerLlegaraTarde({ clave: k, antes: { fechas: null, respuestas: null }, despues: d2, ahora: { fechas: conOtra, respuestas: null } }).fechas), { moves: { [otraB]: { date: "2026-12-30", from: "", at: "" } } });
+});
+
+// Los saldos se ponen el 2 de enero: la previsión empieza en enero (motor mensual de verdad, canonical-engine.js) y diciembre ya no se calcula.
+function enero({ arrastres = [], factorIngreso = 1, factorGasto = 1, apertura = 2000 } = {}) {
+  const months = [
+    { index: 1, month: "ene", monthKey: "2027-01", income: 1000, coreSpend: 1200, variableOperationalSpend: 0, car: 0, refi: 0, projectOutflow: 0, mainPayrollDate: "2027-01-31",
+      incomeEvents: [{ concept: "Cobro de prueba", serie: "income|cobro", amount: 1000, date: "2027-01-15", confidence: "rule" }],
+      expenseEvents: [{ concept: "Seguro de prueba", serie: "expense|seguro", amount: 300, field: "fixedCoreSpend", date: "2027-01-12", confidence: "declared" },
+        { concept: "Alquiler de prueba", serie: "expense|alquiler", amount: 900, field: "fixedCoreSpend", date: "2027-01-20", confidence: "declared" }] },
+    { index: 2, month: "feb", monthKey: "2027-02", income: 1000, coreSpend: 1200, variableOperationalSpend: 0, car: 0, refi: 0, projectOutflow: 0, mainPayrollDate: "2027-02-28",
+      incomeEvents: [{ concept: "Cobro de prueba", serie: "income|cobro", amount: 1000, date: "2027-02-15", confidence: "rule" }],
+      expenseEvents: [{ concept: "Seguro de prueba", serie: "expense|seguro", amount: 300, field: "fixedCoreSpend", date: "2027-02-12", confidence: "declared" },
+        { concept: "Alquiler de prueba", serie: "expense|alquiler", amount: 900, field: "fixedCoreSpend", date: "2027-02-20", confidence: "declared" }] },
+  ];
+  const input = { openingBalances: { checking: apertura, savings: 500 }, policy: { incomeFactor: factorIngreso, expenseFactor: factorGasto, annualIncomeGrowth: 0, annualInflation: 0, plannedMonthlySaving: 0, autoCapSavings: false },
+    months: O.conArrastres(months, arrastres, { factorIngreso, factorGasto }) };
+  const rows = Mensual.buildRows(input);
+  const diaria = Entrada.build(input, rows, {});
+  return { input, rows, diaria, foto: Motor.buildSnapshot(diaria, null, { reason: "f4-enero" }) };
+}
+
+test("F4 cruce de mes: solo lo movido con fecha de un mes anterior al de inicio y que cae en él (no lo aplazado, no lo de otros meses)", () => {
+  const store = { moves: {
+    "expense|seguro|2026-12": { date: "2027-01-08", from: "2026-12-12" },
+    "income|cobro|2026-12": { date: "2027-01-05", from: "2026-12-15" },
+    "expense|alquiler|2026-12": { date: "2026-12-28", from: "2026-12-03" }, // movido dentro de diciembre: no cruza
+    "expense|seguro|2027-01": { date: "2027-01-20", from: "2027-01-12" }, // del propio enero: no es arrastre
+  } };
+  assert.deepEqual(O.arrastres(store, "2027-01").map((a) => [a.serie, a.mes, a.date]), [["income|cobro", "2026-12", "2027-01-05"], ["expense|seguro", "2026-12", "2027-01-08"]]);
+  assert.deepEqual(O.arrastres(store, "2026-12"), [], "con los saldos de diciembre, diciembre se calcula entero: no hay arrastre");
+  assert.deepEqual(O.arrastres({ moves: {} }, "2027-01"), []);
+  assert.deepEqual(O.arrastres(store, "2027-02"), [], "en febrero ya nada de diciembre cae en el mes de inicio");
+  const months = enero().input.months;
+  assert.equal(O.conArrastres(months, []), months, "sin arrastres, la misma entrada");
+});
+
+test("F4 cruce de mes: con los saldos de enero, el cargo de diciembre movido al 8/01 sigue en la previsión ese día, con su identidad, el importe exacto y sin duplicar", () => {
+  const sin = enero();
+  const con = enero({ arrastres: [{ serie: "expense|seguro", mes: "2026-12", date: "2027-01-08", kind: "expense", amount: 300, label: "Seguro de prueba", field: "fixedCoreSpend" }] });
+  assert.equal(con.foto.invariants.valid, true, JSON.stringify(con.foto.invariants.issues));
+  assert.deepEqual(eventosDe(con.foto, "expense|seguro"), [
+    { date: "2027-01-08", mes: "2026-12", kind: "outflow", amount: 300 },
+    { date: "2027-01-12", mes: "2027-01", kind: "outflow", amount: 300 },
+    { date: "2027-02-12", mes: "2027-02", kind: "outflow", amount: 300 },
+  ], "la de diciembre (de diciembre) el 8/01 una vez; la propia de enero el 12, intacta");
+  const dia = (f, d) => f.rows.find((row) => row.date === d);
+  assert.equal(r2(dia(con.foto, "2027-01-08").openingChecking - dia(con.foto, "2027-01-08").checking), 300, "sale exactamente 300 el 8/01");
+  assert.equal(dia(con.foto, "2027-01-07").checking, dia(sin.foto, "2027-01-07").checking, "antes del 8, igual que sin arrastre");
+  assert.equal(dia(con.foto, "2027-01-31").checking, r2(dia(sin.foto, "2027-01-31").checking - 300), "desde el 8, 300 menos");
+  // El motor mensual también lo cuenta en la caja de enero: los dos motores cierran igual (paridad) y todos los meses siguientes llevan los 300.
+  assert.equal(r2(con.rows[0].checking), r2(sin.rows[0].checking - 300));
+  assert.equal(r2(con.rows[1].checking), r2(sin.rows[1].checking - 300));
+  const ocur = O.build(con.foto.rows, { today: "2027-01-02", dias: 30 }).items.filter((i) => i.serie === "expense|seguro");
+  assert.deepEqual(ocur.map((i) => [i.date, i.mes, i.amount]), [["2027-01-08", "2026-12", 300], ["2027-01-12", "2027-01", 300]], "Agenda/Control: la identidad es serie + mes original");
+  assert.equal(con.input.months[0].arrastres.length, 1);
+});
+
+test("F4 cruce de mes: cobros también, y el importe en caja es exacto con factores de ingreso y gasto distintos de 1", () => {
+  const lista = [
+    { serie: "income|cobro", mes: "2026-12", date: "2027-01-05", kind: "income", amount: 1000, label: "Cobro de prueba" },
+    { serie: "expense|seguro", mes: "2026-12", date: "2027-01-08", kind: "expense", amount: 330, label: "Seguro de prueba", field: "fixedCoreSpend" },
+  ];
+  for (const [factorIngreso, factorGasto] of [[1, 1], [0.9, 1.1], [1.05, 0.95]]) {
+    const sin = enero({ factorIngreso, factorGasto });
+    const con = enero({ arrastres: lista, factorIngreso, factorGasto });
+    assert.equal(con.foto.invariants.valid, true, `${factorIngreso}/${factorGasto}: ${JSON.stringify(con.foto.invariants.issues)}`);
+    const ev = con.foto.rows.flatMap((row) => row.events.filter((e) => e.mes === "2026-12").map((e) => [row.date, e.serie, e.kind, e.amount]));
+    assert.deepEqual(ev, [["2027-01-05", "income|cobro", "income", 1000], ["2027-01-08", "expense|seguro", "outflow", 330]], `importe exacto (${factorIngreso}/${factorGasto})`);
+    const propios = (f) => f.rows.flatMap((row) => row.events.filter((e) => e.mes === "2027-01" && e.serie).map((e) => [row.date, e.serie, e.amount]));
+    assert.deepEqual(propios(con.foto), propios(sin.foto), "las mensualidades propias de enero no cambian");
+    const dia = (f, d) => f.rows.find((row) => row.date === d);
+    assert.equal(dia(con.foto, "2027-01-04").checking, dia(sin.foto, "2027-01-04").checking, "el cobro no se anticipa");
+    assert.equal(dia(con.foto, "2027-01-05").checking, r2(dia(sin.foto, "2027-01-05").checking + 1000), "llega el 5");
+  }
+});
+
+test("F4 titular «Disponible hasta cobrar» y mínimo: un cobro movido al 5/01 no cuenta antes del 5/01", () => {
+  // Diciembre con el cobro movido al 5/01 (saldos del 20/12): el próximo cobro es el 5/01 y el margen hasta él no lleva esos 1.000.
+  const foto = correr({ cobroDic: "2027-01-05" });
+  const ent = entrada({ cobroDic: "2027-01-05" });
+  const cobertura = Motor.coverageUntilNextIncome({ asOfDate: "2026-12-20", checkingBalance: 800, events: ent.events });
+  assert.equal(cobertura.nextIncomeDate, "2027-01-05", "el próximo cobro es el del día movido, no el 15/12");
+  const margen = Contrato.marginUntilIncome(foto.rows, { asOf: "2026-12-20", today: "2026-12-20", nextIncomeDate: "2027-01-05", balance: 800, floor: 0 });
+  assert.deepEqual(margen, { value: 800, date: "2026-12-20" }, "hasta cobrar: 800 (sin los 1.000 del cobro movido)");
+  assert.ok(foto.rows.filter((r) => r.date >= "2026-12-20" && r.date < "2027-01-05").every((r) => r.income === 0), "ningún ingreso antes del 5/01");
+  assert.deepEqual(O.minimoPrevisto(foto.rows, { desde: "2026-12-20", hasta: "2027-12-20" }), { fecha: "2026-12-20", importe: 800 });
+  // Con los saldos de enero (arrastre): el mínimo de enero cuenta el cobro el 5, no antes.
+  const con = enero({ apertura: 100, arrastres: [{ serie: "income|cobro", mes: "2026-12", date: "2027-01-05", kind: "income", amount: 1000, label: "Cobro de prueba" }] });
+  assert.deepEqual(O.minimoPrevisto(con.foto.rows, { desde: "2027-01-02", hasta: "2027-01-04" }), { fecha: "2027-01-02", importe: 600 }, "hasta el 4/01, sin el cobro (100 + 500 de ahorro)");
+  const margenEne = Contrato.marginUntilIncome(con.foto.rows, { asOf: "2027-01-01", today: "2027-01-02", nextIncomeDate: "2027-01-05", balance: 600, floor: 0 });
+  assert.deepEqual(margenEne, { value: 600, date: "2027-01-02" });
+});
+
+test("F4 casación en el mes siguiente: la movida si solo encaja con ella; por revisar si encaja con las dos; si no, su mes (cargos y cobros)", () => {
+  const movida = { mes: "2026-12", date: "2027-01-08", importe: 300 };
+  const propia = { mes: "2027-01", date: "2027-01-12", importe: 300, cierta: true };
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2027-01-08", amount: -300 }, movida, propia }), { decision: "movida", mes: "2026-12" }, "el 8: la de diciembre (la de enero espera al 12; −4 días no encaja)");
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2027-01-10", amount: -300 }, movida, propia }), { decision: "revisar", mes: "", candidatos: ["2026-12", "2027-01"] }, "el 10 encaja con las dos: por revisar, no se marca la de enero");
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2027-01-16", amount: -300 }, movida, propia }), { decision: "", mes: "" }, "el 16 no encaja con la movida: su mes");
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2027-01-08", amount: -250 }, movida, propia }).decision, "", "otro importe: su mes, como siempre");
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2027-01-10", amount: -300 }, movida, propia: { ...propia, satisfecha: true } }).decision, "movida", "la propia de enero ya llegó: la movida");
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2027-01-08", amount: -300 }, movida: { ...movida, satisfecha: true }, propia }).decision, "", "la movida ya llegó: su mes");
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2027-01-08", amount: -300 }, movida, propia: { ...propia, date: "2027-01-08", cierta: false } }).decision, "revisar", "la propia con fecha estimada: basta el importe para dudar");
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2026-12-30", amount: -300 }, movida, propia }).decision, "", "un movimiento de diciembre no es del cruce");
+  // Cobros: la misma vara (importe ± 2 %).
+  const cobro = { mes: "2026-12", date: "2027-01-05", importe: 1000 };
+  assert.deepEqual(O.imputarCruce({ movimiento: { date: "2027-01-06", amount: 1010 }, movida: cobro, propia: { mes: "2027-01", date: "2027-01-15", importe: 1000, cierta: true } }), { decision: "movida", mes: "2026-12" });
+  assert.equal(O.imputarCruce({ movimiento: { date: "2027-01-06", amount: 1000 }, movida: cobro, propia: { mes: "2027-01", date: "2027-01-09", importe: 1000, cierta: true } }).decision, "revisar");
+  // Registrar desde la Agenda o la bandeja la ocurrencia de diciembre pintada el 8/01 escribe en diciembre: la de enero se conserva.
+  const r = O.resolverOcurrencia({ item: { serie: "expense|seguro", label: "Seguro de prueba", kind: "outflow", amount: 300, date: "2027-01-08", mes: "2026-12" }, respuesta: "llego", today: "2027-01-09" });
+  assert.deepEqual([r.ok, r.mes, r.efecto], [true, "2026-12", { tipo: "real", importe: 300 }]);
+});
+
+test("F4 casación: el motor de fechas no toma el real casado con diciembre (ni el que está por revisar) como la mensualidad propia de enero; el homónimo no se toca", () => {
+  const sandbox = { transacciones: [], ...miembros };
+  vm.createContext(sandbox);
+  vm.runInContext([
+    bloque("function dateFromMonthKey", "function defaultBalanceDate"),
+    bloque("function normalizedText", "function isCarPlanningRow"),
+    "function displayLabelForRow(row) { return row.label; }",
+    fs.readFileSync(path.join(raiz, "canonical-timing.js"), "utf8"),
+    "this.crear = (mesDe) => FinanceCanonicalTiming.createTimingEngine({ displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel, transactions: () => transacciones, mesDeMovimiento: mesDe });",
+  ].join("\n"), sandbox);
+  const t = { date: "2027-01-08", month: "2027-01", amount: -300, movement: "RECIBO SEGURO PRUEBA", details: "" };
+  sandbox.transacciones.push(t);
+  const fila = { label: "Seguro prueba" };
+  const normal = sandbox.crear(undefined);
+  assert.equal(plano(normal.expenseTimingFromMovements(fila, { key: "2027-01" }, 300))?.date, "2027-01-08", "sin casación, se toma como la de enero (lo de antes)");
+  const casado = sandbox.crear((tx) => (tx === t ? "2026-12" : tx.month));
+  assert.equal(casado.expenseTimingFromMovements(fila, { key: "2027-01" }, 300), null, "casado con diciembre: la de enero sigue esperándose");
+  assert.equal(plano(casado.expenseTimingFromMovements(fila, { key: "2026-12" }, 300))?.date, "2027-01-08", "y llega para diciembre");
+  const revisar = sandbox.crear((tx) => (tx === t ? "" : tx.month));
+  assert.equal(revisar.expenseTimingFromMovements(fila, { key: "2027-01" }, 300), null, "por revisar: ninguno");
+  assert.equal(revisar.expenseTimingFromMovements(fila, { key: "2026-12" }, 300), null);
+  // Homónimo: otra partida con el mismo nombre y otra serie. Lo movido es por serie: la otra no se arrastra ni se casa.
+  assert.deepEqual(O.arrastres({ moves: { "expense|seguro|2026-12": { date: "2027-01-08" } } }, "2027-01").map((a) => a.serie), ["expense|seguro"]);
+  assert.equal(O.fechaMovida({ moves: { "expense|seguro|2026-12": { date: "2027-01-08" } } }, "expense|seguro-2", "2026-12"), null);
+});
+
+test("F4 cableado de la revisión: versión del motor, gancho al importar, mes del real en app.js, sin pregunta duplicada y Repaso", () => {
+  const html = fs.readFileSync(path.join(raiz, "index.html"), "utf8");
+  assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=20261220f4"><\/script>/);
+  const imp = fs.readFileSync(path.join(raiz, "importar-extracto-ui.js"), "utf8");
+  const a = imp.indexOf("expectedAutoConfirmOnImport(incoming)");
+  const b = imp.indexOf("llegaraTardeImputarAlImportar?.(incoming)");
+  const c = imp.indexOf("const appliedActuals = applyMovementMappingsToActuals();");
+  assert.ok(a > 0 && b > a && c > b, "tras DEC-12 y antes de pasar los movimientos a los reales, dentro del lote");
+  const src = codigoApp();
+  assert.match(src, /mesDeMovimiento: \(t\) => globalThis\.llegaraTardeMesDeMovimiento\?\.\(t\) \?\? t\.month \}\)\)/);
+  assert.match(src, /globalThis\.llegaraTardeArrastrar\?\.\(months, options\)/);
+  assert.match(src, /if \(mapping\.revisar\) return;/);
+  assert.match(src, /monthByKey\(mapping\.mes \|\| transaction\.month, /);
+  const esp = fs.readFileSync(path.join(raiz, "esperados-ui.js"), "utf8");
+  assert.match(esp, /filter\(\(e\) => !enRevision\?\.has\(e\.id\)\)/);
+  const vista = fs.readFileSync(path.join(raiz, "views/llegara-tarde.js"), "utf8");
+  assert.match(vista, /repasoV2Render\(\)/, "el Repaso se repinta con el selector");
+  assert.doesNotMatch(vista, /O\?\.limiteLlegaraTarde \|\| !O\?\.avisoMinimo/, "sin la salvaguarda de motor antiguo en caché: el motor va versionado");
+});
