@@ -174,7 +174,7 @@ test("F2 · copias (b): restaurar una copia anterior SIN el almacén no borra la
   assert.deepEqual(Object.keys(v.backupLocalStoreMerges), [ALMACEN], "solo este almacén declara una fusión propia");
 });
 
-test("F2 · copias: sin nada local, lo que llega se guarda tal cual; lo que llega sin este esquema (ilegible u otra forma) sigue la política general: se guarda tal cual", () => {
+test("F2 · copias: sin nada local, lo que llega se guarda tal cual; JSON de otra forma u otro esquema sigue la política general; ilegible SIN referencia local válida, también", () => {
   const v = dispositivo();
   const llega = tienda({ "2027-01": ENE_NUBE });
   v.restoreBackupLocalStores({ [ALMACEN]: llega });
@@ -187,11 +187,99 @@ test("F2 · copias: sin nada local, lo que llega se guarda tal cual; lo que lleg
   v.restoreBackupLocalStores({ [ALMACEN]: otraForma });
   assert.equal(v.almacen.get(clave()), otraForma, "otra forma: tal cual");
   assert.equal(v.almacen.get(`${clave()}:antes-de-sincronizar`), llega, "lo local anterior, con su rastro único");
+  // Regla final del 20/12 (alternativa prudente de Codex): el ilegible solo se guarda si aquí NO hay referencia válida (lo local ya es otraForma).
   v.restoreBackupLocalStores({ [ALMACEN]: "{roto" });
-  assert.equal(v.almacen.get(clave()), "{roto", "ilegible: tal cual");
+  assert.equal(v.almacen.get(clave()), "{roto", "ilegible sin referencia local válida: política general, tal cual");
   assert.equal(v.previsionControlReferenciaFusionaTexto(llega, tienda({}, { esquema: "control-referencia-original/v2" })), tienda({}, { esquema: "control-referencia-original/v2" }), "otro esquema: tal cual");
   v.correr();
   assert.equal(v.subidas, 0, "sustituir no programa subidas");
+});
+
+// Regla final (revisión de Codex del 20/12, alternativa prudente): «distingue JSON ilegible de JSON válido de otra forma antes del retorno de
+// entrante. Si el entrante es ilegible y existe referencia local válida del mismo hogar, consérvala sin sobrescribirla ni propagar el dato
+// corrupto. Mantén la política general para el marcador válido de QA-1 y la fusión por mes para datos reconocidos.»
+const ILEGIBLES = ["{roto", '{"esquema":"control-referencia-original/v1","meses":{"2027-01":{"resultado":', "", "no es json"];
+
+test("F2 · ilegible (nube): con referencia local válida se conserva sin sobrescribirla, sin rastro «:antes-de-sincronizar», y la subida lleva lo local; persiste tras recargar", () => {
+  for (const corrupto of ILEGIBLES) {
+    const valido = tienda({ "2027-01": ENE_NUBE, "2027-02": FEB_LOCAL });
+    const nube = { localStores: { [ALMACEN]: corrupto } };
+    const v = dispositivo();
+    v.nube = nube;
+    v.almacen.set(clave(), valido);
+    v.restoreBackupLocalStores(nube.localStores);
+    assert.equal(v.almacen.get(clave()), valido, `local intacto ante ${JSON.stringify(corrupto)}`);
+    assert.equal(v.almacen.get(`${clave()}:antes-de-sincronizar`), undefined, "no se escribe nada: ni el corrupto ni un rastro");
+    assert.equal(v.previsionControlReferenciaFusionaTexto(valido, corrupto), valido);
+    assert.equal(v.subidas, 0, "nada sube mientras se aplica la nube");
+    v.correr();
+    assert.equal(v.subidas, 1, "una subida programada…");
+    assert.equal(nube.localStores[ALMACEN], valido, "…que lleva lo local válido, nunca el corrupto");
+    // Recarga: el mismo navegador, un entorno nuevo; lee lo mismo y otra llegada corrupta tampoco lo toca.
+    const r = dispositivo("hogar-sintetico-a", v.almacen);
+    assert.deepEqual(plano(r.previsionControlReferenciaCargar().meses), plano(JSON.parse(valido).meses));
+    r.restoreBackupLocalStores({ [ALMACEN]: corrupto });
+    assert.equal(r.almacen.get(clave()), valido);
+    r.correr();
+    const subidasTrasCorrupto = r.subidas;
+    r.restoreBackupLocalStores(nube.localStores); // la nube ya reparada con lo local: nada cambia, nada sube
+    r.correr();
+    assert.equal(r.subidas, subidasTrasCorrupto);
+    assert.equal(r.almacen.get(clave()), valido);
+    assert.equal(r.almacen.get(`${clave()}:antes-de-sincronizar`), undefined);
+  }
+});
+
+test("F2 · ilegible (copia): restaurar una copia con el almacén corrupto conserva la referencia local; los demás almacenes se restauran como siempre; persiste tras recargar", () => {
+  const v = dispositivo();
+  const valido = tienda({ "2027-01": ENE_DESACTUALIZADO }, { conflictos: [{ mes: "2027-01", conservado: ENE_DESACTUALIZADO.capturadoEl, descartado: ENE_NUBE, detectadoEl: "t" }] });
+  v.almacen.set(clave(), valido);
+  v.almacen.set("fiscal-data:hogar-sintetico-a", '{"a":1}');
+  v.restoreBackupLocalStores({ [ALMACEN]: ILEGIBLES[1], "fiscal-data": '{"b":2}' });
+  assert.equal(v.almacen.get(clave()), valido, "la referencia y su registro de conflictos, intactos");
+  assert.equal(v.almacen.get("fiscal-data:hogar-sintetico-a"), '{"b":2}', "el resto de la copia se restaura");
+  const r = dispositivo("hogar-sintetico-a", v.almacen);
+  assert.equal(r.previsionControlReferenciaCargar().conflictos.length, 1);
+  assert.deepEqual(plano(r.previsionControlReferenciaCargar().meses["2027-01"]), ENE_DESACTUALIZADO);
+  // Copia antigua sin el almacén (y sin localStores): no toca lo local.
+  r.restoreBackupLocalStores({ "fiscal-data": "{}" });
+  r.restoreBackupLocalStores({});
+  assert.equal(r.almacen.get(clave()), valido);
+  // Un almacén reconocido que llega después se fusiona por mes, como siempre.
+  r.restoreBackupLocalStores({ [ALMACEN]: tienda({ "2027-02": FEB_LOCAL }) });
+  assert.deepEqual(Object.keys(leer(r).meses), ["2027-01", "2027-02"]);
+});
+
+test("F2 · ilegible: sin referencia local válida (nada, otra forma u otro ilegible) sigue la política general; el marcador válido de QA-1 también sustituye", () => {
+  const v = dispositivo();
+  assert.equal(v.previsionControlReferenciaFusionaTexto("", "{roto"), "{roto", "sin nada local");
+  assert.equal(v.previsionControlReferenciaFusionaTexto("{viejo", "{roto"), "{roto", "lo local tampoco se entiende");
+  assert.equal(v.previsionControlReferenciaFusionaTexto('[{"marca":"sintetica"}]', "{roto"), "{roto", "lo local es de otra forma");
+  assert.equal(v.previsionControlReferenciaFusionaTexto('{"esquema":"otro","meses":{}}', "{roto"), "{roto", "lo local es de otro esquema");
+  // El marcador de QA-1 (JSON válido de otra forma) sobre una referencia válida: política general, lo local queda una vez de rastro.
+  const valido = tienda({ "2027-01": ENE_NUBE });
+  const marcador = JSON.stringify([{ monthKey: "2026-08", closedAt: "2026-09-01T10:00:00.000Z", marca: `qa1-${ALMACEN}` }]);
+  v.almacen.set(clave(), valido);
+  v.restoreBackupLocalStores({ [ALMACEN]: marcador });
+  assert.equal(v.almacen.get(clave()), marcador);
+  assert.equal(v.almacen.get(`${clave()}:antes-de-sincronizar`), valido);
+  v.correr();
+  assert.equal(v.subidas, 0, "sustituir no programa subidas");
+});
+
+test("F2 · ilegible: aislamiento de hogares; la clave lleva el libro y la referencia válida de un hogar nunca protege ni toca la de otro", () => {
+  const almacen = new Map();
+  const deA = tienda({ "2027-01": ENE_NUBE });
+  almacen.set(clave("hogar-sintetico-a"), deA);
+  const b = dispositivo("hogar-sintetico-b", almacen);
+  b.restoreBackupLocalStores({ [ALMACEN]: "{roto" });
+  assert.equal(almacen.get(clave("hogar-sintetico-b")), "{roto", "el hogar B no tiene referencia válida: política general en SU clave");
+  assert.equal(almacen.get(clave("hogar-sintetico-a")), deA, "la del hogar A, intacta");
+  const a = dispositivo("hogar-sintetico-a", almacen);
+  a.restoreBackupLocalStores({ [ALMACEN]: "{otro roto" });
+  assert.equal(almacen.get(clave("hogar-sintetico-a")), deA, "el hogar A conserva la suya");
+  assert.equal(almacen.get(clave("hogar-sintetico-b")), "{roto", "y no toca la del hogar B");
+  assert.equal(almacen.get(`${clave("hogar-sintetico-a")}:antes-de-sincronizar`), undefined);
 });
 
 test("F2 · captura: un almacén que existe pero no es de este esquema no se sobrescribe (no se entiende); vacío o de este esquema, sí se captura", () => {

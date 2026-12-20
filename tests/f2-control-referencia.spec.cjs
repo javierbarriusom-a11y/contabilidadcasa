@@ -195,3 +195,70 @@ test("F2 · referencia original: la nube con otra captura más antigua del mismo
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errores).toEqual([]);
 });
+
+// Regla final (revisión de Codex del 20/12, alternativa prudente): un almacén ILEGIBLE que llega de la nube o de una copia no sustituye
+// una referencia válida del mismo hogar ni se propaga; la próxima subida lleva lo local. En la página real y tras recargar.
+test("F2 · referencia original: la nube con el almacén ilegible no sobrescribe la referencia válida, la subida lleva lo local y sigue tras recargar", async ({ page }) => {
+  test.setTimeout(150000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.clock.install({ time: HOY });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/index.html#home");
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+  await page.reload();
+  await expect.poll(async () => Boolean((await original(page)).meses?.[MES]), { timeout: 20000 }).toBe(true);
+  const antes = await page.evaluate(() => localStorage.getItem(storageKey("control-referencia-original")));
+  const r = await page.evaluate(() => {
+    window.__subidas = [];
+    const previa = window.queueRemoteSave;
+    window.queueRemoteSave = (...a) => { window.__subidas.push(backupLocalStoresPayload()["control-referencia-original"]); return previa(...a); };
+    restoreBackupLocalStores({ "control-referencia-original": '{"esquema":"control-referencia-original/v1","meses":{"2027-01":{"resultado":' });
+    return { subidas: window.__subidas.length, rastro: localStorage.getItem(`${storageKey("control-referencia-original")}:antes-de-sincronizar`) };
+  });
+  expect(r).toEqual({ subidas: 0, rastro: null });
+  await expect.poll(() => page.evaluate(() => window.__subidas.length), { timeout: 5000 }).toBe(1);
+  expect(await page.evaluate(() => window.__subidas[0])).toBe(antes); // lo que sube es lo local válido
+  expect(await page.evaluate(() => localStorage.getItem(storageKey("control-referencia-original")))).toBe(antes);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem(storageKey("control-referencia-original")))).toBe(antes);
+  await page.evaluate(() => { history.pushState(null, "", "#control-cuentas"); setActiveView("control-cuentas", { focus: true }); });
+  await panel(page).locator("select[data-control-mes]").selectOption(MES);
+  expect(await numero(valor(page, "original", "resultado"))).toBe(JSON.parse(antes).meses[MES].resultado);
+  expect(errores).toEqual([]);
+});
+
+test("F2 · referencia original: restaurar (camino de Ajustes) una copia con el almacén ilegible conserva la referencia válida y sigue tras recargar", async ({ page }) => {
+  test.setTimeout(150000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  // Sin reloj falso, como la prueba de copia de QA-1: enero de 2027 sigue siendo futuro, así que se congela igual al arrancar.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/index.html#ajustes");
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+  await page.reload();
+  await expect.poll(async () => Boolean((await original(page)).meses?.[MES]), { timeout: 20000 }).toBe(true);
+  const antes = await page.evaluate(() => localStorage.getItem(storageKey("control-referencia-original")));
+  // La copia: la de la app (buildBackupEnvelope sobre appStatePayload), con este almacén truncado y otro almacén con un dato sintético.
+  const copia = await page.evaluate(() => {
+    const payload = JSON.parse(JSON.stringify(appStatePayload())); // como el fichero: lo que no es JSON no viaja (si no, el checksum no cuadra)
+    payload.localStores = { ...(payload.localStores || {}), "control-referencia-original": "{roto", "fiscal-data": '{"marca":"f2-sintetica"}' };
+    return JSON.stringify(window.FinanceStateContract.buildBackupEnvelope(payload, { appVersion: "e3-emergency-backup" }));
+  });
+  // El mismo camino que «Seleccionar copia» y «Confirmar restauración» de Ajustes, sin el selector de ficheros: se valida la copia con
+  // migrateBackupEnvelope/validateBackupEnvelope (como handleStateBackupSelection) y se confirma con confirmStateRestore() →
+  // applyPersistedPayload → restoreBackupLocalStores.
+  const valida = await page.evaluate((texto) => {
+    const sobre = window.FinanceStateContract.migrateBackupEnvelope(JSON.parse(texto));
+    pendingStateRestore = sobre;
+    return window.FinanceStateContract.validateBackupEnvelope(sobre).valid;
+  }, copia);
+  expect(valida).toBe(true);
+  await page.evaluate(() => confirmStateRestore());
+  await expect(page.locator("#stateBackupStatus")).toContainText("Restauración completada");
+  expect(await page.evaluate(() => localStorage.getItem(storageKey("control-referencia-original")))).toBe(antes);
+  expect(await page.evaluate(() => localStorage.getItem(storageKey("fiscal-data")))).toBe('{"marca":"f2-sintetica"}');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem(storageKey("control-referencia-original")))).toBe(antes);
+  expect(errores).toEqual([]);
+});

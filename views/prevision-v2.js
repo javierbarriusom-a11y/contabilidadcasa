@@ -4266,7 +4266,8 @@ function previsionControlReferenciaNormaliza(raw) {
 // MÁS ANTIGUA (`capturadoEl`; la primera congelada es la que se hizo antes de empezar el mes con el plan de entonces). Si las dos difieren
 // en alguna cifra, la descartada se guarda en `conflictos` (mes, fecha de la conservada, la descartada entera, cuándo se detectó). Es
 // determinista y conmutativa: dos dispositivos que fusionan en cualquier orden acaban con el mismo almacén. Las claves llevan el libro
-// (`storageKey`), así que nunca se fusionan dos hogares. Sin nada local, o si lo que llega no es de este esquema, la política de siempre.
+// (`storageKey`), así que nunca se fusionan dos hogares. Sin nada local, o si lo que llega es JSON de otra forma, la política de siempre;
+// si lo que llega es ilegible y aquí hay una referencia válida, se conserva la local (ver previsionControlReferenciaFusionaTexto).
 const CONTROL_REFERENCIA_CIFRAS = ["resultado", "ingresos", "gastos", "maximo", "minimo"];
 
 function previsionControlReferenciaFirma(ref) {
@@ -4319,13 +4320,29 @@ function previsionControlReferenciaReconocible(texto) {
   }
 }
 
+/** Si un texto no se puede leer como JSON (roto, truncado, vacío). Distinto de «JSON válido de otra forma», que sí se entiende como dato. */
+function previsionControlReferenciaIlegible(texto) {
+  try {
+    JSON.parse(texto);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * La fusión que usa `restoreBackupLocalStores` (app.js) para este almacén al recibir la nube o restaurar una copia: recibe los dos
- * textos y devuelve el que se guarda. Solo fusiona cuando lo que llega es un almacén de este esquema; si no lo es (ilegible u otra forma),
- * se aplica la política general de todos los almacenes: se guarda tal cual llega (restaurar una copia devuelve el almacén como venía).
- * Sin nada local con meses, también lo que llega.
+ * textos y devuelve el que se guarda. Regla final (revisión de Codex del 20/12, alternativa prudente):
+ * - Lo que llega es ILEGIBLE (no es JSON) y aquí hay una referencia válida de este esquema (la clave lleva el libro: es del mismo hogar):
+ *   se conserva la local, sin sobrescribirla ni propagar el dato corrupto. Se devuelve el texto local, así que no se escribe nada y, como
+ *   difiere de lo que llegó, restoreBackupLocalStores programa la subida: la próxima subida lleva lo local válido, nunca lo ilegible.
+ * - Lo que llega es JSON válido de OTRA forma (p. ej., el marcador de QA-1) u otro esquema: política general, se guarda tal cual llega y
+ *   lo local queda una vez en «:antes-de-sincronizar» (restaurar una copia devuelve el almacén como venía).
+ * - Ilegible sin referencia local válida: también la política general.
+ * - Un almacén de este esquema: fusión por mes; sin nada local con meses, lo que llega.
  */
 function previsionControlReferenciaFusionaTexto(actual, entrante) {
+  if (previsionControlReferenciaIlegible(entrante) && actual && previsionControlReferenciaReconocible(actual)) return actual;
   if (!previsionControlReferenciaReconocible(entrante)) return entrante;
   const llega = JSON.parse(entrante);
   let local = null;

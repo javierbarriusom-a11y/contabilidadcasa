@@ -56,7 +56,7 @@ Ninguno es «el presupuesto del mes antes de empezarlo» con las tres cifras. Se
 2. **Mismo mes en los dos lados: prevalece la captura más antigua** (`capturadoEl`): la primera congelada es la que se hizo antes de empezar el mes con el plan de entonces. A igual fecha, la de firma menor (determinista).
 3. **Si difieren en alguna cifra, se registra el conflicto** en el mismo almacén (`conflictos: [{ mes, conservado, descartado, detectadoEl }]`, con la captura descartada entera). Un conflicto detectado por los dos dispositivos se guarda una vez (la detección más antigua). Control lo dice en el bloque Original: «Al sincronizar llegó otra captura de este mes (del <fecha>); se conserva la primera congelada y la otra queda guardada en el registro.»
 4. Si la fusión conserva algo que el entrante no traía, **se programa una subida** (una, al terminar de aplicar), y la nube queda con la unión. Si el entrante ya lo contiene todo, se guarda tal cual y no sube nada.
-5. **Solo se fusiona un entrante de este esquema** (objeto con `esquema: "control-referencia-original/v1"`). Si lo que llega es ilegible o tiene otra forma, rige la política general: se guarda tal cual y lo local queda una vez en `:antes-de-sincronizar` (regla cambiada el 20/12; antes se conservaba lo local, ver §2 ter). Sin nada local válido, se guarda lo que llega; si la fusión fallara, la política de siempre.
+5. **Solo se fusiona un entrante de este esquema** (objeto con `esquema: "control-referencia-original/v1"`). Si lo que llega es JSON válido de otra forma (el marcador de QA-1) u otro esquema, rige la política general: se guarda tal cual y lo local queda una vez en `:antes-de-sincronizar`. Si lo que llega es **ilegible** y aquí hay una referencia válida de este esquema, se conserva la local sin escribir nada y la próxima subida la lleva; ilegible sin referencia local válida, política general (regla final del 20/12, ver §2 ter). Sin nada local válido, se guarda lo que llega; si la fusión fallara, la política de siempre.
 6. **Hogares:** la clave lleva el libro (`storageKey` → `control-referencia-original:<libro>`) y la restauración se hace después de sustituir `baseData`, así que solo se fusiona con la referencia del mismo hogar.
 
 La fusión es conmutativa: dos dispositivos que fusionan en cualquier orden acaban con el mismo almacén (probado).
@@ -72,7 +72,8 @@ La fusión es conmutativa: dos dispositivos que fusionan en cualquier orden acab
 | (a, al revés) La captura más antigua es la del dispositivo | Se queda la suya; el otro dispositivo, al recibir la nube, converge al mismo almacén y registra la suya como descartada |
 | Misma captura en los dos lados; fusionar otra vez | Sin conflicto ni subida; el registro no se duplica |
 | (b) Copia anterior sin el almacén, sin `localStores` o con menos meses | Referencias intactas (sin el almacén, ni un carácter); con menos meses, la unión. `fiscal-data` sigue sustituyéndose entero |
-| Sin nada local / entrante ilegible u otra forma u otro esquema | Se guarda lo que llega sin subir / se guarda tal cual (política general), con el local en `:antes-de-sincronizar` |
+| Sin nada local / entrante de otra forma u otro esquema / ilegible sin referencia local válida | Se guarda lo que llega sin subir / se guarda tal cual (política general), con el local en `:antes-de-sincronizar` |
+| Entrante ilegible con referencia local válida (nube o copia, recarga, hogares) | Ver §2 ter, regla final: se conserva la local, nada se escribe, la subida lleva lo local |
 | Captura sobre un almacén que no es de este esquema | No lo toca; vacío o de este esquema, captura |
 | (c) Recarga tras sincronizar | Mismos meses y conflictos; la nube otra vez no cambia nada ni sube; una captura nueva conserva el registro |
 | (d) Dos hogares en el mismo navegador | El otro hogar, intacto; nada suyo entra en este |
@@ -89,6 +90,18 @@ El CI de 08596f93 falló en dos pruebas existentes de `tests/qa1-flujos-completo
 2. **«WP-45 · frescura y cola de tareas de datos … sin hacer nada ni guardar»** compara una foto de `localStorage` antes y después de usar Registrar › Saldos. Con la CPU ralentizada ×4 (como un CI lento) aparecían escritas `canonicalDailyEngineV1`, `canonicalEngineV1`, `canonicalDecisionsV1`, `canonicalLedgerV1`, `scenarioSettings` y `finance-e18-local-health`: la captura de arranque, ya con `storageSet`, programaba `scheduleLocalStoreSync` y, 900 ms después, `queueRemoteSave` → `saveLocalSnapshot` guardaba todo el estado dentro de la ventana de la prueba. Sin sesión ese guardado no sube nada. **Arreglo:** sin sesión, la captura escribe solo su clave; con sesión, sigue por `storageSet` y sube. Con el arreglo, la misma sonda no cambia ninguna clave.
 
 **Lo que se mantiene de la revisión de Codex:** unión por mes con la captura más antigua y registro de conflictos para cualquier entrante de este esquema (nube o copia); con sesión, la captura sube; hogares separados por la clave; los demás almacenes con su política general. **Lo que cambia:** (a) un entrante ilegible o de otra forma ya no conserva lo local: lo sustituye (con el rastro `:antes-de-sincronizar`), como en todos los almacenes; (b) sin sesión, la captura no programa la subida; (c) la captura no sobrescribe un almacén que no entiende.
+
+**Regla final (revisión de Codex del 20/12 sobre 5d39f5c7, alternativa prudente).** Literal: «En previsionControlReferenciaFusionaTexto distingue JSON ilegible de JSON válido de otra forma antes del retorno de entrante. Si el entrante es ilegible y existe referencia local válida del mismo hogar, consérvala sin sobrescribirla ni propagar el dato corrupto. Mantén la política general para el marcador válido de QA-1 y la fusión por mes para datos reconocidos.» Sustituye el punto (a) de arriba solo para lo ilegible:
+
+| Entrante | Local | Resultado |
+|---|---|---|
+| Ilegible (no es JSON: roto, truncado, vacío) | Referencia válida de este esquema (la clave lleva el libro: del mismo hogar) | **Se conserva la local**: no se escribe nada (ni el corrupto ni el rastro `:antes-de-sincronizar`); como el valor devuelto difiere del que llegó, `restoreBackupLocalStores` programa una subida al terminar y **la nube recibe lo local válido**, nunca lo ilegible |
+| Ilegible | Nada, ilegible, otra forma u otro esquema | Política general: se guarda tal cual (no hay referencia válida que proteger) |
+| JSON válido de otra forma (marcador de QA-1) u otro esquema | Cualquiera | Política general: se guarda tal cual, lo local una vez en `:antes-de-sincronizar`, sin subida |
+| Este esquema | Con meses | Fusión por mes (§2 bis) |
+| Sin el almacén (copia antigua) | Cualquiera | No se toca |
+
+Implementación: `previsionControlReferenciaIlegible(texto)` (¿falla `JSON.parse`?) y una línea al principio de `previsionControlReferenciaFusionaTexto`; `app.js` sin cambios. Pruebas: `tests/f2-control-referencia-sincronizacion.test.cjs` (+4: nube corrupta con recarga, con cuatro formas de ilegible; copia corrupta con recarga, copia antigua sin el almacén y fusión posterior; sin referencia local válida y marcador de QA-1; aislamiento de hogares) y `tests/f2-control-referencia.spec.cjs` (+2 e2e en la página real: nube ilegible con subida de lo local y recarga; restauración de una copia con el almacén ilegible por el camino de Ajustes —`migrateBackupEnvelope` + `confirmStateRestore`, sin el selector de ficheros— y recarga).
 
 ## 3. Control: cuatro bloques del mes elegido
 
