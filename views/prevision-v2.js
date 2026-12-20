@@ -4238,9 +4238,14 @@ function previsionControlEstadoMes(key) {
   return { cerrado, firmado, abiertoAMano, texto: `${bloqueo} · ${firmado ? "Cierre firmado" : "Cierre sin firmar"}` };
 }
 
+/** El mes que enseña Control para una clave: el del plan con esa clave o, si no está, el de Plan · Mes. Lo comparten el bloque de un mes y «Comparar meses». */
+function previsionControlMesElegido(clave, meses = cuadroMandosAllMonths()) {
+  return meses.find((m) => m.key === clave) || planMesSelectedMonth();
+}
+
 function previsionControlMes(clave) {
   const meses = cuadroMandosAllMonths();
-  const mes = meses.find((m) => m.key === clave) || planMesSelectedMonth();
+  const mes = previsionControlMesElegido(clave, meses);
   if (!mes) return "<p>Aún no hay meses en el plan.</p>";
   const datos = planMesCollect(mes);
   const grupos = new Map();
@@ -4463,6 +4468,8 @@ function previsionControlReal(mes, datos = planMesCollect(mes)) {
   const lineas = [...datos.income, ...datos.expense];
   const reales = lineas.filter((f) => f.hasActual);
   const suma = (lista) => round2(lista.filter((f) => f.hasActual).reduce((a, f) => a + Number(f.usado || 0), 0));
+  // Por tipo, con su cobertura: las mismas sumas que el resultado (las usa «Comparar meses»; el bloque de un mes solo enseña el resultado).
+  const tipo = (lista) => ({ suma: lista.some((f) => f.hasActual) ? suma(lista) : null, conDato: lista.filter((f) => f.hasActual).length, total: lista.length });
   const cerrado = previsionControlEstadoMes(mes.key).cerrado;
   const completo = lineas.length > 0 && reales.length === lineas.length;
   // Las partidas que impiden el real cerrado: las que no tienen dato real, y si son canceladas sin importe (H3, sin decidir).
@@ -4471,6 +4478,7 @@ function previsionControlReal(mes, datos = planMesCollect(mes)) {
     resultado: reales.length ? round2(suma(datos.income) - suma(datos.expense)) : null,
     maximo: null, minimo: null, // la app no guarda el saldo diario real del mes: no se inventa
     conDato: reales.length, total: lineas.length, mesCerrado: cerrado, cerrado: cerrado && completo, faltan,
+    ingresos: tipo(datos.income), gastos: tipo(datos.expense),
   };
 }
 
@@ -4555,13 +4563,18 @@ function previsionControlReferenciaSeguro(mes, datos) {
   }
 }
 
+/** Una cifra de Control con su signo y «€» en el mismo nodo (el ojo de cifras ocultas la tapa); sin dato, «—». La comparten el bloque de un mes y «Comparar meses». */
+function previsionControlCifra(n) {
+  return Number.isFinite(n) ? escapeHtml(`${n > 0 ? "+" : ""}${planV2InputValue(n)} €`) : "—";
+}
+
 /** Bloque «Original · Previsión vigente · Real» del mes elegido, con la desviación frente al original. */
 function previsionControlReferenciaHtml(mes, datos) {
   const original = previsionControlReferenciaCargar().meses[mes.key] || null;
   const vigente = previsionControlVigente(mes);
   const real = previsionControlReal(mes, datos);
   const desv = previsionControlReferenciaDesviacion(original, vigente, real);
-  const cifra = (n) => (Number.isFinite(n) ? escapeHtml(`${n > 0 ? "+" : ""}${planV2InputValue(n)} €`) : "—");
+  const cifra = previsionControlCifra;
   const dd = (k, valor, nota = "") => `<div><dt>${escapeHtml(CONTROL_REFERENCIA_METRICAS.find(([m]) => m === k)[1])}</dt><dd data-control-ref-valor="${k}">${cifra(valor)}${nota ? `<small>${escapeHtml(nota)}</small>` : ""}</dd></div>`;
   const bloque = (id, titulo, sub, cuerpo, extra = "") => `<section class="control-ref-bloque" data-control-ref="${id}" aria-labelledby="controlRef_${id}">
       <h4 id="controlRef_${id}">${escapeHtml(titulo)}</h4><p class="control-ref-sub">${escapeHtml(sub)}</p>${extra}<dl>${cuerpo}</dl></section>`;
@@ -4607,6 +4620,16 @@ function previsionControlDisponible() {
   return typeof balancePulseAccounts === "function" && Boolean(globalThis.FinanceCanonicalOcurrencias);
 }
 
+/** «Comparar meses» (views/control-meses.js) bajo el seguimiento mensual, con el mismo mes que el bloque de un mes. Si algo falla, Control sigue sin él. */
+function previsionControlCompararSeguro(clave) {
+  try {
+    const mes = previsionControlMesElegido(clave);
+    return mes && globalThis.FinanceControlMeses ? globalThis.FinanceControlMeses.html(mes.key) : "";
+  } catch {
+    return "";
+  }
+}
+
 function previsionControlCuentas(datos, today) {
   if (!previsionControlDisponible()) return "";
   const cuentas = balancePulseAccounts();
@@ -4635,6 +4658,7 @@ function previsionControlCuentas(datos, today) {
     </div>
     <h3>Seguimiento mensual</h3>
     <div data-control-matriz>${previsionControlMes(previsionControlClave || today.slice(0, 7))}</div>
+    <div data-control-comparar>${previsionControlCompararSeguro(previsionControlClave || today.slice(0, 7))}</div>
     <h3>Próximos movimientos del plan · próximos ${datos.dias} días</h3>
     <p class="e19-kpi-note">Hasta cinco cobros y pagos con fecha en los próximos ${datos.dias} días: la ventana es la misma que tiene elegida la Agenda de la previsión. La previsión usa el saldo del plan y conserva los filtros de Agenda por separado.</p>
     ${filas ? `<ul>${filas}</ul>` : "<p>Sin cobros ni pagos con fecha en este periodo.</p>"}
@@ -4875,7 +4899,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2ref";
+  css.href = "control-cuentas.css?v=20261220f2cm";
   document.head.append(css);
 }
 
@@ -4975,17 +4999,33 @@ function previsionControlInit() {
   window.addEventListener("popstate", () => {
     if (!vista.hidden) pintar();
   });
-  vista.addEventListener("change", (event) => {
-    if (!event.target.matches("[data-control-mes]")) return;
-    const matriz = event.target.closest("[data-control-matriz]");
-    previsionControlClave = event.target.value;
+  // Cambiar de mes, desde el selector o desde una cabecera de «Comparar meses»: repinta el bloque de un mes y la comparación (nada se escribe).
+  const cambiaMes = (clave, foco) => {
+    const matriz = vista.querySelector("[data-control-matriz]");
+    if (!matriz) return;
+    previsionControlClave = clave;
     // Si la URL ya lleva el mes, se actualiza; si no, el mes queda en esta entrada del historial (la URL de siempre no cambia).
     history.replaceState({ ...(history.state || {}), controlMes: previsionControlClave }, "", previsionControlMesDeUrl("control-cuentas") ? `#control-cuentas?mes=${previsionControlClave}` : undefined);
     matriz.innerHTML = previsionControlMes(previsionControlClave);
-    matriz.querySelector("select")?.focus({ preventScroll: true });
+    const comparar = vista.querySelector("[data-control-comparar]");
+    if (comparar) comparar.innerHTML = previsionControlCompararSeguro(previsionControlClave);
+    // Desde «Comparar meses», el foco va al resumen del mes (el título del bloque de un mes); si no está, al selector.
+    const resumen = foco === "resumen" ? matriz.querySelector("#controlRefTitulo") : null;
+    if (resumen) {
+      resumen.tabIndex = -1;
+      resumen.focus();
+    } else matriz.querySelector("select")?.focus({ preventScroll: true });
     previsionControlAnuncia(`Mostrando ${planV2MonthName(previsionControlClave)}.`);
+  };
+  vista.addEventListener("change", (event) => {
+    if (event.target.matches("[data-control-mes]")) cambiaMes(event.target.value, "selector");
   });
   vista.addEventListener("click", (event) => {
+    const comparar = event.target.closest("[data-control-comparar-mes]");
+    if (comparar) {
+      cambiaMes(comparar.dataset.controlCompararMes, "resumen");
+      return;
+    }
     const editar = event.target.closest("[data-control-editar]");
     const agenda = event.target.closest("[data-control-agenda]");
     const destino = editar || agenda ? "plan" : event.target.closest("[data-prevision-v2-nav]")?.dataset.previsionV2Nav;

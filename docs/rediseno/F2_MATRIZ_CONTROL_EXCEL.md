@@ -44,8 +44,9 @@ Leyenda de columnas: **Período** = a qué fecha o mes se refiere el dato. **Sig
 | 20 | Previsión vigente · resultado, máximo, mínimo | Las mismas tres cifras con el plan guardado de hoy | `previsionControlPlanGuardado` y `previsionControlExtremosPlan` | Mes elegido | Con signo | Excluidos: entran al guardarlos (lo dice el rótulo) | Extremos «—» «fuera de la simulación» si el mes es anterior al saldo | Plan completo | «Revisar partidas en Plan · Mes» | pendiente |
 | 21 | Real · resultado y cobertura | Σ real ingresos − Σ real gastos de las partidas con dato real; «N de M partidas con dato real · real cerrado / mes cerrado con registro incompleto / mes sin cerrar» | `previsionControlReal` sobre `planMesCollect` | Mes elegido | Con signo | Nunca | «—» «sin dato real»; parcial rotulado «parcial: no es el resultado del mes». Máximo y mínimo reales «—» (la app no guarda el saldo diario real) | En partidas, como la fila 8 | Registrar › Reales del mes | pendiente |
 | 22 | Desviación frente al original | Por cifra, con su base en texto | `previsionControlReferenciaDesviacion`: sin original, sin calcular; real cerrado (mes cerrado y todas las partidas con dato real) − original; si no, vigente − original | Mes elegido | Con signo | — | «—» «sin referencia» / «sin dato con que comparar» | — | — | pendiente |
+| 23 | Comparar meses (tres meses consecutivos) | Por mes: ingresos, gastos y resultado de la previsión vigente y del real con su cobertura; original (resultado, máximo y mínimo); desviación frente al original con su base; variación del resultado frente al mes anterior con la misma base | `views/control-meses.js` sobre las funciones de las filas 19-22 (`previsionControlVigente`, `previsionControlReal`, `previsionControlReferenciaCargar`, `previsionControlReferenciaDesviacion`) y el mismo formato (`previsionControlCifra`) | El mes elegido y los dos anteriores, cruzando el año | Ingresos +, gastos − (una vez), resultado con signo | Excluidos (plan guardado) | Real «—» «sin dato real · 0 de M»; mes fuera del plan «Sin datos» en cabecera y celdas, nunca 0; original «—» «Sin referencia» | Real en partidas («N de M») por tipo y en total | Cada cabecera de un mes con datos cambia el selector a ese mes (foco al resumen); no escribe | pendiente |
 
-**22 filas (18 de la primera parte y 19-22 de la referencia original congelada, §8), todas con la equivalencia en la hoja pendiente.** Dos (11 y 12) son columnas que Control no tiene; si la hoja las tiene, añadirlas es una decisión, no una corrección.
+**23 filas (18 de la primera parte, 19-22 de la referencia original congelada, §8, y 23 de «Comparar meses», §9), todas con la equivalencia en la hoja pendiente.** Dos (11 y 12) son columnas que Control no tiene; si la hoja las tiene, añadirlas es una decisión, no una corrección.
 
 ## 3. Casos sintéticos y resultados
 
@@ -140,3 +141,52 @@ Criterio: «El presupuesto original queda congelado por mes para resultado, sald
 - **Huecos:** cierra en parte **H11** (total del mes, como resultado, y desviación por mes; no por partida). Cumple la línea del contrato del panel piloto «la referencia congelada al inicio del mes requiere una instantánea identificable» (`docs/ROADMAP_CONTROL.md`): la instantánea lleva fecha de captura, origen y disparador. No toca H1-H10 ni H12.
 - **Discrepancia elevada:** «resultado» se toma como ingresos − gastos de las partidas (Plan), no como el `netBeforeSaving` del motor que la tabla mensual de la previsión rotula «Resultado mes». Real cerrado = mes cerrado y todas las partidas con dato real; el saldo máximo y mínimo real no existe en la app y queda «—», así que su desviación se mide frente a la previsión vigente.
 - **Pruebas:** `tests/f2-control-referencia.test.cjs` (8, con la de aceptación +250 / +180 / +200 → −50 y los dos extremos intactos), una más en `tests/f2-matriz-control.test.cjs` (21) y `tests/f2-control-referencia.spec.cjs` (e2e, 390 y 1440 px).
+
+## 9. Comparar meses (contrato de Claude aprobado por Codex, 20/12)
+
+Rama `claude/control-comparar-meses`. Bloque nuevo **debajo del seguimiento mensual** de Control (`#control-cuentas`), pintado por `views/control-meses.js`
+(`FinanceControlMeses.html(clave)`) y cableado en `previsionControlCuentas` / `previsionControlInit`. `app.js` no cambia.
+
+**Contrato (literal de Codex, resumido):** mes elegido y los dos anteriores en orden cronológico, con el año al cruzar diciembre y el selector de siempre
+(meses futuros incluidos); si falta historial, «Sin datos», sin inventar ceros ni saltar meses. Sin acumulado del período; sí totales mensuales de ingresos,
+gastos y resultado. Tres meses ahora; **6/12 meses y navegación entre años quedan reservados** para la ampliación de la matriz (`COLUMNAS = 3`). Las
+mismas funciones y criterios de #884; el signo del gasto una sola vez; parciales, ausentes, cero y borradores excluidos distinguidos; en la variación, la
+misma base en los dos meses; «Sin referencia» y extremos «simulado». Sin escrituras.
+
+| Fila de la tabla | Origen (sin cálculo nuevo) | Nota en la celda |
+|---|---|---|
+| Ingresos / Gastos · previsión vigente | `previsionControlVigente(mes)` = `previsionControlPlanGuardado` (plan guardado, sin borradores) | — (el gasto se niega al pintarlo: «-750 €») |
+| Ingresos / Gastos · real | `previsionControlReal(mes, planMesCollect(mes))`, que ahora devuelve también `ingresos` y `gastos` = `{ suma, conDato, total }` con **las mismas sumas** que su resultado (solo partidas con dato real) | «N de M partidas»; sin ninguna, «—» y «sin dato real · 0 de M» |
+| Resultado · previsión vigente / real | Las mismas cifras que el bloque de un mes | Real: «N de M partidas · real cerrado» o «· parcial: no es el resultado del mes»; sin dato, «sin dato real» |
+| Resultado · original | Almacén `control-referencia-original` (`previsionControlReferenciaCargar`) | Sin original: «—» «Sin referencia», nunca reconstruido |
+| Desviación frente al original (resultado, máximo, mínimo) | `previsionControlReferenciaDesviacion` (regla de #884) | «real cerrado» / «vigente» / «sin referencia» / «sin dato con que comparar» |
+| Resultado · variación frente al mes anterior | Lo único propio: resta de dos resultados ya calculados. **Real − real** solo si los dos meses tienen real cerrado; si no, **vigente − vigente** | «real cerrado en los dos meses» / «previsión vigente en los dos meses» (con «(solo uno tiene real cerrado)» si uno lo tiene) / «sin mes anterior con datos» en la primera columna o tras una columna «Sin datos» |
+| Saldo máximo / mínimo · original, vigente, real | Los del almacén y `previsionControlExtremosPlan` | «simulado»; vigente fuera de la simulación, «fuera de la simulación»; real, «real: no disponible» |
+
+**Paridad:** la columna del mes elegido sale de las mismas funciones y del mismo formato (`previsionControlCifra`, extraído sin cambios de
+`previsionControlReferenciaHtml`) que el bloque de un mes, y el mes es el mismo (`previsionControlMesElegido`, extraído de `previsionControlMes`). La prueba
+compara, para cada uno de los tres meses elegido, las diez cifras del bloque (original, vigente, real y desviación) con la columna, al céntimo
+(«+187,88 €», «-62,12 €»).
+
+**Interacción y accesibilidad:** tabla con `caption`, `th scope="col"` (mes) y `th scope="row"` (17 filas en cinco grupos), dentro de una región
+desplazable con foco (`role="region"`, `tabindex="0"`, nombre del caption). Cada cabecera de un mes con datos es un botón (≥ 44 px, `aria-current` en el
+elegido) que cambia el selector a ese mes, repinta el bloque de un mes y la comparación, anuncia «Mostrando <mes>.» en `#controlEstado` y lleva el foco al
+resumen del mes (`#controlRefTitulo`). Una columna «Sin datos» no tiene botón (el selector no tiene ese mes). A 390 px la tabla se desplaza dentro de su
+caja con la primera columna fija (`position: sticky`) y la página no desborda; letra ≥ 13 px (las cabeceras de tabla del tema bajaban a 12 px: se fijan a
+14). Encabezado `h4`: XGO-01 no cambia. Cada cifra lleva su «€» en el mismo nodo: el ojo de cifras ocultas la tapa. Si algo falla al pintarla, Control
+sigue sin ella (`previsionControlCompararSeguro`).
+
+**Pruebas:** `tests/control-comparar-meses.test.cjs` (9, funciones reales de Control y Plan · Mes; cruce nov-dic-ene con mes cerrado completo, cerrado
+incompleto y futuro; «Sin datos»; sin referencia; variación con misma base y mixta; signo del gasto y «0 €» sin «-0»; paridad al céntimo; borradores
+excluidos; cifras ocultas y ninguna escritura; tabla semántica y cableado) y `tests/control-comparar-meses.spec.cjs` (e2e a 390 y 1440 px: orden y cruce de
+año, paridad en la página, Tab hasta las cabeceras e Intro con foco en el resumen, ratón, axe con y sin columnas «Sin datos», desplazamiento interno con
+columna fija, letra y dianas, cifras ocultas, `localStorage` idéntico tras comparar).
+
+**Discrepancias y límites (para Codex):**
+- El contrato pedía «Original de cada mes (resultado, máximo y mínimo)» y la desviación; para que la paridad con el bloque de un mes cubra todas sus cifras,
+  la tabla enseña también la **previsión vigente de máximo y mínimo** y el **real de máximo y mínimo** («real: no disponible»). Son las mismas cifras del
+  bloque, no cálculos nuevos.
+- La cobertura de ingresos y gastos reales se da por tipo («1 de 2 partidas»); el resultado real, la total. Sigue en número de partidas (H1), no en importe.
+- La variación solo se calcula para el resultado (como pedía el contrato), no para ingresos, gastos ni extremos.
+- Un mes cerrado por fecha sin ningún real (demo) sale «cerrado, registro incompleto» en su cabecera: es la regla de real cerrado de #884.
+
