@@ -15,11 +15,11 @@ Hoy ya muestra liquidez y acceso a saldos. Movimientos ya tiene búsqueda, filtr
 
 | Orden | Comprobación y siguiente entrega | Salida verificable |
 |---|---|---|
-| Ahora · PV-1 y PV-2 | #857, #860 y #862. Revisar la fecha de una única ocurrencia, persistencia y restauración en Agenda. Distinguir la edición del importe variable N162. | Una operación movida conserva su serie. Los meses vecinos y los homónimos permanecen intactos. Comparar después de recargar. |
-| Ahora · PV-3 | #861 y #863 en esperados-ui.js y views/prevision-v2.js. Falta integrar en Agenda las respuestas de llegada por el importe previsto u otro y ausencia ese mes. Pedir decisión para la fecha de retraso. | Hoy, Agenda y Por revisar muestran el mismo estado tras responder y deshacer. Una fecha pospuesta no cambia por sí sola el importe real. |
-| Ahora · control de cuentas | balancePulseAccounts y canonical-balance-pulse.js eligen el dato conocido por cuenta. Registrar o importar por los flujos existentes. Agenda conserva su motor diario. | Conservar origen y fecha, no sumar saldos de días distintos como si fueran simultáneos. Comprobar el retorno desde el editor y la actualización de la previsión. |
+| Ahora · PV-1 y PV-2 | PV-2 hecha (#857). PV-1 parcial: #860 y #862 mueven la fecha dentro del mes y la restauran; #882 permite «Llegará tarde» hasta el día 10 del mes siguiente. Revisar persistencia y restauración en Agenda. Distinguir la edición del importe variable N162. | Una operación movida conserva su serie. Los meses vecinos y los homónimos permanecen intactos. Comparar después de recargar. |
+| Ahora · PV-3 | #861 y #863 en esperados-ui.js y views/prevision-v2.js. Fecha de retraso decidida y publicada en #882 (prioridad movida > tarde). Falta integrar en Agenda las respuestas de llegada por el importe previsto u otro y ausencia ese mes. | Hoy, Agenda y Por revisar muestran el mismo estado tras responder y deshacer. Una fecha pospuesta no cambia por sí sola el importe real. |
+| Ahora · control de cuentas | balancePulseAccounts y canonical-balance-pulse.js eligen el dato conocido por cuenta. Publicado el 20/12: matriz frente a la hoja (#879), Control interactivo (#880), referencia original congelada por mes (#884), Comparar meses (#889) con 3/6/12 meses y años (#890). Hoy con «Disponible hasta cobrar» (#881, #885, #886). | Conservar origen y fecha, no sumar saldos de días distintos como si fueran simultáneos. Comprobar el retorno desde el editor y la actualización de la previsión. |
 | Hogar · validación | [Plan de pruebas](PLAN_DE_PRUEBAS_HOGAR_2026-12-18.md). Recoger A1 avisos, A2 cuotas, A3 fechas, A4 uso y B1–B10 sin pedir de nuevo lo resuelto, incluida B3. | Registrar veredicto, evidencia y fecha por decisión. N77 cerrada por decisión del propietario con el alcance actual de N162. PV-4/N166 solo tras aprobación específica y tabla de diferencias. |
-| Siguiente · PV-6 y PV-5 | Priorizar fechas con mayor impacto y comparar cobros inciertos incluidos y excluidos. | Poder explicar el cambio de margen y volver a la previsión previa sin escritura. |
+| Hecho tras ?v3=1 · PV-6 y PV-5 | PV-6 cola de fechas por confirmar (#883) y PV-5 sin ingresos probables e inciertos (#888). Pendiente su uso con datos del hogar. | Poder explicar el cambio de margen y volver a la previsión previa sin escritura. |
 | Después · PV-7 a PV-10 | Medir precisión al cierre, integrar vencimientos, detectar recurrencias omitidas y llevar la semana a Hoy. | Conciliar una vez por serie y mes. Validar que un vencimiento ya incluido no se descuenta otra vez. |
 
 ### Riesgos de la lista antigua
@@ -27,6 +27,53 @@ Hoy ya muestra liquidez y acceso a saldos. Movimientos ya tiene búsqueda, filtr
 - N77 cerrada con el selector de N162 sin ampliar plazos. N76 sigue en revisión. Conservar su alcance original hasta revisar límites y la reversión después de recargar. N84 y N110 requieren verificar cobertura de ritmo y revisión de datos antes de cierre.
 - N172 y N177–N180 siguen pendientes de veredicto. Separar coincidencia exacta de duplicado probable, comprobación de copia de restauración efectiva, conflicto de sincronización de registro histórico, sensibilidad del plan de precisión pasada. Contrastar con el libro, el gestor de copias, conflictos, canonical-forecast-sensitivity.js y canonical-liquidity-backtest.js.
 - N181–N185 tienen entregas en main. El siguiente paso es validar falsos positivos y uso. N83, N42 y N169 conservan el descarte B3. La revisión de prioridades no sustituye la auditoría individual de las filas históricas.
+
+## Entregas restantes
+
+Corte 20/12/2026 en 50b026c1, tras #890. Lo hecho se comprueba contra el código y PROJECT_STATE.md. Ninguna fila abre número N. Si hay discrepancia o redundancia, se consulta al propietario y se mantiene el comportamiento vigente. El orden es una propuesta de Claude. Codex decide el orden final en #854.
+
+### Estado de las piezas PV
+
+| Pieza | Estado comprobado | Lo que falta |
+|---|---|---|
+| PV-1 | Parcial. Almacén y motor (#860, #862). «Llegará tarde» hasta el día 10 del mes siguiente (#882). | Hoja de acciones en Agenda, que diseña Codex. Mover a otro mes desde «Solo esta vez». Alcance N77 y validación del importe individual. |
+| PV-2 | Hecha (#857). | Nada. |
+| PV-3 | Parcial (#861, #863, #882). | Respuestas de llegada en Agenda: importe previsto u otro y «no llegará este mes». |
+| PV-4 | Sin construir. | El «sí» del propietario con la tabla de N166. Cambia cifras. |
+| PV-5 | Hecha en #888, voluntaria (solo con ?v3=1). | Uso con datos del hogar y paso fuera de la bandera. |
+| PV-6 | Hecha en #883, voluntaria (solo con ?v3=1). | Cobros estimados, acceso desde Hoy y Control, «saltar» persistente y plegado de N164. Decide el propietario. |
+| PV-7 | Sin construir. | Depende de PV-2 y PV-3. |
+| PV-8 | Sin construir. | Sin dependencia bloqueante. |
+| PV-9 | Sin construir. | Toca app.js (ARQ-4). Consultar antes. |
+| PV-10 | Sin construir. | Solo si PV-1 sale bien en uso. |
+
+### Orden propuesto
+
+| Orden | Entrega | Dependencia | Decide | Criterio de aceptación |
+|---|---|---|---|---|
+| 1 | N75 a 390 px. La tabla de la vista previa mide 1.120 px en Agenda y Ajustar ([detalle](N75_TABLA_DESBORDE_2026-12-20.md)). | En curso. Aprobado por Codex en #854 en PR separada con la solución del §4: min-width 0 y ajuste de celdas limitado a la tabla compartida. | Codex aprobó la solución. | Medir las celdas en Agenda, Ajustar y PV-6 a 390 px y en escritorio. Se leen Ahora, Después y Diferencia sin desbordar. |
+| 2 | Control · «Por partidas» dentro de «Comparar meses». | En curso. Aprobado por Codex en #854. Mismo contrato de ventanas, años y retorno de #889 y #890. | Codex aprobó el contrato. | Totales por defecto y grupos plegados con subtotales, sin media ni acumulado. Identificadores estables con partidas renombradas u homónimas, sin duplicar al cambiar de grupo ni mover histórico. Ausencia, cero, cobertura parcial y borradores excluidos distinguidos. Sin recortar filas por rendimiento. Subtotales al céntimo con el plan guardado. |
+| 2b | Pruebas · endurecer «sin escrituras» en tests/control-comparar-meses.spec.cjs. | En curso. PR solo de pruebas aprobada por Codex en #854. | Codex. | La escritura de canonicalLedgerV1 tras el arranque en Pages es idéntica antes y después de comparar. |
+| 3 | H9 · declarado nulo leído como 0 en knownBalance. | Después de N75, aislado en su PR. Cambio de motor. | Codex revisa. | Un saldo nulo sale «Sin saldo», nunca «0,00 €». Un 0 declarado sigue siendo 0. Prueba de regresión. |
+| 4 | Equivalencia con la hoja ([§11 de la matriz](rediseno/F2_MATRIZ_CONTROL_EXCEL.md)). | Resueltos el original congelado, la comparación entre meses y la desviación real cerrado menos original. Lo demás sigue abierto. | Propietario para los cambios de criterio sin decidir (H1, H3, H4, H5, H11). | Ninguna equivalencia numérica se da por validada. Los criterios sin decidir no cambian. No bloquea Agenda ni F3–F7. |
+| 5 | PV-3 en Agenda y hoja de PV-1. | PV-1 hoja visual de Codex. | Codex diseña. Claude implementa. | Hoy, Agenda y Por revisar dan el mismo estado tras responder, deshacer y recargar. |
+| 6 | Pendientes de PV-6 y paso de PV-5 y PV-6 fuera de ?v3=1. | Uso real. Peso N151 y altura N38 para cualquier acceso desde Hoy. | Propietario para salir de la bandera. Codex para los accesos. | Confirmar una fecha cambia el mínimo explicado y se deshace sin pisar otras ediciones. |
+| 7 | PV-4 (N166). | Tabla de diferencias con el extracto real. | Propietario. | No se construye sin la nota de anclaje y el «sí» expreso. |
+| 8 | PV-7, PV-8, PV-9 y PV-10. | PV-2 y PV-3 para PV-7. ARQ-4 para PV-9. Uso de PV-1 para PV-10. | Codex prioriza. Propietario autoriza lo que cambie cifras. | Conciliar una vez por serie y mes. Un vencimiento ya incluido no se descuenta dos veces. |
+| 9 | Fase 5 · Agenda y resto de pantallas por D1–D8, hasta F7. | Las fases F3 a F6 de PROMPTS.md, cada una en su PR. D2 implementado en #869 y #872, con pruebas a 375, 390, 429 y 430 px con dos fuentes (3407553d). Se mantiene la barra vigente. Falta verificar los seis destinos y Añadir en el piloto marino antes de cerrar la paridad. D3 queda pendiente de evidencia específica. | Codex especifica cada fase. Propietario autoriza cada agrupación sin equivalencia. | No se bloquea por opciones reservadas al propietario: se conserva el acceso actual. Ver la tabla siguiente. |
+
+### Fase 5 · pantallas y rutas restantes
+
+Fuente: el [inventario de 65 rutas](rediseno/propuesta-claude-design-2026-12-19/ANALISIS_CODEX.md) y [PROMPTS.md](rediseno/propuesta-claude-design-2026-12-19/PROMPTS.md). Dictamen de Codex: 19 rutas a conservar, 17 que requieren decisión y 29 en las que la maqueta pierde una capacidad. Ninguna agrupación tiene aún el dictamen «conserva todo». Las agrupaciones son accesos. Las rutas originales se conservan.
+
+| Fase y decisión | Conservar | Requiere decisión | La maqueta pierde | Criterio de aceptación |
+|---|---|---|---|---|
+| D5a · Hoy, asesores (la parte de F2 sin hacer) | #home | #estado-semana, #asesor-decision | #widget (atajo de solo lectura), #executive-advisor (reservas y compras), #virtual-advisor (comparador). #control-cuentas sigue independiente. | Los parámetros de los asesores siguen editables desde su ruta. |
+| F3 · D5g · Movimientos, Añadir, Importar, Cierre | #movements, #registrar, #datos-importar, #cierre | #registrar-mes, #update-hub, #conciliar | #data-entry (carga masiva), #update-data (guardado por campo), #reconciliation (reapertura y libro), #data-audit (auditoría) | Carga solapada, selección, filtros, edición, exportación, conciliación, firma, reapertura y cancelación. |
+| F4 · D5b, D5h, D7 · Plan, Previsión, Ahorro | #plan, #prevision, #savings-plan | #income-detail, #expense-detail, #forecast, #savings-agent | #planificacion-partidas (series y lotes), #presupuesto-mes (por categoría), #visual-detail (rangos y lotes), #cashflow (detalle y CSV) | Cinco ediciones, series, lotes y candados. Fecha única, deshacer tras recarga y ambos saldos. Sin ampliar el cruce de mes de #882. |
+| F5 · D5c, D5i · Patrimonio, Inversión, Deuda | #patrimonio-resumen, #inversion-cartera, #deuda-ruta, #deuda-contratos, #deuda-comparar | #inversion, #inversion-rebalanceo, #inversion-fiscal, #inversion-jubilacion | #herramientas-patrimonio, #inversion-apalancamiento, #debt-roadmap, #debt-liquidation-plan, #deuda-prestamo | No fusionar contrato original y sustituto. Conservar negociación, simulación y calendario fiscal. |
+| F6 · D5d, D5e, D5f, D6 · Decidir, Análisis, Alertas, Ajustes, Ayuda, cuenta | #escenario-simular, #escenario-guardados, #analisis, #alerts-center, #ajustes, #faqs-ayuda | #escenario-comparar, #segunda-opinion, #cuadro-mandos, #mapa-calor | #deuda-simulador, #debt-control, #simulator, #new-life-simulation, #new-life-definitive, #escenario-aplicar, #herramientas-analizar, #herramientas-datos, #herramientas-seguros, #herramientas-fiscal, #cambios-pendientes, #operations-manual | Simular sin escritura, confirmar al aplicar, comparar guardados, exportar, acceso a cuenta y manual sin conexión. PR independientes. |
+| F7 · todas las filas | Las 65 rutas | — | — | Recorrer cada enlace antiguo y nuevo con el mismo hogar ficticio. Evidencia antes y después por acción en móvil y escritorio. Una fila sin equivalencia conserva el acceso actual. Sin redirección genérica a la portada. |
 
 ## Diez propuestas sin numerar para validar
 

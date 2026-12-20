@@ -4,7 +4,7 @@
 - **Fecha:** 20/12/2026.
 - **Alcance:** **no cambia ningún motor, ninguna base de saldo ni ninguna vista.** Fija con pruebas lo que Control hace hoy y eleva los huecos sin corregirlos. El prototipo interactivo de Hoy + Control es una entrega aparte.
 - **Datos:** **solo sintéticos.** Ninguna partida, comercio, cuenta ni importe del hogar. Las partidas se llaman «Partida A sintética», «Cuenta sintética 1», etc.
-- **Hoja de referencia:** **no está en el repositorio y no se sube** (ni datos ni fórmulas). Por eso la columna «Equivalente en la hoja» dice **pendiente** en todas las filas: la equivalencia la contrasta el propietario con su hoja, fuera del repositorio. Esta matriz le da la lista de lo que tiene que comprobar.
+- **Hoja de referencia:** **no está en el repositorio y no se sube** (ni datos ni fórmulas). Por eso la columna «Equivalente en la hoja» dice **pendiente** en todas las filas: la equivalencia numérica no está validada y se contrasta fuera del repositorio. Lo resuelto y lo abierto están en §11.
 - **Pruebas:** `tests/f2-matriz-control.test.cjs` (21 pruebas desde la referencia original; 20 desde el prototipo; 19 en la primera parte, `node --test tests/f2-matriz-control.test.cjs`). Cargan las funciones reales de Control (`views/prevision-v2.js`), de Plan · Mes (`planMesCollect`, `actualAwareInfo`, `cuadroMandosCellValue` y el formato de importes de `app.js`; `planV2InputValue` y `planV2MonthName` de `views/plan-v2.js`) y los módulos `canonical-balance-pulse.js`, `canonical-ocurrencias.js`, `canonical-forecast-contract.js` y `ux-shell.js`. Solo se simulan las secciones del plan y el previsto de cada partida.
 - **Relación con F1:** las cifras A–E de `docs/rediseno/F1_CONCILIACION_A-E.md` (mínimos, cierre, cobros del día frente al mes) **no aparecen en Control**: Control no pinta mínimo, cierre ni margen. Donde Control toca una base de F1 se dice en la fila (perímetro de saldos = el de B; próximos movimientos = el motor diario de A y C).
 
@@ -228,3 +228,40 @@ la URL → 3; axe con 12 meses plegado y abierto y un botón desactivado).
   cada una con su mes y ventana.
 - Con 12, el texto del botón es siempre «Ver detalle»; el estado lo da `aria-expanded` (no se cambia el rótulo para no duplicar el estado).
 - En la demo, el plan empieza en julio de 2026: desde enero de 2027, «Año anterior» empieza desactivado («No hay plan para enero 2026»).
+
+## 11. Pendiente frente a la hoja (20/12/2026)
+
+Corte: `main` 50b026c1 (tras #890); corregido tras la revisión de Codex en #891. La hoja **sigue fuera del repositorio** y no se sube. **Ninguna
+equivalencia numérica está validada**: la columna «Equivalente en la hoja» de §2 sigue en «pendiente» en las 23 filas. Esta sección no es un
+cuestionario para el propietario: separa lo que ya está decidido de lo que sigue abierto, y lo abierto se queda como está hasta que haya un criterio.
+
+### 11.1 Resueltas (decididas; la app ya las aplica)
+
+| Filas | Qué está decidido | Fuente | Matiz que la app distingue |
+|---|---|---|---|
+| 19 | **Original mensual congelado** de resultado, saldo máximo y saldo mínimo; sin original, «Sin referencia» y nunca reconstruido desde el plan actual | Propietario (20/12, §8), publicado en #884 | Los **extremos de la app son simulados** (máximo y mínimo de la simulación diaria del plan), no saldos reales: se rotulan «simulado»; el máximo y mínimo real no existen y salen «—» |
+| 22 | **Desviación definitiva = real cerrado − original** (mes cerrado y todas las partidas con dato real) | Propietario y Codex (#884) | Si el mes no tiene real cerrado, la desviación es **provisional: previsión vigente − original**, y se rotula «vigente», no «real cerrado». Los extremos solo tienen desviación provisional (frente a la vigente simulada) |
+| 23 | **Comparación entre meses**: el mes elegido y los anteriores (3, 6 o 12) con totales, original, desviación con su base y variación con la misma base en los dos meses; sin acumulado ni rango libre | Codex (#889, #890) | Un mes que el plan no tiene sale «Sin datos», nunca 0; la variación tras una columna «Sin datos» no se calcula |
+
+Decididas también, por Codex en la revisión de #880, como presentación (no como equivalencia): borrador marcado (fila 9, H2), mes cerrado y firmado
+distinguidos (fila 5, H6), ida y vuelta al mismo mes (fila 13, H7), saldo sin fecha rotulado «sin fecha» (fila 3, H8) y ventana de la Agenda dicha
+(filas 14 y 17, H10).
+
+### 11.2 Abiertas (sin decidir; la app se queda como está)
+
+| Filas | Qué está abierto | Tipo | Mientras tanto |
+|---|---|---|---|
+| 1, 2, 4 | Si el saldo de referencia es el del extracto, el anotado o uno calculado; si incluye efectivo y ahorro; cómo se tratan cuentas con fechas distintas | Equivalencia sin contrastar | Saldo, origen y fecha por cuenta, sin sumar fechas distintas |
+| 5 | Período: mes natural u otro ciclo (nómina, tarjeta) | Equivalencia sin contrastar | Mes natural |
+| 6, 9 | Si los grupos y el previsto coinciden con los bloques del plan guardado | Equivalencia sin contrastar | Plan guardado; el borrador, marcado |
+| 7, 8 | Registrado parcial y cobertura en partidas o en importe (H1) | Cambio de criterio sin decidir | Suma solo lo registrado, rotulado «registrado parcial · N de M partidas» |
+| 10 | Cancelado sin importe (H3), mes en curso (H4) y compras con tarjeta sin cargo (H5) | Cambio de criterio sin decidir | «—» y sin rótulo «en curso» |
+| 11, 12 | Diferencia o pendiente por partida y total del mes mezclando real y previsto (H11) | Cambio de criterio sin decidir (columnas que Control no tiene) | Solo el resultado del mes de §8 |
+| 15, 16 | Si el día estimado y el importe de los próximos movimientos coinciden con la referencia | Equivalencia sin contrastar | Los del motor diario |
+| 18 | Si falta alguna acción en Control | Equivalencia sin contrastar | Abren los flujos que gobiernan cada dato |
+| 19 | Momento de la congelación del original | Equivalencia sin contrastar | La captura lleva fecha, origen y disparador |
+| 20 | «Resultado» = ingresos − gastos de las partidas frente al «Resultado mes» del motor (discrepancia de §8) | Equivalencia sin contrastar | Ingresos − gastos de las partidas |
+| 21 | Cuándo un real se da por definitivo | Equivalencia sin contrastar | Regla de «real cerrado» de #884 |
+
+**Fuera de la hoja:** H9 (declarado nulo leído como 0) es del motor; va aislado en su PR, después de N75. H12 está resuelto. Ninguna fila abierta
+bloquea el trabajo de Agenda ni de las pantallas F3-F7.
