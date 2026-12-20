@@ -21,24 +21,22 @@
         } catch (e) {}
       })();
     </script>
-    <!-- Rediseño (docs/rediseno/ESTADO.md): desde el 19/10/2026 el tema v2 es el de por defecto (decisión
-         del hogar). El tema se resuelve antes de pintar, igual que data-theme (T7).
-         El clásico sale con ?tema=clasico o si ya se eligió antes; ?tema=v2 vuelve al de por defecto.
-         tema-v2.js guarda la preferencia del dispositivo. El piloto Tabler solo dura en esta pestaña. -->
+    <!-- Rediseño (docs/rediseno/ESTADO.md). Desde el 19/12/2026 Tabler es el tema por defecto (encargo de Codex en #854, autorizado por el
+         propietario); antes lo fue v2 (19/10). El tema se resuelve antes de pintar, igual que data-theme (T7):
+         ?tema=tabler | v2 | clasico manda en esa carga; sin parámetro, la elección guardada en este dispositivo («tema-preferencia»: v2 o
+         clasico; sin valor = Tabler). tema-v2.js es el único que la escribe (también el selector de Ajustes). Tabler es una capa sobre v2
+         (data-tema="v2" + data-tabler="1"), así que V3 y Agenda siguen siendo interruptores aparte. La antigua marca de sesión del piloto
+         («piloto-tabler») ya no decide nada y se borra para que no anule una elección posterior. -->
     <script>
       (function () {
         var pedido = new URLSearchParams(window.location.search).get("tema");
-        var tabler = pedido === "tabler";
-        try {
-          if (tabler) window.sessionStorage.setItem("piloto-tabler", "1");
-          else if (pedido === "v2" || pedido === "clasico") window.sessionStorage.removeItem("piloto-tabler");
-          else tabler = window.sessionStorage.getItem("piloto-tabler") === "1";
-        } catch (e) { /* Con el almacenamiento bloqueado solo manda la URL. */ }
         var guardado;
-        try { guardado = window.localStorage.getItem("tema-preferencia"); } catch (e) {}
-        var clasico = !tabler && (pedido === "clasico" || (pedido !== "v2" && guardado === "clasico"));
-        if (!clasico) document.documentElement.dataset.tema = "v2";
-        if (tabler) document.documentElement.dataset.tabler = "1";
+        try { guardado = window.localStorage.getItem("tema-preferencia"); } catch (e) { /* Con el almacenamiento bloqueado solo manda la URL. */ }
+        try { window.sessionStorage.removeItem("piloto-tabler"); } catch (e) { /* Nada que limpiar. */ }
+        var tema = pedido === "tabler" || pedido === "v2" || pedido === "clasico" ? pedido
+          : guardado === "v2" || guardado === "clasico" ? guardado : "tabler";
+        if (tema !== "clasico") document.documentElement.dataset.tema = "v2";
+        if (tema === "tabler") document.documentElement.dataset.tabler = "1";
       })();
     </script>
     <!-- F0 del rediseño (D1, propietario 19/12/2026, #854): piloto marino/coral, voluntario y reversible, solo sobre Tabler. ?variante=marino
@@ -83,7 +81,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25-rec" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-tabler-rec" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -121,7 +119,7 @@
     <link rel="stylesheet" href="agenda.css?v=20261205n65" />
     <link rel="stylesheet" href="rediseno-v3.css?v=20261208n105" />
     <link rel="stylesheet" href="solo-mirar.css?v=20261208n103" />
-    <link rel="stylesheet" href="tema-tabler.css?v=20261219c869" />
+    <link rel="stylesheet" href="tema-tabler.css?v=20261219tabler-a430b" />
     <link rel="stylesheet" href="tema-v2.css?v=20261214n145c869" />
   </head>
   <body>
@@ -5527,6 +5525,21 @@
               </label>
             </div>
 
+            <!-- 19/12/2026 (#854, decisión de UX de Codex): elegir y recordar el diseño en este dispositivo, en los ajustes generales de arriba
+                 (fuera de las áreas y de Laboratorio: se ve en las tres apariencias y en cualquier área). Plegado con el diseño actual en la línea
+                 (N38: el techo de texto de Ajustes); se abre solo al volver de un cambio. tema-v2.js lo pinta y recarga con
+                 ?tema=…; V3 y Agenda no dependen de esta elección. -->
+            <details class="e19-kpi-note tema-app-pliegue" id="temaAppPliegue">
+              <summary>Diseño de la app<span data-tema-app-actual></span></summary>
+            <fieldset class="tema-app-selector" id="temaAppSelector">
+              <legend class="sr-only">Diseño de la app</legend>
+              <p class="e19-kpi-note">Se recuerda en este dispositivo. Cambiarlo recarga la página; no toca vuestros datos.</p>
+              <label><input type="radio" name="temaApp" value="tabler" /> Tabler (el de por defecto)</label>
+              <label><input type="radio" name="temaApp" value="v2" /> Diseño v2</label>
+              <label><input type="radio" name="temaApp" value="clasico" /> El de siempre (clásico)</label>
+            </fieldset>
+            </details>
+
             <!-- UND-04 (undécima auditoría; D-N29, 22/11/2026: «Áreas solo en el móvil»): en el móvil se entra por un área y las demás
                  se eligen aquí o con «Ver todo»; en el escritorio todo sigue a la vista con el índice de siempre. Lo pinta ajustes-areas.js. -->
             <div class="ajustes-areas" id="ajustesAreas" role="tablist" aria-label="Áreas de Ajustes">
@@ -8389,12 +8402,12 @@
     <script defer src="solo-mirar.js?v=20261208n103b"></script>
     <script defer src="historial.js?v=20261208n98"></script>
     <script defer src="revisar-datos.js?v=20261216n171"></script>
-    <script defer src="tema-v2.js?v=20261219f0"></script>
+    <script defer src="tema-v2.js?v=20261220tabler-f0"></script>
     <script defer src="household-members.js?v=20261119priv4"></script>
     <script defer src="medidor-utilidad.js?v=20261212n136"></script>
     <script defer src="ocultar-cifras.js?v=20261122und17"></script>
     <script defer src="views/plegados-medidor.js?v=20261118dec40"></script>
-    <script defer src="funciones-en-prueba.js?v=20261216n170"></script>
+    <script defer src="funciones-en-prueba.js?v=20261219tabler"></script>
     <script defer src="vendor/supabase-js-2.117.2.umd.js"></script>
     <script defer src="xlsx-loader.js?v=20260929p2a1"></script>
     <script defer src="supabase-config.js?v=20260602a"></script>

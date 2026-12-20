@@ -14221,6 +14221,13 @@ html body select.ep-nativo {
   margin-top: 8px;
 }
 
+/* 19/12/2026 (#854): «Diseño de la app» en los ajustes generales, igual en los tres temas; resumen y opciones de 44 px. Compacto por el
+   presupuesto de peso de N151 (el resumen ya es list-item). 8 px arriba: diana de axe a 1440 px con la casilla del modo asesor. */
+#temaAppPliegue { margin-top: 8px; }
+#temaAppPliegue > summary { min-height: 44px; padding-block: 12px; box-sizing: border-box; cursor: pointer; font-weight: 600; }
+#temaAppSelector { display: grid; margin: 0; border: 0; padding: 0; }
+#temaAppSelector label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+
 /* Recuperar partidas (19/12/2026): lista de meses perdidos dentro del estado de la copia. Casillas de 44 px y sin desbordar a 390 px. */
 .recuperar-partidas-lista {
   display: grid;

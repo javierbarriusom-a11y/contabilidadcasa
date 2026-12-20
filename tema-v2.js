@@ -1,23 +1,65 @@
-// Rediseño (docs/rediseno/ESTADO.md): guarda la elección de tema. Desde el 19/10/2026 el v2 es el de por
-// defecto; el clásico sigue disponible mientras la v2 no se gradúe del todo.
+// Rediseño (docs/rediseno/ESTADO.md): guarda la elección de tema. Desde el 19/12/2026 Tabler es el de por defecto (#854); v2 y el
+// clásico siguen disponibles y se recuerdan en este dispositivo.
 //
-// El script en línea de <head> (index.html) solo lee la preferencia y la URL para pintar ya con el
-// tema correcto (mismo criterio que T7). Este, diferido, es el único que escribe:
-//   ?tema=clasico  → recuerda el clásico en este navegador
-//   ?tema=v2       → olvida esa elección y vuelve al de por defecto (v2)
-//   ?variante=marino / ?variante=0 → recuerda u olvida el piloto marino/coral de Tabler (F0, D1 del 19/12/2026)
-(function () {
-  try {
-    var pedido = new URLSearchParams(window.location.search).get("tema");
-    if (pedido === "clasico") window.localStorage.setItem("tema-preferencia", "clasico");
-    if (pedido === "v2") {
-      window.localStorage.removeItem("tema-preferencia");
-      document.documentElement.dataset.tema = "v2";
+// El script en línea de <head> (index.html) solo lee la preferencia y la URL para pintar ya con el tema correcto (mismo criterio que T7).
+// Este, diferido, es el único que escribe «tema-preferencia»:
+//   ?tema=clasico → recuerda el clásico en este navegador
+//   ?tema=v2      → recuerda v2 (antes de Tabler se borraba la preferencia; ahora v2 ya no es el de por defecto)
+//   ?tema=tabler  → olvida la elección y vuelve al de por defecto (Tabler)
+// El selector «Diseño de la app» de Ajustes recarga con ese parámetro, así que pasa por aquí.
+// También guarda «tabler-variante», el piloto marino/coral de Tabler (F0, D1 del 19/12/2026):
+//   ?variante=marino → lo recuerda en este dispositivo · ?variante=0 → lo olvida
+(function exposeTemaApp(root) {
+  const TEMAS = ["tabler", "v2", "clasico"];
+  function guardar(tema) {
+    try {
+      if (tema === "tabler") window.localStorage.removeItem("tema-preferencia");
+      else if (tema === "v2" || tema === "clasico") window.localStorage.setItem("tema-preferencia", tema);
+    } catch {
+      // Sin almacenamiento (navegación privada, bloqueos): la elección dura solo esta visita.
     }
-    var variante = new URLSearchParams(window.location.search).get("variante");
+  }
+  function actual(doc = root.document) {
+    const html = doc?.documentElement;
+    if (!html || html.dataset.tema !== "v2") return "clasico";
+    return html.dataset.tabler === "1" ? "tabler" : "v2";
+  }
+  /** La misma página con ?tema=… y en Ajustes, para recargar con el tema elegido. */
+  function urlTema(href, tema) {
+    const url = new URL(href);
+    url.searchParams.set("tema", TEMAS.includes(tema) ? tema : "tabler");
+    url.hash = "ajustes";
+    return url.toString();
+  }
+  const NOMBRES = { tabler: "Tabler", v2: "diseño v2", clasico: "el de siempre" };
+  function pintarSelector(doc = root.document) {
+    const caja = doc?.getElementById("temaAppSelector");
+    if (!caja) return;
+    const elegido = actual(doc);
+    caja.querySelectorAll('input[name="temaApp"]').forEach((input) => { input.checked = input.value === elegido; });
+    const pliegue = caja.closest("details");
+    const resumen = pliegue?.querySelector("[data-tema-app-actual]");
+    if (resumen) resumen.textContent = `: ${NOMBRES[elegido] || NOMBRES.tabler}`;
+    // Tras elegir, la página vuelve con ?tema=…#ajustes: el desplegable se abre para que se vea lo elegido.
+    if (pliegue && TEMAS.includes(new URLSearchParams(root.location?.search || "").get("tema"))) pliegue.open = true;
+    if (caja.dataset.listo) return;
+    caja.dataset.listo = "1";
+    caja.addEventListener("change", (event) => {
+      const input = event.target.closest('input[name="temaApp"]');
+      if (!input || input.value === actual(doc)) return;
+      root.location.assign(urlTema(root.location.href, input.value));
+    });
+  }
+  const pedido = new URLSearchParams(root.location?.search || "").get("tema");
+  if (TEMAS.includes(pedido)) guardar(pedido);
+  const variante = new URLSearchParams(root.location?.search || "").get("variante");
+  try {
     if (variante === "marino") window.localStorage.setItem("tabler-variante", "marino");
     if (variante === "0") window.localStorage.removeItem("tabler-variante");
   } catch {
-    // Sin almacenamiento (navegación privada, bloqueos): la elección dura solo esta visita.
+    // Sin almacenamiento: la variante dura solo esta visita (el <head> la lee de la URL).
   }
-})();
+  root.FinanceTemaApp = { TEMAS, guardar, actual, urlTema, pintarSelector };
+  if (root.document?.readyState === "loading") root.document.addEventListener("DOMContentLoaded", () => pintarSelector());
+  else pintarSelector();
+})(globalThis);

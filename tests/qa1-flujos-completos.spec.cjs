@@ -7541,7 +7541,9 @@ test.describe("FX-23 · Comparar con las pruebas de estrés sin guardar", () => 
       await picker.locator('[data-escenario-comparar-pick="preset:imprevisto"]').check();
       const tabla = page.locator("#escenarioCompararBody table");
       await expect(tabla.locator("thead th")).toHaveText(["Indicador", "Plan", "Prueba · sin «Ingreso Persona A» 3 meses", "Prueba · imprevisto de 3.000 €"]);
-      await expect(tabla.locator("tbody tr").filter({ hasText: "Reserva protegida" })).toContainText(/69\.420\s€\s*58\.620\s€\s*66\.420\s€/);
+      // Tabler (por defecto desde el 19/12) llama «Liquidez final» a la misma fila (views/escenarios.js); las cifras no cambian.
+      const etiquetaReserva = (await page.evaluate(() => document.documentElement.dataset.tabler === "1")) ? "Liquidez final" : "Reserva protegida";
+      await expect(tabla.locator("tbody tr").filter({ hasText: etiquetaReserva })).toContainText(/69\.420\s€\s*58\.620\s€\s*66\.420\s€/);
       const sparks = tabla.locator("svg.escenario-motor-spark");
       await expect(sparks).toHaveCount(3);
       await expect(sparks.nth(2)).toHaveAttribute("aria-label", /^Liquidez a fin de cada mes: de 10\.350\s€ a 66\.420\s€; el cierre más bajo, /);
@@ -8100,7 +8102,7 @@ test.describe("XGO-03 · Funciones en prueba", () => {
     expect(await page.evaluate(() => [document.documentElement.dataset.tema || "", localStorage.getItem("tema-preferencia")])).toEqual(["", "clasico"]);
     await expect(page.locator('[data-fep-id="hoy-v2"]')).toContainText("va con el diseño nuevo, que está apagado");
     await page.locator('[data-fep-interruptor="tema-v2"]').click();
-    await page.waitForURL(/tema=v2/);
+    await page.waitForURL(/tema=tabler/);
     await expect(page.locator('[data-fep-interruptor="tema-v2"]')).toHaveAttribute("aria-checked", "true");
     expect(await page.evaluate(() => [document.documentElement.dataset.tema, localStorage.getItem("tema-preferencia")])).toEqual(["v2", null]);
     expect(pageErrors).toEqual([]);
@@ -8965,7 +8967,8 @@ test.describe("Hoy, cambio 1 · cobros y cargos esperados en la bandeja de Movim
     await injectExpected(page);
     const bandeja = page.locator("#movimientosV2 .mov-v2-bandeja");
     // La demo no tiene movimientos: la bandeja sale igual, solo con las preguntas, encima del bloque «Importar extracto».
-    await expect(bandeja).toContainText("2 cosas");
+    // «2 cosas» en V2; «2 asuntos» en Tabler (el de por defecto desde el 19/12): el mismo recuento.
+    await expect(bandeja).toContainText(/2 (cosas|asuntos)/);
     const preguntas = bandeja.locator(".mov-v2-esperado");
     await expect(preguntas).toHaveCount(2);
     await expect(preguntas.first()).toContainText("¿Ha llegado");
@@ -8983,7 +8986,7 @@ test.describe("Hoy, cambio 1 · cobros y cargos esperados en la bandeja de Movim
     await input.press("Enter");
     await expect.poll(async () => (await realized()).actual).toBe(2950.5);
     await expect(preguntas).toHaveCount(1);
-    await expect(bandeja).toContainText("1 cosa");
+    await expect(bandeja).toContainText(/1 (cosa|asunto)/);
     await page.getByRole("button", { name: "Deshacer" }).click();
     await expect.poll(async () => (await realized()).has).toBe(false);
 
@@ -16750,7 +16753,10 @@ test.describe("N31 · ¿qué es esto?", () => {
       const hero = page.locator("#home .hoy-v2-hero");
       await expect(hero).toBeVisible({ timeout: 20000 });
 
-      for (const [id, texto] of [["suelo", "El mínimo de dinero"], ["disponible", "Lo que podéis gastar sin bajar del suelo"], ["reserva", "la reserva operativa de Ajustes"]]) {
+      // Tabler (por defecto desde el 19/12) define «disponible» con el titular aprobado el 16/12 (mínimo hasta el próximo cobro).
+      const tabler = await page.evaluate(() => document.documentElement.dataset.tabler === "1");
+      const disponible = tabler ? "Es el menor margen previsto sobre el suelo desde hoy hasta justo antes del próximo cobro" : "Lo que podéis gastar sin bajar del suelo";
+      for (const [id, texto] of [["suelo", "El mínimo de dinero"], ["disponible", disponible], ["reserva", "la reserva operativa de Ajustes"]]) {
         const termino = hero.locator(`button[data-que-es="${id}"]`).first();
         await expect(termino).toHaveAttribute("aria-expanded", "false");
         await termino.click();
@@ -16915,14 +16921,18 @@ test.describe("R1 fase C · Movimientos (solo con ?v3=1)", () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     test(`a ${viewport.width} px: con la bandera sin tira y el título arriba; sin ella, como siempre`, enSafari(viewport), async ({ page }) => {
       await page.setViewportSize(viewport);
-      await page.goto("/index.html?v3=1#movements");
+      // V2: con V3 se quita la tira. Tabler la conserva a propósito (tema-tabler.css), y se comprueba al final.
+      await page.goto("/index.html?tema=v2&v3=1#movements");
       const titulo = page.locator("#movimientosV2 h1, #movimientosV2 h2").first();
       await expect(titulo).toBeVisible({ timeout: 15000 });
       await expect(page.locator("#topbarStatusStrip")).toBeHidden();
       expect((await titulo.boundingBox()).y, "el título, arriba").toBeLessThan(110);
-      await page.goto("/index.html?v3=0#movements");
+      await page.goto("/index.html?tema=v2&v3=0#movements");
       await expect(titulo).toBeVisible({ timeout: 15000 });
       if (viewport.width > 860) await expect(page.locator("#topbarStatusStrip")).toBeVisible();
+      await page.goto("/index.html?tema=tabler&v3=1#movements");
+      await expect(titulo).toBeVisible({ timeout: 15000 });
+      if (viewport.width > 860) await expect(page.locator("#topbarStatusStrip"), "Tabler conserva la tira con V3").toBeVisible();
     });
   }
 });
