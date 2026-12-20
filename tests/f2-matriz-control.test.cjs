@@ -364,3 +364,18 @@ test("F2 · H12: el panel ya no es una región viva entera; una línea de estado
   assert.match(init, /previsionControlAnuncia\(`Mostrando \$\{planV2MonthName\(previsionControlClave\)\}\.`\);/);
   assert.match(init, /previsionControlAnuncia\(`Mostrando \$\{planV2MonthName\(origen\.dataset\.controlEditar\)\}, recalculado con lo editado en Plan · Mes\.`\);/);
 });
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+// Referencia original congelada (decisión del propietario del 20/12; filas 19-22 de la matriz, cierra H11 en parte). El detalle, con la
+// prueba de aceptación, está en tests/f2-control-referencia.test.cjs.
+// ------------------------------------------------------------------------------------------------------------------------------------
+
+test("F2 · referencia original: el mes elegido enseña Original, Previsión vigente, Real y Desviación; sin original, «Sin referencia» y «—» sin reconstruirlo", () => {
+  const v = entorno({ secciones: [fijos([{ id: "a", label: "Partida A sintética", plan: { "2026-11": 100 } }])], reales: { "a|2026-11": 90 } });
+  const html = v.previsionControlMes("2026-11");
+  for (const id of ["original", "vigente", "real", "desviacion"]) assert.match(html, new RegExp(`data-control-ref="${id}"`));
+  assert.match(html, /Sin referencia: este mes no se congeló antes de empezar/);
+  assert.match(html, /data-control-ref="desviacion"[\s\S]*data-control-ref-valor="resultado">—<small>sin referencia<\/small>/);
+  assert.match(html, /1 de 1 partida con dato real/);
+  assert.equal(filas(html).length, 2, "la tabla de partidas no cambia (cabecera y partida)");
+});
