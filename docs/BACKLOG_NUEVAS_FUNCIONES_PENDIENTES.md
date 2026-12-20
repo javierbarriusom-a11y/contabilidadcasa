@@ -252,3 +252,25 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 | PV-10 | Hoy lee el libro: «Próximos 7 días» | N70, N84, N52 | ⏳ P3; solo si PV-1 sale bien en uso |
 
 [Dirección del roadmap, auditoría y propuestas sin numerar](ROADMAP_CONTROL.md)
+
+## Propuestas sin numerar del 20/12/2026
+
+Detalle, análisis crítico y recortes: [`PROPUESTA_NUEVAS_FUNCIONES_2026-12-20_sin_numero.md`](PROPUESTA_NUEVAS_FUNCIONES_2026-12-20_sin_numero.md).
+Procedencia: tanda de «cada conversación nueva» del 20/12/2026 (Claude Code), comprobada contra `main` `4bd7d90b`. **Sin número N** hasta resolver
+A1–A4 y B1–B10; ninguna se construye sin el «sí» del propietario y la arquitectura, el orden y la UX los decide Codex. Recuento al abrir la tanda:
+78 filas N abiertas (76 ⏳/⏸ y 2 🟡), 9 piezas PV abiertas o parciales y 10 sin numerar del roadmap. **Recortes propuestos (decide el propietario):**
+plegar N74 y N88 en el Repaso semanal, N153 en N97 y N150 en el vocabulario del estado del dato; cerrar N76 y N114; N80 descartada por referencia a
+N169; descartar N127; pedir el «sí/no» de N172, N177, N178 y N179.
+
+| Fecha · título | Sección | Estado | Voto propio |
+|---|---|---|---|
+| 20/12 · Repaso semanal como recorrido único de control | Hoy › Repaso semanal | ⏳ (mejora de B5) | P1 |
+| 20/12 · Control: tareas por cuenta junto a su saldo | Control | ⏳ | P2 (tras la anterior) |
+| 20/12 · Control: confirmar una fecha estimada sin salir del panel | Control | ⏳ (otra entrada a PV-6) | P1 |
+| 20/12 · Control: lo gastado este mes que aún no tiene partida | Control | ⏳ | P1 |
+| 20/12 · Un solo vocabulario del estado del dato, en toda la app | Transversal | ⏳ (pliega N150) | P1 |
+| 20/12 · Control: del estado del mes al cierre, con vuelta | Control → Cierre | ⏳ | P2 |
+| 20/12 · Recibo devuelto: la obligación sigue viva | Movimientos → Previsión | ⏳ medir primero | P2 |
+| 20/12 · Paridad de acciones entre diseños, vigilada por una prueba | Gobierno y pruebas | ⏳ | P2 |
+| 20/12 · Control en su propio fichero, sin cambio visible | Arquitectura | ⏳ | P3 (solo si Codex lo pide) |
+| 20/12 · Anuncios para lectores de pantalla: el patrón de Control en toda la app | Accesibilidad | ⏳ | P3 |
