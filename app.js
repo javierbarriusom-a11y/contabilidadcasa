@@ -1368,6 +1368,7 @@ const BACKUP_LOCAL_STORES = [
   "payslips", // WP-31: nóminas (solo cifras: periodo, bruto, líquido, retención), para el acumulado del estimador de Renta
   "iv1-valuation-snapshots", // IV1: valoración por posición en cada cierre (la historia que espera I3)
   "pvc6-forecast-snapshots", // PVC6: previsión congelada en cada cierre
+  "control-referencia-original", // F2 (20/12/2026): resultado, saldo máximo y mínimo previstos de cada mes, congelados una vez antes de empezar el mes (Control financiero)
   "cierre-aprendizaje", // C-13: previsto frente a real por mes firmado
   "cierre-report-archive", // archivo de informes de cierre
   "pv5-diary", // PV5: diario de aprendizaje de la previsión
@@ -1439,19 +1440,25 @@ function backupLocalStoresPayload() {
 function restoreBackupLocalStores(stores) {
   if (!stores || typeof stores !== "object" || Array.isArray(stores)) return;
   applyingLocalStores = true;
+  let keptLocal = false;
   try {
     BACKUP_LOCAL_STORES.forEach((name) => {
       const incoming = stores[name];
       if (typeof incoming !== "string") return;
       const key = storageKey(name);
       const current = storageGet(key, "");
-      if (current === incoming) return;
+      // F2: un almacén puede declarar su propia fusión (la referencia original de Control: unión por mes, gana la captura más antigua).
+      const merge = globalThis.backupLocalStoreMerges?.[name];
+      const value = typeof merge === "function" ? merge(current, incoming) : incoming;
+      keptLocal ||= value !== incoming;
+      if (current === value) return;
       if (current && !storageGet(`${key}${LOCAL_STORE_PRE_SYNC_SUFFIX}`, "")) storageSet(`${key}${LOCAL_STORE_PRE_SYNC_SUFFIX}`, current);
-      storageSet(key, incoming);
+      storageSet(key, value);
     });
   } finally {
     applyingLocalStores = false;
   }
+  if (keptLocal) scheduleLocalStoreSync(); // lo que solo tenía este equipo sube a la nube
 }
 
 function storageKey(name) {
@@ -11346,27 +11353,6 @@ function handleVisualAddRow() {
     qs("visualAddFeedback").className = "inline-feedback success";
   }
   showImportLog("Línea añadida", `${label} se ha incorporado a ${targetMonths.length} ${targetMonths.length === 1 ? "mes" : "meses"} y ya recalcula todo el dashboard.`);
-}
-
-function previsionMetric(row) {
-  const outflowsBeforeIncome =
-    row.outflowsBeforeSaving ?? Number(row.coreSpend || 0) + Number(row.car || 0) + Number(row.refi || 0) + Number(row.projectOutflow || 0);
-  const lateOutflows = Math.max(0, Number(row.endOfMonthOutflows || 0));
-  const earlyOutflowsBeforeIncome = Math.max(0, outflowsBeforeIncome - lateOutflows);
-  const result = row.netBeforeSaving ?? Number(row.totalLiquidity || 0) - Number(row.startLiquidity || 0);
-  const max = Number(row.startLiquidity || 0) + result;
-  const min = Number(row.startLiquidity || 0) - earlyOutflowsBeforeIncome;
-  const adjustedMin = min + Number(row.prePayrollIncome || 0);
-  return {
-    result,
-    max,
-    min,
-    adjustedMax: max,
-    adjustedMin,
-    minDateLabel: row.minDateLabel || row.firstIncomeDateLabel || row.month,
-    maxDateLabel: row.lastIncomeDateLabel || row.mainPayrollDateLabel || row.month,
-    adjustedMinDateLabel: row.adjustedMinDateLabel || row.mainPayrollDateLabel || row.month,
-  };
 }
 
 function previsionRowsForMonths(months) {

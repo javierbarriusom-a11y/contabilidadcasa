@@ -1890,3 +1890,26 @@ document.addEventListener("click", (event) => {
   else if (id === "seriesLoteApply") seriesLoteAplicar();
   else if (id === "seriesLoteUndo") seriesLoteDeshacer();
 });
+
+// Resultado, saldo máximo y mínimo de un mes de la simulación mensual (la tabla de la Previsión, PVC/PV6 y la referencia original de
+// Control, F2). Movida sin cambios desde app.js el 20/12/2026 para dejar sitio, bajo su techo (ARQ-4), al almacén de esa referencia.
+function previsionMetric(row) {
+  const outflowsBeforeIncome =
+    row.outflowsBeforeSaving ?? Number(row.coreSpend || 0) + Number(row.car || 0) + Number(row.refi || 0) + Number(row.projectOutflow || 0);
+  const lateOutflows = Math.max(0, Number(row.endOfMonthOutflows || 0));
+  const earlyOutflowsBeforeIncome = Math.max(0, outflowsBeforeIncome - lateOutflows);
+  const result = row.netBeforeSaving ?? Number(row.totalLiquidity || 0) - Number(row.startLiquidity || 0);
+  const max = Number(row.startLiquidity || 0) + result;
+  const min = Number(row.startLiquidity || 0) - earlyOutflowsBeforeIncome;
+  const adjustedMin = min + Number(row.prePayrollIncome || 0);
+  return {
+    result,
+    max,
+    min,
+    adjustedMax: max,
+    adjustedMin,
+    minDateLabel: row.minDateLabel || row.firstIncomeDateLabel || row.month,
+    maxDateLabel: row.lastIncomeDateLabel || row.mainPayrollDateLabel || row.month,
+    adjustedMinDateLabel: row.adjustedMinDateLabel || row.mainPayrollDateLabel || row.month,
+  };
+}

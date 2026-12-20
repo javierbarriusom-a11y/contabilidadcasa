@@ -137,3 +137,71 @@
   min-height: 44px;
   white-space: normal;
 }
+
+/* F2 · referencia original congelada: Original, Previsión vigente, Real y Desviación, en bloques que se apilan en el móvil. */
+#control-cuentas .control-referencia {
+  margin: 12px 0 18px;
+}
+
+#control-cuentas .control-ref-titulo {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+#control-cuentas .control-ref-bloques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+#control-cuentas .control-ref-bloque {
+  padding: 12px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio, 10px);
+  background: var(--e19-surface-sunken);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+#control-cuentas .control-ref-bloque h4 {
+  margin: 0;
+  font-size: .95rem;
+}
+
+#control-cuentas .control-ref-sub {
+  margin: 2px 0 8px;
+  font-size: .8125rem;
+  color: var(--e19-muted);
+}
+
+#control-cuentas .control-ref-bloque dl {
+  margin: 0;
+}
+
+#control-cuentas .control-ref-bloque dl > div {
+  display: grid;
+  /* La etiqueta nunca se parte letra a letra: la cifra y su nota se reparten el resto y la nota pasa de línea. */
+  grid-template-columns: minmax(7em, 1fr) minmax(0, 1.2fr);
+  gap: 6px;
+  padding: 6px 0;
+  border-top: 1px solid var(--e19-border);
+  align-items: baseline;
+}
+
+#control-cuentas .control-ref-bloque dt {
+  font-size: .875rem;
+  overflow-wrap: normal;
+}
+
+#control-cuentas .control-ref-bloque dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+#control-cuentas .control-ref-bloque dd small {
+  display: block;
+  font-size: .75rem;
+  font-weight: 500;
+}
