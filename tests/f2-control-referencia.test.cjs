@@ -246,3 +246,51 @@ test("F2 · el almacén va en la copia y en la nube (BACKUP_LOCAL_STORES) y Cont
   vm.runInContext("remoteLoadedUserId = 'u';", v);
   assert.deepEqual([...v.previsionControlReferenciaCaptura("arranque")], [F1]);
 });
+
+test("F2 · real cerrado: un mes cerrado sin todos los datos reales dice qué partidas lo impiden, por su nombre, y marca la cancelada sin importe (H3)", () => {
+  const v = entorno();
+  planMes(v, F1, { ingreso: 1000, gasto: 750 });
+  v.lastPlannedSimulation = [filaSim(F1, { inicio: 2000, neto: 250, salidas: 750 })];
+  v.previsionControlReferenciaCaptura("arranque");
+  v.incomeActuals[`ing|${F1}`] = 1000; // el ingreso tiene real; el gasto está cancelado sin importe
+  v.seriesOverrides[`expense|gas|${F1}`] = { actualStatus: "cancelled" };
+  v.cerrados.push(F1);
+  const html = v.previsionControlMes(F1);
+  assert.match(html, /data-control-ref-faltan>No es real cerrado: falta el dato real de Partida gas sintética \(cancelada sin importe\)\./);
+  assert.match(html, /Una partida cancelada sin importe cuenta como sin dato hasta que se decida cómo tratarla \(H3\)\./);
+  assert.equal(bloque(html).desviacion.resultado.nota, "previsión vigente − original", "sin real cerrado, la desviación sigue con la vigente");
+  // Con todas las partidas con dato real el aviso desaparece y es real cerrado; con el mes abierto, tampoco se avisa.
+  delete v.seriesOverrides[`expense|gas|${F1}`];
+  v.expenseActuals[`gas|${F1}`] = 800;
+  assert.doesNotMatch(v.previsionControlMes(F1), /data-control-ref-faltan/);
+  assert.match(v.previsionControlMes(F1), /2 de 2 partidas con dato real · real cerrado/);
+  v.cerrados.length = 0;
+  delete v.expenseActuals[`gas|${F1}`];
+  assert.doesNotMatch(v.previsionControlMes(F1), /data-control-ref-faltan/, "un mes sin cerrar no se explica como «no es real cerrado»");
+});
+
+test("F2 · real cerrado: con muchas partidas sin dato real se nombran seis y se dice cuántas más", () => {
+  const v = entorno();
+  const seccion = { name: "Gastos sintéticos", kind: "expense", rows: [] };
+  for (let i = 1; i <= 8; i += 1) seccion.rows.push({ id: `g${i}`, label: `Gasto ${i} sintético`, plan: { [F1]: 10 } });
+  v.secciones.push(seccion);
+  v.cerrados.push(F1);
+  const html = v.previsionControlMes(F1);
+  assert.match(html, /falta el dato real de Gasto 1 sintético, Gasto 2 sintético, Gasto 3 sintético, Gasto 4 sintético, Gasto 5 sintético, Gasto 6 sintético y 2 más\./);
+});
+
+test("F2 · extremos: el original y la vigente se rotulan «simulado»; el real dice «real: no disponible» en texto, no solo con «—»", () => {
+  const v = entorno();
+  planMes(v, F1, { ingreso: 1000, gasto: 750 });
+  v.lastPlannedSimulation = [filaSim(F1, { inicio: 2000, neto: 250, salidas: 750 })];
+  v.previsionControlReferenciaCaptura("arranque");
+  const b = bloque(v.previsionControlMes(F1));
+  for (const k of ["maximo", "minimo"]) {
+    assert.equal(b.original[k].nota, "simulado");
+    assert.equal(b.vigente[k].nota, "simulado");
+    assert.deepEqual([b.real[k].valor, b.real[k].nota], ["—", "real: no disponible · la app no guarda el saldo diario real"]);
+  }
+  assert.equal(b.original.resultado.nota, "", "el resultado original no es una simulación del saldo: sin rótulo");
+  v.lastPlannedSimulation = []; // el mes sale de la simulación
+  assert.equal(bloque(v.previsionControlMes(F1)).vigente.maximo.nota, "fuera de la simulación");
+});

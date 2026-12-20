@@ -139,6 +139,27 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 - **Pruebas nuevas:** `tests/f2-control-referencia.test.cjs` (8; aceptación: original +250, revisado +180, real cerrado +200 → **−50**, extremos originales 2.250 y 1.400 intactos), una más en `tests/f2-matriz-control.test.cjs` (21) y `tests/f2-control-referencia.spec.cjs` (e2e, 4: 390 y 1440 px, editar el plan desde Control con «Guardar cambios», anotar un real, recalcular, volver y recargar sin que cambie el original; «Sin referencia»; cifras ocultas; axe), registrada en el proyecto `e2e`.
 - **Validación (tras integrar main 358661cb, #882):** `npm test` **7.644/7.644**; lint y tipos sin errores; e2e F2 referencia + F2 Control interactivo + F2 Hoy + N151 + F4 llegará tarde 32 pasan y 1 omitida (la condicional `F2_CAPTURAS`); qa1 `-g "N38|XGO-01|Control"` 7/7; `test:mobile-overflow` 425 visitas sin cortes. Peso al abrir Hoy (N151): JS gzip 1.362.640 B, 329 peticiones. No hay script `npm run build` (existe `build:site`); las e2e sirven la raíz.
 - **No verificado:** captura con una sesión real de Supabase, WebKit, equivalencia con la hoja del hogar. Sin PR (encargo: solo push a la rama).
+- **Revisión de Codex sobre 77422ed7 (mismo 20/12):**
+  - **Prueba de Tabler:** en `tests/tema-tabler.spec.cjs` solo cambia el selector, de `dd` a `.agenda-saldos dd`, en las dos comprobaciones de importe (234,56 y 456,78). Pasa a 390 y 1280 px.
+  - **Real cerrado:** se mantienen el candado y la cobertura completa. Si un mes cerrado está incompleto, Real indica «No es real cerrado: falta el dato real de …». Nombra hasta seis partidas y añade «y N más» si hay otras. Las canceladas sin importe se rotulan aparte, con la nota de H3.
+  - **Extremos:** el original y la previsión vigente se rotulan «simulado». El real muestra «real: no disponible · la app no guarda el saldo diario real».
+  - **Sincronización:** se ha demostrado el riesgo. Con la política general, la nube sustituía el almacén entero, así que un dispositivo desactualizado perdía sus meses y cambiaba su enero sin aviso.
+    - **Regla nueva, solo para este almacén:** se unen las referencias mes a mes. Si dos difieren en un mismo mes, prevalece la **captura más antigua**. La otra pasa a `conflictos`, completa, y Control lo indica.
+    - **Subida:** si se conservó algo local, se sube la unión una vez.
+    - **Dónde está:** la fusión vive en `views/prevision-v2.js` y se registra en `globalThis.backupLocalStoreMerges`. `restoreBackupLocalStores` la consulta y suma 6 líneas a `app.js` (32.141 de 32.155). Los demás almacenes conservan su política.
+    - **Captura:** ahora escribe con `storageSet()`, que programa la subida. Antes escribía directamente en `localStorage`.
+    - Detalle en §2 bis de `docs/rediseno/F2_CONTROL_REFERENCIA_ORIGINAL.md`.
+  - **Pruebas nuevas:**
+    - `tests/f2-control-referencia-sincronizacion.test.cjs` (10): problema demostrado, casos a–e, convergencia, misma captura, entrante ilegible y caminos de restauración.
+    - `tests/f2-control-referencia.test.cjs` (+3, 11 en total).
+    - `tests/f2-control-referencia.spec.cjs` (+1 e2e a 390 px en la página real, 5 en total).
+  - **Versiones:** `app.js?v=20261220f4f2sync` (huella regenerada) y `views/prevision-v2.js?v=20261216n170-f4-f2sync`.
+  - **Validación (sin integrar #883):**
+    - `npm test` **7.657/7.657**. Lint y tipos sin errores. `build:site` y `test:privacy` correctos.
+    - e2e de F2 referencia, Tabler, F2 Control interactivo, c869 y N151: **51/51**. qa1 `-g "N38|XGO-01|Control"`: 7/7.
+    - `test:mobile-overflow`: 425 visitas sin cortes.
+    - N151: JS gzip 1.363.722 B y 330 peticiones.
+  - **Pendiente:** fusión con una sesión real de Supabase y WebKit.
 
 ## Cierre de sesión — 20 de diciembre de 2026: fase 4 del mandato, «Llegará tarde» / «Aún no» con fecha hasta el día 10 del mes siguiente
 

@@ -38,7 +38,42 @@ Ninguno es «el presupuesto del mes antes de empezarlo» con las tres cifras. Se
   2. **Cada vez que se pinta Control** (`previsionControlInit` → `pintar`), por si un mes nuevo ha entrado en el horizonte.
 - **Qué meses:** solo los **posteriores al mes de hoy** que estén en el plan y en la simulación. El mes en curso y los pasados **no se capturan nunca**: su plan ya pudo editarse, y congelarlo hoy sería reconstruir el original desde el plan actual. Por eso, al estrenarse esto, diciembre de 2026 queda «Sin referencia» y enero de 2027 es el primer mes con original.
 - **Nunca se sobrescribe:** `previsionControlReferenciaAnade` (pura) solo añade meses ausentes. Editar el plan, registrar reales o recalcular cambian la previsión vigente y el real, no el almacén.
-- **Escritura:** directa en el navegador, sin pedir una sincronización propia; viaja con el siguiente guardado (es lo que lee `backupLocalStoresPayload`). Con la sesión a medio cargar no se escribe nada.
+- **Escritura:** con `storageSet()`, el camino normal de los almacenes de la copia: reconoce la clave (`isBackupLocalStoreKey`) y programa la subida (`scheduleLocalStoreSync` → `queueRemoteSave` a los 900 ms, agrupada). Hasta 77422ed7 escribía directo en `localStorage` y no subía hasta el siguiente guardado de otra cosa; si antes llegaba la nube, la sustituía (ver §2 bis). Con la sesión a medio cargar no se escribe nada.
+
+## 2 bis. Sincronización y copias: qué copia prevalece (revisión de Codex del 20/12 sobre 77422ed7)
+
+**Cómo funcionaba.** Todos los almacenes de `BACKUP_LOCAL_STORES` viajan en `appStatePayload().localStores`. Al llegar la nube (`loadRemoteStateOnce` → `applyPersistedPayload`) o al restaurar una copia (fichero, nube, recuperación al arrancar, deshacer importación: todos pasan por `applyPersistedPayload`, la única llamada a `restoreBackupLocalStores`), cada almacén que trae el entrante **sustituye entero** al local; el local anterior se guarda una sola vez con `:antes-de-sincronizar`. Un almacén que el entrante no trae no se toca. La subida nunca pisa una nube más nueva: la cola exige la cabecera remota conocida (`REMOTE_WRITE_CONFLICT`) y, con cambios pendientes y otra revisión en la nube, la recuperación al arrancar no ofrece «reanudar».
+
+**El problema, demostrado** (`tests/f2-control-referencia-sincronizacion.test.cjs`, primera prueba, con la política general sola): un dispositivo que congeló enero y febrero sin sesión y luego recibe una nube que solo tiene otro enero se queda **sin febrero** y con el enero de la nube, sin aviso (solo el rastro único `:antes-de-sincronizar`). Es pérdida y sustitución silenciosas de referencias válidas del mismo hogar.
+
+**Regla elegida, solo para este almacén** (la política general de los demás no cambia; lo comprueba la prueba (b)):
+
+1. **Unión por mes.** Nunca se quita un mes congelado: ni la nube ni una copia anterior (con menos meses o sin el almacén) lo borran.
+2. **Mismo mes en los dos lados: prevalece la captura más antigua** (`capturadoEl`): la primera congelada es la que se hizo antes de empezar el mes con el plan de entonces. A igual fecha, la de firma menor (determinista).
+3. **Si difieren en alguna cifra, se registra el conflicto** en el mismo almacén (`conflictos: [{ mes, conservado, descartado, detectadoEl }]`, con la captura descartada entera). Un conflicto detectado por los dos dispositivos se guarda una vez (la detección más antigua). Control lo dice en el bloque Original: «Al sincronizar llegó otra captura de este mes (del <fecha>); se conserva la primera congelada y la otra queda guardada en el registro.»
+4. Si la fusión conserva algo que el entrante no traía, **se programa una subida** (una, al terminar de aplicar), y la nube queda con la unión. Si el entrante ya lo contiene todo, se guarda tal cual y no sube nada.
+5. Sin nada local válido, se guarda lo que llega; si lo que llega es ilegible, se conserva lo local; si la fusión fallara, la política de siempre.
+6. **Hogares:** la clave lleva el libro (`storageKey` → `control-referencia-original:<libro>`) y la restauración se hace después de sustituir `baseData`, así que solo se fusiona con la referencia del mismo hogar.
+
+La fusión es conmutativa: dos dispositivos que fusionan en cualquier orden acaban con el mismo almacén (probado).
+
+**Dónde.** La regla vive en `views/prevision-v2.js` (`previsionControlReferenciaFusiona`, pura, y `previsionControlReferenciaFusionaTexto`), que la registra en `globalThis.backupLocalStoreMerges["control-referencia-original"]`; la vista se carga antes que `app.js`. En `app.js`, `restoreBackupLocalStores` consulta ese registro por almacén y, si la fusión conservó algo local, llama a `scheduleLocalStoreSync()` al terminar (+6 líneas: 32.141 de 32.155, dentro del techo de ARQ-4). Ningún otro almacén declara fusión.
+
+**Casos probados** (datos sintéticos; unitarias con las funciones reales de guardado y restauración de `app.js` y la vista entera, y una e2e en la página real):
+
+| Caso | Resultado |
+|---|---|
+| Política general sola (sin la fusión) | Febrero se pierde y enero se sustituye: el problema existía |
+| (a) Nube con enero del 1/12; dispositivo desactualizado con enero del 10/12 y febrero | Enero = el del 1/12; febrero conservado; un conflicto con el del 10/12 entero; una subida; la nube queda con enero (1/12) y febrero |
+| (a, al revés) La captura más antigua es la del dispositivo | Se queda la suya; el otro dispositivo, al recibir la nube, converge al mismo almacén y registra la suya como descartada |
+| Misma captura en los dos lados; fusionar otra vez | Sin conflicto ni subida; el registro no se duplica |
+| (b) Copia anterior sin el almacén, sin `localStores` o con menos meses | Referencias intactas (sin el almacén, ni un carácter); con menos meses, la unión. `fiscal-data` sigue sustituyéndose entero |
+| Sin nada local / entrante ilegible | Se guarda lo que llega sin subir / se conserva lo local |
+| (c) Recarga tras sincronizar | Mismos meses y conflictos; la nube otra vez no cambia nada ni sube; una captura nueva conserva el registro |
+| (d) Dos hogares en el mismo navegador | El otro hogar, intacto; nada suyo entra en este |
+| (e) La captura | Escribe con `storageSet`, programa una subida y la nube recibe los meses; sin cambios, sin subida |
+| e2e, página real a 390 px | La nube sintética con un enero anterior: prevalece, febrero sigue, una subida tras aplicar (ninguna durante), aviso de conflicto en Control, todo igual tras recargar, sin desborde ni errores |
+
 
 ## 3. Control: cuatro bloques del mes elegido
 
@@ -46,9 +81,9 @@ Bajo el selector y la línea de estado del mes, «Original, previsión vigente y
 
 | Bloque | Resultado | Saldo máximo / mínimo | Rótulo |
 |---|---|---|---|
-| **Original** | El congelado | Los congelados | «Congelado el <fecha> · plan guardado, sin borradores ni reales», o «Sin referencia: este mes no se congeló antes de empezar» y «—» con «Sin referencia» en cada cifra |
-| **Previsión vigente** | Ingresos − gastos del plan guardado hoy | `previsionMetric` sobre `lastPlannedSimulation` hoy; «— · fuera de la simulación» si el mes ya no está en ella (anterior al saldo) | «Plan guardado hoy; los borradores entran al guardarlos» |
-| **Real** | Σ real de ingresos − Σ real de gastos, **solo partidas con dato real**; «— · sin dato real» si no hay ninguna; con registro incompleto, «parcial: no es el resultado del mes» | «—» · «la app no guarda el saldo diario real» | «N de M partidas con dato real · real cerrado / mes cerrado con registro incompleto / mes sin cerrar» (la cobertura de siempre) |
+| **Original** | El congelado | Los congelados, rotulados «simulado» | «Congelado el <fecha> · plan guardado, sin borradores ni reales», o «Sin referencia: este mes no se congeló antes de empezar» y «—» con «Sin referencia» en cada cifra; si hubo conflicto al sincronizar, lo dice (§2 bis) |
+| **Previsión vigente** | Ingresos − gastos del plan guardado hoy | `previsionMetric` sobre `lastPlannedSimulation` hoy, rotulados «simulado»; «— · fuera de la simulación» si el mes ya no está en ella (anterior al saldo) | «Plan guardado hoy; los borradores entran al guardarlos» |
+| **Real** | Σ real de ingresos − Σ real de gastos, **solo partidas con dato real**; «— · sin dato real» si no hay ninguna; con registro incompleto, «parcial: no es el resultado del mes» | «—» · «real: no disponible · la app no guarda el saldo diario real» | «N de M partidas con dato real · real cerrado / mes cerrado con registro incompleto / mes sin cerrar» (la cobertura de siempre). Con el mes cerrado e incompleto, además: «No es real cerrado: falta el dato real de <partidas, hasta seis por su nombre> y N más», con «(cancelada sin importe)» en las canceladas y la nota de H3 |
 | **Desviación frente al original** | Ver §4 | Ver §4 | Cada cifra dice su base: «real − original», «previsión vigente − original», «sin referencia» o «sin dato con que comparar» |
 
 Accesibilidad y presentación: reutiliza las tarjetas de Control (`control-cuentas.css`, borde y fondo de `agenda-saldos`); encabezados `h4` (XGO-01 solo cuenta h2 y h3: la superficie no cambia); cada bloque es una `section` con `aria-labelledby` y un `dl`; la base de cada desviación va en texto; letra ≥ 12 px; cifras con «€» en el mismo nodo, así que el ojo las tapa; el cambio de mes sigue anunciándose en `#controlEstado`. Si algo fallara al pintar el bloque, Control sigue con su tabla (`previsionControlReferenciaSeguro`).
@@ -62,24 +97,27 @@ Accesibilidad y presentación: reutiliza las tarjetas de Control (`control-cuent
 3. Si no → **previsión vigente − original**.
 4. Sin ninguna de las dos → «—», «sin dato con que comparar».
 
-**Real cerrado** = mes cerrado (`isClosedMonthKey`: candado por fecha o cierre firmado) **y** todas sus partidas con dato real. Es la interpretación más conservadora: un registro parcial no es el resultado del mes (la matriz ya lo dice: «con un registro parcial, la diferencia con el plan no es ahorro»). Como la app no guarda el saldo diario real, el máximo y el mínimo se comparan siempre con la previsión vigente; para un mes que ya ha salido de la simulación quedan sin calcular.
+**Real cerrado** = mes cerrado (`isClosedMonthKey`: candado por fecha o cierre firmado) **y** todas sus partidas con dato real (se conservan el candado y la cobertura completa, revisión de Codex del 20/12). Cuando un mes cerrado no llega, el bloque Real nombra las partidas sin dato real que lo impiden (`previsionControlReal(...).faltan`), señalando las canceladas sin importe (H3). Es la interpretación más conservadora: un registro parcial no es el resultado del mes (la matriz ya lo dice: «con un registro parcial, la diferencia con el plan no es ahorro»). Como la app no guarda el saldo diario real, el máximo y el mínimo se comparan siempre con la previsión vigente; para un mes que ya ha salido de la simulación quedan sin calcular.
 
 ## 5. Discrepancias con lo vigente (para Codex y el propietario)
 
 - **Dos «resultados» en la app.** Plan (cuadro de mandos, Registrar) llama resultado a ingresos − gastos de las partidas; la tabla mensual de la previsión llama «Resultado mes» a `netBeforeSaving` del motor (con los factores de ingreso y gasto, los proyectos y las liquidaciones de deuda, sin el ahorro), y su «Saldo máximo» es inicio + ese resultado. Se ha elegido el de Plan para el resultado porque es el único que se puede medir igual en original, vigente y real, mes a mes y también en meses ya fuera de la simulación. Consecuencia: el máximo original no tiene por qué ser inicio + resultado original. Si el propietario prefiere el del motor, basta con cambiar `previsionControlPlanGuardado` por `previsionMetric(fila).result` en la captura y en la vigente; el real seguiría sin poder calcularse fuera de la simulación.
 - **Real cerrado sin firma.** Se exige el candado (cerrado), no la firma. Con firma obligatoria casi ningún mes tendría real cerrado.
 - **Cancelados (H3).** Un cancelado sin importe cuenta como «sin dato real», así que un mes con un cancelado nunca llega a «real cerrado» y la desviación usa la vigente. Lo resolvería la decisión de H3.
-- **Extremos reales.** No se inventan desde la simulación «activa» (que mezcla real y plan y depende de un saldo inicial estimado): quedan «—».
-- **Arranque en un dispositivo desactualizado.** Si un dispositivo arranca sin sesión con un plan anterior al de la nube, congela con ese plan. La nube sustituye después el almacén entero (como todos los de la copia, guardando el anterior con `:antes-de-sincronizar`) y los meses que falten se vuelven a capturar, solo si siguen siendo futuros.
+- **Extremos reales.** No se inventan desde la simulación «activa» (que mezcla real y plan y depende de un saldo inicial estimado): quedan «—» con «real: no disponible»; los del original y la vigente se rotulan «simulado».
+- **Arranque en un dispositivo desactualizado.** Si un dispositivo arranca sin sesión con un plan anterior al de la nube, congela con ese plan. Al llegar la nube se fusiona por mes (§2 bis): si la nube ya tenía ese mes congelado antes, prevalece el de la nube y el del dispositivo queda en el registro de conflictos; si el del dispositivo es anterior, prevalece el suyo. **Límite aceptado:** «la más antigua» puede ser la de un plan desactualizado si ese dispositivo capturó primero; la alternativa (prevalece la nube) perdería capturas legítimas de un dispositivo sin conexión. Lo decide el propietario si lo prefiere de otro modo; la descartada nunca se pierde.
 
 ## 6. Pruebas
 
 - `tests/f2-control-referencia.test.cjs` (8, funciones reales de Control, Plan · Mes y `previsionMetric`): captura única y solo de meses futuros; no sobrescritura al editar, registrar y recalcular, y tras «recargar»; la función pura no toca meses con referencia, en curso, pasados ni incompletos; «Sin referencia» sin reconstrucción; **aceptación** (original +250, máximo 2.250, mínimo 1.400; revisado +180; real cerrado +200 → desviación **−50**, extremos originales intactos; máximo y mínimo frente a la vigente −170 y −220); sin real cerrado usa la vigente; la desviación pura; almacén en la copia y sin escritura con la sesión a medio cargar.
+- `tests/f2-control-referencia.test.cjs`, tres más (11 en total): el mes cerrado e incompleto nombra la partida que falta y la cancelada sin importe (H3), y el aviso desaparece con todo registrado o con el mes abierto; con ocho partidas sin dato se nombran seis «y 2 más»; extremos «simulado» frente a «real: no disponible».
+- `tests/f2-control-referencia-sincronizacion.test.cjs` (10): los casos de §2 bis.
+- `tests/f2-control-referencia.spec.cjs`: una e2e más (5 en total), la sincronización en la página real a 390 px.
 - `tests/f2-matriz-control.test.cjs`: una prueba más (21): los cuatro bloques y «Sin referencia» sin tocar la tabla de partidas.
 - `tests/f2-control-referencia.spec.cjs` (e2e, 390 y 1440 px, 4 pruebas): captura al arrancar (enero sí, diciembre no); los cuatro bloques y la fecha de captura; la sección sintética que entra después baja la vigente 150 € y el original no se mueve; editar el plan desde Control (B a 60 € con «Guardar cambios» de Plan · Mes), anotar un real (como Registrar, con `saveExpenseActuals`), recalcular (`recomputeModelIfNeeded(true)`) y volver: original igual, vigente −160; recargar: original igual y la misma fecha; cifras ocultas; diciembre «Sin referencia» y «—»; dianas ≥ 44 px, letra ≥ 11 px, sin desborde ni errores de consola; axe sin violaciones con y sin referencia.
 
 ## 7. Lo no verificado
 
-- La captura con sesión de Supabase real (la espera a la nube se prueba con funciones, no con una cuenta).
+- La captura y la fusión con sesión de Supabase real (la espera a la nube y la «nube» se prueban con funciones y con `restoreBackupLocalStores` en la página, no con una cuenta).
 - Safari/WebKit (las e2e corren en Chromium).
 - La equivalencia con la hoja de referencia del hogar (no está en el repositorio).

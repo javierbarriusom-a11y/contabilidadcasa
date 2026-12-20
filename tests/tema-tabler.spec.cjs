@@ -695,8 +695,8 @@ for (const width of [390, 1280]) {
     await page.locator("#abrirControl").click();
     await expect(page).toHaveURL(/#control-cuentas$/);
     await expect(panel).toContainText("fechas distintas");
-    await expect(panel.locator("dd").first()).toContainText("234,56");
-    await expect(panel.locator("dd").last()).toContainText("456,78");
+    await expect(panel.locator(".agenda-saldos dd").first()).toContainText("234,56");
+    await expect(panel.locator(".agenda-saldos dd").last()).toContainText("456,78");
     await panel.locator("summary.control-fila").first().click();
     await expect(panel.locator("details[open] div.control-fila").first()).toBeVisible();
     await expect(panel.locator("select")).toBeVisible();

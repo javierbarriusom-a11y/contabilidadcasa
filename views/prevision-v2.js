@@ -4254,8 +4254,81 @@ function previsionControlReferenciaNormaliza(raw) {
   Object.entries(entrada).forEach(([mes, ref]) => {
     if (/^\d{4}-\d{2}$/.test(mes) && ref && ["resultado", "maximo", "minimo"].every((k) => Number.isFinite(ref[k]))) meses[mes] = ref;
   });
-  return { esquema: CONTROL_REFERENCIA_ESQUEMA, meses };
+  // Registro de conflictos de la sincronización (dos capturas distintas del mismo mes): se conserva tal cual, solo se añade.
+  const conflictos = Array.isArray(raw?.conflictos) ? raw.conflictos.filter((c) => c && /^\d{4}-\d{2}$/.test(c.mes) && c.descartado) : [];
+  return conflictos.length ? { esquema: CONTROL_REFERENCIA_ESQUEMA, meses, conflictos } : { esquema: CONTROL_REFERENCIA_ESQUEMA, meses };
 }
+
+// ---- Sincronización y copias: fusión por mes (revisión de Codex del 20/12 sobre 77422ed7) ------------------------------------------
+// La política general (`restoreBackupLocalStores`, app.js) sustituye cada almacén entero por el que llega de la nube o de la copia. Para
+// este almacén eso podía perder en silencio referencias ya congeladas (los meses que solo tenía este dispositivo) o cambiar una por otra
+// distinta del mismo mes. Regla propia de este almacén, y solo de él: UNIÓN POR MES; si los dos traen el mismo mes, prevalece la captura
+// MÁS ANTIGUA (`capturadoEl`; la primera congelada es la que se hizo antes de empezar el mes con el plan de entonces). Si las dos difieren
+// en alguna cifra, la descartada se guarda en `conflictos` (mes, fecha de la conservada, la descartada entera, cuándo se detectó). Es
+// determinista y conmutativa: dos dispositivos que fusionan en cualquier orden acaban con el mismo almacén. Las claves llevan el libro
+// (`storageKey`), así que nunca se fusionan dos hogares. Sin nada local, o con lo que llega ilegible, no se toca nada de lo de siempre.
+const CONTROL_REFERENCIA_CIFRAS = ["resultado", "ingresos", "gastos", "maximo", "minimo"];
+
+function previsionControlReferenciaFirma(ref) {
+  return CONTROL_REFERENCIA_CIFRAS.map((k) => (Number.isFinite(ref?.[k]) ? round2(ref[k]) : "")).join("|");
+}
+
+/** Cuál de dos capturas del mismo mes prevalece: la más antigua; a igual fecha (o sin fecha), la de firma menor (determinista). */
+function previsionControlReferenciaPrevalece(a, b) {
+  const fa = String(a?.capturadoEl || "\uffff");
+  const fb = String(b?.capturadoEl || "\uffff");
+  if (fa !== fb) return fa < fb ? a : b;
+  return previsionControlReferenciaFirma(a) <= previsionControlReferenciaFirma(b) ? a : b;
+}
+
+/** Pura: fusiona dos almacenes (objetos) por mes con la regla de arriba. Devuelve el almacén fusionado. */
+function previsionControlReferenciaFusiona(local, entrante, detectadoEl = new Date().toISOString()) {
+  const a = previsionControlReferenciaNormaliza(local);
+  const b = previsionControlReferenciaNormaliza(entrante);
+  const meses = { ...a.meses };
+  const conflictos = [...(a.conflictos || []), ...(b.conflictos || [])];
+  Object.entries(b.meses).forEach(([mes, ref]) => {
+    const actual = meses[mes];
+    if (!actual) { meses[mes] = ref; return; }
+    const gana = previsionControlReferenciaPrevalece(actual, ref);
+    const pierde = gana === actual ? ref : actual;
+    meses[mes] = gana;
+    if (previsionControlReferenciaFirma(gana) !== previsionControlReferenciaFirma(pierde)) {
+      conflictos.push({ mes, conservado: gana.capturadoEl || "", descartado: pierde, detectadoEl });
+    }
+  });
+  // Un conflicto se registra una vez aunque lo detecten los dos dispositivos: se queda la detección más antigua.
+  const unicos = new Map();
+  conflictos.forEach((c) => {
+    const clave = `${c.mes}|${c.descartado?.capturadoEl || ""}|${previsionControlReferenciaFirma(c.descartado)}`;
+    const previo = unicos.get(clave);
+    if (!previo || String(c.detectadoEl || "") < String(previo.detectadoEl || "")) unicos.set(clave, c);
+  });
+  const lista = [...unicos.values()].sort((x, y) => `${x.mes}|${x.descartado?.capturadoEl || ""}`.localeCompare(`${y.mes}|${y.descartado?.capturadoEl || ""}`));
+  const ordenados = Object.fromEntries(Object.keys(meses).sort().map((mes) => [mes, meses[mes]]));
+  return lista.length ? { esquema: CONTROL_REFERENCIA_ESQUEMA, meses: ordenados, conflictos: lista } : { esquema: CONTROL_REFERENCIA_ESQUEMA, meses: ordenados };
+}
+
+/**
+ * La fusión que usa `restoreBackupLocalStores` (app.js) para este almacén al recibir la nube o restaurar una copia: recibe los dos
+ * textos y devuelve el que se guarda. Sin nada local válido, o con lo que llega ilegible, devuelve lo de siempre (lo que llega / lo local).
+ */
+function previsionControlReferenciaFusionaTexto(actual, entrante) {
+  let local = null;
+  let llega = null;
+  try { local = actual ? JSON.parse(actual) : null; } catch { local = null; }
+  try { llega = JSON.parse(entrante); } catch { return actual || entrante; }
+  if (!local || !Object.keys(previsionControlReferenciaNormaliza(local).meses).length) return entrante;
+  try {
+    const fusion = JSON.stringify(previsionControlReferenciaFusiona(local, llega));
+    // Si lo que llega ya contiene lo local, se guarda tal cual: nada cambia respecto a la política de siempre.
+    return fusion === JSON.stringify(previsionControlReferenciaFusiona(llega, null)) ? entrante : fusion;
+  } catch {
+    return entrante; // nunca rompe la restauración: en el peor caso, la política de siempre
+  }
+}
+
+globalThis.backupLocalStoreMerges = { ...(globalThis.backupLocalStoreMerges || {}), [CONTROL_REFERENCIA_STORE]: previsionControlReferenciaFusionaTexto };
 
 function previsionControlReferenciaCargar() {
   try {
@@ -4282,7 +4355,7 @@ function previsionControlReferenciaAnade(store, candidatos, { mesActual, ahora, 
     };
     anadidos.push(c.mes);
   });
-  return { store: { esquema: CONTROL_REFERENCIA_ESQUEMA, meses }, anadidos };
+  return { store: base.conflictos ? { esquema: CONTROL_REFERENCIA_ESQUEMA, meses, conflictos: base.conflictos } : { esquema: CONTROL_REFERENCIA_ESQUEMA, meses }, anadidos };
 }
 
 /** Ingresos y gastos previstos de las partidas del plan GUARDADO (sin borradores ni reales), con su resultado. */
@@ -4317,10 +4390,12 @@ function previsionControlReal(mes, datos = planMesCollect(mes)) {
   const suma = (lista) => round2(lista.filter((f) => f.hasActual).reduce((a, f) => a + Number(f.usado || 0), 0));
   const cerrado = previsionControlEstadoMes(mes.key).cerrado;
   const completo = lineas.length > 0 && reales.length === lineas.length;
+  // Las partidas que impiden el real cerrado: las que no tienen dato real, y si son canceladas sin importe (H3, sin decidir).
+  const faltan = lineas.filter((f) => !f.hasActual).map((f) => ({ label: f.label, cancelada: typeof actualAwareInfo === "function" && actualAwareInfo(f.row, mes)?.status === "cancelled" }));
   return {
     resultado: reales.length ? round2(suma(datos.income) - suma(datos.expense)) : null,
     maximo: null, minimo: null, // la app no guarda el saldo diario real del mes: no se inventa
-    conDato: reales.length, total: lineas.length, mesCerrado: cerrado, cerrado: cerrado && completo,
+    conDato: reales.length, total: lineas.length, mesCerrado: cerrado, cerrado: cerrado && completo, faltan,
   };
 }
 
@@ -4348,8 +4423,8 @@ function previsionControlReferenciaCandidatos(mesActual) {
 
 /**
  * Congela los meses que aún no tienen referencia. Se llama al arrancar (en cuanto la simulación está hecha y, con sesión, cuando ha
- * llegado la nube) y cada vez que se pinta Control. No escribe con la sesión a medio cargar. Escribe en el navegador sin pedir una
- * sincronización propia: viaja con el siguiente guardado (como cualquier almacén de la copia). Devuelve los meses añadidos.
+ * llegado la nube) y cada vez que se pinta Control. No escribe con la sesión a medio cargar. Escribe con storageSet(), que programa la
+ * sincronización como cualquier almacén de la copia. Devuelve los meses añadidos.
  */
 function previsionControlReferenciaCaptura(disparador) {
   try {
@@ -4361,8 +4436,8 @@ function previsionControlReferenciaCaptura(disparador) {
       mesActual: hoy.slice(0, 7), ahora: new Date().toISOString(), disparador,
     });
     if (!anadidos.length) return [];
-    const clave = storageKey(CONTROL_REFERENCIA_STORE);
-    try { globalThis.localStorage.setItem(clave, JSON.stringify(store)); } catch { storageSet(clave, JSON.stringify(store)); }
+    // Por el camino normal de guardado: storageSet() reconoce el almacén de la copia y programa la subida (scheduleLocalStoreSync).
+    storageSet(storageKey(CONTROL_REFERENCIA_STORE), JSON.stringify(store));
     return anadidos;
   } catch {
     return null; // nunca rompe la app: se reintenta en el siguiente pintado
@@ -4393,28 +4468,39 @@ function previsionControlReferenciaHtml(mes, datos) {
   const desv = previsionControlReferenciaDesviacion(original, vigente, real);
   const cifra = (n) => (Number.isFinite(n) ? escapeHtml(`${n > 0 ? "+" : ""}${planV2InputValue(n)} €`) : "—");
   const dd = (k, valor, nota = "") => `<div><dt>${escapeHtml(CONTROL_REFERENCIA_METRICAS.find(([m]) => m === k)[1])}</dt><dd data-control-ref-valor="${k}">${cifra(valor)}${nota ? `<small>${escapeHtml(nota)}</small>` : ""}</dd></div>`;
-  const bloque = (id, titulo, sub, cuerpo) => `<section class="control-ref-bloque" data-control-ref="${id}" aria-labelledby="controlRef_${id}">
-      <h4 id="controlRef_${id}">${escapeHtml(titulo)}</h4><p class="control-ref-sub">${escapeHtml(sub)}</p><dl>${cuerpo}</dl></section>`;
-  const capturado = original?.capturadoEl ? displayShortDate(isoLocalDate(new Date(original.capturadoEl))) : "";
+  const bloque = (id, titulo, sub, cuerpo, extra = "") => `<section class="control-ref-bloque" data-control-ref="${id}" aria-labelledby="controlRef_${id}">
+      <h4 id="controlRef_${id}">${escapeHtml(titulo)}</h4><p class="control-ref-sub">${escapeHtml(sub)}</p>${extra}<dl>${cuerpo}</dl></section>`;
+  const fecha = (iso) => (iso && !Number.isNaN(new Date(iso).getTime()) ? displayShortDate(isoLocalDate(new Date(iso))) : "");
+  const capturado = fecha(original?.capturadoEl);
+  const conflictos = (previsionControlReferenciaCargar().conflictos || []).filter((c) => c.mes === mes.key);
+  const avisoConflicto = original && conflictos.length
+    ? `<p class="control-ref-sub" data-control-ref-conflicto>Al sincronizar llegó otra captura de este mes${conflictos.map((c) => fecha(c.descartado?.capturadoEl)).filter(Boolean).length ? ` (del ${escapeHtml(conflictos.map((c) => fecha(c.descartado?.capturadoEl)).filter(Boolean).join(", "))})` : ""}; se conserva la primera congelada y la otra queda guardada en el registro.</p>`
+    : "";
+  // Por qué un mes cerrado no llega a «real cerrado»: las partidas sin dato real, por su nombre (las canceladas sin importe, H3, se dicen).
+  const nombres = real.faltan.slice(0, 6).map((f) => `${f.label}${f.cancelada ? " (cancelada sin importe)" : ""}`);
+  const resto = real.faltan.length - nombres.length;
+  const avisoFaltan = real.mesCerrado && !real.cerrado && real.faltan.length
+    ? `<p class="control-ref-sub" data-control-ref-faltan>No es real cerrado: falta el dato real de ${escapeHtml(nombres.join(", "))}${resto > 0 ? ` y ${resto} más` : ""}.${real.faltan.some((f) => f.cancelada) ? " Una partida cancelada sin importe cuenta como sin dato hasta que se decida cómo tratarla (H3)." : ""}</p>`
+    : "";
   const subOriginal = original ? `Congelado el ${capturado || "día de la captura"} · plan guardado, sin borradores ni reales` : "Sin referencia: este mes no se congeló antes de empezar";
-  const sinSaldoVigente = vigente.maximo === null ? "fuera de la simulación" : "";
+  const sinSaldoVigente = vigente.maximo === null ? "fuera de la simulación" : "simulado";
   const subReal = `${real.conDato} de ${real.total} ${real.total === 1 ? "partida" : "partidas"} con dato real · ${real.cerrado ? "real cerrado" : real.mesCerrado ? "mes cerrado con registro incompleto" : "mes sin cerrar"}`;
   const baseTexto = { real: "real − original", vigente: "previsión vigente − original", "sin-referencia": "sin referencia", "sin-dato": "sin dato con que comparar" };
   return `<section class="control-referencia" aria-labelledby="controlRefTitulo" data-control-referencia>
     <h4 id="controlRefTitulo" class="control-ref-titulo">Original, previsión vigente y real · ${escapeHtml(planV2MonthName(mes.key))}</h4>
     <div class="control-ref-bloques">
       ${bloque("original", "Original", subOriginal, original
-        ? CONTROL_REFERENCIA_METRICAS.map(([k]) => dd(k, original[k])).join("")
-        : CONTROL_REFERENCIA_METRICAS.map(([k]) => dd(k, null, "Sin referencia")).join(""))}
+        ? CONTROL_REFERENCIA_METRICAS.map(([k]) => dd(k, original[k], k === "resultado" ? "" : "simulado")).join("")
+        : CONTROL_REFERENCIA_METRICAS.map(([k]) => dd(k, null, "Sin referencia")).join(""), avisoConflicto)}
       ${bloque("vigente", "Previsión vigente", "Plan guardado hoy; los borradores entran al guardarlos", [
         dd("resultado", vigente.resultado), dd("maximo", vigente.maximo, sinSaldoVigente), dd("minimo", vigente.minimo, sinSaldoVigente)].join(""))}
       ${bloque("real", "Real", subReal, [
         dd("resultado", real.resultado, real.resultado === null ? "sin dato real" : real.cerrado ? "" : "parcial: no es el resultado del mes"),
-        dd("maximo", null, "la app no guarda el saldo diario real"), dd("minimo", null, "la app no guarda el saldo diario real")].join(""))}
+        dd("maximo", null, "real: no disponible · la app no guarda el saldo diario real"), dd("minimo", null, "real: no disponible · la app no guarda el saldo diario real")].join(""), avisoFaltan)}
       ${bloque("desviacion", "Desviación frente al original", original ? (real.cerrado ? "Resultado: real cerrado − original" : "Sin real cerrado: previsión vigente − original") : "Sin referencia: no se calcula",
         CONTROL_REFERENCIA_METRICAS.map(([k]) => dd(k, desv[k].valor, baseTexto[desv[k].base])).join(""))}
     </div>
-    <p class="e19-kpi-note">El original se congela una vez, antes de empezar el mes, y no cambia al editar el plan, registrar reales ni recalcular. Resultado: ingresos − gastos del plan. Saldos máximo y mínimo: los de la previsión mensual. La desviación usa el real solo con el mes cerrado y todas sus partidas con dato real; si no, la previsión vigente.</p>
+    <p class="e19-kpi-note">El original se congela una vez, antes de empezar el mes, y no cambia al editar el plan, registrar reales ni recalcular. Resultado: ingresos − gastos del plan. Saldos máximo y mínimo: los simulados de la previsión mensual; el real no está disponible porque la app no guarda el saldo diario real. La desviación usa el real solo con el mes cerrado y todas sus partidas con dato real; si no, la previsión vigente.</p>
   </section>`;
 }
 

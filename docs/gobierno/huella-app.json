@@ -212,6 +212,10 @@
     {
       "version": "20261220f4f2ref",
       "sha256": "1915342a35a326231ace546f3a51eb384baf3570a1bca246977c2bd3470a14ff"
+    },
+    {
+      "version": "20261220f4f2sync",
+      "sha256": "2d16b06dd194c80b95b0c58c200ea0e3468020ff669fc4c046731f760dcbd77b"
     }
   ]
 }

@@ -1440,19 +1440,25 @@ function backupLocalStoresPayload() {
 function restoreBackupLocalStores(stores) {
   if (!stores || typeof stores !== "object" || Array.isArray(stores)) return;
   applyingLocalStores = true;
+  let keptLocal = false;
   try {
     BACKUP_LOCAL_STORES.forEach((name) => {
       const incoming = stores[name];
       if (typeof incoming !== "string") return;
       const key = storageKey(name);
       const current = storageGet(key, "");
-      if (current === incoming) return;
+      // F2: un almacén puede declarar su propia fusión (la referencia original de Control: unión por mes, gana la captura más antigua).
+      const merge = globalThis.backupLocalStoreMerges?.[name];
+      const value = typeof merge === "function" ? merge(current, incoming) : incoming;
+      keptLocal ||= value !== incoming;
+      if (current === value) return;
       if (current && !storageGet(`${key}${LOCAL_STORE_PRE_SYNC_SUFFIX}`, "")) storageSet(`${key}${LOCAL_STORE_PRE_SYNC_SUFFIX}`, current);
-      storageSet(key, incoming);
+      storageSet(key, value);
     });
   } finally {
     applyingLocalStores = false;
   }
+  if (keptLocal) scheduleLocalStoreSync(); // lo que solo tenía este equipo sube a la nube
 }
 
 function storageKey(name) {

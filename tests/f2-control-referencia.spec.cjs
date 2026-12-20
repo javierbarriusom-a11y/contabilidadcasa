@@ -149,3 +149,49 @@ for (const width of [390, 1440]) {
     expect(sin.violations.map((v) => v.id)).toEqual([]);
   });
 }
+
+// Revisión de Codex del 20/12 sobre 77422ed7: la sincronización no pierde ni sustituye en silencio originales ya congelados del mismo
+// hogar. En la página real (con la fusión que registra views/prevision-v2.js): llega una «nube» sintética con otro enero capturado
+// ANTES (1/12) y sin febrero; prevalece la captura más antigua, febrero se conserva, el conflicto se dice en Control, la unión se
+// programa para subir (queueRemoteSave) y todo sigue tras recargar. Los extremos se rotulan «simulado» y el real «no disponible».
+test("F2 · referencia original: la nube con otra captura más antigua del mismo mes no borra ni sustituye en silencio, y persiste tras recargar, a 390 px", async ({ page }) => {
+  test.setTimeout(150000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.clock.install({ time: HOY });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/index.html#home");
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+  await page.reload();
+  await expect.poll(async () => Boolean((await original(page)).meses?.[MES] && (await original(page)).meses?.["2027-02"]), { timeout: 20000 }).toBe(true);
+  const local = await original(page);
+  const subidas = await page.evaluate(({ mes }) => {
+    window.__subidas = 0;
+    const previa = window.queueRemoteSave;
+    window.queueRemoteSave = (...a) => { window.__subidas += 1; return previa(...a); };
+    // La nube sintética: solo enero, capturado el 1/12 (antes que el del dispositivo, 10/12) y con otras cifras.
+    const nube = { esquema: "control-referencia-original/v1", meses: { [mes]: { resultado: 1, ingresos: 2, gastos: 1, maximo: 3, minimo: 0, capturadoEl: "2026-12-01T08:00:00.000Z", origen: "plan guardado (sin borradores ni reales)", disparador: "arranque" } } };
+    restoreBackupLocalStores({ "control-referencia-original": JSON.stringify(nube) });
+    return window.__subidas;
+  }, { mes: MES });
+  expect(subidas).toBe(0); // nada sube mientras se aplica la nube…
+  await expect.poll(() => page.evaluate(() => window.__subidas), { timeout: 5000 }).toBe(1); // …y después sube la unión, una vez
+  const fusion = await original(page);
+  expect(fusion.meses[MES].capturadoEl).toBe("2026-12-01T08:00:00.000Z");
+  expect(fusion.meses["2027-02"]).toEqual(local.meses["2027-02"]);
+  expect(fusion.conflictos.map((c) => [c.mes, c.descartado.capturadoEl])).toEqual([[MES, local.meses[MES].capturadoEl]]);
+  await page.evaluate(() => { history.pushState(null, "", "#control-cuentas"); setActiveView("control-cuentas", { focus: true }); });
+  await panel(page).locator("select[data-control-mes]").selectOption(MES);
+  await expect(bloque(page, "original").locator("[data-control-ref-conflicto]")).toContainText("se conserva la primera congelada");
+  await expect(valor(page, "original", "maximo")).toContainText("simulado");
+  await expect(valor(page, "vigente", "minimo")).toContainText("simulado");
+  await expect(valor(page, "real", "maximo")).toContainText("real: no disponible");
+  await page.reload();
+  const recargado = await original(page);
+  expect(recargado.meses).toEqual(fusion.meses);
+  expect(recargado.conflictos).toEqual(fusion.conflictos);
+  await expect(panel(page).locator("select[data-control-mes]")).toHaveValue(MES);
+  await expect(bloque(page, "original").locator("[data-control-ref-conflicto]")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errores).toEqual([]);
+});
