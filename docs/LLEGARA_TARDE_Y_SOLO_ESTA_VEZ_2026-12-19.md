@@ -60,3 +60,62 @@ propietario. Sin datos del hogar.
   estaba; (4) la bandeja no vuelve a preguntar antes del día elegido; (5) «No sé cuándo» se comporta como hoy; (6) prueba con homónimo y mes
   vecino, como la de #868.
 - **Dependencias:** PV-1 y PV-3 (en `main`), el aviso de mínimo de N170. **Prioridad:** después de #870/#871/#872.
+
+## 4. Construido (fase 4, 20/12/2026)
+
+Mandato del propietario («Previsiones, coherencia entre vistas, «Llegará tarde» hasta el día 10 inclusive del mes siguiente, sin duplicar, recarga y
+reversión») con la decisión de diseño de Codex («Mismo selector hasta el día 10 inclusive para «Llegará tarde» y «Aún no», sin ampliar «Solo esta vez».
+La fecha movida prevalece en motor y estado, retira el aplazamiento y Deshacer lo restaura. Mantén «No sé cuándo»…»). Rama `claude/f4-llegara-tarde`.
+Datos de las pruebas sintéticos («Recibo tarde F4», «Cobro tarde F4», «Seguro de prueba»; importes redondos).
+
+**Qué ve el hogar.** En la bandeja (Movimientos con Tabler y v2; Hoy con el clásico; también en el Repaso semanal, que pinta la misma pregunta),
+«Llegará tarde» (cargos) y «Aún no» (cobros) ya no aplazan a ciegas: abren, en el sitio de los botones, «¿Cuándo se cargará?» / «¿Cuándo llegará?»
+con el campo «Nueva fecha» (fecha propuesta hoy + 3 los cargos, hoy + 2 los cobros, editable; de mañana al día 10 del mes siguiente), la nota «Desde
+mañana hasta el 10 ene. Sigue contando en dic 26.», el aviso del mínimo antes de aplicar («Punto más bajo previsto (12 meses): pasa de X el
+D a Y el D.» o «… no cambia: X el D.») y tres botones: «Aplicar», «No sé cuándo» (el aplazamiento automático de siempre, intacto: hoy + 3 / hoy + 2,
+`count`, «Llevas N aplazamientos») y «Cancelar» (también Escape). Más allá del día 10, junto al campo: «Como mucho, el 10 ene. Si no sabes cuándo
+llegará, pulsa «No sé cuándo».»; hoy o antes: «Elige un día a partir de mañana.». Al aplicar: aviso con «Deshacer» (««X» se cargará el 8 ene, solo
+esta vez. Sigue contando en dic 26.»; en cobros, «se espera el…»), el mismo texto por `aria-live`, y el foco a la siguiente pregunta de la
+bandeja o, si no hay, a «Deshacer». Al deshacer, el foco vuelve a «Llegará tarde» / «Aún no».
+
+**Cómo está hecho.**
+- `canonical-ocurrencias.js`: `validarMovimiento` admite `mes` (el de la ocurrencia) y `margen: "dia10"` (motivos nuevos `mas-alla-del-10` y, con margen,
+  `pasado` para hoy o antes); sin margen, la Agenda sigue igual (mismo mes). `moverFecha(..., { margen: "dia10" })`, `normalizarFechas` acepta hasta el
+  10 del mes siguiente (recargar conserva), `limiteLlegaraTarde`, `dentroDelMargen`. **Prioridad única**: `estadoOcurrencia` pasa a anulada > llegó >
+  movida > tarde > previsto (la del motor). `resolverOcurrencia` y `build` llevan `mes` (una ocurrencia de diciembre pintada el 8 de enero sigue siendo de
+  diciembre en la Agenda, «Solo esta vez» y «Volver a la fecha del plan»). Puros nuevos: `desplazarSerie`, `minimoPrevisto`, `avisoMinimo`,
+  `planLlegaraTarde` (escribe la fecha y quita el aplazamiento de esa `serie|mes`; si no había, no reescribe el almacén de respuestas).
+- `canonical-timing.js`: si la fecha movida cae en el mes siguiente, `day` (orden del mes, «antes de la nómina») no cambia, como con el aplazamiento.
+- `canonical-daily-input.js` / `canonical-daily-engine.js`: cada evento lleva `mes` (su mes); la **paridad mensual** cuenta cada evento en su mes y suma a
+  los cierres lo que su mes deja pendiente. Sin esto, cualquier fecha en el mes siguiente (también un aplazamiento automático de fin de mes, que ya
+  existía) rompía la invariante y la app lanzaba «La auditoría diaria no supera sus invariantes». Sin eventos desplazados, el resultado es el de antes.
+- `views/llegara-tarde.js` (nuevo, tras `esperados-ui.js`): el selector, su validación en vivo sin repintar, el aviso del mínimo (sobre la serie diaria
+  ya calculada, desplazada; sin volver a correr el motor) y «Aplicar» / «Deshacer», que guarda el texto crudo de `ocurrencia-fechas` y
+  `expected-answers` (o su ausencia) y lo restaura tal cual. `esperados-ui.js` delega «late» / «notYet» y cierra el selector con cualquier otra respuesta.
+- `views/prevision-v2.js` (Agenda): el editor, el libro de ajustes y la validación usan el mes de la ocurrencia.
+- Estilos: `styles.css` (los tres temas), `tema-v2.css` y `tema-tabler.css` (bajo `:root[data-tabler="1"]`): dianas de 44 px, letra ≥ 13 px.
+
+**Qué lo fija.**
+- `tests/f4-llegara-tarde.test.cjs` (10): rango (10 inclusive sí, 11 no, hoy y pasado no, igual no, mismo mes sí, cruce de año), la Agenda limitada al mes
+  (también con una ocurrencia ya movida al mes siguiente), almacén y recarga, prioridad movido > tarde, borrado del aplazamiento y restauración exacta,
+  motor de fechas (diciembre el 8 de enero, `day` intacto, enero en su día), motor diario con dos mensualidades sin duplicar, signo y paridad, y el
+  mínimo: la serie desplazada es exactamente la que recalcula el motor (cargo y cobro, a otro mes y dentro del mes) y dos casos con cifras (sintéticas,
+  saldo inicial 2.000 €): mover el cobro de 1.000 € del 15/12 al 5/01 cambia el mínimo de 1.500 € el 12/01 a 800 € el 20/12 (cambia el día); mover el
+  cargo de 300 € del 12/12 al 8/01 lo deja en 1.500 € el 12/01 (igual).
+- `tests/f4-llegara-tarde.spec.cjs` (e2e, 5): recorrido completo a 390 y 1440 px con Tabler (teclado, día 11, aviso del mínimo contrastado con la serie,
+  aplicar, previsión/Agenda/Control/Hoy coherentes, Deshacer byte a byte, «No sé cuándo», mover sobre un aplazamiento y deshacer, recarga), el cobro
+  con «Aún no» (día 10 inclusive, Escape y Cancelar sin escribir), y v2 y clásico; axe sin violaciones en la bandeja; sin errores de consola.
+- Pruebas existentes cambiadas: `tests/pv3-estado-ocurrencia.test.cjs` (la prioridad «tarde» > «movido», que Codex mandó invertir) y dos de
+  `tests/qa1-flujos-completos.spec.cjs` (WP-14/27: «Aún no» y «Llegará tarde» ahora abren el selector; se añade el clic en «No sé cuándo», que es el
+  aplazamiento que esas pruebas comprueban; lo demás, igual).
+
+**No verificado / límites.**
+- Si el saldo se actualiza ya en enero, la previsión empieza en enero y la ocurrencia de diciembre movida al 1-10 de enero deja de contarse (como hoy
+  cualquier pendiente de diciembre, también el aplazado): no se duplica, pero tampoco se arrastra. Pendiente de decisión de producto.
+- Si el recibo de diciembre llega de verdad en enero, el extracto lo casa con la ocurrencia de enero (el casado mira el mes del movimiento): la de
+  diciembre se volvería a preguntar después del día elegido. Igual que con el aplazamiento de hoy; no se ha cambiado.
+- Un cobro movido al mes siguiente sigue contando como «antes de la nómina» de su mes en el motor mensual (`day` intacto); la previsión diaria lo pone en
+  su nuevo día.
+- La cifra «Disponible hasta cobrar» de Hoy no se compara en la prueba; se comprueba la serie diaria de la que sale.
+- `canonical-ocurrencias.js` conserva `?v=20261218pv3`: `tests/n65-agenda.test.cjs` fija la lista exacta de versiones y no admite sufijo. La vista nueva
+  comprueba que el motor trae las funciones nuevas y, si no (copia en caché), «Llegará tarde» aplaza como antes.

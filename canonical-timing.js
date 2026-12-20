@@ -111,7 +111,10 @@
       if (!options?.ignoreDeferral && deps.rescheduled && timing.confidence !== "observed") {
         const moved = deps.rescheduled(row, month);
         const to = localDateFromIso(moved?.date);
-        if (to && moved.date !== timing.date) return { ...timing, day: to.getDate(), date: isoLocalDate(new Date(to.getFullYear(), to.getMonth(), to.getDate(), 12)), label: shortDate(to), source: `movido por vosotros al ${shortDate(to)}`, confidence: "declared", endOfMonth: false, movedFrom: timing.date };
+        // Fase 4 («Llegará tarde» hasta el día 10 del mes siguiente): si cae en el mes siguiente, `day` (que ordena el mes y decide qué va antes de la nómina)
+        // no cambia, como con el aplazamiento: la ocurrencia sigue siendo de su mes; solo la fecha de la previsión diaria cambia.
+        const mismoMes = String(moved?.date || "").slice(0, 7) === String(month?.key || timing.date || "").slice(0, 7);
+        if (to && moved.date !== timing.date) return { ...timing, day: mismoMes ? to.getDate() : timing.day, date: isoLocalDate(new Date(to.getFullYear(), to.getMonth(), to.getDate(), 12)), label: shortDate(to), source: `movido por vosotros al ${shortDate(to)}`, confidence: "declared", endOfMonth: false, movedFrom: timing.date };
       }
       if (options?.ignoreDeferral || !deps.deferral || !["rule", "declared"].includes(timing.confidence)) return timing;
       const entry = deps.deferral(row, month);

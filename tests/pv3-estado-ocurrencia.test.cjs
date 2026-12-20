@@ -8,10 +8,12 @@ const O = require("../canonical-ocurrencias.js");
 const item = (extra) => ({ id: "x", serie: "expense|r1", label: "Seguro", kind: "outflow", amount: 300, date: "2026-12-20", ...extra });
 const R = (respuesta, extra = {}, it = item()) => O.resolverOcurrencia({ item: it, respuesta, today: "2026-12-18", ...extra });
 
-test("PV-3 estado: prioridad anulada > llegó > tarde > movida > previsto, y sin datos es «previsto»", () => {
+// Fase 4 (20/12/2026, Codex): UNA sola regla de prioridad, la del motor: lo movido manda sobre lo aplazado (antes, «tarde» > «movido»).
+test("PV-3 estado: prioridad anulada > llegó > movida > tarde > previsto, y sin datos es «previsto»", () => {
   assert.equal(O.estadoOcurrencia({}).id, "previsto");
   assert.equal(O.estadoOcurrencia({ movida: { date: "2026-12-22", from: "2026-12-10" } }).id, "movido");
-  assert.equal(O.estadoOcurrencia({ movida: { date: "2026-12-22" }, aplazadaHasta: "2026-12-21" }).id, "tarde");
+  assert.equal(O.estadoOcurrencia({ movida: { date: "2026-12-22" }, aplazadaHasta: "2026-12-21" }).id, "movido");
+  assert.equal(O.estadoOcurrencia({ aplazadaHasta: "2026-12-21" }).id, "tarde");
   assert.deepEqual(O.estadoOcurrencia({ real: 0, aplazadaHasta: "2026-12-21" }), { id: "llego", texto: "Ya llegó", importe: 0 }, "un real de 0 € cuenta como llegado");
   assert.equal(O.estadoOcurrencia({ anulada: true, real: 10 }).id, "no-llegara");
   assert.equal(O.estadoOcurrencia({ real: null }).id, "previsto");

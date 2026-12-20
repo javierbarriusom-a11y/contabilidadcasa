@@ -51,6 +51,7 @@
       field: input.field || "fixedCoreSpend",
       label: input.label || "Movimiento estimado",
       serie: input.serie || "", // PV-2: la clave de la partida (`tipo|id`); vacía en lo que no sale de una partida (reparto del variable, traspaso…)
+      mes: month.monthKey, // fase 4 («Llegará tarde»): el mes al que pertenece, aunque su fecha caiga en el siguiente (paridad mensual en el motor diario)
       amount,
       accountId: input.accountId || "checking",
       fromAccountId: input.fromAccountId || "checking",

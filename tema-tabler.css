@@ -1219,3 +1219,11 @@
   border-top: 1px solid var(--e19-border);
   padding-top: 10px;
 }
+/* Fase 4 «Llegará tarde» / «Aún no» con fecha (views/llegara-tarde.js): el selector en la bandeja de Movimientos, con las dianas de 44 px. */
+:root[data-tabler="1"] #movimientosV2 .mov-v2-esperado-acciones .expected-fecha .e19-btn,
+:root[data-tabler="1"] .expected-fecha .expected-fecha-campo {
+  min-height: 44px;
+}
+:root[data-tabler="1"] .expected-fecha .expected-fecha-error {
+  color: var(--tblr-danger, #b42318);
+}

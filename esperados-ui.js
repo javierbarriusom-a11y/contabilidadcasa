@@ -50,7 +50,7 @@ function expectedRescheduleForRow(row, month) { return globalThis.FinanceCanonic
 function saveOcurrenciaFecha({ serie, mes, kind, from, date, today }) {
   const O = globalThis.FinanceCanonicalOcurrencias;
   if (!date) { storageSet(storageKey("ocurrencia-fechas"), JSON.stringify(O.quitarFecha(loadOcurrenciaFechas(), serie, mes))); render(); return { ok: true, quitado: true }; }
-  const check = O.validarMovimiento({ kind, from, to: date, today });
+  const check = O.validarMovimiento({ kind, from, to: date, today, mes });
   if (!check.ok) return check;
   storageSet(storageKey("ocurrencia-fechas"), JSON.stringify(O.moverFecha(loadOcurrenciaFechas(), serie, mes, date, { from, now: new Date().toISOString() })));
   render();
@@ -59,10 +59,11 @@ function saveOcurrenciaFecha({ serie, mes, kind, from, date, today }) {
 
 // PV-3: el estado de una ocurrencia de la Agenda y sus respuestas, sin depender de que ya haya vencido (la bandeja de Hoy solo pregunta cuando vence). Reúne lo que ya existe:
 // «llegó» = el real de la partida ese mes, «no llegará» = ese mes anulado, «mover» = el almacén de PV-1, «tarde» = el aplazamiento de «Llegará tarde».
+// Fase 4: una ocurrencia movida al 1-10 del mes siguiente se pinta en su nuevo día pero es de su mes (`item.mes`).
 function ocurrenciaEstado(item) {
   const O = globalThis.FinanceCanonicalOcurrencias;
   const row = item?.serie ? rowForSeriesKey(item.serie) : null;
-  const month = row ? monthByKey(item.date.slice(0, 7)) : null;
+  const month = row ? monthByKey(/^\d{4}-\d{2}$/.test(String(item.mes || "")) ? item.mes : item.date.slice(0, 7)) : null;
   if (!row || !month) return O.estadoOcurrencia({});
   const kind = item.kind === "income" ? "income" : "expense";
   const actual = actualsForKind(kind)[actualKeyForRow(row, month)];
@@ -160,6 +161,8 @@ function expectedMovementsResult() {
 }
 
 function expectedItemHtml(item) {
+  // Fase 4 (views/llegara-tarde.js): «Llegará tarde» / «Aún no» abren el selector de fecha en el sitio de los botones.
+  if (globalThis.llegaraTardeEditando?.(item.id)) return globalThis.llegaraTardeHtml(item);
   const buttons = item.responses.map((response) => `<button type="button" class="e19-btn e19-btn-secondary" data-home-expected="${escapeHtml(item.id)}" data-expected-response="${escapeHtml(response.key)}">${escapeHtml(response.label)}</button>`).join("");
   if (expectedAmountEditing === item.id) {
     return `<span class="cuadro-mandos-controls"><label>Importe que llegó (€) <input type="text" inputmode="decimal" autocomplete="off" data-expected-amount="${escapeHtml(item.id)}" value="${escapeHtml(String(item.plannedAmount).replace(".", ","))}" /></label>
@@ -369,6 +372,7 @@ function answerExpectedMovement(itemId, response, typedAmount = null) {
   }
   if (resolved.patch) saveExpectedAnswers(engine.prune(engine.applyPatch(previousAnswers, resolved.patch), today));
   expectedAmountEditing = "";
+  globalThis.llegaraTardeReiniciar?.(); // «No sé cuándo» (o cualquier otra respuesta) cierra el selector de fecha
   if (resolved.effect.type !== "none" || resolved.patch?.type === "snooze") refreshAllSectionsAfterDataChange(); // las fechas de la previsión cambian
   if (resolved.effect.type === "none") renderDecisionInboxCard(); // la tarjeta no repinta por las respuestas: se hace aquí
   showUndoToast(message, () => {
@@ -402,6 +406,8 @@ function attachEsperados(doc) {
     if (response === "yesOther") { expectedAmountEditing = id; renderDecisionInboxCard(); expectedVisibleAmountInput(id)?.focus(); return; }
     if (response === "yesOtherCancel") { expectedAmountEditing = ""; renderDecisionInboxCard(); return; }
     if (response === "yesOtherSave") { answerExpectedMovement(id, "yesOther", (button.closest(".cuadro-mandos-controls")?.querySelector("[data-expected-amount]") || expectedVisibleAmountInput(id))?.value ?? ""); return; }
+    // Fase 4: «Llegará tarde» / «Aún no» abren el selector de fecha (views/llegara-tarde.js); «No sé cuándo» (data-expected-sin-fecha) aplaza como siempre.
+    if ((response === "late" || response === "notYet") && !button.dataset.expectedSinFecha && globalThis.llegaraTardeAbrir?.(id)) return;
     answerExpectedMovement(id, response);
   });
   doc.addEventListener("keydown", (event) => {
