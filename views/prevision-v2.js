@@ -4543,6 +4543,28 @@ function previsionControlVolverPinta() {
   }
   caja.innerHTML = `<button type="button" class="e19-btn e19-btn-secondary" data-control-volver="${escapeHtml(mes)}">‹ Volver a Control financiero · ${escapeHtml(planV2MonthName(mes))}</button>`;
   caja.hidden = false;
+  previsionControlPlanAlMes(mes);
+}
+
+/**
+ * H7 (revisión de Codex en #880): al llegar a Plan con `#plan?desde=control-cuentas&mes=AAAA-MM` (también al recargar), Plan · Mes se
+ * pone una vez en ese mes. Solo a la llegada (una vez por entrada de la URL): después, el hogar navega por los meses de Plan como siempre.
+ */
+let previsionControlPlanSincronizado = "";
+function previsionControlPlanAlMes(mes, intentos = 60) {
+  const plan = qs("plan");
+  const llegada = String(globalThis.location?.hash || "");
+  if (!plan || plan.hidden || previsionControlPlanSincronizado === llegada) return;
+  const select = qs("planMesMonth");
+  if (plan.hasAttribute("aria-busy") || !select || ![...select.options].some((o) => o.value === mes)) {
+    if (intentos > 0) setTimeout(() => previsionControlPlanAlMes(mes, intentos - 1), 50);
+    return;
+  }
+  previsionControlPlanSincronizado = llegada;
+  if (select.value !== mes) {
+    select.value = mes;
+    renderPlanMes();
+  }
 }
 
 function previsionControlInit() {
@@ -4553,8 +4575,9 @@ function previsionControlInit() {
   const pintar = () => {
     if (vista.hidden) return;
     previsionControlCss();
-    // H7: el mes, por este orden: el de la URL, el de esta entrada del historial (sobrevive a la recarga sin cambiar la URL) y el de memoria.
-    previsionControlClave = previsionControlMesDeUrl("control-cuentas") || previsionControlClave || history.state?.controlMes || "";
+    // H7 (revisión de Codex en #880): el mes, por este orden: el explícito de la URL, el de esta entrada del historial (cada entrada
+    // conserva el suyo, también tras recargar, sin cambiar la ruta limpia) y, solo si la entrada no tiene ninguno, el de memoria.
+    previsionControlClave = previsionControlMesDeUrl("control-cuentas") || history.state?.controlMes || previsionControlClave || "";
     const today = isoLocalDate(new Date());
     const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state.liquidityFloor) ?? 0;
     const rows = canonicalDailyEngineRuns.active?.rows || [];
@@ -4574,6 +4597,10 @@ function previsionControlInit() {
   window.addEventListener("hashchange", () => {
     previsionControlVolverPinta();
     if (!vista.hidden && previsionControlMesDeUrl("control-cuentas")) pintar(); // otro mes escrito en la URL con Control abierto
+  });
+  // Atrás y Adelante entre dos entradas de Control con la misma ruta (sin `hashchange`): cada una con su mes.
+  window.addEventListener("popstate", () => {
+    if (!vista.hidden) pintar();
   });
   vista.addEventListener("change", (event) => {
     if (!event.target.matches("[data-control-mes]")) return;
@@ -4603,6 +4630,7 @@ function previsionControlInit() {
         if (editar) {
           setPlanTab("mes");
           planV2GoToMonth(editar.dataset.controlEditar);
+          previsionControlPlanSincronizado = String(location.hash || "");
           previsionControlVolverPinta();
           return;
         }

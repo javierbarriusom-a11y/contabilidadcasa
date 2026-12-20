@@ -155,13 +155,23 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("F2 · recarga en Plan · Mes con el enlace de Control: sigue el «Volver» y lleva al mes de la URL", async ({ page }) => {
+test("F2 · recarga en Plan · Mes con el enlace de Control: Plan · Mes abre el mes de la URL y «Volver» lleva a él", async ({ page }) => {
   test.setTimeout(120000);
   await preparar(page, 1280);
+  // Una carga de verdad (no un cambio de hash en la misma página), con un mes distinto del que Plan · Mes abre por defecto.
   await page.goto(`/index.html#plan?desde=control-cuentas&mes=${MES}`);
+  await page.reload();
   const volver = page.locator("#controlVolver [data-control-volver]");
   await expect(volver).toBeVisible();
+  await expect(page.locator("#planMesMonth")).toHaveValue(MES);
+  // Tras la llegada, la navegación de Plan sigue siendo la de siempre: cambiar de mes no se deshace.
+  const otro = await page.locator("#planMesMonth option").evaluateAll((os, mes) => os.map((o) => o.value).find((v) => v !== mes), MES);
+  await page.evaluate((v) => planV2GoToMonth(v), otro);
+  await expect(page.locator("#planMesMonth")).toHaveValue(otro);
+  await page.waitForTimeout(400);
+  await expect(page.locator("#planMesMonth")).toHaveValue(otro);
   await volver.click();
+  await expect(page).toHaveURL(new RegExp(`#control-cuentas\\?mes=${MES}$`));
   await expect(panel(page).locator("select[data-control-mes]")).toHaveValue(MES);
   await expect(panel(page).locator("[data-control-editar]")).toBeFocused();
   // Sin el enlace, Plan no enseña el «Volver».
@@ -169,15 +179,80 @@ test("F2 · recarga en Plan · Mes con el enlace de Control: sigue el «Volver»
   await expect(page.locator("#controlVolver")).toBeHidden();
 });
 
-test("F2 · estado del mes en Control: un mes pasado sale «· cerrado» y el estado separa candado y firma", async ({ page }) => {
+test("F2 · cada entrada del historial conserva su mes: A, editar, volver, elegir B y Atrás hasta la primera entrada → A", async ({ page }) => {
+  test.setTimeout(120000);
+  await preparar(page, 1280);
+  await page.evaluate(() => { history.pushState(null, "", "#control-cuentas"); setActiveView("control-cuentas", { focus: true }); });
+  const selector = panel(page).locator("select[data-control-mes]");
+  await selector.selectOption(MES); // A
+  await expect(page).toHaveURL(/#control-cuentas$/, { timeout: 5000 }); // ruta limpia
+  await panel(page).locator("[data-control-editar]").click();
+  await expect(page.locator("#planMesMonth")).toHaveValue(MES);
+  await page.locator("#controlVolver [data-control-volver]").click();
+  await expect(page).toHaveURL(new RegExp(`#control-cuentas\\?mes=${MES}$`));
+  const b = "2027-02";
+  await selector.selectOption(b); // B, en la entrada de «Volver»
+  await expect(page).toHaveURL(new RegExp(`#control-cuentas\\?mes=${b}$`));
+  await page.goBack(); // Plan · Mes
+  await expect(page).toHaveURL(new RegExp(`#plan\\?desde=control-cuentas&mes=${MES}$`));
+  await page.goBack(); // la primera entrada de Control, sin ?mes=
+  await expect(page).toHaveURL(/#control-cuentas$/);
+  await expect(selector).toHaveValue(MES);
+  await page.reload(); // la entrada conserva su mes también al recargar
+  await expect(selector).toHaveValue(MES);
+  await page.goForward();
+  await page.goForward();
+  await expect(page).toHaveURL(new RegExp(`#control-cuentas\\?mes=${b}$`));
+  await expect(selector).toHaveValue(b);
+});
+
+test("F2 · estado del mes: un mes firmado (cierre sintético) dice «· firmado» y «Cierre firmado»; uno solo cerrado, «sin firmar»", async ({ page }) => {
   test.setTimeout(90000);
   await preparar(page, 1280);
-  await page.evaluate(() => { history.pushState(null, "", "#control-cuentas"); setActiveView("control-cuentas"); });
+  await page.evaluate(() => {
+    monthClosures = [{ id: "f2-cierre-sintetico", monthKey: "2026-10", status: "closed", closedAt: "2026-11-02T10:00:00.000Z", occurredAt: "2026-11-02T10:00:00.000Z", reason: "Cierre sintético F2", actuals: { income: {}, expense: {} } }];
+    history.pushState(null, "", "#control-cuentas");
+    setActiveView("control-cuentas");
+  });
   const selector = panel(page).locator("select[data-control-mes]");
-  const pasado = await selector.locator("option").evaluateAll((os) => os.map((o) => ({ v: o.value, t: o.textContent })).find((o) => o.v < "2026-11"));
-  expect(pasado.t).toMatch(/ · cerrado/);
-  await selector.selectOption(pasado.v);
-  await expect(panel(page).locator("[data-control-mes-estado]")).toHaveText(/^Mes cerrado: el previsto está bloqueado \(candado\) · Cierre (sin firmar|firmado)$/);
+  await expect(selector.locator('option[value="2026-10"]')).toHaveText("octubre 2026 · cerrado · firmado");
+  await expect(selector.locator('option[value="2026-09"]')).toHaveText("septiembre 2026 · cerrado");
+  await expect(selector.locator(`option[value="${MES}"]`)).toHaveText("enero 2027");
+  const estado = panel(page).locator("[data-control-mes-estado]");
+  await selector.selectOption("2026-10");
+  await expect(estado).toHaveText("Mes cerrado: el previsto está bloqueado (candado) · Cierre firmado");
+  await selector.selectOption("2026-09");
+  await expect(estado).toHaveText("Mes cerrado: el previsto está bloqueado (candado) · Cierre sin firmar");
+});
+
+test("F2 · flujo nativo de reales: el real de B anotado en Registrar › Reales del mes llega a Control al volver (2 de 2)", async ({ page }) => {
+  test.setTimeout(150000);
+  await preparar(page, 1280);
+  await abrirControlEnMes(page);
+  await expect(grupo(page).locator("summary")).toContainText("registrado parcial · 1 de 2 partidas");
+  await panel(page).locator("[data-control-editar]").click();
+  await expect(page.locator("#controlVolver [data-control-volver]")).toBeVisible();
+  // Lo real se anota donde lo anota el hogar: Registrar › Reales del mes, en el campo «Real de …» de la partida.
+  // (como lo hace el menú: una entrada nueva en el historial y la pantalla)
+  await page.evaluate(() => { history.pushState(null, "", "#registrar"); setActiveView("registrar", { focus: true }); });
+  await expect(page.locator("#registrar")).toBeVisible();
+  await page.evaluate(() => setRegistrarTab("actuals"));
+  await page.locator("#registrarActualsMonth").selectOption(MES);
+  const real = page.locator('input[aria-label="Real de Partida B sintética"]');
+  await expect(real).toBeVisible();
+  await real.fill("45");
+  await real.press("Tab");
+  await expect.poll(() => page.evaluate((mes) => expenseActuals[`f2-sintetica-b|${mes}`], MES)).toBe(45);
+  // Atrás hasta Plan · Mes y «Volver a Control financiero».
+  await page.goBack();
+  const volver = page.locator("#controlVolver [data-control-volver]");
+  await expect(volver).toBeVisible();
+  await volver.click();
+  await expect(panel(page).locator("select[data-control-mes]")).toHaveValue(MES);
+  await grupo(page).locator("summary").click();
+  await expect(grupo(page).locator("summary")).toContainText("2 de 2 partidas con dato real");
+  await expect(grupo(page).locator("summary")).not.toContainText("registrado parcial");
+  await expect(fila(page, "Partida B sintética").locator("span").nth(2)).toHaveText(/^-45\s€$/);
 });
 
 for (const [tema, query] of [["v2", "?tema=v2"], ["clásico", "?tema=clasico"]]) {
@@ -202,14 +277,39 @@ test.describe("F2 · capturas de Control (Tabler)", () => {
       await preparar(page, width);
       await abrirControlEnMes(page);
       await page.evaluate((mes) => { visualDraftCells[`expense|f2-sintetica-b|${mes}|planned`] = { rowKey: "expense|f2-sintetica-b", monthKey: mes, mode: "planned", value: 60, oldValue: 50 }; }, MES);
-      await page.evaluate(() => { history.pushState(null, "", "#home"); setActiveView("home"); history.pushState(null, "", "#control-cuentas"); setActiveView("control-cuentas"); });
+      // Solo rótulos sintéticos en la captura: las cuentas y los próximos movimientos de la demo se renombran (solo en esta página).
+      await page.evaluate(() => {
+        const cuentas = balancePulseAccounts;
+        window.balancePulseAccounts = () => cuentas().map((c, i) => ({ ...c, label: `Cuenta sintética ${i + 1}` }));
+        const ocurrencias = globalThis.FinanceCanonicalOcurrencias;
+        globalThis.FinanceCanonicalOcurrencias = { ...ocurrencias, build: (...args) => {
+          const datos = ocurrencias.build(...args);
+          return { ...datos, items: datos.items.map((item, i) => ({ ...item, label: `Movimiento sintético ${i + 1}` })) };
+        } };
+        history.pushState(null, "", "#home"); setActiveView("home"); history.pushState(null, "", "#control-cuentas"); setActiveView("control-cuentas");
+      });
+      await expect(panel(page)).toContainText("Cuenta sintética 1");
       await grupo(page).locator("summary").click();
       await expect(grupo(page).locator("summary")).toContainText("incluye 1 borrador");
       const destino = process.env.F2_CAPTURAS === "1"
         ? path.join(__dirname, "..", "docs", "rediseno", "f2-capturas", `control-${width}.png`)
         : testInfo.outputPath(`control-${width}.png`);
-      await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
-      await page.screenshot({ path: destino, fullPage: true });
+      // Sin la cabecera, la barra de destinos, «Añadir» ni el enlace de saltar, que flotan sobre la pantalla al hacer la captura entera.
+      await page.evaluate(() => {
+        document.activeElement?.blur();
+        const control = document.getElementById("control-cuentas");
+        document.querySelectorAll("body *").forEach((el) => {
+          if (control.contains(el) || el.contains(control)) return;
+          const { position } = getComputedStyle(el);
+          if (position === "fixed" || position === "sticky" || /Saltar al contenido/.test(el.textContent || "") && el.children.length === 0) el.style.visibility = "hidden";
+        });
+        window.scrollTo(0, 0);
+      });
+      // Recortada a la pantalla de Control (sin la cabecera ni el menú, que llevan cifras y nombres de la demo).
+      const caja = await page.locator("#control-cuentas").evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }; });
+      await page.screenshot({ path: destino, fullPage: true, clip: caja });
+      const texto = await page.locator("#control-cuentas").innerText();
+      expect(texto).not.toMatch(/CaixaBank|Mediolanum|Persona [AB12]/);
     });
   }
 });

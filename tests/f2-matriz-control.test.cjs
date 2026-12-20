@@ -259,7 +259,9 @@ test("F2 · H7 edición y retorno (lectura del código): editar abre Plan · Mes
   assert.match(init, /history\.pushState\(\{ controlMes: previsionControlClave \}, "", `#control-cuentas\?mes=\$\{previsionControlClave\}`\);/, "vuelve al mismo mes, con el mes en la URL");
   assert.match(init, /setActiveView\("control-cuentas", \{ focus: false \}\);/, "el foco no va al título: va al botón de origen");
   assert.match(init, /vista\.querySelector\("\[data-control-editar\]"\);\s*origen\?\.focus\(\);/, "foco en «Revisar partidas en Plan · Mes»");
-  assert.match(init, /previsionControlMesDeUrl\("control-cuentas"\) \|\| previsionControlClave \|\| history\.state\?\.controlMes/, "URL, memoria e historial: sobrevive a la recarga");
+  assert.match(init, /previsionControlMesDeUrl\("control-cuentas"\) \|\| history\.state\?\.controlMes \|\| previsionControlClave/, "URL, luego la entrada del historial y por último la memoria (revisión de Codex en #880)");
+  assert.match(init, /window\.addEventListener\("popstate", \(\) => \{\s*if \(!vista\.hidden\) pintar\(\);/, "cada entrada del historial repinta con su mes");
+  assert.match(init, /function previsionControlPlanAlMes\(mes/, "al llegar (o recargar) en Plan con el enlace, Plan · Mes se pone en ese mes");
   assert.match(init, /new MutationObserver\(pintar\)\.observe\(vista, \{ attributes: true, attributeFilter: \["hidden"\] \}\);/, "al volver, se repinta con lo editado");
   // El candado (P-8b) vive en Plan · Mes: Control no edita ningún importe, solo lleva al editor que lo aplica.
   const cuentas = prevision.slice(prevision.indexOf("function previsionControlMes("), prevision.indexOf("function previsionV2Html("));
