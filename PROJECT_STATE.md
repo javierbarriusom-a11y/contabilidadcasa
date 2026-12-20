@@ -137,6 +137,24 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 - **Caso pedido (plan 100 / registrado 0 / segunda partida sin registro):** Control pinta «0 €» frente a «—» y «1 de 2 con dato real». Distingue cero de ausencia, pero la cobertura cuenta partidas, no importe, y no hay «pendiente» ni diferencia (H1, H11).
 - **`tests/f2-matriz-control.test.cjs` (19):** cargan con `vm` las funciones reales de Control, Plan · Mes y los módulos canónicos; solo se simulan las secciones del plan y el previsto de cada partida. **Sin verificar:** el recorrido en el navegador (editar, candado, volver al mes), que irá con el prototipo interactivo Hoy + Control.
 - **Validación:** `npm test` 7.604/7.604; la prueba nueva 19/19. Archivada verbatim la entrada 541 (tope de 120), igual que en #878.
+- **Control interactivo (segunda PR de F2, con el alcance de Codex del 20/12 sobre 96bd868c), sin cambiar cálculos:**
+  - **H1:** «registrado parcial · 1 de 2 partidas», sin cobertura en importe y sin presentarlo como ahorro.
+  - **H2:** «borrador · guardado X €» en la partida y «incluye N borradores» en el grupo.
+  - **H6:** el selector marca «· cerrado» y, aparte, «· firmado». Debajo, una línea que distingue el candado de la firma.
+  - **H7:** «‹ Volver a Control financiero · <mes>» en Plan · Mes (`#plan?desde=control-cuentas&mes=…`), con el mismo mes recalculado y el foco en el botón de origen. El mes sobrevive a la recarga y al botón Atrás.
+  - **H8:** el origen del saldo se rotula solo si se puede verificar; si no, «sin fecha».
+  - **H10:** se muestra la ventana heredada de la Agenda.
+  - **H12:** una línea `role="status"` sustituye al `aria-live` que tenía el panel.
+  - **Aplazados:** H11 y la equivalencia con la hoja. H1, H3, H4, H5 y H9 mantienen el cálculo, con sus límites documentados (§7 de la matriz).
+- **Pruebas del Control interactivo:**
+  - `tests/f2-control-interactivo.spec.cjs` (10 casos). Con dos partidas sintéticas, la cobertura pasa de 1/2 a 2/2 tras registrar la segunda. Cubre el borrador, la recarga, las cifras ocultas, el teclado, 390 y 1440 px, axe y la ausencia de errores.
+  - `tests/f2-matriz-control.test.cjs` pasa a 20 casos: las carencias resueltas fijan ya el comportamiento nuevo.
+  - Capturas en `docs/rediseno/f2-capturas/`.
+- **Validación del Control interactivo:**
+  - `npm test` 7.605/7.605.
+  - e2e de F2, c869, Agenda y N151: 17/17. El peso al abrir Hoy sube: JS +0,38 %, CSS +0,08 %.
+  - Tabler 29/29; axe de Plan · Mes 2/2; desbordes en 425 visitas sin cortes.
+- **Sin verificar:** WebKit (solo en CI) y la sincronización del mes de Plan · Mes al recargar `#plan?desde=…` (el «Volver» sí lleva al mes correcto).
 
 ## Cierre de sesión — 19 de diciembre de 2026 (7): F0 del rediseño (D1), piloto marino/coral aislado sobre Tabler, voluntario y reversible
 
