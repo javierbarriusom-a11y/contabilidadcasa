@@ -130,6 +130,22 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 19 de diciembre de 2026 (7): F0 del rediseño (D1), piloto marino/coral aislado sobre Tabler, voluntario y reversible
+
+- **Mandato del propietario del 20/12 (#854): reversible desde Ajustes.** En Ajustes → «Diseño de la app», una casilla «Piloto marino/coral (voluntario)», con una nota, recarga la página con `?variante=marino` o `?variante=0`, que guarda o borra `tema-v2.js`. Así el piloto se activa y se quita sin enlaces ni favoritos. Con v2 o con el clásico, la casilla queda desactivada y lo explica. Diana de 44 px y manejo con teclado. Las reglas de `#temaAppSelector` pasan a `#temaAppPliegue` para que cubran también la casilla. Versiones: `tema-v2.js?v=20261220tabler-f0b` y `styles.css?v=20261204n25-tabler-f0aj`.
+- **Prueba e2e nueva en `tests/f0-piloto-marino.spec.cjs`:** activa con la tecla espacio, recuerda la elección por el enlace habitual, quita desde Ajustes y comprueba que con v2 queda desactivada.
+- **Validación:** `npm test` 7.588/7.588; F0 7/7; Ajustes, N162, N151, Tabler y axe completo 296/296.
+
+- **Encargo:** Codex en #877 (19/12), sobre la decisión del propietario D1–D8 (#854). No se activa por defecto.
+- **Cómo se activa:** `?variante=marino` (solo con Tabler: `data-tabler="1"`). El `<head>` solo lee, y `tema-v2.js` recuerda la elección en este dispositivo (`tabler-variante`). `?variante=0` la quita. `tema-marino.css` solo se carga con la variante activa, así que no pesa en el arranque normal; está en la caché del service worker, de modo que funciona sin red.
+- **Tokens:** se mapean sobre E19, como recomendó Codex: marino #1B2B4B para marca y acción, con superficies y tinta del mismo tono. El coral #E8664A solo se usa en la línea discontinua del suelo; su rótulo va en #9A3A25. Los estados semánticos y la fuente no cambian, no hay fuentes remotas y el modo oscuro tiene su propia pareja de colores. No se toca V3, Agenda, cálculos ni persistencia financiera.
+- **Vuelta atrás desde la interfaz:** pendiente de #872. Su selector «Diseño de la app», en Ajustes, es donde irá la opción. Mientras tanto se vuelve con `?variante=0`.
+- **Pruebas:**
+  - `tests/f0-piloto-marino.spec.cjs`, 6 casos: entrada limpia sin variante, enlace combinado con V3 y Agenda, la misma cifra protagonista, sin efecto fuera de Tabler, vuelta atrás tras recargar, axe de contraste en Hoy a 390 y 1440 px en claro y oscuro con el suelo coral discontinuo, y funcionamiento sin red.
+  - `tests/f0-piloto-marino.test.cjs`, 3 casos: aislamiento de selectores, sin recursos remotos, estados semánticos intactos y el `<head>` sin escrituras.
+- **Capturas sintéticas:** `docs/rediseno/f0-capturas/` (Hoy a 390 y 1440 px: Tabler, marino y marino en oscuro).
+- **Dictamen de Codex (20/12) sobre 762b2bd3 e integración con #872 publicada (`main` ade10ecc):** `tema-v2.js` toma la versión de #872 (selector «Diseño de la app») y conserva solo el guardado de `tabler-variante`; el `<head>` no cambia. Misma conducta: la variante se pide por URL y solo actúa con Tabler, ahora el diseño por defecto.
+
 ## Cierre de sesión — 19 de diciembre de 2026 (6): F1 del rediseño (D8), conciliación de las cifras A–E con datos sintéticos, sin cambiar motores
 
 - **Decisión del propietario (19/12):** aprueba las recomendaciones de Codex D1–D8 y el desarrollo progresivo por fases, sin activar el rediseño por defecto (#854, `DECISIONES_PROPIETARIO.md` en #874). F1 va primero.
@@ -1434,15 +1450,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - Traspaso del hilo en `docs/traspasos/2026-11-25_traspaso.md`.
 - **Validación:** solo documentación; `npm test` **6.964/6.964** sin cambios de código.
 - **Siguiente número de decisión libre: D-N45** si se aceptan D-N40 a D-N44.
-
-## Cierre de sesión — 25 de noviembre de 2026 (541): el despliegue 1562 en rojo por una carrera de WebKit; arreglo de la prueba y traspaso
-
-- «Published availability» **414 en verde** (main 85aee9df, #681 en el sitio).
-- #682 (solo PROJECT_STATE 540) fusionado: **main b7cba35d**. Su «Verify and deploy Pages» **1562 en rojo**: en Safari, «Rediseño A4 · Importar v2» a
-  390 px falló dos veces en `qa1-flujos-completos.spec.cjs:7518` con Registrar aún en «Saldo de cuentas» (se perdió el toque en la pestaña). Código
-  idéntico al de #681, que pasó: es la carrera de WebKit de #672, del 1518 y de `abrirAltaVarios`. **Sin relanzar.** El sitio sigue en 1560.
-- Arreglo: `tests/helpers/abrir-importar-registrar.cjs` repite el toque hasta ver la revisión de Importar v2 (`setRegistrarTab` es idempotente);
-  lo usan las dos e2e de Safari que empiezan así (Importar v2 y el ensayo del cierre de octubre). No se relaja ninguna comprobación.
-- Traspaso del hilo en `docs/traspasos/2026-11-24_traspaso.md`.
-- **Validación:** `npm test` **6.964/6.964**; lint en verde; las dos e2e tocadas, en Chromium, **4/4** (390 y 1440 px). Safari, en el CI.
-- **Siguiente número de decisión libre: D-N40.**

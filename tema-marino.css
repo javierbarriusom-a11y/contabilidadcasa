@@ -1,0 +1,104 @@
+/* F0 del rediseño (D1, decisión del propietario del 19/12/2026, #854): piloto marino/coral AISLADO sobre Tabler/E19.
+   - Solo actúa con Tabler (data-tabler="1") y la variante pedida (data-variante="marino": ?variante=marino; ?variante=0 vuelve).
+     Esta hoja solo se carga entonces (index.html), así que no pesa en el arranque normal ni cambia nada fuera del piloto.
+   - Mapea la propuesta sobre los tokens E19 (ANALISIS_CODEX.md, «Arquitectura recomendada»): marino #1B2B4B para marca y acción;
+     superficies y tinta con el mismo tono; coral #E8664A solo como acento gráfico con rótulo (la línea del suelo, que además es
+     discontinua: no depende del color). El coral sobre blanco ronda 3:1: como texto se usa #9A3A25. Los estados semánticos
+     (avisos, peligro, positivo) y la fuente E19 no cambian. Sin fuentes remotas. Modo oscuro con su propia pareja de colores. */
+
+:root[data-tabler="1"][data-variante="marino"] {
+  --marino-coral: #e8664a;
+  --marino-coral-texto: #9a3a25;
+  --v2-texto-kicker: #26395e;
+  --sidebar: #1b2b4b;
+  --hero-strong: #1b2b4b;
+  --surface-soft: #f7f8fb;
+  --line: #e1e4eb;
+  --ink: #141b2b;
+  --muted: #5a6375;
+  --e19-canvas: #f4f5f8;
+  --e19-surface: #ffffff;
+  --e19-surface-soft: #f7f8fb;
+  --e19-surface-sunken: #eceff4;
+  --e19-border: #e1e4eb;
+  --e19-border-strong: #d3d8e2;
+  --e19-ink: #141b2b;
+  --e19-heading: #141b2b;
+  --e19-muted: #5a6375;
+  --e19-eyebrow: #5a6375;
+  --e19-accent: #1b2b4b;
+  --e19-accent-hover: #26395e;
+  --e19-accent-hover-bg: #26395e;
+  --e19-accent-ink: #ffffff;
+  --e19-accent-soft: #e7ecf5;
+  --e19-accent-soft-border: #c9d3e6;
+  --e19-accent-strong: #131f38;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-tabler="1"][data-variante="marino"]:not([data-theme="light"]) {
+    --marino-coral: #ff9f87;
+    --marino-coral-texto: #ff9f87;
+    --v2-texto-kicker: #9db0d1;
+    --sidebar: #131f38;
+    --hero-strong: #1e2a42;
+    --surface-soft: #1c2230;
+    --line: #2a3242;
+    --ink: #e6eaf2;
+    --muted: #a3acbd;
+    --e19-canvas: #10141c;
+    --e19-surface: #171c27;
+    --e19-surface-soft: #1c2230;
+    --e19-surface-sunken: #131824;
+    --e19-border: #2a3242;
+    --e19-border-strong: #34405a;
+    --e19-ink: #e6eaf2;
+    --e19-heading: #e6eaf2;
+    --e19-muted: #a3acbd;
+    --e19-eyebrow: #a3acbd;
+    --e19-accent: #9db0d1;
+    --e19-accent-hover: #b6c6e2;
+    --e19-accent-hover-bg: #b6c6e2;
+    --e19-accent-ink: #131f38;
+    --e19-accent-soft: #1e2a42;
+    --e19-accent-soft-border: #34476b;
+    --e19-accent-strong: #26395e;
+  }
+}
+
+:root[data-tabler="1"][data-variante="marino"][data-theme="dark"] {
+  --marino-coral: #ff9f87;
+  --marino-coral-texto: #ff9f87;
+  --v2-texto-kicker: #9db0d1;
+  --sidebar: #131f38;
+  --hero-strong: #1e2a42;
+  --surface-soft: #1c2230;
+  --line: #2a3242;
+  --ink: #e6eaf2;
+  --muted: #a3acbd;
+  --e19-canvas: #10141c;
+  --e19-surface: #171c27;
+  --e19-surface-soft: #1c2230;
+  --e19-surface-sunken: #131824;
+  --e19-border: #2a3242;
+  --e19-border-strong: #34405a;
+  --e19-ink: #e6eaf2;
+  --e19-heading: #e6eaf2;
+  --e19-muted: #a3acbd;
+  --e19-eyebrow: #a3acbd;
+  --e19-accent: #9db0d1;
+  --e19-accent-hover: #b6c6e2;
+  --e19-accent-hover-bg: #b6c6e2;
+  --e19-accent-ink: #131f38;
+  --e19-accent-soft: #1e2a42;
+  --e19-accent-soft-border: #34476b;
+  --e19-accent-strong: #26395e;
+}
+
+/* El coral, solo como acento gráfico con rótulo: la línea discontinua del suelo y su etiqueta (texto en el tono legible). */
+:root[data-tabler="1"][data-variante="marino"] .hoy-v2-chart-floor {
+  stroke: var(--marino-coral);
+}
+:root[data-tabler="1"][data-variante="marino"] .hoy-v2-chart-floor-label {
+  color: var(--marino-coral-texto);
+}
