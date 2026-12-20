@@ -4617,6 +4617,10 @@ let previsionControlClave = "";
 // §10: la ventana de «Comparar meses» (3, 6 o 12) y si con 12 se ven las 17 filas. En memoria, la URL y `history.state`; nunca en almacenamiento.
 let previsionControlVentana = 3;
 let previsionControlDetalle = false;
+// «Comparar meses › Por partidas» (views/control-meses-partidas.js): el modo vive en la URL (`&vista=partidas`) y el historial; los grupos desplegados,
+// solo en memoria (al recargar, plegados). Nada en almacenamiento.
+let previsionControlVista = "totales";
+const previsionControlPartidasAbiertos = new Set();
 
 /** #869: Control financiero no depende de V3, Agenda ni Tabler; solo de que estén el pulso bancario y el libro de ocurrencias. */
 function previsionControlDisponible() {
@@ -4627,7 +4631,7 @@ function previsionControlDisponible() {
 function previsionControlCompararSeguro(clave) {
   try {
     const mes = previsionControlMesElegido(clave);
-    return mes && globalThis.FinanceControlMeses ? globalThis.FinanceControlMeses.html(mes.key, { ventana: previsionControlVentana, detalle: previsionControlDetalle }) : "";
+    return mes && globalThis.FinanceControlMeses ? globalThis.FinanceControlMeses.html(mes.key, { ventana: previsionControlVentana, detalle: previsionControlDetalle, vista: previsionControlVista, abiertos: previsionControlPartidasAbiertos }) : "";
   } catch {
     return "";
   }
@@ -4896,7 +4900,15 @@ function previsionControlMesDeUrl(vista) {
 }
 
 /** §10: `?mes=AAAA-MM` y, si no es 3, `&ventana=N` (lo que se escribe en la URL de Control y de Plan al venir de Control). */
-const previsionControlConsulta = (mes) => `mes=${mes}${previsionControlVentana !== 3 ? `&ventana=${previsionControlVentana}` : ""}`;
+const previsionControlConsulta = (mes) => `mes=${mes}${previsionControlVentana !== 3 ? `&ventana=${previsionControlVentana}` : ""}${previsionControlVista === "partidas" ? "&vista=partidas" : ""}`;
+
+/** «Por partidas»: el modo, por el mismo orden que la ventana: el de la URL (cualquier otro valor, «totales»), el de esta entrada del historial y el de memoria. */
+function previsionControlVistaLee(vista) {
+  const P = globalThis.FinanceControlMesesPartidas;
+  if (!P) return "totales";
+  const url = P.vistaDeHash(globalThis.location?.hash, vista);
+  return url ?? (history.state?.controlVista ? P.vistaValida(history.state.controlVista) : previsionControlVista);
+}
 
 /** §10: la ventana, por este orden: la de la URL (inválida, 3), la de esta entrada del historial y la de memoria. */
 function previsionControlVentanaLee(vista) {
@@ -4925,7 +4937,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm2";
+  css.href = "control-cuentas.css?v=20261220f2cm2-cmp";
   document.head.append(css);
 }
 
@@ -4958,6 +4970,7 @@ function previsionControlVolverPinta() {
       if (!volver) return;
       previsionControlClave = volver.dataset.controlVolver;
       previsionControlVentana = previsionControlVentanaLee("plan");
+      previsionControlVista = previsionControlVistaLee("plan"); // la URL de Control la lleva si es «partidas»; si no, manda esta memoria
       previsionControlTrasVolver = true;
       history.pushState({ controlMes: previsionControlClave, controlVentana: previsionControlVentana }, "", `#control-cuentas?${previsionControlConsulta(previsionControlClave)}`);
       caja.hidden = true;
@@ -5003,6 +5016,7 @@ function previsionControlInit() {
     // conserva el suyo, también tras recargar, sin cambiar la ruta limpia) y, solo si la entrada no tiene ninguno, el de memoria.
     previsionControlClave = previsionControlMesDeUrl("control-cuentas") || history.state?.controlMes || previsionControlClave || "";
     previsionControlVentana = previsionControlVentanaLee("control-cuentas"); // §10: igual que el mes (inválida en la URL, 3)
+    previsionControlVista = previsionControlVistaLee("control-cuentas"); // «Por partidas»: igual que la ventana (inválida en la URL, «totales»)
     if (typeof history.state?.controlDetalle === "boolean") previsionControlDetalle = history.state.controlDetalle;
     const today = isoLocalDate(new Date());
     const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state.liquidityFloor) ?? 0;
@@ -5032,7 +5046,7 @@ function previsionControlInit() {
   // Mes y ventana en esta entrada del historial; en la URL si ya los lleva (§10: elegir 6 o 12 siempre los escribe). Nada en almacenamiento.
   const guardaEnHistorial = (escribeUrl) => {
     const url = escribeUrl || String(location.hash || "").startsWith("#control-cuentas?") ? `#control-cuentas?${previsionControlConsulta(previsionControlClave)}` : undefined;
-    history.replaceState({ ...(history.state || {}), controlMes: previsionControlClave, controlVentana: previsionControlVentana, controlDetalle: previsionControlDetalle }, "", url);
+    history.replaceState({ ...(history.state || {}), controlMes: previsionControlClave, controlVentana: previsionControlVentana, controlDetalle: previsionControlDetalle, controlVista: previsionControlVista }, "", url);
   };
   const pintaComparar = () => {
     const comparar = vista.querySelector("[data-control-comparar]");
@@ -5074,6 +5088,41 @@ function previsionControlInit() {
       previsionControlAnuncia(`Comparando ${previsionControlVentana} meses: ${vista.querySelector("[data-control-meses] h4")?.textContent.replace("Comparar meses · ", "de ") || ""}.`);
       return;
     }
+    const modo = event.target.closest("[data-control-meses-vista]");
+    if (modo) {
+      previsionControlVista = globalThis.FinanceControlMesesPartidas.vistaValida(modo.dataset.controlMesesVista);
+      guardaEnHistorial(true);
+      pintaComparar();
+      vista.querySelector(`[data-control-meses-vista="${previsionControlVista}"]`)?.focus();
+      const grupos = vista.querySelectorAll("[data-control-partidas-grupo]").length;
+      previsionControlAnuncia(previsionControlVista === "partidas" ? `Por partidas: ${grupos} ${grupos === 1 ? "grupo" : "grupos"} con su subtotal.` : "Totales del mes.");
+      return;
+    }
+    // «Por partidas»: plegar y desplegar un grupo sin repintar (el foco sigue en su botón); «Desplegar todos los grupos», igual.
+    const grupoBoton = event.target.closest("[data-control-partidas-grupo-boton]");
+    const todos = event.target.closest("[data-control-partidas-todos]");
+    if (grupoBoton || todos) {
+      const cuerpos = [...vista.querySelectorAll("[data-control-partidas-grupo]")];
+      const abrir = grupoBoton ? grupoBoton.getAttribute("aria-expanded") !== "true" : todos.getAttribute("aria-expanded") !== "true";
+      const afectados = grupoBoton ? cuerpos.filter((t) => t.dataset.controlPartidasGrupo === grupoBoton.dataset.controlPartidasGrupoBoton) : cuerpos;
+      afectados.forEach((t) => {
+        t.querySelectorAll("[data-control-partidas-fila]").forEach((tr) => { tr.hidden = !abrir; });
+        t.querySelector("[data-control-partidas-grupo-boton]")?.setAttribute("aria-expanded", String(abrir));
+        if (abrir) previsionControlPartidasAbiertos.add(t.dataset.controlPartidasGrupo);
+        else previsionControlPartidasAbiertos.delete(t.dataset.controlPartidasGrupo);
+      });
+      const todosBoton = vista.querySelector("[data-control-partidas-todos]");
+      if (todosBoton) {
+        const todosAbiertos = cuerpos.every((t) => previsionControlPartidasAbiertos.has(t.dataset.controlPartidasGrupo));
+        todosBoton.setAttribute("aria-expanded", String(todosAbiertos));
+        todosBoton.textContent = todosAbiertos ? "Plegar todos los grupos" : "Desplegar todos los grupos";
+      }
+      if (grupoBoton) {
+        const filas = afectados[0]?.querySelectorAll("[data-control-partidas-fila]").length || 0;
+        previsionControlAnuncia(`${grupoBoton.querySelector("span")?.textContent || "Grupo"}: ${abrir ? `${filas} ${filas === 1 ? "partida visible" : "partidas visibles"}` : "plegado"}.`);
+      } else previsionControlAnuncia(abrir ? "Todos los grupos desplegados." : "Todos los grupos plegados.");
+      return;
+    }
     const anio = event.target.closest("[data-control-meses-anio]");
     if (anio) {
       if (!anio.disabled) cambiaMes(anio.dataset.destino, `anio:${anio.dataset.controlMesesAnio}`);
@@ -5100,7 +5149,7 @@ function previsionControlInit() {
     if (!destino || !qs(destino)?.classList.contains("view-section")) return;
     if (editar) {
       // H7: Atrás vuelve a esta entrada con su mes, y Plan · Mes sabe de dónde se viene (y a qué mes volver).
-      history.replaceState({ ...(history.state || {}), controlMes: editar.dataset.controlEditar, controlVentana: previsionControlVentana, controlDetalle: previsionControlDetalle }, "");
+      history.replaceState({ ...(history.state || {}), controlMes: editar.dataset.controlEditar, controlVentana: previsionControlVentana, controlDetalle: previsionControlDetalle, controlVista: previsionControlVista }, "");
       history.pushState(null, "", `#plan?desde=control-cuentas&${previsionControlConsulta(editar.dataset.controlEditar)}`);
     } else history.pushState(null, "", "#" + destino);
     setActiveView(destino, { focus: destino !== "plan" });

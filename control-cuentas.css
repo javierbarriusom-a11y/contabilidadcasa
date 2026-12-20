@@ -350,3 +350,83 @@
   display: block;
   font-size: .8125rem;
 }
+
+/* «Comparar meses › Por partidas» (20/12; docs/CONTROL_MESES_PARTIDAS.md): grupos plegables con su subtotal y, dentro, las partidas. Misma caja
+   desplazable y primera columna fija que «Totales»; letra ≥ 13 px y dianas ≥ 44 px. */
+#control-cuentas .control-partidas-tabla td {
+  min-width: 10rem;
+}
+
+#control-cuentas .control-partidas-tabla .control-partidas-linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+#control-cuentas .control-partidas-tabla .control-partidas-et {
+  font-weight: 500;
+  color: var(--e19-muted);
+}
+
+#control-cuentas .control-partidas-tabla .control-partidas-plegar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0 4px 22px;
+  position: relative;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+#control-cuentas .control-partidas-tabla .control-partidas-plegar::before {
+  content: "▸";
+  position: absolute;
+  left: 2px;
+  top: 6px;
+}
+
+#control-cuentas .control-partidas-tabla .control-partidas-plegar[aria-expanded="true"]::before {
+  content: "▾";
+}
+
+#control-cuentas .control-partidas-tabla .control-partidas-plegar:focus-visible {
+  outline: 2px solid var(--e19-focus, currentColor);
+  outline-offset: 2px;
+}
+
+#control-cuentas .control-partidas-tabla tr[data-control-partidas-subtotal] > * {
+  background: var(--e19-surface-sunken, #f5f5f5);
+}
+
+#control-cuentas .control-partidas-tabla tr[data-control-partidas-fila] th[scope="row"] {
+  padding-left: 24px;
+  font-weight: 500;
+}
+
+#control-cuentas .control-partidas-tabla td[data-estado="ausente"],
+#control-cuentas .control-partidas-tabla td[data-estado="sin-datos"] {
+  color: var(--e19-muted);
+  font-weight: 500;
+}
+
+#control-cuentas .control-partidas-tabla tbody[data-control-partidas-totales] tr > * {
+  border-top-width: 2px;
+  font-weight: 700;
+}
+
+#control-cuentas .control-partidas-todos {
+  margin: 0 0 8px;
+}
+
+#control-cuentas .control-partidas-todos button {
+  min-height: 44px;
+  font-size: .875rem;
+}
