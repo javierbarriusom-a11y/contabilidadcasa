@@ -1,5 +1,6 @@
 const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const { AxeBuilder } = require("@axe-core/playwright");
+const { instalarRegistroEscrituras, esperarLibroEstable, marcaEscrituras, escriturasDesde, describirEscrituras } = require("./helpers/escrituras-almacenamiento.cjs");
 
 // Comparar meses en Control financiero (20/12/2026; views/control-meses.js; docs/rediseno/F2_MATRIZ_CONTROL_EXCEL.md §9). Datos SINTÉTICOS sobre la demo
 // pública: el reloj el 10/12/2026 (al arrancar se congela el original de enero de 2027; diciembre, en curso, queda «Sin referencia»). Una sección
@@ -16,6 +17,7 @@ const celdas = (page, fila) => comparar(page).locator(`tr[data-control-meses-fil
 const cifra = (loc) => loc.evaluate((el) => (el.firstChild?.textContent || "").replace(/\s/g, " "));
 
 async function preparar(page, width) {
+  await instalarRegistroEscrituras(page);
   await page.clock.install({ time: HOY });
   await page.setViewportSize({ width, height: 900 });
   await page.goto("/index.html#home");
@@ -92,9 +94,14 @@ for (const width of [390, 1440]) {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    // Nada se escribe al comparar ni al cambiar de mes desde las cabeceras.
+    // Nada se escribe al comparar ni al cambiar de mes desde las cabeceras. La foto «antes» espera a que el arranque y preparar() terminen de
+    // guardar (el libro canónico se reescribe con un temporizador; helpers/escrituras-almacenamiento.cjs): sin eso, con red lenta, una
+    // reescritura tardía del libro caía después de la foto. La comparación es íntegra (todas las claves, generatedAt incluido) y, además, se
+    // registra cada escritura desde la primera interacción: una reescritura con el mismo valor no cambia la foto, pero también falla.
     const foto = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+    await esperarLibroEstable(page);
     const antes = await foto();
+    const marca = await marcaEscrituras(page);
 
     // Teclado: Tab desde el selector hasta la cabecera de diciembre; Intro cambia el mes y el foco va al resumen del bloque de un mes.
     await panel(page).locator("select[data-control-mes]").focus();
@@ -115,7 +122,9 @@ for (const width of [390, 1440]) {
     await comparar(page).locator('button[data-control-comparar-mes="2026-11"]').click();
     await expect(panel(page).locator("select[data-control-mes]")).toHaveValue("2026-11");
     await expect(page.locator("#controlRefTitulo")).toBeFocused();
-    expect(await foto()).toBe(antes);
+    const escritas = await escriturasDesde(page, marca);
+    expect(escritas, `Escrituras desde la primera interacción: ${describirEscrituras(escritas)}`).toEqual([]);
+    expect(await foto(), `La foto cambió; escrituras desde la primera interacción: ${describirEscrituras(escritas)}`).toBe(antes);
 
     // Cifras ocultas: ningún importe en la tabla.
     await panel(page).locator("select[data-control-mes]").selectOption("2027-01");
@@ -143,6 +152,24 @@ for (const width of [390, 1440]) {
   });
 }
 
+// El registro de escrituras ve lo que la foto no ve: una reescritura con el mismo valor (byte a byte) deja la foto igual, pero cuenta como escritura y
+// hace fallar «sin escrituras». Aquí se provoca a mano, sobre el libro canónico y sin pasar por la app (localStorage directo: no programa nada más).
+test("Comparar meses: el registro detecta una reescritura idéntica que la foto no ve", async ({ page }) => {
+  test.setTimeout(120000);
+  await preparar(page, 1440);
+  const foto = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+  await esperarLibroEstable(page);
+  const antes = await foto();
+  const marca = await marcaEscrituras(page);
+  await page.evaluate(() => { const k = storageKey("canonicalLedgerV1"); localStorage.setItem(k, localStorage.getItem(k)); });
+  expect(await foto()).toBe(antes);
+  const escritas = await escriturasDesde(page, marca);
+  expect(escritas.map(({ op, clave, identica, reason }) => ({ op, clave, identica, reason }))).toEqual([
+    { op: "set", clave: await page.evaluate(() => storageKey("canonicalLedgerV1")), identica: true, reason: expect.any(String) },
+  ]);
+  expect(describirEscrituras(escritas)).toMatch(/^set canonicalLedgerV1\S* \(reason: [\w-]+\) \[idéntica\] @\d+ ms$/);
+});
+
 // ---- §10 · Ampliación: ventana de 3, 6 o 12 meses y año anterior/siguiente (propuesta de Claude aprobada por Codex, 20/12) -----------------------------
 const ventanaBtn = (page, n) => comparar(page).locator(`[data-control-meses-ventana="${n}"]`);
 const anioBtn = (page, dir) => comparar(page).locator(`[data-control-meses-anio="${dir}"]`);
@@ -167,14 +194,11 @@ for (const width of [390, 1440]) {
     page.on("console", (m) => { if (m.type() === "error") errores.push(m.text()); });
     await preparar(page, width);
     const foto = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
-    // La foto de partida, cuando la app ha terminado de guardar lo que preparar() cambió (el libro y el motor se guardan con retardo).
-    let antes = await foto();
-    for (let i = 0; i < 20; i += 1) {
-      await page.waitForTimeout(500);
-      const ahora = await foto();
-      if (ahora === antes) break;
-      antes = ahora;
-    }
+    // La foto de partida, cuando la app ha terminado de guardar lo que preparar() cambió (el libro y el motor se guardan con retardo): 1 s
+    // seguido sin ninguna escritura, con límite y diagnóstico (helpers/escrituras-almacenamiento.cjs). Desde aquí se registra cada escritura.
+    await esperarLibroEstable(page);
+    const antes = await foto();
+    const marca = await marcaEscrituras(page);
 
     // Por defecto, 3; el conmutador es un grupo con nombre y tres botones con aria-pressed.
     await expect(comparar(page).locator('[role="group"][aria-labelledby="controlMesesVentanaTitulo"] button')).toHaveText(["3 meses", "6 meses", "12 meses"]);
@@ -257,8 +281,11 @@ for (const width of [390, 1440]) {
     // De vuelta a enero de 2027 (selector) y recargar: el mes y la ventana siguen.
     await panel(page).locator("select[data-control-mes]").selectOption("2027-01");
     expect(await page.evaluate(() => location.hash)).toBe("#control-cuentas?mes=2027-01&ventana=12");
-    // Ventanas, detalle y años sin escribir nada: el almacenamiento, idéntico (la recarga y Plan regeneran el motor por su cuenta; por eso se mide aquí).
-    expect(await foto()).toBe(antes);
+    // Ventanas, detalle y años sin escribir nada: el almacenamiento, idéntico (la recarga y Plan regeneran el motor por su cuenta; por eso se mide aquí),
+    // y ninguna escritura registrada, tampoco una que repita el mismo valor.
+    const escritas = await escriturasDesde(page, marca);
+    expect(escritas, `Escrituras desde la primera interacción: ${describirEscrituras(escritas)}`).toEqual([]);
+    expect(await foto(), `La foto cambió; escrituras desde la primera interacción: ${describirEscrituras(escritas)}`).toBe(antes);
     await page.reload();
     await expect(panel(page).locator("select[data-control-mes]")).toHaveValue("2027-01");
     await expect(ventanaBtn(page, 12)).toHaveAttribute("aria-pressed", "true");
