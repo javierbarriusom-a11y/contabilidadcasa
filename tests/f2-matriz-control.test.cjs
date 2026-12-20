@@ -315,8 +315,8 @@ test("F2 · H8: un saldo sin fecha (modo «Auto por fecha») no se rotula como d
   assert.doesNotMatch(html, / · <\/small>/, "nunca un rótulo con la fecha vacía");
 });
 
-test("F2 · hueco H9: knownBalance convierte un declarado null en 0 (Number(null) es finito): ausente pasa a cero", () => {
-  assert.deepEqual(Pulse.knownBalance({ declared: { value: null, date: "2026-11-30" }, statement: null }), { value: 0, date: "2026-11-30", source: "declarado" });
+test("F2 · H9 resuelto: un declarado null no es 0; sin extracto queda «ninguno» (Sin saldo). Matriz completa en h9-declarado-nulo", () => {
+  assert.deepEqual(Pulse.knownBalance({ declared: { value: null, date: "2026-11-30" }, statement: null }), { value: null, date: "", source: "ninguno" });
   assert.deepEqual(Pulse.knownBalance({ declared: { value: undefined, date: "2026-11-30" }, statement: null }), { value: null, date: "", source: "ninguno" });
 });
 
