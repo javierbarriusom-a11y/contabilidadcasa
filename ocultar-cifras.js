@@ -9,7 +9,7 @@
  * (también en los SVG: los gráficos siguen viéndose, sin las cifras de su eje) y en `aria-label`, `title`, `aria-valuetext` y
  * `placeholder` lo que tenga forma de importe en euros («1.234 €», «-8.310 €», «412,30 €», «2,5 k€») por «••• €». Los campos donde
  * se escribe una cifra se ven borrosos con CSS mientras no se están usando (al tocarlos para escribir, se ven) y siguen funcionando. Al volver a tocar el ojo, se restaura cada
- * texto tapado y la app se repinta.
+ * texto tapado y se repinta la pantalla activa, sin guardar nada (no con render(): docs/OJO_GUARDADO_COMPLETO_2026-12-20.md).
  *
  * Lo que no hace (y se dice): no es seguridad. Quien tenga el móvil puede tocar el ojo; los porcentajes, fechas y plazos siguen a la
  * vista; lo descargado (copias, hojas, .ics) sale con sus cifras.
@@ -164,11 +164,27 @@
     atributosOriginales.clear();
     aplicarClase(doc, false);
     pintarBoton(doc);
-    // Lo que se pintó mientras estaba activo se rehace con sus cifras.
+    repintarSinGuardar(doc);
+  }
+
+  // Lo que se pintó distinto mientras estaba activo (p. ej. el aviso de ventana corta de Hoy, sin su importe) se rehace con sus cifras.
+  // NUNCA con render(): lee los controles y guarda todo el estado (copia local, cachés del motor y, con sesión, la cola remota) sin que
+  // haya cambiado ningún dato (docs/OJO_GUARDADO_COMPLETO_2026-12-20.md). Se repinta solo la pantalla activa, que no guarda; la cabecera
+  // ya ha recuperado sus textos arriba. Si ese repintado no está, se avisa con un evento y quien pinta distinto se repinta solo.
+  function repintarSinGuardar(doc) {
+    let repintado = false;
     try {
-      if (typeof root.render === "function") root.render();
+      if (typeof root.scheduleActiveSectionRender === "function") {
+        root.scheduleActiveSectionRender(undefined, { force: true });
+        repintado = true;
+      }
     } catch {
       /* si no se puede repintar, al cambiar de pantalla sale bien */
+    }
+    try {
+      doc.dispatchEvent(new root.CustomEvent("ocultar-cifras:cambio", { detail: { activo, repintado } }));
+    } catch {
+      /* sin CustomEvent: al cambiar de pantalla sale bien */
     }
   }
 
