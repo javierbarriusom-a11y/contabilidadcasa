@@ -14248,3 +14248,41 @@ html body select.ep-nativo {
   width: 20px;
   height: 20px;
 }
+
+/* Fase 4 «Llegará tarde» / «Aún no» con fecha (views/llegara-tarde.js, 20/12/2026): el selector de fecha de la bandeja, en los tres temas. */
+.expected-fecha {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.expected-fecha p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.expected-fecha-etiqueta {
+  font-weight: 600;
+  font-size: 14px;
+}
+.expected-fecha .expected-fecha-campo {
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+  padding: 6px 10px;
+}
+.expected-fecha .e19-btn {
+  min-height: 44px;
+}
+.expected-fecha .cuadro-mandos-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.expected-fecha-error {
+  color: var(--e19-danger, #b42318);
+  font-weight: 600;
+}

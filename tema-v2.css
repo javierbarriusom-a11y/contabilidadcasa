@@ -8299,3 +8299,9 @@
   :root[data-tema="v2"] .hoy-v2-ficha dd { display: inline; }
   :root[data-tema="v2"] .hoy-v2-desglose .e19-btn { flex: 1 1 100%; }
 }
+
+/* Fase 4 «Llegará tarde» / «Aún no» con fecha (views/llegara-tarde.js, 20/12/2026): el selector en la bandeja. Dianas de 44 px, letra ≥ 13 px, sin desbordar a 390 px. */
+:root[data-tema="v2"] .mov-v2-esperado-acciones .expected-fecha .e19-btn,
+:root[data-tema="v2"] .expected-fecha .expected-fecha-campo {
+  min-height: 44px;
+}
