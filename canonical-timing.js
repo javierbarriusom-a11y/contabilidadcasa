@@ -57,11 +57,15 @@
    *   deferral?: (row: any, month: any) => ({ date: string } | null),
    *   rescheduled?: (row: any, month: any) => ({ date: string } | null),
    *   learnedIncomeDay?: (row: any) => ({ day: number, months: number } | null),
+   *   mesDeMovimiento?: (transaction: any) => string,
    * }} deps
    */
   function createTimingEngine(deps) {
     const { displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel } = deps;
     const transactions = () => deps.transactions() || [];
+    // Fase 4 (revisión de Codex, 20/12/2026): el mes al que cuenta un movimiento real. Por defecto, el de su fecha; un cargo de diciembre movido al 8 de
+    // enero que llega ese día cuenta para diciembre (o para ninguno, mientras está por revisar) y no se toma como la mensualidad propia de enero.
+    const mesDe = (transaction) => (deps.mesDeMovimiento ? deps.mesDeMovimiento(transaction) : transaction.month);
 
     // La nómina principal es la de la persona 1 (privacidad, fase 3: se reconoce por household-members.js, sin el nombre).
     function isMainPayrollIncomeRow(row) {
@@ -75,7 +79,7 @@
       const monthKeyValue = month?.key || "";
       if (!label || !monthKeyValue || !amount) return null;
       const candidates = transactions()
-        .filter((transaction) => transaction.month === monthKeyValue && Number(transaction.amount || 0) > 0)
+        .filter((transaction) => mesDe(transaction) === monthKeyValue && Number(transaction.amount || 0) > 0)
         .map((transaction) => {
           const text = normalizedText(`${transaction.movement || ""} ${transaction.details || ""} ${transaction.category || ""}`);
           const amountDistance = Math.abs(Number(transaction.amount || 0) - Number(amount || 0));
@@ -111,7 +115,10 @@
       if (!options?.ignoreDeferral && deps.rescheduled && timing.confidence !== "observed") {
         const moved = deps.rescheduled(row, month);
         const to = localDateFromIso(moved?.date);
-        if (to && moved.date !== timing.date) return { ...timing, day: to.getDate(), date: isoLocalDate(new Date(to.getFullYear(), to.getMonth(), to.getDate(), 12)), label: shortDate(to), source: `movido por vosotros al ${shortDate(to)}`, confidence: "declared", endOfMonth: false, movedFrom: timing.date };
+        // Fase 4 («Llegará tarde» hasta el día 10 del mes siguiente): si cae en el mes siguiente, `day` (que ordena el mes y decide qué va antes de la nómina)
+        // no cambia, como con el aplazamiento: la ocurrencia sigue siendo de su mes; solo la fecha de la previsión diaria cambia.
+        const mismoMes = String(moved?.date || "").slice(0, 7) === String(month?.key || timing.date || "").slice(0, 7);
+        if (to && moved.date !== timing.date) return { ...timing, day: mismoMes ? to.getDate() : timing.day, date: isoLocalDate(new Date(to.getFullYear(), to.getMonth(), to.getDate(), 12)), label: shortDate(to), source: `movido por vosotros al ${shortDate(to)}`, confidence: "declared", endOfMonth: false, movedFrom: timing.date };
       }
       if (options?.ignoreDeferral || !deps.deferral || !["rule", "declared"].includes(timing.confidence)) return timing;
       const entry = deps.deferral(row, month);
@@ -174,7 +181,7 @@
       const tokens = label.split(/\s+/).filter((token) => token.length >= 4 && !["gasto", "cuota", "pago", "tarjeta"].includes(token));
       if (!month?.key || !tokens.length || !Number(amount || 0)) return null;
       const candidates = transactions()
-        .filter((transaction) => transaction.month === month.key && Number(transaction.amount || 0) < 0)
+        .filter((transaction) => mesDe(transaction) === month.key && Number(transaction.amount || 0) < 0)
         .map((transaction) => {
           const text = normalizedText(`${transaction.movement || ""} ${transaction.details || ""} ${transaction.category || ""}`);
           const tokenHits = tokens.filter((token) => text.includes(token)).length;
