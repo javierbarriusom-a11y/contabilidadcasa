@@ -8159,8 +8159,14 @@
   margin: 0 0 8px;
 }
 
+/* N75 · arreglo del 20/12/2026 (docs/N75_TABLA_DESBORDE_2026-12-20.md, aprobado por Codex en #854): la tabla anula el `table { min-width: 1120px }`
+   genérico de styles.css, como las demás tablas del tema v2; si no, a 390 px Ahora/Después/Diferencia quedan fuera de la pantalla sin barra ni
+   desborde medible. Las celdas se ajustan: los títulos pueden partirse donde haga falta (`anywhere`); las cifras, solo como último recurso
+   (`break-word` no rebaja su ancho mínimo, así que la tabla no parte «−1.234.567 €» mientras quepa entera). Vale en Agenda, «Ajustar», la cola de
+   PV-6 y las demás llamadas a previsionV2VistaPrevia. */
 :root[data-tema="v2"] .prev-v2-vista-tabla {
   width: 100%;
+  min-width: 0;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
@@ -8170,6 +8176,50 @@
   padding: 4px 6px;
   text-align: right;
   vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-tema="v2"] .prev-v2-vista-tabla td {
+  overflow-wrap: break-word;
+}
+
+/* Hasta 600 px no caben cuatro columnas con cifras de 7 dígitos (medido: los títulos de fila acababan letra a letra y una cifra de 8 dígitos
+   salía de la caja). Cada fila pasa a dos líneas: su título arriba, a todo lo ancho, y debajo Ahora | Después | Diferencia bajo sus títulos de
+   columna. Es la misma tabla (mismas celdas, mismo orden, `caption`, `scope`): solo cambia cómo se colocan; la cabecera vacía «Medida» se queda
+   para el lector de pantalla. Las cifras no se parten mientras quepan; si una no cabe, salta de línea dentro de su celda en vez de salirse. */
+@media (max-width: 600px) {
+  :root[data-tema="v2"] .prev-v2-vista-tabla,
+  :root[data-tema="v2"] .prev-v2-vista-tabla :is(thead, tbody) {
+    display: block;
+  }
+  :root[data-tema="v2"] .prev-v2-vista-tabla tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :root[data-tema="v2"] .prev-v2-vista-tabla thead th:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  :root[data-tema="v2"] .prev-v2-vista-tabla tbody th[scope="row"] {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+  }
+  :root[data-tema="v2"] .prev-v2-vista-tabla :is(th, td) {
+    padding-inline: 3px;
+  }
+}
+/* En el móvil (≤ 420 px), cada columna mide ~95 px: a 0,9rem «−1.234.567 €» ya no cabía y el «€» saltaba de línea. A 0,8rem (12,8 px, por
+   encima del mínimo de 11 px de N115) caben enteras hasta las de 8 dígitos («−14.798.996 €») en la caja más estrecha medida (Ajustar, 296 px). */
+@media (max-width: 420px) {
+  :root[data-tema="v2"] .prev-v2-vista-tabla td {
+    font-size: 0.8rem;
+  }
 }
 
 :root[data-tema="v2"] .prev-v2-vista-tabla :is(th[scope="row"], thead th:first-child) {
@@ -8371,14 +8421,7 @@
   width: 6em;
   font-size: 16px;
 }
-/* La tabla de N75 hereda el `table { min-width: 1120px }` genérico de styles.css: dentro de la cola se anula, como en las demás tablas e19. */
-:root[data-tema="v2"] .cola-fechas .prev-v2-vista-tabla {
-  min-width: 0;
-}
-:root[data-tema="v2"] .cola-fechas .prev-v2-vista-tabla :is(th, td) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
+/* La tabla de N75 dentro de la cola: sus reglas viven ya en el bloque N75 (arreglo del 20/12/2026, min-width 0 y ajuste de celdas para todas). */
 /* El alcance (todos los meses), junto a «Confirmar» y antes de él: a la vista sin abrir nada. */
 :root[data-tema="v2"] .cola-fechas-alcance {
   margin: 10px 0 0;
