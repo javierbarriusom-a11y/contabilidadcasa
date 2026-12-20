@@ -8,7 +8,7 @@ const { instalarRegistroEscrituras, esperarLibroEstable, marcaEscrituras, escrit
 // subtotal, plegar y desplegar con el teclado conservando el foco, paridad de los totales con «Totales» y del subtotal con el seguimiento mensual,
 // ventanas 6 y 12, años, recarga, Plan · Mes y vuelta, cifras ocultas, desplazamiento interno, letra ≥ 13 px, dianas ≥ 44 px, axe y ninguna escritura.
 const HOY = new Date(2026, 11, 10, 9, 0, 0);
-const [SA, SB] = ["Gastos sintéticos partidas A", "Gastos sintéticos partidas B"];
+const [SA, SB, SC] = ["Gastos sintéticos partidas A", "Gastos sintéticos partidas B", "Gastos sintéticos partidas C"];
 
 const panel = (page) => page.locator("#control-cuentas .control-cuentas");
 const comparar = (page) => panel(page).locator("[data-control-meses]");
@@ -31,8 +31,8 @@ async function preparar(page, width) {
   await page.reload();
   await page.waitForFunction(() => typeof customPlanningRows !== "undefined" && typeof saveWorkbookOverride === "function" && Boolean(globalThis.FinanceControlMesesPartidas));
   await expect.poll(() => page.evaluate(() => Boolean(JSON.parse(localStorage.getItem(storageKey("control-referencia-original")) || "{}").meses?.["2027-01"])), { timeout: 20000 }).toBe(true);
-  await page.evaluate(([a, b]) => {
-    baseData.monthlyPlanning.sections.push({ name: a, kind: "expense", rows: [] }, { name: b, kind: "expense", rows: [] });
+  await page.evaluate(([a, b, c]) => {
+    baseData.monthlyPlanning.sections.push({ name: a, kind: "expense", rows: [] }, { name: b, kind: "expense", rows: [] }, { name: c, kind: "expense", rows: [] });
     saveWorkbookOverride();
     const fila = (id, sectionName, label, monthKey, plannedValue) => customPlanningRows.push({ id, custom: true, kind: "expense", sectionName, label, monthKey, plannedValue });
     fila("cp-ren", a, "Renombrada vieja sintética", "2026-11", 40.1);
@@ -42,11 +42,15 @@ async function preparar(page, width) {
     fila("cp-mov", a, "Se mueve sintética", "2026-12", 30);
     fila("cp-mov", b, "Se mueve sintética", "2027-01", 31.5);
     fila("cp-cero", b, "Cero sintética", "2027-01", 0);
+    // #894, escenario A: la única partida de C pasa a B en enero (escenario B: «cp-mov» deja A, donde siguen otras).
+    fila("cp-solo", c, "Única trasladada sintética", "2026-11", 14.5);
+    fila("cp-solo", c, "Única trasladada sintética", "2026-12", 14.5);
+    fila("cp-solo", b, "Única trasladada sintética", "2027-01", 15);
     saveCustomPlanningRows();
     expenseActuals["cp-ren|2026-11"] = 39.99;
     saveExpenseActuals();
     refreshAllSectionsAfterDataChange();
-  }, [SA, SB]);
+  }, [SA, SB, SC]);
   await page.evaluate(() => { history.pushState(null, "", "#control-cuentas"); setActiveView("control-cuentas", { focus: true }); });
   await expect(panel(page)).toContainText("Seguimiento mensual");
   await panel(page).locator("select[data-control-mes]").selectOption("2027-01");
@@ -106,7 +110,7 @@ for (const width of [390, 1440]) {
     await expect(grupoBtn(page, SA)).toBeFocused();
     await expect(filas(page, SA)).toHaveCount(3);
     await expect(filas(page, SA).locator("th")).toHaveText([/^Renombrada nueva sintética\s*antes: Renombrada vieja sintética$/, /^Homónima sintética\s*homónima · 1 de 2$/, /^Homónima sintética\s*homónima · 2 de 2$/]);
-    await expect(page.locator("#controlEstado")).toHaveText(`Gastos › ${SA}: 3 partidas visibles.`);
+    await expect(page.locator("#controlEstado")).toHaveText(`Gastos › ${SA}: 3 partidas visibles y 1 referencia a una partida que ahora está en otro grupo.`);
     // Ausencia frente a cero y cobertura: la renombrada no está en diciembre; en noviembre tiene su real.
     await expect(comparar(page).locator('td[data-control-partidas-valor="expense:expense|cp-ren#2026-12"]')).toHaveText("—no está en el plan");
     expect(await valorPartidas(page, "expense:expense|cp-ren#2026-11", "real")).toBe("-39,99 €");
@@ -117,9 +121,46 @@ for (const width of [390, 1440]) {
     // B con el ratón: la movida, una sola vez, con su cifra de diciembre «en el subtotal de» A; la de 0 guardado, «0 €».
     await grupoBtn(page, SB).click();
     await expect(comparar(page).locator('tr[data-control-partidas-fila="expense:expense|cp-mov"]')).toHaveCount(1);
-    await expect(filas(page, SB)).toHaveCount(2);
+    await expect(filas(page, SB)).toHaveCount(3);
     await expect(comparar(page).locator('td[data-control-partidas-valor="expense:expense|cp-mov#2026-12"]')).toContainText(`en el subtotal de Gastos › ${SA}`);
     expect(await valorPartidas(page, "expense:expense|cp-cero#2027-01", "vigente")).toBe("0 €");
+    await grupoBtn(page, SB).click();
+    await expect(filas(page, SB).first()).toBeHidden();
+
+    // #894 · la diferencia, trazable desde el subtotal histórico, con los grupos plegados. Escenario B (A conserva partidas propias) y escenario A
+    // (C ya no tiene ninguna: sigue con su subtotal, la nota y una fila-referencia).
+    const nota = (seccion, mes) => comparar(page).locator(`td[data-control-partidas-valor="expense|${seccion}#${mes}"] small[data-control-partidas-trasladadas]`);
+    await expect(nota(SA, "2026-12")).toHaveText(`incluye 1 partida que ahora está en Gastos › ${SB}`);
+    await expect(nota(SA, "2027-01")).toHaveCount(0);
+    for (const mes of ["2026-11", "2026-12"]) await expect(nota(SC, mes)).toHaveText(`incluye 1 partida que ahora está en Gastos › ${SB}`);
+    await expect(nota(SC, "2026-11")).toBeVisible();
+    await expect(grupoBtn(page, SC).locator("small")).toHaveText("sin partidas propias en la ventana · 1 ahora en otro grupo");
+    expect(await valorPartidas(page, `expense|${SC}#2026-11`, "vigente")).toBe("-14,50 €");
+    await expect(comparar(page).locator(`td[data-control-partidas-valor="expense|${SC}#2027-01"]`)).toHaveText("—no está en el plan");
+    // Desplegar C con el teclado: la fila-referencia, sin importe; «Ir a la partida» (teclado) despliega B y lleva el foco a la fila.
+    await grupoBtn(page, SC).focus();
+    await page.keyboard.press("Enter");
+    const ref = comparar(page).locator('tr[data-control-partidas-referencia="expense:expense|cp-solo"]');
+    await expect(ref).toBeVisible();
+    await expect(ref.locator("th")).toHaveText(/^Única trasladada sintética\s*ahora en Gastos › /);
+    await expect(ref).toContainText("Su cifra de noviembre 2026, diciembre 2026 cuenta en este subtotal");
+    await expect(ref).not.toContainText("€");
+    await expect(page.locator("#controlEstado")).toHaveText(`Gastos › ${SC}: 0 partidas visibles y 1 referencia a una partida que ahora está en otro grupo.`);
+    const ir = ref.locator("[data-control-partidas-ir]");
+    expect(Math.round(await ir.evaluate((b) => b.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press("Tab");
+    await expect(ir).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(grupoBtn(page, SB)).toHaveAttribute("aria-expanded", "true");
+    const destino = comparar(page).locator('tr[data-control-partidas-fila="expense:expense|cp-solo"] th');
+    await expect(destino).toBeFocused();
+    await expect(page.locator("#controlEstado")).toHaveText(`Única trasladada sintética, en Gastos › ${SB}.`);
+    await expect(comparar(page).locator('tr[data-control-partidas-fila="expense:expense|cp-solo"]')).toHaveCount(1);
+    expect(await valorPartidas(page, "expense:expense|cp-solo#2026-11", "vigente")).toBe("-14,50 €");
+    // Sin doble cómputo: el total de gastos de noviembre sigue siendo el de Totales (comprobado arriba) y en A, desplegado, también hay referencia.
+    await grupoBtn(page, SA).click();
+    await expect(comparar(page).locator('tr[data-control-partidas-referencia="expense:expense|cp-mov"]')).toBeVisible();
+    await grupoBtn(page, SA).click();
 
     // Medidas: caja desplazable, página sin desbordar, letra ≥ 13 px, dianas ≥ 44 px.
     const caja = comparar(page).locator(".control-meses-scroll");
@@ -128,7 +169,7 @@ for (const width of [390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const menor = await comparar(page).evaluate((el) => Math.min(...[...el.querySelectorAll("table *, .control-meses-herramientas *, .control-partidas-todos *")].filter((n) => n.getClientRects().length).map((n) => parseFloat(getComputedStyle(n).fontSize))));
     expect(menor).toBeGreaterThanOrEqual(13);
-    for (const alto of await comparar(page).locator(".control-meses-herramientas button, .control-partidas-todos button, button.control-partidas-plegar").evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height))) expect(Math.round(alto)).toBeGreaterThanOrEqual(44);
+    for (const alto of await comparar(page).locator(".control-meses-herramientas button, .control-partidas-todos button, button.control-partidas-plegar, [data-control-partidas-ir]:visible").evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height))) expect(Math.round(alto)).toBeGreaterThanOrEqual(44);
 
     // Ventana 12 (sin «Ver detalle»), año siguiente y vuelta: el modo y los grupos abiertos se conservan.
     await ventanaBtn(page, 12).click();

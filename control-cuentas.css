@@ -430,3 +430,34 @@
   min-height: 44px;
   font-size: .875rem;
 }
+
+/* Fila-referencia del grupo antiguo (revisión de Codex en #894): sin importe, con «Ir a la partida en …» (≥ 44 px). */
+#control-cuentas .control-partidas-tabla td.control-partidas-ref {
+  text-align: left;
+  font-weight: 500;
+}
+
+#control-cuentas .control-partidas-tabla td.control-partidas-ref > span {
+  display: block;
+  max-width: min(28rem, calc(100vw - 14rem));
+  margin-bottom: 6px;
+}
+
+#control-cuentas .control-partidas-tabla td.control-partidas-ref button {
+  min-height: 44px;
+  max-width: min(28rem, calc(100vw - 14rem));
+  white-space: normal;
+  text-align: left;
+  font-size: .875rem;
+}
+
+#control-cuentas .control-partidas-tabla tr[data-control-partidas-referencia] th[scope="row"] {
+  padding-left: 24px;
+  font-weight: 500;
+  font-style: italic;
+}
+
+#control-cuentas .control-partidas-tabla tr[data-control-partidas-fila] th[scope="row"]:focus {
+  outline: 2px solid var(--e19-focus, currentColor);
+  outline-offset: -2px;
+}

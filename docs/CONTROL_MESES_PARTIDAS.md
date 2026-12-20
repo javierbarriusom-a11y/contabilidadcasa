@@ -39,8 +39,18 @@ Código: `views/control-meses-partidas.js` (datos y tabla), `views/control-meses
    rotuladas «homónima · 1 de 2» y «· 2 de 2» para que se distingan también con lector de pantalla.
 2. **Cambio de grupo**: la partida sale **una vez**, en el grupo del mes más reciente de la ventana en que está (nota «antes en …»). Su histórico **no se
    mueve**: en los meses en que estaba en otro grupo, su celda enseña la cifra con «en el subtotal de …», y esa cifra cuenta en el subtotal del grupo de
-   ESE mes (el del plan guardado de ese mes). Así cada subtotal mensual sigue siendo exactamente el de su sección en el plan guardado. Consecuencia que
-   se acepta y se dice en la leyenda: en ese mes, las filas visibles del grupo antiguo no suman su subtotal (la partida está en el grupo actual).
+   ESE mes (el del plan guardado de ese mes). Así cada subtotal mensual sigue siendo exactamente el de su sección en el plan guardado.
+   **Trazabilidad desde el subtotal antiguo** (cambio pedido por Codex en la revisión de #894):
+   - En cada mes afectado, la celda del subtotal del grupo antiguo lleva la nota «incluye 1 partida que ahora está en Gastos › B» (si son varias,
+     cuántas y en qué grupo: «incluye 2 partidas que ahora están en …; incluye 1 partida que ahora está en …»). Se ve con el grupo plegado y no lleva
+     importes (cifras ocultas no tiene nada que tapar en ella).
+   - El botón del grupo resume «N partidas · M ahora en otro grupo»; si ya no le queda ninguna propia en la ventana, «sin partidas propias en la ventana
+     · M ahora en otro grupo». El grupo sigue apareciendo con su subtotal histórico.
+   - Al desplegarlo, por cada partida trasladada hay una **fila-referencia** (`data-control-partidas-referencia`) **sin importe propio** (no se duplica
+     la cifra): «<partida> · ahora en <grupo>», «Su cifra de <meses> cuenta en este subtotal; se ve en su fila de <grupo>» y el botón «Ir a la partida en
+     <grupo>» (≥ 44 px), que despliega el grupo de destino sin repintar, lleva el foco al encabezado de la fila de la partida (`tabindex="-1"`) y lo
+     anuncia. Se eligió fila-referencia (y no solo la nota) porque deja localizar el origen al desplegar y es navegable con teclado y lector.
+   - Así, en cada grupo y mes: partidas propias + trasladadas = subtotal, y cada cifra cuenta en un solo subtotal (probado).
 3. **Ausencia ≠ cero**: partida o grupo que no está en el plan de un mes: «—» con «no está en el plan» (`data-estado="ausente"`); un 0 guardado: «0 €»;
    un mes fuera del plan: «—» con «sin datos». Las filas de total por tipo siguen a Totales: sin partidas de un tipo ese mes, «0 €» (como Totales).
 4. **Borradores**: no cuentan ni en importes ni en nombres (se usa el nombre guardado). Si hay cambios sin guardar en los meses de la ventana, la leyenda
@@ -58,3 +68,6 @@ Código: `views/control-meses-partidas.js` (datos y tabla), `views/control-meses
 - Cada subtotal = la suma de las partidas de esa sección en `planMesCollect` de ese mes (sin borradores).
 - «Ingresos/Gastos · total» pinta lo mismo que «Ingresos/Gastos · previsión vigente» y «· real» de Totales; real y cobertura = `previsionControlReal`.
 - e2e: además, el subtotal de una sección en el mes elegido = el del seguimiento mensual.
+- Sin doble cómputo con partidas trasladadas (Node): escenario A (la única partida del grupo se trasladó) y B (una se traslada y otras se quedan), y
+  varias trasladadas a destinos distintos: propias + trasladadas = subtotal por grupo y mes; suma de partidas = suma de subtotales = plan guardado.
+  e2e a 390 y 1440 px con los dos escenarios: notas con el grupo plegado, fila-referencia, «Ir a la partida» con teclado y foco, sin importes en notas.

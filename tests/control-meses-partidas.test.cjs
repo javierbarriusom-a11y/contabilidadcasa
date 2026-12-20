@@ -215,8 +215,8 @@ test("Por partidas: dos homónimas son dos filas, por su identificador, rotulada
   const v = entorno();
   escenario(v);
   const html = v.FinanceControlMeses.html(ENE, { vista: "partidas", abiertos: new Set(["expense|Fijos sintéticos"]) });
-  assert.match(html, /data-control-partidas-fila="expense:expense\|g-hom1"><th scope="row">Homónima sintética<small>homónima · 1 de 2<\/small>/);
-  assert.match(html, /data-control-partidas-fila="expense:expense\|g-hom2"><th scope="row">homónima sintética<small>homónima · 2 de 2<\/small>/);
+  assert.match(html, /data-control-partidas-fila="expense:expense\|g-hom1"><th scope="row" id="\w+" tabindex="-1">Homónima sintética<small>homónima · 1 de 2<\/small>/);
+  assert.match(html, /data-control-partidas-fila="expense:expense\|g-hom2"><th scope="row" id="\w+" tabindex="-1">homónima sintética<small>homónima · 2 de 2<\/small>/);
   assert.equal(celdaDe(html, `expense:expense|g-hom1#${NOV}`).vigente, "-10,10 €");
   assert.equal(celdaDe(html, `expense:expense|g-hom2#${NOV}`).vigente, "-20,01 €");
 });
@@ -274,9 +274,9 @@ test("Por partidas: cobertura del real (completa, parcial, sin dato) en el subto
   escenario(v);
   const html = v.FinanceControlMeses.html(ENE, { vista: "partidas" });
   const nov = celdaDe(html, `expense|Fijos sintéticos#${NOV}`);
-  assert.deepEqual([nov.estado, nov.real, nov.notas], ["completo", "-88,50 €", ["4 de 4 partidas con dato real"]]);
+  assert.deepEqual([nov.estado, nov.real, nov.notas], ["completo", "-88,50 €", ["4 de 4 partidas con dato real", "incluye 1 partida que ahora está en Gastos › Variables sintéticos"]]);
   const dic = celdaDe(html, `expense|Fijos sintéticos#${DIC}`);
-  assert.deepEqual([dic.estado, dic.real, dic.notas], ["parcial", "-50,55 €", ["registrado parcial · 1 de 4 partidas"]]);
+  assert.deepEqual([dic.estado, dic.real, dic.notas], ["parcial", "-50,55 €", ["registrado parcial · 1 de 4 partidas", "incluye 1 partida que ahora está en Gastos › Variables sintéticos"]]);
   const ene = celdaDe(html, `expense|Fijos sintéticos#${ENE}`);
   assert.deepEqual([ene.estado, ene.real, ene.notas], ["sin-real", "—", ["sin dato real · 0 de 3"]]);
   const partida = celdaDe(html, `expense:expense|g-hom1#${DIC}`);
@@ -382,4 +382,87 @@ test("Por partidas: módulo propio cargado tras «Comparar meses», en la copia 
   assert.match(init, /\[data-control-meses-vista\]/);
   assert.match(init, /\[data-control-partidas-grupo-boton\]/);
   assert.doesNotMatch([init, extraer(prevision, "previsionControlVistaLee")].join("\n"), /localStorage|sessionStorage|storageSet|saveWorkbookOverride/);
+});
+
+// ---- Revisión de Codex en #894: la diferencia del grupo antiguo, trazable desde su propio subtotal ---------------------------------------------------
+/** Sin doble cómputo: en cada grupo y mes, partidas propias + trasladadas = subtotal; y cada cifra cuenta en un solo subtotal. */
+function sinDobleComputo(v, m) {
+  const c = (n) => Math.round(n * 100);
+  for (const g of m.grupos) {
+    for (const [k, s] of Object.entries(g.porMes)) {
+      const propias = g.partidas.filter((p) => p.porMes[k]?.grupo === g.id).reduce((a, p) => a + c(p.porMes[k].vigente), 0);
+      const fuera = (g.fueraPorMes[k] || []).reduce((a, p) => a + c(p.porMes[k].vigente), 0);
+      assert.equal(propias + fuera, c(s.vigente), `${g.id} ${k}: propias + trasladadas = subtotal`);
+    }
+  }
+  for (const mes of v.meses) {
+    const todas = m.grupos.flatMap((g) => g.partidas).reduce((a, p) => a + (p.porMes[mes.key] ? c(p.porMes[mes.key].vigente) : 0), 0);
+    const guardado = v.previsionControlPlanGuardado(mes);
+    assert.equal(todas, c(guardado.ingresos) + c(guardado.gastos), `${mes.key}: cada partida una vez`);
+    const subtotales = m.grupos.reduce((a, g) => a + (g.porMes[mes.key] ? c(g.porMes[mes.key].vigente) : 0), 0);
+    assert.equal(subtotales, todas, `${mes.key}: subtotales = partidas`);
+  }
+}
+const sinImporte = (html) => assert.doesNotMatch(html, /\d\s?€/);
+
+test("Por partidas · #894 escenario A: la única partida del grupo se trasladó; el grupo antiguo sigue con su subtotal, la nota y una fila-referencia", () => {
+  const v = entorno();
+  v.secciones.push(
+    { name: "Solo sintético", kind: "expense", rows: [{ id: "t1", label: "Trasladada sintética", plan: { [NOV]: 12.34, [DIC]: 12.35, [ENE]: 12.36 }, mover: { [ENE]: "Destino sintético" } }] },
+    { name: "Destino sintético", kind: "expense", rows: [{ id: "d1", label: "Propia de destino sintética", plan: { [NOV]: 5.01, [DIC]: 5.02, [ENE]: 5.03 } }] },
+  );
+  const m = modelo(v);
+  sinDobleComputo(v, m);
+  const solo = m.grupos.find((g) => g.id === "expense|Solo sintético");
+  assert.equal(solo.partidas.length, 0);
+  assert.deepEqual([...solo.trasladadas].map((p) => p.key), ["expense:expense|t1"]);
+  assert.deepEqual([...Object.keys(solo.fueraPorMes)], [NOV, DIC]);
+  const html = v.FinanceControlMeses.html(ENE, { vista: "partidas" });
+  // Plegado: el subtotal de noviembre y diciembre lo dice; enero, «no está en el plan».
+  for (const k of [NOV, DIC]) {
+    const c = celdaDe(html, `expense|Solo sintético#${k}`);
+    assert.ok(c.notas.includes("incluye 1 partida que ahora está en Gastos › Destino sintético"), c.notas.join(" | "));
+  }
+  assert.equal(celdaDe(html, `expense|Solo sintético#${NOV}`).vigente, "-12,34 €");
+  assert.equal(celdaDe(html, `expense|Solo sintético#${ENE}`).estado, "ausente");
+  assert.match(html, /data-control-partidas-grupo-boton="expense\|Solo sintético"[^>]*><span>Gastos › Solo sintético<\/span><small>sin partidas propias en la ventana · 1 ahora en otro grupo<\/small>/);
+  // Fila-referencia, oculta con el grupo plegado, sin importe, con el botón que lleva a la fila de destino.
+  const ref = html.match(/<tr data-control-partidas-referencia="expense:expense\|t1"( hidden)?>([\s\S]*?)<\/tr>/);
+  assert.ok(ref && ref[1], "oculta con el grupo plegado");
+  sinImporte(ref[2]);
+  assert.match(ref[2], /<th scope="row">Trasladada sintética<small>ahora en Gastos › Destino sintético<\/small><\/th>/);
+  assert.match(ref[2], /Su cifra de noviembre 2026, diciembre 2026 cuenta en este subtotal; se ve en su fila de Gastos › Destino sintético\./);
+  const destino = ref[2].match(/data-control-partidas-ir="expense:expense\|t1" data-destino="expense\|Destino sintético" aria-controls="(\w+)">Ir a la partida en Gastos › Destino sintético<\/button>/);
+  assert.ok(destino);
+  assert.match(html, new RegExp(`<tr data-control-partidas-fila="expense:expense\\|t1" hidden><th scope="row" id="${destino[1]}" tabindex="-1">Trasladada sintética`));
+  assert.equal((html.match(/data-control-partidas-fila="expense:expense\|t1"/g) || []).length, 1, "una sola fila con importes");
+  // Desplegado, la referencia se ve.
+  assert.match(v.FinanceControlMeses.html(ENE, { vista: "partidas", abiertos: new Set(["expense|Solo sintético"]) }), /<tr data-control-partidas-referencia="expense:expense\|t1">/);
+});
+
+test("Por partidas · #894 escenario B: una trasladada y otra que permanece; sin doble cómputo; notas sin importes", () => {
+  const v = entorno();
+  escenario(v); // g-mov: de «Fijos» (noviembre y diciembre) a «Variables» (enero); las demás de «Fijos» se quedan
+  const m = modelo(v);
+  sinDobleComputo(v, m);
+  const fijas = m.grupos.find((g) => g.id === "expense|Fijos sintéticos");
+  assert.deepEqual([...fijas.trasladadas].map((p) => p.key), ["expense:expense|g-mov"]);
+  assert.equal(fijas.partidas.length, 3);
+  const html = v.FinanceControlMeses.html(ENE, { vista: "partidas", abiertos: new Set(["expense|Fijos sintéticos"]) });
+  for (const k of [NOV, DIC]) assert.ok(celdaDe(html, `expense|Fijos sintéticos#${k}`).notas.includes("incluye 1 partida que ahora está en Gastos › Variables sintéticos"));
+  assert.ok(!celdaDe(html, `expense|Fijos sintéticos#${ENE}`).notas.some((n) => n.startsWith("incluye")), "en enero ya no está en Fijos");
+  assert.ok(!celdaDe(html, `expense|Variables sintéticos#${ENE}`).notas.some((n) => n.startsWith("incluye")));
+  assert.match(html, /<small>3 partidas · 1 ahora en otro grupo<\/small>/);
+  assert.match(html, /<tr data-control-partidas-referencia="expense:expense\|g-mov"><th scope="row">Se mueve sintética<small>ahora en Gastos › Variables sintéticos/);
+  // Varias trasladadas a destinos distintos: cuántas y dónde.
+  v.secciones[2].rows.find((r) => r.id === "g-hom1").mover = { [ENE]: "Variables sintéticos" };
+  v.secciones[2].rows.find((r) => r.id === "g-hom2").mover = { [ENE]: "Otros sintéticos" };
+  const m2 = modelo(v);
+  sinDobleComputo(v, m2);
+  const html2 = v.FinanceControlMeses.html(ENE, { vista: "partidas" });
+  assert.deepEqual([...celdaDe(html2, `expense|Fijos sintéticos#${NOV}`).notas].filter((n) => n.startsWith("incluye")),
+    ["incluye 2 partidas que ahora están en Gastos › Variables sintéticos; incluye 1 partida que ahora está en Gastos › Otros sintéticos"]);
+  // Ninguna nota ni referencia lleva cifras; con cifras ocultas, nada.
+  for (const [, nota] of html2.matchAll(/<small[^>]*>([^<]*)<\/small>/g)) assert.doesNotMatch(nota, /€/);
+  for (const [, fila] of html2.matchAll(/<tr data-control-partidas-referencia="[^"]+"[^>]*>([\s\S]*?)<\/tr>/g)) sinImporte(fila);
 });

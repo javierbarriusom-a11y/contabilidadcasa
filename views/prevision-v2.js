@@ -4937,7 +4937,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm2-cmp";
+  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2";
   document.head.append(css);
 }
 
@@ -5099,28 +5099,47 @@ function previsionControlInit() {
       return;
     }
     // «Por partidas»: plegar y desplegar un grupo sin repintar (el foco sigue en su botón); «Desplegar todos los grupos», igual.
-    const grupoBoton = event.target.closest("[data-control-partidas-grupo-boton]");
-    const todos = event.target.closest("[data-control-partidas-todos]");
-    if (grupoBoton || todos) {
-      const cuerpos = [...vista.querySelectorAll("[data-control-partidas-grupo]")];
-      const abrir = grupoBoton ? grupoBoton.getAttribute("aria-expanded") !== "true" : todos.getAttribute("aria-expanded") !== "true";
-      const afectados = grupoBoton ? cuerpos.filter((t) => t.dataset.controlPartidasGrupo === grupoBoton.dataset.controlPartidasGrupoBoton) : cuerpos;
+    const plegar = (afectados, abrir) => {
       afectados.forEach((t) => {
-        t.querySelectorAll("[data-control-partidas-fila]").forEach((tr) => { tr.hidden = !abrir; });
+        t.querySelectorAll("[data-control-partidas-fila], [data-control-partidas-referencia]").forEach((tr) => { tr.hidden = !abrir; });
         t.querySelector("[data-control-partidas-grupo-boton]")?.setAttribute("aria-expanded", String(abrir));
         if (abrir) previsionControlPartidasAbiertos.add(t.dataset.controlPartidasGrupo);
         else previsionControlPartidasAbiertos.delete(t.dataset.controlPartidasGrupo);
       });
+      const cuerpos = [...vista.querySelectorAll("[data-control-partidas-grupo]")];
       const todosBoton = vista.querySelector("[data-control-partidas-todos]");
       if (todosBoton) {
         const todosAbiertos = cuerpos.every((t) => previsionControlPartidasAbiertos.has(t.dataset.controlPartidasGrupo));
         todosBoton.setAttribute("aria-expanded", String(todosAbiertos));
         todosBoton.textContent = todosAbiertos ? "Plegar todos los grupos" : "Desplegar todos los grupos";
       }
+    };
+    const grupoBoton = event.target.closest("[data-control-partidas-grupo-boton]");
+    const todos = event.target.closest("[data-control-partidas-todos]");
+    if (grupoBoton || todos) {
+      const cuerpos = [...vista.querySelectorAll("[data-control-partidas-grupo]")];
+      const abrir = grupoBoton ? grupoBoton.getAttribute("aria-expanded") !== "true" : todos.getAttribute("aria-expanded") !== "true";
+      const afectados = grupoBoton ? cuerpos.filter((t) => t.dataset.controlPartidasGrupo === grupoBoton.dataset.controlPartidasGrupoBoton) : cuerpos;
+      plegar(afectados, abrir);
       if (grupoBoton) {
         const filas = afectados[0]?.querySelectorAll("[data-control-partidas-fila]").length || 0;
-        previsionControlAnuncia(`${grupoBoton.querySelector("span")?.textContent || "Grupo"}: ${abrir ? `${filas} ${filas === 1 ? "partida visible" : "partidas visibles"}` : "plegado"}.`);
+        const refs = afectados[0]?.querySelectorAll("[data-control-partidas-referencia]").length || 0;
+        const visibles = `${filas} ${filas === 1 ? "partida visible" : "partidas visibles"}${refs ? ` y ${refs} ${refs === 1 ? "referencia a una partida que ahora está en otro grupo" : "referencias a partidas que ahora están en otro grupo"}` : ""}`;
+        previsionControlAnuncia(`${grupoBoton.querySelector("span")?.textContent || "Grupo"}: ${abrir ? visibles : "plegado"}.`);
       } else previsionControlAnuncia(abrir ? "Todos los grupos desplegados." : "Todos los grupos plegados.");
+      return;
+    }
+    // Desde la fila-referencia del grupo antiguo: se despliega el grupo de destino y el foco va a la fila de la partida (revisión de Codex en #894).
+    const ir = event.target.closest("[data-control-partidas-ir]");
+    if (ir) {
+      const destino = [...vista.querySelectorAll("[data-control-partidas-grupo]")].find((t) => t.dataset.controlPartidasGrupo === ir.dataset.destino);
+      if (!destino) return;
+      plegar([destino], true);
+      const fila = [...destino.querySelectorAll("[data-control-partidas-fila]")].find((tr) => tr.dataset.controlPartidasFila === ir.dataset.controlPartidasIr);
+      const celda = fila?.querySelector("th");
+      celda?.focus();
+      celda?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      previsionControlAnuncia(`${fila?.querySelector("th")?.firstChild?.textContent || "Partida"}, en ${destino.querySelector("[data-control-partidas-grupo-boton] span")?.textContent || "su grupo"}.`);
       return;
     }
     const anio = event.target.closest("[data-control-meses-anio]");

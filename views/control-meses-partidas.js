@@ -12,7 +12,9 @@
  *     reciente de la ventana en que está (y «antes: …»); dos homónimas son dos filas (rotuladas «homónima · 1 de 2»);
  *   · cambio de grupo: la partida sale UNA vez, en el grupo del mes más reciente de la ventana en que está. Su histórico no se mueve: en los meses en
  *     que estaba en otro grupo, la celda enseña su cifra con «en el subtotal de «…»», y esa cifra cuenta en el subtotal del grupo de ESE mes (el del plan
- *     guardado de ese mes), no en el actual;
+ *     guardado de ese mes), no en el actual. Trazable desde ese subtotal (revisión de Codex en #894): su celda dice «incluye 1 partida que ahora está en
+ *     …» (cuántas y dónde, sin importes) aunque el grupo esté plegado o ya no tenga partidas propias, y al desplegarlo una fila-referencia sin importe
+ *     («ahora en …») lleva con «Ir a la partida en …» a su fila, desplegando el grupo de destino;
  *   · ausencia ≠ cero: una partida que no está en el plan de un mes sale «—» con «no está en el plan»; un 0 guardado sale «0 €»; un mes que no está en el
  *     plan, «—» con «sin datos»;
  *   · real: solo partidas con dato real; el subtotal dice su cobertura («1 de 2 partidas», «parcial») y sin ninguna, «—»;
@@ -122,6 +124,17 @@
       grupo.partidas.forEach((p) => porNombre.set(normal(p.label), [...(porNombre.get(normal(p.label)) || []), p]));
       for (const lista of porNombre.values()) if (lista.length > 1) lista.forEach((p, i) => { p.homonima = { n: i + 1, de: lista.length }; });
     }
+    // Trazabilidad del cambio de grupo (revisión de Codex en #894): en cada grupo, las partidas que ahora están en otro y cuya cifra de algún mes de la
+    // ventana sigue en ESTE subtotal; y, por mes, cuáles. El subtotal lo dice aunque el grupo esté plegado o ya no tenga partidas propias.
+    for (const p of listaPartidas) p.grupoTitulo = grupos.get(p.grupo).titulo;
+    for (const grupo of listaGrupos) {
+      grupo.trasladadas = listaPartidas.filter((p) => p.grupo !== grupo.id && Object.values(p.porMes).some((c) => c.grupo === grupo.id)).sort(compara);
+      grupo.fueraPorMes = {};
+      for (const k of claves) {
+        const fuera = grupo.trasladadas.filter((p) => p.porMes[k]?.grupo === grupo.id);
+        if (fuera.length) grupo.fueraPorMes[k] = fuera;
+      }
+    }
     // Totales por tipo y mes: la suma de los subtotales (paridad con los ingresos y gastos de «Totales»).
     const totales = TIPOS.map(([kind, nombre]) => {
       const porMes = {};
@@ -137,6 +150,7 @@
   }
 
   const esc = (texto) => g("escapeHtml")(String(texto ?? ""));
+  const nombre = (key) => g("planV2MonthName")(key);
   const cifra = (n) => g("previsionControlCifra")(n);
   const conSigno = (kind, n) => (Number.isFinite(n) ? (kind === "expense" ? -n || 0 : n) : null);
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -151,11 +165,19 @@
 
   const vacia = (atributo, texto, estado) => `<td data-control-partidas-valor="${esc(atributo)}" data-estado="${estado}"><span aria-hidden="true">—</span><small>${esc(texto)}</small></td>`;
 
-  function celdaSuma(kind, s, atributo) {
+  /** «incluye 1 partida que ahora está en Gastos › B» (por destino; sin importes: la cifra está en la fila de la partida). */
+  function notaTrasladadas(lista) {
+    const porDestino = new Map();
+    lista.forEach((p) => porDestino.set(p.grupoTitulo, (porDestino.get(p.grupoTitulo) || 0) + 1));
+    return [...porDestino].map(([destino, n]) => `incluye ${plural(n, "partida", "partidas")} que ahora ${n === 1 ? "está" : "están"} en ${destino}`).join("; ");
+  }
+
+  function celdaSuma(kind, s, atributo, trasladadas = null) {
     const cobertura = s.conDato === 0 ? `sin dato real · 0 de ${s.total}`
       : s.conDato < s.total ? `registrado parcial · ${s.conDato} de ${plural(s.total, "partida", "partidas")}` : `${s.conDato} de ${plural(s.total, "partida", "partidas")} con dato real`;
-    return celda({ atributo, vigente: cifra(conSigno(kind, s.vigente)), real: s.real === null ? "—" : cifra(conSigno(kind, s.real)), notaReal: cobertura,
+    const html = celda({ atributo, vigente: cifra(conSigno(kind, s.vigente)), real: s.real === null ? "—" : cifra(conSigno(kind, s.real)), notaReal: cobertura,
       estado: s.conDato === 0 ? "sin-real" : s.conDato < s.total ? "parcial" : "completo" });
+    return trasladadas ? html.replace(/<\/td>$/, `<small data-control-partidas-trasladadas="${trasladadas.length}">${esc(notaTrasladadas(trasladadas))}</small></td>`) : html;
   }
 
   /**
@@ -166,10 +188,12 @@
     const m = modelo(clave, claves);
     const cols = m.columnas;
     const idGrupo = (i) => `controlPartidasG${i}`;
+    // Cada fila de partida tiene un id (destino de «Ir a …» desde la fila-referencia de su grupo antiguo).
+    const idPartida = new Map(m.grupos.flatMap((gr) => gr.partidas).map((p, n) => [p.key, `controlPartidasP${n}`]));
     const cuerpos = m.grupos.map((grupo, i) => {
       const abierto = abiertos.has(grupo.id);
       const subtotal = cols.map((c) => (!c.existe ? vacia(`${grupo.id}#${c.key}`, "sin datos", "sin-datos")
-        : grupo.porMes[c.key] ? celdaSuma(grupo.kind, grupo.porMes[c.key], `${grupo.id}#${c.key}`)
+        : grupo.porMes[c.key] ? celdaSuma(grupo.kind, grupo.porMes[c.key], `${grupo.id}#${c.key}`, grupo.fueraPorMes[c.key] || null)
           : vacia(`${grupo.id}#${c.key}`, "no está en el plan", "ausente"))).join("");
       const filas = grupo.partidas.map((p) => {
         const notas = [];
@@ -185,11 +209,20 @@
           return celda({ atributo: at, vigente: cifra(conSigno(p.kind, x.vigente)), real: x.real === null ? "—" : cifra(conSigno(p.kind, x.real)),
             notaReal: x.real === null ? "sin dato real" : "", nota: otro, estado: otro ? "otro-grupo" : x.real === null ? "sin-real" : "completo" });
         }).join("");
-        return `<tr data-control-partidas-fila="${esc(p.key)}"${abierto ? "" : " hidden"}><th scope="row">${esc(p.label)}${notas.map((n) => `<small>${esc(n)}</small>`).join("")}</th>${celdas}</tr>`;
+        return `<tr data-control-partidas-fila="${esc(p.key)}"${abierto ? "" : " hidden"}><th scope="row" id="${idPartida.get(p.key)}" tabindex="-1">${esc(p.label)}${notas.map((n) => `<small>${esc(n)}</small>`).join("")}</th>${celdas}</tr>`;
       }).join("");
+      // Fila-referencia (sin importe: la cifra está en la fila de destino y no se duplica) por cada partida que ahora está en otro grupo.
+      const referencias = grupo.trasladadas.map((p) => {
+        const mesesAqui = cols.filter((c) => c.existe && p.porMes[c.key]?.grupo === grupo.id).map((c) => nombre(c.key));
+        return `<tr data-control-partidas-referencia="${esc(p.key)}"${abierto ? "" : " hidden"}><th scope="row">${esc(p.label)}<small>ahora en ${esc(p.grupoTitulo)}</small></th>`
+          + `<td colspan="${cols.length}" class="control-partidas-ref"><span>Su cifra de ${esc(mesesAqui.join(", "))} cuenta en este subtotal; se ve en su fila de ${esc(p.grupoTitulo)}.</span>`
+          + `<button type="button" class="e19-btn e19-btn-secondary" data-control-partidas-ir="${esc(p.key)}" data-destino="${esc(p.grupo)}" aria-controls="${idPartida.get(p.key)}">Ir a la partida en ${esc(p.grupoTitulo)}</button></td></tr>`;
+      }).join("");
+      const propias = grupo.partidas.length ? plural(grupo.partidas.length, "partida", "partidas") : "sin partidas propias en la ventana";
+      const fuera = grupo.trasladadas.length ? ` · ${grupo.trasladadas.length} ahora en otro grupo` : "";
       const boton = `<button type="button" class="control-partidas-plegar" data-control-partidas-grupo-boton="${esc(grupo.id)}" aria-expanded="${abierto}" aria-controls="${idGrupo(i)}">`
-        + `<span>${esc(grupo.titulo)}</span><small>${plural(grupo.partidas.length, "partida", "partidas")}</small></button>`;
-      return `<tbody id="${idGrupo(i)}" data-control-partidas-grupo="${esc(grupo.id)}"><tr data-control-partidas-subtotal><th scope="row">${boton}</th>${subtotal}</tr>${filas}</tbody>`;
+        + `<span>${esc(grupo.titulo)}</span><small>${propias}${fuera}</small></button>`;
+      return `<tbody id="${idGrupo(i)}" data-control-partidas-grupo="${esc(grupo.id)}"><tr data-control-partidas-subtotal><th scope="row">${boton}</th>${subtotal}</tr>${filas}${referencias}</tbody>`;
     }).join("");
     const totales = `<tbody data-control-partidas-totales>${m.totales.map((t) => `<tr data-control-partidas-total="${t.kind}"><th scope="row">${t.nombre} · total</th>${cols
       .map((c) => (!c.existe ? vacia(`${t.kind}#${c.key}`, "sin datos", "sin-datos") : celdaSuma(t.kind, t.porMes[c.key], `${t.kind}#${c.key}`))).join("")}</tr>`).join("")}</tbody>`;
@@ -204,7 +237,7 @@
           ${cuerpos}${totales}
         </table>
       </div>${vacio}
-      <p class="e19-kpi-note" data-control-partidas-leyenda>En cada celda, la previsión vigente (plan guardado, sin borradores) y el real (solo partidas con dato real; el subtotal dice cuántas: «parcial» si faltan). «—» con «no está en el plan» es que la partida no existe ese mes, no un cero. Una partida es la misma fila aunque cambie de nombre; si cambió de grupo, sale en el actual y la cifra de los meses en que estaba en otro cuenta en el subtotal de aquel. Sin original, desviación, media ni acumulado por partida.${borradores}</p>`;
+      <p class="e19-kpi-note" data-control-partidas-leyenda>En cada celda, la previsión vigente (plan guardado, sin borradores) y el real (solo partidas con dato real; el subtotal dice cuántas: «parcial» si faltan). «—» con «no está en el plan» es que la partida no existe ese mes, no un cero. Una partida es la misma fila aunque cambie de nombre; si cambió de grupo, sale en el actual y la cifra de los meses en que estaba en otro cuenta en el subtotal de aquel, que lo dice («incluye … que ahora está en …») y, desplegado, lleva a ella. Sin original, desviación, media ni acumulado por partida.${borradores}</p>`;
   }
 
   return Object.freeze({ VISTAS, vistaValida, vistaDeHash, modelo, tabla });
