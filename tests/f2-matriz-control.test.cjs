@@ -256,7 +256,7 @@ test("F2 · H7 edición y retorno (lectura del código): editar abre Plan · Mes
   assert.match(init, /setPlanTab\("mes"\);\s*planV2GoToMonth\(editar\.dataset\.controlEditar\);/, "abre el editor nativo en el mes elegido");
   assert.match(init, /history\.pushState\(null, "", `#plan\?desde=control-cuentas&\$\{previsionControlConsulta\(editar\.dataset\.controlEditar\)\}`\);/, "Plan · Mes sabe de dónde se viene, también tras recargar");
   // §10 de F2_MATRIZ_CONTROL_EXCEL: la consulta es `mes=AAAA-MM` y, si la ventana de «Comparar meses» no es 3, `&ventana=N`.
-  assert.match(init, /const previsionControlConsulta = \(mes\) => `mes=\$\{mes\}\$\{previsionControlVentana !== 3 \? `&ventana=\$\{previsionControlVentana\}` : ""\}`;/);
+  assert.match(init, /const previsionControlConsulta = \(mes\) => `mes=\$\{mes\}\$\{previsionControlVentana !== 3 \? `&ventana=\$\{previsionControlVentana\}` : ""\}(?:\$\{previsionControlVista === "partidas" \? "&vista=partidas" : ""\})?`;/);
   assert.match(init, /data-control-volver="\$\{escapeHtml\(mes\)\}">‹ Volver a Control financiero · /, "Plan · Mes ofrece «Volver a Control financiero»");
   assert.match(init, /history\.pushState\(\{ controlMes: previsionControlClave, controlVentana: previsionControlVentana \}, "", `#control-cuentas\?\$\{previsionControlConsulta\(previsionControlClave\)\}`\);/, "vuelve al mismo mes (y ventana), con el mes en la URL");
   assert.match(init, /setActiveView\("control-cuentas", \{ focus: false \}\);/, "el foco no va al título: va al botón de origen");

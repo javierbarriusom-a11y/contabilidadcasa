@@ -501,5 +501,5 @@ test("§10 · cableado: la ventana en la URL y en history.state (nunca en almace
   assert.match(extraer(prevision, "previsionControlCompararSeguro"), /ventana: previsionControlVentana, detalle: previsionControlDetalle/);
   const ampliacion = [init, extraer(prevision, "previsionControlVentanaLee"), extraer(prevision, "previsionControlCompararAlElegido"), controlMeses].join("\n");
   assert.doesNotMatch(ampliacion, /localStorage|sessionStorage|storageSet|saveWorkbookOverride/, "comparar no escribe");
-  assert.match(read("index.html"), /views\/control-meses\.js\?v=20261220cm2"/);
+  assert.match(read("index.html"), /views\/control-meses\.js\?v=20261220cm2(?:-cmp)?"/);
 });
