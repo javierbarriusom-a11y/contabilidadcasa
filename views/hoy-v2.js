@@ -193,6 +193,55 @@ function hoyV2FichaHtml(ficha) {
   </details>`;
 }
 
+// Aviso de ventana corta (20/12/2026; decisión de Codex sobre docs/DISCREPANCIA_HASTA_COBRAR_2026-12-20.md, opción B). «Disponible hasta cobrar»
+// mide hasta justo antes del PRIMER ingreso posterior, sea del importe que sea; un cobro pequeño antes de la nómina acorta la ventana y la cifra sube.
+// No se cambia el cálculo: se comprueba aparte si, gastando hoy la cifra del titular, algún cierre diario POSTERIOR a la ventana (desde el día del
+// cobro hasta hoy + 31 días, o hasta donde llegue el calendario) queda por debajo del suelo. No se infiere qué cobro es la nómina: el criterio es
+// «algún día posterior bajo el suelo». Horizonte de un mes: un ciclo de cobro mensual desde hoy; lo que pase en el ciclo siguiente es de la cifra
+// siguiente (con 45 días, la demo del 26/10 avisaba de un déficit de diciembre con la ventana ya hasta la nómina). Ver docs/rediseno/F2_HOY_AVISO_VENTANA_CORTA.md.
+const HOY_V2_VENTANA_HORIZONTE_DIAS = 31;
+
+/**
+ * Pura. Con la serie del motor diario (`rows`), la cifra del titular (`disponible`, ya restado el suelo), el saldo de Hoy (`balance`) y el suelo:
+ * desplaza la serie a vuestro saldo como marginUntilIncome (`balance − apertura del día de los saldos`), le resta lo gastado hoy y mira los cierres
+ * desde el día del cobro (`nextIncomeDate`) hasta el horizonte. Devuelve null si nada baja del suelo (o no hay con qué mirarlo); si no, el día en que
+ * cubre la cifra, el primer día bajo el suelo y el peor, cada uno con lo que faltaría (negativo, en euros, sobre el suelo).
+ */
+function hoyV2VentanaCorta({ rows, hoy, asOf, nextIncomeDate, disponible, balance, floor, horizonteDias = HOY_V2_VENTANA_HORIZONTE_DIAS }) {
+  const filas = Array.isArray(rows) ? rows : [];
+  const gasto = Number(disponible);
+  if (!nextIncomeDate || !hoy || !asOf || !(gasto > 0) || !Number.isFinite(Number(balance)) || !Number.isFinite(Number(floor))) return null;
+  const inicio = filas.find((row) => row?.date === asOf);
+  if (!inicio || !Number.isFinite(Number(inicio.openingTotal))) return null;
+  const horizonte = hoyV2AddDays(hoy, horizonteDias);
+  const desplazamiento = Number(balance) - Number(inicio.openingTotal);
+  const bajo = filas
+    .filter((row) => row?.date >= nextIncomeDate && row.date <= horizonte && Number.isFinite(Number(row.total)))
+    .map((row) => ({ date: row.date, value: Math.round((Number(row.total) + desplazamiento - gasto - Number(floor)) * 100) / 100 }))
+    .filter((dia) => dia.value < 0);
+  if (!bajo.length) return null;
+  const peor = bajo.reduce((a, b) => (b.value < a.value ? b : a));
+  return { cubreHasta: hoyV2AddDays(nextIncomeDate, -1), primero: bajo[0], peor, horizonte };
+}
+
+/** La comprobación con lo que ya calculó hoyV2Hero: solo hay aviso si hay cifra hasta cobrar. */
+function hoyV2VentanaCortaDeHoy({ hastaCobro, payday, margin, hoy, asOf }) {
+  if (!hastaCobro || !payday || !margin?.today) return null;
+  const rows = typeof canonicalDailyEngineRuns === "undefined" ? [] : canonicalDailyEngineRuns?.active?.rows;
+  return hoyV2VentanaCorta({ rows, hoy, asOf, nextIncomeDate: payday.nextIncomeDate, disponible: hastaCobro.value, balance: margin.today.total, floor: margin.today.floor });
+}
+
+/** El aviso junto al importe. Con las cifras ocultas no lleva importe (y la clase `cifras-ocultas` lo esconde si se ocultan después). */
+function hoyV2VentanaCortaHtml(riesgo, { ocultas = false } = {}) {
+  if (!riesgo) return "";
+  const dia = (iso) => escapeHtml(hoyV2ShortDay(iso));
+  const cuando = riesgo.primero.date === riesgo.peor.date
+    ? `el ${dia(riesgo.peor.date)} quedaríais por debajo del suelo`
+    : `desde el ${dia(riesgo.primero.date)} quedaríais por debajo del suelo; lo peor, el ${dia(riesgo.peor.date)}`;
+  const importe = ocultas ? "" : `<span class="hoy-v2-ventana-importe"> (−${escapeHtml(money(Math.abs(riesgo.peor.value)))})</span>`;
+  return `<p class="hoy-v2-ventana" role="note" data-hoy-v2-ventana="${escapeHtml(riesgo.peor.date)}"><span class="hoy-v2-ventana-icono" aria-hidden="true">!</span><span class="hoy-v2-ventana-texto">Cubre hasta el ${dia(riesgo.cubreHasta)}. Si gastáis esta cifra, ${cuando}${importe}.</span></p>`;
+}
+
 /** F2 · Codex en #881: el día que fijó la ficha no sobrevive a abrir la previsión sin fecha ni a volver a Hoy. */
 function hoyV2SoltarDiaFicha() {
   if (typeof previsionV2Dia === "undefined") return undefined;
@@ -256,6 +305,8 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     ? globalThis.FinanceCanonicalForecastContract?.marginUntilIncome?.(canonicalDailyEngineRuns?.active?.rows, {
       asOf, today: hoy, nextIncomeDate: payday.nextIncomeDate, balance: margin.today.total, floor: margin.today.floor,
     }) : null;
+  // Aviso de ventana corta (opción B de Codex, 20/12): solo con la cifra hasta cobrar (Tabler); en v2 el titular es otra cifra (spendable).
+  const ventanaCorta = hoyV2VentanaCortaDeHoy({ hastaCobro, payday, margin, hoy, asOf });
   // Codex en #881 (20/12): «Disponible hasta cobrar» solo cuando la cifra es la de hasta cobrar (hastaCobro, Tabler). Con la cifra anterior
   // (spendable: la menor entre hoy y el cierre) y un cobro futuro, «Disponible para gastar»; el aviso de cobro pasado se mantiene.
   const kicker = hastaCobro ? "Disponible hasta cobrar" : cobroPasado ? `Disponible con los saldos del ${hoyV2ShortDay(asOf)}` : "Disponible para gastar";
@@ -323,6 +374,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
       <div>
         <p class="hoy-v2-kicker"${hastaCobro ? " data-hasta-cobro" : ""}>${hoyV2QueEs("disponible", kicker)}</p>
         <p class="hoy-v2-figure">${escapeHtml(money(disponible.value))}</p>
+        ${hoyV2VentanaCortaHtml(ventanaCorta, { ocultas: Boolean(globalThis.FinanceOcultarCifras?.activo?.()) })}
         <p class="hoy-v2-sentence">${sentence}</p>
         ${hoyV2VeredictoHtml()}
         ${cobroAviso}
