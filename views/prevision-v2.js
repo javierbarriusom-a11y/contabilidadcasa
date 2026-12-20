@@ -4178,6 +4178,20 @@ function previsionV2CargosClick(event) {
   return false;
 }
 
+/**
+ * F2 · prototipo interactivo (alcance de Codex del 20/12): estado del mes en Control, sin confundir el candado con la firma (H6). El candado
+ * (P-8b) es el de Plan · Mes: un mes cerrado tiene el previsto bloqueado salvo que se haya abierto a mano. La firma es la del cierre del mes
+ * (Cierre › Firmar), una operación aparte: un mes puede estar cerrado por fecha sin firmar.
+ */
+function previsionControlEstadoMes(key) {
+  const cerrado = typeof isClosedMonthKey === "function" && Boolean(isClosedMonthKey(key));
+  const firmado = typeof isSignedClosedMonthKey === "function" && Boolean(isSignedClosedMonthKey(key));
+  const abiertoAMano = cerrado && typeof planMesClosedOverrideMonthKey !== "undefined" && planMesClosedOverrideMonthKey === key;
+  const bloqueo = !cerrado ? "Mes abierto: el previsto se puede editar"
+    : abiertoAMano ? "Mes cerrado con el candado abierto a mano en Plan · Mes" : "Mes cerrado: el previsto está bloqueado (candado)";
+  return { cerrado, firmado, abiertoAMano, texto: `${bloqueo} · ${firmado ? "Cierre firmado" : "Cierre sin firmar"}` };
+}
+
 function previsionControlMes(clave) {
   const meses = cuadroMandosAllMonths();
   const mes = meses.find((m) => m.key === clave) || planMesSelectedMonth();
@@ -4191,15 +4205,29 @@ function previsionControlMes(clave) {
     grupos.get(key).push(fila);
   }
   const importe = (n) => escapeHtml(planV2InputValue(n) + " €");
+  const nota = (texto) => (texto ? `<small>${escapeHtml(texto)}</small>` : "");
   const pintar = (titulo, filas, total) => {
     const signo = filas[0].kind === "income" ? 1 : -1;
     const reales = filas.filter((f) => f.hasActual);
     const suma = (lista, campo) => importe(signo * round2(lista.reduce((a, f) => a + f[campo], 0)));
-    const detalle = total ? `<small>${reales.length} de ${filas.length} con dato real</small>` : "";
-    return `<span>${escapeHtml(titulo)}${detalle}</span><span>${suma(filas, "planned")}</span><span>${reales.length ? suma(reales, "usado") : "—"}</span>`;
+    // H1: la cobertura sigue en número de partidas (sin cobertura monetaria) y, si es parcial, se dice: plan − registrado no es ahorro.
+    const partidas = `${reales.length} de ${filas.length} ${filas.length === 1 ? "partida" : "partidas"}`;
+    const cobertura = !total ? "" : reales.length && reales.length < filas.length ? `registrado parcial · ${partidas}` : `${partidas} con dato real`;
+    // H2: el borrador sigue contando en el plan vigente, pero se marca con texto: en la partida, con lo guardado; en el grupo, cuántos.
+    const borradores = filas.filter((f) => f.plannedDraft).length;
+    const marca = total
+      ? (borradores ? `incluye ${borradores} ${borradores === 1 ? "borrador" : "borradores"}` : "")
+      : (borradores ? `borrador · guardado ${planV2InputValue(signo * plannedValueForVisualRow(filas[0].row, mes))}\u00a0€` : "");
+    return `<span>${escapeHtml(titulo)}${nota(cobertura)}</span><span>${suma(filas, "planned")}${nota(marca)}</span><span>${reales.length ? suma(reales, "usado") : "—"}</span>`;
   };
-  return `<label>Mes de control <select data-control-mes>${meses.map((m) => `<option value="${escapeHtml(m.key)}"${m.key === mes.key ? " selected" : ""}>${escapeHtml(planV2MonthName(m.key))}</option>`).join("")}</select></label>
-    <p class="e19-kpi-note">El plan vigente incluye los borradores. Registrado suma solo partidas con dato real. El guion indica que falta ese dato.</p>
+  const estado = previsionControlEstadoMes(mes.key);
+  const opcion = (m) => {
+    const e = previsionControlEstadoMes(m.key);
+    return `<option value="${escapeHtml(m.key)}"${m.key === mes.key ? " selected" : ""}>${escapeHtml(planV2MonthName(m.key))}${e.cerrado ? " · cerrado" : ""}${e.firmado ? " · firmado" : ""}</option>`;
+  };
+  return `<label>Mes de control <select data-control-mes aria-describedby="controlMesEstado">${meses.map(opcion).join("")}</select></label>
+    <p class="control-mes-estado" id="controlMesEstado" data-control-mes-estado>${escapeHtml(estado.texto)}</p>
+    <p class="e19-kpi-note">El plan vigente incluye los borradores sin guardar, marcados como «borrador». Registrado suma solo partidas con dato real: con un registro parcial, la diferencia con el plan no es ahorro. El guion indica que falta ese dato.</p>
     <div class="control-fila"><strong>Partida</strong><strong>Plan vigente</strong><strong>Registrado</strong></div>
     ${[...grupos.values()].map((filas) => `<details><summary class="control-fila">${pintar(filas[0].sectionName, filas, true)}</summary>
       ${filas.map((f) => `<div class="control-fila">${pintar(f.label, [f], false)}</div>`).join("")}</details>`).join("")}
@@ -4219,9 +4247,13 @@ function previsionControlCuentas(datos, today) {
   const cuentas = balancePulseAccounts();
   const saldos = cuentas.map(({ label, known }) => {
     const disponible = Number.isFinite(known.value);
-    const origen = known.source === "extracto" ? "Extracto" : "Saldo declarado";
+    // H8: el origen solo se rotula si se puede comprobar (un extracto, o un saldo declarado con su fecha). Sin fecha, «sin fecha»: en
+    // «Auto por fecha» el saldo es una estimación del plan y no se presenta como declarado.
+    const verificable = known.source === "extracto" || (known.source === "declarado" && Boolean(known.date));
+    const origen = verificable ? (known.source === "extracto" ? "Extracto" : "Saldo declarado") : "";
+    const rotulo = [origen, known.date ? displayShortDate(known.date) : "sin fecha"].filter(Boolean).join(" · ");
     return `<div><dt>${escapeHtml(label)}</dt><dd>${disponible ? escapeHtml(formatAmountField(known.value) + " €") : "Sin saldo"}
-      <small>${disponible ? escapeHtml(origen + " · " + displayShortDate(known.date)) : "Actualiza el saldo o importa un extracto"}</small></dd></div>`;
+      <small>${disponible ? escapeHtml(rotulo) : "Actualiza el saldo o importa un extracto"}</small></dd></div>`;
   }).join("");
   const fechas = new Set(cuentas.map((c) => c.known.date).filter(Boolean));
   const filas = datos.items.slice(0, 5).map((item) => `<li>
@@ -4238,8 +4270,8 @@ function previsionControlCuentas(datos, today) {
     </div>
     <h3>Seguimiento mensual</h3>
     <div data-control-matriz>${previsionControlMes(previsionControlClave || today.slice(0, 7))}</div>
-    <h3>Próximos movimientos del plan</h3>
-    <p class="e19-kpi-note">Hasta cinco cobros y pagos con fecha en los próximos ${datos.dias} días. La previsión usa el saldo del plan y conserva los filtros de Agenda por separado.</p>
+    <h3>Próximos movimientos del plan · próximos ${datos.dias} días</h3>
+    <p class="e19-kpi-note">Hasta cinco cobros y pagos con fecha en los próximos ${datos.dias} días: la ventana es la misma que tiene elegida la Agenda de la previsión. La previsión usa el saldo del plan y conserva los filtros de Agenda por separado.</p>
     ${filas ? `<ul>${filas}</ul>` : "<p>Sin cobros ni pagos con fecha en este periodo.</p>"}
     <button type="button" class="e19-btn e19-btn-secondary" data-control-agenda>${previsionV2AgendaActiva() ? "Revisar fechas en Agenda" : "Ver la previsión"}</button>`;
 }
@@ -4455,6 +4487,64 @@ function previsionV2AbrirConfianza() {
   qs("planPrevisionV2")?.querySelector("[data-prevision-v2-confianza]")?.focus();
 }
 
+/** F2 · H7: el mes de Control en la URL. `#control-cuentas?mes=AAAA-MM` en Control y `#plan?desde=control-cuentas&mes=AAAA-MM` en Plan · Mes. */
+function previsionControlMesDeUrl(vista) {
+  const hash = String(globalThis.location?.hash || "");
+  if (!hash.startsWith(`#${vista}?`)) return "";
+  const params = new URLSearchParams(hash.slice(hash.indexOf("?") + 1));
+  if (vista === "plan" && params.get("desde") !== "control-cuentas") return "";
+  return /^\d{4}-\d{2}$/.test(params.get("mes") || "") ? params.get("mes") : "";
+}
+
+let previsionControlTrasVolver = false; // H7: al volver desde Plan · Mes, el foco va al botón de origen y se anuncia el mes
+
+function previsionControlCss() {
+  if (qs("controlCuentasCss")) return;
+  const css = document.createElement("link");
+  css.id = "controlCuentasCss";
+  css.rel = "stylesheet";
+  css.href = "control-cuentas.css?v=20261220f2";
+  document.head.append(css);
+}
+
+/** H12: una línea de estado breve, en vez de anunciar el panel entero en cada repintado. */
+function previsionControlAnuncia(texto) {
+  const estado = qs("controlEstado");
+  if (!estado || !texto) return;
+  estado.textContent = "";
+  setTimeout(() => { estado.textContent = texto; }, 10);
+}
+
+/** H7: en Plan · Mes, «‹ Volver a Control financiero» mientras se llegó desde Control (la URL lo dice, así que sobrevive a la recarga). */
+function previsionControlVolverPinta() {
+  const mes = previsionControlMesDeUrl("plan");
+  let caja = qs("controlVolver");
+  if (!mes) {
+    if (caja) caja.hidden = true;
+    return;
+  }
+  const panel = document.querySelector('[data-plan-panel="mes"]');
+  if (!panel) return;
+  previsionControlCss();
+  if (!caja) {
+    caja = document.createElement("p");
+    caja.id = "controlVolver";
+    caja.className = "control-volver";
+    panel.prepend(caja);
+    caja.addEventListener("click", (event) => {
+      const volver = event.target.closest("[data-control-volver]");
+      if (!volver) return;
+      previsionControlClave = volver.dataset.controlVolver;
+      previsionControlTrasVolver = true;
+      history.pushState({ controlMes: previsionControlClave }, "", `#control-cuentas?mes=${previsionControlClave}`);
+      caja.hidden = true;
+      setActiveView("control-cuentas", { focus: false });
+    });
+  }
+  caja.innerHTML = `<button type="button" class="e19-btn e19-btn-secondary" data-control-volver="${escapeHtml(mes)}">‹ Volver a Control financiero · ${escapeHtml(planV2MonthName(mes))}</button>`;
+  caja.hidden = false;
+}
+
 function previsionControlInit() {
   const vista = qs("control-cuentas");
   if (!vista || !previsionControlDisponible()) return;
@@ -4462,34 +4552,49 @@ function previsionControlInit() {
   if (document.documentElement.dataset.tema === "v2") qs("abrirControl").hidden = false;
   const pintar = () => {
     if (vista.hidden) return;
-    if (!qs("controlCuentasCss")) {
-      const css = document.createElement("link");
-      css.id = "controlCuentasCss";
-      css.rel = "stylesheet";
-      css.href = "control-cuentas.css?v=20261219c869";
-      document.head.append(css);
-    }
+    previsionControlCss();
+    // H7: el mes, por este orden: el de la URL, el de esta entrada del historial (sobrevive a la recarga sin cambiar la URL) y el de memoria.
+    previsionControlClave = previsionControlMesDeUrl("control-cuentas") || previsionControlClave || history.state?.controlMes || "";
     const today = isoLocalDate(new Date());
     const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state.liquidityFloor) ?? 0;
     const rows = canonicalDailyEngineRuns.active?.rows || [];
     const datos = globalThis.FinanceCanonicalOcurrencias.build(rows, { today, dias: previsionV2Agenda.dias, floor });
     vista.querySelector(".control-cuentas").innerHTML = previsionControlCuentas(datos, today);
+    if (!previsionControlTrasVolver) return;
+    previsionControlTrasVolver = false;
+    const origen = vista.querySelector("[data-control-editar]");
+    origen?.focus();
+    if (origen) previsionControlAnuncia(`Mostrando ${planV2MonthName(origen.dataset.controlEditar)}, recalculado con lo editado en Plan · Mes.`);
   };
   new MutationObserver(pintar).observe(vista, { attributes: true, attributeFilter: ["hidden"] });
   pintar();
+  const plan = qs("plan");
+  if (plan) new MutationObserver(previsionControlVolverPinta).observe(plan, { attributes: true, attributeFilter: ["hidden"] });
+  previsionControlVolverPinta();
+  window.addEventListener("hashchange", () => {
+    previsionControlVolverPinta();
+    if (!vista.hidden && previsionControlMesDeUrl("control-cuentas")) pintar(); // otro mes escrito en la URL con Control abierto
+  });
   vista.addEventListener("change", (event) => {
     if (!event.target.matches("[data-control-mes]")) return;
     const matriz = event.target.closest("[data-control-matriz]");
     previsionControlClave = event.target.value;
+    // Si la URL ya lleva el mes, se actualiza; si no, el mes queda en esta entrada del historial (la URL de siempre no cambia).
+    history.replaceState({ ...(history.state || {}), controlMes: previsionControlClave }, "", previsionControlMesDeUrl("control-cuentas") ? `#control-cuentas?mes=${previsionControlClave}` : undefined);
     matriz.innerHTML = previsionControlMes(previsionControlClave);
     matriz.querySelector("select")?.focus({ preventScroll: true });
+    previsionControlAnuncia(`Mostrando ${planV2MonthName(previsionControlClave)}.`);
   });
   vista.addEventListener("click", (event) => {
     const editar = event.target.closest("[data-control-editar]");
     const agenda = event.target.closest("[data-control-agenda]");
     const destino = editar || agenda ? "plan" : event.target.closest("[data-prevision-v2-nav]")?.dataset.previsionV2Nav;
     if (!destino || !qs(destino)?.classList.contains("view-section")) return;
-    history.pushState(null, "", "#" + destino);
+    if (editar) {
+      // H7: Atrás vuelve a esta entrada con su mes, y Plan · Mes sabe de dónde se viene (y a qué mes volver).
+      history.replaceState({ ...(history.state || {}), controlMes: editar.dataset.controlEditar }, "");
+      history.pushState(null, "", `#plan?desde=control-cuentas&mes=${editar.dataset.controlEditar}`);
+    } else history.pushState(null, "", "#" + destino);
     setActiveView(destino, { focus: destino !== "plan" });
     if (destino === "plan") {
       const plan = qs("plan");
@@ -4498,6 +4603,7 @@ function previsionControlInit() {
         if (editar) {
           setPlanTab("mes");
           planV2GoToMonth(editar.dataset.controlEditar);
+          previsionControlVolverPinta();
           return;
         }
         previsionV2Detalle = false;

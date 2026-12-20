@@ -1,8 +1,9 @@
 // F2 · D5a (20/12/2026): matriz de correspondencias de «Control financiero» (#866, #869, #870) con la hoja de referencia del hogar.
 // La hoja NO está en el repositorio y no debe subirse: la equivalencia queda pendiente de contrastar por el propietario. Estas pruebas
 // fijan el comportamiento ACTUAL de las funciones de Control con datos SINTÉTICOS (ninguna partida, cuenta ni importe del hogar), sin
-// tocar motores ni vistas. Documento: docs/rediseno/F2_MATRIZ_CONTROL_EXCEL.md. Donde una prueba fija un hueco (cero frente a ausente,
-// borrador frente a pagado, cancelado), lo dice su nombre: es comportamiento actual, no criterio aprobado.
+// tocar motores. Documento: docs/rediseno/F2_MATRIZ_CONTROL_EXCEL.md. Donde una prueba fija un hueco (cancelado, mes en curso, tarjeta),
+// lo dice su nombre: es comportamiento actual, no criterio aprobado. Prototipo interactivo (alcance de Codex del 20/12): las pruebas de
+// H2, H6, H7, H8, H10, H12 y el rótulo de H1 fijan ya el comportamiento nuevo; los cálculos de H1, H3, H4, H5 y H9 no cambian.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -57,7 +58,7 @@ const MESES = [{ key: "2026-10", label: "oct 2026" }, MES, { key: "2026-12", lab
  * app.js). Solo se simula lo que no es de Control: de dónde salen las secciones del plan y el previsto de cada partida.
  * `secciones`: [{ name, kind, rows: [{ id, label, plan: { "AAAA-MM": n }, variable? }] }].
  */
-function entorno({ secciones = [], reales = {}, realesIngreso = {}, overrides = {}, borradores = {}, cuentas = [], acumulado = {}, cerrados = [], corte = "2026-12" } = {}) {
+function entorno({ secciones = [], reales = {}, realesIngreso = {}, overrides = {}, borradores = {}, cuentas = [], acumulado = {}, cerrados = [], firmados = [], corte = "2026-12" } = {}) {
   const sandbox = {
     console, Intl, URLSearchParams,
     document: { readyState: "loading", addEventListener() {}, documentElement: { dataset: {} } },
@@ -78,7 +79,8 @@ function entorno({ secciones = [], reales = {}, realesIngreso = {}, overrides = 
     cardAccruedForRow: (row, month) => Number(acumulado[`${row.id}|${month.key}`] || 0),
     isVariableOperationalRow: (row) => Boolean(row.variable),
     openMonthCutoffKey: () => corte,
-    isClosedMonthKey: (key) => cerrados.includes(key),
+    isClosedMonthKey: (key) => cerrados.includes(key) || firmados.includes(key),
+    isSignedClosedMonthKey: (key) => firmados.includes(key),
     cuadroMandosAllMonths: () => MESES,
     planMesSelectedMonth: () => MES,
     balancePulseAccounts: () => cuentas,
@@ -90,10 +92,12 @@ function entorno({ secciones = [], reales = {}, realesIngreso = {}, overrides = 
   return sandbox;
 }
 
-/** Las filas de la matriz pintada: [{ titulo, detalle, plan, registrado }], en orden (cabeceras de grupo y partidas). */
+/** Las filas de la matriz pintada: [{ titulo, detalle, plan, marca, registrado }], en orden (cabeceras de grupo y partidas). `marca` es la
+ * nota del plan vigente (borrador). */
 function filas(html) {
-  return [...html.matchAll(/<(?:div|summary) class="control-fila"><span>([^<]*)(?:<small>([^<]*)<\/small>)?<\/span><span>([^<]*)<\/span><span>([^<]*)<\/span>/g)]
-    .map(([, titulo, detalle, plan, registrado]) => ({ titulo, detalle: detalle || "", plan: plan.replace(/\s/g, " "), registrado: registrado.replace(/\s/g, " ") }));
+  const sinEspacios = (t) => (t || "").replace(/\s/g, " ");
+  return [...html.matchAll(/<(?:div|summary) class="control-fila"><span>([^<]*)(?:<small>([^<]*)<\/small>)?<\/span><span>([^<]*)(?:<small>([^<]*)<\/small>)?<\/span><span>([^<]*)<\/span>/g)]
+    .map(([, titulo, detalle, plan, marca, registrado]) => ({ titulo, detalle: detalle || "", plan: sinEspacios(plan), marca: sinEspacios(marca), registrado: sinEspacios(registrado) }));
 }
 
 const fijos = (rows) => ({ name: "Gastos fijos sintéticos", kind: "expense", rows });
@@ -103,20 +107,21 @@ const ingresos = (rows) => ({ name: "Ingresos sintéticos", kind: "income", rows
 // Caso pedido por Codex: partida A con plan 100 y registrado 0; partida B con plan y sin registro.
 // ------------------------------------------------------------------------------------------------------------------------------------
 
-test("F2 · caso Codex: A (plan 100, registrado 0) dice «0 €»; B (plan 50, sin registro) dice «—»; el grupo, cobertura parcial «1 de 2»", () => {
+test("F2 · caso Codex: A (plan 100, registrado 0) dice «0 €»; B (plan 50, sin registro) dice «—»; el grupo, «registrado parcial · 1 de 2 partidas»", () => {
   const v = entorno({
     secciones: [fijos([{ id: "a", label: "Partida A sintética", plan: { "2026-11": 100 } }, { id: "b", label: "Partida B sintética", plan: { "2026-11": 50 } }])],
     reales: { "a|2026-11": 0 },
   });
   const html = v.previsionControlMes("2026-11");
   const [grupo, a, b] = filas(html);
-  assert.deepEqual(grupo, { titulo: "Gastos fijos sintéticos", detalle: "1 de 2 con dato real", plan: "-150 €", registrado: "0 €" });
-  assert.deepEqual(a, { titulo: "Partida A sintética", detalle: "", plan: "-100 €", registrado: "0 €" }, "un cero registrado se ve como cero");
-  assert.deepEqual(b, { titulo: "Partida B sintética", detalle: "", plan: "-50 €", registrado: "—" }, "sin dato real, guion: nunca el previsto");
+  assert.deepEqual(grupo, { titulo: "Gastos fijos sintéticos", detalle: "registrado parcial · 1 de 2 partidas", plan: "-150 €", marca: "", registrado: "0 €" });
+  assert.deepEqual(a, { titulo: "Partida A sintética", detalle: "", plan: "-100 €", marca: "", registrado: "0 €" }, "un cero registrado se ve como cero");
+  assert.deepEqual(b, { titulo: "Partida B sintética", detalle: "", plan: "-50 €", marca: "", registrado: "—" }, "sin dato real, guion: nunca el previsto");
   assert.match(html, /El guion indica que falta ese dato\./);
-  // Hueco documentado (matriz §4, H1): el grupo compara un plan de 2 partidas (150) con un registrado de 1 (0). La cobertura sale en
-  // número de partidas, no en importe, y no hay «pendiente» (50) ni diferencia.
-  assert.doesNotMatch(html, /pendiente|diferencia/i);
+  assert.match(html, /con un registro parcial, la diferencia con el plan no es ahorro/);
+  // H1 (alcance de Codex): el cálculo no cambia. La cobertura sigue en número de partidas, sin cobertura monetaria, y no se pinta ni
+  // «pendiente» (50), ni diferencia, ni ahorro: solo el rótulo explícito del registro parcial.
+  assert.doesNotMatch(html, /pendiente|diferencia de|ahorro de|ahorras|cubre \d/i);
 });
 
 test("F2 · el «0 €» registrado no lleva signo menos aunque el gasto se pinte en negativo (money convierte −0 en 0)", () => {
@@ -129,10 +134,11 @@ test("F2 · el «0 €» registrado no lleva signo menos aunque el gasto se pint
 test("F2 · sin ningún dato real en el grupo: cabecera con guion y «0 de 2»; con todos, «2 de 2» y la suma", () => {
   const filasPlan = [{ id: "a", label: "A sintética", plan: { "2026-11": 100 } }, { id: "b", label: "B sintética", plan: { "2026-11": 50 } }];
   const vacio = filas(entorno({ secciones: [fijos(filasPlan)] }).previsionControlMes("2026-11"));
-  assert.deepEqual(vacio[0], { titulo: "Gastos fijos sintéticos", detalle: "0 de 2 con dato real", plan: "-150 €", registrado: "—" });
+  assert.deepEqual(vacio[0], { titulo: "Gastos fijos sintéticos", detalle: "0 de 2 partidas con dato real", plan: "-150 €", marca: "", registrado: "—" });
   assert.deepEqual(vacio.slice(1).map((f) => f.registrado), ["—", "—"]);
   const lleno = filas(entorno({ secciones: [fijos(filasPlan)], reales: { "a|2026-11": 90, "b|2026-11": 55.5 } }).previsionControlMes("2026-11"));
-  assert.deepEqual(lleno[0], { titulo: "Gastos fijos sintéticos", detalle: "2 de 2 con dato real", plan: "-150 €", registrado: "-145,50 €" });
+  assert.deepEqual(lleno[0], { titulo: "Gastos fijos sintéticos", detalle: "2 de 2 partidas con dato real", plan: "-150 €", marca: "", registrado: "-145,50 €" });
+  assert.doesNotMatch(entorno({ secciones: [fijos(filasPlan)], reales: { "a|2026-11": 90, "b|2026-11": 55.5 } }).previsionControlMes("2026-11"), /registrado parcial/, "completo: sin rótulo de parcial");
 });
 
 test("F2 · signo: ingresos en positivo y gastos en negativo, en plan y en registrado; un reembolso mayor que el gasto cambia de signo sin aviso", () => {
@@ -158,20 +164,28 @@ test("F2 · los grupos se separan por tipo y sección: una sección de ingresos 
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------------
-// Borradores, cancelados, mes en curso y tarjeta: lo que hoy no se distingue (huecos H2-H5 del documento).
+// Borradores (H2, resuelto en el prototipo), cancelados, mes en curso y tarjeta (H3-H5, sin cambiar: criterio del propietario).
 // ------------------------------------------------------------------------------------------------------------------------------------
 
-test("F2 · borrador: «Plan vigente» usa el importe en borrador sin marcarlo; el borrador nunca cuenta como registrado", () => {
+test("F2 · H2 borrador: «Plan vigente» usa el borrador y lo marca con texto («borrador · guardado …»); el grupo dice cuántos; nunca cuenta como registrado", () => {
   const v = entorno({
-    secciones: [fijos([{ id: "a", label: "A sintética", plan: { "2026-11": 100 } }])],
+    secciones: [fijos([{ id: "a", label: "A sintética", plan: { "2026-11": 100 } }, { id: "b", label: "B sintética", plan: { "2026-11": 50 } }])],
     borradores: { "expense|a|2026-11|planned": { value: 120, oldValue: 100, mode: "planned" } },
   });
   const datos = v.planMesCollect(MES);
-  assert.equal(datos.expense[0].plannedDraft, true, "planMesCollect sí sabe que es borrador");
+  assert.equal(datos.expense[0].plannedDraft, true, "planMesCollect sabe que es borrador");
   const html = v.previsionControlMes("2026-11");
-  const [, a] = filas(html);
-  assert.deepEqual([a.plan, a.registrado], ["-120 €", "—"]);
-  assert.doesNotMatch(html.slice(html.indexOf("A sintética")), /borrador/i, "hueco H2: la fila no dice que 120 es un borrador ni enseña los 100 guardados");
+  const [grupo, a, b] = filas(html);
+  assert.deepEqual([a.plan, a.marca, a.registrado], ["-120 €", "borrador · guardado -100 €", "—"], "el importe vigente, la marca en texto y lo guardado");
+  assert.deepEqual([grupo.plan, grupo.marca], ["-170 €", "incluye 1 borrador"], "el plan del grupo sigue incluyendo el borrador, y lo dice");
+  assert.equal(b.marca, "", "una partida sin borrador no lleva marca");
+  const dos = entorno({
+    secciones: [fijos([{ id: "a", label: "A sintética", plan: { "2026-11": 100 } }, { id: "b", label: "B sintética", plan: { "2026-11": 50 } }])],
+    borradores: { "expense|a|2026-11|planned": { value: 120, mode: "planned" }, "expense|b|2026-11|planned": { value: 0, mode: "planned" } },
+  });
+  const [g2, , b2] = filas(dos.previsionControlMes("2026-11"));
+  assert.equal(g2.marca, "incluye 2 borradores");
+  assert.deepEqual([b2.plan, b2.marca], ["0 €", "borrador · guardado -50 €"], "un borrador a cero también se marca");
 });
 
 test("F2 · cancelado sin importe: sale «—», igual que un dato ausente (hueco H3)", () => {
@@ -184,7 +198,7 @@ test("F2 · cancelado sin importe: sale «—», igual que un dato ausente (huec
   assert.equal(info.value, 0, "el motor ya lo cuenta como 0");
   const [grupo, a] = filas(v.previsionControlMes("2026-11"));
   assert.equal(a.registrado, "—");
-  assert.equal(grupo.detalle, "0 de 1 con dato real");
+  assert.equal(grupo.detalle, "0 de 1 partida con dato real");
 });
 
 test("F2 · mes en curso, gasto variable: registrado es lo gastado hasta hoy, sin rótulo «en curso» (hueco H4)", () => {
@@ -213,12 +227,20 @@ test("F2 · compras con tarjeta aún sin cargo (WP-30): Control enseña «—» 
 // Selector de mes, edición y retorno.
 // ------------------------------------------------------------------------------------------------------------------------------------
 
-test("F2 · selector: el mes pedido queda elegido y el botón de editar lleva ese mes; sin meses, un aviso", () => {
-  const v = entorno({ secciones: [fijos([{ id: "a", label: "A", plan: { "2026-10": 1, "2026-11": 1 } }])], cerrados: ["2026-10"] });
+test("F2 · selector y H6: el mes pedido queda elegido, el botón de editar lleva ese mes y el estado separa candado y firma; sin meses, un aviso", () => {
+  const v = entorno({ secciones: [fijos([{ id: "a", label: "A", plan: { "2026-10": 1, "2026-11": 1, "2026-12": 1 } }])], cerrados: ["2026-10"], firmados: ["2026-11"] });
   const html = v.previsionControlMes("2026-10");
-  assert.match(html, /<option value="2026-10" selected>octubre 2026<\/option>/);
+  assert.match(html, /<option value="2026-10" selected>octubre 2026 · cerrado<\/option>/, "como en Plan · Mes, «· cerrado»");
+  assert.match(html, /<option value="2026-11">noviembre 2026 · cerrado · firmado<\/option>/, "la firma se dice aparte del candado");
+  assert.match(html, /<option value="2026-12">diciembre 2026<\/option>/);
   assert.match(html, /data-control-editar="2026-10">Revisar partidas en Plan · Mes<\/button>/);
-  assert.doesNotMatch(html, /cerrado/, "hueco H6: a diferencia de Plan · Mes, el selector de Control no marca los meses cerrados (candado)");
+  assert.match(html, /<select data-control-mes aria-describedby="controlMesEstado">/);
+  const estado = (clave) => v.previsionControlMes(clave).match(/<p class="control-mes-estado" id="controlMesEstado" data-control-mes-estado>([^<]*)<\/p>/)[1];
+  assert.equal(estado("2026-10"), "Mes cerrado: el previsto está bloqueado (candado) · Cierre sin firmar", "cerrado por fecha, sin firmar: no se confunde bloqueo con firma");
+  assert.equal(estado("2026-11"), "Mes cerrado: el previsto está bloqueado (candado) · Cierre firmado");
+  assert.equal(estado("2026-12"), "Mes abierto: el previsto se puede editar · Cierre sin firmar");
+  vm.runInContext('var planMesClosedOverrideMonthKey = "2026-10";', v);
+  assert.equal(estado("2026-10"), "Mes cerrado con el candado abierto a mano en Plan · Mes · Cierre sin firmar", "el candado abierto a mano (P-8b) se dice");
   v.cuadroMandosAllMonths = () => [];
   v.planMesSelectedMonth = () => null;
   assert.equal(v.previsionControlMes("2026-11"), "<p>Aún no hay meses en el plan.</p>");
@@ -229,13 +251,16 @@ test("F2 · un mes que no existe cae en el mes elegido en Plan · Mes (no en el 
   assert.match(v.previsionControlMes("2030-01"), /<option value="2026-11" selected>/);
 });
 
-test("F2 · edición y retorno (lectura del código): editar abre Plan · Mes en el mes de Control; el mes elegido se recuerda hasta recargar", () => {
-  const init = prevision.slice(prevision.indexOf("function previsionControlInit("), prevision.indexOf("function previsionV2Init("));
+test("F2 · H7 edición y retorno (lectura del código): editar abre Plan · Mes en el mes de Control con «Volver», el mes va en la URL y en el historial", () => {
+  const init = prevision.slice(prevision.indexOf("function previsionControlMesDeUrl("), prevision.indexOf("function previsionV2Init("));
   assert.match(init, /setPlanTab\("mes"\);\s*planV2GoToMonth\(editar\.dataset\.controlEditar\);/, "abre el editor nativo en el mes elegido");
-  assert.match(init, /previsionControlClave = event\.target\.value;/, "el mes elegido se guarda en memoria");
+  assert.match(init, /history\.pushState\(null, "", `#plan\?desde=control-cuentas&mes=\$\{editar\.dataset\.controlEditar\}`\);/, "Plan · Mes sabe de dónde se viene, también tras recargar");
+  assert.match(init, /data-control-volver="\$\{escapeHtml\(mes\)\}">‹ Volver a Control financiero · /, "Plan · Mes ofrece «Volver a Control financiero»");
+  assert.match(init, /history\.pushState\(\{ controlMes: previsionControlClave \}, "", `#control-cuentas\?mes=\$\{previsionControlClave\}`\);/, "vuelve al mismo mes, con el mes en la URL");
+  assert.match(init, /setActiveView\("control-cuentas", \{ focus: false \}\);/, "el foco no va al título: va al botón de origen");
+  assert.match(init, /vista\.querySelector\("\[data-control-editar\]"\);\s*origen\?\.focus\(\);/, "foco en «Revisar partidas en Plan · Mes»");
+  assert.match(init, /previsionControlMesDeUrl\("control-cuentas"\) \|\| previsionControlClave \|\| history\.state\?\.controlMes/, "URL, memoria e historial: sobrevive a la recarga");
   assert.match(init, /new MutationObserver\(pintar\)\.observe\(vista, \{ attributes: true, attributeFilter: \["hidden"\] \}\);/, "al volver, se repinta con lo editado");
-  assert.match(prevision, /let previsionControlClave = "";/, "hueco H7: solo en memoria, se pierde al recargar");
-  assert.doesNotMatch(prevision, /data-control-volver/, "hueco H7: Plan · Mes no ofrece «Volver a Control»; se vuelve con Atrás o la navegación");
   // El candado (P-8b) vive en Plan · Mes: Control no edita ningún importe, solo lleva al editor que lo aplica.
   const cuentas = prevision.slice(prevision.indexOf("function previsionControlMes("), prevision.indexOf("function previsionV2Html("));
   assert.doesNotMatch(cuentas, /<input/);
@@ -276,11 +301,14 @@ test("F2 · origen: el extracto más reciente gana al declarado; a igual fecha, 
   assert.deepEqual(Pulse.knownBalance({ declared: { value: 150, date: "2026-11-30" }, statement: extracto }), { value: 150, date: "2026-11-30", source: "declarado" });
 });
 
-test("F2 · hueco H8: un saldo sin fecha (modo «Auto por fecha») se rotula «Saldo declarado» y la fecha sale vacía", () => {
+test("F2 · H8: un saldo sin fecha (modo «Auto por fecha») no se rotula como declarado: «sin fecha»; el origen solo si se puede comprobar", () => {
   const known = Pulse.knownBalance({ declared: { value: 500, date: "" }, statement: null });
-  assert.deepEqual(known, { value: 500, date: "", source: "declarado" });
+  assert.deepEqual(known, { value: 500, date: "", source: "declarado" }, "el motor no cambia");
   const v = entorno({ cuentas: [cuenta("c1", "Cuenta sintética 1", known)] });
-  assert.match(v.previsionControlCuentas(vacioOcurrencias, "2026-12-01"), /<small>Saldo declarado · <\/small>/);
+  const html = v.previsionControlCuentas(vacioOcurrencias, "2026-12-01");
+  assert.match(html, /<dt>Cuenta sintética 1<\/dt><dd>500,00 €\s*<small>sin fecha<\/small>/);
+  assert.doesNotMatch(html, /Saldo declarado/);
+  assert.doesNotMatch(html, / · <\/small>/, "nunca un rótulo con la fecha vacía");
 });
 
 test("F2 · hueco H9: knownBalance convierte un declarado null en 0 (Number(null) es finito): ausente pasa a cero", () => {
@@ -292,7 +320,7 @@ test("F2 · hueco H9: knownBalance convierte un declarado null en 0 (Number(null
 // Próximos movimientos del plan (canonical-ocurrencias.js sobre el motor diario).
 // ------------------------------------------------------------------------------------------------------------------------------------
 
-test("F2 · próximos movimientos: hasta cinco, con signo, certeza y la ventana de la Agenda; sin traspasos ni importes < 0,50", () => {
+test("F2 · próximos movimientos y H10: hasta cinco, con signo, certeza y la ventana de la Agenda a la vista; sin traspasos ni importes < 0,50", () => {
   const ev = (kind, label, amount, confidence = "declared") => ({ kind, label, amount, confidence });
   const fila = (date, events) => ({ date, total: 1000, events, points: [{ total: 1000 }, ...events.map(() => ({ total: 1000 }))] });
   const rows = [
@@ -310,7 +338,9 @@ test("F2 · próximos movimientos: hasta cinco, con signo, certeza y la ventana 
   assert.match(lista, /Cobro sintético<small>Día conocido<\/small><\/span>\s*<strong>\+500\s€<\/strong>/);
   assert.match(lista, /Pago sintético 1<small>Día estimado<\/small><\/span>\s*<strong>−40\s€<\/strong>/);
   assert.doesNotMatch(lista, /Traspaso|Céntimos|Pago sintético 5/);
-  assert.match(html, /en los próximos 30 días/);
+  assert.match(html, /en los próximos 30 días: la ventana es la misma que tiene elegida la Agenda/);
+  assert.match(html, /<h3>Próximos movimientos del plan · próximos 30 días<\/h3>/, "H10: la ventana heredada se ve en el bloque");
+  assert.match(v.previsionControlCuentas({ items: [], dias: 90 }, "2026-12-01"), /próximos 90 días<\/h3>/);
   assert.match(v.previsionControlCuentas(vacioOcurrencias, "2026-12-01"), /<p>Sin cobros ni pagos con fecha en este periodo\.<\/p>/);
 });
 
@@ -320,4 +350,15 @@ test("F2 · acciones de Control: saldos, extracto, movimientos y Previsión/Agen
   assert.match(html, /data-prevision-v2-nav="datos-importar">Importar extracto</);
   assert.match(html, /data-prevision-v2-nav="movements">Ver movimientos reales</);
   assert.match(html, /data-control-agenda>Ver la previsión</, "sin ?agenda=1, «Ver la previsión»");
+});
+
+test("F2 · H12: el panel ya no es una región viva entera; una línea de estado breve anuncia el mes al cambiarlo o al volver", () => {
+  const html = read("index.html");
+  const seccion = html.slice(html.indexOf('<section class="view-section" id="control-cuentas"'), html.indexOf("</section>", html.indexOf('id="control-cuentas"')));
+  assert.match(seccion, /<p class="sr-only" id="controlEstado" role="status"><\/p>/);
+  assert.match(seccion, /<article class="control-cuentas e19-card">/);
+  assert.doesNotMatch(seccion, /aria-live/, "el repintado no lee el panel entero");
+  const init = prevision.slice(prevision.indexOf("function previsionControlMesDeUrl("), prevision.indexOf("function previsionV2Init("));
+  assert.match(init, /previsionControlAnuncia\(`Mostrando \$\{planV2MonthName\(previsionControlClave\)\}\.`\);/);
+  assert.match(init, /previsionControlAnuncia\(`Mostrando \$\{planV2MonthName\(origen\.dataset\.controlEditar\)\}, recalculado con lo editado en Plan · Mes\.`\);/);
 });

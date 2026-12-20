@@ -116,3 +116,24 @@
   font-weight: 500;
   color: var(--e19-muted);
 }
+
+/* F2 · prototipo interactivo: estado del mes (candado y firma por separado) y marcas de borrador y de registro parcial, en texto. */
+#control-cuentas .control-mes-estado {
+  margin: 6px 0 10px;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+#control-cuentas .control-fila > span > small {
+  font-weight: 500;
+}
+
+/* F2 · H7: «‹ Volver a Control financiero» en Plan · Mes cuando se llegó desde Control. */
+#plan .control-volver {
+  margin: 0 0 12px;
+}
+
+#plan .control-volver button {
+  min-height: 44px;
+  white-space: normal;
+}
