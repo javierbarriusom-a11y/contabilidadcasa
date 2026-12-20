@@ -176,20 +176,27 @@ function hoyV2FichaModelo({ hoy, asOf, margin, hastaCobro = null, payday = null,
   const diferencia = Math.abs(desfase) >= 0.5
     ? `La previsión de Plan parte de ${money(apertura)}, ${money(Math.abs(desfase))} ${desfase > 0 ? "más" : "menos"} que vuestro saldo: allí cada día sale ${money(Math.abs(desfase))} más ${desfase > 0 ? "alto" : "bajo"}.`
     : "";
-  return { periodo, fuente: `${fuente}${calendario}`, base, diferencia, fechaDesglose: hastaCobro?.date || "", cierre: eom.available ? `Al cierre del ${hoyV2DayMonth(finMes)}, según el plan.` : "" };
+  return { periodo, fuente: `${fuente}${calendario}`, base, diferencia, fechaDesglose: hastaCobro?.date || "", cierre: eom.available ? `Al ${hoyV2DayMonth(finMes)}, según el plan.` : "" };
 }
 
 function hoyV2FichaHtml(ficha) {
   const fila = (dt, dd) => (dd ? `<div><dt>${escapeHtml(dt)}</dt><dd>${escapeHtml(dd)}</dd></div>` : "");
   const verDia = ficha.fechaDesglose ? `Ver el ${hoyV2DayMonth(ficha.fechaDesglose)} en la previsión` : "Ver la previsión";
-  return `<div class="hoy-v2-ficha" data-hoy-v2-ficha>
+  // Plegada (N38: Hoy no puede crecer más de un 5 % de texto ni un 12 % de alto a 390 px). Se recuerda abierta mientras dure la visita.
+  return `<details class="hoy-v2-ficha" data-hoy-v2-ficha${typeof hoyV2FichaAbierta !== "undefined" && hoyV2FichaAbierta ? " open" : ""}>
+    <summary>Origen de la cifra</summary>
     <dl>${fila("Período", ficha.periodo)}${fila("Fuente", ficha.fuente)}${fila("Base", ficha.base)}${fila("Frente a Plan", ficha.diferencia)}</dl>
     <div class="hoy-v2-desglose" role="group" aria-label="Desglose de la cifra">
       <button type="button" class="e19-btn e19-btn-secondary" data-hoy-v2-desglose="prevision" data-fecha="${escapeHtml(ficha.fechaDesglose)}">${escapeHtml(verDia)} ›</button>
       <button type="button" class="e19-btn e19-btn-secondary" data-hoy-v2-desglose="control">Saldos y origen en Control ›</button>
     </div>
-  </div>`;
+  </details>`;
 }
+
+let hoyV2FichaAbierta = false;
+globalThis.document?.addEventListener?.("toggle", (event) => {
+  if (event.target?.matches?.("[data-hoy-v2-ficha]")) hoyV2FichaAbierta = event.target.open;
+}, true);
 
 /** F2 · abre Plan › Previsión con el día del mínimo fijado en el panel del día (FX-10). «Atrás» del navegador vuelve a Hoy. */
 function hoyV2AbrirDesglose(destino, fecha = "") {

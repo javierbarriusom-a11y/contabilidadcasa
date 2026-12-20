@@ -124,7 +124,7 @@ test("Sin la cifra hasta cobrar (v2 o faltan datos): el período dice que manda 
 test("F1 A/B: cierre mensual y mínimo hasta cobrar son cifras distintas, con su rótulo y coherentes", () => {
   const ficha = hoyV2FichaModelo({ ...base, hastaCobro, payday, manual: true });
   // El cierre es el del motor mensual (1.650, anclado al plan) y su rótulo dice período y base; el titular, el mínimo hasta cobrar.
-  assert.equal(ficha.cierre, "Al cierre del 31 de marzo, según el plan.");
+  assert.equal(ficha.cierre, "Al 31 de marzo, según el plan.");
   assert.equal(margin.endOfMonth.projected, 1650);
   assert.notEqual(hastaCobro.value, margin.endOfMonth.margin, "no son la misma cifra");
   // F1 A: la diferencia entre el titular y la misma lectura sin ajustar al saldo es exactamente el desfase de apertura.

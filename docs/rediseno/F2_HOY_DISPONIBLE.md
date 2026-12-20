@@ -21,7 +21,7 @@ Debajo de la frase de la cifra protagonista hay ahora una ficha «de dónde sale
 >
 > [Ver el 7 de enero en la previsión ›] [Saldos y origen en Control ›]
 >
-> **Fin de diciembre** 13.020 € · 11.520 € sobre el suelo · *Al cierre del 31 de diciembre, según el plan.*
+> **Fin de diciembre** 13.020 € · 11.520 € sobre el suelo · *Al 31 de diciembre, según el plan.*
 
 | Capturas (Tabler, escala 2) | |
 |---|---|
@@ -96,6 +96,6 @@ La e2e de F2 comprueba a 390 y 1440 px: textos de la ficha, rótulo del cierre, 
 ## Para decidir (Codex)
 
 1. **Etiqueta del titular en v2.** En v2, con cobro futuro, el titular se llama «Disponible hasta cobrar» pero la cifra es el cálculo anterior (la menor entre hoy y fin de mes). Es así desde antes de F2 (`kicker` de `hoyV2Hero`); la ficha ahora lo aclara, pero la etiqueta sigue siendo engañosa. No se ha cambiado porque cambiaría un texto probado de v2.
-2. **«Fin de ‹mes›» se mantiene** como etiqueta (la fijan `qa1` y la decisión D-N4); el período y la base van en una línea aparte («Al cierre del ‹día›, según el plan.») en lugar de renombrarla «Cierre previsto de ‹mes›».
+2. **«Fin de ‹mes›» se mantiene** como etiqueta (la fijan `qa1` y la decisión D-N4); el período y la base van en una línea aparte («Al ‹día›, según el plan.») en lugar de renombrarla «Cierre previsto de ‹mes›».
 3. **Altura a 390 px.** La ficha añade unos 390 px de alto a la tarjeta y baja el gráfico. Alternativa: plegarla en un `<details>` con un resumen de una línea. No se ha hecho porque el encargo pide la fecha, la fuente y la base a la vista.
 4. **«Frente a Plan»** muestra la diferencia de partida (F1 A). Si Codex prefiere no enseñarla en Hoy, se quita sin tocar nada más.

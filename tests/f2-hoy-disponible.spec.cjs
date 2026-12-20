@@ -15,6 +15,14 @@ async function abrirHoy(page) {
   await expect(page.locator("#hoyV2 [data-hoy-v2-ficha]")).toBeVisible({ timeout: 20000 });
 }
 
+// La ficha va plegada (N38, techo de altura de Hoy a 390 px): se abre con teclado desde su resumen.
+async function abrirFicha(page, ficha) {
+  await expect(ficha).not.toHaveAttribute("open", "");
+  await ficha.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(ficha).toHaveAttribute("open", "");
+}
+
 for (const width of [390, 1440]) {
   test(`F2 · Hoy: disponible hasta cobrar con fecha, fuente y base, y cierre aparte, a ${width} px`, async ({ page }) => {
     test.setTimeout(150000);
@@ -31,6 +39,9 @@ for (const width of [390, 1440]) {
     const fila = (dt) => ficha.locator("dl > div").filter({ has: page.locator("dt", { hasText: dt }) }).locator("dd");
     await expect(hero.locator(".hoy-v2-kicker")).toContainText("Disponible hasta cobrar");
     await expect(hero.locator(".hoy-v2-figure")).toHaveText("7.555 €");
+    await expect(ficha.locator("summary")).toHaveText("Origen de la cifra");
+    expect(await ficha.locator("summary").evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await abrirFicha(page, ficha);
     await expect(hero.locator(".hoy-v2-sentence")).toContainText("Mínimo previsto el 7 de enero.");
     await expect(fila("Período")).toHaveText("De hoy hasta justo antes del cobro del 8 de enero (fecha del calendario del plan).");
     await expect(fila("Fuente")).toHaveText("Saldo estimado del 16 de diciembre (aún sin saldo real declarado). El mínimo sale del calendario de cobros y pagos del plan.");
@@ -40,7 +51,7 @@ for (const width of [390, 1440]) {
     // Cierre mensual y mínimo hasta cobrar: dos cifras, dos rótulos.
     const cierre = hero.locator(".hoy-v2-stat-prevision");
     await expect(cierre.locator("span").first()).toHaveText("Fin de diciembre");
-    await expect(cierre.locator(".hoy-v2-stat-base")).toHaveText("Al cierre del 31 de diciembre, según el plan.");
+    await expect(cierre.locator(".hoy-v2-stat-base")).toHaveText("Al 31 de diciembre, según el plan.");
     await expect(cierre).toContainText("13.020 €");
 
     // Dianas, letra y desborde.
@@ -86,9 +97,11 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/#home$/);
     await expect(hero.locator(".hoy-v2-figure")).toHaveText("7.555 €");
 
-    // Recarga: la ficha sigue.
+    // Recarga: la ficha sigue (plegada otra vez).
     await page.reload();
-    await expect(fila("Período")).toContainText("8 de enero", { timeout: 20000 });
+    await expect(ficha).toBeVisible({ timeout: 20000 });
+    await abrirFicha(page, ficha);
+    await expect(fila("Período")).toContainText("8 de enero");
 
     // Cifras ocultas: lo nuevo también se tapa.
     const ojo = page.locator("#ocultarCifrasToggle");
@@ -119,6 +132,7 @@ test("F2 · v2 conserva la ficha y los mismos accesos que Tabler", async ({ page
   const ficha = page.locator("#hoyV2 [data-hoy-v2-ficha]");
   await expect(ficha).toBeVisible({ timeout: 20000 });
   await expect(page.locator("html")).not.toHaveAttribute("data-tabler", "1");
+  await abrirFicha(page, ficha);
   // En v2 el titular es el cálculo anterior (la menor entre hoy y el cierre): la ficha lo dice.
   await expect(ficha.locator("dd").first()).toContainText("Hoy y el cierre del 31 de diciembre: cuenta la menor de las dos");
   await expect(ficha.locator("[data-hoy-v2-desglose]")).toHaveCount(2);
@@ -133,6 +147,7 @@ test("F2 · capturas de Hoy", async ({ browser }) => {
     const page = await context.newPage();
     await abrirHoy(page);
     await page.mouse.move(0, 0);
+    await page.locator("#hoyV2 [data-hoy-v2-ficha]").evaluate((el) => { el.open = true; });
     // A 390 px la tarjeta es más alta que la pantalla: se esconden solo para la foto la cabecera fija, la barra y «Añadir», que la tapan.
     await page.addStyleTag({ content: "#barraDestinosV2, #anadirFabV2, #primarySidebar { visibility: hidden !important; }" });
     await page.locator("#hoyV2 .hoy-v2-hero").screenshot({ path: path.join(__dirname, "..", "docs", "rediseno", "f2-capturas", `hoy-${width}.png`) });

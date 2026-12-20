@@ -8246,6 +8246,15 @@
   padding-top: 12px;
   border-top: 1px solid var(--e19-border);
 }
+:root[data-tema="v2"] .hoy-v2-ficha > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--e19-accent);
+}
 :root[data-tema="v2"] .hoy-v2-ficha dl {
   display: grid;
   gap: 6px;
