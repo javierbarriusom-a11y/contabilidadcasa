@@ -60,7 +60,7 @@ test("PV-6 · propuesta: dispersa → la prudente (pago: la más temprana; cobro
   assert.equal(pago.criterio, "prudente");
   assert.equal(pago.disperso, true);
   assert.equal(pago.dia, 3);
-  assert.match(C.propuestaTexto(pago), /días dispersos \(3, 20 y 11\).*el día 3, el más temprano, por prudencia/);
+  assert.match(C.propuestaTexto(pago), /días dispersos \(3, 20 y 11\): no hay un día fijo\. Sugerencia prudente: el día 3, el más temprano visto\. Si sabéis el día exacto, ponedlo con «Otra fecha»\./);
   const cobro = C.proponerDia(movs, { today: HOY, kind: "income" });
   assert.equal(cobro.dia, 20);
 });
@@ -174,7 +174,8 @@ test("PV-6 · confirmar escribe SOLO el día de cargo de la partida (ningún imp
   assert.equal(CD.setDay(otra, "expense|seguro", previo.series["expense|seguro"].day, { source: "declarado", now: "x" }).series["expense|seguro"].day, "eom");
   // La vista escribe con saveChargeDays (el almacén de siempre) y nada más: ni el plan ni los importes.
   const vista = read("views/cola-fechas.js");
-  assert.match(vista, /saveChargeDays\(\[\[serie, dia === "" \? "" : String\(dia\), source\]\], aviso\)/);
+  assert.match(vista, /const cambio = \[serie, dia === "" \? "" : String\(dia\), source\];/);
+  assert.match(vista, /g\(\)\.saveChargeDays\(\[cambio\], aviso\)/, "un solo cambio, de una sola serie");
   assert.doesNotMatch(vista, /seriesOverrides|customPlanningRows|storageSet|localStorage/);
 });
 
@@ -188,4 +189,62 @@ test("PV-6 · cableado: tras «Por revisar» en Previsión, solo con ?v3=1, en l
   assert.ok(prev.indexOf("FinanceColaFechas?.html(") > prev.indexOf("${previsionV2PorRevisarHtml({ rows, today, floor })}"));
   assert.match(read("views/cola-fechas.js"), /d\.v3 === "1" && d\.tema === "v2"/);
   assert.equal(C.html({ rows: [], today: HOY, floor: 0 }), "", "sin navegador (y sin ?v3=1) no pinta nada");
+});
+
+// Revisión de Codex en #883: «Deshacer» compara lo que quedó guardado con lo que hay ahora; si la serie cambió después, la conserva y avisa.
+test("PV-6 · deshacer: restaura la entrada previa EXACTA solo si la serie sigue como quedó al confirmar", () => {
+  const previo = { day: "eom", source: "declarado", updatedAt: "2027-01-02T08:00:00Z" };
+  const guardado = { day: 2, source: "sugerido", updatedAt: "2027-03-10T10:00:00Z" };
+  assert.deepEqual(C.planDeshacer({ actual: { ...guardado }, guardado, previo }), { restaurar: true, entrada: previo }, "igual: vuelve la previa con su fuente y su hora");
+  assert.deepEqual(C.planDeshacer({ actual: { ...guardado }, guardado, previo: null }), { restaurar: true, entrada: null }, "sin día previo: se quita");
+  for (const actual of [
+    { ...guardado, day: 10 },
+    { ...guardado, source: "declarado" },
+    { ...guardado, updatedAt: "2027-03-10T10:05:00Z" }, // el mismo día vuelto a guardar en Partidas también es una edición posterior
+    null, // la quitaron en Partidas («sin indicar»)
+  ]) assert.deepEqual(C.planDeshacer({ actual, guardado, previo }), { restaurar: false, motivo: "cambiada" }, JSON.stringify(actual));
+  assert.equal(C.mismaEntrada({ day: 2, source: "sugerido", updatedAt: "x" }, { day: "2", source: "sugerido", updatedAt: "x" }), true);
+  assert.equal(C.mismaEntrada(null, null), true);
+});
+
+test("PV-6 · deshacer sobre el almacén: A editada después se conserva; B cambiada no se toca al deshacer A", () => {
+  const A = "expense|seguro";
+  const B = "expense|gimnasio";
+  const inicial = CD.setDay({ series: {} }, B, "5", { source: "declarado", now: "t0" });
+  // Confirmar A desde la cola: se guarda lo que quedó para A.
+  const tras = CD.setDay(inicial, A, "2", { source: "sugerido", now: "t1" });
+  const previoA = inicial.series[A] || null;
+  const guardadoA = tras.series[A];
+  // Caso 1: A se cambia después (Plan › Partidas) → deshacer no escribe.
+  const editada = CD.setDay(tras, A, "12", { source: "declarado", now: "t2" });
+  assert.deepEqual(C.planDeshacer({ actual: editada.series[A], guardado: guardadoA, previo: previoA }), { restaurar: false, motivo: "cambiada" });
+  // Caso 2: B se cambia después → deshacer A la quita (no tenía día) y B queda exactamente como la dejaron.
+  const conB = CD.setDay(tras, B, "20", { source: "declarado", now: "t3" });
+  const plan = C.planDeshacer({ actual: conB.series[A], guardado: guardadoA, previo: previoA });
+  assert.deepEqual(plan, { restaurar: true, entrada: null });
+  const deshecho = CD.setDay(conB, A, "", { source: "declarado" });
+  assert.equal(deshecho.series[A], undefined);
+  assert.deepEqual(deshecho.series[B], { day: 20, source: "declarado", updatedAt: "t3" });
+  // Con día previo, vuelve idéntico (día, fuente y hora) gracias a la hora que pasa «Deshacer».
+  const conPrevio = CD.setDay(inicial, A, "eom", { source: "declarado", now: "t-1" });
+  const tras2 = CD.setDay(conPrevio, A, "2", { source: "sugerido", now: "t1" });
+  const plan2 = C.planDeshacer({ actual: tras2.series[A], guardado: tras2.series[A], previo: conPrevio.series[A] });
+  assert.deepEqual(CD.setDay(tras2, A, plan2.entrada.day, { source: plan2.entrada.source, now: plan2.entrada.updatedAt }), conPrevio);
+  // saveChargeDays acepta esa hora (cuarto elemento) y, sin ella, pone la de ahora.
+  assert.match(read("partidas-ui.js"), /\[key, value, source, now\]\) => engine\.setDay\(current, key, value, \{ source, now: now === undefined \? new Date\(\)\.toISOString\(\) : now \}\)/);
+});
+
+test("PV-6 · cobros fuera (aplazados hasta definir su almacenamiento); alcance a la vista antes de confirmar; N164 sin accesos nuevos", () => {
+  const rows = filas({ eventos: [] });
+  const items = [
+    item({ serie: "income|extra", kind: "income", label: "Cobro ficticio", date: "2027-04-08", amount: 300 }),
+    item({ serie: "expense|seguro", label: "Seguro ficticio", date: "2027-04-08", amount: 90 }),
+  ];
+  assert.deepEqual(C.construir({ rows, today: HOY, items }).cola.map((c) => c.serie), ["expense|seguro"]);
+  const vista = read("views/cola-fechas.js");
+  assert.match(vista, /Se aplicará a todos los meses de esta partida\.<\/strong> Para mover solo una fecha, usa la Agenda \(«Mover fecha · Solo esta vez»\)/);
+  assert.match(vista, /aria-describedby="colaFechasAlcance"/);
+  assert.ok(vista.indexOf("${alcanceHtml()}") < vista.indexOf('<div class="cola-fechas-acciones">'), "el alcance va antes de las acciones");
+  assert.doesNotMatch(read("views/prevision-v2.js"), /FinanceColaFechas\?\.accesoHtml|data-cola-fechas-accion="ir"/, "«Por revisar» (N164) sin accesos nuevos");
+  assert.doesNotMatch(vista, /accesoHtml/);
 });

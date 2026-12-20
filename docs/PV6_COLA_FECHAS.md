@@ -26,7 +26,10 @@ Plan › Previsión (con `?v3=1`), bajo «¿Llego?», inmediatamente después de
    bajaría unos X €», o «no cambiaría: confirmarla mejora la calidad de la fecha, no el margen».
 6. **Si confirmáis el día X (todos los meses):** la vista previa de N75 «Qué pasará con el suelo» (punto más bajo ahora/después/diferencia, cuenta
    corriente si tiene mínimo, saldo a 12 meses), calculada con el **mismo motor** de la previsión **en seco**: no escribe nada.
-7. Acciones:
+7. **Alcance, a la vista antes de confirmar** (junto a las acciones y ligado a «Confirmar» con `aria-describedby`): «**Se aplicará a todos los meses de
+   esta partida.** Para mover solo una fecha, usa la Agenda («Mover fecha · Solo esta vez»)». Si la Agenda y su editor de PV-1 están en la página
+   (`?agenda=1` con el piloto que lo habilita), sigue «Ir a la Agenda» (lleva el foco a su buscador); si no, «(en prueba: aquí no está a la vista)».
+8. Acciones:
    - **Confirmar el día X** → guarda el día de cargo de la partida (el de Plan › Partidas, WP-08) con fuente «sugerido» (propuesta aceptada). Si el
      cambio deja la previsión bajo el suelo, el botón es «Confirmar el día X…» y pide un segundo toque («Sí, confirmar aunque baje del suelo», el freno de
      N135, 10 s). Tras guardar: «Hecho: «…» se carga el día X todos los meses…» con **Deshacer** y el foco en el aviso; la partida sale de la cola sola
@@ -34,17 +37,26 @@ Plan › Previsión (con `?v3=1`), bajo «¿Llego?», inmediatamente después de
    - **Otra fecha** → campo del 1 al 31 y «Fin de mes», «Ver qué pasaría» (misma simulación) y «Confirmar el día Y» (fuente «declarado»). «Cancelar»
      devuelve el foco a «Otra fecha».
    - **Saltar** → no escribe nada; la partida sale de la cola **en esta visita** (vuelve al recargar). Cuando se han saltado todas: «Volver a verlas».
-8. **Deshacer** deja el día como estaba (sin día → vuelve a la fecha estimada; con un día anterior → ese día con su fuente). La partida vuelve a la cola.
-   Tras recargar, el día confirmado sigue (es el almacén de siempre) y se cambia en Plan › Partidas, como N128/N170.
+9. **Deshacer** (revisión de Codex en #883): al confirmar se guarda **lo que de verdad quedó en el almacén para esa serie** (día, fuente y hora). Al
+   deshacer se relee el almacén:
+   - si la entrada de esa serie **sigue igual**, se restaura la previa **exactamente** (día, fuente y hora; sin día previo, se quita y vuelve la fecha
+     estimada) y la partida vuelve a la cola;
+   - si **cambió después** (Plan › Partidas, la Agenda, otra confirmación; también si se volvió a guardar el mismo día o se quitó), **no se escribe nada**:
+     se conserva la edición posterior y el aviso (`role="status"`, con el foco) dice «No se ha deshecho: el día de «X» se cambió después (ahora, el día N).
+     Se conserva ese cambio; si queréis otro, cambiadlo en Plan › Partidas.». No se ofrece un segundo «Deshacer».
+   - Nunca se lee ni se escribe otra serie: `saveChargeDays` recibe un único cambio, el de esa clave. Para dejar la hora previa idéntica,
+     `saveChargeDays` acepta como cuarto elemento opcional la hora que se guarda (sin él, la de ahora, como siempre).
+   Tras recargar, el día confirmado (o la edición posterior) sigue: es el almacén de siempre, y se cambia en Plan › Partidas, como N128/N170.
 
-Acceso: en «Por revisar» (N164), cuando hay pagos estimados con partida, una línea «Confirmar las fechas estimadas de una en una» lleva el foco a la cola.
+Acceso: la tarjeta propia en Previsión, tras «Por revisar». **N164 y Hoy sin plegados ni accesos nuevos** (revisión de Codex en #883: el enlace «Confirmar
+las fechas estimadas de una en una» que había dentro de «Por revisar» se ha quitado; la cola sigue siendo alcanzable en su tarjeta, que está justo debajo).
 **Los cinco enlaces de N164 y el bloque de N170 no se tocan.**
 
 ## 3. Estados
 
 | Estado | Qué se ve |
 |---|---|
-| Sin `?v3=1` | Nada (ni la tarjeta ni el acceso). |
+| Sin `?v3=1` | Nada. |
 | Vacío | «No hay fechas por confirmar: todos los pagos de los próximos 12 meses tienen un día conocido.» |
 | Todas saltadas | «Habéis saltado las N que quedaban; no se ha guardado nada.» + «Volver a verlas». |
 | Sin historial | «Sin movimientos de esta partida en los extractos: no hay un día que proponer…»; no hay «Confirmar» hasta escribir un día en «Otra fecha». |
@@ -54,6 +66,7 @@ Acceso: en «Por revisar» (N164), cuando hay pagos estimados con partida, una l
 | Sin simulación | La vista de N75 dice «No he podido simular el efecto sobre el suelo…»; confirmar sigue disponible y se deshace. |
 | Error al preparar la cola | «No se ha podido preparar la cola de fechas. La previsión no ha cambiado.» + «Reintentar». |
 | Error al guardar | «No se ha podido guardar el día. No ha cambiado nada: volved a intentarlo.» |
+| Deshacer tras un cambio posterior | «No se ha deshecho: el día de «X» se cambió después (ahora, …). Se conserva ese cambio…»; sin escribir y sin segundo «Deshacer». |
 
 ## 4. La métrica del orden y por qué
 
@@ -89,14 +102,16 @@ Por qué esta y no otras:
 - Todos el último día de su mes → «fin de mes».
 - Concentrados (≤ 3 días entre el primero y el último) → el día habitual (mediana, como N170). Texto: «Los últimos 3 meses se cargó los días 15, 16 y 15:
   se propone el día 15.»
-- Dispersos → **el más prudente** (pago: el más temprano) y se dice: «…en días dispersos (3, 20 y 11): se propone el día 3, el más temprano, por prudencia.»
-  *Decisión para Codex/propietario (§8 a).*
+- Dispersos → **sugerencia prudente explícita** (pago: el más temprano visto) y se dice así: «…en días dispersos (3, 20 y 11): no hay un día fijo.
+  Sugerencia prudente: el día 3, el más temprano visto. Si sabéis el día exacto, ponedlo con «Otra fecha».» Codex (#883) pide mantenerla así.
+- **Fuente al guardar:** «sugerido» si se confirma la propuesta (también la prudente); «declarado» si el día se escribe en «Otra fecha» (o «Fin de mes»).
+  Comprobado en la e2e (`source` en el almacén).
 
 ## 6. Accesibilidad
 
 - Todo con botones nativos; dianas ≥ 44 px (`tema-v2.css`, bloque PV-6); letra ≥ 11 px; a 390 px las acciones ocupan una fila cada una y nada se sale
   de la tarjeta (la tabla de N75 heredaba el `table { min-width: 1120px }` genérico: se anula **solo dentro de la cola**).
-- Foco: «Otra fecha» → al campo; «Ver qué pasaría» y «Fin de mes» → a «Confirmar»; «Cancelar» → a «Otra fecha»; «Saltar» → a la siguiente partida;
+- Foco: «Otra fecha» → al campo; «Ir a la Agenda» → a su buscador; «Ver qué pasaría» y «Fin de mes» → a «Confirmar»; «Cancelar» → a «Otra fecha»; «Saltar» → a la siguiente partida;
   «Confirmar» y «Deshacer» → al aviso. Un día fuera de 1–31 deja el foco en el campo con «Escribe un día del 1 al 31.».
 - Anuncios: un `role="status"` fijo en la tarjeta (los avisos) además de `announceStatus`; la vista de N75 trae el suyo.
 - Texto además de color: ◐ «día estimado», ✓ ▲ ✖ de N75 con su frase.
@@ -107,12 +122,13 @@ Por qué esta y no otras:
 
 | Fichero | Qué |
 |---|---|
-| `views/cola-fechas.js` (nuevo) | Parte pura (`proponerDia`, `propuestaTexto`, `peorDia`, `efectoEnMinimo`, `construir`) y pintado/acciones (`html`, `accesoHtml`, delegación de clics propia). |
-| `views/prevision-v2.js` | Dos líneas: la tarjeta tras «Por revisar» y el acceso dentro de «Por revisar». Nada más (la rama `claude/f4-llegara-tarde` toca este fichero). |
+| `views/cola-fechas.js` (nuevo) | Parte pura (`proponerDia`, `propuestaTexto`, `peorDia`, `efectoEnMinimo`, `construir`, `mismaEntrada`, `planDeshacer`) y pintado/acciones (`html`, delegación de clics propia). |
+| `views/prevision-v2.js` | Una línea: la tarjeta tras «Por revisar». (El acceso dentro de «Por revisar» se quitó en la revisión de #883.) La rama `claude/f4-llegara-tarde` toca este fichero. |
+| `partidas-ui.js` | `saveChargeDays` acepta un cuarto elemento opcional por cambio, la hora que se guarda (solo «Deshacer» de PV-6); sin él, igual que siempre. |
 | `tema-v2.css` | Bloque PV-6 al final (dianas, desborde, tabla de N75 dentro de la cola). |
 | `index.html`, `service-worker.js`, `tools/build-public-site.mjs` | El script nuevo (después de `views/prevision-v2.js`, antes de `app.js`), en la caché sin conexión y en la web publicada. `?v=` subidos. |
-| `tests/pv6-cola-fechas.test.cjs` | 9 unitarias con datos sintéticos. |
-| `tests/pv6-cola-fechas.spec.cjs` | 4 e2e (390 y 1440 px), registradas en el proyecto `e2e` de `playwright.config.cjs`. |
+| `tests/pv6-cola-fechas.test.cjs` | 12 unitarias con datos sintéticos (3 nuevas en la revisión: `planDeshacer`, deshacer sobre el almacén con A editada y con B cambiada, cobros fuera + alcance + N164 sin accesos). |
+| `tests/pv6-cola-fechas.spec.cjs` | 6 e2e (5 pasadas seguidas con `--repeat-each=5`: 30/30) (390 y 1440 px), registradas en el proyecto `e2e` de `playwright.config.cjs`; 2 nuevas en la revisión: confirmar A → cambiar A en Plan › Partidas → deshacer (se conserva y se avisa) y confirmar A → cambiar B → deshacer A (A sin día, B idéntica), las dos con recarga. |
 
 Reutilizado, sin duplicar: ocurrencias y `porQue` (`canonical-ocurrencias.js`), historial por partida (`previsionV2AgendaRealesMapa`), vista previa y
 freno (`previsionV2VistaPrevia`, `previsionV2VistaPideConfirmar`, `previsionV2Peligro`), almacén y guardado (`saveChargeDays`, `canonical-charge-days.js`),
@@ -120,18 +136,19 @@ partidas repartidas (`chargeDayRows().spread`).
 
 ## 8. Decisiones para Codex (y, donde se indica, el propietario)
 
-a. **Propuesta con días dispersos:** propongo el más temprano (prudente) y lo digo; la alternativa es no proponer y pedir «Otra fecha». Toca un criterio
-   financiero menor (prudencia): **consulta al propietario** si se prefiere la mediana.
+a. **Propuesta con días dispersos:** **resuelta por Codex (#883):** se mantiene el más temprano como «sugerencia prudente» explícita.
 b. **Fuente al confirmar:** «sugerido» para la propuesta aceptada y «declarado» para «Otra fecha», que Plan › Partidas ya distingue («propuesta aceptada»).
 c. **Alcance «todos los meses»:** confirmar fija el día de la **partida** (WP-08), no de una ocurrencia. Es lo que pide «muchas fechas siguen en el 8». La
-   ocurrencia suelta ya tiene «Mover fecha · Solo esta vez» (PV-1) en la Agenda.
-d. **Cobros estimados** fuera de esta primera entrega: el motor no tiene día declarado para cobros (solo el aprendido de N57 y las reglas) y solo caen en
+   ocurrencia suelta tiene «Mover fecha · Solo esta vez» (PV-1) en la Agenda. **Desde la revisión de #883, el alcance se dice antes de confirmar** (§2.7).
+d. **Cobros estimados: aplazados hasta definir su almacenamiento** (Codex, #883). La cola solo admite pagos (`construir` descarta `kind !== "outflow"`;
+   unitaria y e2e lo comprueban). Motivo: el motor no tiene día declarado para cobros (solo el aprendido de N57 y las reglas) y solo caen en
    estimación los cobros sin regla. La parte pura ya admite `kind: "income"` (peor día: el más tardío). Falta decidir con qué se guarda (PV-1 por
    ocurrencia o un día de cobro nuevo).
 e. **Presentación:** la tarjeta usa componentes existentes (`e19-card`, `e19-btn`, `hoy-v2-link`, la vista de N75) y un bloque CSS mínimo. Si Codex quiere
    otra jerarquía (p. ej. la cola dentro de «Por revisar» o en la Agenda nueva), el contrato es `FinanceColaFechas.html({ rows, today, floor })`.
-f. **Hallazgo fuera de alcance:** la tabla de N75 (`.prev-v2-vista-tabla`) hereda el `min-width: 1120px` genérico de `styles.css`. Dentro de la cola lo
-   anulo; dónde más aparece (Agenda N170, «Ajustar») no lo he tocado.
+f. **Hallazgo fuera de alcance, documentado aparte:** `docs/N75_TABLA_DESBORDE_2026-12-20.md`. La tabla de N75 (`.prev-v2-vista-tabla`) hereda el
+   `min-width: 1120px` genérico de `styles.css`; medido a 390 px en la Agenda (N170) y en «Ajustar»: las columnas de cifras quedan fuera de la pantalla
+   (recorta la página, así que `scrollWidth` no lo detecta). Dentro de la cola está anulado; fuera, **pendiente de Codex**.
 
 ## 9. Propuestas que NO se han hecho (requieren decisión del propietario)
 
@@ -143,8 +160,14 @@ f. **Hallazgo fuera de alcance:** la tabla de N75 (`.prev-v2-vista-tabla`) hered
 
 ## 10. Pendientes
 
-- Cobros estimados (§8 d).
-- Hoy (§9).
+- Cobros estimados (§8 d): aplazados hasta definir su almacenamiento.
+- Hoy (§9): sin accesos nuevos.
+- N75 fuera de la cola: `docs/N75_TABLA_DESBORDE_2026-12-20.md` (Codex).
+- Tras integrar #882: repetir PV-6, teclado, privacidad y móvil (petición de Codex), sin duplicar el archivo histórico de la entrada 543 (ya se llama
+  como en #882: `docs/historial/PROJECT_STATE_arch_25-de-noviembre-de-2026-543-una-sola-fecha-de-libre-de-deuda.md`, mismo contenido).
 - Contar cuántas se confirman y cuántas se saltan en el medidor (hoy cuenta como «acción» de `prevision-v2`).
 - «Saltar» solo dura la visita; si el hogar quiere «no volver a preguntar por esta», hace falta un almacén (decisión).
 - WebKit (solo en CI).
+- Nota de pruebas (CI de 38a876be): la e2e «solo cambian los días de cargo» fallaba en CI porque la partida sintética vivía solo en memoria y el guardado
+  completo diferido (900 ms tras cualquier escritura) la guardaba después de confirmar. Ahora la siembra la guarda y las fotos esperan a que el
+  almacenamiento esté estable; se excluyen solo cachés derivadas, salud local, historial, medidor y fotos, y se exige `customPlanningRows` idéntico.

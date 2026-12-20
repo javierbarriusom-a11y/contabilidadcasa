@@ -20,9 +20,14 @@ async function sembrar(page) {
       const mapa = original();
       return { get: (clave) => (clave === serie ? [{ date: dia(1), amount: -48000 }, { date: dia(2), amount: -48000 }, { date: dia(3), amount: -48000 }] : mapa.get(clave)) };
     };
+    // La partida sintética se guarda YA (como haría el hogar al crearla): si solo vive en memoria, la escritura de cualquier almacén (también la de
+    // los días de cargo al confirmar) programa, 900 ms después, el guardado completo del estado (scheduleLocalStoreSync → queueRemoteSave →
+    // saveLocalSnapshot), que la escribiría entonces y parecería un cambio de partidas hecho por «Confirmar» (CI de 38a876be).
+    saveCustomPlanningRows();
     refreshAllSectionsAfterDataChange();
     previsionV2Render();
   }, SERIE);
+  await estable(page);
 }
 
 // La demo trae sus propios pagos estimados: se salta (sin escribir) hasta que la partida ficticia es la de delante. Devuelve cuántas se saltaron.
@@ -58,6 +63,29 @@ async function abrir(page, url = "/index.html?v3=1#plan", { limpiar = true } = {
 }
 
 const almacen = (page) => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+
+/** Espera a que el almacenamiento deje de cambiar (dos lecturas iguales separadas más que el guardado diferido de 900 ms) y lo devuelve. */
+async function estable(page) {
+  let previo = await almacen(page);
+  for (let i = 0; i < 20; i += 1) {
+    await page.waitForTimeout(1500);
+    const ahora = await almacen(page);
+    if (ahora === previo) return ahora;
+    previo = ahora;
+  }
+  throw new Error("el almacenamiento no se estabiliza");
+}
+
+// Claves que cambian con CUALQUIER acción y no son datos del hogar: el contador de uso, la foto de la previsión de «Qué ha cambiado desde tu
+// visita» (FX-40), las cachés derivadas del motor (se recalculan desde los datos), la salud local (diagnóstico) y el historial de cambios (el
+// registro de lo que se hizo; no es un dato que se cambie). Todo lo demás —partidas, importes, ajustes— tiene que quedar igual.
+const NO_SON_DATOS = ["medidor-utilidad", "prevision-v2-fotos", "canonicalDailyEngineV1", "canonicalEngineV1", "finance-e18-local-health", "historial-cambios"];
+const esDato = (clave) => !NO_SON_DATOS.some((p) => clave === p || clave.startsWith(`${p}:`) || clave.startsWith(p));
+/** Claves de datos que difieren entre dos fotos del almacenamiento (sin el sufijo del libro). */
+const datosCambiados = (antes, despues) => JSON.parse(despues).filter(([k, v]) => !JSON.parse(antes).some(([k2, v2]) => k2 === k && v2 === v))
+  .map(([k]) => k).filter(esDato).map((k) => k.split(":")[0]);
+/** El contenido de las partidas personalizadas (importes incluidos) en una foto del almacenamiento. */
+const partidas = (foto) => JSON.parse(foto).find(([k]) => k.split(":")[0] === "customPlanningRows")?.[1] ?? null;
 const guardado = (page) => page.evaluate((serie) => loadChargeDays().series[serie] || null, SERIE);
 const cola = (page) => page.locator("[data-cola-fechas]");
 
@@ -81,8 +109,8 @@ for (const width of [390, 1440]) {
     await expect(item.locator("[data-cola-fechas-riesgo]")).toContainText(/se cargara el día 2.*(bajaría unos|no cambiaría)/);
 
     // La simulación ya está a la vista y no ha escrito nada.
-    const antes = await almacen(page);
     await expect(item.locator("[data-prevision-vista-previa]")).toBeVisible({ timeout: 20000 });
+    const antes = await estable(page);
     expect(await almacen(page), "ver el efecto no escribe nada").toBe(antes);
     expect(await guardado(page)).toBeNull();
 
@@ -130,9 +158,11 @@ for (const width of [390, 1440]) {
     await expect(c.locator(`[data-cola-fechas-serie="${SERIE}"]`), "confirmada, sale de la cola").toHaveCount(0);
     // De los datos, solo ha cambiado el almacén de días de cargo (además, como en cualquier acción, el contador de uso y la foto de la previsión
     // que alimenta «Qué ha cambiado desde tu visita», FX-40); el importe de la partida, igual.
-    const cambiado = JSON.parse(await almacen(page)).filter(([k, v]) => !JSON.parse(antes).some(([k2, v2]) => k2 === k && v2 === v)).map(([k]) => k)
-      .filter((k) => k !== "medidor-utilidad" && !k.startsWith("prevision-v2-fotos"));
-    expect(cambiado.map((k) => k.split(":")[0]), cambiado.join(", ")).toEqual(["charge-days"]);
+    // Se espera también al guardado diferido (900 ms): si «Confirmar» tocara partidas o importes, aparecería aquí.
+    const despues = await estable(page);
+    expect(datosCambiados(antes, despues), "de los datos, solo los días de cargo").toEqual(["charge-days"]);
+    expect(partidas(antes), "la partida sintética está guardada antes de confirmar").toContain("e2e-pv6-matricula");
+    expect(partidas(despues), "partidas e importes, idénticos").toBe(partidas(antes));
     expect(await page.evaluate(() => customPlanningRows.find((r) => r.id === "e2e-pv6-matricula")?.plannedValue)).toBe(48000);
 
     // Deshacer: vuelve a la fecha estimada y a la cola.
@@ -188,14 +218,119 @@ test("PV-6 · saltar no escribe; sin historial no propone; recarga: lo confirmad
   expect((await guardado(page))?.day).toBe("eom");
 });
 
-test("PV-6 · acceso desde «Por revisar» y nada sin ?v3=1", async ({ page }) => {
+test("PV-6 · «Por revisar» (N164) sin accesos nuevos; la cola en su tarjeta con el alcance a la vista antes de confirmar; nada sin ?v3=1", async ({ page }) => {
   test.setTimeout(150000);
   await abrir(page);
   await sembrar(page);
-  const ir = page.locator('[data-prevision-revisar] [data-cola-fechas-accion="ir"]');
-  await expect(ir).toBeVisible({ timeout: 20000 });
-  await ir.click();
-  await expect(page.locator("[data-cola-fechas] #colaFechasActual")).toBeFocused();
+  await expect(page.locator("[data-prevision-revisar]")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('[data-prevision-revisar] [data-cola-fechas-accion]'), "N164 sin acceso nuevo a la cola").toHaveCount(0);
+  const c = cola(page);
+  await alFrente(page);
+  const item = c.locator(`[data-cola-fechas-serie="${SERIE}"]`);
+  const alcance = item.locator("[data-cola-fechas-alcance]");
+  await expect(alcance).toBeVisible();
+  await expect(alcance).toContainText("Se aplicará a todos los meses de esta partida. Para mover solo una fecha, usa la Agenda («Mover fecha · Solo esta vez»)");
+  await expect(item.locator('[data-cola-fechas-accion="confirmar"]')).toHaveAttribute("aria-describedby", "colaFechasAlcance");
+  expect(await item.evaluate((el) => {
+    const a = el.querySelector("[data-cola-fechas-alcance]");
+    const b = el.querySelector('[data-cola-fechas-accion="confirmar"]');
+    return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), "el alcance se lee antes que «Confirmar»").toBe(true);
+  // Solo pagos: ningún cobro en la cola (aplazados hasta definir su almacenamiento).
+  expect(await page.evaluate(() => {
+    const today = isoLocalDate(new Date());
+    const rows = canonicalDailyEngineRuns.active.rows;
+    const items = FinanceCanonicalOcurrencias.build(rows, { today, dias: 365 }).items;
+    return FinanceColaFechas.construir({ rows, today, items }).cola.every((x) => x.kind === "outflow" && !x.serie.startsWith("income|"));
+  })).toBe(true);
   await abrir(page, "/index.html?v3=0#plan");
   await expect(page.locator("[data-cola-fechas]")).toHaveCount(0);
+});
+
+// Revisión de Codex en #883: «Deshacer» no pisa una edición posterior de la misma serie ni toca otras series; y lo guardado sobrevive a recargar.
+async function confirmarPropuesta(page) {
+  const c = cola(page);
+  await alFrente(page);
+  const confirmar = c.locator(`[data-cola-fechas-serie="${SERIE}"] [data-cola-fechas-accion="confirmar"]`);
+  await expect(confirmar).toHaveText(/Confirmar el día 2/);
+  await confirmar.click();
+  if ((await guardado(page)) === null) await c.locator('[data-cola-fechas-accion="confirmar"]').click();
+  await expect.poll(() => guardado(page).then((g) => g?.day ?? null)).toBe(2);
+  await expect(c.locator("[data-cola-fechas-aviso]")).toContainText("Hecho: «Matrícula ficticia» se carga el día 2 todos los meses.");
+}
+
+/** Cambia el día de una partida en Plan › Partidas › «Días de cargo de las partidas» (el editor de siempre) y vuelve a la Previsión. */
+async function cambiarEnPartidas(page, serie, valor) {
+  await page.evaluate(() => { location.hash = "#planificacion-partidas"; });
+  const tarjeta = page.locator("#cargoDiaCard");
+  await expect(tarjeta).toBeVisible({ timeout: 20000 });
+  if (!(await tarjeta.evaluate((d) => d.open))) await tarjeta.locator(":scope > summary").click();
+  const select = tarjeta.locator(`[data-cargo-dia="${serie}"]`);
+  await expect(select).toBeVisible({ timeout: 20000 });
+  await select.selectOption(valor);
+  await expect(page.locator("#cargoDiaEstado")).toContainText("Guardado");
+  await page.evaluate(() => { location.hash = "#plan"; });
+  await page.locator('[data-plan-tab="prevision"]').click();
+  await abrirHerramientasPrevision(page);
+  await expect(cola(page)).toBeVisible({ timeout: 20000 });
+}
+
+const entrada = (page, serie) => page.evaluate((s) => loadChargeDays().series[s] || null, serie);
+
+test("PV-6 · confirmar A, cambiar A desde Partidas y deshacer desde la cola: se conserva la edición posterior y se avisa; tras recargar, sigue", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(String(e)));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page);
+  await sembrar(page);
+  await confirmarPropuesta(page);
+  await cambiarEnPartidas(page, SERIE, "12");
+  const editada = await entrada(page, SERIE);
+  expect(editada).toMatchObject({ day: 12, source: "declarado" });
+  const deshacer = cola(page).locator('[data-cola-fechas-aviso] [data-cola-fechas-accion="deshacer"]');
+  await expect(deshacer).toBeVisible();
+  const antes = await estable(page);
+  await deshacer.click();
+  const aviso = cola(page).locator('[data-cola-fechas-aviso][role="status"]');
+  await expect(aviso).toContainText("No se ha deshecho: el día de «Matrícula ficticia» se cambió después (ahora, el día 12). Se conserva ese cambio");
+  await expect(aviso).toBeFocused();
+  await expect(aviso.locator('[data-cola-fechas-accion="deshacer"]'), "sin un segundo «Deshacer»").toHaveCount(0);
+  expect(await entrada(page, SERIE), "la edición de Partidas, intacta").toEqual(editada);
+  const despues = await estable(page);
+  expect(datosCambiados(antes, despues), "deshacer no ha escrito ningún dato (ni días de cargo ni partidas)").toEqual([]);
+  await page.reload();
+  await page.locator('[data-plan-tab="prevision"]').click();
+  expect(await entrada(page, SERIE), "tras recargar, sigue la edición posterior").toEqual(editada);
+  expect(errores).toEqual([]);
+});
+
+test("PV-6 · confirmar A, cambiar B y deshacer A: A vuelve a su estado previo y B queda intacta; tras recargar, igual", async ({ page }) => {
+  test.setTimeout(180000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(String(e)));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await abrir(page);
+  await sembrar(page);
+  await confirmarPropuesta(page);
+  // B: otra partida cualquiera del editor de Partidas (de la demo, ficticia), distinta de A.
+  await page.evaluate(() => { location.hash = "#planificacion-partidas"; });
+  const tarjeta = page.locator("#cargoDiaCard");
+  await expect(tarjeta).toBeVisible({ timeout: 20000 });
+  if (!(await tarjeta.evaluate((d) => d.open))) await tarjeta.locator(":scope > summary").click();
+  const B = await tarjeta.locator("[data-cargo-dia]").evaluateAll((els, a) => els.map((el) => el.dataset.cargoDia).find((k) => k && k !== a), SERIE);
+  expect(B, "hay otra partida en el editor").toBeTruthy();
+  await cambiarEnPartidas(page, B, "17");
+  const entradaB = await entrada(page, B);
+  expect(entradaB).toMatchObject({ day: 17, source: "declarado" });
+  await cola(page).locator('[data-cola-fechas-aviso] [data-cola-fechas-accion="deshacer"]').click();
+  await expect(cola(page).locator("[data-cola-fechas-aviso]")).toContainText("Deshecho: «Matrícula ficticia» vuelve a la fecha estimada.");
+  await expect.poll(() => entrada(page, SERIE)).toBeNull();
+  expect(await entrada(page, B), "B intacta (día, fuente y hora)").toEqual(entradaB);
+  await alFrente(page);
+  await page.reload();
+  await page.locator('[data-plan-tab="prevision"]').click();
+  expect(await entrada(page, SERIE), "tras recargar, A sigue sin día").toBeNull();
+  expect(await entrada(page, B), "tras recargar, B sigue igual").toEqual(entradaB);
+  expect(errores).toEqual([]);
 });

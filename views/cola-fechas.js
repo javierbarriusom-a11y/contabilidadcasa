@@ -11,7 +11,8 @@
  *   · el historial es el de la Agenda (previsionV2AgendaRealesMapa: los movimientos clasificados en esa partida);
  *   · el efecto exacto es la vista previa de N75 (previsionV2VistaPrevia con `dias`, el mismo motor de la previsión, en seco), con el freno en rojo de N135;
  *   · confirmar escribe el día de cargo de siempre (saveChargeDays, WP-08: el de Plan › Partidas, N128 y N170): «sugerido» si es el día propuesto,
- *     «declarado» si lo escribe el hogar. Solo cambia el DÍA: ningún importe. «Deshacer» deja el día como estaba.
+ *     «declarado» si lo escribe el hogar. Solo cambia el DÍA: ningún importe. «Deshacer» deja el día como estaba
+ *     SOLO si nadie lo ha vuelto a cambiar (si no, conserva el cambio posterior y lo dice); nunca toca otras series.
  *
  * El orden (la métrica, explicada en docs/PV6_COLA_FECHAS.md §4): para cada partida, cuánto bajaría el punto más bajo de los próximos 12 meses si el
  * cargo llegara el día más temprano plausible (el más temprano visto en los extractos; sin historial, el día 1), todos los meses de la ventana y
@@ -99,7 +100,7 @@
     const meses = `Los últimos ${p.n} meses ${verbo}`;
     if (p.criterio === "fin-de-mes") return `${meses} el último día del mes: se propone fin de mes.`;
     if (p.criterio === "habitual") return `${meses} los días ${lista(p.dias)}: se propone el día ${p.dia}.`;
-    return `${meses} en días dispersos (${lista(p.dias)}): se propone el día ${p.dia}, el más ${kind === "income" ? "tardío" : "temprano"}, por prudencia.`;
+    return `${meses} en días dispersos (${lista(p.dias)}): no hay un día fijo. Sugerencia prudente: el día ${p.dia}, el más ${kind === "income" ? "tardío" : "temprano"} visto. Si sabéis el día exacto, ponedlo con «Otra fecha».`;
   }
 
   /** El día más desfavorable que los extractos hacen plausible: pago, el más temprano visto (sin historial, el 1); cobro, el más tardío (sin historial, fin de mes). */
@@ -178,6 +179,24 @@
     return { total: todas.length, cola, saltadas: todas.length - cola.length };
   }
 
+  /** Una entrada del almacén de días de cargo ({ day, source, updatedAt }) igual a otra; `null` solo es igual a `null`. */
+  function mismaEntrada(a, b) {
+    if (!a || !b) return !a && !b;
+    return String(a.day) === String(b.day) && text(a.source) === text(b.source) && text(a.updatedAt) === text(b.updatedAt);
+  }
+
+  /**
+   * Qué hace «Deshacer» (revisión de Codex en #883): solo restaura si la entrada de ESA serie sigue siendo la que dejó la confirmación. Si alguien la
+   * cambió después (Plan › Partidas, la Agenda, otra confirmación), se conserva la edición posterior y se avisa. Nunca mira ni toca otras series.
+   * @param {{ actual?: any, guardado?: any, previo?: any }} entrada `actual`: lo que hay ahora en el almacén para la serie; `guardado`: lo que quedó
+   *   tras confirmar; `previo`: lo que había antes de confirmar (`null` si no había día).
+   * @returns {{ restaurar: true, entrada: null | { day: any, source: string, updatedAt: string } } | { restaurar: false, motivo: "cambiada" }}
+   */
+  function planDeshacer({ actual = null, guardado = null, previo = null } = {}) {
+    if (!mismaEntrada(actual, guardado)) return { restaurar: false, motivo: "cambiada" };
+    return { restaurar: true, entrada: previo ? { day: previo.day, source: text(previo.source) || "declarado", updatedAt: text(previo.updatedAt) } : null };
+  }
+
   // ---- Pintado (solo navegador) ------------------------------------------------------------------------------------------------------------------
   const estado = { saltadas: new Set(), otra: null, hecho: null, aviso: "", ultimo: null };
   let repartidasCache = { key: null, set: new Set() };
@@ -226,7 +245,7 @@
   function botonConfirmar(dia, estadoVista) {
     const confirmando = estadoVista === "malo" && Boolean(g().previsionV2Peligro?.()?.armada);
     const texto = estadoVista === "malo" ? (confirmando ? "Sí, confirmar aunque baje del suelo" : `Confirmar ${diaTexto(dia)}…`) : `Confirmar ${diaTexto(dia)}`;
-    return `<button type="button" class="e19-btn e19-btn-primary${estadoVista ? ` prev-v2-aplicar-${estadoVista}` : ""}" data-cola-fechas-accion="confirmar" data-dia="${esc(String(dia))}">${esc(texto)}</button>`;
+    return `<button type="button" class="e19-btn e19-btn-primary${estadoVista ? ` prev-v2-aplicar-${estadoVista}` : ""}" data-cola-fechas-accion="confirmar" data-dia="${esc(String(dia))}" aria-describedby="colaFechasAlcance">${esc(texto)}</button>`;
   }
 
   function otraHtml(c) {
@@ -241,6 +260,23 @@
       <button type="button" class="hoy-v2-link" data-cola-fechas-accion="cancelar">Cancelar</button>
       <p class="e19-kpi-note" id="colaFechasDiaNota">Un 31 en un mes corto cuenta su último día. Se ve el efecto antes de guardar.</p>
     </div>`;
+  }
+
+  /** «Mover fecha · Solo esta vez» (PV-1) de la Agenda: se puede ofrecer solo si la Agenda y su editor están a la vista en esta página. */
+  function soloEstaVezAccesible() {
+    try {
+      return Boolean(g().agendaFechaHabilitada?.() && g().previsionV2AgendaActiva?.());
+    } catch {
+      return false;
+    }
+  }
+
+  /** El alcance, a la vista ANTES de confirmar y ligado al botón (aria-describedby): todos los meses; una sola fecha, en la Agenda (PV-1). */
+  function alcanceHtml() {
+    const pv1 = soloEstaVezAccesible()
+      ? ` <button type="button" class="hoy-v2-link" data-cola-fechas-accion="agenda">Ir a la Agenda</button>`
+      : " (en prueba: aquí no está a la vista).";
+    return `<p class="cola-fechas-alcance" id="colaFechasAlcance" data-cola-fechas-alcance><strong>Se aplicará a todos los meses de esta partida.</strong> Para mover solo una fecha, usa la Agenda («Mover fecha · Solo esta vez»)${pv1}</p>`;
   }
 
   function itemHtml(c, { today, pos, total }) {
@@ -266,6 +302,7 @@
       <p class="e19-kpi-note" data-cola-fechas-riesgo>${esc(riesgo)}</p>
       ${efecto}
       ${otraHtml(c)}
+      ${alcanceHtml()}
       <div class="cola-fechas-acciones">
         ${dia ? botonConfirmar(dia, vista.estado) : ""}
         ${otraAbierta ? "" : `<button type="button" class="e19-btn e19-btn-secondary" data-cola-fechas-accion="otra">Otra fecha</button>`}
@@ -308,12 +345,6 @@
     return `<section class="e19-card cola-fechas" data-cola-fechas aria-labelledby="colaFechasTitulo">${cabeza}${avisoHtml()}${cuerpo}</section>`;
   }
 
-  /** El acceso desde «Por revisar» (N164): solo si hay algo en la cola. */
-  function accesoHtml() {
-    if (!activa()) return "";
-    return `<p class="e19-kpi-note"><button type="button" class="hoy-v2-link" data-cola-fechas-accion="ir">Confirmar las fechas estimadas de una en una</button></p>`;
-  }
-
   function repintar(foco) {
     const caja = g().document?.querySelector("[data-cola-fechas]");
     if (!caja || !estado.ultimo) return;
@@ -327,9 +358,17 @@
     destino?.focus?.();
   }
 
-  function guardar(serie, dia, source, aviso) {
+  /** Lo que hay ahora en el almacén de días de cargo para `serie` (o `null`). */
+  function entradaGuardada(serie) {
+    return (typeof g().loadChargeDays === "function" ? g().loadChargeDays().series?.[serie] : null) || null;
+  }
+
+  /** Escribe el día de UNA serie con saveChargeDays (el almacén de siempre). `hora`, solo al deshacer: la de la entrada previa, para dejarla idéntica. */
+  function guardar(serie, dia, source, aviso, hora) {
     if (typeof g().saveChargeDays !== "function") throw new Error("sin-almacen");
-    g().saveChargeDays([[serie, dia === "" ? "" : String(dia), source]], aviso);
+    const cambio = [serie, dia === "" ? "" : String(dia), source];
+    if (hora !== undefined) cambio.push(hora);
+    g().saveChargeDays([cambio], aviso);
     g().announceStatus?.(aviso);
   }
 
@@ -342,11 +381,11 @@
     if (g().previsionV2VistaPideConfirmar?.(vista?.estado)) { repintar('[data-cola-fechas-accion="confirmar"]'); return; }
     g().previsionV2Peligro?.()?.reiniciar?.();
     const label = caja.querySelector(".cola-fechas-que strong")?.textContent || "La partida";
-    const previo = (typeof g().loadChargeDays === "function" ? g().loadChargeDays().series?.[serie] : null) || null;
+    const previo = entradaGuardada(serie);
     const propuesto = !(estado.otra && estado.otra.serie === serie);
     const aviso = `Hecho: «${label}» se carga ${diaTexto(dia)} todos los meses. La previsión ya lo usa; también se cambia en Plan › Partidas.`;
     estado.otra = null;
-    estado.hecho = { serie, label, dia, previo, deshecho: false, aviso };
+    estado.hecho = { serie, label, dia, previo, guardado: null, deshecho: false, aviso };
     estado.aviso = aviso;
     try {
       guardar(serie, dia, propuesto ? "sugerido" : "declarado", aviso);
@@ -356,6 +395,8 @@
       repintar("[data-cola-fechas-aviso]");
       return;
     }
+    // Lo que de verdad quedó guardado para ESTA serie (con su hora): «Deshacer» lo compara antes de restaurar.
+    estado.hecho.guardado = entradaGuardada(serie);
     g().FinanceMedidor?.anotar("prevision-v2", "accion");
     repintar("[data-cola-fechas-aviso]");
   }
@@ -363,11 +404,32 @@
   function deshacer() {
     const h = estado.hecho;
     if (!h || h.deshecho) return;
-    const aviso = h.previo
-      ? `Deshecho: «${h.label}» vuelve ${diaTexto(h.previo.day)}.`
+    let plan;
+    try {
+      plan = planDeshacer({ actual: entradaGuardada(h.serie), guardado: h.guardado, previo: h.previo });
+    } catch {
+      plan = null;
+    }
+    if (!plan) {
+      estado.aviso = "No se ha podido deshacer. Cambiad el día en Plan › Partidas.";
+      repintar("[data-cola-fechas-aviso]");
+      return;
+    }
+    if (!plan.restaurar) {
+      const ahora = entradaGuardada(h.serie);
+      const aviso = `No se ha deshecho: el día de «${h.label}» se cambió después${ahora ? ` (ahora, ${diaTexto(ahora.day)})` : " (ahora, sin día: fecha estimada)"}. Se conserva ese cambio; si queréis otro, cambiadlo en Plan › Partidas.`;
+      estado.hecho = { ...h, deshecho: true };
+      estado.aviso = aviso;
+      g().announceStatus?.(aviso);
+      repintar("[data-cola-fechas-aviso]");
+      return;
+    }
+    const aviso = plan.entrada
+      ? `Deshecho: «${h.label}» vuelve ${diaTexto(plan.entrada.day)}.`
       : `Deshecho: «${h.label}» vuelve a la fecha estimada.`;
     try {
-      guardar(h.serie, h.previo ? h.previo.day : "", h.previo ? h.previo.source : "declarado", aviso);
+      if (plan.entrada) guardar(h.serie, plan.entrada.day, plan.entrada.source, aviso, plan.entrada.updatedAt);
+      else guardar(h.serie, "", "declarado", aviso);
     } catch {
       estado.aviso = "No se ha podido deshacer. Cambiad el día en Plan › Partidas.";
       repintar("[data-cola-fechas-aviso]");
@@ -386,7 +448,12 @@
     const serie = boton.closest("[data-cola-fechas-serie]")?.dataset.colaFechasSerie || "";
     if (accion === "confirmar") { confirmar(boton); return; }
     if (accion === "deshacer") { deshacer(); return; }
-    if (accion === "ir") { enfocar(); g().document?.querySelector("[data-cola-fechas]")?.scrollIntoView?.({ block: "start" }); return; }
+    if (accion === "agenda") {
+      const agenda = g().document?.querySelector(".prev-v2-agenda");
+      agenda?.scrollIntoView?.({ block: "start" });
+      agenda?.querySelector("#prevV2AgendaBusca")?.focus?.();
+      return;
+    }
     g().previsionV2Peligro?.()?.reiniciar?.();
     estado.aviso = "";
     if (accion === "saltar") {
@@ -424,5 +491,5 @@
 
   if (typeof document !== "undefined") document.addEventListener("click", clic);
 
-  return Object.freeze({ VENTANA_DIAS, FIN_DE_MES, proponerDia, propuestaTexto, peorDia, efectoEnMinimo, construir, fechaDelMes, html, accesoHtml, _estado: estado });
+  return Object.freeze({ VENTANA_DIAS, FIN_DE_MES, proponerDia, propuestaTexto, peorDia, efectoEnMinimo, construir, fechaDelMes, mismaEntrada, planDeshacer, html, _estado: estado });
 });

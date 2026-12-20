@@ -8351,6 +8351,10 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* El alcance (todos los meses), junto a «Confirmar» y antes de él: a la vista sin abrir nada. */
+:root[data-tema="v2"] .cola-fechas-alcance {
+  margin: 10px 0 0;
+}
 @media (max-width: 480px) {
   :root[data-tema="v2"] .cola-fechas-acciones .e19-btn { flex: 1 1 100%; }
 }
