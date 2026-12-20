@@ -4599,6 +4599,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
     ${previsionV2PorRevisarHtml({ rows, today, floor })}
+    ${globalThis.FinanceColaFechas?.html({ rows, today, floor }) || "" /* PV-6 (views/cola-fechas.js), solo con ?v3=1 */}
     ${agendaActiva ? previsionV2AgendaHtml({ rows, today, floor }) : ""}
     ${mostrarResumen90 ? previsionV2LoQueVieneHtml({ hitos, today }) : ""}
     </section>

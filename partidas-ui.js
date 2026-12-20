@@ -24,9 +24,10 @@ function renderChargeDays() {
 }
 
 // Guarda al momento (sin botón «Guardar») y recalcula la previsión; el foco vuelve al mismo selector.
+// Cada cambio es [clave, día, fuente] y, opcional, la hora que se guarda (solo «Deshacer» de PV-6, para dejar la entrada previa idéntica).
 function saveChargeDays(changes, status) {
   const engine = window.FinanceCanonicalChargeDays;
-  const store = changes.reduce((current, [key, value, source]) => engine.setDay(current, key, value, { source, now: new Date().toISOString() }), loadChargeDays());
+  const store = changes.reduce((current, [key, value, source, now]) => engine.setDay(current, key, value, { source, now: now === undefined ? new Date().toISOString() : now }), loadChargeDays());
   storageSet(storageKey("charge-days"), JSON.stringify(store));
   Object.assign(chargeDaysPending, { status, focusKey: changes.length === 1 ? changes[0][0] : "*" });
   render();
