@@ -132,6 +132,10 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 
 ## Cierre de sesión — 19 de diciembre de 2026 (7): F0 del rediseño (D1), piloto marino/coral aislado sobre Tabler, voluntario y reversible
 
+- **Mandato del propietario del 20/12 (#854): reversible desde Ajustes.** En Ajustes → «Diseño de la app», una casilla «Piloto marino/coral (voluntario)», con una nota, recarga la página con `?variante=marino` o `?variante=0`, que guarda o borra `tema-v2.js`. Así el piloto se activa y se quita sin enlaces ni favoritos. Con v2 o con el clásico, la casilla queda desactivada y lo explica. Diana de 44 px y manejo con teclado. Las reglas de `#temaAppSelector` pasan a `#temaAppPliegue` para que cubran también la casilla. Versiones: `tema-v2.js?v=20261220tabler-f0b` y `styles.css?v=20261204n25-tabler-f0aj`.
+- **Prueba e2e nueva en `tests/f0-piloto-marino.spec.cjs`:** activa con la tecla espacio, recuerda la elección por el enlace habitual, quita desde Ajustes y comprueba que con v2 queda desactivada.
+- **Validación:** `npm test` 7.588/7.588; F0 7/7; Ajustes, N162, N151, Tabler y axe completo 296/296.
+
 - **Encargo:** Codex en #877 (19/12), sobre la decisión del propietario D1–D8 (#854). No se activa por defecto.
 - **Cómo se activa:** `?variante=marino` (solo con Tabler: `data-tabler="1"`). El `<head>` solo lee, y `tema-v2.js` recuerda la elección en este dispositivo (`tabler-variante`). `?variante=0` la quita. `tema-marino.css` solo se carga con la variante activa, así que no pesa en el arranque normal; está en la caché del service worker, de modo que funciona sin red.
 - **Tokens:** se mapean sobre E19, como recomendó Codex: marino #1B2B4B para marca y acción, con superficies y tinta del mismo tono. El coral #E8664A solo se usa en la línea discontinua del suelo; su rótulo va en #9A3A25. Los estados semánticos y la fuente no cambian, no hay fuentes remotas y el modo oscuro tiene su propia pareja de colores. No se toca V3, Agenda, cálculos ni persistencia financiera.

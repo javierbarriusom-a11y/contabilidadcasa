@@ -89,3 +89,43 @@ test("sin red: la hoja de la variante sale de la caché del service worker", asy
   await expect.poll(() => acento(page)).toBe("#1b2b4b");
   await context.setOffline(false);
 });
+
+// Mandato del propietario del 20/12/2026 (#854): el piloto se activa y se quita desde Ajustes, sin enlaces ni favoritos.
+test("Ajustes › Diseño de la app: la casilla del piloto lo activa y lo quita, se recuerda y solo actúa con Tabler", async ({ page }) => {
+  test.setTimeout(90000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(String(e)));
+  await page.goto("/index.html#ajustes");
+  const pliegue = page.locator("#temaAppPliegue");
+  await pliegue.locator("summary").click();
+  const casilla = page.locator("#temaAppVariante");
+  await expect(casilla).toBeEnabled();
+  await expect(casilla).not.toBeChecked();
+  const caja = await page.locator("#temaAppVarianteCaja label").boundingBox();
+  expect(caja.height).toBeGreaterThanOrEqual(44);
+  // Con teclado: foco y espacio.
+  await casilla.focus();
+  await Promise.all([page.waitForURL(/variante=marino/), page.keyboard.press("Space")]);
+  await expect(page.locator("html")).toHaveAttribute("data-variante", "marino");
+  await expect(page.locator("#temaAppVariante")).toBeChecked();
+  await expect(page.locator("#temaAppPliegue")).toHaveAttribute("open", "");
+  expect(await page.evaluate(() => localStorage.getItem("tabler-variante"))).toBe("marino");
+  // Se recuerda al entrar por el enlace habitual.
+  await page.goto("/index.html#home");
+  await listo(page);
+  await expect(page.locator("html")).toHaveAttribute("data-variante", "marino");
+  // Quitarlo desde Ajustes.
+  await page.goto("/index.html#ajustes");
+  await page.locator("#temaAppPliegue summary").click();
+  await Promise.all([page.waitForURL(/variante=0/), page.locator("#temaAppVariante").uncheck()]);
+  expect(await page.locator("html").getAttribute("data-variante")).toBeNull();
+  expect(await hojas(page)).toBe(0);
+  expect(await page.evaluate(() => localStorage.getItem("tabler-variante"))).toBeNull();
+  // Con otro diseño la casilla queda desactivada y lo explica.
+  await page.goto("/index.html?tema=v2#ajustes");
+  await page.locator("#temaAppPliegue summary").click();
+  await expect(page.locator("#temaAppVariante")).toBeDisabled();
+  await expect(page.locator("#temaAppVarianteNota")).toContainText("Solo se ve con Tabler");
+  await page.goto("/index.html?tema=tabler#home");
+  expect(errores).toEqual([]);
+});
