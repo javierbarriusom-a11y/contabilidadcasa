@@ -19,7 +19,14 @@
  *     vigente − previsión vigente, rotulado; nunca se mezcla vigente con real. La primera columna, o la que sigue a un mes sin datos, «—»;
  *   · cada cabecera de un mes con datos es un botón que cambia el selector a ese mes (lo cablea `previsionControlInit`); no escribe nada.
  *
- * La parte de datos (`mesAnterior`, `meses`, `modelo`, `variacion`) se prueba en Node con las funciones reales de Control; `html` también.
+ * Ampliación (§10, propuesta de Claude aprobada por Codex): ventana de 3, 6 o 12 meses (conmutador con `aria-pressed`; por defecto 3 y 3 ante un valor
+ * inválido; vive en la URL `#control-cuentas?mes=AAAA-MM&ventana=6` y en `history.state`, nunca en almacenamiento) y «‹ Año anterior» / «Año siguiente ›»
+ * (el mes elegido ±12, la ventana se conserva; sin plan para el destino, el botón se desactiva con el motivo escrito). Con 12 meses solo se ven las filas
+ * del resultado (vigente, real con cobertura, original, desviación y variación con sus bases); «Ver detalle» (`aria-expanded`) recupera las 17. Sin
+ * acumulado, rango libre ni exportación. Ningún cálculo nuevo: cada columna sigue saliendo de las funciones del bloque de un mes.
+ *
+ * La parte de datos (`mesAnterior`, `meses`, `modelo`, `variacion`, `ventanaValida`, `ventanaDeHash`, `mesMasAnios`, `navegacion`) se prueba en Node con las
+ * funciones reales de Control; `html` también.
  */
 (function attachControlMeses(root, factory) {
   const api = factory(root);
@@ -28,7 +35,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function createControlMeses(root) {
   "use strict";
 
-  const COLUMNAS = 3; // reserva: 6 y 12 meses y la navegación entre años llegarán con la ampliación de la matriz (Codex, d)
+  const COLUMNAS = 3; // la ventana por defecto
+  const VENTANAS = Object.freeze([3, 6, 12]);
   const MES = /^\d{4}-\d{2}$/;
   const g = (nombre) => root[nombre];
 
@@ -46,6 +54,41 @@
     return fuera;
   }
 
+  /** 3, 6 o 12; cualquier otra cosa (ausente, «7», «doce»), 3. */
+  function ventanaValida(valor) {
+    const n = Number(valor);
+    return VENTANAS.includes(n) && String(valor).trim() === String(n) ? n : COLUMNAS;
+  }
+
+  /**
+   * La ventana escrita en la URL de una vista (`#control-cuentas?…&ventana=6` o `#plan?desde=control-cuentas&…&ventana=6`): su número si es válido, 3 si
+   * el parámetro está pero no vale, y `null` si la URL no lo lleva (entonces manda la entrada del historial).
+   */
+  function ventanaDeHash(hash, vista) {
+    const texto = String(hash || "");
+    if (!texto.startsWith(`#${vista}?`)) return null;
+    const params = new URLSearchParams(texto.slice(texto.indexOf("?") + 1));
+    if (vista === "plan" && params.get("desde") !== "control-cuentas") return null;
+    return params.has("ventana") ? ventanaValida(params.get("ventana")) : null;
+  }
+
+  /** "2027-01", ±1 → "2028-01" / "2026-01". */
+  function mesMasAnios(clave, anios) {
+    if (!MES.test(String(clave || ""))) return "";
+    const [y, m] = clave.split("-");
+    return `${Number(y) + anios}-${m}`;
+  }
+
+  /** Año anterior y siguiente: el destino, si el plan lo tiene, y el motivo escrito si no. */
+  function navegacion(clave, todos = g("cuadroMandosAllMonths")()) {
+    const paso = (anios) => {
+      const destino = mesMasAnios(clave, anios);
+      const existe = todos.some((m) => m.key === destino);
+      return { destino, existe, motivo: existe ? "" : `No hay plan para ${nombre(destino)}` };
+    };
+    return { anterior: paso(-1), siguiente: paso(1) };
+  }
+
   /** Variación del resultado frente al mes anterior, con la misma base en los dos meses. */
   function variacion(prev, actual) {
     if (!prev?.existe || !actual?.existe) return { valor: null, base: "sin-anterior" };
@@ -58,11 +101,11 @@
     return { valor: null, base: "sin-dato" };
   }
 
-  /** Los datos de las tres columnas, con las funciones del bloque de un mes. Solo lee. */
-  function modelo(clave) {
+  /** Los datos de las columnas (3, 6 o 12), con las funciones del bloque de un mes. Solo lee. */
+  function modelo(clave, ventana = COLUMNAS) {
     const todos = g("cuadroMandosAllMonths")();
     const referencia = g("previsionControlReferenciaCargar")().meses;
-    const columnas = meses(clave).map((key) => {
+    const columnas = meses(clave, ventanaValida(ventana)).map((key) => {
       const mes = todos.find((m) => m.key === key);
       if (!mes) return { key, existe: false, elegido: key === clave };
       const datos = g("planMesCollect")(mes);
@@ -131,27 +174,53 @@
       <button type="button" class="e19-btn e19-btn-secondary" data-control-comparar-mes="${esc(col.key)}"${actual}>${titulo}</button>${estado}</th>`;
   }
 
-  /** La tabla. `clave` es el mes que enseña el bloque de un mes (el del selector). */
-  function html(clave) {
+  const ANTERIORES = { 3: "los dos anteriores", 6: "los cinco anteriores", 12: "los once anteriores" };
+  const RESULTADO = GRUPOS.find(([grupo]) => grupo === "Resultado");
+
+  /** Conmutador de ventana, año anterior y siguiente (con su motivo si no hay plan) y, con 12, «Ver detalle». */
+  function herramientas(clave, ventana, detalle) {
+    const boton = (n) => `<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-ventana="${n}" aria-pressed="${n === ventana}">${n} meses</button>`;
+    const nav = navegacion(clave);
+    const anio = (paso, dir, texto) => `<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-anio="${dir}" data-destino="${esc(paso.destino)}"${paso.existe
+      ? "" : ` disabled aria-describedby="controlMesesMotivo${dir}"`}>${texto}</button>`;
+    const motivos = [["-1", nav.anterior], ["1", nav.siguiente]].filter(([, p]) => !p.existe)
+      .map(([dir, p]) => `<small id="controlMesesMotivo${dir}" data-control-meses-motivo="${dir}">${esc(p.motivo)}</small>`).join("");
+    const verDetalle = ventana === 12 ? `<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-detalle aria-expanded="${detalle}" aria-controls="controlMesesTabla">Ver detalle</button>` : "";
+    return `<div class="control-meses-herramientas">
+        <div class="control-meses-ventana" role="group" aria-labelledby="controlMesesVentanaTitulo"><span id="controlMesesVentanaTitulo">Meses a comparar</span>${VENTANAS.map(boton).join("")}</div>
+        <div class="control-meses-anios">${anio(nav.anterior, "-1", "‹ Año anterior")}${anio(nav.siguiente, "1", "Año siguiente ›")}${verDetalle}</div>
+        ${motivos ? `<p class="e19-kpi-note control-meses-motivos">${motivos}</p>` : ""}
+      </div>`;
+  }
+
+  /**
+   * La tabla. `clave` es el mes que enseña el bloque de un mes (el del selector); `ventana`, 3, 6 o 12 (inválida, 3); `detalle`, con 12, si se ven las
+   * 17 filas (si no, solo las del resultado; las demás siguen en la tabla, ocultas, y «Ver detalle» las enseña sin repintar).
+   */
+  function html(clave, { ventana: pedida = COLUMNAS, detalle = false } = {}) {
     if (!MES.test(String(clave || ""))) return "";
-    const cols = modelo(clave);
+    const ventana = ventanaValida(pedida);
+    const plegado = ventana === 12 && !detalle;
+    const cols = modelo(clave, ventana);
     const fila = ([id, rotulo, valor]) => `<tr data-control-meses-fila="${id}"><th scope="row">${esc(rotulo)}</th>${cols
       .map((c) => (c.existe ? celda(...valor(c), id) : celda("—", "sin datos", id))).join("")}</tr>`;
-    const cuerpos = GRUPOS.map(([grupo, desde, hasta]) => `<tbody data-control-meses-grupo="${esc(grupo)}">${FILAS.slice(desde, hasta).map(fila).join("")}</tbody>`).join("");
+    const cuerpos = GRUPOS.map(([grupo, desde, hasta]) => `<tbody data-control-meses-grupo="${esc(grupo)}"${plegado && grupo !== RESULTADO[0] ? " hidden" : ""}>${FILAS.slice(desde, hasta).map(fila).join("")}</tbody>`).join("");
     const rango = `${nombre(cols[0].key)} a ${nombre(cols.at(-1).key)}`;
-    return `<section class="control-meses" aria-labelledby="controlMesesTitulo" data-control-meses>
+    const resumen12 = ventana === 12 ? " Con 12 meses se ven las filas del resultado; «Ver detalle» enseña las 17." : "";
+    return `<section class="control-meses" aria-labelledby="controlMesesTitulo" data-control-meses data-ventana="${ventana}">
       <h4 id="controlMesesTitulo" class="control-ref-titulo">Comparar meses · ${esc(rango)}</h4>
-      <p class="e19-kpi-note">El mes elegido y los dos anteriores, con las mismas cifras que el bloque de un mes. Pulsa un mes para verlo arriba.</p>
+      <p class="e19-kpi-note" data-control-meses-intervalo>De ${esc(rango)} · ${ventana} meses: el mes elegido y ${ANTERIORES[ventana]}, con las mismas cifras que el bloque de un mes. Pulsa un mes para verlo arriba.${resumen12}</p>
+      ${herramientas(clave, ventana, !plegado)}
       <div class="control-meses-scroll" role="region" aria-labelledby="controlMesesCaption" tabindex="0">
-        <table class="control-meses-tabla">
+        <table class="control-meses-tabla" id="controlMesesTabla">
           <caption id="controlMesesCaption">Previsión vigente, real y original de ${esc(rango)}</caption>
           <thead><tr><th scope="col">Cifra</th>${cols.map(cabecera).join("")}</tr></thead>
           ${cuerpos}
         </table>
       </div>
-      <p class="e19-kpi-note">Previsión vigente: plan guardado, sin borradores. Real: solo partidas con dato real («N de M»); el guion es falta de dato, no cero. Desviación: real cerrado − original con el mes cerrado y todas sus partidas con dato real; si no, vigente − original. Variación: la misma base en los dos meses. Los saldos máximo y mínimo son simulados; el real no está disponible porque la app no guarda el saldo diario real.</p>
+      <p class="e19-kpi-note">Previsión vigente: plan guardado, sin borradores. Real: solo partidas con dato real («N de M»); el guion es falta de dato, no cero. Desviación: real cerrado − original con el mes cerrado y todas sus partidas con dato real; si no, vigente − original. Variación: la misma base en los dos meses; tras un mes sin datos no se compara con uno no consecutivo. Los saldos máximo y mínimo son simulados; el real no está disponible porque la app no guarda el saldo diario real.</p>
     </section>`;
   }
 
-  return Object.freeze({ COLUMNAS, mesAnterior, meses, variacion, modelo, html });
+  return Object.freeze({ COLUMNAS, VENTANAS, mesAnterior, meses, ventanaValida, ventanaDeHash, mesMasAnios, navegacion, variacion, modelo, html });
 });

@@ -304,3 +304,49 @@
   font-weight: 500;
   color: var(--e19-muted);
 }
+
+/* §10 · Ventana de 3, 6 o 12 meses, año anterior y siguiente y «Ver detalle» (con 12). */
+#control-cuentas .control-meses-herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 8px 0 10px;
+}
+
+#control-cuentas :is(.control-meses-ventana, .control-meses-anios) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+#control-cuentas .control-meses-ventana > span {
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+#control-cuentas .control-meses-herramientas button {
+  min-height: 44px;
+  font-size: .875rem;
+}
+
+#control-cuentas .control-meses-ventana button[aria-pressed="true"] {
+  font-weight: 700; /* el color de «pulsado» lo pone el tema (aria-pressed), como en los demás conmutadores */
+}
+
+#control-cuentas .control-meses-herramientas button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+#control-cuentas .control-meses-motivos {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: .875rem; /* ≥ 13 px, como la tabla */
+}
+
+#control-cuentas .control-meses-motivos small {
+  display: block;
+  font-size: .8125rem;
+}
