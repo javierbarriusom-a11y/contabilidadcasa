@@ -180,7 +180,8 @@
 
 #control-cuentas .control-ref-bloque dl > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  /* La etiqueta nunca se parte letra a letra: la cifra y su nota se reparten el resto y la nota pasa de línea. */
+  grid-template-columns: minmax(7em, 1fr) minmax(0, 1.2fr);
   gap: 6px;
   padding: 6px 0;
   border-top: 1px solid var(--e19-border);
@@ -189,6 +190,7 @@
 
 #control-cuentas .control-ref-bloque dt {
   font-size: .875rem;
+  overflow-wrap: normal;
 }
 
 #control-cuentas .control-ref-bloque dd {

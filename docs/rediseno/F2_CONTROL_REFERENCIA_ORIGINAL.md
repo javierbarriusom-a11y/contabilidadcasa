@@ -1,0 +1,85 @@
+# F2 · Referencia original congelada en Control financiero
+
+- **Fecha:** 20/12/2026. Rama `claude/control-referencia-congelada`. Pendiente de revisión de Codex.
+- **Decisión del propietario (transmitida por Codex, literal):** «El presupuesto original queda congelado por mes para resultado, saldo máximo y saldo mínimo. Claude, incorpora este criterio a la matriz y a las pruebas. Separa original, previsión vigente y real con su cobertura. Editar el plan, registrar movimientos o recalcular meses posteriores debe conservar la referencia incluso tras recargar. Si falta el original, indica «Sin referencia» y deja la desviación sin calcular. Evita reconstruirlo desde el plan actual. Prueba sintética de aceptación con resultado original +250, revisado +180 y real cerrado +200. La desviación frente al original debe seguir siendo −50. Comprueba también que los dos extremos originales permanecen intactos.»
+- **Datos:** solo sintéticos en pruebas y capturas. Ningún dato del hogar se ha leído ni copiado.
+- **Matriz:** `docs/rediseno/F2_MATRIZ_CONTROL_EXCEL.md`, filas 19-22 y §8.
+
+## 1. Qué había y por qué no sirve
+
+| Almacén existente | Qué guarda | Por qué no es el original |
+|---|---|---|
+| `prevision-v2-fotos` (FX-40) | Una foto ligera de la trayectoria diaria por visita, en este dispositivo | Se rehace cada día y no viaja en la copia; no guarda resultado, máximo ni mínimo por mes |
+| `forecast-bridge-snapshots` (WP-43) | La previsión a 31/12 congelada **en cada cierre firmado** | Se captura al cerrar un mes, no antes de empezarlo; sin máximo ni mínimo por mes |
+| `pvc6-forecast-snapshots` (PVC6) | El registro de supuestos en cada cierre firmado | Supuestos, no cifras del mes; también al cerrar |
+| `cierre-aprendizaje`, `cierre-report-archive`, `month-close-balances` | Previsto frente a real, informe y saldos **al firmar el cierre** | Llegan después del mes |
+| `liquidity-backtest` (WP-12) | Liquidez prevista a fin de mes, los días 1 y 15 | Solo el cierre del mes, no el resultado ni los extremos |
+
+Ninguno es «el presupuesto del mes antes de empezarlo» con las tres cifras. Se crea un almacén mínimo nuevo.
+
+## 2. Almacén `control-referencia-original`
+
+- **Clave:** `storageKey("control-referencia-original")` (`control-referencia-original:<libro>`, como todos los almacenes por hogar).
+- **Copia y nube:** una línea en `BACKUP_LOCAL_STORES` (`app.js`), así que viaja en la copia completa y en la sincronización, y `tests/arq6-copia-completa.test.cjs` lo clasifica. Para no superar el techo de líneas de `app.js` (ARQ-4, estaba justo en 32.155), `previsionMetric` (20 líneas) pasa **sin cambios** de `app.js` a `partidas-ui.js` (cargado antes que `app.js`, mismo ámbito global y en `FICHEROS_APP` de las pruebas). Es el único cambio de `app.js`.
+- **Forma:**
+
+```json
+{ "esquema": "control-referencia-original/v1",
+  "meses": { "2027-01": { "resultado": 250, "ingresos": 1000, "gastos": 750, "maximo": 2250, "minimo": 1400,
+                          "capturadoEl": "2026-12-10T08:00:00.000Z", "origen": "plan guardado (sin borradores ni reales)",
+                          "disparador": "arranque" } } }
+```
+
+- **Cifras capturadas:**
+  - **Resultado** = ingresos − gastos previstos de las partidas del **plan guardado** del mes (`planningSectionsForMonth` + `plannedValueForVisualRow`): la misma definición que «Resultado del mes · ingresos − gastos» de Plan (cuadro de mandos). Sin borradores (son de la sesión) y sin reales.
+  - **Saldo máximo y saldo mínimo** = `previsionMetric` sobre la fila del mes de la simulación mensual **solo con el plan** (`lastPlannedSimulation`, `useActuals: false`): las mismas «Saldo máximo» y «Mínimo» de la tabla mensual de la previsión.
+- **Cuándo se captura (una vez por mes):**
+  1. **Al arrancar** (`previsionV2Init` → `previsionControlReferenciaAlArrancar`): cada 500 ms, hasta 40 s, espera a que exista la simulación y, si hay sesión, a que haya llegado la nube (`remoteLoadPromise` vacío y `remoteLoadedUserId === remoteUser.id`). Así los meses futuros quedan congelados antes de que nadie abra Plan · Mes.
+  2. **Cada vez que se pinta Control** (`previsionControlInit` → `pintar`), por si un mes nuevo ha entrado en el horizonte.
+- **Qué meses:** solo los **posteriores al mes de hoy** que estén en el plan y en la simulación. El mes en curso y los pasados **no se capturan nunca**: su plan ya pudo editarse, y congelarlo hoy sería reconstruir el original desde el plan actual. Por eso, al estrenarse esto, diciembre de 2026 queda «Sin referencia» y enero de 2027 es el primer mes con original.
+- **Nunca se sobrescribe:** `previsionControlReferenciaAnade` (pura) solo añade meses ausentes. Editar el plan, registrar reales o recalcular cambian la previsión vigente y el real, no el almacén.
+- **Escritura:** directa en el navegador, sin pedir una sincronización propia; viaja con el siguiente guardado (es lo que lee `backupLocalStoresPayload`). Con la sesión a medio cargar no se escribe nada.
+
+## 3. Control: cuatro bloques del mes elegido
+
+Bajo el selector y la línea de estado del mes, «Original, previsión vigente y real · <mes>», en bloques que se apilan a 390 px:
+
+| Bloque | Resultado | Saldo máximo / mínimo | Rótulo |
+|---|---|---|---|
+| **Original** | El congelado | Los congelados | «Congelado el <fecha> · plan guardado, sin borradores ni reales», o «Sin referencia: este mes no se congeló antes de empezar» y «—» con «Sin referencia» en cada cifra |
+| **Previsión vigente** | Ingresos − gastos del plan guardado hoy | `previsionMetric` sobre `lastPlannedSimulation` hoy; «— · fuera de la simulación» si el mes ya no está en ella (anterior al saldo) | «Plan guardado hoy; los borradores entran al guardarlos» |
+| **Real** | Σ real de ingresos − Σ real de gastos, **solo partidas con dato real**; «— · sin dato real» si no hay ninguna; con registro incompleto, «parcial: no es el resultado del mes» | «—» · «la app no guarda el saldo diario real» | «N de M partidas con dato real · real cerrado / mes cerrado con registro incompleto / mes sin cerrar» (la cobertura de siempre) |
+| **Desviación frente al original** | Ver §4 | Ver §4 | Cada cifra dice su base: «real − original», «previsión vigente − original», «sin referencia» o «sin dato con que comparar» |
+
+Accesibilidad y presentación: reutiliza las tarjetas de Control (`control-cuentas.css`, borde y fondo de `agenda-saldos`); encabezados `h4` (XGO-01 solo cuenta h2 y h3: la superficie no cambia); cada bloque es una `section` con `aria-labelledby` y un `dl`; la base de cada desviación va en texto; letra ≥ 12 px; cifras con «€» en el mismo nodo, así que el ojo las tapa; el cambio de mes sigue anunciándose en `#controlEstado`. Si algo fallara al pintar el bloque, Control sigue con su tabla (`previsionControlReferenciaSeguro`).
+
+## 4. Reglas de la desviación
+
+`previsionControlReferenciaDesviacion(original, vigente, real)`, pura, por indicador:
+
+1. Sin original → **sin calcular** («—», «sin referencia»). Nunca se usa el plan de hoy en su lugar.
+2. Con **real cerrado** y cifra real → **real − original**.
+3. Si no → **previsión vigente − original**.
+4. Sin ninguna de las dos → «—», «sin dato con que comparar».
+
+**Real cerrado** = mes cerrado (`isClosedMonthKey`: candado por fecha o cierre firmado) **y** todas sus partidas con dato real. Es la interpretación más conservadora: un registro parcial no es el resultado del mes (la matriz ya lo dice: «con un registro parcial, la diferencia con el plan no es ahorro»). Como la app no guarda el saldo diario real, el máximo y el mínimo se comparan siempre con la previsión vigente; para un mes que ya ha salido de la simulación quedan sin calcular.
+
+## 5. Discrepancias con lo vigente (para Codex y el propietario)
+
+- **Dos «resultados» en la app.** Plan (cuadro de mandos, Registrar) llama resultado a ingresos − gastos de las partidas; la tabla mensual de la previsión llama «Resultado mes» a `netBeforeSaving` del motor (con los factores de ingreso y gasto, los proyectos y las liquidaciones de deuda, sin el ahorro), y su «Saldo máximo» es inicio + ese resultado. Se ha elegido el de Plan para el resultado porque es el único que se puede medir igual en original, vigente y real, mes a mes y también en meses ya fuera de la simulación. Consecuencia: el máximo original no tiene por qué ser inicio + resultado original. Si el propietario prefiere el del motor, basta con cambiar `previsionControlPlanGuardado` por `previsionMetric(fila).result` en la captura y en la vigente; el real seguiría sin poder calcularse fuera de la simulación.
+- **Real cerrado sin firma.** Se exige el candado (cerrado), no la firma. Con firma obligatoria casi ningún mes tendría real cerrado.
+- **Cancelados (H3).** Un cancelado sin importe cuenta como «sin dato real», así que un mes con un cancelado nunca llega a «real cerrado» y la desviación usa la vigente. Lo resolvería la decisión de H3.
+- **Extremos reales.** No se inventan desde la simulación «activa» (que mezcla real y plan y depende de un saldo inicial estimado): quedan «—».
+- **Arranque en un dispositivo desactualizado.** Si un dispositivo arranca sin sesión con un plan anterior al de la nube, congela con ese plan. La nube sustituye después el almacén entero (como todos los de la copia, guardando el anterior con `:antes-de-sincronizar`) y los meses que falten se vuelven a capturar, solo si siguen siendo futuros.
+
+## 6. Pruebas
+
+- `tests/f2-control-referencia.test.cjs` (8, funciones reales de Control, Plan · Mes y `previsionMetric`): captura única y solo de meses futuros; no sobrescritura al editar, registrar y recalcular, y tras «recargar»; la función pura no toca meses con referencia, en curso, pasados ni incompletos; «Sin referencia» sin reconstrucción; **aceptación** (original +250, máximo 2.250, mínimo 1.400; revisado +180; real cerrado +200 → desviación **−50**, extremos originales intactos; máximo y mínimo frente a la vigente −170 y −220); sin real cerrado usa la vigente; la desviación pura; almacén en la copia y sin escritura con la sesión a medio cargar.
+- `tests/f2-matriz-control.test.cjs`: una prueba más (21): los cuatro bloques y «Sin referencia» sin tocar la tabla de partidas.
+- `tests/f2-control-referencia.spec.cjs` (e2e, 390 y 1440 px, 4 pruebas): captura al arrancar (enero sí, diciembre no); los cuatro bloques y la fecha de captura; la sección sintética que entra después baja la vigente 150 € y el original no se mueve; editar el plan desde Control (B a 60 € con «Guardar cambios» de Plan · Mes), anotar un real (como Registrar, con `saveExpenseActuals`), recalcular (`recomputeModelIfNeeded(true)`) y volver: original igual, vigente −160; recargar: original igual y la misma fecha; cifras ocultas; diciembre «Sin referencia» y «—»; dianas ≥ 44 px, letra ≥ 11 px, sin desborde ni errores de consola; axe sin violaciones con y sin referencia.
+
+## 7. Lo no verificado
+
+- La captura con sesión de Supabase real (la espera a la nube se prueba con funciones, no con una cuenta).
+- Safari/WebKit (las e2e corren en Chromium).
+- La equivalencia con la hoja de referencia del hogar (no está en el repositorio).
