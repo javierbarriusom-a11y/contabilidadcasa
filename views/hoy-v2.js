@@ -121,7 +121,124 @@ function hoyV2ChartSvg(points, floor, nextIncomeDate) {
 const hoyV2QueEs = (id, texto) => (typeof queEs === "function" ? queEs(id, texto) : texto);
 const hoyV2QueEsEn = (html, id, palabra) => (typeof queEsEn === "function" ? queEsEn(html, id, palabra) : html);
 
+// F2 · Hoy (20/12/2026; mandato del propietario «disponibilidad hasta cobrar, mínimo y cierre distinguidos, fecha y fuente» y encargo de
+// Codex). Solo presentación: rotula período, fuente y base de las cifras que ya calcula hoyV2Hero, según F1 (docs/rediseno/
+// F1_CONCILIACION_A-E.md). No llama a ningún motor nuevo ni cambia ningún cálculo. Ver docs/rediseno/F2_HOY_DISPONIBLE.md.
+const HOY_V2_ORIGEN_COBRO = Object.freeze({
+  "manual-override": "fecha fijada por vosotros",
+  "canonical-events": "fecha del calendario del plan",
+  "reconciled-ledger": "día habitual de vuestros cobros",
+});
+
+function hoyV2FinDeMes(iso) {
+  const [y, m] = String(iso).slice(0, 7).split("-").map(Number);
+  if (!y || !m) return "";
+  return `${y}-${String(m).padStart(2, "0")}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
+}
+
+/** Días de calendario del motor diario desde hoy (incluido); 0 sin filas. Para decir «sin cobro con fecha en N días». */
+function hoyV2DiasDeCalendario(rows, hoy) {
+  const fechas = (Array.isArray(rows) ? rows : []).map((row) => row?.date).filter((date) => typeof date === "string" && date >= hoy);
+  return fechas.length ? hoyV2DaysBetween(hoy, fechas.reduce((a, b) => (b > a ? b : a))) + 1 : 0;
+}
+
+/**
+ * F2 · el modelo de la ficha «de dónde sale» del titular de Hoy. Entrada: lo ya calculado en hoyV2Hero. Salida: textos de período,
+ * fuente y base, la diferencia de partida con el plan (F1 A: el desfase de apertura) y la fecha con la que abrir el desglose.
+ * - `hastaCobro` (solo Tabler): el titular es el mínimo hasta justo antes del cobro (marginUntilIncome, F1 A).
+ * - Si no, el titular es «la menor entre hoy y el cierre de mes» (spendable, F1 B) y se dice cuál manda.
+ * - Sin cobro con fecha, se dice en cuántos días de calendario no hay ninguno: no se inventa fecha.
+ */
+function hoyV2FichaModelo({ hoy, asOf, margin, hastaCobro = null, payday = null, cobroPasado = "", manual = false, saldoConFecha = true, coverage = {}, rows = [] }) {
+  const eom = margin?.endOfMonth || {};
+  const finMes = hoyV2FinDeMes(hoy);
+  const manda = margin?.spendable?.basis === "endOfMonth" ? "ahora manda el cierre" : "ahora manda hoy";
+  const menor = eom.available ? `Hoy y el cierre del ${hoyV2DayMonth(finMes)}: cuenta la menor de las dos (${manda}).` : "Solo hoy: no hay cierre de mes previsto.";
+  const origenCobro = HOY_V2_ORIGEN_COBRO[coverage?.source] || "fecha estimada";
+  let periodo;
+  if (hastaCobro && payday) periodo = `De hoy hasta justo antes del cobro del ${hoyV2DayMonth(payday.nextIncomeDate)} (${origenCobro}).`;
+  else if (cobroPasado) periodo = `Con los saldos del ${hoyV2DayMonth(asOf)}; el cobro del ${hoyV2DayMonth(cobroPasado)} ya pasó y no se cuenta. ${menor}`;
+  else if (payday) periodo = `${menor} Cobro el ${hoyV2DayMonth(payday.nextIncomeDate)} (${origenCobro}).`;
+  else {
+    const dias = hoyV2DiasDeCalendario(rows, hoy);
+    periodo = `${dias ? `Sin cobro con fecha en los próximos ${dias} ${dias === 1 ? "día" : "días"} del calendario.` : "Sin cobro con fecha: no hay calendario de cobros."} ${menor}`;
+  }
+  const fuente = !saldoConFecha
+    ? "Saldos sin fecha: es una estimación, no un saldo real."
+    : manual ? `Saldo declarado del ${hoyV2DayMonth(asOf)}.` : `Saldo estimado del ${hoyV2DayMonth(asOf)} (aún sin saldo real declarado).`;
+  const calendario = hastaCobro ? " El mínimo sale del calendario de cobros y pagos del plan." : "";
+  const base = `Las dos cuentas bancarias sumadas, menos el suelo de ${money(margin?.today?.floor ?? 0)}. Sin efectivo; los traspasos entre ellas no cuentan.`;
+  // F1 A: la Previsión de Plan parte del saldo de apertura del plan; Hoy ajusta la serie a vuestro saldo. La diferencia es ese desfase.
+  const inicio = (Array.isArray(rows) ? rows : []).find((row) => row?.date === asOf);
+  const apertura = Number(inicio?.openingTotal);
+  const balance = Number(margin?.today?.total);
+  const desfase = Number.isFinite(apertura) && Number.isFinite(balance) ? Math.round((apertura - balance) * 100) / 100 : 0;
+  const diferencia = Math.abs(desfase) >= 0.5
+    ? `La previsión de Plan parte de ${money(apertura)}, ${money(Math.abs(desfase))} ${desfase > 0 ? "más" : "menos"} que vuestro saldo: allí cada día sale ${money(Math.abs(desfase))} más ${desfase > 0 ? "alto" : "bajo"}.`
+    : "";
+  return { periodo, fuente: `${fuente}${calendario}`, base, diferencia, fechaDesglose: hastaCobro?.date || "", cierre: eom.available ? `Al ${hoyV2DayMonth(finMes)}, según el plan.` : "" };
+}
+
+function hoyV2FichaHtml(ficha) {
+  const fila = (dt, dd) => (dd ? `<div><dt>${escapeHtml(dt)}</dt><dd>${escapeHtml(dd)}</dd></div>` : "");
+  const verDia = ficha.fechaDesglose ? `Ver el ${hoyV2DayMonth(ficha.fechaDesglose)} en la previsión` : "Ver la previsión";
+  // Plegada (N38: Hoy no puede crecer más de un 5 % de texto ni un 12 % de alto a 390 px). Se recuerda abierta mientras dure la visita.
+  return `<details class="hoy-v2-ficha" data-hoy-v2-ficha${typeof hoyV2FichaAbierta !== "undefined" && hoyV2FichaAbierta ? " open" : ""}>
+    <summary>Origen de la cifra</summary>
+    <dl>${fila("Período", ficha.periodo)}${fila("Fuente", ficha.fuente)}${fila("Base", ficha.base)}${fila("Frente a Plan", ficha.diferencia)}</dl>
+    <div class="hoy-v2-desglose" role="group" aria-label="Desglose de la cifra">
+      <button type="button" class="e19-btn e19-btn-secondary" data-hoy-v2-desglose="prevision" data-fecha="${escapeHtml(ficha.fechaDesglose)}">${escapeHtml(verDia)} ›</button>
+      <button type="button" class="e19-btn e19-btn-secondary" data-hoy-v2-desglose="control">Saldos y origen en Control ›</button>
+    </div>
+  </details>`;
+}
+
+/** F2 · Codex en #881: el día que fijó la ficha no sobrevive a abrir la previsión sin fecha ni a volver a Hoy. */
+function hoyV2SoltarDiaFicha() {
+  if (typeof previsionV2Dia === "undefined") return undefined;
+  if (previsionV2Dia?.desde === "hoy-ficha") previsionV2Dia = { date: "", fijado: false };
+  return previsionV2Dia;
+}
+
+let hoyV2FichaAbierta = false;
+globalThis.document?.addEventListener?.("toggle", (event) => {
+  if (event.target?.matches?.("[data-hoy-v2-ficha]")) hoyV2FichaAbierta = event.target.open;
+}, true);
+
+/** F2 · abre Plan › Previsión con el día del mínimo fijado en el panel del día (FX-10). «Atrás» del navegador vuelve a Hoy. */
+function hoyV2AbrirDesglose(destino, fecha = "") {
+  globalThis.FinanceMedidor?.anotar("hoy-desglose", "accion");
+  if (destino === "control") {
+    history.pushState(null, "", "#control-cuentas");
+    setActiveView("control-cuentas", { focus: true });
+    return;
+  }
+  // El día lo fija la ficha y se marca su origen: si después se abre la previsión sin fecha, no se queda fijado (hoyV2SoltarDiaFicha).
+  if (typeof previsionV2Dia !== "undefined") previsionV2Dia = fecha ? { date: fecha, fijado: true, desde: "hoy-ficha" } : hoyV2SoltarDiaFicha();
+  history.pushState(null, "", "#plan");
+  setActiveView("plan");
+  const plan = qs("plan");
+  const abrir = () => {
+    if (typeof setPlanTab === "function") setPlanTab("prevision");
+    if (typeof previsionV2Render === "function") previsionV2Render();
+    const titulo = qs("prevV2DiaTitulo") || qs("planPrevisionV2")?.querySelector(".prev-v2-cifra");
+    if (titulo) {
+      titulo.tabIndex = -1;
+      titulo.focus();
+    }
+  };
+  if (!plan?.hasAttribute("aria-busy")) return abrir();
+  const espera = new MutationObserver(() => {
+    if (plan.hasAttribute("aria-busy") && !plan.hidden) return;
+    espera.disconnect();
+    abrir();
+  });
+  espera.observe(plan, { attributes: true, attributeFilter: ["aria-busy", "hidden"] });
+}
+
 function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoLocalDate(new Date()), dataAge, coverage }) {
+  // Al pintar Hoy con la previsión oculta (se volvió de ella), el día que fijó la ficha se suelta: otra entrada a Previsión no lo hereda.
+  if (globalThis.document?.getElementById?.("plan")?.hidden === true) hoyV2SoltarDiaFicha();
   const margin = window.FinanceCanonicalHomeMargin?.build({
     balances, liquidityFloor: state?.liquidityFloor, caixaMinimum: agentCaixaFloor(),
     rows: openSimulationRows(lastSimulation), today: isoLocalDate(new Date()),
@@ -139,7 +256,9 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     ? globalThis.FinanceCanonicalForecastContract?.marginUntilIncome?.(canonicalDailyEngineRuns?.active?.rows, {
       asOf, today: hoy, nextIncomeDate: payday.nextIncomeDate, balance: margin.today.total, floor: margin.today.floor,
     }) : null;
-  const kicker = payday && (!piloto || hastaCobro) ? "Disponible hasta cobrar" : cobroPasado ? `Disponible con los saldos del ${hoyV2ShortDay(asOf)}` : "Disponible para gastar";
+  // Codex en #881 (20/12): «Disponible hasta cobrar» solo cuando la cifra es la de hasta cobrar (hastaCobro, Tabler). Con la cifra anterior
+  // (spendable: la menor entre hoy y el cierre) y un cobro futuro, «Disponible para gastar»; el aviso de cobro pasado se mantiene.
+  const kicker = hastaCobro ? "Disponible hasta cobrar" : cobroPasado ? `Disponible con los saldos del ${hoyV2ShortDay(asOf)}` : "Disponible para gastar";
   if (margin?.status !== "ok") {
     const reason = margin?.missing?.length ? `Falta el ${margin.missing.join(" y el ")}.` : "No se puede calcular todavía.";
     return `<article class="hoy-v2-card hoy-v2-hero">
@@ -175,11 +294,15 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
   const reserveWord = reserveGap < 0
     ? `${money(Math.abs(reserveGap))} por debajo`
     : reserveStatus === "warn" ? `justa: ${money(reserveGap)} de margen` : `cubierta: ${money(reserveGap)} de margen`;
+  const ficha = hoyV2FichaModelo({
+    hoy, asOf, margin, hastaCobro, payday, cobroPasado, manual: state?.balanceMode === "manual", saldoConFecha: dataAge?.known !== false,
+    coverage, rows: canonicalDailyEngineRuns?.active?.rows || [],
+  });
   const stats = [
     // D-N4 (decisión del hogar del 6/11/2026, FX-01): arriba el saldo previsto a fin de mes, el mismo que la banda de caja
     // «según el plan» y el motor diario; debajo, el margen sobre el suelo. Antes decía solo el margen con la etiqueta
     // «Fin de noviembre», que se leía como saldo.
-    eom.available ? `<div class="hoy-v2-stat hoy-v2-stat-prevision${eom.margin < 0 ? " is-danger" : ""}"><div class="hoy-v2-stat-cabecera"><span>Fin de ${escapeHtml(eom.monthLabel)}</span>${hoyV2ConfianzaHtml()}</div><strong>${escapeHtml(money(eom.projected))}</strong><small>${escapeHtml(eom.margin < 0 ? `${money(Math.abs(eom.margin))} por debajo del suelo` : `${money(eom.margin)} sobre el suelo`)}</small></div>` : "",
+    eom.available ? `<div class="hoy-v2-stat hoy-v2-stat-prevision${eom.margin < 0 ? " is-danger" : ""}"><div class="hoy-v2-stat-cabecera"><span>Fin de ${escapeHtml(eom.monthLabel)}</span>${hoyV2ConfianzaHtml()}</div><strong>${escapeHtml(money(eom.projected))}</strong><small>${escapeHtml(eom.margin < 0 ? `${money(Math.abs(eom.margin))} por debajo del suelo` : `${money(eom.margin)} sobre el suelo`)}</small>${ficha.cierre ? `<p class="hoy-v2-stat-base">${escapeHtml(ficha.cierre)}</p>` : ""}</div>` : "",
     `<div class="hoy-v2-stat is-${escapeHtml(reserveStatus)}"><span>${hoyV2QueEs("reserva", "Reserva protegida")}</span><strong>${escapeHtml(money(protectedReserve))}</strong><small>${escapeHtml(reserveWord)}</small></div>`,
   ].join("");
   const chart = hoyV2ChartSvg(hoyV2Trajectory(asOf, balances?.total, payday?.nextIncomeDate), today.floor, payday?.nextIncomeDate);
@@ -205,6 +328,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
         ${cobroAviso}
         ${caixa}
         ${coberturaAjusteAvisoHtml(e6CoverageSettings(), "hoy-v2-warning")}
+        ${hoyV2FichaHtml(ficha)}
       </div>
       <div class="hoy-v2-stats">${stats}</div>
     </div>
@@ -220,7 +344,8 @@ function hoyV2VeredictoHtml() {
     const hoy = isoLocalDate(new Date());
     const floor = window.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
     const texto = previsionV2VeredictoHoy({ rows: canonicalDailyEngineRuns.active?.rows || [], today: hoy, floor, dias: 30 });
-    return texto ? `<p class="hoy-v2-sentence hoy-v2-veredicto" data-hoy-veredicto>${escapeHtml(texto)}</p>` : "";
+    // F2 (F1 A): esta frase parte del saldo de apertura del plan, no del vuestro; se dice para que no se lea como el titular.
+    return texto ? `<p class="hoy-v2-sentence hoy-v2-veredicto" data-hoy-veredicto>${escapeHtml(texto)}</p><p class="hoy-v2-veredicto-base" data-hoy-veredicto-base>Esa frase mira 30 días desde el saldo del plan, no desde vuestro saldo: por eso puede no coincidir con la cifra de arriba.</p>` : "";
   } catch { return ""; }
 }
 
@@ -614,9 +739,15 @@ function hoyV2BindOnce(root) {
       globalThis.FinanceMedidor?.anotar(`hoy-area-${hoyV2AreaActual()}`, "accion"); // UND-23: desde qué área se actúa
     }
     if (event.target.closest("[data-hoy-v2-prevision], [data-hoy-v2-a-prevision]")) {
+      hoyV2SoltarDiaFicha();
       history.pushState(null, "", "#plan");
       setActiveView("plan");
       if (typeof setPlanTab === "function") setPlanTab("prevision");
+      return;
+    }
+    const desglose = event.target.closest("[data-hoy-v2-desglose]");
+    if (desglose) {
+      hoyV2AbrirDesglose(desglose.dataset.hoyV2Desglose, desglose.dataset.fecha || "");
       return;
     }
     if (event.target.closest("[data-hoy-v2-confianza]")) {
