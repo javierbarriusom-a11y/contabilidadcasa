@@ -193,6 +193,13 @@ function hoyV2FichaHtml(ficha) {
   </details>`;
 }
 
+/** F2 · Codex en #881: el día que fijó la ficha no sobrevive a abrir la previsión sin fecha ni a volver a Hoy. */
+function hoyV2SoltarDiaFicha() {
+  if (typeof previsionV2Dia === "undefined") return undefined;
+  if (previsionV2Dia?.desde === "hoy-ficha") previsionV2Dia = { date: "", fijado: false };
+  return previsionV2Dia;
+}
+
 let hoyV2FichaAbierta = false;
 globalThis.document?.addEventListener?.("toggle", (event) => {
   if (event.target?.matches?.("[data-hoy-v2-ficha]")) hoyV2FichaAbierta = event.target.open;
@@ -206,7 +213,8 @@ function hoyV2AbrirDesglose(destino, fecha = "") {
     setActiveView("control-cuentas", { focus: true });
     return;
   }
-  if (fecha && typeof previsionV2Dia !== "undefined") previsionV2Dia = { date: fecha, fijado: true };
+  // El día lo fija la ficha y se marca su origen: si después se abre la previsión sin fecha, no se queda fijado (hoyV2SoltarDiaFicha).
+  if (typeof previsionV2Dia !== "undefined") previsionV2Dia = fecha ? { date: fecha, fijado: true, desde: "hoy-ficha" } : hoyV2SoltarDiaFicha();
   history.pushState(null, "", "#plan");
   setActiveView("plan");
   const plan = qs("plan");
@@ -229,6 +237,8 @@ function hoyV2AbrirDesglose(destino, fecha = "") {
 }
 
 function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoLocalDate(new Date()), dataAge, coverage }) {
+  // Al pintar Hoy con la previsión oculta (se volvió de ella), el día que fijó la ficha se suelta: otra entrada a Previsión no lo hereda.
+  if (globalThis.document?.getElementById?.("plan")?.hidden === true) hoyV2SoltarDiaFicha();
   const margin = window.FinanceCanonicalHomeMargin?.build({
     balances, liquidityFloor: state?.liquidityFloor, caixaMinimum: agentCaixaFloor(),
     rows: openSimulationRows(lastSimulation), today: isoLocalDate(new Date()),
@@ -246,7 +256,9 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     ? globalThis.FinanceCanonicalForecastContract?.marginUntilIncome?.(canonicalDailyEngineRuns?.active?.rows, {
       asOf, today: hoy, nextIncomeDate: payday.nextIncomeDate, balance: margin.today.total, floor: margin.today.floor,
     }) : null;
-  const kicker = payday && (!piloto || hastaCobro) ? "Disponible hasta cobrar" : cobroPasado ? `Disponible con los saldos del ${hoyV2ShortDay(asOf)}` : "Disponible para gastar";
+  // Codex en #881 (20/12): «Disponible hasta cobrar» solo cuando la cifra es la de hasta cobrar (hastaCobro, Tabler). Con la cifra anterior
+  // (spendable: la menor entre hoy y el cierre) y un cobro futuro, «Disponible para gastar»; el aviso de cobro pasado se mantiene.
+  const kicker = hastaCobro ? "Disponible hasta cobrar" : cobroPasado ? `Disponible con los saldos del ${hoyV2ShortDay(asOf)}` : "Disponible para gastar";
   if (margin?.status !== "ok") {
     const reason = margin?.missing?.length ? `Falta el ${margin.missing.join(" y el ")}.` : "No se puede calcular todavía.";
     return `<article class="hoy-v2-card hoy-v2-hero">
@@ -727,6 +739,7 @@ function hoyV2BindOnce(root) {
       globalThis.FinanceMedidor?.anotar(`hoy-area-${hoyV2AreaActual()}`, "accion"); // UND-23: desde qué área se actúa
     }
     if (event.target.closest("[data-hoy-v2-prevision], [data-hoy-v2-a-prevision]")) {
+      hoyV2SoltarDiaFicha();
       history.pushState(null, "", "#plan");
       setActiveView("plan");
       if (typeof setPlanTab === "function") setPlanTab("prevision");

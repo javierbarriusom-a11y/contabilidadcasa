@@ -149,6 +149,19 @@ test("hoyV2Hero pinta la ficha y el rótulo del cierre; el veredicto rotula su b
   assert.match(extraer("hoyV2BindOnce"), /hoyV2AbrirDesglose\(desglose\.dataset\.hoyV2Desglose/);
   const abrir = extraer("hoyV2AbrirDesglose");
   assert.match(abrir, /#control-cuentas/);
-  assert.match(abrir, /previsionV2Dia = \{ date: fecha, fijado: true \}/);
+  assert.match(abrir, /previsionV2Dia = fecha \? \{ date: fecha, fijado: true, desde: "hoy-ficha" \} : hoyV2SoltarDiaFicha\(\)/);
+  // Codex en #881: el rótulo solo dice «hasta cobrar» cuando la cifra es hastaCobro.
+  assert.match(hero, /const kicker = hastaCobro \? "Disponible hasta cobrar" :/);
   assert.match(abrir, /setPlanTab\("prevision"\)/);
+});
+
+test("el día que fijó la ficha se suelta; un día fijado por otra vía se respeta", () => {
+  const vm = require("node:vm");
+  const ctx = { previsionV2Dia: { date: "2027-01-07", fijado: true, desde: "hoy-ficha" } };
+  vm.createContext(ctx);
+  vm.runInContext(`${extraer("hoyV2SoltarDiaFicha")}; this.soltar = hoyV2SoltarDiaFicha;`, ctx);
+  vm.runInContext("soltar()", ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.previsionV2Dia)), { date: "", fijado: false });
+  vm.runInContext('previsionV2Dia = { date: "2027-01-09", fijado: true }; soltar()', ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.previsionV2Dia)), { date: "2027-01-09", fijado: true });
 });

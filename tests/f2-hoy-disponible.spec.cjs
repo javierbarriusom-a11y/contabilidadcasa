@@ -86,6 +86,14 @@ for (const width of [390, 1440]) {
     await page.goBack();
     await expect(page).toHaveURL(/#home$/);
     await expect(ficha).toBeVisible();
+    // Codex en #881: abrir la previsión por otra vía (sin fecha) no hereda el día que fijó la ficha.
+    await (movil ? page.locator('#barraDestinosV2 [data-destino="plan"]') : page.locator('#navDestinosV2 [data-destino="plan"]')).first().click();
+    await page.locator('[data-plan-tab="prevision"]').click();
+    await expect(page.locator(".prev-v2-dia-pista")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(".prev-v2-dia-pista")).not.toContainText("Día fijado.");
+    await expect(page.locator("[data-prevision-v2-dia-soltar]")).toHaveCount(0);
+    await (movil ? page.locator('#barraDestinosV2 [data-destino="hoy"]') : page.locator('#navDestinosV2 [data-destino="hoy"]')).first().click();
+    await expect(ficha).toBeVisible();
 
     // Al Control, con los saldos y su origen, y vuelta.
     const aControl = ficha.locator('[data-hoy-v2-desglose="control"]');
@@ -132,6 +140,11 @@ test("F2 · v2 conserva la ficha y los mismos accesos que Tabler", async ({ page
   const ficha = page.locator("#hoyV2 [data-hoy-v2-ficha]");
   await expect(ficha).toBeVisible({ timeout: 20000 });
   await expect(page.locator("html")).not.toHaveAttribute("data-tabler", "1");
+  // Codex en #881: con el mismo calendario, v2 enseña la cifra anterior (la menor entre hoy y el cierre), así que no dice «hasta cobrar».
+  const hero = page.locator("#hoyV2 .hoy-v2-hero");
+  await expect(hero.locator(".hoy-v2-kicker")).toHaveText(/Disponible para gastar/);
+  await expect(hero.locator(".hoy-v2-kicker")).not.toHaveAttribute("data-hasta-cobro", "");
+  await expect(hero.locator(".hoy-v2-figure")).not.toHaveText("7.555 €");
   await abrirFicha(page, ficha);
   // En v2 el titular es el cálculo anterior (la menor entre hoy y el cierre): la ficha lo dice.
   await expect(ficha.locator("dd").first()).toContainText("Hoy y el cierre del 31 de diciembre: cuenta la menor de las dos");
