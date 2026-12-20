@@ -29,6 +29,16 @@ function writeBalancePulseTimes(store) {
 
 window.FinanceBalancePulseUi = { summary: () => window.FinanceCanonicalBalancePulse?.summarizeTimings(readBalancePulseTimes()) || null };
 
+// H9 en la interfaz (docs/PULSO_SALDO_AUSENTE_2026-12-20.md): lo declarado de cada cuenta, solo para el Pulso. Solo lee; no
+// cambia accountBalancesFromState ni lo guardado. En «Real manual», un saldo ausente (null, vacío o no finito) es null, nunca
+// 0 ni el reparto «total − la otra cuenta»; un 0 escrito sigue siendo 0. En «Auto por fecha» todo es un reparto calculado
+// por el plan: va marcado `estimado` y balancePulseAccounts no lo presenta como declarado.
+function accountBalancesForPulse() {
+  if (state?.balanceMode !== "manual") return { ...accountBalancesFromState(), estimado: true };
+  const leer = (raw) => (raw !== null && raw !== undefined && String(raw).trim() !== "" && Number.isFinite(Number(raw)) ? round2(Number(raw)) : null);
+  return { caixa: leer(state.caixaBalance), mediolanum: leer(state.mediolanumBalance), estimado: false };
+}
+
 function balancePulseModel() {
   return window.FinanceCanonicalBalancePulse.buildModel({ accounts: balancePulseAccounts(), answers: balancePulse.answers, mode: state?.balanceMode, today: isoLocalDate(new Date()) });
 }

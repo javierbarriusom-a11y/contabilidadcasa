@@ -6431,11 +6431,12 @@ function writeDerivedControls(rows) {
 function balancePulseAccounts() {
   const engine = globalThis.FinanceCanonicalBalancePulse;
   if (!engine || !state) return [];
-  const declared = accountBalancesFromState();
+  const declared = typeof accountBalancesForPulse === "function" ? accountBalancesForPulse() : accountBalancesFromState(); // H9: ausente ≠ 0 (registrar-ui.js)
   const declaredDate = state.balanceMode === "manual" ? state.balanceDate : "";
   const today = isoLocalDate(new Date());
   return engine.ACCOUNTS.map((account) => {
-    const known = engine.knownBalance({ declared: { value: declared[account.id], date: declaredDate }, statement: engine.statementFinalBalance(baseData?.transactions || [], account) });
+    const leido = engine.knownBalance({ declared: { value: declared[account.id], date: declaredDate }, statement: engine.statementFinalBalance(baseData?.transactions || [], account) });
+    const known = declared.estimado && leido.source === "declarado" ? { ...leido, source: "estimado" } : leido; // un reparto del plan no es un declarado
     return { id: account.id, label: account.label, known, planDelta: engine.planDelta(canonicalDailyEngineRuns.active?.rows, known.date, today, account.engineField) };
   });
 }
