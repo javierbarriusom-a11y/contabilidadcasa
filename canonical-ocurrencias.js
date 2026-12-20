@@ -108,6 +108,7 @@
           date: row.date,
           label,
           serie: text(event.serie), // PV-2: clave de la partida (`tipo|id`); vacía si el motor no la lleva (ejecución guardada antes de este cambio)
+          mes: /^\d{4}-\d{2}$/.test(text(event.mes)) ? text(event.mes) : row.date.slice(0, 7), // fase 4: el mes de la ocurrencia (movida al 1-10 del siguiente, sigue siendo de su mes)
           kind,
           amount,
           confidence: text(event.confidence) || "estimated",
@@ -427,12 +428,31 @@
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const claveFecha = (serie, mes) => `${text(serie)}|${text(mes)}`;
 
+  // Fase 4 de «Llegará tarde» (20/12/2026; decisión del propietario del 19/12, opción a, y de Codex): desde «Llegará tarde» (cargos) y «Aún no» (cobros)
+  // la fecha puede caer hasta el DÍA 10 INCLUSIVE del mes siguiente al de la ocurrencia. La ocurrencia sigue siendo de su mes (clave `serie|mes`): en
+  // presupuesto y cierre cuenta en su mes; solo cambia el día en que la previsión diaria la descuenta. El selector de «Solo esta vez» de la Agenda sigue
+  // limitado al mismo mes (validarMovimiento sin `margen`).
+  const DIA_LIMITE_SIGUIENTE = 10;
+  function mesSiguiente(mes) {
+    const [y, m] = text(mes).split("-").map(Number);
+    return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  }
+  /** El último día admitido desde «Llegará tarde» / «Aún no»: el 10 del mes siguiente (diciembre → 10 de enero del año siguiente). */
+  function limiteLlegaraTarde(mes) {
+    return /^\d{4}-\d{2}$/.test(text(mes)) ? `${mesSiguiente(mes)}-${String(DIA_LIMITE_SIGUIENTE).padStart(2, "0")}` : "";
+  }
+  /** Lo que el almacén admite para la ocurrencia de `mes`: un día de su mes o, como mucho, el 10 del siguiente. */
+  function dentroDelMargen(mes, date) {
+    const d = text(date);
+    return ISO.test(d) && (d.slice(0, 7) === text(mes) || (d.slice(0, 7) === mesSiguiente(mes) && d <= limiteLlegaraTarde(mes)));
+  }
+
   function normalizarFechas(raw) {
     const moves = {};
     const origen = raw && typeof raw === "object" && raw.moves && typeof raw.moves === "object" && !Array.isArray(raw.moves) ? raw.moves : {};
     Object.entries(origen).forEach(([clave, v]) => {
       const m = /^(.+)\|(\d{4}-\d{2})$/.exec(clave);
-      if (!m || !v || !ISO.test(text(v.date)) || text(v.date).slice(0, 7) !== m[2]) return;
+      if (!m || !v || !ISO.test(text(v.date)) || !dentroDelMargen(m[2], text(v.date))) return;
       moves[clave] = { date: text(v.date), from: ISO.test(text(v.from)) ? text(v.from) : "", at: text(v.at) };
     });
     return { moves };
@@ -440,19 +460,33 @@
 
   /**
    * Qué pasaría al mover: `ok` si se puede; `adelanto` si es un COBRO que se adelanta (D-PV e: avisar y pedir un segundo toque); `motivo` si no se puede.
-   * @param {{kind?: "income"|"outflow", from?: string, to?: string, today?: string}} [datos]
+   * `mes` es el de la ocurrencia (por defecto, el de `from`; una ocurrencia ya movida al mes siguiente sigue siendo de su mes). Sin `margen` (la Agenda,
+   * «Solo esta vez»): un día del mismo mes, de hoy en adelante. Con `margen: "dia10"` (solo desde «Llegará tarde» / «Aún no»): de MAÑANA en adelante y hasta
+   * el día 10 inclusive del mes siguiente (`mas-alla-del-10` si se pasa; `limite` dice cuál es).
+   * @param {{kind?: "income"|"outflow"|"expense", from?: string, to?: string, today?: string, mes?: string, margen?: string}} [datos]
    */
-  function validarMovimiento({ kind, from, to, today } = {}) {
+  function validarMovimiento({ kind, from, to, today, mes = "", margen = "" } = {}) {
     if (!ISO.test(text(from)) || !ISO.test(text(to))) return { ok: false, motivo: "fecha-no-valida" };
-    if (text(to).slice(0, 7) !== text(from).slice(0, 7)) return { ok: false, motivo: "otro-mes" };
+    const delMes = /^\d{4}-\d{2}$/.test(text(mes)) ? text(mes) : text(from).slice(0, 7);
+    if (margen === "dia10") {
+      const limite = limiteLlegaraTarde(delMes);
+      if (text(to) <= text(today)) return { ok: false, motivo: "pasado", limite };
+      if (text(to) < `${delMes}-01`) return { ok: false, motivo: "otro-mes", limite };
+      if (text(to) > limite) return { ok: false, motivo: "mas-alla-del-10", limite };
+      if (text(to) === text(from)) return { ok: false, motivo: "igual", limite };
+      return { ok: true, adelanto: kind === "income" && text(to) < text(from), limite, otroMes: text(to).slice(0, 7) !== delMes };
+    }
+    if (text(to).slice(0, 7) !== delMes) return { ok: false, motivo: "otro-mes" };
     if (text(to) < text(today)) return { ok: false, motivo: "pasado" };
     if (text(to) === text(from)) return { ok: false, motivo: "igual" };
     return { ok: true, adelanto: kind === "income" && text(to) < text(from) };
   }
 
-  function moverFecha(store, serie, mes, date, { from = "", now = "" } = {}) {
+  /** Guarda la fecha movida. Del mismo mes; con `margen: "dia10"` (solo «Llegará tarde» / «Aún no»), también del 1 al 10 del mes siguiente. */
+  function moverFecha(store, serie, mes, date, { from = "", now = "", margen = "" } = {}) {
     const actual = normalizarFechas(store);
-    if (!text(serie) || !/^\d{4}-\d{2}$/.test(text(mes)) || !ISO.test(text(date)) || text(date).slice(0, 7) !== text(mes)) return actual;
+    const admitida = margen === "dia10" ? dentroDelMargen(mes, date) : ISO.test(text(date)) && text(date).slice(0, 7) === text(mes);
+    if (!text(serie) || !/^\d{4}-\d{2}$/.test(text(mes)) || !admitida) return actual;
     return { moves: { ...actual.moves, [claveFecha(serie, mes)]: { date: text(date), from: ISO.test(text(from)) ? text(from) : "", at: text(now) } } };
   }
 
@@ -488,12 +522,16 @@
   const ESTADOS = Object.freeze({ previsto: "Previsto", movido: "Movido por vosotros", tarde: "Llegará tarde", llego: "Ya llegó", "no-llegara": "No llegará este mes" });
   const RESPUESTAS = Object.freeze(["llego", "llegoOtro", "mover", "noLlegara", "deshacer"]);
 
-  /** Prioridad: anulada > llegó > aplazada («Llegará tarde») > movida > previsto. Todo opcional: sin datos, «previsto». */
+  /**
+   * Prioridad: anulada > llegó > movida > aplazada («Llegará tarde» sin fecha) > previsto. Todo opcional: sin datos, «previsto».
+   * Fase 4 (20/12/2026, Codex): UNA sola regla, la del motor (canonical-timing.js `deferred`): lo movido es una fecha que eligió el hogar y manda
+   * sobre el aplazamiento automático, que es una suposición. Antes «tarde» iba delante y la etiqueta y la cifra hablaban de días distintos.
+   */
   function estadoOcurrencia({ anulada = false, real = null, aplazadaHasta = "", movida = null } = {}) {
     if (anulada) return { id: "no-llegara", texto: ESTADOS["no-llegara"] };
     if (real !== null && real !== undefined && Number.isFinite(Number(real))) return { id: "llego", texto: ESTADOS.llego, importe: round2(real) };
-    if (text(aplazadaHasta)) return { id: "tarde", texto: `${ESTADOS.tarde} (se vuelve a mirar el ${text(aplazadaHasta)})`, hasta: text(aplazadaHasta) };
     if (movida && text(movida.date)) return { id: "movido", texto: `${ESTADOS.movido}: el ${text(movida.date)}`, date: text(movida.date), from: text(movida.from) };
+    if (text(aplazadaHasta)) return { id: "tarde", texto: `${ESTADOS.tarde} (se vuelve a mirar el ${text(aplazadaHasta)})`, hasta: text(aplazadaHasta) };
     return { id: "previsto", texto: ESTADOS.previsto };
   }
 
@@ -507,7 +545,8 @@
     const date = text(item?.date);
     if (!serie || !ISO.test(date)) return { ok: false, motivo: "sin-serie" }; // una línea sin la clave de su partida (ejecución guardada antes de PV-2) no se puede responder
     const kind = item.kind === "income" ? "income" : "outflow";
-    const mes = date.slice(0, 7);
+    // Una ocurrencia movida al mes siguiente («Llegará tarde», fase 4) se pinta en su nuevo día pero sigue siendo de su mes (`item.mes`).
+    const mes = /^\d{4}-\d{2}$/.test(text(item.mes)) ? text(item.mes) : date.slice(0, 7);
     const base = { ok: true, respuesta, serie, mes, kind };
     switch (respuesta) {
       case "llego":
@@ -518,7 +557,7 @@
         return { ...base, efecto: { tipo: "real", importe: round2(n) } };
       }
       case "mover": {
-        const v = validarMovimiento({ kind, from: date, to: text(fecha), today });
+        const v = validarMovimiento({ kind, from: date, to: text(fecha), today, mes });
         if (!v.ok) return { ok: false, motivo: v.motivo };
         return { ...base, adelanto: v.adelanto, efecto: { tipo: "mover", from: date, date: text(fecha) } };
       }
@@ -529,5 +568,216 @@
     }
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, ESTADOS, RESPUESTAS, estadoOcurrencia, resolverOcurrencia, normalizarFechas, validarMovimiento, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
+  // ---- Fase 4 de «Llegará tarde» (20/12/2026): el aviso del mínimo antes de aplicar, sin volver a correr el motor ------------------------------------------
+  // Mover una ocurrencia solo cambia EL DÍA de un importe que ya está en la serie diaria: entre el día de antes (incluido) y el nuevo (excluido) el saldo de
+  // cierre lleva ese importe de más (un cargo) o de menos (un cobro); la apertura, entre el día siguiente al de antes y el nuevo (incluido). Nada más cambia
+  // (el motor mensual y el traspaso al ahorro no dependen del día). Las pruebas contrastan esta serie con la que recalcula el motor diario entero.
+
+  /**
+   * La serie diaria con una ocurrencia desplazada de `from` a `to` (puro: devuelve filas nuevas con `total`, `checking`, `savings` y sus aperturas).
+   * @param {Array<any>} rows filas del motor diario (canonical-daily-engine.js buildRows)
+   * @param {{from?: string, to?: string, amount?: number, kind?: string, accountId?: string}} [mov]
+   */
+  function desplazarSerie(rows, { from, to, amount, kind, accountId = "checking" } = {}) {
+    const lista = Array.isArray(rows) ? rows : [];
+    const importe = Math.abs(Number(amount) || 0);
+    if (!ISO.test(text(from)) || !ISO.test(text(to)) || from === to || !importe) return lista.slice();
+    const delta = round2((kind === "income" ? -1 : 1) * importe * (to > from ? 1 : -1));
+    const [a, b] = to > from ? [from, to] : [to, from];
+    const cuenta = accountId === "savings" ? "savings" : "checking";
+    const apertura = cuenta === "savings" ? "openingSavings" : "openingChecking";
+    return lista.map((row) => {
+      if (!row || !ISO.test(text(row.date))) return row;
+      const cierre = row.date >= a && row.date < b;
+      const abre = row.date > a && row.date <= b;
+      if (!cierre && !abre) return row;
+      const next = { ...row };
+      if (cierre) {
+        next.total = round2(Number(row.total) + delta);
+        if (Number.isFinite(Number(row[cuenta]))) next[cuenta] = round2(Number(row[cuenta]) + delta);
+      }
+      if (abre) {
+        if (Number.isFinite(Number(row.openingTotal))) next.openingTotal = round2(Number(row.openingTotal) + delta);
+        if (Number.isFinite(Number(row[apertura]))) next[apertura] = round2(Number(row[apertura]) + delta);
+      }
+      return next;
+    });
+  }
+
+  /** El punto más bajo del saldo total (cierre de cada día) entre `desde` y `hasta`, con el primer día en caso de empate (la misma regla que `lowRow`). */
+  function minimoPrevisto(rows, { desde = "", hasta = "" } = {}) {
+    let low = null;
+    (Array.isArray(rows) ? rows : []).forEach((row) => {
+      if (!row || !ISO.test(text(row.date)) || !Number.isFinite(Number(row.total))) return;
+      if (desde && row.date < desde) return;
+      if (hasta && row.date > hasta) return;
+      if (!low || Number(row.total) < low.importe) low = { fecha: row.date, importe: round2(Number(row.total)) };
+    });
+    return low;
+  }
+
+  /**
+   * El aviso del mínimo: el punto más bajo de los próximos `dias` antes y después de mover. `cambia` si cambia la cifra o el día.
+   * Devuelve null si la ocurrencia no está en la serie (`from` fuera del tramo calculado o sin ese evento): la pantalla lo dice y deja aplicar igual.
+   * @param {{rows?: Array<any>, today?: string, serie?: string, kind?: string, from?: string, to?: string, dias?: number}} [datos]
+   */
+  function avisoMinimo({ rows, today, serie, kind, from, to, dias = 365 } = {}) {
+    const fila = (Array.isArray(rows) ? rows : []).find((row) => row?.date === text(from));
+    const tipo = kind === "income" ? "income" : "outflow";
+    const evento = (fila?.events || []).find((event) => text(event?.serie) === text(serie) && event.kind === tipo);
+    if (!evento || !ISO.test(text(today))) return null;
+    const hasta = addDays(text(today), Math.max(1, Number(dias) || 365));
+    const antes = minimoPrevisto(rows, { desde: text(today), hasta });
+    const despues = minimoPrevisto(desplazarSerie(rows, { from, to, amount: evento.amount, kind: tipo, accountId: evento.accountId }), { desde: text(today), hasta });
+    if (!antes || !despues) return null;
+    return { antes, despues, importe: round2(Math.abs(Number(evento.amount))), diferencia: round2(despues.importe - antes.importe), cambia: antes.fecha !== despues.fecha || Math.abs(despues.importe - antes.importe) >= 0.005 };
+  }
+
+  /**
+   * Qué escribir al mover desde «Llegará tarde» / «Aún no»: el almacén de PV-1 con la fecha nueva y el de respuestas SIN el aplazamiento de esa `serie|mes`
+   * (lo movido manda: no quedan dos verdades). `answers` es null si no había aplazamiento (no se reescribe). Puro.
+   * @param {{fechas?: any, answers?: any, serie?: string, mes?: string, from?: string, date?: string, now?: string}} [datos]
+   */
+  function planLlegaraTarde({ fechas, answers, serie, mes, from, date, now = "" } = {}) {
+    const clave = claveFecha(serie, mes);
+    const nuevasFechas = moverFecha(fechas, serie, mes, date, { from, now, margen: "dia10" });
+    if (!nuevasFechas.moves[clave] || nuevasFechas.moves[clave].date !== text(date)) return { ok: false, motivo: "fecha-no-valida" };
+    const aplazado = answers && typeof answers === "object" && answers.snoozes && Object.prototype.hasOwnProperty.call(answers.snoozes, clave);
+    let nuevasAnswers = null;
+    if (aplazado) {
+      const snoozes = { ...answers.snoozes };
+      delete snoozes[clave];
+      nuevasAnswers = { ...answers, snoozes };
+    }
+    return { ok: true, clave, fechas: nuevasFechas, answers: nuevasAnswers };
+  }
+
+  // ---- Fase 4, revisión de Codex (20/12/2026): deshacer por clave, cruce de mes al poner los saldos y casación del extracto en el mes siguiente ---------------
+
+  /** El texto guardado, leído sin normalizar (para conservar todo lo demás tal cual). Un texto ilegible cuenta como vacío. */
+  function leerCrudo(raw) {
+    if (raw === null || raw === undefined || raw === "") return {};
+    try { const v = JSON.parse(raw); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; }
+  }
+  const igualJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+  /**
+   * «Deshacer» de «Llegará tarde» / «Aún no» sin pisar lo que pasó después. `antes` y `despues` son los textos de los dos almacenes al aplicar (null = no
+   * existía); `ahora`, los de este momento. Si un almacén sigue EXACTAMENTE como se dejó, vuelve a su texto de antes (byte a byte, o sin la clave si no
+   * existía). Si ha cambiado otra cosa, solo se revierte la entrada de esa `serie|mes` y lo demás (otra ocurrencia movida, otra respuesta) se conserva. Si
+   * la propia entrada ha cambiado desde entonces (se volvió a mover, se aplazó otra vez, llegó de otro dispositivo), no se toca nada: `invalidada`.
+   * Devuelve lo que hay que escribir en cada almacén: `undefined` = no tocar, `null` = quitar la clave, texto = guardar ese texto. Puro.
+   * @param {{clave?: string, antes?: {fechas?: string|null, respuestas?: string|null}, despues?: {fechas?: string|null, respuestas?: string|null}, ahora?: {fechas?: string|null, respuestas?: string|null}}} [datos]
+   */
+  function deshacerLlegaraTarde({ clave, antes = {}, despues = {}, ahora = {} } = {}) {
+    const k = text(clave);
+    const fechaDe = (raw) => leerCrudo(raw).moves?.[k] ?? null;
+    const aplazadoDe = (raw) => leerCrudo(raw).snoozes?.[k] ?? null;
+    const tocaRespuestas = (despues.respuestas ?? null) !== (antes.respuestas ?? null);
+    if (!k) return { ok: false, invalidada: true, motivo: "sin-clave" };
+    // La propia ocurrencia: si su fecha (o su aplazamiento) ya no es la que se dejó, deshacer pisaría algo posterior.
+    if (!igualJson(fechaDe(ahora.fechas), fechaDe(despues.fechas))) return { ok: false, invalidada: true, motivo: "fecha-cambiada" };
+    if (tocaRespuestas && !igualJson(aplazadoDe(ahora.respuestas), aplazadoDe(despues.respuestas))) return { ok: false, invalidada: true, motivo: "respuesta-cambiada" };
+    const revertir = (store, campo, previa) => {
+      const obj = leerCrudo(store);
+      const mapa = { ...(obj[campo] && typeof obj[campo] === "object" ? obj[campo] : {}) };
+      if (previa === null) delete mapa[k]; else mapa[k] = previa;
+      return JSON.stringify({ ...obj, [campo]: mapa });
+    };
+    const fechas = (ahora.fechas ?? null) === (despues.fechas ?? null) ? (antes.fechas ?? null) : revertir(ahora.fechas, "moves", fechaDe(antes.fechas));
+    const respuestas = !tocaRespuestas ? undefined
+      : (ahora.respuestas ?? null) === (despues.respuestas ?? null) ? (antes.respuestas ?? null) : revertir(ahora.respuestas, "snoozes", aplazadoDe(antes.respuestas));
+    return { ok: true, invalidada: false, fechas, respuestas, exacto: (ahora.fechas ?? null) === (despues.fechas ?? null) && (!tocaRespuestas || (ahora.respuestas ?? null) === (despues.respuestas ?? null)) };
+  }
+
+  /**
+   * Cruce de mes al poner los saldos: lo movido EXPLÍCITAMENTE desde un mes anterior al de inicio de la previsión (`inicio`, AAAA-MM) a un día de ese mes de
+   * inicio. Con los saldos de enero la previsión empieza en enero y diciembre ya no se calcula; sin esto, un cargo de diciembre movido al 8 de enero que aún
+   * no ha llegado desaparecía. Solo lo movido con fecha (no los aplazamientos automáticos ni otros pendientes). Si llegó, lo descarta quien llama. Puro.
+   * @returns {Array<{clave: string, serie: string, mes: string, date: string, from: string}>}
+   */
+  function arrastres(store, inicio) {
+    const ini = text(inicio);
+    if (!/^\d{4}-\d{2}$/.test(ini)) return [];
+    return Object.entries(normalizarFechas(store).moves)
+      .map(([clave, v]) => ({ clave, serie: clave.slice(0, clave.lastIndexOf("|")), mes: clave.slice(-7), date: v.date, from: v.from }))
+      .filter((a) => a.mes < ini && a.date.slice(0, 7) === ini)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.clave.localeCompare(b.clave));
+  }
+
+  /**
+   * Mete lo arrastrado en el mes de inicio de la entrada del motor mensual (months[0]), como hace adelantos con lo que os deben: el motor mensual lo cuenta en
+   * la caja de ese mes y el diario, el día movido, con su identidad (`serie` y `mes` = el mes original). El importe en caja es exacto: se suma a la base
+   * dividido por el factor que el motor le aplica (`factorIngreso` a los ingresos, `factorGasto` al gasto fijo; coche y financiación no llevan factor) y el
+   * peso del evento se escala para que el reparto proporcional de canonical-daily-input.js le dé justo su importe. Sin arrastres, devuelve `months`. Puro.
+   * @param {Array<any>} months
+   * @param {Array<{serie: string, mes: string, date: string, kind: "income"|"expense", amount: number, label?: string, field?: string}>} lista
+   * @param {{factorIngreso?: number, factorGasto?: number}} [factores]
+   */
+  function conArrastres(months, lista, { factorIngreso = 1, factorGasto = 1 } = {}) {
+    if (!Array.isArray(months) || !months.length || !Array.isArray(lista) || !lista.length) return months;
+    const inicio = text(months[0]?.monthKey);
+    const validos = lista.filter((a) => a && text(a.date).slice(0, 7) === inicio && Number(a.amount) > 0 && text(a.mes) < inicio);
+    if (!validos.length) return months;
+    let mes = { ...months[0], arrastres: validos.map((a) => ({ serie: text(a.serie), mes: text(a.mes), date: text(a.date), kind: a.kind, amount: round2(a.amount) })) };
+    const evento = (a, peso) => ({ concept: text(a.label) || "Sin nombre", serie: text(a.serie), mes: text(a.mes), amount: peso, day: Number(text(a.date).slice(8, 10)), date: text(a.date),
+      dateLabel: text(a.date), source: `movido por vosotros al ${text(a.date)}`, confidence: "declared", role: "", arrastre: true });
+    validos.forEach((a) => {
+      const importe = round2(a.amount);
+      if (a.kind === "income") {
+        const f = Number(factorIngreso) > 0 ? Number(factorIngreso) : 1;
+        const fila = (Number(mes.income) || 0) * f; // lo que el motor mensual pone como ingreso del mes
+        const eventos = (mes.incomeEvents || []).filter((e) => Math.abs(Number(e?.amount) || 0) >= 0.005);
+        const suma = eventos.reduce((s, e) => s + Math.abs(Number(e.amount)), 0);
+        let base = (mes.incomeEvents || []).slice();
+        let peso = importe;
+        if (fila > 0 && suma > 0) peso = importe * suma / fila;
+        else if (fila > 0) base = [{ concept: "Ingresos del mes", amount: round2(fila), day: 8, date: `${inicio}-08`, source: "planificación mensual", confidence: "estimated", role: "" }, ...base];
+        mes = { ...mes, income: (Number(mes.income) || 0) + importe / f, incomeEvents: [evento(a, peso), ...base] };
+        return;
+      }
+      const field = ["car", "refi"].includes(a.field) ? a.field : "fixedCoreSpend";
+      const m = field === "fixedCoreSpend" ? (Number(factorGasto) > 0 ? Number(factorGasto) : 1) : 1;
+      const fila = field === "fixedCoreSpend" ? Math.max(0, (Number(mes.coreSpend) || 0) - (Number(mes.variableOperationalSpend) || 0)) * m : Number(mes[field]) || 0;
+      const suma = (mes.expenseEvents || []).filter((e) => e?.field === field).reduce((s, e) => s + Math.abs(Number(e.amount) || 0), 0);
+      const peso = fila > 0 && suma > 0 ? importe * suma / fila : importe;
+      let base = (mes.expenseEvents || []).slice();
+      if (fila > 0 && !(suma > 0)) base = [{ concept: field === "car" ? "Coche" : field === "refi" ? "Financiación" : "Gastos fijos", amount: round2(fila), field, day: 8, date: `${inicio}-08`, source: "planificación mensual", confidence: "estimated", role: "" }, ...base];
+      const extra = field === "fixedCoreSpend" ? { coreSpend: (Number(mes.coreSpend) || 0) + importe / m } : { [field]: (Number(mes[field]) || 0) + importe };
+      mes = { ...mes, ...extra, expenseEvents: [{ ...evento(a, peso), field }, ...base] };
+    });
+    return [mes, ...months.slice(1)];
+  }
+
+  // Casación del extracto en el mes siguiente (la misma vara que DEC-12: ± 2 % del importe y de 3 días antes a 5 después de la fecha).
+  const CASAR = Object.freeze({ tolerancia: 0.02, antes: 3, despues: 5 });
+  const diasEntre = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+  function encajaCon(mov, o, { conFecha = true } = {}) {
+    if (!o || o.satisfecha || !(Number(o.importe) > 0) || !ISO.test(text(mov?.date))) return false;
+    const imp = Number(o.importe);
+    if (Math.abs(Math.abs(Number(mov.amount)) - imp) > imp * CASAR.tolerancia + 0.005) return false;
+    if (!conFecha) return true;
+    if (!ISO.test(text(o.date))) return false;
+    const d = diasEntre(text(o.date), text(mov.date));
+    return d >= -CASAR.antes && d <= CASAR.despues;
+  }
+
+  /**
+   * Un movimiento real del mes M de una partida que tiene su ocurrencia del mes ANTERIOR movida a un día de M y aún sin llegar: ¿de qué mes es?
+   * - `movida` (la del mes anterior) si encaja con ella (importe ± 2 %, fecha de −3 a +5 días de la fecha movida) y no con la propia de M;
+   * - `revisar` si encaja con las dos (la evidencia no decide): no se marca la de M sola; queda por revisar y el hogar elige;
+   * - `""` si no encaja con la movida: se queda en su mes, como siempre (la propia de M).
+   * La propia de M encaja por importe y, si su fecha es segura, también por fecha; con fecha estimada basta el importe (no hay fecha con la que descartarla).
+   * @param {{movimiento?: {date: string, amount: number}, movida?: {mes: string, date: string, importe: number, satisfecha?: boolean}, propia?: {mes: string, date?: string, importe: number, satisfecha?: boolean, cierta?: boolean}}} [datos]
+   */
+  function imputarCruce({ movimiento, movida, propia } = {}) {
+    if (!movida || !ISO.test(text(movida.date)) || text(movida.date).slice(0, 7) !== text(movimiento?.date).slice(0, 7)) return { decision: "", mes: "" };
+    const aLaMovida = encajaCon(movimiento, movida);
+    if (!aLaMovida) return { decision: "", mes: "" };
+    const aLaPropia = Boolean(propia) && encajaCon(movimiento, propia, { conFecha: propia.cierta !== false && ISO.test(text(propia.date)) });
+    if (aLaPropia) return { decision: "revisar", mes: "", candidatos: [text(movida.mes), text(propia.mes)] };
+    return { decision: "movida", mes: text(movida.mes) };
+  }
+
+  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, ESTADOS, RESPUESTAS, DIA_LIMITE_SIGUIENTE, limiteLlegaraTarde, dentroDelMargen, desplazarSerie, minimoPrevisto, avisoMinimo, planLlegaraTarde, deshacerLlegaraTarde, arrastres, conArrastres, imputarCruce, CASAR, estadoOcurrencia, resolverOcurrencia, normalizarFechas, validarMovimiento, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
 });

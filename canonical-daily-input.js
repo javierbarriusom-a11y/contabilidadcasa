@@ -51,6 +51,9 @@
       field: input.field || "fixedCoreSpend",
       label: input.label || "Movimiento estimado",
       serie: input.serie || "", // PV-2: la clave de la partida (`tipo|id`); vacía en lo que no sale de una partida (reparto del variable, traspaso…)
+      // Fase 4 («Llegará tarde»): el mes al que pertenece, aunque su fecha caiga en el siguiente (paridad mensual en el motor diario). Lo arrastrado de un
+      // mes anterior al inicio (los saldos se pusieron ya en el mes siguiente; canonical-ocurrencias.js conArrastres) trae su mes original.
+      mes: /^\d{4}-\d{2}$/.test(String(input.mes || "")) ? input.mes : month.monthKey,
       amount,
       accountId: input.accountId || "checking",
       fromAccountId: input.fromAccountId || "checking",
@@ -84,6 +87,7 @@
         date: item.date || defaults.date,
         label: item.concept || item.label || defaults.label,
         serie: item.serie || "",
+        mes: item.mes || "",
         source: item.source || defaults.source,
         confidence: item.confidence || defaults.confidence,
         role: item.role || defaults.role,

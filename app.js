@@ -6009,7 +6009,7 @@ function isPrePayrollIncomeRow(row) {
 // inyectan las utilidades de fecha y texto y los movimientos importados. Se crea al primer uso.
 let timingEngineInstance = null;
 function timingEngine() {
-  return (timingEngineInstance ||= window.FinanceCanonicalTiming.createTimingEngine({ displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel, transactions: () => baseData?.transactions || [], chargeDay: chargeDayForRow, deferral: expectedDeferralForRow, rescheduled: expectedRescheduleForRow, learnedIncomeDay: (row) => globalThis.previsionV2DiaCobroAprendido?.(row) || null }));
+  return (timingEngineInstance ||= window.FinanceCanonicalTiming.createTimingEngine({ displayLabelForRow, normalizedText, dateFromMonthKey, monthEndDate, lastBusinessDayOfMonth, isoLocalDate, localDateFromIso, shortDate, dateWithMonthLabel, transactions: () => baseData?.transactions || [], chargeDay: chargeDayForRow, deferral: expectedDeferralForRow, rescheduled: expectedRescheduleForRow, learnedIncomeDay: (row) => globalThis.previsionV2DiaCobroAprendido?.(row) || null, mesDeMovimiento: (t) => globalThis.llegaraTardeMesDeMovimiento?.(t) ?? t.month }));
 }
 // Almacenes locales de WP-08 (`charge-days`) y WP-24 (`personal-allowances`), en la copia y la nube. La previsión los
 // consulta fila a fila en cada mes: se releen solo si cambió el texto guardado (también al llegar de la nube o de una copia).
@@ -7164,7 +7164,7 @@ function canonicalEngineInput(projectOutflows = [], options = {}) {
       adjustedMinDateLabel: shortDate(payrollDate),
     });
   }
-  return {
+  months.splice(0, 1, ...(globalThis.llegaraTardeArrastrar?.(months, options) || months).slice(0, 1)); return { // fase 4: lo movido del mes anterior que no ha llegado (views/llegara-tarde.js)
     openingBalances: { checking: startingBalances.caixa, savings: startingBalances.mediolanum },
     policy: {
       incomeFactor: state.incomeFactor ?? 1,
@@ -21599,7 +21599,7 @@ function mappingForMovement(transaction) {
   // DAT-07: un movimiento dividido va a su partida mayor para «¿tiene partida?»; `split` reparte sus reales (bankActualTotals).
   const split = singleRow && single.split ? globalThis.FinanceCanonicalMovementSplit?.storedParts(single, transaction.amount, (key) => Boolean(planningRowBySeriesKey(kind, key))) : null;
   if (split) return { kind, row: singleRow, source: "split", split: split.map((part) => ({ row: planningRowBySeriesKey(kind, part.rowKey), amount: part.amount })) };
-  if (singleRow) return { kind, row: singleRow, source: "single" };
+  if (singleRow) return { kind, row: singleRow, source: "single", ...(single.f4 ? { mes: String(single.mes || ""), revisar: Array.isArray(single.revisar) && single.revisar.length ? single.revisar : null } : {}) }; // fase 4: de qué mes es (views/llegara-tarde.js)
   const stored = movementMappings[movementMappingKey(transaction)];
   const storedRow = stored?.kind === kind ? planningRowBySeriesKey(kind, stored.rowKey) : null;
   if (storedRow) return { kind, row: storedRow, source: "dictionary" };
@@ -21749,8 +21749,8 @@ function bankActualTotals() {
     if (transaction.source === "captura-hoja") return; // WP-30: compra provisional con tarjeta; cuenta por su ciclo (cardAccruedForRow), no como real
     const mapping = mappingForMovement(transaction);
     if (!mapping) return;
-    if (adelantos?.esDevolucion(transaction, mapping)) return;
-    const month = monthByKey(transaction.month, baseData.monthlyPlanning?.months || []);
+    if (adelantos?.esDevolucion(transaction, mapping)) return; if (mapping.revisar) return; // fase 4: lo que está por revisar entre dos meses no cuenta en ninguno
+    const month = monthByKey(mapping.mes || transaction.month, baseData.monthlyPlanning?.months || []); // fase 4: o el mes elegido al casarlo con lo movido
     if (!month) return;
     if (isSignedClosedMonthKey(month.key)) return; // 1/11/2026: solo lo firmado queda fuera; un mes pasado sin firmar se pone al día con el banco
     let parts = mapping.split || [{ row: mapping.row, amount: mapping.kind === "income" ? Number(transaction.amount || 0) : Math.abs(Number(transaction.amount || 0)) }];

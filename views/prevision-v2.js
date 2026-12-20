@@ -3294,13 +3294,13 @@ function agendaFechaEditor(item, today) {
   if (!agendaFechaHabilitada() || !item.serie) return "";
   const estado = ocurrenciaEstado(item);
   if (!["previsto", "movido"].includes(estado.id)) return `<p>${escapeHtml(estado.texto)}</p>`;
-  const mes = item.date.slice(0, 7);
+  const mes = /^\d{4}-\d{2}$/.test(String(item.mes || "")) ? item.mes : item.date.slice(0, 7); // fase 4: «Solo esta vez» sigue en el mes de la ocurrencia
   const primero = mes + "-01";
   const fin = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
-  return `<details class="agenda-fecha" data-fecha-item="${escapeHtml(item.id)}" data-serie-fecha="${escapeHtml(item.serie)}" data-fecha-base="${escapeHtml(item.date)}">
+  return `<details class="agenda-fecha" data-fecha-item="${escapeHtml(item.id)}" data-serie-fecha="${escapeHtml(item.serie)}" data-fecha-base="${escapeHtml(item.date)}" data-mes-fecha="${escapeHtml(mes)}">
     <summary>Mover fecha · Solo esta vez</summary>
     <p>Al confirmar, solo cambia este movimiento de este mes. Los demás meses mantienen la fecha del plan.</p>
-    <label>Nueva fecha <input type="date" min="${today > primero ? today : primero}" max="${fin}" value="${item.date}"></label>
+    <label>Nueva fecha <input type="date" min="${today > primero ? today : primero}" max="${fin}" value="${item.date <= fin ? item.date : fin}"></label>
     <p role="status"></p>
     <button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="cancelar">Cancelar</button>
     <button type="button" class="e19-btn e19-btn-primary" data-fecha-accion="ver">Revisar cambio</button>
@@ -3308,10 +3308,10 @@ function agendaFechaEditor(item, today) {
 }
 
 function agendaFechaLibro() {
-  const filas = globalThis.FinanceCanonicalOcurrencias.fechasVigentes(loadOcurrenciaFechas(), isoLocalDate(new Date())).map(({ serie, date }) => {
+  const filas = globalThis.FinanceCanonicalOcurrencias.fechasVigentes(loadOcurrenciaFechas(), isoLocalDate(new Date())).map(({ serie, date, mes }) => {
     const row = rowForSeriesKey(serie);
-    if (!row || ocurrenciaEstado({ serie, date, kind: row.kind }).id !== "movido") return "";
-    return `<li data-serie-fecha="${escapeHtml(serie)}" data-fecha-base="${escapeHtml(date)}">
+    if (!row || ocurrenciaEstado({ serie, date, mes, kind: row.kind }).id !== "movido") return "";
+    return `<li data-serie-fecha="${escapeHtml(serie)}" data-fecha-base="${escapeHtml(date)}" data-mes-fecha="${escapeHtml(mes)}">
       <strong>${escapeHtml(row.label)}</strong> · ${escapeHtml(displayShortDate(date))}
       <button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="volver">Volver a la fecha del plan</button>
       <p role="status"></p></li>`;
@@ -3330,7 +3330,7 @@ function agendaFechaReiniciar(caja) {
 
 function agendaFechaClick(boton) {
   const caja = boton.closest("[data-serie-fecha]");
-  const { serieFecha: serie, fechaBase: date, fechaItem } = caja.dataset;
+  const { serieFecha: serie, fechaBase: date, fechaItem, mesFecha: mes } = caja.dataset;
   const aviso = caja.querySelector('[role="status"]');
   const campo = caja.querySelector("input");
   const accion = boton.dataset.fechaAccion;
@@ -3343,7 +3343,7 @@ function agendaFechaClick(boton) {
   }
   const volver = accion === "volver";
   const row = rowForSeriesKey(serie);
-  const item = volver ? { serie, date, kind: row?.kind, label: row?.label }
+  const item = volver ? { serie, date, mes, kind: row?.kind, label: row?.label }
     : previsionV2AgendaDatos()?.datos.items.find((i) => i.id === fechaItem && i.serie === serie && i.date === date);
   if (!row || !item || (volver && ocurrenciaEstado(item).date !== date)) {
     aviso.textContent = "El movimiento ha cambiado. Vuelve a abrir la Agenda.";
@@ -3351,7 +3351,7 @@ function agendaFechaClick(boton) {
   }
   const fecha = campo?.value;
   if (!volver) {
-    const check = globalThis.FinanceCanonicalOcurrencias.validarMovimiento({ kind: item.kind, from: date, to: fecha, today: isoLocalDate(new Date()) });
+    const check = globalThis.FinanceCanonicalOcurrencias.validarMovimiento({ kind: item.kind, from: date, to: fecha, today: isoLocalDate(new Date()), mes });
     if (!check.ok || !campo.validity.valid) {
       agendaFechaReiniciar(caja);
       aviso.textContent = ({ igual: "Elige un día diferente.", pasado: "Elige hoy o un día posterior.", "otro-mes": "Elige un día del mismo mes." })[check.motivo] || "Indica una fecha válida.";

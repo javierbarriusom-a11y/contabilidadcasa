@@ -1799,7 +1799,9 @@ test.describe("WP-14 + WP-27 · cobros esperados y cargos que no llegaron", () =
     await injectExpected(page);
 
     // «Aún no»: la pregunta desaparece, y tras recargar sigue callada (el almacén persiste).
+    // Fase 4 (20/12/2026, decisión de Codex): «Aún no» abre el selector de fecha; el aplazamiento de siempre es su «No sé cuándo».
     await card.locator('[data-expected-response="notYet"]').click();
+    await card.locator("[data-expected-sin-fecha]").click();
     await expect(card.locator("li")).toHaveCount(1);
     await page.reload();
     await page.waitForFunction(() => typeof monthByKey === "function" && monthByKey(isoLocalDate(new Date()).slice(0, 7)));
@@ -1849,7 +1851,9 @@ test.describe("WP-14 + WP-27 · cobros esperados y cargos que no llegaron", () =
     await expect(question).toBeVisible();
     await expect.poll(dateOf).toEqual(["2026-10-03"]);
 
+    // Fase 4 (20/12/2026, decisión de Codex): «Llegará tarde» abre el selector de fecha; el aplazamiento de siempre es su «No sé cuándo».
     await question.locator('[data-expected-response="late"]').click();
+    await question.locator("[data-expected-sin-fecha]").click();
     await expect(question).toBeHidden(); // sin más preguntas la tarjeta se oculta
     await expect.poll(dateOf, { message: "el cargo aplazado cuenta el 23/10 (20/10 + 3 días)" }).toEqual(["2026-10-23"]);
     await page.getByRole("button", { name: "Deshacer" }).click();
@@ -1857,6 +1861,7 @@ test.describe("WP-14 + WP-27 · cobros esperados y cargos que no llegaron", () =
     await expect(question).toBeVisible();
 
     await question.locator('[data-expected-response="late"]').click();
+    await question.locator("[data-expected-sin-fecha]").click();
     await expect.poll(dateOf).toEqual(["2026-10-23"]);
     await page.reload();
     await page.waitForFunction(() => typeof monthByKey === "function" && monthByKey("2026-10"));
