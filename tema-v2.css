@@ -8299,3 +8299,58 @@
   :root[data-tema="v2"] .hoy-v2-ficha dd { display: inline; }
   :root[data-tema="v2"] .hoy-v2-desglose .e19-btn { flex: 1 1 100%; }
 }
+
+/* PV-6 (20/12/2026, views/cola-fechas.js, solo con ?v3=1): «Fechas por confirmar», de una en una. Dianas de 44 px, letra ≥ 11 px, sin desbordar a 390 px. */
+:root[data-tema="v2"] .cola-fechas p {
+  overflow-wrap: anywhere;
+}
+:root[data-tema="v2"] .cola-fechas-que {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin: 8px 0 4px;
+}
+:root[data-tema="v2"] .cola-fechas-que small {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--e19-muted);
+}
+:root[data-tema="v2"] .cola-fechas-que:focus-visible,
+:root[data-tema="v2"] .cola-fechas-aviso:focus-visible {
+  outline: 2px solid var(--e19-accent);
+  outline-offset: 2px;
+}
+:root[data-tema="v2"] .cola-fechas-acciones,
+:root[data-tema="v2"] .cola-fechas-otra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+:root[data-tema="v2"] .cola-fechas-otra label,
+:root[data-tema="v2"] .cola-fechas-otra .e19-kpi-note {
+  flex-basis: 100%;
+}
+:root[data-tema="v2"] .cola-fechas .e19-btn,
+:root[data-tema="v2"] .cola-fechas .hoy-v2-link,
+:root[data-tema="v2"] .cola-fechas-otra input {
+  min-height: 44px;
+  white-space: normal;
+}
+:root[data-tema="v2"] .cola-fechas-otra input {
+  width: 6em;
+  font-size: 16px;
+}
+/* La tabla de N75 hereda el `table { min-width: 1120px }` genérico de styles.css: dentro de la cola se anula, como en las demás tablas e19. */
+:root[data-tema="v2"] .cola-fechas .prev-v2-vista-tabla {
+  min-width: 0;
+}
+:root[data-tema="v2"] .cola-fechas .prev-v2-vista-tabla :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  :root[data-tema="v2"] .cola-fechas-acciones .e19-btn { flex: 1 1 100%; }
+}

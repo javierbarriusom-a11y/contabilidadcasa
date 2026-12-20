@@ -3522,6 +3522,7 @@ function previsionV2PorRevisarHtml({ rows, today, floor }) {
     <p class="e19-kpi-note">${r.total === 1 ? "Hay una cosa" : `Hay ${r.total} cosas`} que la previsión no sabe del todo${r.mas ? `; estas son las ${r.filas.length} que más pesan` : ""}.</p>
     <ul class="prev-v2-agenda-lista-items" aria-label="Por revisar">${filas}</ul>
     ${r.mas ? `<p class="e19-kpi-note">Y ${r.mas} más, de menos importe.</p>` : ""}
+    ${sinResolver.some((item) => item.certeza === "probable" && item.kind === "outflow" && item.serie) ? globalThis.FinanceColaFechas?.accesoHtml() || "" : ""}
   </section>`;
 }
 
@@ -4329,6 +4330,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
     ${previsionV2PorRevisarHtml({ rows, today, floor })}
+    ${globalThis.FinanceColaFechas?.html({ rows, today, floor }) || "" /* PV-6 (views/cola-fechas.js), solo con ?v3=1 */}
     ${agendaActiva ? previsionV2AgendaHtml({ rows, today, floor }) : ""}
     ${mostrarResumen90 ? previsionV2LoQueVieneHtml({ hitos, today }) : ""}
     </section>

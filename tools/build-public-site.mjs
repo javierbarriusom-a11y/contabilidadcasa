@@ -344,6 +344,7 @@ const files = [
   "views/movimientos-v2.js",
   "views/plan-v2.js",
   "views/prevision-v2.js",
+  "views/cola-fechas.js",
   "views/cierre-v2.js",
   "views/importar-v2.js",
   "views/clasificar-v2.js",
