@@ -8300,6 +8300,34 @@
   :root[data-tema="v2"] .hoy-v2-desglose .e19-btn { flex: 1 1 100%; }
 }
 
+/* Aviso de ventana corta (20/12/2026, views/hoy-v2.js hoyV2VentanaCortaHtml; docs/rediseno/F2_HOY_AVISO_VENTANA_CORTA.md): junto al importe, texto
+   además de color (un «!» decorativo), 14 px, sin dianas. Con las cifras ocultas, el importe del paréntesis no se enseña. */
+:root[data-tema="v2"] .hoy-v2-ventana {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0 0;
+  max-width: 34em;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--e19-danger);
+  overflow-wrap: anywhere;
+}
+:root[data-tema="v2"] .hoy-v2-ventana-icono {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+:root[data-tema="v2"] .hoy-v2-ventana-importe:where(.cifras-ocultas *) { display: none; }
+
 /* PV-6 (20/12/2026, views/cola-fechas.js, solo con ?v3=1): «Fechas por confirmar», de una en una. Dianas de 44 px, letra ≥ 11 px, sin desbordar a 390 px. */
 :root[data-tema="v2"] .cola-fechas p {
   overflow-wrap: anywhere;
