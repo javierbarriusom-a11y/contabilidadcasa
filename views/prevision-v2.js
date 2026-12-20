@@ -4266,7 +4266,7 @@ function previsionControlReferenciaNormaliza(raw) {
 // MÁS ANTIGUA (`capturadoEl`; la primera congelada es la que se hizo antes de empezar el mes con el plan de entonces). Si las dos difieren
 // en alguna cifra, la descartada se guarda en `conflictos` (mes, fecha de la conservada, la descartada entera, cuándo se detectó). Es
 // determinista y conmutativa: dos dispositivos que fusionan en cualquier orden acaban con el mismo almacén. Las claves llevan el libro
-// (`storageKey`), así que nunca se fusionan dos hogares. Sin nada local, o con lo que llega ilegible, no se toca nada de lo de siempre.
+// (`storageKey`), así que nunca se fusionan dos hogares. Sin nada local, o si lo que llega no es de este esquema, la política de siempre.
 const CONTROL_REFERENCIA_CIFRAS = ["resultado", "ingresos", "gastos", "maximo", "minimo"];
 
 function previsionControlReferenciaFirma(ref) {
@@ -4309,15 +4309,27 @@ function previsionControlReferenciaFusiona(local, entrante, detectadoEl = new Da
   return lista.length ? { esquema: CONTROL_REFERENCIA_ESQUEMA, meses: ordenados, conflictos: lista } : { esquema: CONTROL_REFERENCIA_ESQUEMA, meses: ordenados };
 }
 
+/** Si un texto guardado es un almacén de este esquema (objeto con `esquema` = CONTROL_REFERENCIA_ESQUEMA). Lo demás no se entiende. */
+function previsionControlReferenciaReconocible(texto) {
+  try {
+    const v = JSON.parse(texto);
+    return Boolean(v && typeof v === "object" && !Array.isArray(v) && v.esquema === CONTROL_REFERENCIA_ESQUEMA);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * La fusión que usa `restoreBackupLocalStores` (app.js) para este almacén al recibir la nube o restaurar una copia: recibe los dos
- * textos y devuelve el que se guarda. Sin nada local válido, o con lo que llega ilegible, devuelve lo de siempre (lo que llega / lo local).
+ * textos y devuelve el que se guarda. Solo fusiona cuando lo que llega es un almacén de este esquema; si no lo es (ilegible u otra forma),
+ * se aplica la política general de todos los almacenes: se guarda tal cual llega (restaurar una copia devuelve el almacén como venía).
+ * Sin nada local con meses, también lo que llega.
  */
 function previsionControlReferenciaFusionaTexto(actual, entrante) {
+  if (!previsionControlReferenciaReconocible(entrante)) return entrante;
+  const llega = JSON.parse(entrante);
   let local = null;
-  let llega = null;
   try { local = actual ? JSON.parse(actual) : null; } catch { local = null; }
-  try { llega = JSON.parse(entrante); } catch { return actual || entrante; }
   if (!local || !Object.keys(previsionControlReferenciaNormaliza(local).meses).length) return entrante;
   try {
     const fusion = JSON.stringify(previsionControlReferenciaFusiona(local, llega));
@@ -4423,24 +4435,44 @@ function previsionControlReferenciaCandidatos(mesActual) {
 
 /**
  * Congela los meses que aún no tienen referencia. Se llama al arrancar (en cuanto la simulación está hecha y, con sesión, cuando ha
- * llegado la nube) y cada vez que se pinta Control. No escribe con la sesión a medio cargar. Escribe con storageSet(), que programa la
- * sincronización como cualquier almacén de la copia. Devuelve los meses añadidos.
+ * llegado la nube) y cada vez que se pinta Control. No escribe con la sesión a medio cargar ni sobre un almacén que no es de este esquema.
+ * Con sesión, la escritura programa la subida (ver previsionControlReferenciaEscribe). Devuelve los meses añadidos.
  */
 function previsionControlReferenciaCaptura(disparador) {
   try {
     if (typeof lastPlannedSimulation === "undefined" || !lastPlannedSimulation?.length) return null;
     if (typeof remoteLoadPromise !== "undefined" && remoteLoadPromise) return null;
     if (typeof remoteUser !== "undefined" && remoteUser && typeof remoteLoadedUserId !== "undefined" && remoteLoadedUserId !== remoteUser.id) return null;
+    // Un almacén que existe pero no es de este esquema (ilegible, o restaurado así de una copia) no se sobrescribe: no se entiende.
+    const guardado = storageGet(storageKey(CONTROL_REFERENCIA_STORE), "");
+    if (guardado && !previsionControlReferenciaReconocible(guardado)) return [];
     const hoy = isoLocalDate(new Date());
     const { store, anadidos } = previsionControlReferenciaAnade(previsionControlReferenciaCargar(), previsionControlReferenciaCandidatos(hoy.slice(0, 7)), {
       mesActual: hoy.slice(0, 7), ahora: new Date().toISOString(), disparador,
     });
     if (!anadidos.length) return [];
-    // Por el camino normal de guardado: storageSet() reconoce el almacén de la copia y programa la subida (scheduleLocalStoreSync).
-    storageSet(storageKey(CONTROL_REFERENCIA_STORE), JSON.stringify(store));
+    previsionControlReferenciaEscribe(JSON.stringify(store));
     return anadidos;
   } catch {
     return null; // nunca rompe la app: se reintenta en el siguiente pintado
+  }
+}
+
+/**
+ * Escribe la captura. Con sesión, por el camino normal de los almacenes de la copia: storageSet() programa la subida
+ * (scheduleLocalStoreSync → queueRemoteSave), así la referencia llega a la nube. Sin sesión no hay nube a la que subir, y ese camino solo
+ * haría un guardado completo del estado (saveLocalSnapshot: motores, escenario, salud) mientras el hogar solo mira; se escribe la clave
+ * sola, que nunca se pierde: al iniciar sesión, si la nube trae este almacén con menos meses, la fusión conserva los locales y programa
+ * la subida; si no lo trae, el local no se toca y sube con el siguiente guardado (cualquier cambio del hogar).
+ */
+function previsionControlReferenciaEscribe(texto) {
+  const clave = storageKey(CONTROL_REFERENCIA_STORE);
+  const conNube = typeof remoteUser !== "undefined" && remoteUser && typeof supabaseClient !== "undefined" && supabaseClient;
+  if (conNube) { storageSet(clave, texto); return; }
+  try {
+    window.localStorage.setItem(clave, texto);
+  } catch {
+    storageSet(clave, texto); // sin almacenamiento del navegador: el camino de siempre (memoria)
   }
 }
 

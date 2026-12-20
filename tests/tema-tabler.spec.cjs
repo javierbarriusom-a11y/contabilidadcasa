@@ -722,7 +722,7 @@ for (const width of [390, 1280]) {
     await expect(page.locator("#registrarTab-balances")).toHaveAttribute("aria-selected", "true");
     await page.evaluate(() => { baseData.transactions[0].balance = 1987.65; });
     await page.goBack();
-    await expect(panel.locator("dd").first()).toContainText("987,65");
+    await expect(panel.locator(".agenda-saldos dd").first()).toContainText("987,65");
     await page.reload();
     await expect(panel.locator("select")).toBeVisible();
   });

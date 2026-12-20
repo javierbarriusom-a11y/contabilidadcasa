@@ -174,15 +174,43 @@ test("F2 · copias (b): restaurar una copia anterior SIN el almacén no borra la
   assert.deepEqual(Object.keys(v.backupLocalStoreMerges), [ALMACEN], "solo este almacén declara una fusión propia");
 });
 
-test("F2 · copias: sin nada local, lo que llega se guarda tal cual; con lo que llega ilegible, se conserva lo local", () => {
+test("F2 · copias: sin nada local, lo que llega se guarda tal cual; lo que llega sin este esquema (ilegible u otra forma) sigue la política general: se guarda tal cual", () => {
   const v = dispositivo();
   const llega = tienda({ "2027-01": ENE_NUBE });
   v.restoreBackupLocalStores({ [ALMACEN]: llega });
   assert.equal(v.almacen.get(clave()), llega);
   v.correr();
   assert.equal(v.subidas, 0, "no hay nada local que subir");
+  // Regla cambiada el 20/12 (QA-1 · copia de seguridad completa): restaurar una copia devuelve el almacén tal cual venía. Solo se fusiona
+  // un entrante de este esquema; lo demás sustituye, como en todos los almacenes, y lo local queda una vez en «:antes-de-sincronizar».
+  const otraForma = JSON.stringify([{ monthKey: "2026-08", closedAt: "2026-09-01T10:00:00.000Z", marca: "sintetica" }]);
+  v.restoreBackupLocalStores({ [ALMACEN]: otraForma });
+  assert.equal(v.almacen.get(clave()), otraForma, "otra forma: tal cual");
+  assert.equal(v.almacen.get(`${clave()}:antes-de-sincronizar`), llega, "lo local anterior, con su rastro único");
   v.restoreBackupLocalStores({ [ALMACEN]: "{roto" });
-  assert.equal(v.almacen.get(clave()), llega);
+  assert.equal(v.almacen.get(clave()), "{roto", "ilegible: tal cual");
+  assert.equal(v.previsionControlReferenciaFusionaTexto(llega, tienda({}, { esquema: "control-referencia-original/v2" })), tienda({}, { esquema: "control-referencia-original/v2" }), "otro esquema: tal cual");
+  v.correr();
+  assert.equal(v.subidas, 0, "sustituir no programa subidas");
+});
+
+test("F2 · captura: un almacén que existe pero no es de este esquema no se sobrescribe (no se entiende); vacío o de este esquema, sí se captura", () => {
+  const v = dispositivo();
+  const hoy = new Date();
+  const mes = (d) => { const m = new Date(hoy.getFullYear(), hoy.getMonth() + d, 1); return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`; };
+  v.lastPlannedSimulation = [{ detailMonthKey: mes(1) }];
+  v.cuadroMandosAllMonths = () => [{ key: mes(1) }];
+  v.planningSectionsForMonth = () => [{ rows: [{ plan: 10 }] }];
+  v.plannedValueForVisualRow = (row) => row.plan;
+  v.previsionMetric = () => ({ max: 20, min: 5 });
+  vm.runInContext("var lastPlannedSimulation = globalThis.lastPlannedSimulation;", v);
+  for (const ajeno of ['[{"marca":"sintetica"}]', "{roto", '{"esquema":"otro","meses":{}}']) {
+    v.almacen.set(clave(), ajeno);
+    assert.deepEqual([...v.previsionControlReferenciaCaptura("arranque")], [], `no toca ${ajeno}`);
+    assert.equal(v.almacen.get(clave()), ajeno);
+  }
+  v.almacen.delete(clave());
+  assert.deepEqual([...v.previsionControlReferenciaCaptura("arranque")], [mes(1)]);
 });
 
 test("F2 · recarga (c): tras sincronizar, otro arranque con el mismo navegador lee las mismas referencias y la captura no las toca", () => {
@@ -223,12 +251,14 @@ test("F2 · hogares (d): la clave lleva el libro; fusionar la nube de un hogar n
   assert.deepEqual(Object.keys(b.previsionControlReferenciaCargar().meses), ["2027-02"]);
 });
 
-test("F2 · subida (e): la captura escribe por storageSet() y programa la sincronización (antes escribía directo a localStorage y no subía hasta el siguiente guardado)", () => {
-  assert.doesNotMatch(extraer(prevision, "previsionControlReferenciaCaptura"), /localStorage\.setItem/, "nada de escribir directo al navegador");
-  assert.match(extraer(prevision, "previsionControlReferenciaCaptura"), /storageSet\(storageKey\(CONTROL_REFERENCIA_STORE\)/);
+test("F2 · subida (e): con sesión, la captura escribe por storageSet() y programa la sincronización; la nube recibe las referencias", () => {
+  assert.doesNotMatch(extraer(prevision, "previsionControlReferenciaCaptura"), /localStorage\.setItem/, "la captura escribe por su función de escritura");
+  assert.match(extraer(prevision, "previsionControlReferenciaCaptura"), /previsionControlReferenciaEscribe\(/);
+  assert.match(extraer(prevision, "previsionControlReferenciaEscribe"), /if \(conNube\) \{ storageSet\(clave, texto\); return; \}/);
   const nube = { localStores: {} };
   const v = dispositivo();
   v.nube = nube;
+  vm.runInContext("var remoteUser = { id: 'u-sintetico' }; var remoteLoadedUserId = 'u-sintetico'; var supabaseClient = {};", v);
   // Lo mínimo que lee la captura (sintético): dos meses futuros en el plan y en la simulación solo con el plan.
   const hoy = new Date();
   const mes = (d) => { const m = new Date(hoy.getFullYear(), hoy.getMonth() + d, 1); return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`; };
@@ -246,6 +276,37 @@ test("F2 · subida (e): la captura escribe por storageSet() y programa la sincro
   assert.deepEqual([...v.previsionControlReferenciaCaptura("control")], [], "la segunda vez no añade nada");
   v.correr();
   assert.equal(v.subidas, 1, "sin cambios no hay subida");
+});
+
+test("F2 · subida (e, sin sesión): la captura escribe la clave sola y no dispara un guardado completo (WP-45: mirar no guarda); sube después con la sesión", () => {
+  const v = dispositivo();
+  const hoy = new Date();
+  const mes = (d) => { const m = new Date(hoy.getFullYear(), hoy.getMonth() + d, 1); return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`; };
+  const [F1, F2] = [mes(1), mes(2)];
+  v.lastPlannedSimulation = [F1, F2].map((k) => ({ detailMonthKey: k }));
+  v.cuadroMandosAllMonths = () => [{ key: F1 }, { key: F2 }];
+  v.planningSectionsForMonth = (kind) => [{ rows: [{ plan: kind === "income" ? 1000 : 750 }] }];
+  v.plannedValueForVisualRow = (row) => row.plan;
+  v.previsionMetric = () => ({ max: 2250, min: 1400 });
+  vm.runInContext("var lastPlannedSimulation = globalThis.lastPlannedSimulation;", v);
+  assert.deepEqual([...v.previsionControlReferenciaCaptura("arranque")], [F1, F2]);
+  assert.equal(v.pendientes.length, 0, "no programa la sincronización (que haría saveLocalSnapshot)");
+  v.correr();
+  assert.equal(v.subidas, 0);
+  assert.deepEqual(Object.keys(leer(v).meses), [F1, F2], "pero queda guardada en el navegador");
+  // Al iniciar sesión llega una nube con este almacén y menos meses: la fusión conserva los locales y programa la subida.
+  const nube = { localStores: { [ALMACEN]: tienda({ [F1]: ref(1, 2, 0, "2026-01-01T00:00:00.000Z") }) } };
+  v.nube = nube;
+  v.restoreBackupLocalStores(nube.localStores);
+  v.correr();
+  assert.equal(v.subidas, 1, "una subida");
+  assert.deepEqual(Object.keys(JSON.parse(nube.localStores[ALMACEN]).meses), [F1, F2], "la nube recibe el mes que solo tenía el navegador");
+  // Si la nube no trae el almacén, el local no se toca y viaja en el siguiente guardado (backupLocalStoresPayload lo incluye).
+  const w = dispositivo();
+  w.almacen.set(clave(), v.almacen.get(clave()));
+  w.restoreBackupLocalStores({ "fiscal-data": "{}" });
+  assert.equal(w.almacen.get(clave()), v.almacen.get(clave()));
+  assert.equal(w.backupLocalStoresPayload()[ALMACEN], v.almacen.get(clave()));
 });
 
 test("F2 · todos los caminos de restauración pasan por restoreBackupLocalStores (nube, copia en fichero, recuperación, deshacer importación)", () => {

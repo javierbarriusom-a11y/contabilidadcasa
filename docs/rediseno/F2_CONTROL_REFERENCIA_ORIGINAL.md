@@ -38,7 +38,11 @@ Ninguno es «el presupuesto del mes antes de empezarlo» con las tres cifras. Se
   2. **Cada vez que se pinta Control** (`previsionControlInit` → `pintar`), por si un mes nuevo ha entrado en el horizonte.
 - **Qué meses:** solo los **posteriores al mes de hoy** que estén en el plan y en la simulación. El mes en curso y los pasados **no se capturan nunca**: su plan ya pudo editarse, y congelarlo hoy sería reconstruir el original desde el plan actual. Por eso, al estrenarse esto, diciembre de 2026 queda «Sin referencia» y enero de 2027 es el primer mes con original.
 - **Nunca se sobrescribe:** `previsionControlReferenciaAnade` (pura) solo añade meses ausentes. Editar el plan, registrar reales o recalcular cambian la previsión vigente y el real, no el almacén.
-- **Escritura:** con `storageSet()`, el camino normal de los almacenes de la copia: reconoce la clave (`isBackupLocalStoreKey`) y programa la subida (`scheduleLocalStoreSync` → `queueRemoteSave` a los 900 ms, agrupada). Hasta 77422ed7 escribía directo en `localStorage` y no subía hasta el siguiente guardado de otra cosa; si antes llegaba la nube, la sustituía (ver §2 bis). Con la sesión a medio cargar no se escribe nada.
+- **Escritura** (`previsionControlReferenciaEscribe`; ajustada el 20/12 tras el CI de 08596f93, ver §2 ter):
+  - **Con sesión** (`remoteUser` y `supabaseClient`), con `storageSet()`, el camino normal de los almacenes de la copia: reconoce la clave (`isBackupLocalStoreKey`) y programa la subida (`scheduleLocalStoreSync` → `queueRemoteSave` a los 900 ms, agrupada). Así la captura llega a la nube.
+  - **Sin sesión** se escribe solo la clave, sin programar nada: no hay nube a la que subir y `queueRemoteSave` solo haría un guardado completo del estado (`saveLocalSnapshot`: motores, escenario, salud) mientras el hogar solo mira. La referencia queda en el navegador y viaja en el siguiente guardado (`backupLocalStoresPayload`) o, al iniciar sesión, por la fusión: si la nube trae este almacén con menos meses, conserva los locales y programa la subida; si no lo trae, el local no se toca.
+  - Con la sesión a medio cargar no se escribe nada.
+  - **Un almacén que existe pero no es de este esquema** (ilegible, o de otra forma, por ejemplo restaurado así de una copia) **no se sobrescribe**: la captura no hace nada y Control dice «Sin referencia». No se pisan datos que no se entienden.
 
 ## 2 bis. Sincronización y copias: qué copia prevalece (revisión de Codex del 20/12 sobre 77422ed7)
 
@@ -52,7 +56,7 @@ Ninguno es «el presupuesto del mes antes de empezarlo» con las tres cifras. Se
 2. **Mismo mes en los dos lados: prevalece la captura más antigua** (`capturadoEl`): la primera congelada es la que se hizo antes de empezar el mes con el plan de entonces. A igual fecha, la de firma menor (determinista).
 3. **Si difieren en alguna cifra, se registra el conflicto** en el mismo almacén (`conflictos: [{ mes, conservado, descartado, detectadoEl }]`, con la captura descartada entera). Un conflicto detectado por los dos dispositivos se guarda una vez (la detección más antigua). Control lo dice en el bloque Original: «Al sincronizar llegó otra captura de este mes (del <fecha>); se conserva la primera congelada y la otra queda guardada en el registro.»
 4. Si la fusión conserva algo que el entrante no traía, **se programa una subida** (una, al terminar de aplicar), y la nube queda con la unión. Si el entrante ya lo contiene todo, se guarda tal cual y no sube nada.
-5. Sin nada local válido, se guarda lo que llega; si lo que llega es ilegible, se conserva lo local; si la fusión fallara, la política de siempre.
+5. **Solo se fusiona un entrante de este esquema** (objeto con `esquema: "control-referencia-original/v1"`). Si lo que llega es ilegible o tiene otra forma, rige la política general: se guarda tal cual y lo local queda una vez en `:antes-de-sincronizar` (regla cambiada el 20/12; antes se conservaba lo local, ver §2 ter). Sin nada local válido, se guarda lo que llega; si la fusión fallara, la política de siempre.
 6. **Hogares:** la clave lleva el libro (`storageKey` → `control-referencia-original:<libro>`) y la restauración se hace después de sustituir `baseData`, así que solo se fusiona con la referencia del mismo hogar.
 
 La fusión es conmutativa: dos dispositivos que fusionan en cualquier orden acaban con el mismo almacén (probado).
@@ -68,12 +72,23 @@ La fusión es conmutativa: dos dispositivos que fusionan en cualquier orden acab
 | (a, al revés) La captura más antigua es la del dispositivo | Se queda la suya; el otro dispositivo, al recibir la nube, converge al mismo almacén y registra la suya como descartada |
 | Misma captura en los dos lados; fusionar otra vez | Sin conflicto ni subida; el registro no se duplica |
 | (b) Copia anterior sin el almacén, sin `localStores` o con menos meses | Referencias intactas (sin el almacén, ni un carácter); con menos meses, la unión. `fiscal-data` sigue sustituyéndose entero |
-| Sin nada local / entrante ilegible | Se guarda lo que llega sin subir / se conserva lo local |
+| Sin nada local / entrante ilegible u otra forma u otro esquema | Se guarda lo que llega sin subir / se guarda tal cual (política general), con el local en `:antes-de-sincronizar` |
+| Captura sobre un almacén que no es de este esquema | No lo toca; vacío o de este esquema, captura |
 | (c) Recarga tras sincronizar | Mismos meses y conflictos; la nube otra vez no cambia nada ni sube; una captura nueva conserva el registro |
 | (d) Dos hogares en el mismo navegador | El otro hogar, intacto; nada suyo entra en este |
-| (e) La captura | Escribe con `storageSet`, programa una subida y la nube recibe los meses; sin cambios, sin subida |
+| (e) La captura con sesión | Escribe con `storageSet`, programa una subida y la nube recibe los meses; sin cambios, sin subida |
+| (e) La captura sin sesión | Escribe la clave sin programar nada (ningún guardado completo); al iniciar sesión con una nube con menos meses, la fusión los conserva y sube una vez; con una nube sin el almacén, el local intacto y en el siguiente guardado |
 | e2e, página real a 390 px | La nube sintética con un enero anterior: prevalece, febrero sigue, una subida tras aplicar (ninguna durante), aviso de conflicto en Control, todo igual tras recargar, sin desborde ni errores |
 
+
+## 2 ter. Ajuste tras el CI de 08596f93 (20/12): copia completa y «mirar no guarda»
+
+El CI de 08596f93 falló en dos pruebas existentes de `tests/qa1-flujos-completos.spec.cjs` (no se tocan). Las dos se reprodujeron en local antes de cambiar nada.
+
+1. **«QA-1 · copia de seguridad completa»** siembra cada almacén de `BACKUP_LOCAL_STORES` con un marcador (una lista, no nuestro esquema), descarga la copia, borra el navegador y restaura. Al recargar, la captura de arranque ya había escrito un almacén de este esquema; al restaurar, la fusión trataba el marcador como un almacén sin meses y se quedaba lo local, así que la copia no devolvía el almacén. **Contrato:** restaurar una copia completa devuelve el almacén tal cual venía. **Arreglo:** la fusión solo se aplica a un entrante de este esquema; lo demás sigue la política general (sustituir tal cual). Además, la captura ya no escribe sobre un almacén que existe y no es de este esquema; si no, el siguiente pintado de Control habría vuelto a pisar lo restaurado.
+2. **«WP-45 · frescura y cola de tareas de datos … sin hacer nada ni guardar»** compara una foto de `localStorage` antes y después de usar Registrar › Saldos. Con la CPU ralentizada ×4 (como un CI lento) aparecían escritas `canonicalDailyEngineV1`, `canonicalEngineV1`, `canonicalDecisionsV1`, `canonicalLedgerV1`, `scenarioSettings` y `finance-e18-local-health`: la captura de arranque, ya con `storageSet`, programaba `scheduleLocalStoreSync` y, 900 ms después, `queueRemoteSave` → `saveLocalSnapshot` guardaba todo el estado dentro de la ventana de la prueba. Sin sesión ese guardado no sube nada. **Arreglo:** sin sesión, la captura escribe solo su clave; con sesión, sigue por `storageSet` y sube. Con el arreglo, la misma sonda no cambia ninguna clave.
+
+**Lo que se mantiene de la revisión de Codex:** unión por mes con la captura más antigua y registro de conflictos para cualquier entrante de este esquema (nube o copia); con sesión, la captura sube; hogares separados por la clave; los demás almacenes con su política general. **Lo que cambia:** (a) un entrante ilegible o de otra forma ya no conserva lo local: lo sustituye (con el rastro `:antes-de-sincronizar`), como en todos los almacenes; (b) sin sesión, la captura no programa la subida; (c) la captura no sobrescribe un almacén que no entiende.
 
 ## 3. Control: cuatro bloques del mes elegido
 
