@@ -50,6 +50,7 @@ const files = [
   "patrimonio.css",
   "cierre-a11y.css",
   "tema-tabler.css",
+  "tema-marino.css",
   "control-cuentas.css",
   "tema-v2.css",
   "tema-v2.js",
