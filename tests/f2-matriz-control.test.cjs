@@ -254,9 +254,11 @@ test("F2 · un mes que no existe cae en el mes elegido en Plan · Mes (no en el 
 test("F2 · H7 edición y retorno (lectura del código): editar abre Plan · Mes en el mes de Control con «Volver», el mes va en la URL y en el historial", () => {
   const init = prevision.slice(prevision.indexOf("function previsionControlMesDeUrl("), prevision.indexOf("function previsionV2Init("));
   assert.match(init, /setPlanTab\("mes"\);\s*planV2GoToMonth\(editar\.dataset\.controlEditar\);/, "abre el editor nativo en el mes elegido");
-  assert.match(init, /history\.pushState\(null, "", `#plan\?desde=control-cuentas&mes=\$\{editar\.dataset\.controlEditar\}`\);/, "Plan · Mes sabe de dónde se viene, también tras recargar");
+  assert.match(init, /history\.pushState\(null, "", `#plan\?desde=control-cuentas&\$\{previsionControlConsulta\(editar\.dataset\.controlEditar\)\}`\);/, "Plan · Mes sabe de dónde se viene, también tras recargar");
+  // §10 de F2_MATRIZ_CONTROL_EXCEL: la consulta es `mes=AAAA-MM` y, si la ventana de «Comparar meses» no es 3, `&ventana=N`.
+  assert.match(init, /const previsionControlConsulta = \(mes\) => `mes=\$\{mes\}\$\{previsionControlVentana !== 3 \? `&ventana=\$\{previsionControlVentana\}` : ""\}`;/);
   assert.match(init, /data-control-volver="\$\{escapeHtml\(mes\)\}">‹ Volver a Control financiero · /, "Plan · Mes ofrece «Volver a Control financiero»");
-  assert.match(init, /history\.pushState\(\{ controlMes: previsionControlClave \}, "", `#control-cuentas\?mes=\$\{previsionControlClave\}`\);/, "vuelve al mismo mes, con el mes en la URL");
+  assert.match(init, /history\.pushState\(\{ controlMes: previsionControlClave, controlVentana: previsionControlVentana \}, "", `#control-cuentas\?\$\{previsionControlConsulta\(previsionControlClave\)\}`\);/, "vuelve al mismo mes (y ventana), con el mes en la URL");
   assert.match(init, /setActiveView\("control-cuentas", \{ focus: false \}\);/, "el foco no va al título: va al botón de origen");
   assert.match(init, /vista\.querySelector\("\[data-control-editar\]"\);\s*origen\?\.focus\(\);/, "foco en «Revisar partidas en Plan · Mes»");
   assert.match(init, /previsionControlMesDeUrl\("control-cuentas"\) \|\| history\.state\?\.controlMes \|\| previsionControlClave/, "URL, luego la entrada del historial y por último la memoria (revisión de Codex en #880)");
@@ -361,7 +363,7 @@ test("F2 · H12: el panel ya no es una región viva entera; una línea de estado
   assert.match(seccion, /<article class="control-cuentas e19-card">/);
   assert.doesNotMatch(seccion, /aria-live/, "el repintado no lee el panel entero");
   const init = prevision.slice(prevision.indexOf("function previsionControlMesDeUrl("), prevision.indexOf("function previsionV2Init("));
-  assert.match(init, /previsionControlAnuncia\(`Mostrando \$\{planV2MonthName\(previsionControlClave\)\}\.`\);/);
+  assert.match(init, /previsionControlAnuncia\(`Mostrando \$\{planV2MonthName\(previsionControlClave\)\}\.\$\{aviso\}`\);/, "§10: con el límite de años, si lo hay");
   assert.match(init, /previsionControlAnuncia\(`Mostrando \$\{planV2MonthName\(origen\.dataset\.controlEditar\)\}, recalculado con lo editado en Plan · Mes\.`\);/);
 });
 

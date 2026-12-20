@@ -319,5 +319,187 @@ test("Comparar meses: tabla semántica (caption, th scope, región desplazable c
   assert.match(read("service-worker.js"), /"\.\/views\/control-meses\.js"/);
   assert.match(read("tools/build-public-site.mjs"), /"views\/control-meses\.js"/);
   assert.doesNotMatch(read("app.js"), /control-meses|FinanceControlMeses/);
-  assert.match(prevision, /control-cuentas\.css\?v=20261220f2cm/);
+  assert.match(prevision, /control-cuentas\.css\?v=20261220f2cm2/);
+});
+
+// ---- §10 · Ampliación: ventana de 3, 6 o 12 meses y año anterior/siguiente (propuesta de Claude aprobada por Codex, 20/12) -----------------------------
+
+/** Las claves de `desde` a `hasta`, ambos incluidos. */
+function rango(desde, hasta) {
+  const fuera = [];
+  for (let [y, m] = desde.split("-").map(Number); `${y}-${String(m).padStart(2, "0")}` <= hasta; m === 12 ? (y += 1, m = 1) : (m += 1)) fuera.push(`${y}-${String(m).padStart(2, "0")}`);
+  return fuera;
+}
+
+/** Plan sintético de 2026-01 a 2027-12, con dos huecos intercalados (mayo y septiembre de 2026), reales en los meses cerrados y céntimos. */
+function plan24(v, { huecos = ["2026-05", "2026-09"] } = {}) {
+  const claves = rango("2026-01", "2027-12").filter((k) => !huecos.includes(k));
+  v.meses = claves.map((key) => ({ key, label: key }));
+  claves.forEach((key, i) => planMes(v, key, { ingreso: 1000 + i * 10.25, gasto: 700 + i * 7.5 }));
+  for (const key of claves.filter((k) => k <= "2026-11")) {
+    v.incomeActuals[`ing|${key}`] = 1001.13;
+    v.expenseActuals[`gas|${key}`] = 698.41;
+    v.cerrados.push(key);
+  }
+  v.lastPlannedSimulation = claves.filter((k) => k >= "2026-12").map((k, i) => filaSim(k, { inicio: 1500 + i * 3, neto: 120.5, salidas: 640, tarde: 20 }));
+  v.almacen.set("control-referencia-original:sintetico", JSON.stringify({ esquema: "control-referencia-original/v1", meses: Object.fromEntries(claves.filter((k) => k >= "2027-01")
+    .map((k) => [k, { resultado: 300.5, ingresos: 1000, gastos: 699.5, maximo: 2100, minimo: 1300, capturadoEl: "2026-12-01T08:00:00.000Z", origen: "plan guardado (sin borradores ni reales)", disparador: "arranque" }])) }));
+  return claves;
+}
+
+test("§10 · ventana válida 3, 6 o 12; ausente o inválida (en la URL o pedida), 3; la URL manda solo si lleva el parámetro", () => {
+  const v = entorno();
+  const M = v.FinanceControlMeses;
+  assert.deepEqual([...M.VENTANAS], [3, 6, 12]);
+  for (const [valor, esperado] of [[3, 3], [6, 6], [12, 12], ["6", 6], ["12", 12], ["7", 3], ["doce", 3], ["", 3], [null, 3], [undefined, 3], ["6.0", 3], ["-12", 3], [24, 3]]) {
+    assert.equal(M.ventanaValida(valor), esperado, String(valor));
+  }
+  assert.equal(M.ventanaDeHash("#control-cuentas?mes=2027-01&ventana=12", "control-cuentas"), 12);
+  assert.equal(M.ventanaDeHash("#control-cuentas?mes=2027-01&ventana=5", "control-cuentas"), 3, "inválida en la URL → 3");
+  assert.equal(M.ventanaDeHash("#control-cuentas?ventana=", "control-cuentas"), 3);
+  assert.equal(M.ventanaDeHash("#control-cuentas?mes=2027-01", "control-cuentas"), null, "sin parámetro: manda el historial");
+  assert.equal(M.ventanaDeHash("#control-cuentas", "control-cuentas"), null);
+  assert.equal(M.ventanaDeHash("#plan?desde=control-cuentas&mes=2027-01&ventana=6", "plan"), 6, "al ir a Plan · Mes y volver");
+  assert.equal(M.ventanaDeHash("#plan?mes=2027-01&ventana=6", "plan"), null, "en Plan, solo si se viene de Control");
+  // Pedida en `html`: inválida pinta tres columnas.
+  cruce(v);
+  for (const pedida of [0, 5, "x", undefined]) assert.equal(tabla(M.html(ENE, { ventana: pedida })).cabeceras.length, 3, String(pedida));
+  assert.match(M.html(ENE, { ventana: 5 }), /data-ventana="3"/);
+});
+
+test("§10 · ventanas de 6 y 12 que cruzan el año, terminan en el mes elegido y dejan los huecos en su sitio («Sin datos», sin saltar)", () => {
+  const v = entorno();
+  plan24(v);
+  const M = v.FinanceControlMeses;
+  assert.deepEqual([...M.meses(ENE, 6)], ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12", ENE]);
+  assert.deepEqual([...M.meses("2027-03", 12)], rango("2026-04", "2027-03"));
+  const t6 = tabla(M.html(ENE, { ventana: 6 }));
+  assert.deepEqual(t6.cabeceras.map((c) => c.key), ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12", ENE]);
+  assert.deepEqual(t6.cabeceras.map((c) => c.sinDatos), [false, true, false, false, false, false]);
+  assert.deepEqual(t6.cabeceras.map((c) => c.elegido), [false, false, false, false, false, true], "el elegido, a la derecha");
+  assert.match(t6.cabeceras[1].texto, /^septiembre 2026 Sin datos/, "el año en cada cabecera");
+  const html12 = M.html("2027-03", { ventana: 12 });
+  const t12 = tabla(html12);
+  assert.equal(t12.cabeceras.length, 12);
+  assert.deepEqual(t12.cabeceras.filter((c) => c.sinDatos).map((c) => c.key), ["2026-05", "2026-09"]);
+  assert.match(html12, /<h4 id="controlMesesTitulo" class="control-ref-titulo">Comparar meses · abril 2026 a marzo 2027<\/h4>/);
+  assert.match(html12, /De abril 2026 a marzo 2027 · 12 meses: el mes elegido y los once anteriores/, "el intervalo escrito");
+  for (const celdas of Object.values(t12.filas)) {
+    assert.equal(celdas.length, 12);
+    for (const i of [1, 5]) assert.deepEqual([celdas[i].valor, celdas[i].nota], ["—", "sin datos"], "un hueco nunca es 0");
+  }
+});
+
+test("§10 · un hueco intermedio: la columna siguiente no calcula la variación contra un mes no consecutivo (6 y 12)", () => {
+  const v = entorno();
+  plan24(v);
+  const M = v.FinanceControlMeses;
+  for (const ventana of [6, 12]) {
+    const t = tabla(M.html(ENE, { ventana }));
+    const keys = t.cabeceras.map((c) => c.key);
+    const tras = keys.indexOf("2026-10"); // después de septiembre, «Sin datos»
+    assert.deepEqual([t.filas["resultado-variacion"][tras].valor, t.filas["resultado-variacion"][tras].nota], ["—", "sin mes anterior con datos"], `${ventana}: octubre no se compara con agosto`);
+    const nov = keys.indexOf("2026-11");
+    assert.deepEqual([t.filas["resultado-variacion"][nov].valor, t.filas["resultado-variacion"][nov].nota], ["0 €", "real cerrado en los dos meses"], "noviembre sí, frente a octubre (mismo real: 0 €)");
+    if (ventana === 12) {
+      const jun = keys.indexOf("2026-06");
+      assert.equal(t.filas["resultado-variacion"][jun].valor, "—", "junio, tras mayo «Sin datos»");
+      assert.equal(t.filas["resultado-variacion"][keys.indexOf("2026-07")].nota, "real cerrado en los dos meses");
+    }
+  }
+  // Y en el modelo: la columna tras el hueco tiene `variacion` sin valor.
+  const cols = M.modelo(ENE, 12);
+  assert.deepEqual(JSON.parse(JSON.stringify(cols.find((c) => c.key === "2026-10").variacion)), { valor: null, base: "sin-anterior" });
+});
+
+test("§10 · paridad al céntimo de CADA columna de 6 y 12 con el bloque de un mes de ese mes", () => {
+  const v = entorno();
+  plan24(v);
+  const M = v.FinanceControlMeses;
+  for (const [clave, ventana] of [[ENE, 6], ["2027-03", 12], ["2026-12", 12]]) {
+    const t = tabla(M.html(clave, { ventana, detalle: true }));
+    t.cabeceras.forEach((col, i) => {
+      if (col.sinDatos) return;
+      const b = bloque(v.previsionControlMes(col.key));
+      for (const [id, celda] of [["resultado-original", b.original.resultado], ["maximo-original", b.original.maximo], ["minimo-original", b.original.minimo],
+        ["resultado-vigente", b.vigente.resultado], ["maximo-vigente", b.vigente.maximo], ["minimo-vigente", b.vigente.minimo], ["resultado-real", b.real.resultado],
+        ["resultado-desviacion", b.desviacion.resultado], ["maximo-desviacion", b.desviacion.maximo], ["minimo-desviacion", b.desviacion.minimo]]) {
+        assert.equal(t.filas[id][i].valor, celda.valor, `${clave}/${ventana} · ${col.key} · ${id}`);
+      }
+    });
+  }
+  const t = tabla(M.html("2026-11", { ventana: 6 }));
+  assert.equal(t.filas["resultado-real"][5].valor, "+302,72 €", "1.001,13 − 698,41 al céntimo");
+});
+
+test("§10 · con 12 meses: solo las filas del resultado; «Ver detalle» (aria-expanded) recupera las 17; con 3 y 6, todas y sin el botón", () => {
+  const v = entorno();
+  plan24(v);
+  const M = v.FinanceControlMeses;
+  const ocultos = (html) => [...html.matchAll(/<tbody data-control-meses-grupo="([^"]+)"( hidden)?>/g)].filter(([, , h]) => h).map(([, g]) => g);
+  for (const ventana of [3, 6]) {
+    const html = M.html(ENE, { ventana });
+    assert.deepEqual(ocultos(html), [], `${ventana}: todas las filas`);
+    assert.doesNotMatch(html, /data-control-meses-detalle/);
+  }
+  const plegada = M.html(ENE, { ventana: 12 });
+  assert.deepEqual(ocultos(plegada), ["Ingresos", "Gastos", "Saldo máximo", "Saldo mínimo"]);
+  assert.match(plegada, /<tbody data-control-meses-grupo="Resultado">[\s\S]*resultado-vigente[\s\S]*resultado-real[\s\S]*resultado-original[\s\S]*resultado-desviacion[\s\S]*resultado-variacion/);
+  assert.match(plegada, /<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-detalle aria-expanded="false" aria-controls="controlMesesTabla">Ver detalle<\/button>/);
+  assert.equal((plegada.match(/<th scope="row">/g) || []).length, 17, "las 17 siguen en la tabla, ocultas");
+  const abierta = M.html(ENE, { ventana: 12, detalle: true });
+  assert.deepEqual(ocultos(abierta), []);
+  assert.match(abierta, /aria-expanded="true"/);
+  // El conmutador: tres botones con aria-pressed, en un grupo con nombre.
+  assert.match(plegada, /<div class="control-meses-ventana" role="group" aria-labelledby="controlMesesVentanaTitulo"><span id="controlMesesVentanaTitulo">Meses a comparar<\/span>/);
+  assert.deepEqual([...plegada.matchAll(/data-control-meses-ventana="(\d+)" aria-pressed="(\w+)">(\d+) meses/g)].map((m) => m.slice(1)), [["3", "false", "3"], ["6", "false", "6"], ["12", "true", "12"]]);
+});
+
+test("§10 · año anterior y siguiente: ±12 desde el mes elegido; sin plan para el destino, desactivado con el motivo escrito", () => {
+  const v = entorno();
+  plan24(v);
+  const M = v.FinanceControlMeses;
+  assert.equal(M.mesMasAnios("2027-01", 1), "2028-01");
+  assert.equal(M.mesMasAnios("2027-01", -1), "2026-01");
+  const plano = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plano(M.navegacion("2026-06")), { anterior: { destino: "2025-06", existe: false, motivo: "No hay plan para junio 2025" }, siguiente: { destino: "2027-06", existe: true, motivo: "" } });
+  assert.deepEqual(plano(M.navegacion("2027-01").siguiente), { destino: "2028-01", existe: false, motivo: "No hay plan para enero 2028" });
+  assert.equal(M.navegacion("2027-05").anterior.existe, false, "mayo 2026 es un hueco del plan");
+  const html = M.html("2027-01", { ventana: 6 });
+  assert.match(html, /data-control-meses-anio="-1" data-destino="2026-01">‹ Año anterior<\/button>/);
+  assert.match(html, /data-control-meses-anio="1" data-destino="2028-01" disabled aria-describedby="controlMesesMotivo1">Año siguiente ›<\/button>/);
+  assert.match(html, /<small id="controlMesesMotivo1" data-control-meses-motivo="1">No hay plan para enero 2028<\/small>/);
+  // Al pasar de año se conserva la ventana (la pide quien pinta) y el mes destino es el elegido.
+  const t = tabla(M.html(M.navegacion("2027-01").anterior.destino, { ventana: 6 }));
+  assert.deepEqual(t.cabeceras.map((c) => c.key), rango("2025-08", "2026-01"));
+  assert.deepEqual(t.cabeceras.map((c) => c.sinDatos), [true, true, true, true, true, false], "antes del plan, «Sin datos»");
+});
+
+test("§10 · 6 y 12 meses: ninguna escritura y ningún importe con las cifras ocultas", () => {
+  const v = entorno();
+  plan24(v);
+  const antes = JSON.stringify([...v.almacen.entries()]);
+  const htmls = [6, 12].flatMap((ventana) => [v.FinanceControlMeses.html(ENE, { ventana }), v.FinanceControlMeses.html(ENE, { ventana, detalle: true })]);
+  v.FinanceControlMeses.navegacion(ENE);
+  assert.equal(v.escrituras, 0);
+  assert.equal(JSON.stringify([...v.almacen.entries()]), antes);
+  for (const html of htmls) {
+    assert.doesNotMatch(enmascarar(html), /\d\s?€/);
+    for (const [, texto] of html.matchAll(/data-control-meses-valor="[\w-]+">([^<]*)/g)) assert.ok(texto === "—" || /€$/.test(texto), texto);
+  }
+});
+
+test("§10 · cableado: la ventana en la URL y en history.state (nunca en almacenamiento), también al ir a Plan · Mes y volver", () => {
+  const init = extraer(prevision, "previsionControlInit");
+  assert.match(init, /\[data-control-meses-ventana\]/);
+  assert.match(init, /\[data-control-meses-anio\]/);
+  assert.match(init, /\[data-control-meses-detalle\]/);
+  assert.match(init, /controlVentana: previsionControlVentana/);
+  assert.match(init, /#plan\?desde=control-cuentas&\$\{previsionControlConsulta\(/);
+  assert.match(init, /previsionControlVentanaLee\("control-cuentas"\)/);
+  assert.match(extraer(prevision, "previsionControlVolverPinta"), /previsionControlVentanaLee\("plan"\)[\s\S]*#control-cuentas\?\$\{previsionControlConsulta\(/);
+  assert.match(extraer(prevision, "previsionControlCompararSeguro"), /ventana: previsionControlVentana, detalle: previsionControlDetalle/);
+  const ampliacion = [init, extraer(prevision, "previsionControlVentanaLee"), extraer(prevision, "previsionControlCompararAlElegido"), controlMeses].join("\n");
+  assert.doesNotMatch(ampliacion, /localStorage|sessionStorage|storageSet|saveWorkbookOverride/, "comparar no escribe");
+  assert.match(read("index.html"), /views\/control-meses\.js\?v=20261220cm2"/);
 });

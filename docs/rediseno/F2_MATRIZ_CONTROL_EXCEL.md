@@ -190,3 +190,41 @@ columna fija, letra y dianas, cifras ocultas, `localStorage` idéntico tras comp
 - La variación solo se calcula para el resultado (como pedía el contrato), no para ingresos, gastos ni extremos.
 - Un mes cerrado por fecha sin ningún real (demo) sale «cerrado, registro incompleto» en su cabecera: es la regla de real cerrado de #884.
 
+
+## 10. Ampliación: 6/12 meses y años (propuesta de Claude aprobada por Codex, 20/12)
+
+Rama `claude/control-comparar-meses-ampliacion`, sobre #889 (ya en `main`). Mismo bloque, mismas funciones y criterios de §9 y de #884: **ningún cálculo
+nuevo**; cada columna sale del bloque de un mes de su mes. `app.js` no cambia.
+
+**Alcance aprobado (Codex, literal resumido):** (a) la ventana solo en la URL y el historial, sin persistencia adicional; por defecto 3 y 3 ante valores
+inválidos; mes y ventana se conservan al recargar, al volver desde Plan y con Atrás/Adelante. (b) Todas las filas con 3 y 6; con 12, resultado vigente, real
+con cobertura, original, desviación y variación con sus bases, y «Ver detalle» con `aria-expanded` para recuperar las 17 filas; la expansión se conserva al
+cambiar de año. (c) ±12 desde el mes elegido; intervalo y año de cada columna a la vista; en móvil, el mes elegido visible al abrir o cambiar la ventana;
+si el botón de año se desactiva al navegar, foco útil y límite anunciado. Fuera: acumulado, rango libre y exportación.
+
+| Pieza | Cómo |
+|---|---|
+| Conmutador 3 / 6 / 12 | `role="group"` con nombre («Meses a comparar») y tres botones con `aria-pressed` (≥ 44 px). Al pulsar: repinta la comparación, el foco sigue en el botón, anuncia «Comparando N meses: de … a ….» en `#controlEstado` y escribe la URL `#control-cuentas?mes=AAAA-MM&ventana=N` (`replaceState`; con 3, sin `&ventana`). |
+| Ventana en la URL | `FinanceControlMeses.ventanaDeHash`: el parámetro manda si está (inválido → 3); si no está, `history.state.controlVentana`; si no, la memoria. `ventanaValida` admite solo 3, 6 y 12. Nada en `localStorage` (prueba unitaria sobre el código y e2e sobre el almacenamiento). |
+| Ventana | Termina en el mes elegido (el elegido y los N−1 anteriores); un mes que el plan no tiene sale «Sin datos», sin saltar ni rellenar con 0. |
+| Intervalo y años | `h4` «Comparar meses · agosto 2026 a enero 2027», línea «De agosto 2026 a enero 2027 · 6 meses: el mes elegido y los cinco anteriores…» y el año en cada cabecera (como en §9). |
+| 12 meses | Se ven las cinco filas del grupo «Resultado»; los grupos Ingresos, Gastos, Saldo máximo y Saldo mínimo siguen en la tabla con `hidden`. «Ver detalle» (`aria-expanded`, `aria-controls` a la tabla) los enseña u oculta sin repintar (el foco no se mueve). El estado vive en memoria y en `history.state.controlDetalle`; se conserva al cambiar de año o de mes. |
+| Año anterior / siguiente | «‹ Año anterior» y «Año siguiente ›» llevan el mes elegido a ±12 (`mesMasAnios`) por la misma función que el selector y las cabeceras (`cambiaMes`): repinta el bloque de un mes y la comparación, conserva ventana y detalle, anuncia «Mostrando <mes>.» y el foco vuelve al botón pulsado. Si el plan no tiene el destino (`navegacion`), el botón sale `disabled` con `aria-describedby` a su motivo escrito («No hay plan para enero 2028»). Si el botón pulsado queda desactivado tras navegar, el foco va al otro botón de año (o, si los dos lo están, al resumen del mes) y se anuncia «Límite: no hay plan para …». |
+| Móvil | A 390 px, 6 y 12 columnas se desplazan dentro de su caja con la primera columna fija; la página no desborda; la letra no se reduce (≥ 13 px en tabla y herramientas). Tras cada repintado, la caja se desplaza para que la columna del mes elegido quede a la vista (también al recargar, cuando llega la hoja de estilos). |
+| Plan · Mes y vuelta (H7) | «Revisar partidas en Plan · Mes» lleva a `#plan?desde=control-cuentas&mes=AAAA-MM&ventana=N` y deja la ventana y el detalle en la entrada de Control del historial; «‹ Volver a Control financiero» vuelve a `#control-cuentas?mes=…&ventana=…`. |
+| Hueco intermedio | La columna que sigue a un mes «Sin datos» no calcula la variación contra un mes no consecutivo: «—» «sin mes anterior con datos» (con 6 y 12; prueba). |
+
+**Pruebas:** `tests/control-comparar-meses.test.cjs` (+8: ventanas válidas e inválidas y lectura de la URL; 6 y 12 con cruce de año y dos huecos
+intercalados; hueco intermedio sin variación; paridad al céntimo de **cada** columna con el bloque de un mes; filas con 12 y «Ver detalle»; año anterior y
+siguiente en los límites del plan con su motivo; ninguna escritura y cifras ocultas; cableado) y `tests/control-comparar-meses.spec.cjs` (+4, e2e a 390 y
+1440 px: conmutador y botones con teclado y foco, URL, «Ver detalle», año siguiente y anterior con el límite y el foco útil, desplazamiento interno con 12
+columnas sin desbordar la página, letra y dianas, recarga, Plan y vuelta, Atrás/Adelante, cifras ocultas, almacenamiento sin cambios; ventana inválida en
+la URL → 3; axe con 12 meses plegado y abierto y un botón desactivado).
+
+**Decisiones y límites (para Codex):**
+- La ventana 3 no se escribe en la URL (`?mes=…` a secas): 3 es el valor por defecto y así la URL de #880/#884 no cambia. Elegir 6 o 12 sí la escribe
+  siempre, aunque la URL de la entrada fuera `#control-cuentas` sin parámetros (el mes, si no, solo vive en `history.state`, como hasta ahora).
+- Cambiar de ventana usa `replaceState` (no crea entradas del historial), como cambiar de mes en H7: Atrás/Adelante recorren las entradas de Control y Plan,
+  cada una con su mes y ventana.
+- Con 12, el texto del botón es siempre «Ver detalle»; el estado lo da `aria-expanded` (no se cambia el rótulo para no duplicar el estado).
+- En la demo, el plan empieza en julio de 2026: desde enero de 2027, «Año anterior» empieza desactivado («No hay plan para enero 2026»).

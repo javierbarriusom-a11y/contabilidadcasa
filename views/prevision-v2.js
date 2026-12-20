@@ -4614,6 +4614,9 @@ function previsionControlReferenciaHtml(mes, datos) {
 
 /** Control de cuentas. Solo lee el pulso bancario y el tramo ya calculado de Agenda. */
 let previsionControlClave = "";
+// §10: la ventana de «Comparar meses» (3, 6 o 12) y si con 12 se ven las 17 filas. En memoria, la URL y `history.state`; nunca en almacenamiento.
+let previsionControlVentana = 3;
+let previsionControlDetalle = false;
 
 /** #869: Control financiero no depende de V3, Agenda ni Tabler; solo de que estén el pulso bancario y el libro de ocurrencias. */
 function previsionControlDisponible() {
@@ -4624,7 +4627,7 @@ function previsionControlDisponible() {
 function previsionControlCompararSeguro(clave) {
   try {
     const mes = previsionControlMesElegido(clave);
-    return mes && globalThis.FinanceControlMeses ? globalThis.FinanceControlMeses.html(mes.key) : "";
+    return mes && globalThis.FinanceControlMeses ? globalThis.FinanceControlMeses.html(mes.key, { ventana: previsionControlVentana, detalle: previsionControlDetalle }) : "";
   } catch {
     return "";
   }
@@ -4892,6 +4895,29 @@ function previsionControlMesDeUrl(vista) {
   return /^\d{4}-\d{2}$/.test(params.get("mes") || "") ? params.get("mes") : "";
 }
 
+/** §10: `?mes=AAAA-MM` y, si no es 3, `&ventana=N` (lo que se escribe en la URL de Control y de Plan al venir de Control). */
+const previsionControlConsulta = (mes) => `mes=${mes}${previsionControlVentana !== 3 ? `&ventana=${previsionControlVentana}` : ""}`;
+
+/** §10: la ventana, por este orden: la de la URL (inválida, 3), la de esta entrada del historial y la de memoria. */
+function previsionControlVentanaLee(vista) {
+  const M = globalThis.FinanceControlMeses;
+  if (!M) return 3;
+  const url = M.ventanaDeHash(globalThis.location?.hash, vista);
+  return url ?? (history.state?.controlVentana ? M.ventanaValida(history.state.controlVentana) : previsionControlVentana);
+}
+
+/** §10: con la tabla más ancha que su caja (390 px), la columna del mes elegido queda a la vista (se desplaza la caja, no la página). */
+function previsionControlCompararAlElegido(vista) {
+  const caja = vista.querySelector("[data-control-meses] .control-meses-scroll");
+  const elegido = caja?.querySelector("th[data-elegido]");
+  if (!elegido) return;
+  // Al recargar, la hoja de Control puede no haber llegado (sin ella la tabla no es más ancha que su caja): se repite cuando llega.
+  const hoja = qs("controlCuentasCss");
+  if (hoja && !hoja.sheet) hoja.addEventListener("load", () => previsionControlCompararAlElegido(vista), { once: true });
+  const sobra = elegido.getBoundingClientRect().right - caja.getBoundingClientRect().right;
+  if (sobra > 0) caja.scrollLeft += sobra;
+}
+
 let previsionControlTrasVolver = false; // H7: al volver desde Plan · Mes, el foco va al botón de origen y se anuncia el mes
 
 function previsionControlCss() {
@@ -4899,7 +4925,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm";
+  css.href = "control-cuentas.css?v=20261220f2cm2";
   document.head.append(css);
 }
 
@@ -4931,8 +4957,9 @@ function previsionControlVolverPinta() {
       const volver = event.target.closest("[data-control-volver]");
       if (!volver) return;
       previsionControlClave = volver.dataset.controlVolver;
+      previsionControlVentana = previsionControlVentanaLee("plan");
       previsionControlTrasVolver = true;
-      history.pushState({ controlMes: previsionControlClave }, "", `#control-cuentas?mes=${previsionControlClave}`);
+      history.pushState({ controlMes: previsionControlClave, controlVentana: previsionControlVentana }, "", `#control-cuentas?${previsionControlConsulta(previsionControlClave)}`);
       caja.hidden = true;
       setActiveView("control-cuentas", { focus: false });
     });
@@ -4975,11 +5002,14 @@ function previsionControlInit() {
     // H7 (revisión de Codex en #880): el mes, por este orden: el explícito de la URL, el de esta entrada del historial (cada entrada
     // conserva el suyo, también tras recargar, sin cambiar la ruta limpia) y, solo si la entrada no tiene ninguno, el de memoria.
     previsionControlClave = previsionControlMesDeUrl("control-cuentas") || history.state?.controlMes || previsionControlClave || "";
+    previsionControlVentana = previsionControlVentanaLee("control-cuentas"); // §10: igual que el mes (inválida en la URL, 3)
+    if (typeof history.state?.controlDetalle === "boolean") previsionControlDetalle = history.state.controlDetalle;
     const today = isoLocalDate(new Date());
     const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state.liquidityFloor) ?? 0;
     const rows = canonicalDailyEngineRuns.active?.rows || [];
     const datos = globalThis.FinanceCanonicalOcurrencias.build(rows, { today, dias: previsionV2Agenda.dias, floor });
     vista.querySelector(".control-cuentas").innerHTML = previsionControlCuentas(datos, today);
+    previsionControlCompararAlElegido(vista);
     if (!previsionControlTrasVolver) return;
     previsionControlTrasVolver = false;
     const origen = vista.querySelector("[data-control-editar]");
@@ -4993,34 +5023,72 @@ function previsionControlInit() {
   previsionControlVolverPinta();
   window.addEventListener("hashchange", () => {
     previsionControlVolverPinta();
-    if (!vista.hidden && previsionControlMesDeUrl("control-cuentas")) pintar(); // otro mes escrito en la URL con Control abierto
+    if (!vista.hidden && String(location.hash || "").startsWith("#control-cuentas?")) pintar(); // otro mes o ventana escritos en la URL con Control abierto
   });
   // Atrás y Adelante entre dos entradas de Control con la misma ruta (sin `hashchange`): cada una con su mes.
   window.addEventListener("popstate", () => {
     if (!vista.hidden) pintar();
   });
-  // Cambiar de mes, desde el selector o desde una cabecera de «Comparar meses»: repinta el bloque de un mes y la comparación (nada se escribe).
+  // Mes y ventana en esta entrada del historial; en la URL si ya los lleva (§10: elegir 6 o 12 siempre los escribe). Nada en almacenamiento.
+  const guardaEnHistorial = (escribeUrl) => {
+    const url = escribeUrl || String(location.hash || "").startsWith("#control-cuentas?") ? `#control-cuentas?${previsionControlConsulta(previsionControlClave)}` : undefined;
+    history.replaceState({ ...(history.state || {}), controlMes: previsionControlClave, controlVentana: previsionControlVentana, controlDetalle: previsionControlDetalle }, "", url);
+  };
+  const pintaComparar = () => {
+    const comparar = vista.querySelector("[data-control-comparar]");
+    if (comparar) comparar.innerHTML = previsionControlCompararSeguro(previsionControlClave);
+    previsionControlCompararAlElegido(vista);
+  };
+  // Cambiar de mes, desde el selector, una cabecera de «Comparar meses» o año anterior/siguiente: repinta el bloque de un mes y la comparación.
   const cambiaMes = (clave, foco) => {
     const matriz = vista.querySelector("[data-control-matriz]");
     if (!matriz) return;
     previsionControlClave = clave;
-    // Si la URL ya lleva el mes, se actualiza; si no, el mes queda en esta entrada del historial (la URL de siempre no cambia).
-    history.replaceState({ ...(history.state || {}), controlMes: previsionControlClave }, "", previsionControlMesDeUrl("control-cuentas") ? `#control-cuentas?mes=${previsionControlClave}` : undefined);
+    guardaEnHistorial(false);
     matriz.innerHTML = previsionControlMes(previsionControlClave);
-    const comparar = vista.querySelector("[data-control-comparar]");
-    if (comparar) comparar.innerHTML = previsionControlCompararSeguro(previsionControlClave);
+    pintaComparar();
+    let aviso = "";
+    // §10: año anterior/siguiente, el foco sigue en el botón pulsado; si se ha desactivado (no hay plan un año más allá), al otro o al resumen.
+    const anio = foco?.startsWith("anio:") ? vista.querySelector(`[data-control-meses-anio="${foco.slice(5)}"]`) : null;
+    if (anio?.disabled) aviso = ` Límite: no hay plan para ${planV2MonthName(anio.dataset.destino)}.`;
+    const util = anio && !anio.disabled ? anio : anio ? vista.querySelector("[data-control-meses-anio]:not([disabled])") : null;
     // Desde «Comparar meses», el foco va al resumen del mes (el título del bloque de un mes); si no está, al selector.
-    const resumen = foco === "resumen" ? matriz.querySelector("#controlRefTitulo") : null;
-    if (resumen) {
+    const resumen = foco === "resumen" || (anio && !util) ? matriz.querySelector("#controlRefTitulo") : null;
+    if (util) util.focus();
+    else if (resumen) {
       resumen.tabIndex = -1;
       resumen.focus();
     } else matriz.querySelector("select")?.focus({ preventScroll: true });
-    previsionControlAnuncia(`Mostrando ${planV2MonthName(previsionControlClave)}.`);
+    previsionControlAnuncia(`Mostrando ${planV2MonthName(previsionControlClave)}.${aviso}`);
   };
   vista.addEventListener("change", (event) => {
     if (event.target.matches("[data-control-mes]")) cambiaMes(event.target.value, "selector");
   });
   vista.addEventListener("click", (event) => {
+    const ventana = event.target.closest("[data-control-meses-ventana]");
+    if (ventana) {
+      previsionControlVentana = globalThis.FinanceControlMeses.ventanaValida(ventana.dataset.controlMesesVentana);
+      guardaEnHistorial(true);
+      pintaComparar();
+      vista.querySelector(`[data-control-meses-ventana="${previsionControlVentana}"]`)?.focus();
+      previsionControlAnuncia(`Comparando ${previsionControlVentana} meses: ${vista.querySelector("[data-control-meses] h4")?.textContent.replace("Comparar meses · ", "de ") || ""}.`);
+      return;
+    }
+    const anio = event.target.closest("[data-control-meses-anio]");
+    if (anio) {
+      if (!anio.disabled) cambiaMes(anio.dataset.destino, `anio:${anio.dataset.controlMesesAnio}`);
+      return;
+    }
+    const detalle = event.target.closest("[data-control-meses-detalle]");
+    if (detalle) {
+      // Sin repintar: se enseñan u ocultan los grupos que no son el resultado y el foco sigue en el botón. La expansión se conserva al cambiar de año.
+      previsionControlDetalle = detalle.getAttribute("aria-expanded") !== "true";
+      detalle.setAttribute("aria-expanded", String(previsionControlDetalle));
+      vista.querySelectorAll('[data-control-meses] tbody:not([data-control-meses-grupo="Resultado"])').forEach((t) => { t.hidden = !previsionControlDetalle; });
+      guardaEnHistorial(false);
+      previsionControlAnuncia(previsionControlDetalle ? "Detalle visible: las 17 filas." : "Solo las filas del resultado.");
+      return;
+    }
     const comparar = event.target.closest("[data-control-comparar-mes]");
     if (comparar) {
       cambiaMes(comparar.dataset.controlCompararMes, "resumen");
@@ -5032,8 +5100,8 @@ function previsionControlInit() {
     if (!destino || !qs(destino)?.classList.contains("view-section")) return;
     if (editar) {
       // H7: Atrás vuelve a esta entrada con su mes, y Plan · Mes sabe de dónde se viene (y a qué mes volver).
-      history.replaceState({ ...(history.state || {}), controlMes: editar.dataset.controlEditar }, "");
-      history.pushState(null, "", `#plan?desde=control-cuentas&mes=${editar.dataset.controlEditar}`);
+      history.replaceState({ ...(history.state || {}), controlMes: editar.dataset.controlEditar, controlVentana: previsionControlVentana, controlDetalle: previsionControlDetalle }, "");
+      history.pushState(null, "", `#plan?desde=control-cuentas&${previsionControlConsulta(editar.dataset.controlEditar)}`);
     } else history.pushState(null, "", "#" + destino);
     setActiveView(destino, { focus: destino !== "plan" });
     if (destino === "plan") {
