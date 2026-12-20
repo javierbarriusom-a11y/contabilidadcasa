@@ -25,6 +25,10 @@
  * del resultado (vigente, real con cobertura, original, desviación y variación con sus bases); «Ver detalle» (`aria-expanded`) recupera las 17. Sin
  * acumulado, rango libre ni exportación. Ningún cálculo nuevo: cada columna sigue saliendo de las funciones del bloque de un mes.
  *
+ * Segundo modo, «Por partidas» (docs/CONTROL_MESES_PARTIDAS.md; contrato de Claude en #854 aprobado por Codex): conmutador «Totales · Por partidas»
+ * (`aria-pressed`, Totales por defecto, `&vista=partidas` en la URL y el historial), las mismas columnas, ventanas y años; las filas las pinta
+ * views/control-meses-partidas.js. Sin ese módulo cargado, no hay conmutador y «Comparar meses» sigue como antes.
+ *
  * La parte de datos (`mesAnterior`, `meses`, `modelo`, `variacion`, `ventanaValida`, `ventanaDeHash`, `mesMasAnios`, `navegacion`) se prueba en Node con las
  * funciones reales de Control; `html` también.
  */
@@ -178,28 +182,47 @@
   const RESULTADO = GRUPOS.find(([grupo]) => grupo === "Resultado");
 
   /** Conmutador de ventana, año anterior y siguiente (con su motivo si no hay plan) y, con 12, «Ver detalle». */
-  function herramientas(clave, ventana, detalle) {
+  function herramientas(clave, ventana, detalle, vista = "totales") {
     const boton = (n) => `<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-ventana="${n}" aria-pressed="${n === ventana}">${n} meses</button>`;
     const nav = navegacion(clave);
     const anio = (paso, dir, texto) => `<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-anio="${dir}" data-destino="${esc(paso.destino)}"${paso.existe
       ? "" : ` disabled aria-describedby="controlMesesMotivo${dir}"`}>${texto}</button>`;
     const motivos = [["-1", nav.anterior], ["1", nav.siguiente]].filter(([, p]) => !p.existe)
       .map(([dir, p]) => `<small id="controlMesesMotivo${dir}" data-control-meses-motivo="${dir}">${esc(p.motivo)}</small>`).join("");
-    const verDetalle = ventana === 12 ? `<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-detalle aria-expanded="${detalle}" aria-controls="controlMesesTabla">Ver detalle</button>` : "";
+    const verDetalle = ventana === 12 && vista === "totales" ? `<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-detalle aria-expanded="${detalle}" aria-controls="controlMesesTabla">Ver detalle</button>` : "";
+    // «Totales · Por partidas» (views/control-meses-partidas.js; docs/CONTROL_MESES_PARTIDAS.md): el modo va en la URL (`&vista=partidas`) y el historial.
+    const modo = (v, texto) => `<button type="button" class="e19-btn e19-btn-secondary" data-control-meses-vista="${v}" aria-pressed="${v === vista}">${texto}</button>`;
+    const conmutador = root.FinanceControlMesesPartidas
+      ? `<div class="control-meses-ventana control-meses-vista" role="group" aria-labelledby="controlMesesVistaTitulo"><span id="controlMesesVistaTitulo">Ver</span>${modo("totales", "Totales")}${modo("partidas", "Por partidas")}</div>`
+      : "";
     return `<div class="control-meses-herramientas">
-        <div class="control-meses-ventana" role="group" aria-labelledby="controlMesesVentanaTitulo"><span id="controlMesesVentanaTitulo">Meses a comparar</span>${VENTANAS.map(boton).join("")}</div>
+        ${conmutador}<div class="control-meses-ventana" role="group" aria-labelledby="controlMesesVentanaTitulo"><span id="controlMesesVentanaTitulo">Meses a comparar</span>${VENTANAS.map(boton).join("")}</div>
         <div class="control-meses-anios">${anio(nav.anterior, "-1", "‹ Año anterior")}${anio(nav.siguiente, "1", "Año siguiente ›")}${verDetalle}</div>
         ${motivos ? `<p class="e19-kpi-note control-meses-motivos">${motivos}</p>` : ""}
       </div>`;
+  }
+
+  /** El modo «Por partidas»: las mismas herramientas y cabeceras; las filas, de views/control-meses-partidas.js. */
+  function htmlPartidas(clave, ventana, abiertos, P) {
+    const claves = meses(clave, ventana);
+    const rango = `${nombre(claves[0])} a ${nombre(claves.at(-1))}`;
+    return `<section class="control-meses" aria-labelledby="controlMesesTitulo" data-control-meses data-ventana="${ventana}" data-vista="partidas">
+      <h4 id="controlMesesTitulo" class="control-ref-titulo">Comparar meses · ${esc(rango)}</h4>
+      <p class="e19-kpi-note" data-control-meses-intervalo>De ${esc(rango)} · ${ventana} meses: el mes elegido y ${ANTERIORES[ventana]}, por grupos y partidas. Cada grupo enseña su subtotal; despliégalo para ver sus partidas. Pulsa un mes para verlo arriba.</p>
+      ${herramientas(clave, ventana, true, "partidas")}
+      ${P.tabla(clave, claves, { cabecera, abiertos: abiertos && typeof abiertos.has === "function" ? abiertos : new Set(), rango })}
+    </section>`;
   }
 
   /**
    * La tabla. `clave` es el mes que enseña el bloque de un mes (el del selector); `ventana`, 3, 6 o 12 (inválida, 3); `detalle`, con 12, si se ven las
    * 17 filas (si no, solo las del resultado; las demás siguen en la tabla, ocultas, y «Ver detalle» las enseña sin repintar).
    */
-  function html(clave, { ventana: pedida = COLUMNAS, detalle = false } = {}) {
+  function html(clave, { ventana: pedida = COLUMNAS, detalle = false, vista: vistaPedida = "totales", abiertos } = {}) {
     if (!MES.test(String(clave || ""))) return "";
     const ventana = ventanaValida(pedida);
+    const P = root.FinanceControlMesesPartidas;
+    if (P && P.vistaValida(vistaPedida) === "partidas") return htmlPartidas(clave, ventana, abiertos, P);
     const plegado = ventana === 12 && !detalle;
     const cols = modelo(clave, ventana);
     const fila = ([id, rotulo, valor]) => `<tr data-control-meses-fila="${id}"><th scope="row">${esc(rotulo)}</th>${cols
@@ -210,7 +233,7 @@
     return `<section class="control-meses" aria-labelledby="controlMesesTitulo" data-control-meses data-ventana="${ventana}">
       <h4 id="controlMesesTitulo" class="control-ref-titulo">Comparar meses · ${esc(rango)}</h4>
       <p class="e19-kpi-note" data-control-meses-intervalo>De ${esc(rango)} · ${ventana} meses: el mes elegido y ${ANTERIORES[ventana]}, con las mismas cifras que el bloque de un mes. Pulsa un mes para verlo arriba.${resumen12}</p>
-      ${herramientas(clave, ventana, !plegado)}
+      ${herramientas(clave, ventana, !plegado, "totales")}
       <div class="control-meses-scroll" role="region" aria-labelledby="controlMesesCaption" tabindex="0">
         <table class="control-meses-tabla" id="controlMesesTabla">
           <caption id="controlMesesCaption">Previsión vigente, real y original de ${esc(rango)}</caption>
