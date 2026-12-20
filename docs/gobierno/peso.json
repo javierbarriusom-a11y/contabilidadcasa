@@ -1,7 +1,7 @@
 {
-  "medido_el": "2026-12-14",
+  "medido_el": "2026-12-19",
   "tolerancia": 0.05,
-  "jsGzipBytes": 1317896,
-  "cssGzipBytes": 106016,
-  "peticiones": 325
+  "jsGzipBytes": 1344418,
+  "cssGzipBytes": 111316,
+  "peticiones": 327
 }

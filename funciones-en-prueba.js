@@ -186,10 +186,11 @@
     return { ...decisions, [id]: { estado: "en-prueba", revisarDesde: hoy } };
   }
 
-  // URL a la que se va al mover el interruptor del diseño nuevo: la misma página con ?tema=… y en Ajustes.
+  // URL a la que se va al mover el interruptor del diseño nuevo: la misma página con ?tema=… y en Ajustes. Encender vuelve al de por
+  // defecto (Tabler desde el 19/12/2026, que va sobre v2); v2 sin Tabler se elige en «Diseño de la app».
   function urlTema(href, encender) {
     const url = new URL(href);
-    url.searchParams.set("tema", encender ? "v2" : "clasico");
+    url.searchParams.set("tema", encender ? "tabler" : "clasico");
     url.hash = "ajustes";
     return url.toString();
   }
