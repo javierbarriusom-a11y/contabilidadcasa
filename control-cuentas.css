@@ -205,3 +205,102 @@
   font-size: .75rem;
   font-weight: 500;
 }
+
+/* Comparar meses (20/12): tres meses en una tabla que se desplaza DENTRO de su contenedor, con la primera columna fija; letra ≥ 13 px. */
+#control-cuentas .control-meses {
+  margin: 18px 0 8px;
+}
+
+#control-cuentas .control-meses-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio, 10px);
+}
+
+#control-cuentas .control-meses-scroll:focus-visible {
+  outline: 2px solid var(--e19-focus, currentColor);
+  outline-offset: 2px;
+}
+
+#control-cuentas .control-meses-tabla {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#control-cuentas .control-meses-tabla caption {
+  padding: 8px 10px;
+  text-align: left;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+#control-cuentas .control-meses-tabla :is(th, td) {
+  padding: 8px 10px;
+  font-size: .875rem; /* las cabeceras de tabla del tema bajan a 12 px: aquí no (≥ 13 px, Codex) */
+  text-transform: none;
+  letter-spacing: normal;
+  color: inherit;
+  border-top: 1px solid var(--e19-border);
+  vertical-align: top;
+}
+
+#control-cuentas .control-meses-tabla td {
+  text-align: right;
+  font-weight: 650;
+  min-width: 8.5rem;
+  white-space: normal;
+}
+
+@media (min-width: 720px) {
+  #control-cuentas .control-meses-tabla th[scope="row"],
+  #control-cuentas .control-meses-tabla thead th:first-child {
+    width: auto;
+    max-width: 16rem;
+  }
+}
+
+#control-cuentas .control-meses-tabla th[scope="row"],
+#control-cuentas .control-meses-tabla thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 9.5rem;
+  min-width: 9.5rem;
+  max-width: 9.5rem;
+  white-space: normal;
+  overflow-wrap: normal;
+  text-align: left;
+  font-weight: 600;
+  background: var(--e19-surface, #fff);
+}
+
+#control-cuentas .control-meses-tabla tbody:not(:first-of-type) tr:first-child > * {
+  border-top-width: 2px;
+}
+
+#control-cuentas .control-meses-tabla thead th {
+  text-align: right;
+  vertical-align: bottom;
+}
+
+#control-cuentas .control-meses-tabla thead th[data-elegido] {
+  background: var(--e19-surface-sunken);
+}
+
+#control-cuentas .control-meses-tabla thead button {
+  width: 100%;
+  min-height: 44px;
+  font-size: .875rem;
+}
+
+#control-cuentas .control-meses-tabla :is(td, th) small {
+  display: block;
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--e19-muted);
+}
