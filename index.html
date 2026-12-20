@@ -39,6 +39,24 @@
         if (tema === "tabler") document.documentElement.dataset.tabler = "1";
       })();
     </script>
+    <!-- F0 del rediseño (D1, propietario 19/12/2026, #854): piloto marino/coral, voluntario y reversible, solo sobre Tabler. ?variante=marino
+         lo activa y tema-v2.js lo recuerda en este dispositivo («tabler-variante»; aquí solo se lee); ?variante=0 lo quita. Apagado por defecto. Su hoja (tema-marino.css)
+         solo se carga si está activo, así que no pesa en el arranque normal. No toca V3, Agenda, cálculos ni datos financieros. -->
+    <script>
+      (function () {
+        var raiz = document.documentElement;
+        var pedido = new URLSearchParams(window.location.search).get("variante");
+        var guardada = null;
+        try { guardada = window.localStorage.getItem("tabler-variante"); } catch (e) { /* Sin almacenamiento solo manda la URL. */ }
+        var variante = pedido === "marino" || pedido === "0" ? pedido : guardada;
+        if (variante !== "marino" || raiz.dataset.tabler !== "1") return;
+        raiz.dataset.variante = "marino";
+        var hoja = document.createElement("link");
+        hoja.rel = "stylesheet";
+        hoja.href = "tema-marino.css?v=20261219f0";
+        document.head.appendChild(hoja);
+      })();
+    </script>
     <!-- V3 (8/12/2026, decisión del hogar: «Construir tras bandera, estrenar el 13»): las pantallas que terminan el rediseño se ven
          solo con ?v3=1 (y en esa pestaña del navegador hasta ?v3=0 o cerrarla: sessionStorage, nunca se queda en el dispositivo).
          Sin la bandera, la app es exactamente la que se enseña el 12/12. Solo con el tema v2. -->
@@ -63,7 +81,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25-tabler-rec" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-tabler-f0aj" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -5522,6 +5540,13 @@
               <label><input type="radio" name="temaApp" value="v2" /> Diseño v2</label>
               <label><input type="radio" name="temaApp" value="clasico" /> El de siempre (clásico)</label>
             </fieldset>
+            <!-- F0 (D1, mandato del propietario del 20/12/2026 en #854): el piloto marino/coral, reversible desde aquí sin enlaces ni favoritos.
+                 Solo actúa con Tabler; recarga con ?variante=marino o ?variante=0, que tema-v2.js guarda o borra. -->
+            <fieldset class="tema-app-variante" id="temaAppVarianteCaja">
+              <legend class="sr-only">Piloto de color</legend>
+              <label><input type="checkbox" id="temaAppVariante" aria-describedby="temaAppVarianteNota" /> Piloto marino/coral (voluntario)</label>
+              <p class="e19-kpi-note" id="temaAppVarianteNota">Prueba de colores sobre Tabler; las cifras no cambian. Desmárcalo para volver.</p>
+            </fieldset>
             </details>
 
             <!-- UND-04 (undécima auditoría; D-N29, 22/11/2026: «Áreas solo en el móvil»): en el móvil se entra por un área y las demás
@@ -8386,7 +8411,7 @@
     <script defer src="solo-mirar.js?v=20261208n103b"></script>
     <script defer src="historial.js?v=20261208n98"></script>
     <script defer src="revisar-datos.js?v=20261216n171"></script>
-    <script defer src="tema-v2.js?v=20261219tabler-b"></script>
+    <script defer src="tema-v2.js?v=20261220tabler-f0b"></script>
     <script defer src="household-members.js?v=20261119priv4"></script>
     <script defer src="medidor-utilidad.js?v=20261212n136"></script>
     <script defer src="ocultar-cifras.js?v=20261122und17"></script>
