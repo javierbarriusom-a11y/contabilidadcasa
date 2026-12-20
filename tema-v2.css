@@ -8385,8 +8385,48 @@
 }
 @media (max-width: 480px) {
   :root[data-tema="v2"] .cola-fechas-acciones .e19-btn { flex: 1 1 100%; }
+}
 /* Fase 4 «Llegará tarde» / «Aún no» con fecha (views/llegara-tarde.js, 20/12/2026): el selector en la bandeja. Dianas de 44 px, letra ≥ 13 px, sin desbordar a 390 px. */
 :root[data-tema="v2"] .mov-v2-esperado-acciones .expected-fecha .e19-btn,
 :root[data-tema="v2"] .expected-fecha .expected-fecha-campo {
   min-height: 44px;
+}
+/* PV-5 (20/12/2026, views/prevision-sin-inciertos.js, solo con ?v3=1): «Ver sin ingresos probables e inciertos». La frase va antes del gráfico; la lista, bajo
+   «Comparar con». Letra ≥ 13 px, dianas de 44 px, sin desbordar a 390 px. */
+:root[data-tema="v2"] .prev-v2-sin-inciertos-frase {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+:root[data-tema="v2"] .prev-v2-sin-inciertos-frase p {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+:root[data-tema="v2"] .prev-v2-sin-inciertos-frase.is-bad p:last-child {
+  color: var(--e19-danger);
+}
+:root[data-tema="v2"] .prev-v2-sin-inciertos {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+:root[data-tema="v2"] .prev-v2-sin-inciertos p {
+  margin: 0;
+}
+:root[data-tema="v2"] .prev-v2-sin-inciertos-lista {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+:root[data-tema="v2"] .prev-v2-sin-inciertos-lista small {
+  font-size: 13px;
+  color: var(--e19-muted, inherit);
+}
+:root[data-tema="v2"] .prev-v2-sin-inciertos .e19-btn,
+:root[data-tema="v2"] [data-prevision-v2-prueba="sin-inciertos"] {
+  min-height: 44px;
+  white-space: normal;
 }

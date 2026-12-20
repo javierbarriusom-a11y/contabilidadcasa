@@ -28,6 +28,7 @@ const PREVISION_V2_VISTA_KEY = "prevision-v2-vista";
 let previsionV2Detalle = false; // «Ver todo el detalle», hasta recargar
 let previsionV2Escenario = ""; // FX-20: la prueba de estrés superpuesta, o «guardado:<id>» para un escenario guardado; hasta recargar
 let previsionV2Segunda = ""; // FX-20 (7/11): una segunda prueba a la vez, sobre la misma trayectoria; hasta recargar
+let previsionV2SinInciertosAntes = null; // PV-5: la vista de antes de «Ver sin ingresos probables e inciertos» ({ escenario, segunda }), para volver a ella al cerrar
 const previsionV2Params = { concept: "", months: 3, points: 1, amount: 3000 }; // FX-21 (D-N3): de quién, cuántos meses y cuántos puntos
 // FX-22: lo que se escribe en «¿Y si…?», tal cual (texto de los campos), hasta recargar. «months» 0 = hasta el final del plan.
 const previsionV2YSi = { unico: { amount: "", date: "" }, ingreso: { delta: "", from: "", months: "3" }, gasto: { delta: "", from: "", months: "3" }, aplazar: { key: "", months: "1" } };
@@ -229,6 +230,47 @@ function previsionV2YSiHtml(params, today) {
     ${previsionV2AplazarHtml(today)}
     <p class="e19-kpi-note">Se suman todas. Se calcula al salir de cada campo; no cambia el plan.</p>
   </div>`;
+}
+
+/** PV-5: vuelve a la vista de antes de «Ver sin ingresos probables e inciertos» (sin nada guardado, a «Solo el plan»). */
+function previsionV2SinInciertosCerrar() {
+  const antes = previsionV2SinInciertosAntes;
+  previsionV2SinInciertosAntes = null;
+  previsionV2Escenario = antes?.escenario || "";
+  previsionV2Segunda = antes?.escenario ? antes.segunda || "" : "";
+}
+
+/** FX-22 PR-2: desde el panel del día, «Aplazar» un pago o «¿Y si…?» ese día abren «¿Y si…?» con ese dato ya puesto y el foco en su campo. */
+function previsionV2IrYSi(aplazar, ysiDia) {
+  previsionV2Escenario = "ysi";
+  previsionV2Segunda = "";
+  if (aplazar) previsionV2YSi.aplazar.key = aplazar.dataset.previsionV2Aplazar;
+  else previsionV2YSi.unico.date = ysiDia.dataset.previsionV2YsiDia;
+  globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+  previsionV2Render();
+  qs(aplazar ? "prevV2YSi-aplazar-key" : "prevV2YSi-unico-amount")?.focus();
+}
+
+/**
+ * PV-5: cerrar «Ver sin ingresos probables e inciertos» (su botón o volver a pulsar su chip) devuelve la vista de antes, con el foco en su chip (true: atendido).
+ * Al abrirla se recuerda la vista de antes y se quita la segunda prueba; elegir otra prueba olvida esa vista. Abrir sigue el camino de siempre (false).
+ */
+function previsionV2SinInciertosClic(event) {
+  const id = globalThis.FinancePrevisionSinInciertos?.ID;
+  if (!id) return false;
+  const chip = event.target.closest("[data-prevision-v2-prueba]");
+  if (event.target.closest("[data-prevision-v2-sin-inciertos-cerrar]") || (chip?.dataset.previsionV2Prueba === id && previsionV2Escenario === id)) {
+    previsionV2SinInciertosCerrar();
+    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    previsionV2Render();
+    qs("planPrevisionV2")?.querySelector(`[data-prevision-v2-prueba="${id}"]`)?.focus();
+    return true;
+  }
+  if (chip?.dataset.previsionV2Prueba === id) {
+    previsionV2SinInciertosAntes = { escenario: previsionV2Escenario, segunda: previsionV2Segunda };
+    previsionV2Segunda = "";
+  } else if (chip) previsionV2SinInciertosAntes = null;
+  return false;
 }
 
 /** FX-21: la prueba de estrés con los motores de siempre (canonical-stress-scenarios.js), calculada solo al elegirla. */
@@ -742,15 +784,19 @@ function previsionV2OpcionesDe(id, params) {
 }
 
 /** FX-20: la fila «Comparar con…» y, con una prueba elegida, su impacto frente al plan, siempre en el mismo orden. */
-function previsionV2CompararHtml(prueba, today) {
+function previsionV2CompararHtml(prueba, today, sinInciertos = null) {
   const S = globalThis.FinanceCanonicalStressScenarios;
   if (!S) return "";
   const corto = (preset) => (preset.id === "imprevisto" ? previsionV2ImprevistoCorto(preset, previsionV2Params.amount) : preset.short);
-  const chips = [{ id: "", short: "Solo el plan" }, ...previsionV2PresetsOrden(S, today), ...(S.YSI ? [S.YSI] : [])].map((preset) => `<button type="button" class="registrar-mes-filter${preset.id === previsionV2Escenario ? " is-active" : ""}" data-prevision-v2-prueba="${preset.id}" aria-pressed="${preset.id === previsionV2Escenario}"${preset.label ? ` title="${escapeHtml(preset.label)}"` : ""}>${escapeHtml(corto(preset))}</button>`).join("");
+  // PV-5 (solo con ?v3=1 y solo si hay cobros declarados probables o inciertos pendientes en el horizonte): junto a «¿Y si…?», sin pista si no los hay.
+  const SI = globalThis.FinancePrevisionSinInciertos;
+  const sinInc = sinInciertos?.disponible && SI ? [{ id: SI.ID, short: SI.ETIQUETA }] : [];
+  const chips = [{ id: "", short: "Solo el plan" }, ...previsionV2PresetsOrden(S, today), ...(S.YSI ? [S.YSI] : []), ...sinInc].map((preset) => `<button type="button" class="registrar-mes-filter${preset.id === previsionV2Escenario ? " is-active" : ""}" data-prevision-v2-prueba="${preset.id}" aria-pressed="${preset.id === previsionV2Escenario}"${preset.label ? ` title="${escapeHtml(preset.label)}"` : ""}>${escapeHtml(corto(preset))}</button>`).join("");
   const elegido = previsionV2GuardadoElegido();
   // XDA-10 · PR-2: con los saldos sin fecha, «Antes de decidir» va una vez aquí, no en cada prueba (antes-de-decidir-ui.js).
   const fila = `<div class="prev-v2-comparar"><span class="prev-v2-comparar-titulo" id="prevV2CompararTitulo">Comparar con</span><div class="registrar-mes-filters" role="group" aria-labelledby="prevV2CompararTitulo">${chips}</div></div>${previsionV2GuardadoSelectorHtml(elegido)}${previsionV2AntesSaldosHtml()}`;
   if (!previsionV2Escenario) return fila;
+  if (SI && previsionV2Escenario === SI.ID) return `${fila}${SI.detalleHtml(prueba, today)}`; // PV-5: sin «Sumar otra prueba» ni «Guardar como escenario» (no escribe)
   // FX-20: una segunda prueba a la vez, de las otras dos; «Ninguna» la quita.
   const otras = S.PRESETS.filter((preset) => preset.id !== previsionV2Escenario);
   const sumar = `<div class="prev-v2-opcion prev-v2-sumar"><span class="prev-v2-comparar-titulo" id="prevV2SumarTitulo">Sumar otra prueba</span><div class="registrar-mes-filters" role="group" aria-labelledby="prevV2SumarTitulo">${[{ id: "", short: "Ninguna" }, ...otras]
@@ -4603,7 +4649,12 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     .join("")}</div>`;
   // Un escenario guardado que ya no está (archivado, aplicado o borrado en Escenarios) deja de compararse.
   if (previsionV2Escenario.startsWith(PREVISION_V2_GUARDADO) && !previsionV2Guardados().some((entry) => `${PREVISION_V2_GUARDADO}${entry.id}` === previsionV2Escenario)) previsionV2Escenario = "";
+  // PV-5 (views/prevision-sin-inciertos.js): sin ?v3=1 o sin candidatos en el horizonte, no hay entrada; si estaba elegida, se vuelve a la vista de antes.
+  const SI = globalThis.FinancePrevisionSinInciertos;
+  const sinInciertos = SI?.preparar({ rows, today, to: tramo.at(-1).date, floor }) || null;
+  if (SI && previsionV2Escenario === SI.ID && !sinInciertos?.disponible) previsionV2SinInciertosCerrar();
   const prueba = !previsionV2Escenario ? null
+    : SI && previsionV2Escenario === SI.ID ? sinInciertos.prueba()
     : previsionV2Escenario.startsWith(PREVISION_V2_GUARDADO) ? previsionV2PruebaGuardada(previsionV2Escenario.slice(PREVISION_V2_GUARDADO.length), rows, today, tramo.at(-1).date, floor)
     : previsionV2Segunda ? previsionV2PruebaDoble([previsionV2Escenario, previsionV2Segunda], rows, today, tramo.at(-1).date, floor)
     : previsionV2Prueba(previsionV2Escenario, rows, today, tramo.at(-1).date, floor);
@@ -4635,11 +4686,12 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     <p class="prev-v2-pregunta-titulo" id="prevV2PreguntaLlego">¿Llego?</p>
     <article class="e19-card prev-v2-card con-dia">
       ${previsionV2HeroHtml({ tramo, horizonte, floor, today, confianza: previsionV2Confianza(tramo, today), cambios: false })}
+      ${SI ? SI.fraseHtml(prueba, today) : "" /* PV-5: la comparación en texto, antes del gráfico */}
       ${previsionV2GraficoHtml({ puntos, floor, today, horizonte, prueba, hitos: hitos.hitos, rango })}
       <div class="prev-v2-dia-hueco">${previsionV2DiaHtml(previsionV2Ultimo, previsionV2DiaElegido(previsionV2Ultimo))}</div>
       <div class="prev-v2-atajos-hueco">${previsionV2AtajosHtml(previsionV2Ultimo, previsionV2DiaElegido(previsionV2Ultimo))}</div>
       ${semana ? `<p class="prev-v2-semana">${escapeHtml(semana)}</p>` : ""}
-      <div class="prev-v2-comparar-bloque">${previsionV2VistaHtml()}${previsionV2CompararHtml(prueba, today)}</div>
+      <div class="prev-v2-comparar-bloque">${previsionV2VistaHtml()}${previsionV2CompararHtml(prueba, today, sinInciertos)}</div>
     </article>
     ${previsionV2AnualHtml({ rows, today, floor, horizonte, prueba })}
     ${previsionV2ArregloHtml({ tramo, floor, today })}
@@ -5090,15 +5142,10 @@ function previsionV2Init() {
     const aplazar = event.target.closest("[data-prevision-v2-aplazar]");
     const ysiDia = event.target.closest("[data-prevision-v2-ysi-dia]");
     if (aplazar || ysiDia) {
-      previsionV2Escenario = "ysi";
-      previsionV2Segunda = "";
-      if (aplazar) previsionV2YSi.aplazar.key = aplazar.dataset.previsionV2Aplazar;
-      else previsionV2YSi.unico.date = ysiDia.dataset.previsionV2YsiDia;
-      globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
-      previsionV2Render();
-      qs(aplazar ? "prevV2YSi-aplazar-key" : "prevV2YSi-unico-amount")?.focus();
+      previsionV2IrYSi(aplazar, ysiDia);
       return;
     }
+    if (previsionV2SinInciertosClic(event)) return; // PV-5
     const prueba = event.target.closest("[data-prevision-v2-prueba]");
     if (prueba) {
       previsionV2Escenario = prueba.dataset.previsionV2Prueba;
