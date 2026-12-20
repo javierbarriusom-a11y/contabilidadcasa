@@ -130,6 +130,14 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 20 de diciembre de 2026: F2 del rediseño (D5a), primera parte: matriz de Control frente a la hoja de referencia, sin cambiar motores
+
+- **Encargo de Codex (#854, tras F1):** «Continúa F2 Hoy + Control con matriz Excel». La hoja del hogar **no está en el repositorio ni se sube**: la columna «Equivalente en la hoja» queda **pendiente** en las 18 filas y se avanza con casos sintéticos, como pidió Codex.
+- **`docs/rediseno/F2_MATRIZ_CONTROL_EXCEL.md`:** una fila por indicador de Control (saldos, origen y fecha; mes de control; plan vigente, registrado y cobertura por grupo y partida; editar; próximos movimientos) con período, signo, borradores, ausente frente a cero, cobertura y acción. Doce huecos (H1–H12) **elevados sin corregir**; H1, H3, H4, H5 y H9 tocan un criterio financiero y los decide el propietario.
+- **Caso pedido (plan 100 / registrado 0 / segunda partida sin registro):** Control pinta «0 €» frente a «—» y «1 de 2 con dato real». Distingue cero de ausencia, pero la cobertura cuenta partidas, no importe, y no hay «pendiente» ni diferencia (H1, H11).
+- **`tests/f2-matriz-control.test.cjs` (19):** cargan con `vm` las funciones reales de Control, Plan · Mes y los módulos canónicos; solo se simulan las secciones del plan y el previsto de cada partida. **Sin verificar:** el recorrido en el navegador (editar, candado, volver al mes), que irá con el prototipo interactivo Hoy + Control.
+- **Validación:** `npm test` 7.604/7.604; la prueba nueva 19/19. Archivada verbatim la entrada 541 (tope de 120), igual que en #878.
+
 ## Cierre de sesión — 19 de diciembre de 2026 (6): F1 del rediseño (D8), conciliación de las cifras A–E con datos sintéticos, sin cambiar motores
 
 - **Decisión del propietario (19/12):** aprueba las recomendaciones de Codex D1–D8 y el desarrollo progresivo por fases, sin activar el rediseño por defecto (#854, `DECISIONES_PROPIETARIO.md` en #874). F1 va primero.
@@ -1434,15 +1442,3 @@ Las e2e nuevas son N55 (390 `@safari` y 1440: día aprendido, Ajustar/Aplicar/De
 - Traspaso del hilo en `docs/traspasos/2026-11-25_traspaso.md`.
 - **Validación:** solo documentación; `npm test` **6.964/6.964** sin cambios de código.
 - **Siguiente número de decisión libre: D-N45** si se aceptan D-N40 a D-N44.
-
-## Cierre de sesión — 25 de noviembre de 2026 (541): el despliegue 1562 en rojo por una carrera de WebKit; arreglo de la prueba y traspaso
-
-- «Published availability» **414 en verde** (main 85aee9df, #681 en el sitio).
-- #682 (solo PROJECT_STATE 540) fusionado: **main b7cba35d**. Su «Verify and deploy Pages» **1562 en rojo**: en Safari, «Rediseño A4 · Importar v2» a
-  390 px falló dos veces en `qa1-flujos-completos.spec.cjs:7518` con Registrar aún en «Saldo de cuentas» (se perdió el toque en la pestaña). Código
-  idéntico al de #681, que pasó: es la carrera de WebKit de #672, del 1518 y de `abrirAltaVarios`. **Sin relanzar.** El sitio sigue en 1560.
-- Arreglo: `tests/helpers/abrir-importar-registrar.cjs` repite el toque hasta ver la revisión de Importar v2 (`setRegistrarTab` es idempotente);
-  lo usan las dos e2e de Safari que empiezan así (Importar v2 y el ensayo del cierre de octubre). No se relaja ninguna comprobación.
-- Traspaso del hilo en `docs/traspasos/2026-11-24_traspaso.md`.
-- **Validación:** `npm test` **6.964/6.964**; lint en verde; las dos e2e tocadas, en Chromium, **4/4** (390 y 1440 px). Safari, en el CI.
-- **Siguiente número de decisión libre: D-N40.**

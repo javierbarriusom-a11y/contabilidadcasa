@@ -1,0 +1,95 @@
+# F2 · Matriz de correspondencias de «Control financiero» con la hoja de referencia
+
+- **Estado:** fase F2, primera parte (decisión **D5a** del propietario). Entrega de análisis y pruebas de regresión. Pendiente de revisión de Codex.
+- **Fecha:** 20/12/2026.
+- **Alcance:** **no cambia ningún motor, ninguna base de saldo ni ninguna vista.** Fija con pruebas lo que Control hace hoy y eleva los huecos sin corregirlos. El prototipo interactivo de Hoy + Control es una entrega aparte.
+- **Datos:** **solo sintéticos.** Ninguna partida, comercio, cuenta ni importe del hogar. Las partidas se llaman «Partida A sintética», «Cuenta sintética 1», etc.
+- **Hoja de referencia:** **no está en el repositorio y no se sube** (ni datos ni fórmulas). Por eso la columna «Equivalente en la hoja» dice **pendiente** en todas las filas: la equivalencia la contrasta el propietario con su hoja, fuera del repositorio. Esta matriz le da la lista de lo que tiene que comprobar.
+- **Pruebas:** `tests/f2-matriz-control.test.cjs` (19 pruebas, `node --test tests/f2-matriz-control.test.cjs`). Cargan las funciones reales de Control (`views/prevision-v2.js`), de Plan · Mes (`planMesCollect`, `actualAwareInfo`, `cuadroMandosCellValue` y el formato de importes de `app.js`; `planV2InputValue` y `planV2MonthName` de `views/plan-v2.js`) y los módulos `canonical-balance-pulse.js`, `canonical-ocurrencias.js`, `canonical-forecast-contract.js` y `ux-shell.js`. Solo se simulan las secciones del plan y el previsto de cada partida.
+- **Relación con F1:** las cifras A–E de `docs/rediseno/F1_CONCILIACION_A-E.md` (mínimos, cierre, cobros del día frente al mes) **no aparecen en Control**: Control no pinta mínimo, cierre ni margen. Donde Control toca una base de F1 se dice en la fila (perímetro de saldos = el de B; próximos movimientos = el motor diario de A y C).
+
+## 1. Qué es Control hoy (main ade10ecc)
+
+Destino propio `#control-cuentas` (#869), segundo tras Hoy, sin depender de V3, Agenda ni Tabler. Lo pinta `previsionControlInit` → `previsionControlCuentas(datos, today)` en `views/prevision-v2.js`, en tres bloques:
+
+1. **Saldos por cuenta** (`balancePulseAccounts` de `app.js` → `FinanceCanonicalBalancePulse.knownBalance`): lo último que se sabe de cada cuenta, declarado o extracto, con su fecha. Tres acciones: Actualizar saldos (Registrar › Saldo de cuentas), Importar extracto, Ver movimientos reales.
+2. **Seguimiento mensual** (`previsionControlMes(clave)` sobre `planMesCollect(mes)`): selector «Mes de control», tabla de tres columnas *Partida · Plan vigente · Registrado* agrupada por tipo y sección (plegable por grupo) y el botón «Revisar partidas en Plan · Mes».
+3. **Próximos movimientos del plan** (`FinanceCanonicalOcurrencias.build` sobre las filas del motor diario): hasta cinco cobros y pagos con fecha, y el botón «Ver la previsión» (o «Revisar fechas en Agenda» con `?agenda=1`).
+
+## 2. Matriz
+
+Leyenda de columnas: **Período** = a qué fecha o mes se refiere el dato. **Signo** = cómo se pinta. **Borradores** = qué pasa con un importe del plan editado y no guardado (`visualDraftCells`, modo `planned`). **Ausente / cero** = cómo se distingue la falta de dato del 0. **Cobertura** = si el dato cubre todo el perímetro. **Acción** = qué se puede hacer desde ahí.
+
+| # | Indicador o columna | Qué muestra | Función y origen | Período | Signo | Borradores | Ausente frente a cero | Cobertura | Acción | Equivalente en la hoja |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Saldo por cuenta (valor) | Importe con céntimos (`formatAmountField`, «1.234,50 €») | `balancePulseAccounts` → `knownBalance({ declared, statement })`. Declarado = `accountBalancesFromState()`; extracto = `statementFinalBalance` (último día con saldo del extracto de esa cuenta) | La fecha del propio dato (fila 3), distinta por cuenta | Tal cual (negativo con «-») | No aplica | `value` finito → importe; `null` → «Sin saldo». **0 sale «0,00 €»** (bien). **Hueco H9:** `knownBalance` toma un declarado `null` como 0 | Dos cuentas del motor (`ACCOUNTS`). **El efectivo no sale** (el perímetro de B en F1 tampoco lo incluye). **No hay total** | «Actualizar saldos» → Registrar › Saldo de cuentas; «Importar extracto» → asistente | pendiente |
+| 2 | Origen del saldo | «Extracto» o «Saldo declarado» | `known.source` (`extracto` / `declarado`); el extracto gana si es más reciente; a igual fecha, el declarado | — | — | — | Sin dato: «Actualiza el saldo o importa un extracto» | Por cuenta | Las mismas | pendiente |
+| 3 | Fecha del saldo | «30 nov» (con año si no es el actual) | `displayShortDate(known.date)` | Día del dato | — | — | **Hueco H8:** en «Auto por fecha» el declarado no tiene fecha y se rotula «Saldo declarado · » con la fecha vacía, aunque sea una estimación del plan | Por cuenta | — | pendiente |
+| 4 | Aviso de fechas distintas | «Las cuentas tienen fechas distintas. Actualiza los saldos para compararlos.» | `new Set(fechas no vacías).size > 1` | Compara días | — | — | Una cuenta sin fecha no cuenta | — | Leer y actualizar | pendiente |
+| 5 | Mes de control (selector) | Todos los meses del plan; elegido el último consultado, si no el de hoy, si no el de Plan · Mes | `cuadroMandosAllMonths()`, `previsionControlClave` | Mes natural | — | — | Sin meses: «Aún no hay meses en el plan.» | — | Cambiar de mes (repinta solo la tabla y devuelve el foco al selector). **Hueco H6:** no marca «· cerrado» como sí hace Plan · Mes | pendiente |
+| 6 | Plan vigente por grupo | Suma del previsto de todas las partidas del grupo | `planMesCollect(mes)[kind][].planned` = `cuadroMandosCellValue` (borrador si lo hay, si no `plannedValueForVisualRow`) | Mes elegido | Ingresos +, gastos − (`signo · suma`) | **Incluye el borrador** (lo dice la nota), sin marcarlo | Siempre hay importe (0 si el previsto es 0) | Todas las partidas del grupo | Plegar o desplegar el grupo | pendiente |
+| 7 | Registrado por grupo | Suma de lo registrado **solo de las partidas con dato real** | `planMesCollect(...).usado` filtrado por `hasActual` (`actualAwareInfo`: real guardado o real de un override) | Mes elegido | Ingresos +, gastos −. Un reembolso neto en un gasto sale positivo, sin aviso | **Nunca** cuenta un borrador como registrado | Ningún real en el grupo → «—». Con alguno, la suma (un 0 real da «0 €») | **Parcial:** compara el plan de *todas* las partidas con el registrado de *algunas* (**hueco H1**) | — | pendiente |
+| 8 | Cobertura por grupo | «1 de 2 con dato real» | `reales.length de filas.length` | Mes elegido | — | — | Cuenta partidas con `hasActual`; un 0 real cuenta como cubierto | **En número de partidas, no en importe** (H1) | — | pendiente |
+| 9 | Plan vigente por partida | Previsto de la partida | Igual que la fila 6, por partida | Mes elegido | Ingresos +, gastos − | Usa el borrador **sin marcarlo** y sin enseñar el guardado (**hueco H2**); `plannedDraft` existe en los datos pero no se pinta | Siempre hay importe | — | — | pendiente |
+| 10 | Registrado por partida | Real de la partida o «—» | `usado` si `hasActual`, si no «—» | Mes elegido | Igual que la fila 7 | No aplica | **Distingue 0 de «—»** (caso pedido, abajo). **Huecos:** cancelado sin importe sale «—» (H3); mes en curso del gasto variable sale lo gastado hasta hoy sin rótulo «en curso» (H4); compras con tarjeta sin cargo (WP-30) salen «—» aunque el motor ya las cuente (H5) | — | — | pendiente |
+| 11 | Diferencia plan − registrado / pendiente | **No existe** | — | — | — | — | — | — | — | pendiente (si la hoja la tiene, es una columna nueva y requiere decisión) |
+| 12 | Total del mes (ingresos, gastos, neto) | **No existe** en Control; sí en Plan · Mes | — | — | — | — | — | — | — | pendiente |
+| 13 | Revisar partidas en Plan · Mes (editar) | Botón con el mes elegido (`data-control-editar`) | Click → `setActiveView("plan")`, `setPlanTab("mes")`, `planV2GoToMonth(mes)` (espera a que Plan deje `aria-busy`) | Mes elegido | — | El editor nativo guarda o descarta los borradores | — | — | **Editar** en el editor nativo; el **candado** (P-8b, meses cerrados) lo aplica Plan · Mes, Control no edita importes. **Volver:** Atrás del navegador o la navegación; al volver, Control repinta (observa `hidden`) con lo editado y el mismo mes. **Hueco H7:** no hay «Volver a Control» y el mes se pierde al recargar | pendiente |
+| 14 | Próximos movimientos: fecha | «2 dic» | `previsionV2Fecha` → `shortDateLabel` | Ventana `[hoy, hoy + días]`; días = la ventana de la Agenda (`previsionV2Agenda.dias`, 30 por defecto) | — | Los del motor activo | Sin movimientos: «Sin cobros ni pagos con fecha en este periodo.» | Hasta 5; sin traspasos, sin gasto variable (no tiene día), sin importes < 0,50 | — | pendiente |
+| 15 | Próximos movimientos: partida y certeza | Nombre y «Día conocido» o «Día estimado» | `Ocurrencias.build().items[].certeza` | — | — | — | — | — | — | pendiente |
+| 16 | Próximos movimientos: importe | «+500 €» / «−40 €» (signo tipográfico) | `money(item.amount)` con signo por `kind` | — | Cobro +, pago − | Importe del motor (el plan con sus factores, base C de F1) | — | — | «Ver la previsión» o «Revisar fechas en Agenda» | pendiente |
+| 17 | Nota de la ventana | «Hasta cinco cobros y pagos con fecha en los próximos N días…» | `datos.dias` | — | — | — | — | — | — | pendiente |
+| 18 | Acciones generales | Actualizar saldos · Importar extracto · Ver movimientos reales · Ver la previsión | `data-prevision-v2-nav` y `data-control-agenda` | — | — | — | — | — | Abren el flujo que gobierna cada dato | pendiente |
+
+**18 filas, las 18 con la equivalencia en la hoja pendiente.** Dos (11 y 12) son columnas que Control no tiene; si la hoja las tiene, añadirlas es una decisión, no una corrección.
+
+## 3. Casos sintéticos y resultados
+
+| Caso | Entrada sintética | Resultado actual | Prueba |
+|---|---|---|---|
+| **Pedido por Codex** | Gastos: A plan 100, registrado 0; B plan 50, sin registro | Grupo: plan «-150 €», registrado «0 €», «1 de 2 con dato real». A: «-100 €» / **«0 €»**. B: «-50 €» / **«—»**. Distingue cero de guion y señala la cobertura parcial, **pero solo en número de partidas**: ni «pendiente 50» ni diferencia | «caso Codex» |
+| Cero sin signo | A plan 100, registrado 0 | «0 €», nunca «-0 €» (`money` convierte −0 en 0) | «el 0 € registrado no lleva signo menos» |
+| Grupo sin reales / completo | A 100, B 50 sin reales; luego 90 y 55,50 | «—» y «0 de 2»; luego «-145,50 €» y «2 de 2» | «sin ningún dato real…» |
+| Signo e ingresos | Ingreso 1.000 cobrado; gasto 30 con reembolso neto −20 | Ingreso «1.000 €» / «1.000 €»; gasto «-30 €» / **«20 €»** sin aviso | «signo» |
+| Mismo nombre de sección | «Otros» en ingresos y en gastos | Dos grupos separados (+10 / −10) | «los grupos se separan» |
+| Borrador | A guardado 100, borrador 120 | Plan «-120 €» sin marcar; registrado «—» (no lo da por pagado) | «borrador» |
+| Cancelado | A con `actualStatus: cancelled` y sin importe | Motor: valor 0. Control: «—» y «0 de 1» | «cancelado sin importe» |
+| Mes en curso | Variable plan 300, gastado 120, mes abierto | Motor cuenta 300; Control «-120 €» sin «en curso» | «mes en curso» |
+| Tarjeta sin cargo | Plan 50, acumulado con tarjeta 80 | Motor 80 («Acumulado con tarjeta»); Control «—» | «compras con tarjeta» |
+| Selector y edición | Octubre cerrado | Octubre elegido, botón con `2026-10`, sin «cerrado» | «selector» |
+| Saldos con fechas distintas | Extracto 1.234,50 del 30/11; declarado 0 del 28/11 | Valor, origen y fecha por cuenta; «0,00 €» como cero; aviso de fechas; ninguna suma | «saldos: valor, origen y fecha» |
+| Sin saldo | Una cuenta sin dato | «Sin saldo» y la acción | «saldos: sin valor» |
+| Auto por fecha | Declarado 500 sin fecha | «Saldo declarado · » con la fecha vacía | «hueco H8» |
+| Declarado nulo | `value: null` con fecha | `knownBalance` devuelve 0 «declarado» | «hueco H9» |
+| Próximos movimientos | 1 cobro, 6 pagos (uno estimado), 1 traspaso, 1 de 0,20 | Cinco filas, «+500 €», «−40 €» «Día estimado»; sin traspaso ni céntimos | «próximos movimientos» |
+
+## 4. Huecos y discrepancias (sin corregir) y propuesta para Codex
+
+Ninguno se ha tocado. Los que cambian un criterio financiero (H1, H3, H4, H5) los decide el propietario.
+
+| Id | Hueco | Dónde la app no distingue | Propuesta para Codex |
+|---|---|---|---|
+| **H1** | La cobertura del grupo es por número de partidas, y el registrado del grupo suma solo las cubiertas frente a un plan de todas | Con «1 de 2», un registrado bajo parece ahorro cuando es falta de dato | Añadir, por grupo, «registrado de lo cubierto · pendiente de registrar» (plan de las partidas sin real, rotulado como previsto) o la cobertura en importe («cubre 100 de 150 €»). No sumar nunca el previsto en «Registrado» |
+| **H2** | El borrador entra en «Plan vigente» sin marca | **Borrador frente a guardado** | Marcar la partida («borrador · guardado 100 €») y el grupo («incluye 1 borrador»), con texto además de color. `plannedDraft` ya existe en `planMesCollect` |
+| **H3** | Un cancelado sin importe sale «—» | **Cancelado frente a ausente** | Pintar «Cancelado» (o «0 € · cancelado») y contarlo como cubierto. Criterio del propietario |
+| **H4** | Mes en curso: lo gastado hasta hoy sin rótulo | **Parcial frente a definitivo** | Rótulo «en curso» en la partida; el motor ya usa lo mayor entre previsto y gastado |
+| **H5** | Compras con tarjeta sin cargo: «—» | **Comprometido frente a ausente** | Mostrar «comprometido con tarjeta X €» aparte, sin sumarlo al registrado. Criterio del propietario |
+| **H6** | El selector no marca los meses cerrados | Mes abierto frente a cerrado (candado) | Reutilizar el «· cerrado» de `planV2MesNavHtml`. Solo presentación |
+| **H7** | Sin «Volver a Control» y mes en memoria | Retorno | Al abrir Plan · Mes desde Control, ofrecer «‹ Control financiero» que vuelva al mismo mes y ponga el foco en el botón de origen; guardar el mes en la URL (`#control-cuentas?mes=AAAA-MM`) para que sobreviva a la recarga |
+| **H8** | En «Auto por fecha» el saldo se rotula «Saldo declarado» sin fecha | **Estimación del plan frente a saldo declarado** | Rotular «Estimado por el plan (sin saldo real)» y no tratarlo como dato de cuenta; el pulso ya lo explica en Registrar |
+| **H9** | `knownBalance` toma un declarado `null` como 0 | **Ausente frente a cero** en el motor del pulso | Hoy no se alcanza desde la app (`accountBalancesFromState` siempre da números), pero un estado incompleto lo convertiría en «0,00 €». Endurecer la comprobación (`value !== null && value !== ""`) con su prueba; es un cambio de motor y va en PR aparte |
+| H10 | La ventana de próximos movimientos sigue a la de la Agenda (7/30/90/365) | Período | Decidir si Control fija 30 días o hereda la de la Agenda; hoy hereda sin decirlo en el selector |
+| H11 | No hay total del mes ni diferencia (filas 11 y 12) | — | Depende del contraste con la hoja. Si la hoja los tiene, proponerlos como columnas nuevas con decisión |
+| H12 | `aria-live="polite"` sobre todo el `article` | Accesibilidad | Cada repintado anuncia el panel entero. Limitar el anuncio a una línea de estado («Mostrando noviembre 2026») |
+
+**Diferencias de liquidez que Control no mezcla (y no debe):** el saldo por cuenta (fila 1) es el dato real fechado; los próximos movimientos (filas 14-16) son del motor diario, anclado a su propia apertura (base A/B de F1). Control no suma ni resta los dos, así que no reproduce el desfase de apertura de F1 B. Si el prototipo añade un «saldo tras los próximos movimientos», tiene que rotular la base y el desfase como pide F1.
+
+## 5. Lo que queda pendiente de contrastar con la hoja (propietario)
+
+Para cada fila de la matriz: qué columna de la hoja corresponde; si la hoja usa el mes natural o otro período (ciclo de nómina, ciclo de tarjeta); si sus gastos van en negativo; cómo trata lo no registrado (vacío, cero o previsto); si cuenta la cobertura en partidas o en importe; si separa cancelados, comprometidos con tarjeta y el mes en curso; si tiene total, diferencia o pendiente; y si incluye el efectivo. Con esas respuestas, la siguiente entrega de F2 convierte cada «pendiente» en «equivale», «difiere (motivo)» o «no existe», sin subir la hoja.
+
+## 6. Lo que no se ha verificado
+
+- La equivalencia con la hoja (no está en el repositorio).
+- El recorrido real en el navegador (editar, candado, volver): se ha comprobado leyendo el código y con pruebas de funciones; el e2e es del prototipo.
+- `planningSectionsForMonth` y el previsto de cada partida (`plannedValueForVisualRow`, filas personalizadas, partidas borradas) se simulan en las pruebas; su comportamiento propio lo cubren `tests/p1-p7-plan-mes.test.cjs` y otras.
