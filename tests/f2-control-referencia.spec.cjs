@@ -443,6 +443,113 @@ for (const width of [390, 1440]) {
 }
 
 for (const width of [390, 1440]) {
+  test(`Control · mínimo ajustado con filas 8 y 9 a ${width} px`, async ({ page }) => {
+    test.setTimeout(120000);
+    await instalarRegistroEscrituras(page);
+    await preparar(page, width);
+    await page.evaluate((mes) => {
+      const { months, sections } = baseData.monthlyPlanning;
+      const ingresos = sections.find(({ kind }) => kind === "income");
+      ingresos.rows.push({
+        id: "f2-ref-fila-8", label: "Ingreso de origen sintético", kind: "income", row: 8,
+        planned: months.map(({ key }) => key === mes ? 0 : null),
+      });
+      customPlanningRows.push({
+        id: "f2-ref-fila-9-manual", label: "Ingreso personalizado sintético", kind: "income", row: 9,
+        custom: true, sectionName: ingresos.name, monthKey: mes, plannedValue: 400,
+      });
+      saveWorkbookOverride();
+      saveCustomPlanningRows();
+      refreshAllSectionsAfterDataChange();
+    }, MES);
+    await abrirControlEnMes(page);
+    await esperarLibroEstable(page);
+    const marca = await marcaEscrituras(page);
+    const metricas = ["medidor-utilidad", "finance-e18-local-health"];
+    const foto = () => page.evaluate((excluir) => Object.keys(localStorage).sort().filter((key) => !excluir.includes(key))
+      .map((key) => [key, localStorage.getItem(key)]), metricas);
+    const antes = await foto();
+    const saldoSimulado = await valor(page, "vigente", "minimo").innerText();
+    const hoja = panel(page).locator("[data-excel-mes]");
+    const entrada = hoja.locator(":scope > summary");
+    const ajuste = hoja.locator("details.excel-ajuste");
+    const resumen = ajuste.locator(":scope > summary");
+    const fila8 = ajuste.locator("[data-ajuste-fila='8']");
+    const fila9 = ajuste.locator("[data-ajuste-fila='9']");
+    const manual8 = fila8.locator("#excelFila8");
+    const manual9 = fila9.locator("#excelFila9");
+    const variaciones = ajuste.locator(".excel-ajuste-variaciones strong");
+    const saldos = ajuste.locator(".excel-ajuste-saldos strong");
+    const apertura = hoja.locator("#excelInicio");
+    const ojo = page.locator("#ocultarCifrasToggle");
+
+    await entrada.focus();
+    await page.keyboard.press("Enter");
+    await expect(resumen).toBeVisible();
+    expect(await ajuste.getAttribute("open")).toBeNull();
+    await resumen.focus();
+    await page.keyboard.press("Space");
+    await expect(resumen).toBeFocused();
+    await expect(fila8).toContainText("Ingreso de origen sintético");
+    await expect(fila8.locator("strong")).toHaveText("0 €");
+    await expect(manual8).toHaveCount(0);
+    await expect(manual9).toHaveValue("");
+    await expect(fila9).not.toContainText("Ingreso personalizado sintético");
+    await expect(variaciones.last()).toContainText(/pendiente/i);
+    const maximo = await centimos(hoja.locator(".excel-hoja dd").nth(3));
+    const minimo = await centimos(hoja.locator(".excel-hoja dd").nth(4));
+    expect(await centimos(variaciones.first())).toBe(maximo);
+    await expect(saldos.first()).toBeHidden();
+
+    await manual9.fill("0");
+    expect(await centimos(variaciones.last())).toBe(minimo);
+    await manual9.fill("10,123");
+    await expect(manual9).toHaveAttribute("aria-invalid", "true");
+    await expect(variaciones.last()).toContainText(/pendiente/i);
+    await manual9.fill("10,12");
+    expect(await centimos(variaciones.last())).toBe(minimo + 1012);
+    await apertura.fill("1.250,50");
+    expect(await centimos(saldos.first())).toBe(maximo + 125050);
+    expect(await centimos(saldos.last())).toBe(minimo + 1012 + 125050);
+    expect(await valor(page, "vigente", "minimo").innerText()).toBe(saldoSimulado);
+    await sinDesborde(page, width);
+    const axe = await new AxeBuilder({ page }).include(".excel-ajuste").analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+    expect(await escriturasDesde(page, marca)).toEqual([]);
+
+    await ojo.click();
+    await expect(ojo).toHaveAttribute("aria-pressed", "true");
+    await expect(manual9).toBeHidden();
+    await expect(apertura).toBeHidden();
+    await expect(variaciones.first()).toBeHidden();
+    await expect(saldos.first()).toBeHidden();
+    await expect(ajuste).not.toContainText(/\d\s*€/);
+    await abrirControlEnMes(page, "2026-12");
+    await entrada.click();
+    await resumen.click();
+    await expect(manual8).toBeHidden();
+    await expect(ajuste).not.toContainText(/\d\s*€/);
+    await ojo.click();
+    await expect(ojo).toHaveAttribute("aria-pressed", "false");
+    await expect(manual8).toBeVisible();
+    await expect(fila8).toContainText(/sin importe/i);
+    await expect(manual8).toHaveValue("");
+    await expect(manual9).toHaveValue("");
+    await expect(apertura).toHaveValue("");
+    await expect(variaciones.last()).toContainText(/pendiente/i);
+    await sinDesborde(page, width);
+
+    await esperarLibroEstable(page);
+    const escrituras = await escriturasDesde(page, marca);
+    expect(escrituras.filter(e => e.op !== "set" || !metricas.includes(e.clave)).map(({ op, clave }) => [op, clave]), describirEscrituras(escrituras)).toEqual([
+      ["set", "ocultar-cifras"],
+      ["remove", "ocultar-cifras"],
+    ]);
+    expect(await foto()).toEqual(antes);
+  });
+}
+
+for (const width of [390, 1440]) {
   test(`Control · saldo de apertura opcional y privado a ${width} px`, async ({ page }) => {
     test.setTimeout(120000);
     await preparar(page, width);

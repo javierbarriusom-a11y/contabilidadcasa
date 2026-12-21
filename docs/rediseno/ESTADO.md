@@ -1,5 +1,7 @@
 # Rediseño · estado, decisiones y siguiente paso (léelo antes de tocar cualquier pantalla)
 
+> **Control · bloque 4.** [Mínimo ajustado](EXCEL_UX.md#bloque-4--mínimo-ajustado) con procedencia por fila y consulta temporal sin escritura.
+
 > **Control · bloque 3 de Excel.** [Conciliación por grupos y partidas](EXCEL_UX.md#bloque-3--explicar-los-gastos) de solo lectura. Correspondencia provisional por fila, pendiente de contraste con el libro privado.
 
 > **Control de cuentas · piloto pendiente de revisión visual.** Pantalla independiente desde Hoy con el enlace conjunto. Conserva los editores de Registrar, Plan Mes y Agenda y los recorridos de Movimientos e Importar. Al volver consulta los datos vigentes. Sin cambios en los criterios financieros.

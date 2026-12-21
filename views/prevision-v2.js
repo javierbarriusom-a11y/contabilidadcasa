@@ -4607,7 +4607,7 @@ function controlExcelBase(caja, actual) {
   campo.addEventListener("input", calcular);
   caja.querySelector(".excel-campo button").addEventListener("click", () => {
     campo.value = "";
-    calcular();
+    campo.dispatchEvent(new Event("input"));
     campo.focus();
   });
 }
@@ -4649,6 +4649,72 @@ function controlExcelGastos(mes, panel) {
     ${grupo("Excluidas · fila 96", datos.excluidas, "Fuera de la suma")}
     ${grupo("Sin asignar", datos.sinAsignar, "Sin incluir")}
     ${grupo("Duplicadas", datos.duplicadas, "Sin incluir")}`;
+}
+
+// Antes de leer el importe visual comprobamos la celda original: el plan convierte el vacío en cero.
+function controlExcelIngresosAjuste(mes) {
+  const indice = sourcePlanningMonthForMonth(mes).index;
+  return planningSectionsForMonth("income", mes).flatMap(seccion => seccion.rows
+    .filter(row => !row.custom && !row.personalAllowance)
+    .map(row => {
+      const key = row.id == null || row.id === "" ? "" : seriesKeyForRow(row);
+      if (row.row !== 8 && row.row !== 9) return { key }; // Detectar claves repetidas en otros ingresos.
+      const previsto = seriesOverrideForRow(row, mes)?.planned;
+      const origen = previsto === undefined || previsto === "" ? row.planned?.[indice] : previsto;
+      const vacio = origen == null || String(origen).trim() === "";
+      return {
+        key, fila: row.row, label: displayLabelForRow(row),
+        importe: vacio ? null : plannedValueForVisualRow(row, mes),
+      };
+    }));
+}
+
+function controlExcelAjuste(caja, mes, actual) {
+  const panel = caja.querySelector(".excel-ajuste");
+  const cuerpo = panel.querySelector(".excel-edicion");
+  const apertura = caja.querySelector("#excelInicio");
+  const { calcular, sumar, parsear } = FinanceExcelAjustes;
+  const ingresos = controlExcelIngresosAjuste(mes);
+  const origen = calcular(actual, ingresos);
+  const cifra = n => Number.isFinite(n) ? previsionControlCifra(n) : "Pendiente";
+  const motivos = { ausente: "Sin fila de origen", duplicada: "Fila duplicada", "sin-importe": "Sin importe" };
+  function componente(c) {
+    const titulo = `Fila ${c.fila}${c.label ? " · " + escapeHtml(c.label) : ""}`;
+    return `<div data-ajuste-fila="${c.fila}">${c.estado === "ok"
+      ? `<div class="excel-ajuste-linea"><span>${titulo}<small>Plan guardado</small></span><strong>${cifra(c.importe)}</strong></div>`
+      : `<label for="excelFila${c.fila}">${titulo}<small>${motivos[c.estado]} · Ajuste manual (€)</small></label>
+        <div class="excel-campo">
+          <input id="excelFila${c.fila}" type="text" inputmode="decimal" autocomplete="off" maxlength="20" aria-describedby="excelManual excelError${c.fila}">
+        </div><small id="excelError${c.fila}"></small>`}</div>`;
+  }
+  const manuales = origen.componentes.filter(c => c.estado !== "ok");
+  cuerpo.innerHTML = `<p>Al mínimo sin ajustar (${cifra(actual.minimo)}) se suman los ingresos de las filas 8 y 9 de ${escapeHtml(planV2MonthName(mes.key))}. El máximo se mantiene.</p>
+    ${manuales.length ? '<p id="excelManual">Completa las filas pendientes solo para esta consulta. Usa coma para los céntimos. Cero cuenta como importe. Los datos se borran al cambiar de mes o recargar.</p>' : ""}
+    <div class="excel-ajuste-filas">${origen.componentes.map(componente).join("")}</div>
+    <div class="excel-ajuste-resultado" role="status"></div>`;
+  const extremos = (clase, titulo, max, min) => `<div class="${clase}"><h5>${titulo}</h5>
+    <div class="excel-ajuste-linea"><span>Fila 106 · Máximo</span><strong>${cifra(max)}</strong></div>
+    <div class="excel-ajuste-linea"><span>Fila 107 · Mínimo ajustado</span><strong>${cifra(min)}</strong></div></div>`;
+  function actualizar() {
+    const valores = {};
+    for (const { fila } of manuales) {
+      const campo = cuerpo.querySelector(`#excelFila${fila}`);
+      valores[fila] = parsear(campo.value);
+      const error = campo.value.trim() && valores[fila] === null;
+      campo.setAttribute("aria-invalid", error ? "true" : "false");
+      cuerpo.querySelector(`#excelError${fila}`).textContent = error ? "Importe inválido. Usa hasta 12 cifras y coma para los céntimos." : "";
+    }
+    const { maximo, minimo, ajuste } = calcular(actual, ingresos, valores);
+    const base = parsear(apertura.value);
+    cuerpo.querySelector(".excel-ajuste-resultado").innerHTML = `
+      <div class="excel-ajuste-linea excel-ajuste-total"><span>Ajuste · filas 8 y 9</span><strong>${cifra(ajuste)}</strong></div>
+      ${extremos("excel-ajuste-variaciones", "Variación acumulada", maximo, minimo)}
+      ${base === null ? "<p>Introduce un saldo inicial válido arriba para ver los saldos ajustados.</p>"
+        : extremos("excel-ajuste-saldos", "Con el saldo inicial", sumar(maximo, base), sumar(minimo, base))}`;
+  }
+  actualizar();
+  cuerpo.addEventListener("input", actualizar);
+  apertura.addEventListener("input", actualizar);
 }
 
 function controlExcelLectura(clave, caja) {
@@ -4693,6 +4759,11 @@ function controlExcelLectura(clave, caja) {
       <p class="excel-privado">Muestra las cifras para consultar los saldos.</p>
       <div class="excel-extremos" role="status"></div>
     </div>
+    <details class="excel-ajuste">
+      <summary>Ajustar el mínimo · ${nombre(clave)}</summary>
+      <p class="excel-privado">Muestra las cifras para revisar el ajuste.</p>
+      <div class="excel-edicion"></div>
+    </details>
     <details class="excel-pasos"><summary>Cómo se calcula el arrastre</summary>
       <p>La primera columna usa sus propios ingresos. A partir de la segunda, cada columna toma los del mes anterior. Los gastos siempre son del mes seleccionado.</p>
       <dl>${fila("Máx. anterior", previo ? nombre(previo.key) : "Inicio de la serie", previo?.maximo ?? 0)}
@@ -4702,6 +4773,16 @@ function controlExcelLectura(clave, caja) {
       <p>Se usan todas las partidas del plan guardado, sin ajustes ni datos reales. Los extremos diarios siguen en la simulación.</p>
     </details>`;
   controlExcelBase(caja, actual);
+  const ajuste = caja.querySelector(".excel-ajuste");
+  ajuste.addEventListener("toggle", () => {
+    const contenido = ajuste.querySelector(".excel-edicion");
+    if (!ajuste.open || contenido.hasChildNodes()) return;
+    try {
+      controlExcelAjuste(caja, meses.at(-1), actual);
+    } catch {
+      contenido.textContent = "No se pudo calcular el ajuste. Los extremos sin ajustar siguen disponibles.";
+    }
+  });
   const gastos = caja.querySelector(".excel-gastos");
   gastos.addEventListener("toggle", () => {
     if (!gastos.open || gastos.querySelector(".excel-conciliacion").hasChildNodes()) return;
@@ -5085,7 +5166,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel3";
+  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel4";
   document.head.append(css);
 }
 

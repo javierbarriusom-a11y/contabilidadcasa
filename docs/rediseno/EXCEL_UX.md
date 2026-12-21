@@ -66,3 +66,9 @@ Cada extremo suma en céntimos la apertura y su variación. Con apertura de 100,
 Desde el gasto de Como en Excel se puede consultar el desglose del mes guardado. El recorrido distingue el efecto firmado del plan, el subtotal de partidas identificadas y la diferencia entre ambos. Abrir un grupo permite seguir cada importe hasta su fila de origen. Las partidas excluidas, repetidas o sin asignar se explican aparte. La fila 40 de la demo, por ejemplo, no pertenece a los rangos de la matriz.
 
 Se trata de una consulta. La edición sigue en Plan y se conservan Comparar meses, Por partidas, la referencia original, la apertura manual y la simulación diaria. El ojo protege el detalle al abrirlo y al cambiar la visibilidad. El cambio de mes reconstruye la consulta con su propio plan. Véanse la [matriz y los casos sintéticos](F2_MATRIZ_CONTROL_EXCEL.md#bloque-3--correspondencia-provisional-de-gastos) y las [propuestas pendientes](../PROPUESTAS_CONCILIACION.md).
+
+## Bloque 4 · mínimo ajustado
+
+En Como en Excel, el ajuste conserva el máximo de 106. El mínimo de 107 añade al mínimo sin ajustar los ingresos 8 y 9 del mes consultado. El desfase de la fila 13 sigue limitado al arrastre. Se comprueba la fila técnica del plan y se muestra su procedencia. Una ausencia o coincidencia ambigua permite una consulta manual temporal. Dejar una fila vacía mantiene pendiente el ajuste. Cero es un importe válido. La apertura solo interviene en los saldos absolutos.
+
+Los importes introducidos se descartan al cambiar de mes o recargar. El ojo protege entradas y resultados. El plan, su edición, la simulación diaria, la referencia original y el desglose de gastos conservan sus recorridos. Queda pendiente el contraste con el libro privado.
