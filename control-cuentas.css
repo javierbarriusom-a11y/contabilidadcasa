@@ -624,3 +624,87 @@ html.cifras-ocultas #control-cuentas .excel-conciliacion { display: none; }
 #control-cuentas .excel-gastos strong { overflow-wrap: anywhere; }
 #control-cuentas .excel-total98 { border-radius: 8px 8px 0 0; }
 #control-cuentas .excel-diferencia { border-radius: 0 0 8px 8px; }
+
+/* Filas 106 y 107. La consulta conserva los importes del plan y separa los manuales. */
+#control-cuentas .excel-ajuste { border-top: 1px solid var(--e19-border); }
+#control-cuentas .excel-ajuste[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+#control-cuentas .excel-ajuste > summary,
+#control-cuentas .excel-ajuste input { scroll-margin-block: 80px 150px; }
+#control-cuentas .excel-ajuste > :is(.excel-edicion, .excel-privado) { margin: 0 16px 16px; }
+#control-cuentas .excel-ajuste p { margin: 0 0 12px; }
+#control-cuentas .excel-ajuste-filas,
+#control-cuentas .excel-ajuste-resultado {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+#control-cuentas .excel-ajuste-filas > div,
+#control-cuentas .excel-ajuste-saldos,
+#control-cuentas .excel-ajuste-variaciones {
+  background: var(--e19-surface-sunken);
+  padding: 12px;
+  border-radius: 10px;
+}
+#control-cuentas .excel-ajuste h5 { margin: 0 0 6px; font-size: 1rem; }
+#control-cuentas .excel-ajuste-linea {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 4px;
+}
+#control-cuentas .excel-ajuste-linea strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#control-cuentas .excel-ajuste-total { grid-column: 1 / -1; margin-top: 12px; font-weight: 700; }
+#control-cuentas .excel-ajuste-saldos { box-shadow: inset 4px 0 #f47763; }
+
+/* Los tres importes históricos pertenecen exclusivamente al mes en pantalla. */
+#control-cuentas .excel-historico { border-top: 1px solid var(--e19-border); }
+#control-cuentas .excel-historico[open] > summary::after { transform: rotate(225deg); }
+#control-cuentas .excel-historico > div,
+#control-cuentas .excel-historico > p { padding: 0 16px 16px; }
+#control-cuentas .excel-historico p { margin: 0 0 12px; }
+#control-cuentas .excel-historico [role=status] { font-weight: 600; }
+#control-cuentas .excel-referencias {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+#control-cuentas .excel-referencias section {
+  background: var(--e19-surface-sunken);
+  padding: 14px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#control-cuentas .excel-referencias h5 {
+  font-size: 1rem;
+  margin: 0 0 12px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+#control-cuentas .excel-referencias input { width: 100%; max-width: none; text-align: right; }
+#control-cuentas .excel-actual,
+#control-cuentas .excel-delta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+#control-cuentas .excel-actual { margin-bottom: 12px; }
+#control-cuentas .excel-delta { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--e19-border); }
+#control-cuentas .excel-delta strong,
+#control-cuentas .excel-actual strong { margin-left: auto; }
+#control-cuentas .excel-delta .excel-menor { text-decoration: underline; text-decoration-color: #ef775e; text-underline-offset: 4px; }
+#control-cuentas .excel-historico button { min-height: 44px; }
+#control-cuentas .excel-referencias label,
+#control-cuentas .excel-ajuste-filas label { font-size: .9375rem; }
+#control-cuentas .excel-ajuste-filas input { text-align: right; }
+#control-cuentas .excel-historico :is(input, button),
+#control-cuentas .excel-ajuste input { scroll-margin-block: 90px 140px; }

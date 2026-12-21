@@ -267,11 +267,13 @@ test("F2 · H7 edición y retorno (lectura del código): editar abre Plan · Mes
   assert.match(init, /new MutationObserver\(pintar\)\.observe\(vista, \{ attributes: true, attributeFilter: \["hidden"\] \}\);/, "al volver, se repinta con lo editado");
   // El candado (P-8b) vive en Plan · Mes: Control no edita ningún importe, solo lleva al editor que lo aplica.
   const cuentas = prevision.slice(prevision.indexOf("function previsionControlMes("), prevision.indexOf("function previsionV2Html("));
-  // Única entrada admitida en Control: la consulta temporal de apertura. Sigue sin haber editor del plan.
+  // Solo apertura y filas de ajuste en la consulta temporal. Ningún editor del plan.
   const entradas = cuentas.match(/<input[^>]*>/g) || [];
-  assert.equal(entradas.length, 1);
-  assert.match(entradas[0], /^<input id="excelInicio" type="text" inputmode="decimal" autocomplete="off"/);
-  assert.doesNotMatch(entradas[0], /\s(?:name|form|value|data-[\w-]+|on\w+)=/);
+  assert.deepEqual(entradas.map(e => e.match(/id="([^"]+)"/)?.[1]).sort(), ["excelFila${c.fila}", "excelInicio"]);
+  for (const entrada of entradas) {
+    assert.match(entrada, /type="text" inputmode="decimal" autocomplete="off"/);
+    assert.doesNotMatch(entrada, /\s(?:name|form|value|data-[\w-]+|on\w+)=/);
+  }
   const consulta = cuentas.slice(cuentas.indexOf("function controlExcelBase("), cuentas.indexOf("function previsionControlReferenciaHtml("));
   assert.match(consulta, /controlExcelBase\(caja, actual\)/);
   assert.doesNotMatch(consulta, /localStorage|sessionStorage|fetch\(|save\w*\(|visualDraftCells|setItem\(/);
