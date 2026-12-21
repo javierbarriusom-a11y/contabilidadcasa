@@ -1,0 +1,41 @@
+# Control · Como en Excel
+
+## Compromiso de producto
+
+El propietario encarga a Codex la dirección integral, desde el problema financiero y el diseño de interacción hasta la ingeniería, las pruebas y la verificación publicada. El diseño es prioritario. La persona debe reconocer el mes, entender qué dinero entra en la cuenta y poder explicar cada diferencia sin memorizar fórmulas. Se conserva la simulación diaria, con el piloto visual voluntario.
+
+Cada bloque debe tener recorrido completo, reproducible con datos sintéticos. Comprobar una mano en móvil, lectura a 390 y 1440 px, ampliación, teclado, contraste, tema oscuro, importes largos, cero, ausencia, negativos y privacidad al abrir y al alternar el ojo. Evitar el desplazamiento horizontal de página. Reservar el coral para dirigir la atención, con texto que explique el significado. Alinear las cifras por la derecha y usar dígitos tabulares.
+
+## Primer bloque
+
+Control financiero → Seguimiento mensual → elegir mes → Como en Excel → Cómo se calcula el arrastre. La cabecera indica la fuente. La primera columna visual concilia los flujos y la segunda separa la variación acumulada. En móvil se leen en ese orden. El acordeón es opcional, se calcula al abrir y se cierra al reconstruir la vista. Permanecen los cuatro bloques originales, Comparar meses, Por partidas y la edición de Plan. Sin cambios de almacenamiento o sincronización.
+
+Revisión estructural de las 104 columnas de la primera pestaña. Se omiten el libro, nombres e importes. La serie de la app arranca en el primer mes de su plan y muestra diferencias respecto al inicio. No presupone un saldo bancario de cero. Sumar E3 a cada extremo daría la escala absoluta de la hoja si coincidieran período y partidas.
+
+| Filas | Regla y cobertura |
+|---|---|
+| 13 | La primera columna suma 6–12 de su mes. Las siguientes usan el mes anterior, de modo que las dos primeras toman los mismos ingresos. |
+| 39, 58, 90, 98 | Las sumas negativas de 15–38, 41–57 y 61–89 forman el gasto. La 96 queda fuera. La aplicación usa las partidas del plan guardado. Falta validar la correspondencia por grupo. |
+| 102–104 | Resultado = ingresos aplicados menos gastos actuales. Máx. acumula resultados. Mín. inicia con los gastos en negativo y después añade al mínimo anterior los ingresos aplicados en la columna anterior y descuenta los gastos actuales. Un salto de meses interrumpe la lectura. |
+| 106–107 | Máx. se mantiene y Mín. añade 8 y 9 del mes. Pendiente identificar las dos partidas sin inferir por nombre. |
+| 109–115 | Tres referencias fijas. Diferencias contra 102–104 sin ajuste. Falta una referencia de hoja compatible. No se mezcla con la captura de la simulación diaria. |
+| 117–119 | Pendiente contrastar las series ajustada y sin ajustar. |
+
+## Mejoras priorizadas a partir de la matriz F2 y el backlog
+
+| Prioridad y problema | Recorrido y dependencia | Aceptación accesible |
+|---|---|---|
+| P0 · Mes de ingreso ambiguo | Abrir resultado del plan | Mes de origen escrito aun al cambiar de año |
+| P0 · Extremos distintos | Desplegar arrastre junto a referencia | Teclado revela la base y deja intacta la simulación |
+| P0 · Exposición accidental | Abrir con el ojo apagado y alternarlo | Sin cifras legibles en el panel o sus etiquetas |
+| P0 · Huecos de la serie | Elegir mes fuera del plan | Explicación textual sin resultado inventado |
+| P1 · Base absoluta | Elegir inicio y saldo con fecha confirmada | Distinguir vacío y cero al leer y borrar |
+| P1 · Partidas excluidas | Desde gastos ir al desglose de la matriz | Identificar incluidas y excluidas por texto y conciliar al céntimo |
+| P1 · Ajustes confusos | Comparar ambos mínimos tras identificar 8 y 9 | Mostrar componentes y marcar ausencia de correspondencia |
+| P1 · Referencia histórica | Cotejar con una captura de igual método | Avisar si falta fuente sin sustituir el original |
+| P2 · Tendencias | Comparar períodos desde el selector de meses | Tabla equivalente al gráfico y foco estable |
+| P2 · Diferencias difíciles de rastrear | Abrir partida desde diferencia y volver | Mantener mes, posición y foco tras guardar o cancelar |
+
+## Continuidad
+
+El crédito disponible puede ser desconocido. Limitar trabajo simultáneo, guardar SHA y pruebas en la PR, dejar siguiente paso en #854 y evitar cambios parciales en main. Si la ejecución se interrumpe, comprobar antes de reintentar el último SHA, CI y Pages. Publicar solo con CI verde. Comprobar versión antes y después del recorrido sintético. Si falla, detener entregas y revertir la PR por el flujo de CI. Este bloque se retira sin migración.

@@ -265,3 +265,7 @@ distinguidos (fila 5, H6), ida y vuelta al mismo mes (fila 13, H7), saldo sin fe
 
 **Fuera de la hoja:** H9 conserva la ausencia al arrancar y al editar la otra cuenta. H12 está resuelto. Ninguna fila abierta
 bloquea el trabajo de Agenda ni de las pantallas F3-F7.
+
+## Lectura opcional de arrastres
+
+[Reglas de la hoja, diferencias y criterios de diseño](EXCEL_UX.md). Continúa pendiente la equivalencia por partida y saldo absoluto.
