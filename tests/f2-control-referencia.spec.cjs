@@ -398,6 +398,10 @@ for (const width of [390, 1440]) {
     const axe = await new AxeBuilder({ page }).include(".excel-gastos").analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
 
+    // Abrir grupos y consultar las partidas no escribe ni preferencias ni datos.
+    expect(await escriturasDesde(page, marca)).toEqual([]);
+    expect(await foto()).toEqual(antes);
+
     // Ocultar con las partidas abiertas y abrir otro mes con el ojo activado.
     await ojo.click();
     await expect(ojo).toHaveAttribute("aria-pressed", "true");
@@ -425,14 +429,16 @@ for (const width of [390, 1440]) {
     await desglose.click();
     expect(await centimos(conciliacion.locator(".excel-total98 strong"))).toBe(fila98);
 
-    // Solo se recuerda la preferencia del ojo. El desglose y el cambio de mes no escriben datos.
+    // El ojo y la navegación actualizan sus métricas locales preexistentes.
+    const metricas = ["medidor-utilidad", "finance-e18-local-health"];
+    const sinMetricas = items => items.filter(([key]) => !metricas.includes(key));
     await esperarLibroEstable(page);
     const escrituras = await escriturasDesde(page, marca);
-    expect(escrituras.map(({ op, clave }) => [op, clave]), describirEscrituras(escrituras)).toEqual([
+    expect(escrituras.filter(e => e.op !== "set" || !metricas.includes(e.clave)).map(({ op, clave }) => [op, clave]), describirEscrituras(escrituras)).toEqual([
       ["set", "ocultar-cifras"],
       ["remove", "ocultar-cifras"],
     ]);
-    expect(await foto()).toEqual(antes);
+    expect(sinMetricas(await foto())).toEqual(sinMetricas(antes));
   });
 }
 
