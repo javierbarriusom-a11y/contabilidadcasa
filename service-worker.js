@@ -319,6 +319,7 @@ const SHELL_URLS = [
   "./views/deuda-ofertas-v2.js",
   "./views/movimientos-v2.js",
   "./views/plan-v2.js",
+  "./views/control-excel-conciliacion.js",
   "./views/prevision-v2.js",
   "./views/control-meses.js",
   "./views/control-meses-partidas.js",

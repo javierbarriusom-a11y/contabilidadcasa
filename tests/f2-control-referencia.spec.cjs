@@ -1,5 +1,6 @@
 const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const { AxeBuilder } = require("@axe-core/playwright");
+const { instalarRegistroEscrituras, esperarLibroEstable, marcaEscrituras, escriturasDesde, describirEscrituras } = require("./helpers/escrituras-almacenamiento.cjs");
 
 // F2 · referencia original congelada en Control (decisión del propietario del 20/12/2026; docs/rediseno/F2_CONTROL_REFERENCIA_ORIGINAL.md).
 // Datos SINTÉTICOS sobre la demo pública: el reloj el 10/12/2026; al arrancar, la app congela el original de los meses posteriores
@@ -52,6 +53,11 @@ async function abrirControlEnMes(page, mes = MES) {
 async function sinDesborde(page, width) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 }
+
+const centimos = async (loc) => {
+  await expect(loc).toHaveText(/\d\s*€/);
+  return Math.round((await numero(loc)) * 100);
+};
 
 for (const width of [390, 1440]) {
   test(`F2 · referencia original: tres columnas y desviación, editar el plan desde Control, anotar un real, recalcular y recargar sin tocar el original, a ${width} px`, async ({ page }) => {
@@ -311,6 +317,130 @@ test("Control · arrastre de la hoja, transición de año, céntimos y huecos", 
   await expect(hoja.locator("dd").first()).toContainText("••• €");
   await expect(hoja).not.toContainText(/\d\s€/);
 });
+
+for (const width of [390, 1440]) {
+  test(`Control · conciliación de gastos por filas y partidas a ${width} px`, async ({ page }) => {
+    test.setTimeout(120000);
+    await instalarRegistroEscrituras(page);
+    await preparar(page, width);
+    await page.evaluate(({ mes, seccion }) => {
+      const { months, sections } = baseData.monthlyPlanning;
+      sections.find((section) => section.name === seccion).rows.push(
+        ...[["a", 15, 100.12], ["b", 96, 50.34], ["c", 16, -0.07], ["d", 41, 0]].map(([letra, row, importe]) => ({
+          id: `f2-ref-fila-${letra}`, label: `Partida ${letra.toUpperCase()} de origen sintética`, row, kind: "expense",
+          planned: months.map(({ key }) => key === mes ? importe : 0),
+        })),
+      );
+      Object.assign(customPlanningRows.find((row) => row.id === "f2-ref-a"), { plannedValue: 1.23, row: 41 });
+      customPlanningRows.splice(customPlanningRows.findIndex((row) => row.id === "f2-ref-b"), 1);
+      saveWorkbookOverride();
+      saveCustomPlanningRows();
+      refreshAllSectionsAfterDataChange();
+    }, { mes: MES, seccion: SECCION });
+    await abrirControlEnMes(page);
+    await esperarLibroEstable(page);
+    const marca = await marcaEscrituras(page);
+    const foto = () => page.evaluate(() => Object.keys(localStorage).sort().map((key) => [key, localStorage.getItem(key)]));
+    const antes = await foto();
+    const simulacion = await valor(page, "vigente", "maximo").innerText();
+    const ojo = page.locator("#ocultarCifrasToggle");
+    const hoja = panel(page).locator("[data-excel-mes]");
+    const entrada = hoja.locator(":scope > summary");
+    const gastos = hoja.locator("details.excel-gastos");
+    const desglose = gastos.locator(":scope > summary");
+    const conciliacion = gastos.locator(".excel-conciliacion");
+    const grupo = conciliacion.locator("details.excel-grupo").filter({ hasText: /Fila 39/i });
+    const resumen = grupo.locator(":scope > summary");
+    const filas = grupo.locator("li.excel-partida");
+    const partida = (letra) => conciliacion.locator("li.excel-partida").filter({ hasText: `Partida ${letra} de origen sintética` });
+    const personalizada = conciliacion.locator("li.excel-partida").filter({ hasText: "Partida A sintética" });
+
+    await entrada.focus();
+    await page.keyboard.press("Enter");
+    await expect(desglose).toContainText("enero 2027");
+    await expect(conciliacion).toBeHidden();
+    await page.keyboard.press("Tab");
+    await expect(desglose).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(conciliacion).toBeVisible();
+    await expect(desglose).toBeFocused();
+    await expect(filas.first()).toBeHidden();
+    await page.keyboard.press("Tab");
+    await expect(resumen).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(resumen).toBeFocused();
+    await expect(partida("A")).toBeVisible();
+    await expect(partida("C")).toBeVisible();
+    expect(await centimos(partida("A").locator("strong"))).toBe(-10012);
+    expect(await centimos(partida("C").locator("strong"))).toBe(7);
+    const subtotal = await centimos(resumen.locator("strong"));
+    expect(subtotal).toBe((await Promise.all((await filas.locator("strong").all()).map(centimos))).reduce((a, b) => a + b, 0));
+    const subtotales = await conciliacion.locator("details.excel-grupo > summary strong").all();
+    expect(subtotales).toHaveLength(3);
+    await expect(conciliacion.locator("details.excel-grupo > summary").filter({ hasText: /Fila 58/i }).locator("strong")).toHaveText("0 €");
+    const fila98 = (await Promise.all(subtotales.map(centimos))).reduce((a, b) => a + b, 0);
+    expect(await centimos(conciliacion.locator(".excel-total98 strong"))).toBe(fila98);
+    const total = await centimos(desglose.locator("strong"));
+    expect(await centimos(conciliacion.locator(".excel-diferencia strong"))).toBe(total - fila98);
+    await expect(partida("B")).toHaveCount(1);
+    await expect(partida("B")).toBeHidden();
+    await conciliacion.locator("details.excel-grupo > summary").filter({ hasText: /Excluidas/i }).click();
+    await expect(partida("B")).toBeVisible();
+    expect(await centimos(partida("B").locator("strong"))).toBe(-5034);
+    await conciliacion.locator("details.excel-grupo > summary").filter({ hasText: /Sin asignar/i }).click();
+    await expect(personalizada).toBeVisible();
+    expect(await centimos(personalizada.locator("strong"))).toBe(-123);
+    expect(await valor(page, "vigente", "maximo").innerText()).toBe(simulacion);
+    for (const control of [desglose, resumen]) {
+      expect(Math.round((await control.boundingBox()).height)).toBeGreaterThanOrEqual(44);
+    }
+    await sinDesborde(page, width);
+    const axe = await new AxeBuilder({ page }).include(".excel-gastos").analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+    // Abrir grupos y consultar las partidas no escribe ni preferencias ni datos.
+    expect(await escriturasDesde(page, marca)).toEqual([]);
+    expect(await foto()).toEqual(antes);
+
+    // Ocultar con las partidas abiertas y abrir otro mes con el ojo activado.
+    await ojo.click();
+    await expect(ojo).toHaveAttribute("aria-pressed", "true");
+    await expect(conciliacion).toBeHidden();
+    await expect(gastos).not.toContainText(/\d\s*€/);
+    await expect(desglose.locator("strong")).toHaveText("••• €");
+    await abrirControlEnMes(page, "2026-12");
+    await expect(hoja).not.toHaveAttribute("open", "");
+    await entrada.click();
+    await expect(desglose).toContainText("diciembre 2026");
+    await desglose.click();
+    await expect(gastos).toHaveAttribute("open", "");
+    await expect(conciliacion).toBeHidden();
+    await expect(gastos).not.toContainText(/\d\s*€/);
+    await ojo.click();
+    await expect(ojo).toHaveAttribute("aria-pressed", "false");
+    await expect(hoja).toHaveAttribute("open", "");
+    await expect(conciliacion).toBeVisible();
+    await expect(personalizada).toHaveCount(0);
+    expect(await centimos(desglose.locator("strong"))).not.toBe(total);
+    await sinDesborde(page, width);
+
+    await abrirControlEnMes(page);
+    await entrada.click();
+    await desglose.click();
+    expect(await centimos(conciliacion.locator(".excel-total98 strong"))).toBe(fila98);
+
+    // El ojo y la navegación actualizan sus métricas locales preexistentes.
+    const metricas = ["medidor-utilidad", "finance-e18-local-health"];
+    const sinMetricas = items => items.filter(([key]) => !metricas.includes(key));
+    await esperarLibroEstable(page);
+    const escrituras = await escriturasDesde(page, marca);
+    expect(escrituras.filter(e => e.op !== "set" || !metricas.includes(e.clave)).map(({ op, clave }) => [op, clave]), describirEscrituras(escrituras)).toEqual([
+      ["set", "ocultar-cifras"],
+      ["remove", "ocultar-cifras"],
+    ]);
+    expect(sinMetricas(await foto())).toEqual(sinMetricas(antes));
+  });
+}
 
 for (const width of [390, 1440]) {
   test(`Control · saldo de apertura opcional y privado a ${width} px`, async ({ page }) => {
