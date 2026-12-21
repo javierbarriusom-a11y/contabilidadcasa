@@ -385,3 +385,7 @@ defecto sin autorización escrita específica.
 ## Control · vista opcional Como en Excel
 
 [Alcance, recorrido y siguientes entregas](EXCEL_UX.md). Verificación en tests/f2-control-referencia.spec.cjs, incluido el arrastre al cambiar de año.
+
+## Control · saldo de apertura de Como en Excel
+
+Consulta temporal en la misma vista. [Criterios y límites](EXCEL_UX.md). Pruebas a 390 y 1440 px en f2-control-referencia.spec.cjs.
