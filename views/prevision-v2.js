@@ -4764,6 +4764,17 @@ function controlExcelLectura(clave, caja) {
       <p class="excel-privado">Muestra las cifras para revisar el ajuste.</p>
       <div class="excel-edicion"></div>
     </details>
+    <details class="excel-historico">
+      <summary>Comparar con el histórico</summary>
+      <p class="excel-privado">Muestra las cifras para comparar el mes.</p>
+      <div class="excel-edicion">
+        <p>Introduce los valores de tu hoja para <strong class="excel-periodo"></strong>. La diferencia es el plan actual menos tu referencia, sin el ajuste de las filas 8 y 9.</p>
+        <p>Las referencias son temporales. Se borran al cambiar de mes o recargar. La simulación diaria conserva su propio original.</p>
+        <p role="status"></p>
+        <div class="excel-referencias"></div>
+        <button type="button" class="e19-btn e19-btn-secondary">Borrar referencias</button>
+      </div>
+    </details>
     <details class="excel-pasos"><summary>Cómo se calcula el arrastre</summary>
       <p>La primera columna usa sus propios ingresos. A partir de la segunda, cada columna toma los del mes anterior. Los gastos siempre son del mes seleccionado.</p>
       <dl>${fila("Máx. anterior", previo ? nombre(previo.key) : "Inicio de la serie", previo?.maximo ?? 0)}
@@ -4773,6 +4784,15 @@ function controlExcelLectura(clave, caja) {
       <p>Se usan todas las partidas del plan guardado, sin ajustes ni datos reales. Los extremos diarios siguen en la simulación.</p>
     </details>`;
   controlExcelBase(caja, actual);
+  const historico = caja.querySelector(".excel-historico");
+  historico.addEventListener("toggle", () => {
+    if (!historico.open || historico.querySelector("input")) return;
+    try {
+      FinanceExcelHistorico.montar(caja, actual, planV2MonthName(clave), cifra);
+    } catch {
+      historico.querySelector(".excel-edicion").textContent = "No se pudo abrir la comparación. El plan sigue disponible.";
+    }
+  });
   const ajuste = caja.querySelector(".excel-ajuste");
   ajuste.addEventListener("toggle", () => {
     const contenido = ajuste.querySelector(".excel-edicion");
@@ -5166,7 +5186,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel4";
+  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel5";
   document.head.append(css);
 }
 

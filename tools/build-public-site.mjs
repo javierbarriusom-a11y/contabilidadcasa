@@ -346,6 +346,7 @@ const files = [
   "views/plan-v2.js",
   "views/control-excel-conciliacion.js",
   "views/control-excel-ajustes.js",
+  "views/control-excel-historico.js",
   "views/prevision-v2.js",
   "views/control-meses.js",
   "views/control-meses-partidas.js",

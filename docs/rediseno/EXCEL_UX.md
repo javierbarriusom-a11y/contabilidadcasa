@@ -72,3 +72,15 @@ Se trata de una consulta. La edición sigue en Plan y se conservan Comparar mese
 En Como en Excel, el ajuste conserva el máximo de 106. El mínimo de 107 añade al mínimo sin ajustar los ingresos 8 y 9 del mes consultado. El desfase de la fila 13 sigue limitado al arrastre. Se comprueba la fila técnica del plan y se muestra su procedencia. Una ausencia o coincidencia ambigua permite una consulta manual temporal. Dejar una fila vacía mantiene pendiente el ajuste. Cero es un importe válido. La apertura solo interviene en los saldos absolutos.
 
 Los importes introducidos se descartan al cambiar de mes o recargar. El ojo protege entradas y resultados. El plan, su edición, la simulación diaria, la referencia original y el desglose de gastos conservan sus recorridos. Queda pendiente el contraste con el libro privado.
+
+## Bloque 5 · comparar con el histórico
+
+En Como en Excel → Comparar con el histórico, introduce las tres referencias de la hoja del mismo mes. Se mantienen fijas mientras cambias la apertura. La diferencia es el plan actual menos la referencia. Un resultado negativo indica que el plan está por debajo. Un cero explícito es válido. Un campo vacío o inválido deja pendiente solo esa comparación.
+
+| Magnitud | Plan utilizado |
+|---|---|
+| Resultado mensual | Resultado de 102, sin apertura |
+| Máximo | Apertura más variación de 103 |
+| Mínimo | Apertura más variación de 104, sin aplicar 8 y 9 |
+
+Los saldos requieren apertura explícita, incluso si es cero. Las referencias de 109–115 son manuales y temporales. Borrar referencias conserva apertura y ajustes. Borrar apertura conserva las referencias y retira ambas diferencias de saldo. Cambiar de mes o recargar descarta los valores. La captura original de la simulación diaria sigue separada. No se importa el libro ni se acredita paridad histórica sin cotejarlo.
