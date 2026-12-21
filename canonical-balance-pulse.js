@@ -61,10 +61,15 @@
     return { value: round2(pick.balance), date, ambiguous: ends.length !== 1 && sameDay.length > 1 };
   }
 
-  /** Lo último que se sabe: el declarado o el extracto, el más reciente (a igual fecha, el declarado). */
+  /**
+   * Lo último que se sabe: el declarado o el extracto, el más reciente (a igual fecha, el declarado).
+   * H9: un declarado ausente (null, undefined, "" o no finito) no es un saldo declarado de 0 (Number(null) y Number("")
+   * dan 0): se usa el extracto si lo hay y, si no, «Sin saldo». Un 0 real sigue siendo 0.
+   */
   function knownBalance({ declared, statement }) {
     const declaredDate = isoDay(declared?.date);
-    const hasDeclared = Number.isFinite(Number(declared?.value));
+    const raw = declared?.value;
+    const hasDeclared = raw !== null && raw !== undefined && String(raw).trim() !== "" && Number.isFinite(Number(raw));
     if (statement && (!declaredDate || statement.date > declaredDate)) return { value: statement.value, date: statement.date, source: "extracto" };
     if (hasDeclared) return { value: round2(declared.value), date: declaredDate, source: "declarado" };
     return statement ? { value: statement.value, date: statement.date, source: "extracto" } : { value: null, date: "", source: "ninguno" };

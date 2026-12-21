@@ -3758,7 +3758,13 @@ function saveScenarioSettings() {
   queueRemoteSave();
 }
 
-function saveBalanceSettings() {
+// El reparto numérico del plan no acredita que el usuario haya declarado ambas cuentas.
+function missingManualBalance(key) {
+  const raw = balanceSettings[key];
+  return raw == null || String(raw).trim() === "" || !Number.isFinite(Number(raw));
+}
+
+function saveBalanceSettings(edited = "both") {
   if (!baseData) return;
   const previous = JSON.stringify(balanceSettings);
   const next = {
@@ -3774,6 +3780,12 @@ function saveBalanceSettings() {
         : (balanceSettings.manualMediolanumBalance ?? state?.mediolanumBalance),
     efectivoBalance: balanceSettings.efectivoBalance ?? 0,
   };
+  for (const [id, key] of [["caixa", "manualCaixaBalance"], ["mediolanum", "manualMediolanumBalance"]]) {
+    if (missingManualBalance(key) && (state.balanceMode === "auto" || (edited !== "both" && edited !== id))) {
+      if (Object.hasOwn(balanceSettings, key)) next[key] = balanceSettings[key];
+      else delete next[key];
+    }
+  }
   const serialized = JSON.stringify(next);
   balanceSettings = next;
   if (serialized === previous) return;
@@ -6355,7 +6367,7 @@ function applyBalanceModeChange() {
   }
   updateBalanceModeUi();
   renderAccountBalancePanels();
-  saveBalanceSettings();
+  saveBalanceSettings("mode");
 }
 
 function readStateFromControls() {
@@ -6376,7 +6388,8 @@ function readStateFromControls() {
     });
   }
   updateBalanceModeUi();
-  saveBalanceSettings();
+  // Un arranque o repintado no debe normalizar ni sincronizar una ficha incompleta.
+  if (!missingManualBalance("manualCaixaBalance") && !missingManualBalance("manualMediolanumBalance")) saveBalanceSettings();
   saveScenarioSettings();
 }
 
@@ -6431,11 +6444,18 @@ function writeDerivedControls(rows) {
 function balancePulseAccounts() {
   const engine = globalThis.FinanceCanonicalBalancePulse;
   if (!engine || !state) return [];
-  const declared = accountBalancesFromState();
+  const declared = typeof accountBalancesForPulse === "function" ? accountBalancesForPulse()
+    : state.balanceMode === "manual" ? { caixa: state.caixaBalance, mediolanum: state.mediolanumBalance }
+    : { ...accountBalancesFromState(), estimado: true };
+  if (state.balanceMode === "manual" && typeof missingManualBalance === "function") {
+    if (missingManualBalance("manualCaixaBalance")) declared.caixa = null;
+    if (missingManualBalance("manualMediolanumBalance")) declared.mediolanum = null;
+  }
   const declaredDate = state.balanceMode === "manual" ? state.balanceDate : "";
   const today = isoLocalDate(new Date());
   return engine.ACCOUNTS.map((account) => {
-    const known = engine.knownBalance({ declared: { value: declared[account.id], date: declaredDate }, statement: engine.statementFinalBalance(baseData?.transactions || [], account) });
+    const leido = engine.knownBalance({ declared: { value: declared[account.id], date: declaredDate }, statement: engine.statementFinalBalance(baseData?.transactions || [], account) });
+    const known = declared.estimado && leido.source === "declarado" ? { ...leido, source: "estimado" } : leido; // un reparto del plan no es un declarado
     return { id: account.id, label: account.label, known, planDelta: engine.planDelta(canonicalDailyEngineRuns.active?.rows, known.date, today, account.engineField) };
   });
 }
@@ -6463,8 +6483,8 @@ function renderAccountBalancePanels() {
   // estado, no una segunda puerta de escritura (regla transversal 01).
   if (qs("registrarBalanceDate")) qs("registrarBalanceDate").value = state.balanceDate || defaultBalanceDate();
   if (qs("registrarBalanceMode")) qs("registrarBalanceMode").value = mode;
-  if (qs("registrarCaixaBalance")) qs("registrarCaixaBalance").value = formatAmountField(balances.caixa);
-  if (qs("registrarMediolanumBalance")) qs("registrarMediolanumBalance").value = formatAmountField(balances.mediolanum);
+  if (qs("registrarCaixaBalance")) qs("registrarCaixaBalance").value = mode === "manual" && missingManualBalance("manualCaixaBalance") ? "" : formatAmountField(balances.caixa);
+  if (qs("registrarMediolanumBalance")) qs("registrarMediolanumBalance").value = mode === "manual" && missingManualBalance("manualMediolanumBalance") ? "" : formatAmountField(balances.mediolanum);
   if (qs("registrarEfectivoBalance")) qs("registrarEfectivoBalance").value = formatAmountField(efectivoBalanceValue());
   if (qs("registrarTotalBalance")) qs("registrarTotalBalance").value = formatAmountField(balances.total);
   if (qs("registrarBalanceDateLabel")) qs("registrarBalanceDateLabel").textContent = mode === "manual" ? "Fecha del saldo real" : "Fecha de cálculo";
@@ -6517,7 +6537,7 @@ function handleVisualBalanceControlChange() {
   applyVisualBalanceControlChange();
 }
 
-function applyVisualAccountBalanceInput() {
+function applyVisualAccountBalanceInput(edited = "both") {
   if (!state) return;
   qs("balanceMode").value = "manual";
   qs("visualBalanceMode").value = "manual";
@@ -6529,8 +6549,8 @@ function applyVisualAccountBalanceInput() {
     caixa: parseAmount(qs("visualCaixaBalance").value) ?? 0,
     mediolanum: parseAmount(qs("visualMediolanumBalance").value) ?? 0,
   });
+  saveBalanceSettings(edited);
   renderAccountBalancePanels();
-  saveBalanceSettings();
   render();
 }
 
@@ -6546,31 +6566,6 @@ function registrarRecordBalanceChanges(before) {
   const after = accountBalancesFromState();
   if (after.caixa !== before.caixa) registrarRecordSessionChange({ kind: "balance", field: "caixa", previous: before.caixa });
   if (after.mediolanum !== before.mediolanum) registrarRecordSessionChange({ kind: "balance", field: "mediolanum", previous: before.mediolanum });
-}
-
-function handleRegistrarBalanceControlChange() {
-  if (!state) return;
-  const before = accountBalancesFromState();
-  if (qs("visualBalanceDate")) qs("visualBalanceDate").value = qs("registrarBalanceDate")?.value || defaultBalanceDate();
-  if (qs("visualBalanceMode")) qs("visualBalanceMode").value = qs("registrarBalanceMode")?.value || "auto";
-  applyVisualBalanceControlChange();
-  registrarRecordBalanceChanges(before);
-  resetRegistrarBalanceBaseline();
-  renderRegistrarImpactFooter();
-}
-
-function handleRegistrarAccountBalanceInput() {
-  if (!state) return;
-  const before = accountBalancesFromState();
-  // WP-11: se copia el NÚMERO; el texto «1.234,56» en un campo numérico quedaría vacío y el saldo pasaría a 0 €.
-  const [caixa, mediolanum] = ["registrarCaixaBalance", "registrarMediolanumBalance"].map((id) => parseAmountField(qs(id)?.value));
-  if (caixa === null || mediolanum === null) return;
-  if (qs("visualCaixaBalance")) qs("visualCaixaBalance").value = String(caixa);
-  if (qs("visualMediolanumBalance")) qs("visualMediolanumBalance").value = String(mediolanum);
-  applyVisualAccountBalanceInput();
-  registrarRecordBalanceChanges(before);
-  resetRegistrarBalanceBaseline();
-  renderRegistrarImpactFooter();
 }
 
 function addHelpToControl(id, text) {
