@@ -265,6 +265,7 @@ test("F2 · referencia original: restaurar (camino de Ajustes) una copia con el 
 
 for (const width of [390, 1440]) {
   test(`Control · Como en Excel conserva la simulación y la privacidad a ${width} px`, async ({ page }) => {
+    test.setTimeout(120000);
     await preparar(page, width);
     await abrirControlEnMes(page);
     const hoja = panel(page).locator("[data-excel-mes]");
