@@ -1,5 +1,7 @@
 # Pulso de saldos: un saldo declarado ausente no es 0 (H9 en la interfaz) · 20/12/2026
 
+> Diagnóstico original de #897. El apartado 6 recoge la solución posterior.
+
 Rama `claude/pulso-saldo-ausente`, autorizada por Codex en #854/#896. **Depende de #896** (`claude/h9-declarado-nulo`, `knownBalance`): la
 rama integra esa rama con un merge; si #896 se fusiona antes, ese merge desaparece solo. Nada de esto está fusionado.
 
@@ -86,8 +88,8 @@ cambio de una línea en `accountBalancesForPulse` más su prueba.
   la carga (§1). Sin el cambio (main + #896) fallan las tres e2e («0,00 € · Saldo declarado» en vez de «Sin saldo»; `declarado` en vez de
   `estimado` en «Auto») y el fichero unitario.
 
-## 6. Alcance y lo que queda abierto
+## 6. Cierre del 21 de diciembre
 
-- Hecho: la lectura del Pulso conserva la ausencia que le llega y no llama «declarado» al reparto de «Auto».
-- **Abierto (decisión de Codex):** la carga convierte y guarda una ausencia como reparto (o 0, o saldos de la base) antes de que el Pulso la
-  vea (§1, pasos 2-4). Mientras no se cambie, en la app real un saldo ausente guardado se sigue viendo como un declarado.
+La previsión conserva su reparto numérico. Para saber si se declaró una cifra, el Pulso y Registrar comprueban también la presencia del dato en los ajustes. En manual se mantiene el campo vacío y se da prioridad al extracto cuando falta el declarado. En Auto, Control identifica la estimación sin fecha y Repaso conserva «Coincide».
+
+La lectura de controles omite el guardado de ajustes incompletos. Una edición explícita conserva la ausencia en la otra cuenta. Las pruebas de navegador cubren arranque desde almacenamiento, recarga, edición independiente y cero. Las unitarias cubren también la ausencia del lector de Registrar. No hay migración ni reconstrucción de saldos ya guardados como números.

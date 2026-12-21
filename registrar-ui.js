@@ -158,7 +158,7 @@ function applyDatosImportarBalanceOffer(session) {
   ["balanceDate", "registrarBalanceDate", "visualBalanceDate"].forEach((id) => { if (qs(id)) qs(id).value = offer.date; });
   ["balanceMode", "registrarBalanceMode", "visualBalanceMode"].forEach((id) => { if (qs(id)) qs(id).value = "manual"; });
   setStateAccountBalances({ caixa: balances.caixa, mediolanum: balances.mediolanum, [offer.account]: offer.value });
-  saveBalanceSettings();
+  saveBalanceSettings(offer.account);
   return { account: offer.accountLabel, value: offer.value, date: offer.date, gaps: offer.continuity.gaps.length };
 }
 
@@ -1836,4 +1836,32 @@ function planMesBudgetTableHtml(list, month, monthClosed, extraFootHtml = "") {
     </div>
     ${extraFootHtml ? `<div class="registrar-mes-card-foot">${extraFootHtml}</div>` : ""}
   </article>`;
+}
+
+function handleRegistrarBalanceControlChange() {
+  if (!state) return;
+  const before = accountBalancesFromState();
+  if (qs("visualBalanceDate")) qs("visualBalanceDate").value = qs("registrarBalanceDate")?.value || defaultBalanceDate();
+  if (qs("visualBalanceMode")) qs("visualBalanceMode").value = qs("registrarBalanceMode")?.value || "auto";
+  applyVisualBalanceControlChange();
+  registrarRecordBalanceChanges(before);
+  resetRegistrarBalanceBaseline();
+  renderRegistrarImpactFooter();
+}
+
+function handleRegistrarAccountBalanceInput(event) {
+  if (!state) return;
+  const before = accountBalancesFromState();
+  // WP-11: se copia el NÚMERO; el texto «1.234,56» en un campo numérico quedaría vacío y el saldo pasaría a 0 €.
+  let [caixa, mediolanum] = ["registrarCaixaBalance", "registrarMediolanumBalance"].map((id) => parseAmountField(qs(id)?.value));
+  const edited = event?.target?.id === "registrarCaixaBalance" ? "caixa" : event?.target?.id === "registrarMediolanumBalance" ? "mediolanum" : "both";
+  if (edited === "caixa" && mediolanum === null && missingManualBalance("manualMediolanumBalance")) mediolanum = before.mediolanum;
+  if (edited === "mediolanum" && caixa === null && missingManualBalance("manualCaixaBalance")) caixa = before.caixa;
+  if (caixa === null || mediolanum === null) return;
+  if (qs("visualCaixaBalance")) qs("visualCaixaBalance").value = String(caixa);
+  if (qs("visualMediolanumBalance")) qs("visualMediolanumBalance").value = String(mediolanum);
+  applyVisualAccountBalanceInput(edited);
+  registrarRecordBalanceChanges(before);
+  resetRegistrarBalanceBaseline();
+  renderRegistrarImpactFooter();
 }

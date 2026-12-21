@@ -128,7 +128,7 @@ test("app.js: el pulso recibe el declarado (con fecha solo en modo manual), el e
   const context = {
     globalThis: null,
     FinanceCanonicalBalancePulse: pulse,
-    state: { balanceMode: "manual", balanceDate: "2026-09-28" },
+    state: { balanceMode: "manual", balanceDate: "2026-09-28", caixaBalance: 1000, mediolanumBalance: 4200 },
     accountBalancesFromState: () => ({ caixa: 1000, mediolanum: 4200 }),
     baseData: { transactions: [{ date: "2026-10-02", amount: -30, balance: 970, account: "CaixaBank" }] },
     canonicalDailyEngineRuns: { active: { rows: [{ date: "2026-10-02", checking: 900, savings: 4200 }, { date: "2026-10-04", checking: 850, savings: 4200 }] } },

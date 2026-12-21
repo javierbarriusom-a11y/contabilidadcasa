@@ -100,3 +100,19 @@ test("el cálculo compartido no cambia: accountBalancesFromState sigue dando nú
   assert.match(extractFunction(app, "balancePulseAccounts"), /accountBalancesForPulse\(\)/, "el pulso usa su propia lectura");
   assert.doesNotMatch(extractFunction(app, "accountBalancesForPulse"), /storage|saveBalanceSettings|setStateAccountBalances|state\.\w+\s*=[^=]/, "la lectura no escribe");
 });
+
+test("H9 sin registrar-ui conserva ausencias, cero y estimaciones incluso con extracto", () => {
+  for (const mode of ["manual", "auto"]) {
+    const context = {
+      state: { ...manual(null, 0), balanceMode: mode },
+      baseData: { transactions: [] }, FinanceCanonicalBalancePulse: pulse,
+      canonicalDailyEngineRuns: {}, isoLocalDate: () => HOY,
+      accountBalancesFromState: () => ({ caixa: 500, mediolanum: 0 }),
+    };
+    vm.runInNewContext(extractFunction(app, "balancePulseAccounts"), context);
+    const sources = () => plain(context.balancePulseAccounts().map((c) => c.known.source));
+    assert.deepEqual(sources(), mode === "auto" ? ["estimado", "estimado"] : ["ninguno", "declarado"]);
+    context.baseData.transactions = [{ date: "2026-12-01", amount: 1, balance: 99, account: "CaixaBank" }];
+    assert.equal(sources()[0], "extracto");
+  }
+});

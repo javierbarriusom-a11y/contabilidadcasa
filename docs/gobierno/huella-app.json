@@ -220,6 +220,10 @@
     {
       "version": "20261220f4f2synch9p",
       "sha256": "7a34be8b0b506ead9cc89b9f3bc7a593c5458848791722d9a2de3d445b33617f"
+    },
+    {
+      "version": "20261220f4f2synch9pc2",
+      "sha256": "b09e4a53bb0077021ad3094ec8e83a4f372b270e9509c21b89614feeaf2ef2bc"
     }
   ]
 }

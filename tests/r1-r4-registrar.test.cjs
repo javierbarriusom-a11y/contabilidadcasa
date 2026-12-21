@@ -133,8 +133,8 @@ test("R-3 · los campos de saldo de Registrar son un espejo del mismo estado, no
   assert.match(app, /registrarBalanceDate.*registrarBalanceMode.*registrarCaixaBalance.*registrarMediolanumBalance.*registrarTotalBalance/s);
   assert.match(app, /function handleRegistrarBalanceControlChange\(\)/);
   assert.match(app, /applyVisualBalanceControlChange\(\);\s*registrarRecordBalanceChanges\(before\);\s*resetRegistrarBalanceBaseline\(\);\s*renderRegistrarImpactFooter\(\);/);
-  assert.match(app, /function handleRegistrarAccountBalanceInput\(\)/);
-  assert.match(app, /applyVisualAccountBalanceInput\(\);\s*registrarRecordBalanceChanges\(before\);\s*resetRegistrarBalanceBaseline\(\);\s*renderRegistrarImpactFooter\(\);/);
+  assert.match(app, /function handleRegistrarAccountBalanceInput\(event\)/);
+  assert.match(app, /applyVisualAccountBalanceInput\(edited\);\s*registrarRecordBalanceChanges\(before\);\s*resetRegistrarBalanceBaseline\(\);\s*renderRegistrarImpactFooter\(\);/);
 });
 
 test("R-11 · `#visual-detail` deja de ser una segunda puerta de escritura de saldos", () => {

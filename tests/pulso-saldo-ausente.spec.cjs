@@ -6,10 +6,6 @@ const { instalarRegistroEscrituras, esperarLibroEstable, marcaEscrituras, escrit
 // el reparto del plan no se rotula como declarado. Estado sintético sembrado en localStorage antes de cargar (datos de la demo,
 // ficticios). Consultar el Pulso no escribe nada.
 //
-// Límite documentado: un saldo ausente GUARDADO no llega vivo al Pulso. Al arrancar, writeControls (app.js) lo rellena con el
-// reparto «total − la otra cuenta» y render() → readStateFromControls → saveBalanceSettings lo guarda así (también en «Auto»).
-// Esa ruta es compartida y queda fuera de esta PR (decisión pendiente). Por eso la ausencia se prueba en el estado en memoria
-// y Control se repinta por su propia vía (cambio de `hidden` de la vista), sin render().
 const CLAVE = "balanceSettings:demo-publico-anonimizado";
 const HOY = new Date(2026, 11, 16, 12);
 const DECLARADO = "2026-12-10";
@@ -133,3 +129,34 @@ test("Pulso de saldos · «Auto por fecha»: el reparto del plan no es un declar
   await comprobarAuto();
   expect(errores).toEqual([]);
 });
+
+for (const mode of ["manual", "auto"]) {
+  test("H9 · arranque, recarga y edición aislada en " + mode, async ({ page }) => {
+    test.setTimeout(120000);
+    const seed = { balanceDate: DECLARADO, balanceMode: mode, manualInitialCash: 3000, manualCaixaBalance: null, manualMediolanumBalance: 500, efectivoBalance: 0 };
+    await abrirControl(page, seed);
+    const saved = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CLAVE);
+    for (let n = 0; n < 2; n++) {
+      if (n) await page.reload();
+      await expect(fila(page, "CaixaBank")).toContainText(mode === "manual" ? "Sin saldo" : "Estimado", { timeout: 20000 });
+      await esperarLibroEstable(page);
+      expect(await saved()).toEqual(seed);
+      if (mode === "auto") {
+        expect(await page.evaluate(() => repasoV2Modelo().items.every((i) => i.canConfirm && i.known.source === "estimado"))).toBe(true);
+      }
+    }
+    expect(await page.evaluate((key) => window.__escrituras.filter((e) => e.clave === key && !e.identica), CLAVE)).toEqual([]);
+    if (mode === "auto") return;
+    const edit = (id, value) => page.evaluate(([key, amount]) => {
+      const field = qs(key);
+      field.value = amount;
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    }, [id, value]);
+    await edit("registrarMediolanumBalance", "600");
+    expect(await saved()).toMatchObject({ manualCaixaBalance: null, manualMediolanumBalance: 600 });
+    await edit("registrarCaixaBalance", "0");
+    await page.reload();
+    await expect(fila(page, "CaixaBank")).toContainText("Saldo declarado", { timeout: 20000 });
+    expect(await saved()).toMatchObject({ manualCaixaBalance: 0, manualMediolanumBalance: 600 });
+  });
+}

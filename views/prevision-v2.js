@@ -4645,7 +4645,7 @@ function previsionControlCuentas(datos, today) {
     // H8: el origen solo se rotula si se puede comprobar (un extracto, o un saldo declarado con su fecha). Sin fecha, «sin fecha»: en
     // «Auto por fecha» el saldo es una estimación del plan y no se presenta como declarado.
     const verificable = known.source === "extracto" || (known.source === "declarado" && Boolean(known.date));
-    const origen = verificable ? (known.source === "extracto" ? "Extracto" : "Saldo declarado") : "";
+    const origen = verificable ? (known.source === "extracto" ? "Extracto" : "Saldo declarado") : known.source === "estimado" ? "Estimado" : "";
     const rotulo = [origen, known.date ? displayShortDate(known.date) : "sin fecha"].filter(Boolean).join(" · ");
     return `<div><dt>${escapeHtml(label)}</dt><dd>${disponible ? escapeHtml(formatAmountField(known.value) + " €") : "Sin saldo"}
       <small>${disponible ? escapeHtml(rotulo) : "Actualiza el saldo o importa un extracto"}</small></dd></div>`;
