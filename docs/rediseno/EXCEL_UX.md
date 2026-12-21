@@ -39,3 +39,24 @@ Revisión estructural de las 104 columnas de la primera pestaña. Se omiten el l
 ## Continuidad
 
 El crédito disponible puede ser desconocido. Limitar trabajo simultáneo, guardar SHA y pruebas en la PR, dejar siguiente paso en #854 y evitar cambios parciales en main. Si la ejecución se interrumpe, comprobar antes de reintentar el último SHA, CI y Pages. Publicar solo con CI verde. Comprobar versión antes y después del recorrido sintético. Si falla, detener entregas y revertir la PR por el flujo de CI. Este bloque se retira sin migración.
+
+## Bloque 2 · saldo de apertura
+
+En Como en Excel, debajo de la variación, introducir la apertura del primer día del primer mes del plan. La fecha queda fijada por el mismo origen del arrastre. Elegir otra fecha exigiría recalcular también el origen de la serie. Es una consulta manual temporal. No copia el saldo bancario actual, no modifica la simulación ni se guarda al cambiar de mes o recargar.
+
+Cada extremo suma en céntimos la apertura y su variación. Con apertura de 100,25 y variaciones de +20 y −130 se leen +120,25 y −29,75. Cero muestra las variaciones como saldos. Vacío o inválido retira ambos resultados. Se admite coma decimal y punto de millares. El ojo oculta el campo y los resultados. El desglose y la referencia se mantienen.
+
+### Revisión del recorrido frente a la matriz F2 y al backlog de Control
+
+| Prioridad y problema | Recorrido y dependencia | Criterio de aceptación |
+|---|---|---|
+| P0 · Fecha ambigua | Abrir la consulta con meses del plan | Etiqueta con fecha completa |
+| P0 · Cero ambiguo | Escribir cero y borrar | El lector distingue los dos estados |
+| P0 · Precisión | Introducir decimales en ambos extremos | Suma al céntimo con signo visible |
+| P0 · Dato inválido | Corregir el separador | Mensaje asociado al campo y sin cifras anteriores |
+| P0 · Privacidad | Usar el ojo durante la consulta | Campo y saldos fuera del recorrido de teclado |
+| P0 · Cambio de contexto | Cambiar de mes con el selector | La base anterior desaparece |
+| P1 · Edición móvil | Escribir en el teclado decimal | Campo legible y botón de borrado con foco de retorno |
+| P1 · Trazabilidad | Cotejar extremos con variaciones | Seguir leyendo ambas bajo el mismo mes |
+| P1 · Horizonte parcial | Proponer otra fecha tras conciliar grupos | Explicar el cambio de origen antes de recalcular |
+| P2 · Contraste con banco | Vincular un cierre solo si fecha y cobertura coinciden | Indicar origen, vigencia y cuentas ausentes por texto |

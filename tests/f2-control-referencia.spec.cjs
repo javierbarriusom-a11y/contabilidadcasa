@@ -311,3 +311,40 @@ test("Control · arrastre de la hoja, transición de año, céntimos y huecos", 
   await expect(hoja.locator("dd").first()).toContainText("••• €");
   await expect(hoja).not.toContainText(/\d\s€/);
 });
+
+for (const width of [390, 1440]) {
+  test(`Control · saldo de apertura opcional y privado a ${width} px`, async ({ page }) => {
+    test.setTimeout(120000);
+    await preparar(page, width);
+    await abrirControlEnMes(page);
+    const hoja = panel(page).locator("[data-excel-mes]");
+    await hoja.locator("summary").first().click();
+    const campo = hoja.getByLabel(/Saldo al 1 de/);
+    const extremos = hoja.locator(".excel-extremos strong");
+    const variaciones = hoja.locator(".excel-hoja dd");
+    const max = await numero(variaciones.nth(3));
+    const min = await numero(variaciones.nth(4));
+    await expect(extremos).toHaveCount(0);
+    for (const [texto, base] of [["0", 0], ["-10,05", -10.05], ["1.250,50", 1250.5]]) {
+      await campo.fill(texto);
+      expect(await numero(extremos.first())).toBeCloseTo(max + base, 2);
+      expect(await numero(extremos.last())).toBeCloseTo(min + base, 2);
+    }
+    await sinDesborde(page, width);
+    const axe = await new AxeBuilder({ page }).include(".excel-base").analyze();
+    expect(axe.violations.map(v => v.id)).toEqual([]);
+    await page.locator("#ocultarCifrasToggle").click();
+    await expect(campo).toBeHidden();
+    await expect(hoja.locator(".excel-extremos")).toBeHidden();
+    await page.locator("#ocultarCifrasToggle").click();
+    await campo.fill("12,345");
+    await expect(campo).toHaveAttribute("aria-invalid", "true");
+    await expect(extremos).toHaveCount(0);
+    await hoja.getByRole("button", { name: "Borrar", exact: true }).click();
+    await expect(campo).toHaveValue("");
+    await campo.fill("100");
+    await panel(page).locator("select[data-control-mes]").selectOption("2026-12");
+    await hoja.locator("summary").first().click();
+    await expect(campo).toHaveValue("");
+  });
+}

@@ -534,3 +534,41 @@
 #control-cuentas .excel-hoja > div { display: flex; flex-direction: column; }
 #control-cuentas .excel-hoja dl { margin-top: auto; }
 #control-cuentas .excel-control { scroll-margin-block: 80px 150px; }
+
+#control-cuentas .excel-base {
+  margin: 0 16px 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--e19-surface-sunken);
+}
+#control-cuentas .excel-base h5 { font-size: 1rem; margin: 0 0 10px; }
+#control-cuentas .excel-campo { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+#control-cuentas .excel-campo input {
+  flex: 1 1 130px;
+  min-width: 0;
+  max-width: 22rem;
+  padding: 8px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: inherit;
+  background: var(--e19-surface);
+  font-size: 16px;
+}
+#control-cuentas .excel-campo > * { min-height: 44px; }
+#control-cuentas .excel-campo > :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#control-cuentas #excelError:not(:empty) { font-weight: 700; margin-top: 6px; }
+#control-cuentas .excel-extremos:not(:empty) {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,112px),1fr));
+  padding: 12px;
+  gap: 12px;
+  color: #fff;
+  background: #102f46;
+  border-radius: 10px;
+}
+#control-cuentas .excel-extremos strong { display: block; color: #fff; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+#control-cuentas .excel-extremos div:last-child strong { color: #ffb5a7; }
+html:not(.cifras-ocultas) #control-cuentas .excel-privado,
+html.cifras-ocultas #control-cuentas .excel-edicion,
+html.cifras-ocultas #control-cuentas .excel-extremos { display: none; }

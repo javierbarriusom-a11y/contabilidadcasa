@@ -4587,16 +4587,44 @@ function controlExcelSerie(plan) {
   return serie;
 }
 
-function controlExcelLectura(clave) {
+// La base solo vive en el campo de esta consulta. No se toma el saldo de hoy como apertura histórica.
+function controlExcelBase(caja, actual) {
+  const campo = caja.querySelector("#excelInicio");
+  const error = caja.querySelector("#excelError");
+  const salida = caja.querySelector(".excel-extremos");
+  const calcular = () => {
+    const texto = campo.value.trim();
+    const valido = /^[-+]?(?:\d{1,12}|\d{1,3}(?:\.\d{3}){1,3})(?:,\d{1,2})?$/.test(texto);
+    campo.setAttribute("aria-invalid", String(Boolean(texto && !valido)));
+    error.textContent = texto && !valido ? "Usa hasta 12 cifras y coma para los céntimos. Por ejemplo, 1250,50." : "";
+    salida.replaceChildren();
+    if (!valido) return;
+    const base = Math.round(Number(texto.replaceAll(".", "").replace(",", ".")) * 100);
+    const total = variacion => previsionControlCifra((base + Math.round(variacion * 100)) / 100);
+    salida.innerHTML = `<div>Máximo<strong>${total(actual.maximo)}</strong></div>
+      <div>Mínimo<strong>${total(actual.minimo)}</strong></div>`;
+  };
+  campo.addEventListener("input", calcular);
+  caja.querySelector(".excel-campo button").addEventListener("click", () => {
+    campo.value = "";
+    calcular();
+    campo.focus();
+  });
+}
+
+function controlExcelLectura(clave, caja) {
   const meses = cuadroMandosAllMonths().filter(m => Number.isInteger(m.planningIndex) && m.key <= clave);
   const serie = controlExcelSerie(meses.map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) })));
   const actual = serie.at(-1);
-  if (!actual || actual.key !== clave) return "<p>Hace falta una serie de meses consecutivos del plan hasta este mes.</p>";
+  if (!actual || actual.key !== clave) {
+    caja.textContent = "Hace falta una serie de meses consecutivos del plan hasta este mes.";
+    return;
+  }
   const nombre = k => escapeHtml(planV2MonthName(k));
   const cifra = previsionControlCifra;
   const previo = serie.at(-2);
   const fila = (titulo, origen, importe) => `<div><dt>${titulo}<small>${origen}</small></dt><dd>${cifra(importe)}</dd></div>`;
-  return `<div class="excel-hoja">
+  caja.innerHTML = `<div class="excel-hoja">
     <div><h5>Resultado · ${nombre(clave)}</h5>
       <dl>${fila("Ingresos", nombre(actual.fuente), actual.ingresos)}
       ${fila("Gastos", nombre(clave), -actual.gastos)}
@@ -4608,6 +4636,20 @@ function controlExcelLectura(clave) {
       ${fila("Mín. de la hoja", "Antes de esos ingresos", actual.minimo)}</dl>
     </div>
     </div>
+    <div class="excel-base">
+      <h5>Saldos con el importe inicial</h5>
+      <div class="excel-edicion">
+        <label for="excelInicio">Saldo al 1 de ${nombre(serie[0].key)} (€)</label>
+        <div class="excel-campo">
+          <input id="excelInicio" type="text" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="Ej. 1.250,50" aria-describedby="excelAyuda excelError">
+          <button type="button" class="e19-btn e19-btn-secondary">Borrar</button>
+        </div>
+        <small id="excelAyuda">Solo para esta consulta. Se borra al cambiar de mes o recargar.</small>
+        <small id="excelError"></small>
+      </div>
+      <p class="excel-privado">Muestra las cifras para consultar los saldos.</p>
+      <div class="excel-extremos" role="status"></div>
+    </div>
     <details class="excel-pasos"><summary>Cómo se calcula el arrastre</summary>
       <p>La primera columna usa sus propios ingresos. A partir de la segunda, cada columna toma los del mes anterior. Los gastos siempre son del mes seleccionado.</p>
       <dl>${fila("Máx. anterior", previo ? nombre(previo.key) : "Inicio de la serie", previo?.maximo ?? 0)}
@@ -4616,6 +4658,7 @@ function controlExcelLectura(clave) {
       <p>El máximo suma el resultado al máximo anterior. El mínimo suma al mínimo anterior los ingresos de la columna anterior y descuenta los gastos actuales.</p>
       <p>Se usan todas las partidas del plan guardado, sin ajustes ni datos reales. Los extremos diarios siguen en la simulación.</p>
     </details>`;
+  controlExcelBase(caja, actual);
 }
 
 function previsionControlReferenciaHtml(mes, datos) {
@@ -4990,7 +5033,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel1";
+  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel2";
   document.head.append(css);
 }
 
@@ -5133,7 +5176,7 @@ function previsionControlInit() {
     if (!hoja.open || !hoja.matches("[data-excel-mes]")) return;
     const caja = hoja.querySelector("[data-excel-lectura]");
     try {
-      caja.innerHTML = controlExcelLectura(hoja.dataset.excelMes);
+      if (!caja.childElementCount) controlExcelLectura(hoja.dataset.excelMes, caja);
     } catch {
       caja.textContent = "No se pudo leer el plan. La simulación sigue disponible.";
     }
