@@ -1,5 +1,7 @@
 # Rediseño · estado, decisiones y siguiente paso (léelo antes de tocar cualquier pantalla)
 
+> **Control · bloque 3 de Excel.** [Conciliación por grupos y partidas](EXCEL_UX.md#bloque-3--explicar-los-gastos) de solo lectura. Correspondencia provisional por fila, pendiente de contraste con el libro privado.
+
 > **Control de cuentas · piloto pendiente de revisión visual.** Pantalla independiente desde Hoy con el enlace conjunto. Conserva los editores de Registrar, Plan Mes y Agenda y los recorridos de Movimientos e Importar. Al volver consulta los datos vigentes. Sin cambios en los criterios financieros.
 >
 > **18/12/2026 · Movimientos, [PR #853](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/853).** El [enlace de pruebas del hogar](https://javierbarriusom-a11y.github.io/contabilidadcasa/?tema=tabler&v3=1&agenda=1#home) reúne V3, Agenda y Tabler. El piloto conserva la bandeja abierta y añade accesos directos a la lista y al detalle independiente. [Inventario, decisiones y pruebas](TABLER_MOVIMIENTOS.md). Demo local y capturas en móvil y escritorio en la conversación. Tabler sigue siendo opcional.

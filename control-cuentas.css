@@ -572,3 +572,55 @@
 html:not(.cifras-ocultas) #control-cuentas .excel-privado,
 html.cifras-ocultas #control-cuentas .excel-edicion,
 html.cifras-ocultas #control-cuentas .excel-extremos { display: none; }
+
+/* Conciliación del plan guardado con las filas de gastos. */
+#control-cuentas .excel-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#control-cuentas .excel-control .excel-detalle {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+#control-cuentas .excel-gastos summary {
+  padding: 10px 32px 10px 4px;
+  position: relative;
+  scroll-margin-block: 80px 150px;
+}
+#control-cuentas .excel-gastos summary::after { position: absolute; right: 0; }
+#control-cuentas .excel-gastos[open] > summary::after,
+#control-cuentas .excel-grupo[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+#control-cuentas .excel-gastos summary small { color: inherit; }
+#control-cuentas .excel-gastos summary,
+#control-cuentas .excel-conciliacion > div,
+#control-cuentas .excel-partida > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+#control-cuentas .excel-gastos strong {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#control-cuentas .excel-conciliacion { font-size: .9375rem; }
+#control-cuentas .excel-conciliacion p { margin: 8px 0 12px; }
+#control-cuentas .excel-conciliacion > div {
+  padding: 8px;
+  background: var(--e19-surface-sunken);
+}
+#control-cuentas .excel-grupo,
+#control-cuentas .excel-partida { border-top: 1px solid var(--e19-border); }
+#control-cuentas .excel-grupo ul { margin: 0; }
+#control-cuentas .excel-grupo .excel-partida { display: block; padding: 10px 4px 10px 12px; }
+html.cifras-ocultas #control-cuentas .excel-conciliacion { display: none; }
+#control-cuentas .excel-hoja:has(.excel-gastos[open]) { align-items: start; }
+#control-cuentas .excel-gastos strong { overflow-wrap: anywhere; }
+#control-cuentas .excel-total98 { border-radius: 8px 8px 0 0; }
+#control-cuentas .excel-diferencia { border-radius: 0 0 8px 8px; }

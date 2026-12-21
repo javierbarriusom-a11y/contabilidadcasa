@@ -60,3 +60,9 @@ Cada extremo suma en céntimos la apertura y su variación. Con apertura de 100,
 | P1 · Trazabilidad | Cotejar extremos con variaciones | Seguir leyendo ambas bajo el mismo mes |
 | P1 · Horizonte parcial | Proponer otra fecha tras conciliar grupos | Explicar el cambio de origen antes de recalcular |
 | P2 · Contraste con banco | Vincular un cierre solo si fecha y cobertura coinciden | Indicar origen, vigencia y cuentas ausentes por texto |
+
+## Bloque 3 · explicar los gastos
+
+Desde el gasto de Como en Excel se puede consultar el desglose del mes guardado. El recorrido distingue el efecto firmado del plan, el subtotal de partidas identificadas y la diferencia entre ambos. Abrir un grupo permite seguir cada importe hasta su fila de origen. Las partidas excluidas, repetidas o sin asignar se explican aparte. La fila 40 de la demo, por ejemplo, no pertenece a los rangos de la matriz.
+
+Se trata de una consulta. La edición sigue en Plan y se conservan Comparar meses, Por partidas, la referencia original, la apertura manual y la simulación diaria. El ojo protege el detalle al abrirlo y al cambiar la visibilidad. El cambio de mes reconstruye la consulta con su propio plan. Véanse la [matriz y los casos sintéticos](F2_MATRIZ_CONTROL_EXCEL.md#bloque-3--correspondencia-provisional-de-gastos) y las [propuestas pendientes](../PROPUESTAS_CONCILIACION.md).

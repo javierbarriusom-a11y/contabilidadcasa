@@ -4612,6 +4612,45 @@ function controlExcelBase(caja, actual) {
   });
 }
 
+// Solo se coteja la fila técnica de origen. El nombre y el orden no identifican una partida.
+function controlExcelGastos(mes, panel) {
+  const salida = panel.querySelector(".excel-conciliacion");
+  const partidas = planningSectionsForMonth("expense", mes).flatMap(seccion => seccion.rows.map(row => ({
+    key: row.id == null || row.id === "" ? "" : seriesKeyForRow(row),
+    label: displayLabelForRow(row), seccion: seccion.name,
+    importe: plannedValueForVisualRow(row, mes),
+    fila: !row.custom && !row.personalAllowance && Number.isSafeInteger(row.row) ? row.row : null,
+  })));
+  if (!partidas.length) {
+    salida.textContent = "Sin partidas de gasto en el plan guardado de este mes.";
+    return;
+  }
+  const motivos = {
+    clave: "Identificador duplicado", fila: "Fila duplicada", "sin-clave": "Sin identificador",
+    "sin-fila": "Sin fila", "fuera-de-rango": "Fila fuera de los intervalos",
+  };
+  const cifra = n => Number.isFinite(n) ? previsionControlCifra(n) : "Sin dato";
+  const datos = FinanceControlExcelConciliacion.conciliar(partidas);
+  function grupo(titulo, lista, estado, total) {
+    return `<details class="excel-grupo">
+      <summary><span>${titulo}<small>${lista.length} · ${estado}</small></span>
+        ${total === undefined ? "" : `<strong>${cifra(total)}</strong>`}</summary>
+      ${lista.length ? `<ul>${lista.map(p => `<li class="excel-partida">
+        <div><span>${escapeHtml(p.label || "Sin nombre")}</span><strong>${cifra(p.firmado)}</strong></div>
+        <small>${escapeHtml(p.seccion || "Sin sección")} · ${p.fila === null ? "" : `Fila ${p.fila} · `}${motivos[p.motivo] || (p.fila === 96 ? "Excluida" : "Incluida")}</small>
+      </li>`).join("")}</ul>` : "<p>Sin partidas.</p>"}
+    </details>`;
+  }
+  salida.innerHTML = `<p>Los gastos del plan guardado se restan. La fila 98 suma los grupos 39, 58 y 90 y excluye la fila 96. La correspondencia por fila de origen es provisional.</p>
+    <div class="excel-total98"><span>Fila 98 · ${datos.completa ? "Total" : "Subtotal parcial"}</span><strong>${cifra(datos.total98)}</strong></div>
+    <div class="excel-diferencia"><span>Diferencia · plan menos fila 98</span><strong>${cifra(datos.diferencia)}</strong></div>
+    <p>${datos.completa ? "Todos los grupos tienen datos. Falta validar la correspondencia con la hoja." : "Conciliación pendiente. Solo se suman las partidas incluidas con fila única."}</p>
+    ${datos.grupos.map(g => grupo(`Fila ${g.fila} · ${g.desde}–${g.hasta}`, g.partidas, "Incluidas", g.total)).join("")}
+    ${grupo("Excluidas · fila 96", datos.excluidas, "Fuera de la suma")}
+    ${grupo("Sin asignar", datos.sinAsignar, "Sin incluir")}
+    ${grupo("Duplicadas", datos.duplicadas, "Sin incluir")}`;
+}
+
 function controlExcelLectura(clave, caja) {
   const meses = cuadroMandosAllMonths().filter(m => Number.isInteger(m.planningIndex) && m.key <= clave);
   const serie = controlExcelSerie(meses.map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) })));
@@ -4627,7 +4666,11 @@ function controlExcelLectura(clave, caja) {
   caja.innerHTML = `<div class="excel-hoja">
     <div><h5>Resultado · ${nombre(clave)}</h5>
       <dl>${fila("Ingresos", nombre(actual.fuente), actual.ingresos)}
-      ${fila("Gastos", nombre(clave), -actual.gastos)}
+      <div><dt class="excel-lector">Gastos</dt><dd class="excel-detalle"><details class="excel-gastos">
+        <summary><span>Gastos<small>${nombre(clave)} · Desglose</small></span><strong>${cifra(-actual.gastos)}</strong></summary>
+        <p class="excel-privado">Muestra las cifras para revisar las partidas.</p>
+        <div class="excel-conciliacion"></div>
+      </details></dd></div>
       ${fila("Resultado del mes", "Ingresos menos gastos", actual.resultado)}</dl>
     </div>
     <div><h5>Variación acumulada</h5>
@@ -4659,6 +4702,15 @@ function controlExcelLectura(clave, caja) {
       <p>Se usan todas las partidas del plan guardado, sin ajustes ni datos reales. Los extremos diarios siguen en la simulación.</p>
     </details>`;
   controlExcelBase(caja, actual);
+  const gastos = caja.querySelector(".excel-gastos");
+  gastos.addEventListener("toggle", () => {
+    if (!gastos.open || gastos.querySelector(".excel-conciliacion").hasChildNodes()) return;
+    try {
+      controlExcelGastos(meses.at(-1), gastos);
+    } catch {
+      gastos.querySelector(".excel-conciliacion").textContent = "No se pudo leer el desglose. El plan sigue disponible.";
+    }
+  });
 }
 
 function previsionControlReferenciaHtml(mes, datos) {
@@ -5033,7 +5085,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel2";
+  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel3";
   document.head.append(css);
 }
 

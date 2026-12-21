@@ -269,3 +269,18 @@ bloquea el trabajo de Agenda ni de las pantallas F3-F7.
 ## Lectura opcional de arrastres
 
 [Reglas de la hoja, diferencias y criterios de diseño](EXCEL_UX.md). Continúa pendiente la equivalencia por partida y saldo absoluto.
+
+## Bloque 3 · correspondencia provisional de gastos
+
+La clave técnica identifica la partida. El número de fila de origen (`row.row` en la estructura de demostración) propone el destino. Un nombre, el orden de presentación o la sección jamás bastan. Una partida personalizada sin origen verificable queda sin asignar. La misma clave repetida o dos partidas para una fila computable apartan todas las implicadas del subtotal. El plan mantiene sus importes.
+
+| Entrada sintética | Destino | Resultado firmado |
+|---|---|---|
+| 15 y 38 con 0,10 y 0,20 | 39 | −0,30 |
+| 41 y 57 con 12,31 y −2,01 | 58 | −10,30 |
+| 61 y 89 con 0 y 3,14 | 90 | −3,14 |
+| 96 con 7,79 | Solo plan | −7,79 |
+| 39 + 58 + 90 | 98 provisional | −13,74 |
+| Plan firmado menos subtotal | Diferencia | −7,79 |
+
+La prueba reproducible está en `tests/control-excel-conciliacion.test.cjs`. Un grupo vacío carece de importe. El cero explícito sí cuenta. Sin líneas identificadas no hay diferencia calculable. Si hay cobertura parcial se muestra el subtotal conocido. Ni una diferencia cero ni una coincidencia estructural demuestran paridad. Falta contrastar los identificadores y las 104 columnas con el libro privado. Se mantienen los orígenes mensuales de 13 y el arrastre de 102–104.
