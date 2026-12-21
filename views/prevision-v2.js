@@ -4569,6 +4569,55 @@ function previsionControlCifra(n) {
 }
 
 /** Bloque «Original · Previsión vigente · Real» del mes elegido, con la desviación frente al original. */
+// Filas 13 y 102–104. E3 se cancela al mostrar variaciones respecto al inicio.
+function controlExcelSerie(plan) {
+  const serie = [];
+  for (const [i, mes] of plan.entries()) {
+    const anterior = serie[i - 1];
+    if (![mes.ingresos, mes.gastos].every(Number.isFinite)
+      || (anterior && previousBudgetMonthKey(mes.key) !== anterior.key)) return [];
+    const fuente = plan[Math.max(0, i - 1)];
+    const resultado = round2(fuente.ingresos - mes.gastos);
+    serie.push({
+      key: mes.key, fuente: fuente.key, ingresos: fuente.ingresos, gastos: mes.gastos, resultado,
+      maximo: round2((anterior?.maximo ?? 0) + resultado),
+      minimo: round2((anterior?.minimo ?? 0) + (anterior?.ingresos ?? 0) - mes.gastos),
+    });
+  }
+  return serie;
+}
+
+function controlExcelLectura(clave) {
+  const meses = cuadroMandosAllMonths().filter(m => Number.isInteger(m.planningIndex) && m.key <= clave);
+  const serie = controlExcelSerie(meses.map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) })));
+  const actual = serie.at(-1);
+  if (!actual || actual.key !== clave) return "<p>Hace falta una serie de meses consecutivos del plan hasta este mes.</p>";
+  const nombre = k => escapeHtml(planV2MonthName(k));
+  const cifra = previsionControlCifra;
+  const previo = serie.at(-2);
+  const fila = (titulo, origen, importe) => `<div><dt>${titulo}<small>${origen}</small></dt><dd>${cifra(importe)}</dd></div>`;
+  return `<div class="excel-hoja">
+    <div><h5>Resultado · ${nombre(clave)}</h5>
+      <dl>${fila("Ingresos", nombre(actual.fuente), actual.ingresos)}
+      ${fila("Gastos", nombre(clave), -actual.gastos)}
+      ${fila("Resultado del mes", "Ingresos menos gastos", actual.resultado)}</dl>
+    </div>
+    <div><h5>Variación acumulada</h5>
+      <p>Desde el inicio de ${nombre(serie[0].key)}, sin sumar el saldo inicial.</p>
+      <dl>${fila("Máx. de la hoja", "Con los ingresos aplicados", actual.maximo)}
+      ${fila("Mín. de la hoja", "Antes de esos ingresos", actual.minimo)}</dl>
+    </div>
+    </div>
+    <details class="excel-pasos"><summary>Cómo se calcula el arrastre</summary>
+      <p>La primera columna usa sus propios ingresos. A partir de la segunda, cada columna toma los del mes anterior. Los gastos siempre son del mes seleccionado.</p>
+      <dl>${fila("Máx. anterior", previo ? nombre(previo.key) : "Inicio de la serie", previo?.maximo ?? 0)}
+      ${fila("Mín. anterior", previo ? nombre(previo.key) : "Inicio de la serie", previo?.minimo ?? 0)}
+      ${fila("Ingresos para el mínimo", previo ? nombre(previo.fuente) : "Sin columna anterior", previo?.ingresos ?? 0)}</dl>
+      <p>El máximo suma el resultado al máximo anterior. El mínimo suma al mínimo anterior los ingresos de la columna anterior y descuenta los gastos actuales.</p>
+      <p>Se usan todas las partidas del plan guardado, sin ajustes ni datos reales. Los extremos diarios siguen en la simulación.</p>
+    </details>`;
+}
+
 function previsionControlReferenciaHtml(mes, datos) {
   const original = previsionControlReferenciaCargar().meses[mes.key] || null;
   const vigente = previsionControlVigente(mes);
@@ -4596,6 +4645,10 @@ function previsionControlReferenciaHtml(mes, datos) {
   const baseTexto = { real: "real − original", vigente: "previsión vigente − original", "sin-referencia": "sin referencia", "sin-dato": "sin dato con que comparar" };
   return `<section class="control-referencia" aria-labelledby="controlRefTitulo" data-control-referencia>
     <h4 id="controlRefTitulo" class="control-ref-titulo">Original, previsión vigente y real · ${escapeHtml(planV2MonthName(mes.key))}</h4>
+    <details class="excel-control" data-excel-mes="${escapeHtml(mes.key)}">
+      <summary><span>Como en Excel<small>Plan guardado · arrastre mensual</small></span></summary>
+      <div data-excel-lectura></div>
+    </details>
     <div class="control-ref-bloques">
       ${bloque("original", "Original", subOriginal, original
         ? CONTROL_REFERENCIA_METRICAS.map(([k]) => dd(k, original[k], k === "resultado" ? "" : "simulado")).join("")
@@ -4937,7 +4990,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2";
+  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel1";
   document.head.append(css);
 }
 
@@ -5075,6 +5128,16 @@ function previsionControlInit() {
     } else matriz.querySelector("select")?.focus({ preventScroll: true });
     previsionControlAnuncia(`Mostrando ${planV2MonthName(previsionControlClave)}.${aviso}`);
   };
+  vista.addEventListener("toggle", event => {
+    const hoja = event.target;
+    if (!hoja.open || !hoja.matches("[data-excel-mes]")) return;
+    const caja = hoja.querySelector("[data-excel-lectura]");
+    try {
+      caja.innerHTML = controlExcelLectura(hoja.dataset.excelMes);
+    } catch {
+      caja.textContent = "No se pudo leer el plan. La simulación sigue disponible.";
+    }
+  }, true);
   vista.addEventListener("change", (event) => {
     if (event.target.matches("[data-control-mes]")) cambiaMes(event.target.value, "selector");
   });

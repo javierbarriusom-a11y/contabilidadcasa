@@ -381,3 +381,7 @@ dos fuentes, 3407553d); se mantiene la barra vigente y falta verificar los seis 
 paridad. **D3** (resumen plegable): pendiente de evidencia específica. La equivalencia con la hoja (§11 de `F2_MATRIZ_CONTROL_EXCEL.md`) no se
 da por validada. Nada se activa por
 defecto sin autorización escrita específica.
+
+## Control · vista opcional Como en Excel
+
+[Alcance, recorrido y siguientes entregas](EXCEL_UX.md). Verificación en tests/f2-control-referencia.spec.cjs, incluido el arrastre al cambiar de año.

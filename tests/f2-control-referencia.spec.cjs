@@ -262,3 +262,52 @@ test("F2 · referencia original: restaurar (camino de Ajustes) una copia con el 
   await expect.poll(() => page.evaluate(() => localStorage.getItem(storageKey("control-referencia-original")))).toBe(antes);
   expect(errores).toEqual([]);
 });
+
+for (const width of [390, 1440]) {
+  test(`Control · Como en Excel conserva la simulación y la privacidad a ${width} px`, async ({ page }) => {
+    test.setTimeout(120000);
+    await preparar(page, width);
+    await abrirControlEnMes(page);
+    const hoja = panel(page).locator("[data-excel-mes]");
+    const antes = await original(page);
+    const saldo = await valor(page, "vigente", "maximo").innerText();
+    await hoja.locator("summary").first().focus();
+    await page.keyboard.press("Enter");
+    await expect(hoja.locator(".excel-hoja")).toContainText("enero 2027");
+    await expect(hoja).toContainText("diciembre 2026");
+    await sinDesborde(page, width);
+    await hoja.locator(".excel-pasos summary").click();
+    await expect(hoja).toContainText("noviembre 2026");
+    expect(await valor(page, "vigente", "maximo").innerText()).toBe(saldo);
+    const axe = await new AxeBuilder({ page }).include("[data-excel-mes]").analyze();
+    expect(axe.violations.map(v => v.id)).toEqual([]);
+    await page.locator("#ocultarCifrasToggle").click();
+    await expect(hoja).not.toContainText(/\d\s€/);
+    await expect(hoja.locator("dd").first()).toContainText("••• €");
+    expect(await original(page)).toEqual(antes);
+    await sinDesborde(page, width);
+  });
+}
+
+test("Control · arrastre de la hoja, transición de año, céntimos y huecos", async ({ page }) => {
+  await preparar(page, 390);
+  await abrirControlEnMes(page);
+  const cuentas = await page.evaluate(() => {
+    const plan = [
+      { key: "2026-12", ingresos: 100.12, gastos: 40 },
+      { key: "2027-01", ingresos: 230, gastos: 50 },
+      { key: "2027-02", ingresos: 0, gastos: 300 },
+    ];
+    return [
+      controlExcelSerie(plan).map(m => [m.resultado, m.maximo, m.minimo]),
+      controlExcelSerie([plan[0], plan[2]]),
+      controlExcelSerie([{ ...plan[0], ingresos: null }]),
+    ];
+  });
+  expect(cuentas).toEqual([[[60.12, 60.12, -40], [50.12, 110.24, 10.12], [-70, 40.24, -189.76]], [], []]);
+  await page.locator("#ocultarCifrasToggle").click();
+  const hoja = panel(page).locator("[data-excel-mes]");
+  await hoja.locator("summary").first().click();
+  await expect(hoja.locator("dd").first()).toContainText("••• €");
+  await expect(hoja).not.toContainText(/\d\s€/);
+});

@@ -461,3 +461,76 @@
   outline: 2px solid var(--e19-focus, currentColor);
   outline-offset: -2px;
 }
+
+#control-cuentas .excel-control {
+  margin: 12px 0;
+  border: 1px solid var(--e19-border);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+#control-cuentas .excel-control summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 46px;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+#control-cuentas .excel-control > summary {
+  background: #102f46;
+  color: #fff;
+  border-radius: 12px;
+  font-size: 1.0625rem;
+}
+#control-cuentas .excel-control summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 5px 4px;
+}
+#control-cuentas .excel-control > summary::after { color: #ff9986; }
+#control-cuentas .excel-control[open] > summary::after,
+#control-cuentas .excel-pasos[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+#control-cuentas .excel-control summary:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+#control-cuentas .excel-control small { display: block; font-size: .84375rem; font-weight: 400; }
+#control-cuentas .excel-control summary small { color: #d3e6ee; }
+#control-cuentas .excel-hoja {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr));
+  gap: 16px;
+  padding: 16px;
+}
+#control-cuentas .excel-hoja h5 { margin: 0 0 8px; font-size: 1rem; text-transform: none; letter-spacing: normal; }
+#control-cuentas .excel-control dl { margin: 0; }
+#control-cuentas .excel-control dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--e19-border);
+}
+#control-cuentas .excel-control dt { flex: 1 1 120px; font-weight: 600; }
+#control-cuentas .excel-control dd { margin: 0 0 0 auto; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+#control-cuentas .excel-hoja > div:first-child dl > div:last-child {
+  background: var(--e19-surface-sunken);
+  padding: 12px;
+  border-radius: 8px;
+  border: 0;
+  box-shadow: inset 4px 0 #f47763;
+}
+#control-cuentas .excel-pasos { border-top: 1px solid var(--e19-border); }
+#control-cuentas .excel-pasos dl, #control-cuentas .excel-pasos p { margin: 0 16px 14px; }
+#control-cuentas .excel-hoja > div { display: flex; flex-direction: column; }
+#control-cuentas .excel-hoja dl { margin-top: auto; }
+#control-cuentas .excel-control { scroll-margin-block: 80px 150px; }
