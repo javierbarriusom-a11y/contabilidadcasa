@@ -5,7 +5,8 @@ pantallas. Datos ficticios. Sin número N nuevo.
 
 ## Respuesta corta
 
-- **Hoy no hay doble descuento por esta vía.** Seguros, objetivos con fecha, la Renta y los cargos «cada N meses» no entran en la previsión de caja.
+- **No hay doble descuento en las fuentes ensayadas.** Seguros, objetivos con fecha y cargos «cada N meses» no entran en la previsión de caja. La Renta
+  figura sin importe y tampoco tiene movimiento. Deuda y documentos no se han ensayado.
 - **El riesgo actual es el contrario.** Un vencimiento que no está en el plan de gastos no se resta: la previsión puede ser optimista.
 - **El doble descuento aparecería al construir PV-8** si se añadieran como salidas sin un vínculo que acredite que ya están en el plan.
 
@@ -19,12 +20,17 @@ pantallas. Datos ficticios. Sin número N nuevo.
 | Renta | calendario E15, cada junio | Sí, sin importe | No |
 | Cargo «cada N meses» | `movementActionTypes` y su último cargo | Sí, y avisa si falta en el plan | No |
 
-Comprobado en navegador: al añadir los cuatro últimos a la vez, ningún saldo diario cambia ni un céntimo. Al añadir la partida al plan, marzo baja
-exactamente su importe; añadir después el mismo seguro al inventario no lo vuelve a restar.
+Comprobado en navegador, forzando un cálculo nuevo del motor en cada paso:
+
+- **Seguro, objetivo y cargo periódico, añadidos uno a uno.** Tras cada uno, todos los días siguen idénticos al céntimo: cierre y mínimo entre movimientos
+  del total, de la corriente y del ahorro. Al comparar por separado, una compensación entre fuentes no puede ocultar una diferencia.
+- **Partida del plan.** Marzo baja exactamente su importe. Añadir después el mismo seguro al inventario no lo vuelve a restar.
+- **Renta, observación estática.** La pone el calendario cada junio, sin importe, ya antes de comparar. No se puede añadir ni quitar, así que no hay un
+  antes y un después: solo se comprueba que figura y que ningún movimiento de la previsión la representa.
 
 El mapa solo dice «falta en el plan» para los cargos periódicos. De un seguro que no está en el plan no avisa de que la previsión no lo cuenta.
 
-No revisado: las cuotas de deuda y los documentos con fecha (N92), que no están en ninguna de estas fuentes.
+**Límites.** No se han ensayado las cuotas de deuda ni los documentos con fecha (N92). El escenario es el de la demo con datos ficticios.
 
 ## Por qué los emparejadores actuales no acreditan identidad
 
@@ -45,16 +51,20 @@ una cifra en pantalla.
 Un vencimiento no guarda ningún vínculo con su partida. «Ya incluido» exige `serie` y mes de origen, y hoy solo se pueden deducir por parecido. Por eso,
 con los datos actuales casi todo sería «Revisar coincidencias» o «Sin coincidencia» hasta que el hogar vincule cada vencimiento.
 
-Propuesta, sin construir:
+## Arquitectura acordada (Codex, #910, 22/12)
 
-1. Función pura nueva que clasifique en única, ambigua, ninguna o no comprobable, y que no reutilice un movimiento. `cotejar` se conserva igual.
-2. Vínculo explícito vencimiento → serie, elegido por el hogar y con deshacer. Es un dato nuevo: ha de ir en la copia y en la nube.
-3. Vista de solo lectura con esos estados.
+1. **Primero, un clasificador puro de solo lectura** que devuelva candidatos y no reutilice un movimiento. `cotejar` se conserva para quienes ya lo usan.
+2. **Después, el vínculo explícito**, en una colección versionada del estado canónico del hogar. Origen: tipo, id y mes de origen. Destino: serie y mes
+   original. Nunca por texto, importe o fecha efectiva.
+3. Antes de escribir nada: unicidad en ambos sentidos, referencias huérfanas, compatibilidad de cuenta, divisa y céntimos, migración vacía, deshacer,
+   copia, restauración y conflictos de sincronización. Sin identificador fiable queda «No se puede comprobar». **Todavía no se crea almacenamiento.**
+4. **Seguros:** sin aviso categórico, porque pueden estar incluidos en otra partida. Texto propuesto dentro de PV-8: «No se ha podido confirmar si este
+   seguro está incluido en la previsión».
 
-## Decisiones abiertas
+## Decisiones abiertas (propietario)
 
-- **Codex:** dónde se guarda el vínculo y si el aviso «la previsión no lo cuenta» para seguros va antes que PV-8.
-- **Propietario:** corregir el total del mapa anual cambia una cifra visible; ese aviso y la vista nueva necesitan su aprobación visual.
+- Corregir el total del mapa anual, que cambia una cifra visible.
+- Aprobación visual de cualquier cambio de producto de PV-8.
 
 ## Pruebas
 
