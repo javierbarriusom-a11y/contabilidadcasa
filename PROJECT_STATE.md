@@ -130,6 +130,21 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 [`docs/historial/PROJECT_STATE_2026-11-19.md`](docs/historial/PROJECT_STATE_2026-11-19.md) el 14 de diciembre de 2026
 (el documento había llegado a 121 entradas).
 
+## Cierre de sesión — 22 de diciembre de 2026 · año natural, auditoría y coordinación
+
+Claude Code verificó en Pages el SHA de cada entrega antes y después de los recorridos sintéticos a 390 y 1440 px.
+
+| Entrega | SHA publicado | CI | Recorridos |
+|---|---|---|---|
+| #903 · Año natural | 899e544f | [Verde](https://github.com/javierbarriusom-a11y/contabilidadcasa/actions/runs/50986136676) | 33/33 |
+| #904 · Auditoría | a0d31ac5 | [Verde](https://github.com/javierbarriusom-a11y/contabilidadcasa/actions/runs/50993066349) | 35/35 |
+| #905 · Coordinación | aec045d6 | [Verde](https://github.com/javierbarriusom-a11y/contabilidadcasa/actions/runs/50999406435) | 35/35 |
+
+Las 43 pruebas financieras locales incluyen la serie sintética de 104 meses. La equivalencia con el libro privado sigue sin acreditar.
+La autorización especial terminó con #904. Rige el [reparto de equipos](docs/REPARTO_EQUIPOS.md).
+Al corte, #906 espera aprobación visual y PV-3 separa la validación de importes de la interfaz de Agenda.
+[Decisión de importes, prioridades y procedencia](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7939486008).
+
 ## Cierre de sesión — 20 de diciembre de 2026: ampliación de «Comparar meses» (ventana 3/6/12 y año anterior/siguiente; alcance aprobado por Codex)
 
 - **Encargo:** la ampliación propuesta por Claude y aprobada por Codex (literal en `docs/rediseno/F2_MATRIZ_CONTROL_EXCEL.md` §10): conmutador 3/6/12 (`role="group"`, `aria-pressed`; por defecto 3 y 3 ante un valor inválido) con la ventana en la URL (`#control-cuentas?mes=AAAA-MM&ventana=N`) y en `history.state`, nunca en almacenamiento; con 12, solo las filas del resultado y «Ver detalle» (`aria-expanded`) para las 17, conservado al cambiar de año; «‹ Año anterior» / «Año siguiente ›» (±12, misma función que el selector y las cabeceras), desactivados con su motivo escrito si el plan no tiene el destino, con foco útil y el límite anunciado; el mes elegido visible en móvil; intervalo y año de cada columna. Fuera: acumulado, rango libre y exportación.
