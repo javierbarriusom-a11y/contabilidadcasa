@@ -773,3 +773,52 @@ for (const width of [390, 1440]) {
     ]);
   });
 }
+
+for (const width of [390, 1440]) {
+  test(`Control · auditoría anual con ojo previo, importes largos y recuperación a ${width} px`, async ({ page }) => {
+    test.setTimeout(180000);
+    await preparar(page, width);
+    await abrirControlEnMes(page);
+    const ojo = page.locator("#ocultarCifrasToggle");
+    await ojo.click();
+    const hoja = panel(page).locator("[data-excel-mes]");
+    await hoja.locator("summary").first().press("Enter");
+    // Una fuente sintética permite simular la caída de un año sin tocar el plan guardado.
+    await page.evaluate(() => {
+      const leer = previsionControlPlanGuardado;
+      previsionControlPlanGuardado = (mes) => {
+        if (mes.key === "2028-01") throw new Error("Fallo sintético");
+        if (mes.key === "2027-01") return { ingresos: 0, gastos: 123456789012.99, resultado: -123456789012.99 };
+        return leer(mes);
+      };
+    });
+    const abrir = hoja.locator("[data-excel-anual]");
+    await abrir.press("Enter");
+    const anual = hoja.locator(".excel-ano");
+    const ano = anual.locator("select");
+    const enero = anual.locator('[data-excel-fila="2027-01"]');
+    await expect(enero.locator("[data-excel-resultado]")).toBeHidden();
+    expect(await anual.innerText()).not.toContain("€");
+    await ojo.click();
+    await expect(enero.locator("[data-excel-resultado]")).toBeVisible();
+    await expect(enero.locator("[data-excel-resultado] strong")).toHaveText(/^-.*[,]\d\d\s*€/);
+    await sinDesborde(page, width);
+    expect(await anual.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await ano.selectOption("2028");
+    await expect(anual.getByRole("alert")).toContainText("No se pudo leer el año");
+    await expect(anual.locator("[data-excel-fila]")).toHaveCount(0);
+    await ano.selectOption("2027");
+    await expect(enero.locator("[data-excel-resultado]")).toBeVisible();
+    await anual.locator("[data-excel-inicio]").press("Enter");
+    await expect(abrir).toBeFocused();
+    const campo = hoja.getByLabel(/Saldo al 1 de/);
+    await campo.fill("12,34");
+    await abrir.press("Enter");
+    await anual.locator('[data-excel-detalle="2027-02"]').press("Enter");
+    await expect(campo).toHaveValue("");
+    await hoja.locator("[data-excel-volver]").press("Enter");
+    await anual.locator("[data-excel-inicio]").press("Enter");
+    await expect(campo).toHaveValue("");
+    await expect(panel(page).locator("select[data-control-mes]")).toHaveValue(MES);
+  });
+}

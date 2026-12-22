@@ -1,5 +1,9 @@
 # Control · Como en Excel
 
+## Bloque 7 · auditoría financiera y de uso
+
+La [auditoría reproducible](AUDITORIA_EXCEL_SERIE.md) comprueba las reglas de la aplicación con datos sintéticos. La equivalencia con el libro privado sigue pendiente.
+
 ## Bloque 6 · año natural
 
 Como en Excel ofrece una vista de año natural con selector de año y los 12 meses. Resultados y origen de ingresos quedan visibles en la vista anual. Al abrir el detalle de un mes, volver devuelve al mismo año y restaura el foco en el mes de origen.
