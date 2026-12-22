@@ -27,6 +27,7 @@ const EXCLUDED = {
   e13SavedScenarios: "copia espejo de scenarioSettings.e13SavedScenarios, que ya viaja en la copia",
   "financeDashboard:workbookOverride:v1": "el libro; la copia lo lleva como workbookData",
   // Preferencias y marcas de este dispositivo, no datos del hogar.
+  "financeDashboard:guardado-atomico": "marca técnica del guardado «todo o nada» (prueba de concepto, la app aún no la carga): qué operación quedó a medias en este navegador; sin datos del hogar, y restaurarla en otro equipo sería un error",
   "migration:variable-operational-1750-from-2026-06-v2": "marca de migración ya aplicada",
   "dex5-first-use-at": "fecha de primer uso de este navegador (guía de primeros pasos)",
   "dex5-onboarding-dismissed": "preferencia de este navegador",
