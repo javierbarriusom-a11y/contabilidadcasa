@@ -4717,6 +4717,82 @@ function controlExcelAjuste(caja, mes, actual) {
   apertura.addEventListener("input", actualizar);
 }
 
+// Cada corte parte del origen del plan, incluso al cambiar de año.
+// Un hueco invalida el arrastre posterior sin retirar los meses anteriores.
+function controlExcelAnual(ano, plan) {
+  const cifra = previsionControlCifra;
+  const fila = (clave) => {
+    const indice = plan.findIndex(m => m.key === clave);
+    const mes = indice < 0 ? null : controlExcelSerie(plan.slice(0, indice + 1)).at(-1);
+    const nombre = escapeHtml(planV2MonthName(clave));
+    if (!mes) return `<li data-excel-fila="${clave}"><span>${nombre}</span>
+      <strong>${indice < 0 ? "Sin datos" : "Sin arrastre"}</strong></li>`;
+    return `<li data-excel-fila="${clave}">
+      <button type="button" data-excel-detalle="${clave}"><span class="excel-lector">Ver detalle de </span>${nombre}</button>
+      <span data-excel-origen>Ingresos de ${escapeHtml(planV2MonthName(mes.fuente))}</span>
+      <span class="excel-edicion" data-excel-resultado>Resultado <strong>${cifra(mes.resultado)}</strong></span>
+      <span class="excel-edicion" data-excel-maximo>Máximo <strong>${cifra(mes.maximo)}</strong></span>
+      <span class="excel-edicion" data-excel-minimo>Mínimo <strong>${cifra(mes.minimo)}</strong></span>
+    </li>`;
+  };
+  return Array.from({ length: 12 }, (_, i) => fila(`${ano}-${String(i + 1).padStart(2, "0")}`)).join("");
+}
+
+function controlExcelConsulta(clave, caja) {
+  const meses = cuadroMandosAllMonths().filter(m => Number.isInteger(m.planningIndex));
+  const anos = new Set([clave.slice(0, 4), ...meses.map(m => m.key.slice(0, 4))]);
+  caja.innerHTML = `<div class="excel-nav">
+      <button type="button" data-excel-anual>Ver año natural</button>
+    </div>
+    <div data-excel-mensual></div>
+    <div class="excel-ano" hidden>
+      <div class="excel-nav">
+        <label>Año natural <select data-excel-ano>${[...anos].sort().map(a =>
+          `<option${a === clave.slice(0, 4) ? " selected" : ""}>${escapeHtml(a)}</option>`).join("")}</select></label>
+        <button type="button" data-excel-inicio>Volver a ${escapeHtml(planV2MonthName(clave))}</button>
+      </div>
+      <p>Elige un mes para ver el detalle. Al cambiar de mes se borran los importes manuales.</p>
+      <p>Máximo y mínimo son variaciones desde el inicio del plan, sin saldo inicial ni ajustes. Si falta un mes, los siguientes quedan sin arrastre.</p>
+      <p class="excel-privado">Muestra las cifras para consultar los resultados.</p>
+      <ol aria-label="Resultados mensuales"></ol>
+    </div>`;
+  const mensual = caja.querySelector("[data-excel-mensual]");
+  const anual = caja.querySelector(".excel-ano");
+  const selector = anual.querySelector("select");
+  const lista = anual.querySelector("ol");
+  const boton = caja.querySelector("[data-excel-anual]");
+  let actual = clave;
+  let origen;
+  const pintar = () => {
+    const plan = meses.filter(m => m.key.slice(0, 4) <= selector.value)
+      .map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) }));
+    lista.innerHTML = controlExcelAnual(selector.value, plan);
+  };
+  const abrirMes = (key, desde) => {
+    if (actual !== key) controlExcelLectura(key, mensual);
+    actual = key;
+    origen = desde;
+    boton.toggleAttribute("data-excel-volver", !!origen);
+    boton.textContent = origen ? `Volver al año ${selector.value}` : "Ver año natural";
+    anual.hidden = true;
+    mensual.hidden = boton.parentElement.hidden = false;
+    boton.focus();
+  };
+  boton.addEventListener("click", () => {
+    if (!lista.childElementCount) pintar();
+    mensual.hidden = boton.parentElement.hidden = true;
+    anual.hidden = false;
+    (origen || selector).focus();
+  });
+  selector.addEventListener("change", pintar);
+  anual.querySelector("[data-excel-inicio]").addEventListener("click", () => abrirMes(clave));
+  lista.addEventListener("click", event => {
+    const desde = event.target.closest("[data-excel-detalle]");
+    if (desde) abrirMes(desde.dataset.excelDetalle, desde);
+  });
+  controlExcelLectura(clave, mensual);
+}
+
 function controlExcelLectura(clave, caja) {
   const meses = cuadroMandosAllMonths().filter(m => Number.isInteger(m.planningIndex) && m.key <= clave);
   const serie = controlExcelSerie(meses.map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) })));
@@ -5186,7 +5262,7 @@ function previsionControlCss() {
   const css = document.createElement("link");
   css.id = "controlCuentasCss";
   css.rel = "stylesheet";
-  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel5";
+  css.href = "control-cuentas.css?v=20261220f2cm2-cmp2excel6";
   document.head.append(css);
 }
 
@@ -5329,7 +5405,7 @@ function previsionControlInit() {
     if (!hoja.open || !hoja.matches("[data-excel-mes]")) return;
     const caja = hoja.querySelector("[data-excel-lectura]");
     try {
-      if (!caja.childElementCount) controlExcelLectura(hoja.dataset.excelMes, caja);
+      if (!caja.childElementCount) controlExcelConsulta(hoja.dataset.excelMes, caja);
     } catch {
       caja.textContent = "No se pudo leer el plan. La simulación sigue disponible.";
     }
