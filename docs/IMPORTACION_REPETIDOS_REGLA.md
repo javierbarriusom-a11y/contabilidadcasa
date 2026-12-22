@@ -1,11 +1,11 @@
 # Importar extractos · regla para cargos repetidos (22/12/2026)
 
-Traduce dos decisiones del propietario (22/12/2026) a una función aislada, `canonical-importar-repetidos.js`. **Ninguna pantalla la carga.** No cambia cómo se
-importa hoy ni toca lo guardado. Problema de partida: `docs/IMPORTACION_IDENTIDAD_DIAGNOSTICO.md`.
+La regla vive en `canonical-importar-repetidos.js`; la pantalla, en `importar-repetidos-ui.js`. Las usan la revisión de Importar y el asistente de siempre
+(paso 3). Lo ya guardado no cambia ni se migra. Problema de partida: `docs/IMPORTACION_IDENTIDAD_DIAGNOSTICO.md`.
 
 ## Decisiones
 
-1. Dos filas idénticas en un mismo extracto: se guardan las dos y se avisa.
+1. Dos filas idénticas en un mismo extracto: se guardan las dos y se avisa. Se puede elegir «Guardar solo uno».
 2. Extractos que se solapan y no se sabe si un cargo es el mismo: se pregunta antes de guardar, con el efecto en cargos y total.
 
 ## Regla
@@ -42,21 +42,30 @@ fecha u otro importe invalida las filas de ese grupo: es prudente y hoy no tiene
 **Respuestas.** La general es «mismos» o «distintos»; un número solo vale para un cargo concreto. Una respuesta dirigida a algo que no se pregunta impide
 confirmar, para no perder un cargo por una clave mal escrita.
 
+**Dos datos opcionales.** `mismaOperacion`: quien llama afirma que esa guardada es la misma operación. `unicos`: identidades de las que solo se guarda una.
+
 **Qué devuelve.** Estado y motivo por fila, grupos, cargos que entran y su total, repetidas para el aviso y efecto de cada respuesta. `listo` es falso
 mientras quede una duda, una fila no válida o una suma inexacta.
 
-## Antes de activarla
+## Cómo está conectada
 
-1. **`mergeTransactions` seguiría uniendo las idénticas.** Hace falta un identificador propio por movimiento. Sin él, esta regla no tiene efecto.
-   También descarta sin avisar las filas sin concepto: hay que resolverlo antes.
-2. **Cuentas.** Hoy `account` suele ser el nombre del banco, a veces supuesto. No acredita nada. Falta una lista de cuentas concretas y guardar la procedencia.
-3. **Extractos completos.** Hoy la app no puede acreditarlo. **Hasta entonces, todo cargo idéntico a otro ya guardado en la misma cuenta se preguntará,** en
-   una sola pregunta por importación.
-4. **El libro** aparta hoy el segundo cargo idéntico de la misma cuenta. Debe aceptarlo si aquí se aceptó.
-5. **Recibos y partidas:** ninguna referencia puede apoyarse en el orden de las filas idénticas.
-6. **Parecidos no idénticos** (otra fecha o saldo): siguen con la pregunta actual. Esta regla no los cubre.
-7. **Pantalla:** el aviso y la pregunta necesitan la aprobación visual del propietario.
+1. **Copias.** Las idénticas que entran llevan número de copia (`docs/CARGOS_IDENTICOS.md`). Se numera contando lo guardado, sea de la cuenta que sea: importar
+   un banco no borra el cargo igual del otro.
+2. **Cuándo no se pregunta.** Si la fila guardada y la del extracto traen saldo y es el mismo, son la misma operación, salvo que sus cuentas se contradigan.
+   Es un criterio de dirección de producto: sin él, volver a importar un mes preguntaría por todas sus filas.
+3. **Cuándo se pregunta.** Fila idéntica sin saldo, o con el mismo saldo en otra cuenta. La app no acredita cuentas ni extractos completos: esas dos vías de la
+   tabla no se usan todavía.
+4. **Una guardada explica una sola fila.** Vale también para el descarte automático de duplicados.
+5. **«Posible duplicado»** no avisa de una copia que se decidió conservar.
+6. **La respuesta** se guarda con el extracto a medias y sobrevive a recargar.
+
+## Pendiente
+
+- **Las filas sin concepto** se descartan sin avisar, como antes.
+- **Parecidos no idénticos** (otra fecha, otro saldo): siguen con la pregunta de siempre.
+- **Una versión antigua de la app en otro dispositivo** no conoce el número y, si importa allí, volvería a unir las copias. Se actualiza al recargar.
+- **Los otros importadores** (Datos y Registrar clásico, por libro completo) no preguntan. Tampoco borran copias.
 
 ## Pruebas
 
-`tests/canonical-importar-repetidos.test.cjs`, con movimientos inventados.
+`tests/canonical-importar-repetidos.test.cjs`, y `tests/importar-repetidos.spec.cjs` (por la pantalla), con movimientos inventados.

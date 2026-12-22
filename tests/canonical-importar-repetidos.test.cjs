@@ -1,5 +1,5 @@
 "use strict";
-// Regla de cargos repetidos al importar (22/12/2026, docs/IMPORTACION_REPETIDOS_REGLA.md). Movimientos INVENTADOS. Ninguna pantalla carga el módulo.
+// Regla de cargos repetidos al importar (22/12/2026, docs/IMPORTACION_REPETIDOS_REGLA.md). Movimientos INVENTADOS.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -18,7 +18,7 @@ test("dos filas idénticas del mismo extracto entran las dos y se avisa", () => 
   const r = pedir({ entrantes: [cargo(), cargo(), cargo({ amount: -7 })] });
   assert.equal(r.listo, true);
   assert.deepEqual(r.entran, { cargos: 3, centimos: -10700 });
-  assert.deepEqual(r.repetidas, [{ clave: identidad(cargo()), indices: [0, 1], estado: "nueva", motivo: "nueva", centimos: -5000, enFichero: 2, guardadas: 0, yaEstaban: 0, nuevas: 2 }]);
+  assert.deepEqual(r.repetidas, [{ clave: identidad(cargo()), indices: [0, 1], estado: "nueva", motivo: "nueva", centimos: -5000, enFichero: 2, cuentan: 2, dudosa: false, guardadas: 0, yaEstaban: 0, nuevas: 2 }]);
 });
 
 test("reimportar un periodo demostrado no duplica nada y no pregunta, también con cargos idénticos", () => {
@@ -184,6 +184,34 @@ test("no cambia lo que recibe y el orden de las filas no altera cuántas entran"
   assert.deepEqual(estados(uno), estados(otro).reverse());
 });
 
-test("ninguna pantalla lo carga", () => {
-  for (const f of ["index.html", "service-worker.js"]) assert.equal(fs.readFileSync(path.join(__dirname, "..", f), "utf8").includes("canonical-importar-repetidos"), false);
+test("si quien llama demuestra que una guardada es la misma operación, no se pregunta; lo que sobra entra", () => {
+  const sin = clasificar({ guardados: [cargo()], entrantes: [cargo(), cargo()], identidad, cuentaDe: () => null });
+  assert.equal(sin.dudosos.pendientes, 1);
+  const con = clasificar({ guardados: [cargo()], entrantes: [cargo(), cargo()], identidad, cuentaDe: () => null, mismaOperacion: () => true });
+  assert.deepEqual([con.dudosos.grupos, con.grupos[0].yaEstaban, con.grupos[0].nuevas, con.entran.cargos], [0, 1, 1, 1]);
+});
+
+test("una guardada demostrada y otra dudosa: solo se pregunta por la que falta por explicar", () => {
+  const [a, b] = [{ ...cargo(), segura: true }, cargo()];
+  const base = { guardados: [a, b], entrantes: [cargo(), cargo()], identidad, cuentaDe: () => null, mismaOperacion: (previa) => Boolean(previa.segura) };
+  const r = clasificar(base);
+  assert.deepEqual([r.dudosos.siMismos.cargos, r.dudosos.siDistintos.cargos, r.grupos[0].yaEstaban], [0, 1, null]);
+  assert.equal(clasificar({ ...base, decision: "distintos" }).grupos[0].nuevas, 1);
+  assert.equal(clasificar({ ...base, decision: "mismos" }).grupos[0].nuevas, 0);
+});
+
+test("«Guardar solo uno»: cuenta una fila, aunque el extracto traiga más, y se sigue sabiendo cuántas traía", () => {
+  const clave = identidad(cargo());
+  const r = clasificar({ guardados: [], entrantes: [cargo(), cargo()], identidad, cuentaDe: () => null, unicos: [clave] });
+  assert.deepEqual([r.entran.cargos, r.grupos[0].enFichero, r.grupos[0].cuentan, r.repetidas.length], [1, 2, 1, 1]);
+});
+
+test("se carga antes que la pantalla que lo usa, y las dos antes que app.js; están en el sitio público y sin conexión", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const orden = ["canonical-importar-repetidos.js", "importar-repetidos-ui.js", 'src="app.js'].map((f) => html.indexOf(f));
+  assert.ok(orden[0] > 0 && orden[0] < orden[1] && orden[1] < orden[2]);
+  for (const f of ["service-worker.js", "tools/build-public-site.mjs"]) {
+    const texto = fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    assert.ok(texto.includes("canonical-importar-repetidos.js") && texto.includes("importar-repetidos-ui.js"), f);
+  }
 });

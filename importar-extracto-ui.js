@@ -202,11 +202,14 @@ function datosImportarRowsPendingDuplicate(rows) {
 // M-3: cuando el paso 3 marca un candidato como «distinto» (no duplicado), esa decisión se perdía
 // al fusionar con baseData.transactions — se estampa aquí como duplicateReviewed, la única fuente
 // real que lee el chip «Duplicado revisado» de Movimientos.
+// Las copias extra de un cargo repetido llevan su número, y las descartadas con «Guardar solo uno» no entran (importar-repetidos-ui.js).
 function datosImportarIncludedTransactions(rows, bankAccount = "") {
+  const plan = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows, bankAccount) : null;
   return rows
-    .filter((row) => row.duplicateDecision !== "duplicado")
+    .filter((row) => row.duplicateDecision !== "duplicado" && !plan?.fuera.has(row))
     .map((row) => {
-      const base = row.duplicateDecision === "distinto" ? { ...row.transaction, duplicateReviewed: true } : row.transaction;
+      const transaction = plan ? importarRepetidosConNumero(plan, row) : row.transaction;
+      const base = row.duplicateDecision === "distinto" ? { ...transaction, duplicateReviewed: true } : transaction;
       return bankAccount ? { ...base, account: bankAccount } : base;
     });
 }
@@ -461,6 +464,8 @@ function datosImportarPersistDraft() {
       transaction: row.transaction,
       decision: row.decision,
       duplicateDecision: row.duplicateDecision,
+      repetido: row.repetido || null,
+      soloUno: Boolean(row.soloUno),
     })),
   });
 }
@@ -489,6 +494,8 @@ function datosImportarRestoreSession() {
         suggestion: prior.status === "pendiente" ? datosImportarSuggestionFor(saved.transaction) : null,
         duplicates,
         decision: saved.decision || null,
+        repetido: saved.repetido || null,
+        soloUno: Boolean(saved.soloUno),
         // Un «duplicado» decidido solo con la regla de antes ya no lo es si no queda candidato (2/11/2026): se libera.
         duplicateDecision: saved.duplicateDecision === "duplicado" && !duplicates.length ? null : saved.duplicateDecision || null,
       };
@@ -738,12 +745,14 @@ function renderDatosImportarStep3() {
   const session = datosImportarSession;
   if (!panel || !session) return;
   const pending = datosImportarRowsPendingDuplicate(session.rows);
-  panel.innerHTML = pending.length
+  const repetidos = typeof importarRepetidosHtml === "function" ? importarRepetidosHtml(session, "asistente") : "";
+  panel.innerHTML = repetidos + (pending.length
     ? `<div class="table-wrap"><table class="datos-importar-table${pending.some((row) => row.capturePair) ? " cdup-tabla" : ""}">
         <thead><tr><th>Candidato del fichero</th><th>Ya registrado</th><th>Decisión</th></tr></thead>
         <tbody>${pending.map((row) => datosImportarDuplicateRowMarkup(row)).join("")}</tbody>
       </table></div>`
-    : `<p class="e19-kpi-note">No hay candidatos a duplicado sin resolver. La ventana de comparación es de ${duplicateWindowDays()} días por el mismo importe.</p>`;
+    : `<p class="e19-kpi-note">No hay candidatos a duplicado sin resolver. La ventana de comparación es de ${duplicateWindowDays()} días por el mismo importe.</p>`);
+  if (repetidos) importarRepetidosEnlazar(panel, renderDatosImportarStep3);
   panel.querySelectorAll("[data-datos-importar-duplicate]").forEach((button) => {
     button.addEventListener("click", () => handleDatosImportarDuplicado(button.dataset.datosImportarRowId, button.dataset.datosImportarDuplicate));
   });
@@ -759,6 +768,10 @@ function datosImportarSuccessMarkup(result) {
     <button type="button" class="e19-btn e19-btn-secondary" id="${datosImportarTarget().importarOtroId}">Importar otro fichero</button>`;
 }
 
+function datosImportarRepetidosPendientes(session) {
+  return typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(session.rows, session.fileMeta.bankAccount).pendientes : 0;
+}
+
 async function handleDatosImportarConfirmar() {
   const session = datosImportarSession;
   if (!session) return;
@@ -769,6 +782,11 @@ async function handleDatosImportarConfirmar() {
     confirmLabel: "Incorporar",
   });
   if (!motivo) return;
+  if (datosImportarRepetidosPendientes(session)) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
+    session.step = 3;
+    renderDatosImportar();
+    return;
+  }
   const result = datosImportarApply(session, { motivo });
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
   datosImportarSession = null;
@@ -838,7 +856,7 @@ function datosImportarUpdateBar() {
     nextButton.disabled = pending > 0;
     blockNote.textContent = pending > 0 ? `${pending} ${pending === 1 ? "movimiento" : "movimientos"} sin decidir.` : "";
   } else if (session.step === 3) {
-    const pending = datosImportarRowsPendingDuplicate(session.rows).length;
+    const pending = datosImportarRowsPendingDuplicate(session.rows).length + datosImportarRepetidosPendientes(session);
     nextButton.disabled = pending > 0;
     blockNote.textContent = pending > 0 ? `${pending} ${pending === 1 ? "posible duplicado" : "posibles duplicados"} sin decidir.` : "";
   }

@@ -160,6 +160,7 @@
       .filter((row) => row && isIsoDate(row.date) && Number.isFinite(Number(row.amount)))
       .map((row, index) => ({
         index, date: row.date.slice(0, 10), amount: round2(Number(row.amount)), movement: String(row.movement || row.concept || ""),
+        copia: Number.isInteger(row.ocurrencia) && row.ocurrencia > 1, // cargo idéntico que el hogar decidió conservar al importar (docs/CARGOS_IDENTICOS.md)
         accountId: String(row.accountId || row.account || "cuenta"), key: conceptKey(row),
         classified: row.mapping?.status === "classified", rowKey: row.mapping?.rowKey || "",
       }))
@@ -188,7 +189,7 @@
 
   function detectDuplicates(rows, recent, used, coveredUntil) {
     const clusters = new Map();
-    recent.filter((row) => row.amount <= -MIN_DUPLICATE_AMOUNT && !used.has(row.index)).forEach((row) => {
+    recent.filter((row) => row.amount <= -MIN_DUPLICATE_AMOUNT && !row.copia && !used.has(row.index)).forEach((row) => {
       const key = `${row.accountId}|${row.key}|${Math.round(row.amount * 100)}`;
       if (!clusters.has(key)) clusters.set(key, []);
       clusters.get(key).push(row);
