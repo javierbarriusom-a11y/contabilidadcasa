@@ -61,6 +61,27 @@ con los datos actuales casi todo sería «Revisar coincidencias» o «Sin coinci
 4. **Seguros:** sin aviso categórico, porque pueden estar incluidos en otra partida. Texto propuesto dentro de PV-8: «No se ha podido confirmar si este
    seguro está incluido en la previsión».
 
+## Clasificador (`canonical-vencimientos.js`)
+
+Función pura `clasificar({ vencimientos, ocurrencias, vinculos })`. **No la carga ninguna pantalla:** no cambia cifras, textos ni peso de la app.
+
+| Estado | Cuándo |
+|---|---|
+| `incluido` | Vínculo explícito a un único movimiento, con mes de origen, sentido, importe al céntimo, cuenta concreta y divisa conocidos e iguales. |
+| `revisar` | Hay candidatos sin vínculo, aunque sea uno y perfecto; o el vínculo se contradice, se repite, se disputa o apunta a varios movimientos. No preselecciona. |
+| `sin-coincidencia` | Ningún candidato libre. No implica que falte dinero. |
+| `no-comprobable` | Falta un dato o un identificador fiable, o el vínculo está malformado o apunta a un movimiento que no está. |
+
+- Un movimiento acreditado para un vencimiento deja de ser candidato de los demás. Si varios lo comparten sin vínculo, se muestra a todos con `compartido`.
+- Usa siempre el mes de origen. Nombre e importe solo proponen candidatos.
+
+- Identificadores, cuenta y divisa solo valen como textos exactos: no se convierten ni se recortan. Importes sin tolerancia: una fracción de céntimo no vale.
+- `checking` y `savings` son categorías, no cuentas. La divisa ha de ser explícita y válida en los dos lados, sin euro por defecto.
+
+**Consecuencia para la siguiente pieza.** Un seguro no guarda cuenta ni divisa, y los movimientos del motor no llevan divisa y su cuenta es genérica. Con
+los datos de hoy, ni siquiera un vínculo daría `incluido`: saldría `no-comprobable`. El hogar podrá declarar los datos que falten **del vencimiento**, pero
+los del movimiento necesitan una fuente propia: no se deducen del vínculo (Codex, #911). Hay que resolver esa fuente antes de crear el almacén.
+
 ## Decisiones abiertas (propietario)
 
 - Corregir el total del mapa anual, que cambia una cifra visible.
