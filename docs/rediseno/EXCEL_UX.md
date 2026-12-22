@@ -1,5 +1,13 @@
 # Control · Como en Excel
 
+## Bloque 6 · año natural
+
+Como en Excel ofrece una vista de año natural con selector de año y los 12 meses. Resultados y origen de ingresos quedan visibles en la vista anual. Al abrir el detalle de un mes, volver devuelve al mismo año y restaura el foco en el mes de origen.
+
+El tratamiento de huecos conserva las cifras anteriores al primer mes sin datos. El mes ausente se identifica como «Sin datos» y no se rellena con cero. Los meses posteriores no arrastran cifras a través del hueco. Un cero registrado se distingue de la ausencia de datos.
+
+Este bloque mantiene «Comparar meses» y «Por partidas» intactos. Su aprobación de diseño no afirma publicación ni equivalencia con el libro.
+
 ## Compromiso de producto
 
 El propietario encarga a Codex la dirección integral, desde el problema financiero y el diseño de interacción hasta la ingeniería, las pruebas y la verificación publicada. El diseño es prioritario. La persona debe reconocer el mes, entender qué dinero entra en la cuenta y poder explicar cada diferencia sin memorizar fórmulas. Se conserva la simulación diaria, con el piloto visual voluntario.

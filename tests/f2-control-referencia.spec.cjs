@@ -360,6 +360,8 @@ for (const width of [390, 1440]) {
     await expect(desglose).toContainText("enero 2027");
     await expect(conciliacion).toBeHidden();
     await page.keyboard.press("Tab");
+    await expect(hoja.getByRole("button", { name: "Ver año natural", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(desglose).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(conciliacion).toBeVisible();
@@ -652,5 +654,124 @@ for (const width of [390, 1440]) {
     await expect(referencias.first()).toHaveValue("");
     await expect(deltas).toHaveText(["Pendiente", "Pendiente", "Pendiente"]);
     expect(await original(page)).toEqual(antes);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`Control · Como en Excel: año natural, hueco, detalle, retorno y privacidad a ${width} px`, async ({ page }) => {
+    test.setTimeout(150000);
+    await instalarRegistroEscrituras(page);
+    await preparar(page, width);
+    await page.evaluate(() => {
+      const plan = baseData.monthlyPlanning;
+      plan.months = plan.months.filter(({ key }) => key !== "2027-03");
+      for (const section of plan.sections) {
+        for (const row of section.rows) {
+          row.planned = plan.months.map(() => 0);
+          // El ajuste guardado neutraliza las fórmulas de gasto variable y cuotas de la demo.
+          for (const month of plan.months) seriesOverrides[overrideKeyForRow(row, month)] = { planned: 0 };
+        }
+      }
+      customPlanningRows.length = 0;
+      const partidas = [
+        ["income", "2026-12", 125.25],
+        ["income", "2027-01", 75.50],
+        ["expense", "2026-12", 10],
+        ["expense", "2027-01", 125.25],
+        ["expense", "2027-02", 100],
+        ["expense", "2027-04", 40],
+      ];
+      for (const [kind, monthKey, plannedValue] of partidas) {
+        const sectionName = plan.sections.find((section) => section.kind === kind).name;
+        customPlanningRows.push({ id: `f2-anual-${kind}-${monthKey}`, custom: true, kind, sectionName, label: "Partida anual sintética", monthKey, plannedValue });
+      }
+      saveWorkbookOverride();
+      saveCustomPlanningRows();
+      saveSeriesOverrides();
+      refreshAllSectionsAfterDataChange();
+    });
+    await abrirControlEnMes(page, "2026-12");
+    const control = panel(page);
+    const comparar = control.locator("[data-control-meses]");
+    const ventana = comparar.locator('[data-control-meses-ventana="6"]');
+    const partidas = comparar.getByRole("button", { name: "Por partidas", exact: true });
+    await ventana.click();
+    await partidas.click();
+    await expect(comparar.locator("caption")).toContainText("Por partidas");
+    await esperarLibroEstable(page);
+    const marca = await marcaEscrituras(page);
+    const antes = await original(page);
+    const hoja = control.locator("[data-excel-mes]");
+    const entrada = hoja.locator(":scope > summary");
+    const acceso = hoja.locator("[data-excel-anual]");
+    const ano = hoja.locator("[data-excel-ano]");
+    const filas = hoja.locator("[data-excel-fila]");
+    const mes = (clave) => hoja.locator(`[data-excel-fila="${clave}"]`);
+    const detalleFebrero = hoja.locator('[data-excel-detalle="2027-02"]');
+    const volver = hoja.locator("[data-excel-volver]");
+    const ojo = page.locator("#ocultarCifrasToggle");
+
+    await entrada.press("Enter");
+    await acceso.press("Enter");
+    await expect(ano).toHaveValue("2026");
+    await expect(filas).toHaveCount(12);
+    await expect(mes("2026-06")).toContainText("Sin datos");
+    await expect(ano).toBeFocused();
+    await ano.press("ArrowDown");
+    await expect(ano).toHaveValue("2027");
+    await expect(ano).toBeFocused();
+    const claves = Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, "0")}`);
+    await expect.poll(() => filas.evaluateAll((elementos) => elementos.map((el) => el.dataset.excelFila))).toEqual(claves);
+    await expect(control.locator("[data-control-mes]")).toHaveValue("2026-12");
+
+    // Enero usa los ingresos de diciembre y da cero. Marzo falta y abril carece de arrastre.
+    await expect(mes("2027-01").locator("[data-excel-origen]")).toContainText("diciembre 2026");
+    await expect(mes("2027-01").locator("[data-excel-resultado] strong")).toHaveText("0 €");
+    await expect(mes("2027-02").locator("[data-excel-origen]")).toContainText("enero 2027");
+    for (const [campo, importe] of [["resultado", -2450], ["maximo", -3450], ["minimo", -11000]]) {
+      const cifra = mes("2027-02").locator(`[data-excel-${campo}] strong`);
+      expect(await centimos(cifra)).toBe(importe);
+    }
+    await expect(mes("2027-03")).toContainText("Sin datos");
+    await expect(mes("2027-03").locator("[data-excel-detalle]")).toHaveCount(0);
+    await expect(mes("2027-04")).toContainText("Sin arrastre");
+    await expect(mes("2027-04").locator("[data-excel-resultado], [data-excel-detalle]")).toHaveCount(0);
+    await sinDesborde(page, width);
+
+    await detalleFebrero.press("Enter");
+    await expect(volver).toBeFocused();
+    await expect(hoja.getByRole("heading", { name: "Resultado · febrero 2027", exact: true })).toBeVisible();
+    expect(await centimos(hoja.locator(".excel-hoja dd").nth(2))).toBe(-2450);
+    await expect(volver).toHaveText("Volver al año 2027");
+    await volver.press("Enter");
+    await expect(ano).toHaveValue("2027");
+    await expect(detalleFebrero).toBeFocused();
+    await expect(comparar.getByRole("heading", { name: /Comparar meses/ })).toBeVisible();
+    await expect(ventana).toHaveAttribute("aria-pressed", "true");
+    await expect(partidas).toHaveAttribute("aria-pressed", "true");
+    await expect(comparar.locator("caption")).toContainText("Por partidas");
+    await sinDesborde(page, width);
+    const axe = await new AxeBuilder({ page }).include(".excel-control").analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+
+    await ojo.click();
+    await expect(ojo).toHaveAttribute("aria-pressed", "true");
+    await expect(ano).toBeVisible();
+    await expect(ano).toHaveValue("2027");
+    for (const campo of ["resultado", "maximo", "minimo"]) {
+      const cifras = filas.locator(`[data-excel-${campo}]`).getByText(/\d\s*€/);
+      await expect(cifras.filter({ visible: true })).toHaveCount(0);
+    }
+    await expect(mes("2027-03")).toContainText("Sin datos");
+    await expect(mes("2027-04")).toContainText("Sin arrastre");
+    await sinDesborde(page, width);
+
+    expect(await original(page)).toEqual(antes);
+    await esperarLibroEstable(page);
+    const metricas = ["medidor-utilidad", "finance-e18-local-health"];
+    const escrituras = await escriturasDesde(page, marca);
+    expect(escrituras.filter(e => e.op !== "set" || !metricas.includes(e.clave)).map(({ op, clave }) => [op, clave]), describirEscrituras(escrituras)).toEqual([
+      ["set", "ocultar-cifras"],
+    ]);
   });
 }
