@@ -224,6 +224,10 @@
     {
       "version": "20261220f4f2synch9pc2",
       "sha256": "b09e4a53bb0077021ad3094ec8e83a4f372b270e9509c21b89614feeaf2ef2bc"
+    },
+    {
+      "version": "20261222resumenes1",
+      "sha256": "c73769f9041d0c82d6281f959a87227072c4865582e2e1de82b92e5b719a3392"
     }
   ]
 }
