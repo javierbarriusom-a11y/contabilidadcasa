@@ -93,6 +93,10 @@ test("llegó por otro importe: «12.34» y «12,34» guardan 12,34 €, «1.234�
     expect(await responder(importe), importe).toMatchObject({ ok: false, motivo: "falta-importe" });
     expect(await guardado(), importe).toBe(inicial);
   }
+  for (const [importe, motivo] of [["10,075", "demasiados-decimales"], ["12,340", "demasiados-decimales"], [10.075, "demasiados-decimales"], ["1".repeat(308), "importe-fuera-de-rango"], ["90071992547409,93", "importe-fuera-de-rango"]]) {
+    expect(await responder(importe), String(importe).slice(0, 20)).toMatchObject({ ok: false, motivo });
+    expect(await guardado()).toBe(inicial);
+  }
   for (const [importe, real] of [["12.34", 12.34], ["12,34", 12.34], ["1.234", 1234], ["1.234,50", 1234.5], ["0", 0]]) {
     expect((await responder(importe)).ok, importe).toBe(true);
     expect(await page.evaluate((it) => { const e = ocurrenciaEstado(it); return [e.id, e.importe]; }, antes), importe).toEqual(["llego", real]);

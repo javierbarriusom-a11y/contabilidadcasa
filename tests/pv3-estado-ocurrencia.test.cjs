@@ -48,6 +48,28 @@ test("PV-3 «llegó por otro importe»: lo que no es un importe se rechaza y no 
   for (const importe of malos) assert.deepEqual(R("llegoOtro", { importe }), { ok: false, motivo: "falta-importe" }, `${typeof importe} ${String(importe)}`);
 });
 
+// Dictamen de Codex y opción A del propietario (22/12/2026, #908): más de dos decimales se rechaza sin redondear; lo que no se puede guardar al céntimo, también.
+test("PV-3 «llegó por otro importe»: más de dos decimales se rechaza sin redondear, y «1.234» sigue siendo mil doscientos treinta y cuatro", () => {
+  for (const importe of ["10,075", "12,345", "12,340", "12.3456", "1,234", "1234.567", "1.234,567", "1,234.567", "0,000", " 12,345 € ", 10.075, 0.001]) {
+    assert.deepEqual(R("llegoOtro", { importe }), { ok: false, motivo: "demasiados-decimales" }, `${typeof importe} ${importe}`);
+  }
+  for (const [importe, esperado] of [["1.234", 1234], ["1.234,50", 1234.5], ["12.34", 12.34], ["12,34", 12.34], ["1.234.567", 1234567], ["0", 0], ["0,01", 0.01], [0.01, 0.01], [10.07, 10.07]]) {
+    assert.equal(R("llegoOtro", { importe }).efecto.importe, esperado, String(importe));
+  }
+});
+
+test("PV-3 «llegó por otro importe»: lo que no se puede guardar al céntimo exacto se rechaza, en texto y en número; hasta el límite, no se pierde ninguno", () => {
+  for (const importe of ["1".repeat(308), "90071992547409,93", "35184372088832", "35.184.372.088.832,00", 1e308, Number.MAX_SAFE_INTEGER, 2 ** 45]) {
+    assert.deepEqual(R("llegoOtro", { importe }), { ok: false, motivo: "importe-fuera-de-rango" }, String(importe).slice(0, 30));
+  }
+  const exacto = (centimos) => {
+    const texto = `${centimos / 100n},${String(centimos % 100n).padStart(2, "0")}`;
+    for (const importe of [texto, Number(texto.replace(",", "."))]) assert.equal(R("llegoOtro", { importe }).efecto?.importe.toFixed(2), texto.replace(",", "."), texto);
+  };
+  const limite = 2n ** 45n * 100n;
+  for (let c = 1n; c <= 20000n; c += 1n) { exacto(c); exacto(limite - c); exacto(limite / 2n + c); exacto(limite / 3n + c); }
+});
+
 test("PV-3 «llegó por otro importe»: sin lector no se adivina el texto, y la app siempre pasa el suyo", () => {
   assert.deepEqual(R("llegoOtro", { importe: "12.34", leerImporte: undefined }), { ok: false, motivo: "falta-importe" });
   assert.equal(R("llegoOtro", { importe: 12.34, leerImporte: undefined }).efecto.importe, 12.34);
