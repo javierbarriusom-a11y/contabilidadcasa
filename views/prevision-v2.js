@@ -4720,6 +4720,7 @@ function controlExcelAjuste(caja, mes, actual) {
 // Cada corte parte del origen del plan, incluso al cambiar de año.
 // Un hueco invalida el arrastre posterior sin retirar los meses anteriores.
 function controlExcelAnual(ano, plan) {
+  if (!/^\d{4}$/.test(ano)) throw new Error("Año no válido");
   const cifra = previsionControlCifra;
   const fila = (clave) => {
     const indice = plan.findIndex(m => m.key === clave);
@@ -4764,13 +4765,24 @@ function controlExcelConsulta(clave, caja) {
   let actual = clave;
   let origen;
   const pintar = () => {
-    const plan = meses.filter(m => m.key.slice(0, 4) <= selector.value)
-      .map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) }));
-    lista.innerHTML = controlExcelAnual(selector.value, plan);
+    try {
+      const plan = meses.filter(m => m.key.slice(0, 4) <= selector.value)
+        .map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) }));
+      lista.innerHTML = controlExcelAnual(selector.value, plan);
+    } catch {
+      lista.innerHTML = '<li role="alert">No se pudo leer el año. Prueba otro año o vuelve al mes.</li>';
+    }
   };
   const abrirMes = (key, desde) => {
-    if (actual !== key) controlExcelLectura(key, mensual);
-    actual = key;
+    if (actual !== key) {
+      try {
+        controlExcelLectura(key, mensual);
+        actual = key;
+      } catch {
+        mensual.textContent = "No se pudo leer el mes. Vuelve al año para intentarlo de nuevo.";
+        actual = null;
+      }
+    }
     origen = desde;
     boton.toggleAttribute("data-excel-volver", !!origen);
     boton.textContent = origen ? `Volver al año ${selector.value}` : "Ver año natural";
