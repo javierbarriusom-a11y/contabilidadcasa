@@ -21853,7 +21853,7 @@ function transactionIdentity(row) {
     normalizedText(row.movement || ""),
     normalizedText(row.details || ""),
     round2(row.amount || 0), row.balance === null || row.balance === undefined ? "" : round2(row.balance),
-    ...(row.ocurrencia > 1 ? [`#${row.ocurrencia}`] : []), // el segundo cargo idéntico y los siguientes (docs/CARGOS_IDENTICOS.md)
+    ...(Number.isInteger(row.ocurrencia) && row.ocurrencia > 1 ? [`#${row.ocurrencia}`] : []), // el segundo cargo idéntico y los siguientes (docs/CARGOS_IDENTICOS.md)
   ].join("|");
 }
 

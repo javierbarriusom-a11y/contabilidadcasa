@@ -14,5 +14,5 @@ test("el libro cuenta el segundo cargo numerado y sigue apartando el que no llev
 test("sin número, la huella y el id son los de siempre: lo guardado no cambia", () => {
   const [entrada] = libro([fila]);
   assert.equal(entrada.fingerprint, "2026-12-10|2026-12-10|cafe ficticio||-3.2||caixabank");
-  for (const ocurrencia of [undefined, null, 0, 1]) assert.equal(libro([{ ...fila, ocurrencia }])[0].id, entrada.id);
+  for (const ocurrencia of [undefined, null, 0, 1, -2, 2.5, "2", "02", [2], Infinity]) assert.equal(libro([{ ...fila, ocurrencia }])[0].id, entrada.id);
 });
