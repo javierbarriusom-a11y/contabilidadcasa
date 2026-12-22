@@ -17680,3 +17680,52 @@ test("N136 · un gasto a medias se ofrece al volver, se retoma con «Seguir» y 
   await expect(page.locator("#borradorGastoAviso")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("finanzas-borrador-gasto"))).toBeNull();
 });
+
+// 22/12/2026 · «Importar extracto» decía «guardado en este equipo» y, sin sesión en la nube, los movimientos desaparecían al recargar: los totales por
+// partida y el lote sí se guardaban, los movimientos no. Extracto FICTICIO, por la pantalla de principio a fin.
+const importacionLista = (page) => page.waitForFunction(() => typeof datosImportarApply === "function" && canonicalDailyEngineRuns.active?.rows?.length);
+const IMPORTACION_CSV = "Fecha;Concepto;Importe;Saldo\n05/01/2027;RECIBO FICTICIO UNO;-50,00;950,00\n06/01/2027;RECIBO FICTICIO DOS;-20,50;929,50\n";
+const leerImportados = (page) => page.evaluate(() => ({
+  filas: baseData.transactions.filter((t) => /FICTICIO/.test(t.movement)).map((t) => [t.date, t.movement, t.amount, t.balance, t.account]),
+  libro: canonicalLedgerTransactions().filter((t) => /FICTICIO/.test(t.movement)).length,
+  lotes: importBatches.map((b) => b.status),
+}));
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`QA-1 · lo importado sigue tras recargar sin sesión en la nube, y deshacer también se conserva, a ${viewport.width} px`, async ({ page }) => {
+    test.setTimeout(120000);
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.setViewportSize(viewport);
+    await page.goto("/index.html?v3=1#registrar");
+    await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
+    await page.reload();
+    await importacionLista(page);
+    expect(await page.evaluate(() => Boolean(remoteUser))).toBe(false);
+    await page.click('[data-registrar-tab="import"]');
+    const boton = page.locator("#importarV2 [data-imp-v2-clasico]");
+    await boton.or(page.locator("#registrarImportSteps")).first().waitFor({ timeout: 15000 });
+    if ((await boton.isVisible()) && (await boton.getAttribute("aria-expanded")) !== "true") await boton.click();
+    await page.setInputFiles("#registrarImportFileInput", { name: "ficticio.csv", mimeType: "text/csv", buffer: Buffer.from(IMPORTACION_CSV) });
+    await page.selectOption("#registrarImportAccount", "Mediolanum");
+    await page.evaluate(() => { datosImportarApply(datosImportarSession, { motivo: "Prueba ficticia" }); datosImportarSession = null; renderDatosImportar(); });
+    const antes = await leerImportados(page);
+    expect(antes).toEqual({
+      filas: [["2027-01-05", "RECIBO FICTICIO UNO", -50, 950, "Mediolanum"], ["2027-01-06", "RECIBO FICTICIO DOS", -20.5, 929.5, "Mediolanum"]],
+      libro: 2, lotes: ["applied"],
+    });
+
+    await page.reload();
+    await importacionLista(page);
+    expect(await leerImportados(page), "los mismos movimientos, no solo el lote").toEqual(antes);
+
+    await page.evaluate(() => {
+      applyPersistedPayload(FinanceCanonicalE5.undoImportBatch(appStatePayload({ includeCanonical: false }), importBatches.at(-1).id, { reason: "Prueba ficticia" }));
+      saveLocalSnapshot();
+    });
+    await page.reload();
+    await importacionLista(page);
+    expect(await leerImportados(page)).toEqual({ filas: [], libro: 0, lotes: ["undone"] });
+    expect(errores).toEqual([]);
+  });
+}

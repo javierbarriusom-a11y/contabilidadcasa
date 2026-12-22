@@ -359,6 +359,7 @@ function datosImportarApply(session, { motivo }) {
   const balance = applyDatosImportarBalanceOffer(session); // WP-26 · ND-02: dentro del lote, para que «Deshacer» lo devuelva
   globalThis.FinanceCobertura?.registrar(session, incoming); // XDA-04: el periodo que cubre el extracto, también dentro del lote
 
+  saveWorkbookOverride(); // los movimientos viven en el libro: sin esto, y sin sesión en la nube, desaparecían al recargar (22/12/2026)
   saveMovementMappings();
   datosImportarSaveIgnored(ignored);
   saveIncomeActuals();
