@@ -14,27 +14,36 @@ importa hoy ni toca lo guardado. Problema de partida: `docs/IMPORTACION_IDENTIDA
 |---|---|
 | No hay nada idéntico guardado | Entra |
 | Idénticas dentro del extracto | Entran todas, con aviso |
-| Guardada en otra cuenta, las dos seguras | Entra: es otro cargo |
-| Guardada en la misma cuenta segura, y ese día cae dentro de un periodo ya importado y del nuevo | Ya guardada. Si el extracto trae más, entra solo la diferencia |
-| Guardada en esa cuenta, pero sin periodo demostrado o en un día de los extremos | **Se pregunta** |
+| Guardada en otra cuenta, las dos acreditadas | Entra: es otro cargo |
+| Guardada en la misma cuenta acreditada, y los dos extractos traen con certeza todas las operaciones de ese día | Ya guardada. Si el extracto trae más, entra solo la diferencia |
+| Guardada en esa cuenta, sin esa certeza o en un día de los extremos | **Se pregunta** |
 | Guardada sin cuenta, o con cuenta supuesta en cualquier lado | **Se pregunta** |
 
-**Por qué los días de los extremos no valen.** El banco pudo cortar el extracto a media jornada: puede faltar un cargo de ese día.
+**Dos periodos que se solapan no demuestran nada por sí solos.** Uno puede estar filtrado. Quien llama tiene que afirmar `completo: true` en los dos.
+**Los días de los extremos no valen nunca:** el banco pudo cortar el extracto a media jornada.
 
-**Una sola pregunta.** El 2/11/2026 un extracto real provocó 77 preguntas casi todas inútiles. Aquí todos los dudosos se resuelven con una respuesta,
-«son los mismos» o «son otros», con excepciones por cargo. Con dos extractos que se solapan una semana solo se dudan dos días.
+**Cuenta acreditada.** Un id de la lista de cuentas concretas, con procedencia `elegida` (el usuario la seleccionó) o `fuente-inequivoca`. No valen vacíos,
+espacios exteriores ni nombres genéricos.
 
-**Qué devuelve.** Estado y motivo por fila, cuántos cargos entran y su total, los grupos repetidos para el aviso y el efecto de cada respuesta. `listo` es
-falso mientras quede una duda o una fila sin fecha o importe válidos.
+**Una sola pregunta.** Todos los dudosos se resuelven con una respuesta, «son los mismos» o «son otros». Un cargo concreto puede llevar otra, también parcial:
+«de estos dos, uno ya estaba».
+
+**Cuántas, no cuáles.** Entre filas idénticas no se reparte por orden cuál es la nueva. El resultado se da por grupo: en el fichero, ya guardadas y nuevas.
+
+**Importes e identidad.** Solo céntimos exactos por debajo de 2^45 €, el límite de #908. Una fila sin identidad, o con una que reúne fechas o importes
+distintos, no es válida. Si una suma pierde precisión, no se da por lista.
+
+**Qué devuelve.** Estado y motivo por fila, grupos, cargos que entran y su total, repetidas para el aviso y efecto de cada respuesta. `listo` es falso
+mientras quede una duda, una fila no válida o una suma inexacta.
 
 ## Antes de activarla
 
 1. **`mergeTransactions` seguiría uniendo las idénticas.** Hace falta un identificador propio por movimiento. Sin él, esta regla no tiene efecto.
-2. **Qué cuenta es «segura».** Hoy `account` suele ser el nombre del banco, a veces supuesto. **Mientras no haya criterio de cuentas, casi todo solape con
-   lo guardado sería dudoso.** Es la decisión que más condiciona el resultado.
-3. **Periodos.** Usar solo los registrados en `ledger-coverage`, no los estimados. Los deducidos del primer al último movimiento son cortos, nunca largos.
+2. **Cuentas.** Hoy `account` suele ser el nombre del banco, a veces supuesto. No acredita nada. Falta una lista de cuentas concretas y guardar la procedencia.
+3. **Extractos completos.** Hoy la app no puede acreditarlo. **Hasta entonces, todo cargo idéntico a otro ya guardado en la misma cuenta se preguntará,** en
+   una sola pregunta por importación.
 4. **El libro** aparta hoy el segundo cargo idéntico de la misma cuenta. Debe aceptarlo si aquí se aceptó.
-5. **Recibos y partidas:** entre filas idénticas, cuál es «la nueva» no significa nada. Ninguna referencia puede apoyarse en ese orden.
+5. **Recibos y partidas:** ninguna referencia puede apoyarse en el orden de las filas idénticas.
 6. **Parecidos no idénticos** (otra fecha o saldo): siguen con la pregunta actual. Esta regla no los cubre.
 7. **Pantalla:** el aviso y la pregunta necesitan la aprobación visual del propietario.
 

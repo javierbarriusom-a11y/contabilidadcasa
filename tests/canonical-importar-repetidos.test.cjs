@@ -7,30 +7,32 @@ const path = require("node:path");
 const { clasificar } = require("../canonical-importar-repetidos.js");
 
 const identidad = (f) => [f.date, f.movement, f.amount, f.balance ?? ""].join("|");
-const segura = (id) => ({ id, segura: true });
+const segura = (id) => ({ id, procedencia: "elegida" });
 const cuentaDe = (f) => (f.account ? segura(f.account) : null);
 const cargo = (extra = {}) => ({ date: "2027-01-15", movement: "RECIBO FICTICIO", amount: -50, ...extra });
-const ENERO = { from: "2027-01-01", to: "2027-01-31" };
-const pedir = (extra) => clasificar({ guardados: [], entrantes: [], identidad, cuentaDe, cuenta: segura("A"), periodo: ENERO, periodosPrevios: [], ...extra });
+const ENERO = { from: "2027-01-01", to: "2027-01-31", completo: true };
+const pedir = (extra) => clasificar({ guardados: [], entrantes: [], identidad, cuentas: ["A", "B"], cuentaDe, cuenta: segura("A"), periodo: ENERO, periodosPrevios: [], ...extra });
 const estados = (r) => r.filas.map((f) => f.estado);
 
 test("dos filas idénticas del mismo extracto entran las dos y se avisa", () => {
   const r = pedir({ entrantes: [cargo(), cargo(), cargo({ amount: -7 })] });
   assert.equal(r.listo, true);
   assert.deepEqual(r.entran, { cargos: 3, centimos: -10700 });
-  assert.deepEqual(r.repetidas, [{ clave: identidad(cargo()), veces: 2, centimos: -5000 }]);
+  assert.deepEqual(r.repetidas, [{ clave: identidad(cargo()), indices: [0, 1], estado: "nueva", motivo: "nueva", centimos: -5000, enFichero: 2, guardadas: 0, yaEstaban: 0, nuevas: 2 }]);
 });
 
 test("reimportar un periodo demostrado no duplica nada y no pregunta, también con cargos idénticos", () => {
   const entrantes = [cargo(), cargo(), cargo({ amount: -7 })];
   const r = pedir({ entrantes, guardados: entrantes.map((f) => ({ ...f, account: "A" })), periodosPrevios: [ENERO] });
-  assert.deepEqual([r.listo, r.entran.cargos, r.dudosos.grupos, r.repetidas.length], [true, 0, 0, 0]);
+  assert.deepEqual([r.listo, r.entran.cargos, r.dudosos.grupos, r.repetidas[0].nuevas], [true, 0, 0, 0]);
   assert.deepEqual(estados(r), ["ya-guardada", "ya-guardada", "ya-guardada"]);
 });
 
 test("si antes se perdió uno de dos cargos idénticos, reimportar ese periodo recupera solo el que falta", () => {
   const r = pedir({ entrantes: [cargo(), cargo()], guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO] });
-  assert.deepEqual([estados(r), r.entran.cargos, r.repetidas.length], [["ya-guardada", "nueva"], 1, 0]);
+  // Se avisa de que venía dos veces y de que solo entra una, sin decir cuál de las dos filas es.
+  assert.deepEqual([estados(r), r.entran.cargos], [["parcial", "parcial"], 1]);
+  assert.deepEqual(r.repetidas.map((g) => [g.enFichero, g.yaEstaban, g.nuevas]), [[2, 1, 1]]);
 });
 
 test("el mismo cargo en otra cuenta segura es otro cargo", () => {
@@ -41,13 +43,16 @@ test("el mismo cargo en otra cuenta segura es otro cargo", () => {
 test("sin garantías no elige: pregunta y enseña el efecto de cada respuesta", () => {
   const casos = {
     "guardado sin cuenta": [{ guardados: [cargo()], periodosPrevios: [ENERO] }, "cuenta-sin-confirmar"],
-    "extracto con cuenta supuesta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], cuenta: { id: "A", segura: false } }, "cuenta-sin-confirmar"],
+    "extracto con cuenta supuesta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], cuenta: { id: "A", procedencia: "supuesta" } }, "cuenta-sin-confirmar"],
     "extracto sin cuenta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], cuenta: null }, "cuenta-sin-confirmar"],
     "sin periodo previo": [{ guardados: [cargo({ account: "A" })] }, "periodo-sin-demostrar"],
     "sin periodo nuevo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: null }, "periodo-sin-demostrar"],
-    "último día del periodo previo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "2027-01-15" }] }, "periodo-sin-demostrar"],
-    "primer día del nuevo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: { from: "2027-01-15", to: "2027-02-15" } }, "periodo-sin-demostrar"],
-    "periodo previo mal escrito": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "enero" }] }, "periodo-sin-demostrar"],
+    "los dos periodos con los mismos extremos, sin acreditar que estén completos (filtrados)": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "2027-01-31" }], periodo: { from: "2027-01-01", to: "2027-01-31" } }, "periodo-sin-demostrar"],
+    "solo uno acreditado como completo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: { from: "2027-01-01", to: "2027-01-31" } }, "periodo-sin-demostrar"],
+    "completo dicho de otra forma": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, completo: "sí" }] }, "periodo-sin-demostrar"],
+    "último día del periodo previo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "2027-01-15", completo: true }] }, "periodo-sin-demostrar"],
+    "primer día del nuevo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: { from: "2027-01-15", to: "2027-02-15", completo: true } }, "periodo-sin-demostrar"],
+    "periodo previo mal escrito": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "enero", completo: true }] }, "periodo-sin-demostrar"],
   };
   for (const [nombre, [extra, motivo]] of Object.entries(casos)) {
     const entrantes = [cargo(), cargo()];
@@ -66,20 +71,61 @@ test("una sola respuesta para todos los dudosos, con excepciones", () => {
   assert.deepEqual([r.listo, r.entran, estados(r)], [true, { cargos: 1, centimos: -700 }, ["ya-guardada", "nueva"]]);
 });
 
-test("dos meses que se solapan una semana: solo se dudan los días de los extremos", () => {
+test("dos meses completos que se solapan una semana: solo se dudan los días de los extremos", () => {
   const dia = (d) => new Date(Date.UTC(2027, 0, d)).toISOString().slice(0, 10);
   const filasDe = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, i) => [1, 2, 3].map((k) => cargo({ date: dia(desde + i), amount: -k }))).flat();
   const guardados = filasDe(1, 31).map((f) => ({ ...f, account: "A" }));
-  const r = pedir({ guardados, entrantes: filasDe(25, 55), periodosPrevios: [ENERO], periodo: { from: dia(25), to: dia(55) } });
+  const r = pedir({ guardados, entrantes: filasDe(25, 55), periodosPrevios: [ENERO], periodo: { from: dia(25), to: dia(55), completo: true } });
   assert.deepEqual([r.dudosos.filas, new Set(r.filas.map((f, i) => (f.estado === "dudosa" ? filasDe(25, 55)[i].date : null)).filter(Boolean))], [6, new Set([dia(25), dia(31)])]);
   assert.equal(r.entran.cargos, 24 * 3);
 });
 
 test("una fila sin fecha o importe válidos impide confirmar y no se cuenta", () => {
-  for (const mala of [cargo({ date: "2027-02-30" }), cargo({ date: "" }), cargo({ amount: "50" }), cargo({ amount: NaN }), null]) {
+  for (const mala of [cargo({ date: "2027-02-30" }), cargo({ date: "" }), cargo({ amount: "50" }), cargo({ amount: NaN }), cargo({ amount: 0.001 }), cargo({ amount: -12.345 }), cargo({ amount: 2 ** 45 }), cargo({ amount: -(2 ** 46) }), null]) {
     const r = pedir({ entrantes: [cargo(), mala], guardados: [null] });
     assert.deepEqual([r.listo, r.invalidas, r.entran.cargos], [false, 1, 1]);
   }
+});
+
+test("importes: céntimos exactos, con signo, y sumas que no pierden precisión", () => {
+  for (const amount of [0.01, -0.01, 0.07, -1.1, 1234.56, -2675.35, 0]) assert.deepEqual(pedir({ entrantes: [cargo({ amount })] }).entran, { cargos: 1, centimos: Number((amount * 100).toFixed(0)) }, String(amount));
+  const enorme = 2 ** 45 - 1;
+  const r = pedir({ entrantes: [1, 2, 3].map((k) => cargo({ amount: enorme, movement: `M${k}` })) });
+  assert.deepEqual([r.exacto, r.listo], [false, false]);
+});
+
+test("una cuenta solo acredita si es concreta, conocida y se sabe de dónde sale", () => {
+  const con = (id, procedencia, cuentas) => pedir({ cuentas, cuenta: { id, procedencia }, cuentaDe: () => ({ id, procedencia }), entrantes: [cargo()], guardados: [cargo()], periodosPrevios: [ENERO] }).filas[0].estado;
+  assert.equal(con("A", "elegida", ["A"]), "ya-guardada");
+  assert.equal(con("A", "fuente-inequivoca", ["A"]), "ya-guardada");
+  for (const id of ["", " ", " A", "A ", "checking", "Banco", "Por defecto"]) assert.equal(con(id, "elegida", [id]), "dudosa", JSON.stringify(id));
+  assert.equal(con("BANCO FICTICIO", "elegida", ["A"]), "dudosa", "un nombre que no es una de las cuentas");
+  for (const procedencia of ["supuesta", "", undefined, true]) assert.equal(con("A", procedencia, ["A"]), "dudosa", String(procedencia));
+});
+
+test("sin identidad, o con una que se contradice, no agrupa", () => {
+  for (const mala of ["", "  ", null, undefined, 7]) {
+    const r = pedir({ entrantes: [cargo(), cargo()], identidad: () => mala });
+    assert.deepEqual([r.listo, r.invalidas, r.entran.cargos, r.filas[0].motivo], [false, 2, 0, "sin-identidad"]);
+  }
+  const mismaClave = { identidad: () => "k" };
+  for (const otra of [cargo({ amount: -51 }), cargo({ date: "2027-01-16" })]) {
+    assert.deepEqual(pedir({ ...mismaClave, entrantes: [cargo(), otra] }).filas.map((f) => f.motivo), ["identidad-contradictoria", "identidad-contradictoria"]);
+    assert.equal(pedir({ ...mismaClave, entrantes: [cargo()], guardados: [otra] }).filas[0].motivo, "identidad-contradictoria");
+  }
+  const guardadoSinClave = (f) => (f.sinClave ? "" : identidad(f));
+  assert.equal(pedir({ identidad: guardadoSinClave, entrantes: [cargo()], guardados: [cargo({ sinClave: true })], periodosPrevios: [ENERO] }).filas[0].estado, "dudosa");
+  assert.equal(pedir({ identidad: guardadoSinClave, entrantes: [cargo()], guardados: [cargo({ sinClave: true, amount: -1 })] }).listo, true);
+});
+
+test("de un grupo se puede decir que solo una parte ya estaba", () => {
+  const entrantes = [cargo(), cargo()];
+  const k = identidad(cargo());
+  const con = (respuesta, guardados = entrantes) => pedir({ entrantes, guardados, excepciones: { [k]: respuesta } });
+  assert.deepEqual([0, 1, 2].map((v) => con(v).entran), [{ cargos: 2, centimos: -10000 }, { cargos: 1, centimos: -5000 }, { cargos: 0, centimos: 0 }]);
+  assert.deepEqual([con(1).listo, estados(con(1))], [true, ["parcial", "parcial"]]);
+  for (const mala of [3, -1, 0.5, NaN, "1", null]) assert.equal(con(mala).listo, false, String(mala));
+  assert.equal(con(2, [cargo()]).listo, false, "no pueden coincidir más de las guardadas");
 });
 
 test("no cambia lo que recibe y el orden de las filas no altera cuántas entran", () => {
@@ -90,6 +136,7 @@ test("no cambia lo que recibe y el orden de las filas no altera cuántas entran"
   const otro = pedir({ entrantes: [...entrantes].reverse(), guardados, periodosPrevios: [ENERO] });
   assert.equal(JSON.stringify([entrantes, guardados]), antes);
   assert.deepEqual(uno.entran, otro.entran);
+  assert.deepEqual(estados(uno), estados(otro).reverse());
 });
 
 test("ninguna pantalla lo carga", () => {
