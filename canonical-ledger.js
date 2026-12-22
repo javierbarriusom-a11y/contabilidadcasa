@@ -37,6 +37,7 @@
       text(transaction.details).toLowerCase(), round(transaction.amount),
       transaction.balance === null || transaction.balance === undefined ? "" : round(transaction.balance),
       text(transaction.accountId || "caixabank"),
+      ...(transaction.ocurrencia > 1 ? [`#${transaction.ocurrencia}`] : []), // otro cargo idéntico, no un duplicado (docs/CARGOS_IDENTICOS.md)
     ].join("|");
   }
 

@@ -232,6 +232,10 @@
     {
       "version": "20261222aparte1",
       "sha256": "69f7dc08b40471d3613cc2ede6ae8568776a3d17f09bc39cbf69ce3618ad25ef"
+    },
+    {
+      "version": "20261222conviven1",
+      "sha256": "483231cad620e5b9fc0879b55408d31240c612c75e59b3ee4d4fa9751b30eef2"
     }
   ]
 }
