@@ -274,3 +274,21 @@ N169; descartar N127; pedir el «sí/no» de N172, N177, N178 y N179.
 | 20/12 · Paridad de acciones entre diseños, vigilada por una prueba | Gobierno y pruebas | ⏳ | P2 |
 | 20/12 · Control en su propio fichero, sin cambio visible | Arquitectura | ⏳ | P3 (solo si Codex lo pide) |
 | 20/12 · Anuncios para lectores de pantalla: el patrón de Control en toda la app | Accesibilidad | ⏳ | P3 |
+
+## Propuestas sin numerar del 22/12/2026
+
+Detalle y análisis: [`PROPUESTA_NUEVAS_FUNCIONES_2026-12-22_sin_numero.md`](PROPUESTA_NUEVAS_FUNCIONES_2026-12-22_sin_numero.md). Procedencia: Claude Code,
+contra `main` `899e544f`. Sin número N hasta resolver A1–A4 y B1–B10. Los recortes del 20/12 siguen esperando la decisión del propietario.
+
+| Fecha · título | Sección | Estado | Voto propio |
+|---|---|---|---|
+| 22/12 · Contrastar el año completo con la hoja | Control › Como en Excel | ⏳ | P1 |
+| 22/12 · Por qué difieren los dos resultados | Control | ⏳ | P1 |
+| 22/12 · Causa del «Sin arrastre» | Control › Año natural | ⏳ | P2 |
+| 22/12 · Errores de lectura con salida | Transversal | ⏳ | P2 |
+| 22/12 · Mes siguiente y anterior sin volver al año | Control › Año natural | ⏳ | P2 |
+| 22/12 · Resumen del año | Control › Año natural | ⏳ | P2 |
+| 22/12 · Copiar el año como tabla | Control › Año natural | ⏳ | P3 |
+| 22/12 · Validación proporcionada para documentos | CI | ⏳ (decide el propietario) | P2 |
+| 22/12 · Arranque breve de verdad | Gobierno | ⏳ | P2 |
+| 22/12 · Prueba de la carrera al abrir desplegables | Pruebas | ⏳ | P3 |
