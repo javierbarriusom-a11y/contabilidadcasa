@@ -1419,7 +1419,7 @@ function isBackupLocalStoreKey(key) {
 // cuenta (al firmar un cierre, al guardar un escenario...). storageSet() avisa aquí y se agrupa en una
 // sola sincronización. No se dispara mientras se aplican los que llegan de la nube o de una copia.
 function scheduleLocalStoreSync() {
-  if (applyingLocalStores || globalThis.FinanceImportarAparte?.activa) return;
+  if (applyingLocalStores) return; if (globalThis.FinanceImportarAparte?.activa) return;
   window.clearTimeout(localStoreSyncTimer);
   localStoreSyncTimer = window.setTimeout(() => queueRemoteSave(), 900);
 }
