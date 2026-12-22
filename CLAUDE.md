@@ -2,7 +2,7 @@
 
 ## Dirección permanente del proyecto
 
-Aplicar el [reparto de los dos equipos](docs/REPARTO_EQUIPOS.md). Codex dirige producto, arquitectura, roadmap, prioridades y UX/UI, y revisa y valida técnicamente cada entrega. Claude Code asume toda la programación, las pruebas, las correcciones y la publicación. El propietario toma las decisiones estratégicas. Leer el [roadmap](docs/ROADMAP_CONTROL.md), comprobar #854 y las PR abiertas y coordinar las dependencias en GitHub. Se mantiene la autorización de los bloques de Excel con revisión favorable, CI verde y verificación posterior. Priorizar la experiencia móvil.
+Aplicar el [reparto de los dos equipos](docs/REPARTO_EQUIPOS.md). Codex dirige producto, arquitectura, roadmap, prioridades y UX/UI, y revisa y valida técnicamente cada entrega. Claude Code asume toda la programación, las pruebas, las correcciones y la publicación. El propietario toma las decisiones estratégicas. Leer el [roadmap](docs/ROADMAP_CONTROL.md), comprobar #854 y las PR abiertas y coordinar las dependencias en GitHub. La autorización de publicación de Excel termina en el bloque 7. Las entregas visuales posteriores requieren aprobación del propietario. Priorizar la experiencia móvil.
 
 En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
 
@@ -19,7 +19,7 @@ Después de `docs/ESTADO_VIVO.md`, lee [el protocolo compartido](docs/COORDINACI
 
 Ninguna decisión de UX puede eliminar funcionalidades. Se permite agrupar o unir funciones compatibles conservando todas las acciones y opciones. Ante cualquier redundancia o discrepancia, consulta siempre al propietario y espera su decisión explícita antes de intervenir en esa parte. Esta regla también rige las propuestas de recorte del backlog.
 
-Claude Code fusiona y publica las entregas funcionales y visuales tras revisión favorable de Codex sobre la versión final y CI verde. Para cada entrega visual se conserva la aprobación del propietario. Activar un rediseño por defecto requiere autorización escrita específica. El propietario ha autorizado la publicación de #866 con Tabler opcional. Esta regla sustituye el reparto anterior.
+Claude Code fusiona y publica las entregas funcionales y visuales tras revisión favorable de Codex sobre la versión final y CI verde. Los bloques de Excel 6 y 7 ya tienen la autorización del propietario. Las demás entregas visuales la requieren por separado. Activar un rediseño por defecto requiere autorización escrita específica. El propietario ha autorizado la publicación de #866 con Tabler opcional. Esta regla sustituye el reparto anterior.
 
 ## Publicación: este es el repositorio vivo
 

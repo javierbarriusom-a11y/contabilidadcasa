@@ -2,14 +2,14 @@
 
 ## Dirección permanente del proyecto
 
-Aplicar el [reparto de los dos equipos](REPARTO_EQUIPOS.md). Codex dirige producto, arquitectura, roadmap, prioridades y UX/UI, y revisa y valida técnicamente cada entrega. Claude Code asume toda la programación, las pruebas, las correcciones y la publicación. El propietario toma las decisiones estratégicas. Leer el [roadmap](ROADMAP_CONTROL.md), comprobar #854 y las PR abiertas y coordinar las dependencias en GitHub. Se mantiene la autorización de los bloques de Excel con revisión favorable, CI verde y verificación posterior. Priorizar la experiencia móvil.
+Aplicar el [reparto de los dos equipos](REPARTO_EQUIPOS.md). Codex dirige producto, arquitectura, roadmap, prioridades y UX/UI, y revisa y valida técnicamente cada entrega. Claude Code asume toda la programación, las pruebas, las correcciones y la publicación. El propietario toma las decisiones estratégicas. Leer el [roadmap](ROADMAP_CONTROL.md), comprobar #854 y las PR abiertas y coordinar las dependencias en GitHub. La autorización de publicación de Excel termina en el bloque 7. Las entregas visuales posteriores requieren aprobación del propietario. Priorizar la experiencia móvil.
 
 En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
 ## Entrega y revisión en GitHub
 
 1. Codex registra alcance, dependencias, diseño y PR en #854.
 2. Claude Code implementa, documenta y prueba con datos sintéticos en móvil y escritorio.
-3. Codex revisa el último SHA, diff, cálculos, regresiones, privacidad y accesibilidad. Dejar dictamen en la PR e identificarlo como autorrevisión si procede.
+3. Codex revisa el último SHA, diff, cálculos, regresiones, privacidad y accesibilidad. Registrar «Dictamen de Codex · favorable» o «Dictamen de Codex · cambios» junto al SHA completo en la PR. La identidad compartida en GitHub no acredita revisión. La autorrevisión de quien implementa no sustituye al dictamen de Codex.
 4. Con autorización, dictamen favorable del último SHA y CI verde, Claude Code fusiona, comprueba el SHA en Pages y repite el recorrido. Registrar evidencias en la PR y #854. Si falla, detener la siguiente entrega y preparar corrección o reversión.
 5. En cada sesión consultar #854 y las PR abiertas. Un comentario pendiente de lectura no acredita recepción ni ejecución. El propietario decide discrepancias, redundancias y recortes. Avanzar con lo independiente mientras se resuelven.
 
@@ -38,7 +38,7 @@ En cada conversación nueva, revisar críticamente la app y contrastar diez prop
 | `area:arquitectura` | Codex · `codex/*` | Roadmap, prioridades, contratos entre módulos, auditoría de pendientes y revisión de las pruebas integradas. |
 | `area:visual` | Claude Code · `claude/*` | Implementación del diseño de Codex, estilos, componentes, adaptación móvil y accesibilidad. Conserva cálculos, almacenamiento y comportamiento. |
 
-Cada agente trabaja en sus ramas. Si una tarea necesita lógica nueva y rediseño, separarla en dos PR enlazadas. Acordar primero los datos y acciones que consumirá la vista. Si una PR cambia la presentación global o activa un rediseño, tratarla como visual aunque incluya cambios funcionales.
+Cada agente trabaja en sus ramas. Para corregir una PR de implementación abierta por Codex, Claude Code parte del último SHA en una rama autorizada `claude/*`, conserva los commits y abre una PR sustituta enlazada en ambas direcciones. Registrar la sustitución en #854, evitar integrar ambas PR y renovar revisión y CI. Si una tarea necesita lógica nueva y rediseño, separarla en dos PR enlazadas. Acordar primero los datos y acciones que consumirá la vista. Si una PR cambia la presentación global o activa un rediseño, tratarla como visual aunque incluya cambios funcionales.
 
 ## 2. Reservas y cierre
 
@@ -74,4 +74,4 @@ El piloto no altera las opciones de V3 funcional, V3 visual ni Agenda. Validar U
 
 Ejecutar `npm run verify` y las pruebas específicas. Documentar resultados y limitaciones. Actualizar con `main` y repetir las comprobaciones afectadas si cambia la base. Exigir CI en verde, sin push directo a `main`.
 
-Claude Code fusiona los bloques de Excel tras revisión favorable de Codex y CI verde y verifica Pages y el recorrido publicado. Activar un rediseño por defecto requiere autorización escrita específica. Se conserva Tabler opcional.
+Claude Code fusiona los bloques 6 y 7 de Excel tras dictamen favorable de Codex y CI verde. Verifica Pages y el recorrido publicado. Después del bloque 7, cada entrega visual requiere aprobación del propietario. Activar un rediseño por defecto requiere autorización escrita específica. Se conserva Tabler opcional.

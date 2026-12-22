@@ -16,6 +16,8 @@ Acuerdo del propietario registrado en [#854](https://github.com/javierbarriusom-
 
 Ambos equipos aportan criterio financiero, técnico, de diseño, accesibilidad y privacidad. Cada responsable coordina sus especialistas y responde de su entrega. El propietario decide solapamientos, discrepancias y recortes antes de cambiar la función afectada. Mantener todos los recorridos y trabajar solo con datos sintéticos.
 
+La autorización de publicación de Excel termina en el bloque 7. Las entregas visuales posteriores requieren aprobación del propietario. [Acuerdo en #854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7935389475).
+
 ## Coordinación entre sesiones
 
 - Codex documenta en #854 el problema, prioridades, alcance, estados, recorrido móvil y de teclado, contratos de datos, riesgos y criterios de aceptación. Claude Code confirma recepción, reserva funciones y enlaces de PR y aporta alternativas si detecta un problema.
