@@ -55,6 +55,12 @@ const KNOWN_A5_1_ORPHANS = new Set([
   "canonical-e9-notifications.js",
 ]);
 
+// Motores puros entregados antes que su pantalla porque así lo fija el orden acordado con Codex. No se cargan en index.html (no pesan). En cuanto
+// tengan consumidor, la primera prueba falla y obliga a sacarlos de aquí.
+const PENDIENTES_DE_PANTALLA = new Set([
+  "canonical-vencimientos.js", // PV-8 (22/12/2026): primero el clasificador de solo lectura; el vínculo y la vista, después (docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md)
+]);
+
 function globalExportName(file) {
   const source = fs.readFileSync(path.join(root, file), "utf8");
   const match = /root\.(Finance\w+)\s*=\s*api/.exec(source);
@@ -69,7 +75,7 @@ test("ARQ-3 · todos los canonical-*.js tienen consumidor real en app.js o views
     if (TEST_ONLY_ENGINES.has(file)) return;
     const name = globalExportName(file);
     const hasConsumer = app.includes(name) || viewsSource.includes(name);
-    const isKnownException = KNOWN_A5_1_ORPHANS.has(file);
+    const isKnownException = KNOWN_A5_1_ORPHANS.has(file) || PENDIENTES_DE_PANTALLA.has(file);
     if (!hasConsumer && !isKnownException) unexpectedOrphans.push(`${file} (${name})`);
     if (hasConsumer && isKnownException) staleExceptions.push(`${file} (${name})`);
   });
@@ -81,7 +87,7 @@ test("ARQ-3 · todos los canonical-*.js tienen consumidor real en app.js o views
   assert.deepEqual(
     staleExceptions,
     [],
-    `Excepción(es) ya con consumidor real — sácalas de KNOWN_A5_1_ORPHANS, ya no son huérfanas: ${staleExceptions.join(", ")}`,
+    `Excepción(es) ya con consumidor real — sácalas de KNOWN_A5_1_ORPHANS o PENDIENTES_DE_PANTALLA, ya no son huérfanas: ${staleExceptions.join(", ")}`,
   );
 });
 
@@ -89,6 +95,10 @@ test("ARQ-3 · los 5 huérfanos conocidos de la épica E9 siguen cargados en ind
   KNOWN_A5_1_ORPHANS.forEach((file) => {
     assert.match(html, new RegExp(`<script defer src="${file.replace(/[.]/g, "\\.")}\\?v=`), `${file} debería seguir cargado en index.html`);
   });
+});
+
+test("ARQ-3 · los motores pendientes de pantalla no se cargan en index.html", () => {
+  PENDIENTES_DE_PANTALLA.forEach((file) => assert.ok(!html.includes(file), `${file} se carga sin que nadie lo use`));
 });
 
 test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramienta de test, sin <script> en index.html", () => {
@@ -198,6 +208,6 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // (previsionV2AgendaDatos en views/prevision-v2.js, en Plan › Previsión con ?agenda=1).
 // 150 → 151 (recuperar partidas, 19/12/2026, decisión del propietario): canonical-recuperar-partidas.js, con consumidor real
 // (prepareLostPlanningRowsRecovery en views/recuperar-partidas.js, en Ajustes › Copia y restauración).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 151 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 151);
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 152 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 152);
 });

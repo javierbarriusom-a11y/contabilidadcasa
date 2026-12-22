@@ -61,6 +61,24 @@ con los datos actuales casi todo sería «Revisar coincidencias» o «Sin coinci
 4. **Seguros:** sin aviso categórico, porque pueden estar incluidos en otra partida. Texto propuesto dentro de PV-8: «No se ha podido confirmar si este
    seguro está incluido en la previsión».
 
+## Clasificador (`canonical-vencimientos.js`)
+
+Función pura `clasificar({ vencimientos, ocurrencias, vinculos })`. **No la carga ninguna pantalla:** no cambia cifras, textos ni peso de la app.
+
+| Estado | Cuándo |
+|---|---|
+| `incluido` | Vínculo explícito a un único movimiento, con sentido, importe al céntimo, cuenta y divisa conocidos e iguales. |
+| `revisar` | Hay candidatos sin vínculo, aunque sea uno y perfecto; o el vínculo se contradice, se repite, se disputa o apunta a varios movimientos. No preselecciona. |
+| `sin-coincidencia` | Ningún candidato libre. No implica que falte dinero. |
+| `no-comprobable` | Falta un dato o un identificador fiable, o el vínculo apunta a un movimiento que no está. |
+
+- Un movimiento acreditado para un vencimiento deja de ser candidato de los demás. Si varios lo comparten sin vínculo, se muestra a todos con `compartido`.
+- Usa siempre el mes de origen. Nombre e importe solo proponen candidatos.
+
+**Consecuencia para la siguiente pieza.** Un seguro no guarda cuenta ni divisa, los movimientos del motor no llevan divisa y su cuenta es genérica
+(`checking` o `savings`). Con los datos de hoy, ni siquiera un vínculo daría `incluido`: saldría `no-comprobable`. Hay que decidir de dónde salen esos dos
+datos antes de crear el almacén.
+
 ## Decisiones abiertas (propietario)
 
 - Corregir el total del mapa anual, que cambia una cifra visible.
