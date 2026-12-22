@@ -9,8 +9,11 @@
   // fecha…) ya incluido en la previsión de caja? Clasifica y nada más: no escribe, no suma, no descuenta y no propone vínculos. Sin DOM, sin red, sin
   // almacenamiento y sin reloj. Todavía no lo carga ninguna pantalla.
   //
+  // Los datos que acreditan algo (tipo, id, serie, mes, cuenta, divisa) solo valen si son textos exactos: nada se convierte ni se recorta, porque
+  // dos valores malformados distintos acabarían siendo «iguales». Lo que no vale cuenta como desconocido, nunca como coincidencia.
+  //
   // La regla de fondo: PARECERSE NO ES SER EL MISMO. Solo un vínculo explícito acredita «incluido». Un parecido, aunque sea único, es «revisar».
-  //   · incluido          vínculo a UN movimiento (serie y mes de origen) y sentido, importe al céntimo, cuenta y divisa conocidos e iguales.
+  //   · incluido          vínculo a UN movimiento y mes de origen, sentido, importe al céntimo, cuenta concreta y divisa conocidos e iguales.
   //   · revisar           hay candidatos sin vínculo, o el vínculo se contradice o se disputa. Nunca se elige uno.
   //   · sin-coincidencia  no hay candidatos libres. No quiere decir que falte dinero.
   //   · no-comprobable    falta un dato imprescindible. No es lo mismo que «no está».
@@ -20,25 +23,38 @@
   const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
   const LIMITE = 2 ** 45; // por encima, los céntimos dejan de representarse con exactitud (como en canonical-ocurrencias.js)
 
-  const text = (value) => String(value ?? "").trim();
-  const lista = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : []);
-  const clave = (...partes) => JSON.stringify(partes.map(text)); // sin separador que un id pueda contener
+  // Categorías del motor y de la app, no cuentas: dos bancos distintos comparten «checking».
+  const CUENTAS_GENERICAS = new Set(["checking", "savings", "cash", "unassigned", "total"]);
+  // Sin la lista del entorno ninguna divisa se da por válida (queda «no comprobable»).
+  const DIVISAS = new Set(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("currency") : []);
 
-  /** Importe en céntimos enteros, o null si no se conoce o no es un importe exacto (vacío no es cero; un texto no se interpreta). */
+  const lista = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : []);
+  const nombreDe = (value) => (typeof value === "string" ? value.trim() : ""); // para enseñar y buscar parecidos, no acredita
+  const exacto = (value) => (typeof value === "string" && value !== "" && value === value.trim() ? value : "");
+  const mesDe = (value) => (MES.test(exacto(value)) ? value : "");
+  const cuentaDe = (value) => (CUENTAS_GENERICAS.has(exacto(value).toLowerCase()) ? "" : exacto(value));
+  const divisaDe = (value) => (DIVISAS.has(exacto(value)) ? value : "");
+  const clave = (...partes) => JSON.stringify(partes); // sin separador que un id pueda contener; solo recibe textos ya validados
+
+  /** Importe en céntimos enteros, o null si no se conoce o no es exacto (vacío no es cero; un texto no se interpreta; sin tolerancia). */
   function centimos(value) {
     if (typeof value !== "number" || !(value >= 0) || value >= LIMITE) return null;
     const c = Math.round(value * 100);
-    return Math.abs(c / 100 - value) < 1e-6 ? c : null;
+    return c / 100 === value ? c + 0 : null; // + 0: el cero negativo es cero
   }
 
   function sentido(value) {
-    const s = text(value);
-    if (s === "income") return "income";
-    return s === "outflow" || s === "expense" ? "outflow" : "";
+    if (value === "income") return "income";
+    return value === "outflow" || value === "expense" ? "outflow" : "";
   }
 
+  const origenDe = (x) => ({ tipo: exacto(x?.tipo), id: exacto(x?.id), mes: mesDe(x?.mes) });
+  const destinoDe = (x) => ({ serie: exacto(x?.serie), mes: mesDe(x?.mes) });
+  const claveOrigen = (o) => (o.tipo && o.id && o.mes ? clave(o.tipo, o.id, o.mes) : "");
+  const claveDestino = (d) => (d.serie && d.mes ? clave(d.serie, d.mes) : "");
+
   function palabras(value) {
-    return text(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return nombreDe(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   }
 
   /** Pista, no identidad: las palabras de un nombre están todas en el otro. */
@@ -48,17 +64,15 @@
   }
 
   function normalizarOcurrencia(item, indice) {
-    const mes = text(item.mes);
     return {
       indice,
-      serie: text(item.serie),
-      mes: MES.test(mes) ? mes : "",
-      fecha: text(item.date),
-      nombre: text(item.label),
+      ...destinoDe(item),
+      fecha: nombreDe(item.date),
+      nombre: nombreDe(item.label),
       sentido: sentido(item.kind),
       importe: centimos(item.amount),
-      cuenta: text(item.accountId),
-      divisa: text(item.currency).toUpperCase(),
+      cuenta: cuentaDe(item.accountId),
+      divisa: divisaDe(item.currency),
     };
   }
 
@@ -66,6 +80,7 @@
   function comparar(vencimiento, ocurrencia) {
     const dato = (a, b) => (a === null || a === "" || b === null || b === "" ? "desconocido" : a === b ? "igual" : "distinto");
     return {
+      mes: dato(vencimiento.mes, ocurrencia.mes),
       sentido: dato(vencimiento.sentido, ocurrencia.sentido),
       importe: dato(vencimiento.importe, ocurrencia.importe),
       cuenta: dato(vencimiento.cuenta, ocurrencia.cuenta),
@@ -100,37 +115,34 @@
   function clasificar({ vencimientos = [], ocurrencias = [], vinculos = [] } = {}) {
     const movimientos = lista(ocurrencias).map(normalizarOcurrencia);
     const porDestino = new Map();
-    movimientos.filter((o) => o.serie && o.mes).forEach((o) => {
-      const k = clave(o.serie, o.mes);
+    movimientos.filter((o) => claveDestino(o)).forEach((o) => {
+      const k = claveDestino(o);
       porDestino.set(k, [...(porDestino.get(k) || []), o]);
     });
 
     const entradas = lista(vencimientos).map((v) => ({
-      tipo: text(v.tipo),
-      id: text(v.id),
-      mes: MES.test(text(v.mes)) ? text(v.mes) : "",
-      nombre: text(v.nombre),
+      ...origenDe(v),
+      nombre: nombreDe(v.nombre),
       sentido: sentido(v.sentido),
       importe: centimos(v.importe),
-      cuenta: text(v.cuenta),
-      divisa: text(v.divisa).toUpperCase(),
+      cuenta: cuentaDe(v.cuenta),
+      divisa: divisaDe(v.divisa),
     }));
     const veces = new Map();
-    entradas.forEach((v) => veces.set(clave(v.tipo, v.id, v.mes), (veces.get(clave(v.tipo, v.id, v.mes)) || 0) + 1));
+    entradas.forEach((v) => veces.set(claveOrigen(v), (veces.get(claveOrigen(v)) || 0) + 1));
 
     // Los vínculos, únicos en los dos sentidos. Repetir el mismo vínculo también es un dato corrupto: se dice, no se arregla.
+    const enlaces = lista(vinculos).map((x) => ({ origen: claveOrigen(origenDe(x.origen)), destino: claveDestino(destinoDe(x.destino)), copia: { origen: x.origen, destino: x.destino } }));
     const porOrigen = new Map();
     const origenesDe = new Map();
-    lista(vinculos).forEach((vinculo) => {
-      const origen = clave(vinculo.origen?.tipo, vinculo.origen?.id, vinculo.origen?.mes);
-      const destino = clave(vinculo.destino?.serie, vinculo.destino?.mes);
-      porOrigen.set(origen, [...(porOrigen.get(origen) || []), destino]);
-      origenesDe.set(destino, [...(origenesDe.get(destino) || []), origen]);
+    enlaces.forEach(({ origen, destino }) => {
+      if (origen) porOrigen.set(origen, [...(porOrigen.get(origen) || []), destino]);
+      if (origen && destino) origenesDe.set(destino, [...(origenesDe.get(destino) || []), origen]);
     });
 
     const ocupadas = new Map(); // índice del movimiento → origen que lo tiene acreditado
     const cerrados = entradas.map((v) => {
-      const k = clave(v.tipo, v.id, v.mes);
+      const k = claveOrigen(v);
       const base = { tipo: v.tipo, id: v.id, mes: v.mes, nombre: v.nombre, movimiento: null, candidatos: [], faltan: [], contradice: [] };
       const faltan = [["tipo", v.tipo], ["id", v.id], ["mes", v.mes], ["sentido", v.sentido]].filter(([, valor]) => !valor).map(([nombre]) => nombre);
       if (faltan.length) return { ...base, estado: "no-comprobable", motivo: "sin-identificador-fiable", faltan };
@@ -138,6 +150,7 @@
       const destinos = porOrigen.get(k);
       if (!destinos) return null; // sin vínculo: se busca parecido después, cuando se sabe qué movimientos están ocupados
       if (destinos.length > 1) return { ...base, estado: "revisar", motivo: "vinculo-repetido", candidatos: movimientosDe([...new Set(destinos)], v) };
+      if (!destinos[0]) return { ...base, estado: "no-comprobable", motivo: "vinculo-invalido" };
       const halladas = porDestino.get(destinos[0]) || [];
       const candidatos = halladas.map((o) => publico(v, o));
       if (origenesDe.get(destinos[0]).length > 1) return { ...base, estado: "revisar", motivo: "movimiento-disputado", candidatos };
@@ -176,11 +189,11 @@
       return { ...base, estado: "sin-coincidencia", motivo: parecidos[i].length ? "parecidos-ya-vinculados" : "sin-candidatos" };
     });
 
-    const conocidos = new Set(entradas.map((v) => clave(v.tipo, v.id, v.mes)));
     return {
       schema: SCHEMA_ID,
       resultados,
-      vinculosSinOrigen: lista(vinculos).filter((x) => !conocidos.has(clave(x.origen?.tipo, x.origen?.id, x.origen?.mes))).map((x) => ({ origen: { ...x.origen }, destino: { ...x.destino } })),
+      vinculosSinOrigen: enlaces.filter((x) => x.origen && x.destino && !veces.has(x.origen)).map((x) => x.copia),
+      vinculosInvalidos: enlaces.filter((x) => !x.origen || !x.destino).map((x) => x.copia),
     };
   }
 

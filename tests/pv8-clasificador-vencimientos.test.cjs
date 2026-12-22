@@ -4,8 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const V = require("../canonical-vencimientos.js");
 
-const venc = (id, extra = {}) => ({ tipo: "seguro", id, mes: "2027-03", nombre: "Seguro coche", sentido: "outflow", importe: 300, cuenta: "checking", divisa: "EUR", ...extra });
-const ocu = (serie, extra = {}) => ({ serie, mes: "2027-03", date: "2027-03-08", label: "Seguro coche", kind: "outflow", amount: 300, accountId: "checking", currency: "EUR", ...extra });
+const venc = (id, extra = {}) => ({ tipo: "seguro", id, mes: "2027-03", nombre: "Seguro coche", sentido: "outflow", importe: 300, cuenta: "cuenta-ficticia-1", divisa: "EUR", ...extra });
+const ocu = (serie, extra = {}) => ({ serie, mes: "2027-03", date: "2027-03-08", label: "Seguro coche", kind: "outflow", amount: 300, accountId: "cuenta-ficticia-1", currency: "EUR", ...extra });
 const vinculo = (id, serie, extra = {}) => ({ origen: { tipo: "seguro", id, mes: "2027-03" }, destino: { serie, mes: "2027-03" }, ...extra });
 const uno = (datos) => V.clasificar(datos).resultados[0];
 const estados = (datos) => V.clasificar(datos).resultados.map((r) => [r.estado, r.motivo]);
@@ -20,7 +20,7 @@ test("incluido solo con vínculo, un único movimiento y todos los datos iguales
 test("un parecido perfecto y único, sin vínculo, es «revisar» y no preselecciona nada", () => {
   const r = uno({ vencimientos: [venc("a")], ocurrencias: [ocu("expense|1")] });
   assert.deepEqual([r.estado, r.motivo, r.movimiento, r.candidatos.length], ["revisar", "parecido-sin-vinculo", null, 1]);
-  assert.deepEqual(r.candidatos[0].comparacion, { sentido: "igual", importe: "igual", cuenta: "igual", divisa: "igual" });
+  assert.deepEqual(r.candidatos[0].comparacion, { mes: "igual", sentido: "igual", importe: "igual", cuenta: "igual", divisa: "igual" });
 });
 
 test("un movimiento no se reutiliza: dos vencimientos iguales lo ven compartido y ninguno se lo queda", () => {
@@ -58,7 +58,7 @@ test("cuenta el mes de origen, no la fecha: lo movido al mes siguiente sigue sie
 });
 
 test("un vínculo que se contradice va a revisar, dato a dato y sin tolerancia", () => {
-  for (const [dato, cambio] of [["importe", { amount: 300.01 }], ["cuenta", { accountId: "savings" }], ["divisa", { currency: "USD" }], ["sentido", { kind: "income" }]]) {
+  for (const [dato, cambio] of [["importe", { amount: 300.01 }], ["cuenta", { accountId: "cuenta-ficticia-2" }], ["divisa", { currency: "USD" }], ["sentido", { kind: "income" }]]) {
     const r = uno({ vencimientos: [venc("a")], ocurrencias: [ocu("expense|1", cambio)], vinculos: [vinculo("a", "expense|1")] });
     assert.deepEqual([r.estado, r.motivo, r.contradice, r.movimiento], ["revisar", "vinculo-contradictorio", [dato], null], dato);
   }
@@ -98,7 +98,7 @@ test("vínculos: únicos en los dos sentidos, huérfanos señalados y varios mov
 
 test("un movimiento sin serie se enseña, pero no se puede vincular", () => {
   assert.equal(uno({ vencimientos: [venc("a")], ocurrencias: [ocu("")] }).candidatos[0].vinculable, false);
-  assert.equal(uno({ vencimientos: [venc("a")], ocurrencias: [ocu("")], vinculos: [vinculo("a", "")] }).motivo, "vinculo-huerfano");
+  assert.equal(uno({ vencimientos: [venc("a")], ocurrencias: [ocu("")], vinculos: [vinculo("a", "")] }).motivo, "vinculo-invalido");
 });
 
 test("nombres: ignora acentos y orden, pero exige palabras enteras", () => {
@@ -118,4 +118,73 @@ test("no modifica lo que recibe, no depende del orden y soporta entradas raras",
   assert.deepEqual(V.clasificar().resultados, []);
   assert.deepEqual(V.clasificar({ vencimientos: null, ocurrencias: "x", vinculos: [null, 3] }).resultados, []);
   V.clasificar(datos).resultados.forEach((r) => assert.ok(V.ESTADOS.includes(r.estado)));
+});
+
+const enlazado = (v, o, enlace = vinculo("a", "expense|1")) => uno({ vencimientos: [venc("a", v)], ocurrencias: [ocu("expense|1", o)], vinculos: [enlace] });
+
+test("el vínculo no salta de mes de origen; mover solo la fecha no lo rompe, tampoco en fin de año", () => {
+  for (const [origen, destino, fecha] of [["2027-03", "2027-04", "2027-04-04"], ["2026-12", "2027-01", "2027-01-05"]]) {
+    const enlace = (mes) => ({ origen: { tipo: "seguro", id: "a", mes: origen }, destino: { serie: "expense|1", mes } });
+    const otroMes = enlazado({ mes: origen }, { mes: destino, date: fecha }, enlace(destino));
+    assert.deepEqual([otroMes.estado, otroMes.motivo, otroMes.contradice, otroMes.movimiento], ["revisar", "vinculo-contradictorio", ["mes"], null]);
+    assert.equal(enlazado({ mes: origen }, { mes: origen, date: fecha }, enlace(origen)).estado, "incluido");
+  }
+});
+
+test("céntimos exactos en los dos lados: una fracción de céntimo no es un importe", () => {
+  for (const [malo, bueno] of [[100.0000005, 100], [0.0000005, 0], [0.1 + 0.2, 0.3], [10.075, 10.08]]) {
+    for (const [v, o] of [[{ importe: malo }, { amount: bueno }], [{ importe: bueno }, { amount: malo }]]) {
+      const r = enlazado(v, o);
+      assert.deepEqual([r.estado, r.motivo, r.faltan], ["no-comprobable", "faltan-datos", ["importe"]], `${v.importe} y ${o.amount}`);
+    }
+  }
+  for (const n of [0, 0.01, 1.15, 410.29, 2 ** 45 - 1]) assert.equal(enlazado({ importe: n }, { amount: n }).estado, "incluido", String(n));
+});
+
+test("solo un texto exacto acredita identidad: objetos, listas, booleanos, números y espacios no, ni en el vencimiento ni en el vínculo", () => {
+  for (const malo of [{}, [], ["a"], true, 7, null, "", " ", " a"]) {
+    const textual = typeof malo === "string" ? malo.trim() || "a" : String(malo) || "a";
+    const nombre = JSON.stringify(malo);
+    for (const dato of ["id", "tipo"]) {
+      const origen = { tipo: "seguro", id: "a", mes: "2027-03" };
+      // Malformado en los dos lados, y cada uno frente a su equivalente en texto.
+      for (const [enV, enL] of [[malo, malo], [malo, textual], [textual, malo]]) {
+        const r = enlazado({ [dato]: enV }, {}, { origen: { ...origen, [dato]: enL }, destino: { serie: "expense|1", mes: "2027-03" } });
+        assert.notEqual(r.estado, "incluido", `${dato} ${nombre}`);
+        assert.equal(r.movimiento, null);
+      }
+    }
+    for (const [serieO, serieL] of [[malo, malo], [malo, textual], [textual, malo]]) {
+      const r = enlazado({}, { serie: serieO }, vinculo("a", serieL));
+      assert.notEqual(r.estado, "incluido", `serie ${nombre}`);
+    }
+  }
+  for (const mes of [["2027-03"], { toString: () => "2027-03" }]) {
+    assert.deepEqual(enlazado({ mes }, {}).faltan, ["mes"]);
+    assert.notEqual(enlazado({}, { mes }).estado, "incluido");
+    assert.notEqual(enlazado({}, {}, { origen: { tipo: "seguro", id: "a", mes }, destino: { serie: "expense|1", mes: "2027-03" } }).estado, "incluido");
+    assert.notEqual(enlazado({}, {}, { origen: { tipo: "seguro", id: "a", mes: "2027-03" }, destino: { serie: "expense|1", mes } }).estado, "incluido");
+  }
+  assert.deepEqual(enlazado({ sentido: ["outflow"] }, {}).faltan, ["sentido"]);
+});
+
+test("un vínculo malformado se señala y no se confunde con uno sin origen", () => {
+  const malo = { origen: { tipo: "seguro", id: {}, mes: "2027-03" }, destino: { serie: "expense|1", mes: "2027-03" } };
+  const r = V.clasificar({ vencimientos: [venc("a")], ocurrencias: [ocu("expense|1")], vinculos: [malo, { destino: null }] });
+  assert.equal(r.vinculosInvalidos.length, 2);
+  assert.deepEqual(r.vinculosSinOrigen, []);
+  assert.equal(enlazado({}, {}, vinculo("a", {})).motivo, "vinculo-invalido");
+});
+
+test("la cuenta ha de ser concreta y la divisa, explícita y válida, en los dos lados; sin euro por defecto", () => {
+  for (const cuenta of ["checking", "savings", "Checking", "cash", "", {}, ["cuenta-ficticia-1"], true]) {
+    const r = enlazado({ cuenta }, { accountId: cuenta });
+    assert.deepEqual([r.estado, r.faltan], ["no-comprobable", ["cuenta"]], JSON.stringify(cuenta));
+  }
+  for (const divisa of [undefined, "", "eur", "€", "ZZZ", ["EUR"], {}, true]) {
+    for (const [v, o] of [[divisa, divisa], [divisa, "EUR"], ["EUR", divisa]]) {
+      const r = enlazado({ divisa: v }, { currency: o });
+      assert.deepEqual([r.estado, r.faltan], ["no-comprobable", ["divisa"]], JSON.stringify([v, o]));
+    }
+  }
 });
