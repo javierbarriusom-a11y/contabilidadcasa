@@ -6046,6 +6046,8 @@ test.describe("Rediseño C2 · panel del día e insignia de confianza", () => {
       test.setTimeout(60000);
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
+      // Al abrir la pestaña la página se desplaza 85 px con una animación; midiendo a mitad, el gráfico salía más abajo (1 de cada 8 veces). Sin ella, la posición es la final.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize(viewport);
       await page.clock.install({ time: new Date(2026, 10, 6, 9, 0, 0) });
       await page.goto("/index.html#plan");
