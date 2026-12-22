@@ -19,7 +19,8 @@ importa hoy ni toca lo guardado. Problema de partida: `docs/IMPORTACION_IDENTIDA
 | Guardada en esa cuenta, sin esa certeza o en un día de los extremos | **Se pregunta** |
 | Guardada sin cuenta, o con cuenta supuesta en cualquier lado | **Se pregunta** |
 
-**Dos periodos que se solapan no demuestran nada por sí solos.** Uno puede estar filtrado. Quien llama tiene que afirmar `completo: true` en los dos.
+**Dos periodos que se solapan no demuestran nada por sí solos.** Uno puede estar filtrado. Quien llama tiene que afirmar `completo: true` en los dos,
+y decir de qué cuenta es cada periodo previo: uno completo de otra cuenta no vale.
 **Los días de los extremos no valen nunca:** el banco pudo cortar el extracto a media jornada.
 
 **Cuenta acreditada.** Un id de la lista de cuentas concretas, con procedencia `elegida` (el usuario la seleccionó) o `fuente-inequivoca`. No valen vacíos,
@@ -31,7 +32,8 @@ espacios exteriores ni nombres genéricos.
 **Cuántas, no cuáles.** Entre filas idénticas no se reparte por orden cuál es la nueva. El resultado se da por grupo: en el fichero, ya guardadas y nuevas.
 
 **Importes e identidad.** Solo céntimos exactos por debajo de 2^45 €, el límite de #908. Una fila sin identidad, o con una que reúne fechas o importes
-distintos, no es válida. Si una suma pierde precisión, no se da por lista.
+distintos, no es válida. Los totales se calculan con enteros sin límite. El que no cabe exacto se devuelve
+vacío y no se da por listo.
 
 **Qué devuelve.** Estado y motivo por fila, grupos, cargos que entran y su total, repetidas para el aviso y efecto de cada respuesta. `listo` es falso
 mientras quede una duda, una fila no válida o una suma inexacta.

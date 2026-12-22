@@ -43,7 +43,7 @@
    * @param {string[]} [entrada.cuentas] ids estables de las cuentas concretas que existen. Un id que no esté aquí no acredita nada.
    * @param {(fila: any) => ({ id: string, procedencia: string } | null)} entrada.cuentaDe cuenta de un movimiento guardado y de dónde se sabe.
    * @param {{ id: string, procedencia: string } | null} [entrada.cuenta] cuenta del extracto nuevo y de dónde se sabe.
-   * @param {{ from: string, to: string, completo?: boolean }[]} [entrada.periodosPrevios] `completo` solo si está acreditado que traía todas las operaciones.
+   * @param {{ from: string, to: string, completo?: boolean, cuenta?: { id: string, procedencia: string } }[]} [entrada.periodosPrevios] cada uno con su cuenta: el de otra no demuestra nada. `completo` solo si está acreditado que traía todas las operaciones.
    * @param {{ from: string, to: string, completo?: boolean } | null} [entrada.periodo] el que cubre el extracto nuevo, con la misma condición.
    * @param {"mismos" | "distintos" | null} [entrada.decision] respuesta para todos los dudosos.
    * @param {Record<string, string | number>} [entrada.excepciones] respuesta para una identidad concreta; un número dice cuántas de sus filas ya estaban.
@@ -81,15 +81,15 @@
       else grupo.otra += 1;
     });
 
-    const suma = () => ({ cargos: 0, centimos: 0 });
+    // Los totales se llevan en enteros sin límite: con números corrientes, multiplicar o sumar podía redondear sin que se notara al compensarse.
+    const suma = () => ({ cargos: 0, centimos: 0n });
     const entran = suma();
     const dudosos = { grupos: 0, filas: 0, pendientes: 0, siMismos: suma(), siDistintos: suma() };
-    let exacto = true;
-    const anotar = (total, cuantos, importe) => {
-      total.cargos += cuantos;
-      const nuevo = total.centimos + cuantos * importe;
-      if (Number.isSafeInteger(nuevo)) total.centimos = nuevo; else exacto = false;
-    };
+    const anotar = (total, cuantos, importe) => { total.cargos += cuantos; total.centimos += BigInt(cuantos) * BigInt(importe); };
+    const totales = [entran, dudosos.siMismos, dudosos.siDistintos];
+    const cabe = (total) => Number.isSafeInteger(Number(total.centimos));
+    /** Un total que no cabe exacto se da como null, nunca redondeado. */
+    const salida = (total) => ({ cargos: total.cargos, centimos: cabe(total) ? Number(total.centimos) : null });
 
     const grupos = [];
     porClave.forEach((g) => {
@@ -97,7 +97,7 @@
       if (g.contradictoria) { g.indices.forEach((indice) => { filas[indice] = { estado: "no-valida", motivo: "identidad-contradictoria" }; }); return; }
       const previos = g.misma + g.sinSaber;
       const maximo = Math.min(n, previos); // cuántas de estas filas pueden ser las ya guardadas
-      const acreditado = g.sinSaber === 0 && dentro(g.fecha, periodo) && periodosPrevios.some((p) => dentro(g.fecha, p));
+      const acreditado = g.sinSaber === 0 && propia !== null && dentro(g.fecha, periodo) && periodosPrevios.some((p) => dentro(g.fecha, p) && acreditada(p.cuenta) === propia);
       /** @type {number | null} */
       let yaEstaban = 0;
       let motivo = g.otra ? "otra-cuenta" : "nueva";
@@ -124,7 +124,11 @@
     });
 
     const invalidas = filas.filter((fila) => fila.estado === "no-valida").length;
-    return { schemaId: SCHEMA_ID, listo: dudosos.pendientes === 0 && invalidas === 0 && exacto, exacto, filas, grupos, entran, repetidas: grupos.filter((g) => g.enFichero > 1), dudosos, invalidas };
+    const exacto = totales.every(cabe);
+    return {
+      schemaId: SCHEMA_ID, listo: dudosos.pendientes === 0 && invalidas === 0 && exacto, exacto, filas, grupos, entran: salida(entran),
+      repetidas: grupos.filter((g) => g.enFichero > 1), dudosos: { ...dudosos, siMismos: salida(dudosos.siMismos), siDistintos: salida(dudosos.siDistintos) }, invalidas,
+    };
   }
 
   return Object.freeze({ SCHEMA_ID, DECISIONES, PROCEDENCIAS, clasificar });

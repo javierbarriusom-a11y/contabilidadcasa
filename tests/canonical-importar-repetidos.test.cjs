@@ -10,7 +10,7 @@ const identidad = (f) => [f.date, f.movement, f.amount, f.balance ?? ""].join("|
 const segura = (id) => ({ id, procedencia: "elegida" });
 const cuentaDe = (f) => (f.account ? segura(f.account) : null);
 const cargo = (extra = {}) => ({ date: "2027-01-15", movement: "RECIBO FICTICIO", amount: -50, ...extra });
-const ENERO = { from: "2027-01-01", to: "2027-01-31", completo: true };
+const ENERO = { from: "2027-01-01", to: "2027-01-31", completo: true, cuenta: segura("A") };
 const pedir = (extra) => clasificar({ guardados: [], entrantes: [], identidad, cuentas: ["A", "B"], cuentaDe, cuenta: segura("A"), periodo: ENERO, periodosPrevios: [], ...extra });
 const estados = (r) => r.filas.map((f) => f.estado);
 
@@ -47,12 +47,15 @@ test("sin garantías no elige: pregunta y enseña el efecto de cada respuesta", 
     "extracto sin cuenta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], cuenta: null }, "cuenta-sin-confirmar"],
     "sin periodo previo": [{ guardados: [cargo({ account: "A" })] }, "periodo-sin-demostrar"],
     "sin periodo nuevo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: null }, "periodo-sin-demostrar"],
-    "los dos periodos con los mismos extremos, sin acreditar que estén completos (filtrados)": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "2027-01-31" }], periodo: { from: "2027-01-01", to: "2027-01-31" } }, "periodo-sin-demostrar"],
+    "los dos periodos con los mismos extremos, sin acreditar que estén completos (filtrados)": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "2027-01-31", cuenta: segura("A") }], periodo: { from: "2027-01-01", to: "2027-01-31" } }, "periodo-sin-demostrar"],
     "solo uno acreditado como completo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: { from: "2027-01-01", to: "2027-01-31" } }, "periodo-sin-demostrar"],
+    "el periodo completo es de otra cuenta y el de esta, parcial": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, completo: false }, { ...ENERO, cuenta: segura("B") }] }, "periodo-sin-demostrar"],
+    "periodo completo sin cuenta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, cuenta: undefined }] }, "periodo-sin-demostrar"],
+    "periodo completo con cuenta supuesta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, cuenta: { id: "A", procedencia: "supuesta" } }] }, "periodo-sin-demostrar"],
     "completo dicho de otra forma": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, completo: "sí" }] }, "periodo-sin-demostrar"],
-    "último día del periodo previo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "2027-01-15", completo: true }] }, "periodo-sin-demostrar"],
+    "último día del periodo previo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "2027-01-15", completo: true, cuenta: segura("A") }] }, "periodo-sin-demostrar"],
     "primer día del nuevo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: { from: "2027-01-15", to: "2027-02-15", completo: true } }, "periodo-sin-demostrar"],
-    "periodo previo mal escrito": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "enero", completo: true }] }, "periodo-sin-demostrar"],
+    "periodo previo mal escrito": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "enero", completo: true, cuenta: segura("A") }] }, "periodo-sin-demostrar"],
   };
   for (const [nombre, [extra, motivo]] of Object.entries(casos)) {
     const entrantes = [cargo(), cargo()];
@@ -89,9 +92,19 @@ test("una fila sin fecha o importe válidos impide confirmar y no se cuenta", ()
 
 test("importes: céntimos exactos, con signo, y sumas que no pierden precisión", () => {
   for (const amount of [0.01, -0.01, 0.07, -1.1, 1234.56, -2675.35, 0]) assert.deepEqual(pedir({ entrantes: [cargo({ amount })] }).entran, { cargos: 1, centimos: Number((amount * 100).toFixed(0)) }, String(amount));
-  const enorme = 2 ** 45 - 1;
-  const r = pedir({ entrantes: [1, 2, 3].map((k) => cargo({ amount: enorme, movement: `M${k}` })) });
-  assert.deepEqual([r.exacto, r.listo], [false, false]);
+});
+
+test("un total que no cabe exacto nunca se da por exacto, ni redondeado ni compensado (caso de Codex)", () => {
+  const a = 3002399751580331 / 100;
+  const porImporte = { identidad: (f) => String(f.amount) };
+  for (const signo of [1, -1]) for (const orden of [[-0.02, a, a, a], [a, a, a, -0.02], [a, -0.02, a, a]]) {
+    const entrantes = orden.map((v) => cargo({ amount: v * signo }));
+    const r = pedir({ ...porImporte, entrantes });
+    assert.deepEqual([r.exacto, r.listo, r.entran], [true, true, { cargos: 4, centimos: 9007199254740991 * signo }], String(orden));
+    const d = pedir({ ...porImporte, entrantes, guardados: [cargo({ amount: -0.02 * signo })] });
+    assert.deepEqual([d.exacto, d.dudosos.siDistintos.centimos, d.entran.centimos], [false, -2 * signo, null], String(orden));
+    assert.deepEqual(pedir({ ...porImporte, entrantes: entrantes.filter((f) => Math.abs(f.amount) > 1), guardados: [entrantes.find((f) => Math.abs(f.amount) > 1)] }).dudosos.siDistintos, { cargos: 3, centimos: null });
+  }
 });
 
 test("una cuenta solo acredita si es concreta, conocida y se sabe de dónde sale", () => {
