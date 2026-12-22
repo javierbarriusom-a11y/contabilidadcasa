@@ -906,7 +906,7 @@ for (const width of [390, 1440]) {
     await sinDesborde(page, width);
     expect(await anual.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await ano.selectOption("2028");
-    await expect(anual.getByRole("alert")).toContainText("No se pudo leer el año");
+    await expect(anual.getByRole("alert")).toHaveText("No se pudo leer el año. Vuelve al mes para intentarlo de nuevo o prueba otro año.");
     await expect(anual.locator("[data-excel-fila]")).toHaveCount(0);
     await ano.selectOption("2027");
     await expect(enero.locator("[data-excel-resultado]")).toBeVisible();
