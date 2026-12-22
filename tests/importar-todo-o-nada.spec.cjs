@@ -124,3 +124,59 @@ test("el asistente de siempre da el mismo aviso y también reintenta", async ({ 
   await aviso.getByRole("button", { name: "Reintentar" }).click();
   await expect.poll(() => page.evaluate(() => importBatches.length)).toBe(1);
 });
+
+test("con el historial de cambios encendido (?v3=1) la vuelta atrás también cabe, y al importar se anota una vez", async ({ page }) => {
+  await page.goto("/index.html?v3=1#registrar");
+  await listo(page);
+  await page.locator('[data-registrar-tab="import"]').click();
+  await page.evaluate(() => { movementMappings["ficticia previa"] = { kind: "expense", rowKey: seriesKeyForRow(availableSeriesRows("expense")[0]), updatedAt: "2026-12-01T09:00:00.000Z" }; saveMovementMappings(); });
+  const filas = Array.from({ length: 25 }, (_, i) => `${String((i % 20) + 1).padStart(2, "0")}/12/2026;COMERCIO FICTICIO ${i};-${i + 1},00;`).join("\n");
+  await page.setInputFiles("#registrarImportFileInput", { name: "extracto-ficticio.csv", mimeType: "text/csv", buffer: Buffer.from(`Fecha;Concepto;Importe;Saldo\n${filas}\n`) });
+  await page.locator("[data-imp-v2-importar]").waitFor();
+  await page.evaluate(() => { const rowKey = seriesKeyForRow(availableSeriesRows("expense")[0]); datosImportarSession.rows.slice(0, 5).forEach((row) => { row.decision = { tipo: "otra-partida", rowKey }; }); datosImportarPersistDraft(); });
+  await page.waitForTimeout(1500);
+  await llenar(page);
+  const intentar = () => page.evaluate(() => {
+    const disco = () => JSON.stringify(Object.entries({ ...localStorage }).sort());
+    const antes = disco();
+    try { FinanceImportarAparte.importar(() => datosImportarApply(datosImportarSession, { motivo: "Prueba" })); return { hecho: true }; } catch (e) { return { nombre: e.name, revertido: e.revertido, igual: disco() === antes }; }
+  });
+  expect(await intentar()).toEqual({ nombre: "NoGuardado", revertido: true, igual: true });
+  await page.evaluate(() => localStorage.removeItem("relleno"));
+  const lineas = () => page.evaluate(() => JSON.parse(localStorage.getItem("historial-cambios") || "[]").filter((l) => l.almacen === "movementMappings").length);
+  const previas = await lineas();
+  expect(await intentar()).toEqual({ hecho: true });
+  expect(await lineas()).toBeGreaterThan(previas);
+});
+
+test("un error de la app no se presenta como falta de sitio ni invita a repetir", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  const antes = await ver(page);
+  await page.evaluate(() => { globalThis.applyMovementMappingsToActuals = () => { throw new TypeError("fallo ficticio"); }; });
+  await page.locator("[data-imp-v2-importar]").click();
+  const aviso = page.locator("#importarV2 [data-importar-fallo]");
+  await expect(aviso).toContainText("La app no ha podido procesar este extracto. No se ha aplicado ningún cambio.");
+  await expect(aviso.getByRole("button")).toHaveText(["Cancelar"]);
+  expect(await ver(page)).toEqual(antes);
+});
+
+test("si el navegador deja leer pero no escribir, queda en solo revisión", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("denegado", "SecurityError"); }; });
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2 [data-importar-fallo]")).toContainText("Este navegador no permite guardar el extracto con seguridad.");
+  await expect(page.locator("#importarV2").getByRole("button", { name: "Importar", exact: true })).toBeDisabled();
+});
+
+test("cambiar las filas con el aviso abierto devuelve el botón normal con sus bloqueos", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  await llenar(page);
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2 [data-importar-fallo]")).toBeVisible();
+  await page.evaluate(() => { datosImportarSession.rows.forEach((row) => { row.duplicateDecision = "duplicado"; }); renderDatosImportar(); });
+  await expect(page.locator("#importarV2 [data-importar-fallo]")).toHaveCount(0);
+  await expect(page.locator("[data-imp-v2-importar]")).toBeDisabled();
+});

@@ -781,7 +781,7 @@ function datosImportarIncorporar(session, motivo) {
   } catch (error) {
     if (error?.name !== "NoGuardado") throw error;
     console.error(error.cause || error);
-    session.fallo = { motivo, revertido: error.revertido };
+    session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
     renderDatosImportar();
     queueMicrotask(() => [...document.querySelectorAll("[data-importar-fallo] button")].find((boton) => boton.offsetParent)?.focus());
     return;
@@ -793,7 +793,10 @@ function datosImportarIncorporar(session, motivo) {
   announceStatus(`Importación confirmada: ${result.imported} ${result.imported === 1 ? "movimiento incorporado" : "movimientos incorporados"}.`);
 }
 
+const datosImportarDecisiones = (session) => JSON.stringify(session.rows.map((row) => [row.decision, row.duplicateDecision]));
+
 const DATOS_IMPORTAR_FALLO = {
+  sinPreparar: "La app no ha podido procesar este extracto. No se ha aplicado ningún cambio. Repetirlo no lo arreglará: conserva el archivo y avisa de este fallo.",
   noGuardado: "No se pudo guardar el extracto en este dispositivo. No se ha aplicado ningún cambio. Conserva el archivo y vuelve a intentarlo.",
   sinComprobar: "No se pudo comprobar si el extracto quedó guardado. No lo importes otra vez todavía: recarga la página y mira en Movimientos si está.",
   sinAlmacen: "Este navegador no permite guardar el extracto con seguridad. Puedes revisarlo aquí, pero no importarlo. Abre la app en otro navegador o fuera del modo privado.",
@@ -801,9 +804,11 @@ const DATOS_IMPORTAR_FALLO = {
 
 // Lo que impide importar, para las dos caras del asistente. null: nada.
 function datosImportarImpedimento(session) {
-  if (!globalThis.FinanceImportarAparte?.disponible()) return { titulo: "Solo revisión", estado: "No se puede importar", texto: DATOS_IMPORTAR_FALLO.sinAlmacen, botones: "" };
+  if (session.fallo?.revertido && session.fallo.decisiones !== datosImportarDecisiones(session)) delete session.fallo; // han cambiado las filas: vuelve el botón normal, con sus bloqueos
+  if (!globalThis.FinanceImportarAparte?.disponible() || (session.fallo?.revertido && session.fallo.prohibido)) return { titulo: "Solo revisión", estado: "No se puede importar", texto: DATOS_IMPORTAR_FALLO.sinAlmacen, botones: "" };
   if (!session.fallo) return null;
   const boton = (accion, texto, clase) => `<button type="button" class="e19-btn ${clase}" data-importar-fallo-accion="${accion}">${texto}</button>`;
+  if (session.fallo.preparando) return { titulo: "Extracto", estado: "Sin importar", texto: DATOS_IMPORTAR_FALLO.sinPreparar, botones: boton("cancelar", "Cancelar", "e19-btn-secondary") };
   return session.fallo.revertido
     ? { titulo: "Extracto", estado: "Sin guardar", texto: DATOS_IMPORTAR_FALLO.noGuardado, botones: `${boton("reintentar", "Reintentar", "e19-btn-primary")} ${boton("cancelar", "Cancelar", "e19-btn-secondary")}` }
     : { titulo: "Extracto", estado: "Sin comprobar", texto: DATOS_IMPORTAR_FALLO.sinComprobar, botones: boton("recargar", "Recargar", "e19-btn-primary") };

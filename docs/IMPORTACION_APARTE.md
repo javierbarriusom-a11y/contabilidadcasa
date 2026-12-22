@@ -34,11 +34,17 @@ Qué ve el usuario:
 | Situación | Aviso | Botones |
 |---|---|---|
 | No se guardó y nada cambió | «No se pudo guardar el extracto en este dispositivo…» (aprobado el 22/12) | Reintentar, Cancelar |
-| El navegador no deja usar su almacén | «Solo revisión» (aprobado el 22/12) | Importar, desactivado |
+| El navegador no deja usar su almacén, o lo deniega al escribir | «Solo revisión» (aprobado el 22/12) | Importar, desactivado |
+| La importación falla por un error de la app, antes de guardar | «Sin importar» (**pendiente de aprobación**) | Cancelar |
 | Falló también la vuelta atrás | «Sin comprobar» (**pendiente de aprobación**) | Recargar |
 
 **Por qué no usa todavía `guardado-atomico.js` (#916).** Ese prototipo protege además de un corte a mitad y de otra pestaña, pero exige que todos los
 que escriben en la app pasen por él. Esto resuelve ya el caso habitual, quedarse sin sitio, sin tocar los demás guardados.
+
+Si se cambia alguna fila con el aviso abierto, vuelve el botón «Importar» con sus bloqueos de siempre. El historial de cambios (`?v3=1`) se anota después de
+guardar: así no ocupa el sitio que hace falta para volver atrás.
+
+**Pendiente, igual que antes de esta entrega:** si falla el repintado cuando ya está guardado, los datos quedan bien, pero no se dice y la revisión sigue abierta.
 
 **Lo que no cubre:** que el navegador se cierre justo durante la escritura, y que otra pestaña escriba en ese mismo instante. Ya ocurría antes.
 

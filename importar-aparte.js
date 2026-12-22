@@ -105,10 +105,11 @@
 
   class NoGuardado extends Error {
     /** @param {boolean} revertido comprobado leyendo: el almacén está como estaba. */
-    constructor(causa, revertido) {
+    constructor(causa, revertido, preparando = false) {
       super(revertido ? "No se pudo guardar y no ha cambiado nada." : "No se pudo guardar ni comprobar que nada haya cambiado.", { cause: causa });
       this.name = "NoGuardado";
       this.revertido = revertido;
+      this.preparando = preparando; // falló la importación, no el guardado: repetir no lo arregla
     }
   }
 
@@ -139,13 +140,16 @@
   /** Prepara, guarda y solo entonces lo pone en la app. Si lanza `NoGuardado`, los datos de la app no han cambiado. */
   function importar(tarea) {
     let preparado;
+    let cambios;
     try {
       const storage = borrador(root.localStorage);
       preparado = preparar(tarea, { storage });
-      guardar(storage.cambios(), root.localStorage);
+      cambios = storage.cambios();
     } catch (error) {
-      throw error instanceof NoGuardado ? error : new NoGuardado(error, true); // falló al preparar: no se había escrito nada
+      throw new NoGuardado(error, true, true); // no se había escrito nada
     }
+    const escribir = () => guardar(cambios, root.localStorage);
+    if (root.FinanceHistorial?.juntar) root.FinanceHistorial.juntar(root.localStorage, escribir); else escribir();
     return preparado.aplicar();
   }
 
