@@ -44,7 +44,7 @@
    * @param {(fila: any) => ({ id: string, procedencia: string } | null)} entrada.cuentaDe cuenta de un movimiento guardado y de dónde se sabe.
    * @param {{ id: string, procedencia: string } | null} [entrada.cuenta] cuenta del extracto nuevo y de dónde se sabe.
    * @param {{ from: string, to: string, completo?: boolean, cuenta?: { id: string, procedencia: string } }[]} [entrada.periodosPrevios] cada uno con su cuenta: el de otra no demuestra nada. `completo` solo si está acreditado que traía todas las operaciones.
-   * @param {{ from: string, to: string, completo?: boolean } | null} [entrada.periodo] el que cubre el extracto nuevo, con la misma condición.
+   * @param {{ from: string, to: string, completo?: boolean, cuenta?: { id: string, procedencia: string } } | null} [entrada.periodo] el que cubre el extracto nuevo; si lleva cuenta, tiene que ser la del extracto.
    * @param {"mismos" | "distintos" | null} [entrada.decision] respuesta para todos los dudosos.
    * @param {Record<string, string | number>} [entrada.excepciones] respuesta para una identidad concreta; un número dice cuántas de sus filas ya estaban.
    */
@@ -64,12 +64,13 @@
       grupo.indices.push(indice);
       if (grupo.fecha !== fila.date || grupo.centimos !== importe) grupo.contradictoria = true;
     });
+    let sinComparar = 0;
     guardados.forEach((fila) => {
       if (!fila) return;
       const clave = identidad(fila);
       const [fecha, importe] = [fila.date, centimos(fila.amount)];
-      if (!esClave(clave)) { // sin identidad no se puede comparar: si coincide en día e importe, se duda
-        porClave.forEach((grupo) => { if (grupo.fecha === fecha && grupo.centimos === importe) grupo.sinSaber += 1; });
+      if (!esClave(clave)) { // no se sabe con qué fila se corresponde: si podría ser alguna, no se da nada por listo
+        if (importe === null || !esFecha(fecha) || [...porClave.values()].some((g) => g.fecha === fecha && g.centimos === importe)) sinComparar += 1;
         return;
       }
       const grupo = porClave.get(clave);
@@ -92,12 +93,13 @@
     const salida = (total) => ({ cargos: total.cargos, centimos: cabe(total) ? Number(total.centimos) : null });
 
     const grupos = [];
+    const usadas = new Set();
     porClave.forEach((g) => {
       const n = g.indices.length;
       if (g.contradictoria) { g.indices.forEach((indice) => { filas[indice] = { estado: "no-valida", motivo: "identidad-contradictoria" }; }); return; }
       const previos = g.misma + g.sinSaber;
       const maximo = Math.min(n, previos); // cuántas de estas filas pueden ser las ya guardadas
-      const acreditado = g.sinSaber === 0 && propia !== null && dentro(g.fecha, periodo) && periodosPrevios.some((p) => dentro(g.fecha, p) && acreditada(p.cuenta) === propia);
+      const acreditado = g.sinSaber === 0 && dentro(g.fecha, periodo) && (!periodo.cuenta || acreditada(periodo.cuenta) === propia) && periodosPrevios.some((p) => dentro(g.fecha, p) && acreditada(p.cuenta) === propia);
       /** @type {number | null} */
       let yaEstaban = 0;
       let motivo = g.otra ? "otra-cuenta" : "nueva";
@@ -109,7 +111,9 @@
         dudosos.filas += n;
         anotar(dudosos.siMismos, n - maximo, g.centimos);
         anotar(dudosos.siDistintos, n, g.centimos);
-        const respuesta = Object.hasOwn(excepciones, g.clave) ? excepciones[g.clave] : decision;
+        const propiaRespuesta = Object.hasOwn(excepciones, g.clave);
+        if (propiaRespuesta) usadas.add(g.clave);
+        const respuesta = propiaRespuesta ? excepciones[g.clave] : DECISIONES.includes(decision) ? decision : null;
         if (respuesta === "mismos") yaEstaban = maximo;
         else if (respuesta === "distintos") yaEstaban = 0;
         else yaEstaban = typeof respuesta === "number" && Number.isInteger(respuesta) && respuesta >= 0 && respuesta <= maximo ? respuesta : null;
@@ -125,9 +129,10 @@
 
     const invalidas = filas.filter((fila) => fila.estado === "no-valida").length;
     const exacto = totales.every(cabe);
+    const sinUsar = Object.keys(excepciones).filter((clave) => !usadas.has(clave)); // una respuesta para algo que no se pregunta: el usuario creería haberla dado
     return {
-      schemaId: SCHEMA_ID, listo: dudosos.pendientes === 0 && invalidas === 0 && exacto, exacto, filas, grupos, entran: salida(entran),
-      repetidas: grupos.filter((g) => g.enFichero > 1), dudosos: { ...dudosos, siMismos: salida(dudosos.siMismos), siDistintos: salida(dudosos.siDistintos) }, invalidas,
+      schemaId: SCHEMA_ID, listo: dudosos.pendientes === 0 && invalidas === 0 && sinComparar === 0 && sinUsar.length === 0 && exacto, exacto, filas, grupos, entran: salida(entran),
+      repetidas: grupos.filter((g) => g.enFichero > 1), dudosos: { ...dudosos, siMismos: salida(dudosos.siMismos), siDistintos: salida(dudosos.siDistintos) }, invalidas, sinComparar, sinUsar,
     };
   }
 

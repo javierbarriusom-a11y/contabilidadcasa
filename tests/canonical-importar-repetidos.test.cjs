@@ -52,6 +52,7 @@ test("sin garantías no elige: pregunta y enseña el efecto de cada respuesta", 
     "el periodo completo es de otra cuenta y el de esta, parcial": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, completo: false }, { ...ENERO, cuenta: segura("B") }] }, "periodo-sin-demostrar"],
     "periodo completo sin cuenta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, cuenta: undefined }] }, "periodo-sin-demostrar"],
     "periodo completo con cuenta supuesta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, cuenta: { id: "A", procedencia: "supuesta" } }] }, "periodo-sin-demostrar"],
+    "el periodo nuevo dice ser de otra cuenta": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: { ...ENERO, cuenta: segura("B") } }, "periodo-sin-demostrar"],
     "completo dicho de otra forma": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ ...ENERO, completo: "sí" }] }, "periodo-sin-demostrar"],
     "último día del periodo previo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [{ from: "2027-01-01", to: "2027-01-15", completo: true, cuenta: segura("A") }] }, "periodo-sin-demostrar"],
     "primer día del nuevo": [{ guardados: [cargo({ account: "A" })], periodosPrevios: [ENERO], periodo: { from: "2027-01-15", to: "2027-02-15", completo: true } }, "periodo-sin-demostrar"],
@@ -108,7 +109,7 @@ test("un total que no cabe exacto nunca se da por exacto, ni redondeado ni compe
 });
 
 test("una cuenta solo acredita si es concreta, conocida y se sabe de dónde sale", () => {
-  const con = (id, procedencia, cuentas) => pedir({ cuentas, cuenta: { id, procedencia }, cuentaDe: () => ({ id, procedencia }), entrantes: [cargo()], guardados: [cargo()], periodosPrevios: [ENERO] }).filas[0].estado;
+  const con = (id, procedencia, cuentas) => pedir({ cuentas, cuenta: { id, procedencia }, cuentaDe: () => ({ id, procedencia }), entrantes: [cargo()], guardados: [cargo()], periodosPrevios: [{ ...ENERO, cuenta: { id, procedencia } }], periodo: { ...ENERO, cuenta: undefined } }).filas[0].estado;
   assert.equal(con("A", "elegida", ["A"]), "ya-guardada");
   assert.equal(con("A", "fuente-inequivoca", ["A"]), "ya-guardada");
   for (const id of ["", " ", " A", "A ", "checking", "Banco", "Por defecto"]) assert.equal(con(id, "elegida", [id]), "dudosa", JSON.stringify(id));
@@ -126,9 +127,15 @@ test("sin identidad, o con una que se contradice, no agrupa", () => {
     assert.deepEqual(pedir({ ...mismaClave, entrantes: [cargo(), otra] }).filas.map((f) => f.motivo), ["identidad-contradictoria", "identidad-contradictoria"]);
     assert.equal(pedir({ ...mismaClave, entrantes: [cargo()], guardados: [otra] }).filas[0].motivo, "identidad-contradictoria");
   }
-  const guardadoSinClave = (f) => (f.sinClave ? "" : identidad(f));
-  assert.equal(pedir({ identidad: guardadoSinClave, entrantes: [cargo()], guardados: [cargo({ sinClave: true })], periodosPrevios: [ENERO] }).filas[0].estado, "dudosa");
-  assert.equal(pedir({ identidad: guardadoSinClave, entrantes: [cargo()], guardados: [cargo({ sinClave: true, amount: -1 })] }).listo, true);
+});
+
+test("una guardada sin identidad que podría ser alguna fila impide darlo por listo; no descuenta varios cargos (caso de la revisión)", () => {
+  const clave = (f) => (f.sinClave ? "" : identidad(f));
+  const entrantes = [cargo(), cargo({ movement: "OTRO FICTICIO" })];
+  const con = (extra) => pedir({ identidad: clave, entrantes, guardados: [cargo({ sinClave: true, ...extra })], decision: "mismos" });
+  assert.deepEqual([con({}).listo, con({}).sinComparar, con({}).entran.cargos], [false, 1, 2]);
+  for (const rara of [{ amount: "-50" }, { date: "2027-01-15T00:00:00Z" }]) assert.equal(con(rara).listo, false, JSON.stringify(rara));
+  for (const ajena of [{ amount: -1 }, { date: "2027-01-16" }]) assert.deepEqual([con(ajena).listo, con(ajena).sinComparar], [true, 0], JSON.stringify(ajena));
 });
 
 test("de un grupo se puede decir que solo una parte ya estaba", () => {
@@ -139,6 +146,31 @@ test("de un grupo se puede decir que solo una parte ya estaba", () => {
   assert.deepEqual([con(1).listo, estados(con(1))], [true, ["parcial", "parcial"]]);
   for (const mala of [3, -1, 0.5, NaN, "1", null]) assert.equal(con(mala).listo, false, String(mala));
   assert.equal(con(2, [cargo()]).listo, false, "no pueden coincidir más de las guardadas");
+});
+
+test("más guardadas que filas: el efecto y los recuentos no salen negativos", () => {
+  const guardados = [cargo({ account: "A" }), cargo({ account: "A" }), cargo({ account: "A" }), cargo({ account: "B" })];
+  const r = pedir({ entrantes: [cargo(), cargo()], guardados });
+  assert.deepEqual([r.dudosos.siMismos, r.dudosos.siDistintos.cargos, r.grupos[0].guardadas], [{ cargos: 0, centimos: 0 }, 2, 3]);
+  assert.deepEqual(pedir({ entrantes: [cargo()], guardados, periodosPrevios: [ENERO] }).entran, { cargos: 0, centimos: 0 });
+});
+
+test("solo cuentan las respuestas válidas y dirigidas a algo que se pregunta", () => {
+  const entrantes = [cargo(), cargo()];
+  const k = identidad(cargo());
+  assert.equal(pedir({ entrantes, guardados: [cargo()], decision: 1 }).listo, false, "un número solo vale para un cargo concreto");
+  assert.equal(pedir({ entrantes, guardados: entrantes, decision: "mismos", excepciones: { [k]: null } }).listo, false, "una excepción sin respuesta no hereda la general");
+  const perdida = pedir({ entrantes, guardados: entrantes, decision: "mismos", excepciones: { "mal escrita": "distintos" } });
+  assert.deepEqual([perdida.listo, perdida.sinUsar], [false, ["mal escrita"]]);
+  assert.deepEqual(pedir({ entrantes, guardados: entrantes.map((f) => ({ ...f, account: "A" })), periodosPrevios: [ENERO], excepciones: { [k]: "distintos" } }).sinUsar, [k]);
+});
+
+test("un total inexacto impide confirmar aunque no quede nada por decidir", () => {
+  const enorme = 30023997515803.31;
+  const r = pedir({ entrantes: Array.from({ length: 4 }, () => cargo({ amount: enorme })) });
+  assert.deepEqual([r.dudosos.pendientes, r.invalidas, r.exacto, r.listo, r.entran.centimos], [0, 0, false, false, null]);
+  const d = pedir({ entrantes: Array.from({ length: 4 }, () => cargo({ amount: enorme })), guardados: Array.from({ length: 4 }, () => cargo({ amount: enorme })), decision: "mismos" });
+  assert.deepEqual([d.entran.centimos, d.exacto, d.listo], [0, false, false], "también si el que no cabe es solo el efecto que se enseña");
 });
 
 test("no cambia lo que recibe y el orden de las filas no altera cuántas entran", () => {
