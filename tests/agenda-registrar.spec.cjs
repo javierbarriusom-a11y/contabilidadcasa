@@ -63,7 +63,7 @@ for (const modo of ["auto", "manual"]) {
     for (const [serie, texto, real, signo, plan] of [[PAGO, "12.34", 1234, -1, 9000], [COBRO, "1.234,50", 123450, 1, 50000]]) {
       const caja = await editor(page, `${serie}|2026-12`);
       await caja.locator('input[value="llegoOtro"]').check();
-      await caja.locator("[data-amount-input]").fill(texto);
+      await caja.locator("[data-registrar-importe]").fill(texto);
       await revisar(caja).click();
       await expect(resumen(caja)).toBeFocused();
       await expect(resumen(caja)).toContainText("diciembre de 2026");
@@ -90,8 +90,8 @@ for (const modo of ["auto", "manual"]) {
       // Otra vez, y ahora sobrevive a una recarga.
       const otra = await editor(page, `${serie}|2026-12`);
       await otra.locator('input[value="llegoOtro"]').check();
-      await otra.locator("[data-amount-input]").fill(texto);
-      await otra.locator("[data-amount-input]").press("Enter");
+      await otra.locator("[data-registrar-importe]").fill(texto);
+      await otra.locator("[data-registrar-importe]").press("Enter");
       await confirmar(otra).click();
       await page.reload();
       await abrirAgenda(page);
@@ -144,16 +144,22 @@ test("nada se escribe con un importe inválido, al cancelar, con Escape, al edit
   await revisar(caja).click();
   await expect(aviso(caja)).toHaveText("Elige qué ha pasado.");
   await caja.locator('input[value="llegoOtro"]').check();
-  const campo = caja.locator("[data-amount-input]");
-  for (const [texto, dice] of [["", "Escribe el importe."], ["-5", "El importe no puede ser negativo."], ["abc", "Corrige el importe"], ["1e3", "Corrige el importe"], [".", "Corrige el importe"]]) {
+  const campo = caja.locator("[data-registrar-importe]");
+  for (const [texto, dice] of [["", "Escribe el importe."], ["-5", "El importe no puede ser negativo."], ["abc", "No es un importe"], ["1e3", "No es un importe"], [".", "No es un importe"],
+    ["10,075", "Usa como máximo dos decimales."], ["12,340", "Usa como máximo dos decimales."], ["90071992547409,93", "demasiado grande"]]) {
     await campo.fill(texto);
     await campo.press("Enter");
-    await expect(aviso(caja), texto).toContainText(dice);
+    await expect(caja.locator("[data-registrar-error]"), texto).toContainText(dice);
+    await expect(campo).toHaveAccessibleDescription(new RegExp(dice.replaceAll(".", "\\.")));
+    await expect(campo).toHaveAttribute("aria-invalid", "true");
     await expect(campo).toBeFocused();
+    await caja.locator("summary").focus();
+    await expect(campo, "al salir del campo se conserva lo escrito").toHaveValue(texto);
     await expect(resumen(caja)).toBeHidden();
   }
   // Editar después de revisar obliga a revisar otra vez.
   await campo.fill("0");
+  await expect(campo).not.toHaveAttribute("aria-invalid");
   await revisar(caja).click();
   await expect(resumen(caja)).toContainText("contará como que no salió dinero");
   await campo.fill("70");
@@ -203,7 +209,7 @@ test("si el movimiento cambia mientras se revisa no se pisa: ni un real, ni otro
   for (const [nombre, cambio] of Object.entries(casos)) {
     const caja = await editor(page, `${PAGO}|2026-12`);
     await caja.locator('input[value="llegoOtro"]').check();
-    await caja.locator("[data-amount-input]").fill("70");
+    await caja.locator("[data-registrar-importe]").fill("70");
     await revisar(caja).click();
     await expect(confirmar(caja)).toBeVisible();
     const antes = await guardado(page);
@@ -231,7 +237,7 @@ test("con las cifras ocultas no se revisa ni se confirma un importe; lo elegido 
   const ojo = page.locator("#ocultarCifrasToggle");
   let caja = await editor(page, `${PAGO}|2026-12`);
   await caja.locator('input[value="llegoOtro"]').check();
-  await caja.locator("[data-amount-input]").fill("70,25");
+  await caja.locator("[data-registrar-importe]").fill("70,25");
   await revisar(caja).click();
   await expect(resumen(caja)).toContainText(/70,25\s€/);
   await ojo.click();
@@ -245,7 +251,7 @@ test("con las cifras ocultas no se revisa ni se confirma un importe; lo elegido 
   await ojo.click();
   caja = page.locator(`[data-registrar="${PAGO}|2026-12"]`);
   await expect(caja).toHaveAttribute("open", "");
-  await expect(caja.locator("[data-amount-input]")).toHaveValue("70,25");
+  await expect(caja.locator("[data-registrar-importe]")).toHaveValue("70,25");
   // «No llegará» no escribe ningún importe: se puede con las cifras ocultas y no las enseña.
   await ojo.click();
   caja = await editor(page, `${COBRO}|2026-12`);
@@ -298,7 +304,7 @@ test("cruce de año: el pago de diciembre movido al 8 de enero se registra en di
   expect(await ver()).toEqual(["2026-12 90 movido", "2027-01 90 previsto"]);
   const caja = await editor(page, `${PAGO}|2026-12`);
   await caja.locator('input[value="llegoOtro"]').check();
-  await caja.locator("[data-amount-input]").fill("80");
+  await caja.locator("[data-registrar-importe]").fill("80");
   await revisar(caja).click();
   await expect(resumen(caja)).toContainText("diciembre de 2026");
   await expect(resumen(caja)).toContainText("8 ene");
@@ -310,6 +316,28 @@ test("cruce de año: el pago de diciembre movido al 8 de enero se registra en di
   expect((await ver()).at(-1)).toBe("2027-01 90 previsto");
   await deshacer(page);
   expect(await ver()).toEqual(["2026-12 90 movido", "2027-01 90 previsto"]);
+  expect(errores).toEqual([]);
+});
+
+test("al girar el móvil la pantalla se repinta: lo escrito sigue ahí, hay que volver a revisarlo y no se guarda nada", async ({ page }) => {
+  test.setTimeout(150000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errores = await preparar(page);
+  const bruto = await guardado(page);
+  const caja = await editor(page, `${PAGO}|2026-12`);
+  await caja.locator('input[value="llegoOtro"]').check();
+  await caja.locator("[data-registrar-importe]").fill("70,25");
+  // Abrir el teclado del móvil solo cambia el alto: lo revisado se conserva.
+  await revisar(caja).click();
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.waitForTimeout(400);
+  await expect(confirmar(caja)).toHaveCount(1);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(confirmar(caja)).toHaveCount(0);
+  await expect(caja).toHaveAttribute("open", "");
+  await expect(caja.locator("[data-registrar-importe]")).toHaveValue("70,25");
+  await expect(caja.locator('input[value="llegoOtro"]')).toBeChecked();
+  expect(await guardado(page)).toBe(bruto);
   expect(errores).toEqual([]);
 });
 
@@ -325,17 +353,24 @@ for (const ancho of [390, 1440]) {
     await page.keyboard.press("ArrowDown");
     await expect(caja.locator('input[value="llegoOtro"]')).toBeChecked();
     await page.keyboard.press("Tab");
-    await page.keyboard.type("480,50");
+    await page.keyboard.type("480,505");
+    await page.keyboard.press("Enter");
+    await expect(caja.locator("[data-registrar-error]")).toBeVisible();
+    const conError = await new AxeBuilder({ page }).include(".agenda-registrar[open]").analyze();
+    expect(conError.violations.map((v) => v.id)).toEqual([]);
+    if (process.env.CAPTURAS) await caja.screenshot({ path: `${process.env.CAPTURAS}/registrar-error-${ancho}.png` });
+    await page.keyboard.press("Backspace");
+    await expect(caja.locator("[data-registrar-error]"), "corregir quita el aviso").toBeHidden();
     await page.keyboard.press("Enter");
     await expect(resumen(caja)).toBeFocused();
     const medidas = await caja.evaluate((c) => ({
       desborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      bajas: [...c.querySelectorAll("button, summary, .agenda-registrar-opcion, [data-amount-input]")].filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.outerHTML.slice(0, 80)),
+      bajas: [...c.querySelectorAll("button, summary, .agenda-registrar-opcion, [data-registrar-importe]")].filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.outerHTML.slice(0, 80)),
     }));
     expect(medidas).toEqual({ desborde: 0, bajas: [] });
     const axe = await new AxeBuilder({ page }).include(".agenda-registrar[open]").analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
-    if (process.env.CAPTURAS) await page.locator(".prev-v2-agenda-item", { has: caja }).screenshot({ path: `${process.env.CAPTURAS}/registrar-${ancho}.png` });
+    if (process.env.CAPTURAS) await caja.screenshot({ path: `${process.env.CAPTURAS}/registrar-${ancho}.png` }); // la fila entera no cabe: capturarla cambia el ancho y repinta
     await page.keyboard.press("Tab");
     await expect(confirmar(caja)).toBeFocused();
     await page.keyboard.press("Enter");

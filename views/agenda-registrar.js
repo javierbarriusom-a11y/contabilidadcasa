@@ -66,13 +66,30 @@ function agendaRegistrarHtml(item) {
     ${opciones.length === 1 ? `<p class="e19-kpi-note">El importe se podrá registrar cuando empiece ${escapeHtml(mes)}.</p>` : ""}
     <div data-registrar-campo${abierto?.respuesta === "llegoOtro" ? "" : " hidden"}>
       <label for="${base}Importe">${ingreso ? "Importe que llegó (€)" : "Importe que se pagó (€)"}</label>
-      <input type="text" id="${base}Importe" inputmode="decimal" autocomplete="off" data-amount-input value="${escapeHtml(abierto?.texto || "")}">
+      <input type="text" id="${base}Importe" inputmode="decimal" autocomplete="off" data-registrar-importe aria-describedby="${base}Error" value="${escapeHtml(abierto?.texto || "")}">
+      <p class="agenda-registrar-error" id="${base}Error" data-registrar-error hidden></p>
     </div>
     <p role="status" data-registrar-aviso></p>
     <button type="button" class="e19-btn e19-btn-secondary" data-registrar-accion="cancelar">Cancelar</button>
     <button type="button" class="e19-btn e19-btn-secondary" data-registrar-accion="revisar">Revisar</button>
     <div class="agenda-registrar-resumen" data-registrar-resumen role="group" aria-label="Revisa antes de confirmar" tabindex="-1" hidden></div>
   </details>`;
+}
+
+// El campo no usa `data-amount-input`: al perder el foco reescribe «12,345» como «12,35» y borraría lo que hay que corregir.
+const AGENDA_REGISTRAR_ERRORES = Object.freeze({
+  "demasiados-decimales": "Usa como máximo dos decimales.",
+  "importe-fuera-de-rango": "El importe es demasiado grande.",
+  "falta-importe": "No es un importe: escríbelo como 1.234,56.",
+});
+
+/** El motivo, junto al campo y enlazado a él; lo escrito se queda como está. */
+function agendaRegistrarError(caja, texto = "") {
+  const campo = caja.querySelector("[data-registrar-importe]");
+  const error = caja.querySelector("[data-registrar-error]");
+  error.textContent = texto;
+  error.hidden = !texto;
+  if (texto) campo.setAttribute("aria-invalid", "true"); else campo.removeAttribute("aria-invalid");
 }
 
 function agendaRegistrarItem(clave) {
@@ -85,6 +102,7 @@ function agendaRegistrarInvalidar(caja, aviso = "") {
   resumen.hidden = true;
   resumen.innerHTML = "";
   caja.querySelector("[data-registrar-aviso]").textContent = aviso;
+  agendaRegistrarError(caja);
 }
 
 function agendaRegistrarEfecto(item, efecto) {
@@ -121,14 +139,13 @@ function agendaRegistrarRevisar(caja) {
     agendaRegistrarInvalidar(caja, "Las cifras están ocultas. Muéstralas con el ojo de la cabecera para revisar el importe.");
     return;
   }
-  const campo = caja.querySelector("[data-amount-input]");
+  const campo = caja.querySelector("[data-registrar-importe]");
   const O = globalThis.FinanceCanonicalOcurrencias;
   const leido = respuesta === "llegoOtro" ? campo.value : null;
   const resuelto = O.resolverOcurrencia({ item, respuesta, today: isoLocalDate(new Date()), importe: leido, leerImporte: globalThis.FinanceUxShell?.parseAmountInput });
   if (!resuelto.ok) {
     const valor = globalThis.FinanceUxShell?.parseAmountInput?.(leido);
-    globalThis.FinanceUxShell?.normalizeAmountField?.(campo); // el motivo de un texto que no es un importe, junto al campo, como en los demás
-    agendaRegistrarInvalidar(caja, !String(leido).trim() ? "Escribe el importe." : typeof valor === "number" && valor < 0 ? "El importe no puede ser negativo." : "Corrige el importe para continuar.");
+    agendaRegistrarError(caja, !String(leido ?? "").trim() ? "Escribe el importe." : typeof valor === "number" && valor < 0 ? "El importe no puede ser negativo." : AGENDA_REGISTRAR_ERRORES[resuelto.motivo] || "Revisa el importe.");
     campo.focus();
     return;
   }
@@ -193,9 +210,8 @@ function agendaRegistrarConfirmar(caja) {
 function agendaRegistrarCancelar(caja, { foco = true } = {}) {
   agendaRegistro = null;
   caja.querySelectorAll('input[type="radio"]').forEach((radio) => { radio.checked = false; });
-  const campo = caja.querySelector("[data-amount-input]");
+  const campo = caja.querySelector("[data-registrar-importe]");
   campo.value = "";
-  globalThis.FinanceUxShell?.normalizeAmountField?.(campo);
   caja.querySelector("[data-registrar-campo]").hidden = true;
   agendaRegistrarInvalidar(caja);
   caja.open = false;
@@ -216,7 +232,7 @@ function attachAgendaRegistrar(box) {
     if (!caja) return;
     const respuesta = caja.querySelector('input[type="radio"]:checked')?.value || "";
     caja.querySelector("[data-registrar-campo]").hidden = respuesta !== "llegoOtro";
-    agendaRegistro = { clave: caja.dataset.registrar, respuesta, texto: caja.querySelector("[data-amount-input]").value, revisado: null };
+    agendaRegistro = { clave: caja.dataset.registrar, respuesta, texto: caja.querySelector("[data-registrar-importe]").value, revisado: null };
     agendaRegistrarInvalidar(caja);
   };
   box.addEventListener("input", alEditar);
@@ -224,7 +240,7 @@ function attachAgendaRegistrar(box) {
     const caja = cajaDe(event);
     if (!caja) return;
     if (event.key === "Escape" && caja.open) { event.preventDefault(); agendaRegistrarCancelar(caja); }
-    if (event.key === "Enter" && event.target.matches("[data-amount-input]")) { event.preventDefault(); agendaRegistrarRevisar(caja); }
+    if (event.key === "Enter" && event.target.matches("[data-registrar-importe]")) { event.preventDefault(); agendaRegistrarRevisar(caja); }
   });
   // Uno abierto a la vez; cerrarlo con su título también descarta lo escrito.
   box.addEventListener("toggle", (event) => {

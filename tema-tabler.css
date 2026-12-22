@@ -1253,6 +1253,20 @@
   min-height: 0;
   margin: 0;
 }
+:root[data-tabler="1"] .agenda-registrar .agenda-registrar-error {
+  margin: 0 0 8px;
+  color: var(--tblr-danger, #b42318);
+}
+:root[data-tabler="1"] .agenda-registrar [data-registrar-importe] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-tabler="1"] .agenda-registrar [data-registrar-importe][aria-invalid="true"] {
+  border-color: var(--tblr-danger, #b42318);
+}
+:root[data-tabler="1"].cifras-ocultas .agenda-registrar [data-registrar-importe]:not(:focus) {
+  filter: blur(6px);
+}
 :root[data-tabler="1"] .agenda-registrar-resumen {
   margin-block: 8px 14px;
   padding: 12px 14px;
