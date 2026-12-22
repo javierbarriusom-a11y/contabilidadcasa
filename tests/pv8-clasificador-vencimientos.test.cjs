@@ -30,6 +30,20 @@ test("un movimiento no se reutiliza: dos vencimientos iguales lo ven compartido 
   assert.deepEqual(estados({ vencimientos: [venc("b"), venc("a")], ocurrencias: [ocu("expense|1")], vinculos: [vinculo("a", "expense|1")] }), [["sin-coincidencia", "parecidos-ya-vinculados"], ["incluido", "vinculo-verificado"]]);
 });
 
+test("invertir el orden de dos vencimientos que compiten conserva las dos ambigüedades, con vínculos disputados o sin ellos", () => {
+  const dos = [venc("a"), venc("b", { nombre: "Seguro coche Ficticia" })]; // «a» se parece más: tampoco se lo queda
+  const vinculos = [vinculo("a", "expense|1"), vinculo("b", "expense|1")];
+  for (const [motivo, enlaces] of [["parecido-sin-vinculo", []], ["movimiento-disputado", vinculos]]) {
+    for (const vencimientos of [dos, [...dos].reverse()]) {
+      for (const orden of [enlaces, [...enlaces].reverse()]) {
+        const r = V.clasificar({ vencimientos, ocurrencias: [ocu("expense|1")], vinculos: orden }).resultados;
+        assert.deepEqual(r.map((x) => x.id), vencimientos.map((v) => v.id));
+        r.forEach((x) => assert.deepEqual([x.estado, x.motivo, x.movimiento, x.candidatos.map((c) => c.serie)], ["revisar", motivo, null, ["expense|1"]]));
+      }
+    }
+  }
+});
+
 test("series homónimas: se devuelven por separado, sin sumar", () => {
   const r = uno({ vencimientos: [venc("a", { importe: 500 })], ocurrencias: [ocu("expense|2", { amount: 300, date: "2027-03-20" }), ocu("expense|1", { amount: 200 })] });
   assert.deepEqual([r.estado, r.motivo], ["revisar", "varios-candidatos"]);
