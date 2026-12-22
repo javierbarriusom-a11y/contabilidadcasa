@@ -57,9 +57,12 @@ Con la app real, extractos inventados y hora fija (`tests/importar-aparte.spec.c
 
 ## Condiciones para usarlo
 
-1. **Orden:** preparar, guardar y solo después `aplicar()`. `importar()` ya lo hace así.
-2. **`aplicar()` se niega si algo cambió entre medias.** En `importar()` no puede ocurrir, porque no hay esperas.
-3. **Sin esperas.** Una importación con `await` se rechaza.
+1. **Orden:** preparar, guardar y solo después `aplicar()`. `importar()` lo hace en un solo turno, así que 2 y 7 no pueden ocurrirle.
+2. **`aplicar()` se niega si cambian los datos en memoria.** No ve lo que solo está en el almacén: ignorados, cobertura, confirmaciones automáticas y
+   huellas. Quien espere entre preparar y guardar tiene que comprobar también esas claves justo antes de escribir. Si no hay espera, no puede ocurrir.
+3. **Sin esperas.** Una importación con `await` se rechaza, pero lo que tuviera detrás seguiría corriendo sobre los datos reales: no se le debe pasar una.
 4. **Datos nuevos.** Una variable de datos que se añada a la app debe entrar en `DATOS`. Si la importación la cambia, las pruebas lo detectan.
-5. **La sesión de importación** no se copia: la importación no debe modificarla.
+5. **La sesión de importación** no se copia y puede compartir movimientos con lo preparado: ni la importación ni la pantalla deben modificarla hasta aplicar.
 6. **No cubre** la importación de Excel, la de facturas ni otras acciones. Tampoco se ha ensayado en Safari ni con una nube real.
+7. **Guardados pendientes.** Si se espera entre guardar y aplicar, un guardado que la app ya tuviera programado podría escribir lo antiguo encima. Hay que
+   detenerlos o no esperar.
