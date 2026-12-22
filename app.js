@@ -5556,7 +5556,13 @@ function variableOperationalSpendModel() {
   const transactions = baseData?.transactions || [];
   const key = `${transactions.length}|${transactions[0]?.date || ""}|${transactions.at(-1)?.date || ""}`;
   if (variableOperationalSpendCacheKey === key && variableOperationalSpendCache) return variableOperationalSpendCache;
+  variableOperationalSpendCacheKey = key;
+  variableOperationalSpendCache = variableOperationalSpendFrom(transactions);
+  return variableOperationalSpendCache;
+}
 
+// El cálculo sin memoria ni globales: lo usan la app (arriba, con caché) y la importación que se prepara sin tocar lo que se ve (#916).
+function variableOperationalSpendFrom(transactions) {
   const candidateMonths = [
     ...new Set(transactions.filter((row) => row.month >= "2026-01").map((row) => row.month)),
   ].sort();
@@ -5571,14 +5577,12 @@ function variableOperationalSpendModel() {
 
   const values = [...monthTotals.values()];
   const average = values.length ? round2(values.reduce((sum, value) => sum + value, 0) / values.length) : 0;
-  variableOperationalSpendCacheKey = key;
-  variableOperationalSpendCache = {
+  return {
     average,
     months: visibleMonths,
     totals: [...monthTotals.entries()].map(([month, amount]) => ({ month, amount })),
     excluded: "MASTER BASICA",
   };
-  return variableOperationalSpendCache;
 }
 
 function variableOperationalSpendForForecastIndex(forecastIndex) {
@@ -5587,17 +5591,18 @@ function variableOperationalSpendForForecastIndex(forecastIndex) {
   return round2(base);
 }
 
-function variableOperationalPlannedSeries() {
-  const months = baseData?.monthlyPlanning?.months || [];
-  const override = scenarioSettings?.savingsPlan?.variableSpendTarget;
-  const estimate = override !== undefined ? Number(override || 0) : variableOperationalSpendModel().average;
+function variableOperationalPlannedSeries(base = baseData, settings = scenarioSettings, model = variableOperationalSpendModel) {
+  const months = base?.monthlyPlanning?.months || [];
+  const override = settings?.savingsPlan?.variableSpendTarget;
+  const estimate = override !== undefined ? Number(override || 0) : model().average;
   return months.map(() => estimate);
 }
 
-function ensureVariableOperationalSection() {
-  if (!baseData?.monthlyPlanning?.sections?.length) return;
-  const sections = baseData.monthlyPlanning.sections;
-  const planned = variableOperationalPlannedSeries();
+// Cambia `base` en el sitio. Sin argumentos, la de la app.
+function ensureVariableOperationalSection(base = baseData, plannedSeries = variableOperationalPlannedSeries) {
+  if (!base?.monthlyPlanning?.sections?.length) return;
+  const sections = base.monthlyPlanning.sections;
+  const planned = plannedSeries();
   let section = sections.find((item) => item.kind === "expense" && item.name === VARIABLE_OPERATIONAL_SECTION);
   if (!section) {
     section = { name: VARIABLE_OPERATIONAL_SECTION, kind: "expense", rows: [] };
@@ -21864,28 +21869,41 @@ function mergeTransactions(existing, imported) {
   );
 }
 
-function refreshMovementRollups() {
-  variableOperationalSpendCacheKey = "";
-  variableOperationalSpendCache = null;
-  const rollups = buildRollupsFromTransactions(baseData.transactions || []);
-  baseData = {
-    ...baseData,
+// Los resúmenes que se derivan de los movimientos, en un objeto nuevo: no cambia `base` ni ninguna variable de la app.
+function baseWithMovementRollups(base, generatedAt) {
+  const rollups = buildRollupsFromTransactions(base.transactions || []);
+  return {
+    ...base,
     metadata: {
-      ...baseData.metadata,
-      generatedAt: new Date().toISOString(),
+      ...base.metadata,
+      generatedAt,
       sourceWorkbookStatus: "Leído desde la app",
     },
     categoryMonthly: rollups.categoryMonthly,
     topMerchants: rollups.topMerchants,
     derived: {
-      ...(baseData.derived || {}),
+      ...(base.derived || {}),
       historicalCoreSpend: rollups.historicalCoreSpend,
       historicalIncome: rollups.historicalIncome,
       coreMonthlyAverageJanMar2026: rollups.historicalCoreSpend,
       incomeMonthlyAverageJanMar2026: rollups.historicalIncome,
     },
   };
+}
+
+function refreshMovementRollups() {
+  variableOperationalSpendCacheKey = "";
+  variableOperationalSpendCache = null;
+  baseData = baseWithMovementRollups(baseData, new Date().toISOString());
   ensureVariableOperationalSection();
+}
+
+// Lo mismo que refreshMovementRollups, sobre una copia y sin tocar la app: primera pieza de la importación preparada aparte (#916). Aún no la usa ninguna pantalla.
+function prepareMovementRollups(base, { settings, generatedAt }) {
+  const prepared = baseWithMovementRollups(base, generatedAt);
+  if (prepared.monthlyPlanning) prepared.monthlyPlanning = structuredClone(prepared.monthlyPlanning);
+  ensureVariableOperationalSection(prepared, () => variableOperationalPlannedSeries(prepared, settings, () => variableOperationalSpendFrom(prepared.transactions || [])));
+  return prepared;
 }
 
 // Repaso pixel-perfect del 20 de agosto: mismo patrón que REGISTRAR_MES_LEGACY_READONLY y
