@@ -658,6 +658,64 @@ for (const width of [390, 1440]) {
 }
 
 for (const width of [390, 1440]) {
+  test(`Control · Como en Excel: con un solo año, volver a abrirlo reintenta la lectura fallida a ${width} px`, async ({ page }) => {
+    test.setTimeout(150000);
+    await preparar(page, width);
+    // Plan sintético de un único año: el selector no ofrece otro con el que forzar la relectura.
+    await page.evaluate(() => {
+      const todos = cuadroMandosAllMonths;
+      cuadroMandosAllMonths = (...args) => todos(...args).filter((m) => m.key.startsWith("2027-"));
+    });
+    await abrirControlEnMes(page);
+    const hoja = panel(page).locator("[data-excel-mes]");
+    await hoja.locator(":scope > summary").press("Enter");
+    const acceso = hoja.locator("[data-excel-anual]");
+    const anual = hoja.locator(".excel-ano");
+    const ano = anual.locator("[data-excel-ano]");
+    const filas = anual.locator("[data-excel-fila]");
+    // «toggle» es asíncrono: el fallo entra cuando el mes ya se ha leído, o fallaría esa primera lectura y no la del año.
+    await expect(acceso).toBeVisible();
+    await page.evaluate(() => {
+      const leer = previsionControlPlanGuardado;
+      window.__lecturaRota = true;
+      window.__lecturas = 0;
+      previsionControlPlanGuardado = (mes) => {
+        window.__lecturas++;
+        if (window.__lecturaRota) throw new Error("Fallo sintético");
+        return leer(mes);
+      };
+    });
+    await acceso.press("Enter");
+    await expect(ano.locator("option")).toHaveCount(1);
+    await expect(anual.getByRole("alert")).toContainText("No se pudo leer el año");
+    await expect(anual.getByRole("alert")).toContainText("intentarlo de nuevo");
+    await sinDesborde(page, width);
+
+    // Si sigue fallando, el aviso continúa y se puede volver a intentar.
+    await anual.locator("[data-excel-inicio]").press("Enter");
+    await expect(acceso).toBeFocused();
+    await acceso.press("Enter");
+    await expect(anual.getByRole("alert")).toHaveCount(1);
+    await expect(filas).toHaveCount(0);
+
+    await page.evaluate(() => { window.__lecturaRota = false; });
+    await anual.locator("[data-excel-inicio]").press("Enter");
+    await acceso.press("Enter");
+    await expect(ano).toBeFocused();
+    await expect(anual.getByRole("alert")).toHaveCount(0);
+    await expect(filas).toHaveCount(12);
+    await expect(anual.locator('[data-excel-detalle="2027-01"]')).toBeVisible();
+
+    // Un año ya leído no se vuelve a calcular al entrar y salir.
+    const lecturas = await page.evaluate(() => window.__lecturas);
+    await anual.locator("[data-excel-inicio]").press("Enter");
+    await acceso.press("Enter");
+    await expect(filas).toHaveCount(12);
+    expect(await page.evaluate(() => window.__lecturas)).toBe(lecturas);
+  });
+}
+
+for (const width of [390, 1440]) {
   test(`Control · Como en Excel: año natural, hueco, detalle, retorno y privacidad a ${width} px`, async ({ page }) => {
     test.setTimeout(150000);
     await instalarRegistroEscrituras(page);

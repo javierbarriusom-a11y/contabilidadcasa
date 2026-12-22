@@ -4770,7 +4770,7 @@ function controlExcelConsulta(clave, caja) {
         .map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) }));
       lista.innerHTML = controlExcelAnual(selector.value, plan);
     } catch {
-      lista.innerHTML = '<li role="alert">No se pudo leer el año. Prueba otro año o vuelve al mes.</li>';
+      lista.innerHTML = '<li role="alert">No se pudo leer el año. Vuelve al mes para intentarlo de nuevo o prueba otro año.</li>';
     }
   };
   const abrirMes = (key, desde) => {
@@ -4791,7 +4791,8 @@ function controlExcelConsulta(clave, caja) {
     boton.focus();
   };
   boton.addEventListener("click", () => {
-    if (!lista.childElementCount) pintar();
+    // Un aviso de error no es un año leído: al volver a entrar se reintenta.
+    if (!lista.querySelector("[data-excel-fila]")) pintar();
     mensual.hidden = boton.parentElement.hidden = true;
     anual.hidden = false;
     (origen || selector).focus();
