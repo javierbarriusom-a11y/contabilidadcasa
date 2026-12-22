@@ -120,6 +120,7 @@ test("el asistente de siempre da el mismo aviso y también reintenta", async ({ 
   await page.getByRole("button", { name: "Incorporar al plan" }).click();
   const aviso = page.locator("[data-importar-fallo]").filter({ visible: true }).last();
   await expect(aviso).toContainText(NO_GUARDADO);
+  await expect(page.locator('[data-importar-fallo][role="alert"]'), "con las dos vistas abiertas se anuncia una vez").toHaveCount(1);
   await page.evaluate(() => localStorage.removeItem("relleno"));
   await aviso.getByRole("button", { name: "Reintentar" }).click();
   await expect.poll(() => page.evaluate(() => importBatches.length)).toBe(1);
@@ -166,7 +167,11 @@ test("si el navegador deja leer pero no escribir, queda en solo revisión", asyn
   await page.waitForTimeout(1500);
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("denegado", "SecurityError"); }; });
   await page.locator("[data-imp-v2-importar]").click();
-  await expect(page.locator("#importarV2 [data-importar-fallo]")).toContainText("Este navegador no permite guardar el extracto con seguridad.");
+  const aviso = page.locator("#importarV2 [data-importar-fallo]");
+  await expect(aviso).toContainText("Este navegador no permite guardar el extracto con seguridad.");
+  await expect(aviso).toBeFocused();
+  await page.evaluate(() => { datosImportarSession.rows[0].duplicateDecision = "duplicado"; renderDatosImportar(); });
+  await expect(aviso, "cambiar una fila no lo arregla").toBeVisible();
   await expect(page.locator("#importarV2").getByRole("button", { name: "Importar", exact: true })).toBeDisabled();
 });
 

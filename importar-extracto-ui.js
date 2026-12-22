@@ -783,7 +783,7 @@ function datosImportarIncorporar(session, motivo) {
     console.error(error.cause || error);
     session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
     renderDatosImportar();
-    queueMicrotask(() => [...document.querySelectorAll("[data-importar-fallo] button")].find((boton) => boton.offsetParent)?.focus());
+    queueMicrotask(() => ["[data-importar-fallo] button", "[data-importar-fallo]"].flatMap((s) => [...document.querySelectorAll(s)]).find((el) => el.offsetParent)?.focus());
     return;
   }
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
@@ -804,7 +804,7 @@ const DATOS_IMPORTAR_FALLO = {
 
 // Lo que impide importar, para las dos caras del asistente. null: nada.
 function datosImportarImpedimento(session) {
-  if (session.fallo?.revertido && session.fallo.decisiones !== datosImportarDecisiones(session)) delete session.fallo; // han cambiado las filas: vuelve el botón normal, con sus bloqueos
+  if (session.fallo?.revertido && !session.fallo.prohibido && session.fallo.decisiones !== datosImportarDecisiones(session)) delete session.fallo; // han cambiado las filas: vuelve el botón normal, con sus bloqueos
   if (!globalThis.FinanceImportarAparte?.disponible() || (session.fallo?.revertido && session.fallo.prohibido)) return { titulo: "Solo revisión", estado: "No se puede importar", texto: DATOS_IMPORTAR_FALLO.sinAlmacen, botones: "" };
   if (!session.fallo) return null;
   const boton = (accion, texto, clase) => `<button type="button" class="e19-btn ${clase}" data-importar-fallo-accion="${accion}">${texto}</button>`;
@@ -855,7 +855,7 @@ function renderDatosImportarStep4() {
   const impedimento = datosImportarImpedimento(session);
   if (impedimento) {
     const boton = qs(target.confirmId);
-    boton.insertAdjacentHTML("beforebegin", `<div class="datos-importar-fallo" role="alert" data-importar-fallo><p><strong>${impedimento.estado}.</strong> ${impedimento.texto}</p>${impedimento.botones}</div>`);
+    boton.insertAdjacentHTML("beforebegin", `<div class="datos-importar-fallo"${globalThis.impV2Active?.() ? "" : ' role="alert"'} tabindex="-1" data-importar-fallo><p><strong>${impedimento.estado}.</strong> ${impedimento.texto}</p>${impedimento.botones}</div>`);
     panel.querySelector("[data-importar-fallo]").addEventListener("click", handleDatosImportarFallo);
     boton.disabled = true;
     boton.hidden = Boolean(impedimento.botones);

@@ -345,7 +345,7 @@ function impV2Review(session) {
         ${impV2CuadreHtml(cuadre)}
         ${impV2BalanceOffer(session)}
         ${globalThis.FinanceCobertura?.trasImportarHtml?.(session) || ""}
-        ${impedimento ? `<div class="mov-v2-card imp-v2-cuadre is-error" role="alert" data-importar-fallo><div class="mov-v2-section-head"><h3>${impedimento.titulo}</h3><span>${impedimento.estado}</span></div>
+        ${impedimento ? `<div class="mov-v2-card imp-v2-cuadre is-error" role="alert" tabindex="-1" data-importar-fallo><div class="mov-v2-section-head"><h3>${impedimento.titulo}</h3><span>${impedimento.estado}</span></div>
           <p class="mov-v2-meta">${impedimento.texto}</p>${impedimento.botones ? `<div class="imp-v2-acciones">${impedimento.botones}</div>` : ""}</div>` : ""}
         ${impedimento ? (impedimento.botones ? "" : `<button type="button" class="e19-btn e19-btn-primary imp-v2-importar" disabled aria-describedby="importarV2Bloqueo">Importar</button>
         <p class="mov-v2-meta imp-v2-nota" id="importarV2Bloqueo">No se puede importar en este navegador.</p>`) : `<button type="button" class="e19-btn e19-btn-primary imp-v2-importar" data-imp-v2-importar${blocked ? ` disabled aria-describedby="importarV2Bloqueo"` : ""}>${escapeHtml(impV2ImportarLabel(counts))}</button>
