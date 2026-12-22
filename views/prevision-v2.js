@@ -3457,11 +3457,12 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
         ${previsionV2AgendaHistoriaHtml(item, historia, today)}
         ${previsionV2AgendaNaturalezaHtml(historia.naturaleza)}
         ${agendaFechaEditor(item, today)}
+        ${typeof agendaRegistrarHtml === "function" ? agendaRegistrarHtml(item) : ""}
         ${previsionV2AgendaFijarDiaHtml(item, historia)}
         ${previsionV2V3() && historia.serie && historia.reales.length < 2 ? `<p class="e19-kpi-note" data-agenda-fiabilidad-nada>Aún no hay con qué comparar la fecha: hacen falta al menos dos movimientos reales de esta partida.</p>` : ""}
         <p><strong>Después:</strong> saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}, ${escapeHtml(margenTexto)}.</p>
         <p class="e19-kpi-note">${acciones}</p>
-        <p class="e19-kpi-note">En prueba: la fecha y el importe se cambian, de momento, en su partida (Plan › Partidas).</p>
+        <p class="e19-kpi-note">${agendaFechaHabilitada() ? "Para cambiar la fecha o el importe de todos los meses, abre su partida." : "En prueba: la fecha y el importe se cambian, de momento, en su partida (Plan › Partidas)."}</p>
       </div>
     </li>`;
 }
@@ -5620,6 +5621,7 @@ function previsionV2Init() {
     previsionV2Render();
     qs("prevV2Guardado")?.focus();
   });
+  if (typeof attachAgendaRegistrar === "function") attachAgendaRegistrar(box); // PV-3: «Registrar» en la línea de la Agenda
   box?.addEventListener("input", previsionV2AgendaInput); // N65 fase A: buscar en la Agenda (solo con ?agenda=1)
   box?.addEventListener("click", (event) => {
     if (previsionV2AgendaClick(event)) return; // N65 fase A

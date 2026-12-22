@@ -190,6 +190,7 @@ const files = [
   "canonical-decision-freshness.js",
   "esperados-ui.js",
   "views/llegara-tarde.js",
+  "views/agenda-registrar.js",
   "canonical-rate-indices.js",
   "indices-ui.js",
   "canonical-rate-review.js",
