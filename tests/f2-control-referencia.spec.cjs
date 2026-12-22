@@ -657,6 +657,105 @@ for (const width of [390, 1440]) {
   });
 }
 
+for (const { width, tactil } of [{ width: 390, tactil: true }, { width: 390, tactil: false }, { width: 1440, tactil: false }]) {
+  test.describe(`Control · Como en Excel, un solo año, ${tactil ? "táctil" : "teclado"}`, () => {
+    test.use({ hasTouch: tactil });
+    test(`con un solo año, volver a abrirlo reintenta la lectura fallida a ${width} px`, async ({ page }) => {
+      test.setTimeout(150000);
+      await instalarRegistroEscrituras(page);
+      await preparar(page, width);
+      // Plan sintético de un único año, con un hueco en marzo: el selector no ofrece otro año con el que forzar la relectura.
+      await page.evaluate(() => {
+        const todos = cuadroMandosAllMonths;
+        cuadroMandosAllMonths = (...args) => todos(...args).filter((m) => m.key.startsWith("2027-") && m.key !== "2027-03");
+        window.__lecturaRota = false;
+        window.__lecturas = 0;
+        previsionControlPlanGuardado = (mes) => {
+          window.__lecturas++;
+          if (window.__lecturaRota) throw new Error("Fallo sintético");
+          return mes.key === "2027-01" ? { ingresos: 50, gastos: 50 } : { ingresos: 0, gastos: 10 };
+        };
+      });
+      await abrirControlEnMes(page);
+      await esperarLibroEstable(page);
+      const antes = await original(page);
+      const marca = await marcaEscrituras(page);
+      const activar = (loc) => tactil ? loc.tap() : loc.press("Enter");
+      const hoja = panel(page).locator("[data-excel-mes]");
+      const acceso = hoja.locator("[data-excel-anual]");
+      const anual = hoja.locator(".excel-ano");
+      const ano = anual.locator("[data-excel-ano]");
+      const inicio = anual.locator("[data-excel-inicio]");
+      const aviso = anual.getByRole("alert");
+      const filas = anual.locator("[data-excel-fila]");
+      const mes = (clave) => anual.locator(`[data-excel-fila="${clave}"]`);
+      const campo = hoja.locator("#excelInicio");
+      const ojo = page.locator("#ocultarCifrasToggle");
+      const lecturas = () => page.evaluate(() => window.__lecturas);
+      const romper = (rota) => page.evaluate((valor) => { window.__lecturaRota = valor; }, rota);
+
+      await activar(hoja.locator(":scope > summary"));
+      // «toggle» es asíncrono: el fallo entra cuando el mes ya se ha leído, o fallaría esa primera lectura y no la del año.
+      await expect(acceso).toBeVisible();
+      await campo.fill("12,34");
+      await romper(true);
+      await activar(acceso);
+      await expect(ano.locator("option")).toHaveCount(1);
+      // Con un solo año no se ofrece una alternativa imposible.
+      await expect(aviso).toHaveText("No se pudo leer el año. Vuelve al mes para intentarlo de nuevo.");
+      await expect(ano).toBeFocused();
+      await sinDesborde(page, width);
+
+      // Sin bucle: con el aviso a la vista no se relee solo. Si vuelve a fallar al entrar, el aviso continúa.
+      let leidas = await lecturas();
+      await page.clock.runFor(5000);
+      expect(await lecturas()).toBe(leidas);
+      await activar(inicio);
+      await expect(acceso).toBeFocused();
+      await activar(acceso);
+      await expect(aviso).toHaveCount(1);
+      await expect(filas).toHaveCount(0);
+      expect(await lecturas()).toBeGreaterThan(leidas);
+
+      // Se recupera con el ojo puesto: los meses aparecen y los importes siguen ocultos hasta mostrarlos.
+      await romper(false);
+      await activar(inicio);
+      await activar(ojo);
+      await activar(acceso);
+      await expect(ano).toBeFocused();
+      await expect(aviso).toHaveCount(0);
+      await expect(filas).toHaveCount(12);
+      await expect(mes("2027-01").locator("[data-excel-resultado]")).toBeHidden();
+      expect(await anual.innerText()).not.toContain("€");
+      await activar(ojo);
+      await expect(mes("2027-01").locator("[data-excel-resultado] strong")).toHaveText("0 €");
+      await expect(mes("2027-03")).toContainText("Sin datos");
+      await expect(mes("2027-04")).toContainText("Sin arrastre");
+      await sinDesborde(page, width);
+
+      // Un año ya leído no se vuelve a calcular. El importe manual se conserva en el mismo mes y caduca al cambiar.
+      leidas = await lecturas();
+      await activar(inicio);
+      await expect(campo).toHaveValue("12,34");
+      await activar(acceso);
+      await expect(filas).toHaveCount(12);
+      expect(await lecturas()).toBe(leidas);
+      await activar(anual.locator('[data-excel-detalle="2027-02"]'));
+      await expect(hoja.locator("[data-excel-volver]")).toBeFocused();
+      await expect(campo).toHaveValue("");
+
+      expect(await original(page)).toEqual(antes);
+      await esperarLibroEstable(page);
+      const metricas = ["medidor-utilidad", "finance-e18-local-health"];
+      const escrituras = await escriturasDesde(page, marca);
+      expect(escrituras.filter((e) => e.op !== "set" || !metricas.includes(e.clave)).map(({ op, clave }) => [op, clave]), describirEscrituras(escrituras)).toEqual([
+        ["set", "ocultar-cifras"],
+        ["remove", "ocultar-cifras"],
+      ]);
+    });
+  });
+}
+
 for (const width of [390, 1440]) {
   test(`Control · Como en Excel: año natural, hueco, detalle, retorno y privacidad a ${width} px`, async ({ page }) => {
     test.setTimeout(150000);
@@ -807,7 +906,7 @@ for (const width of [390, 1440]) {
     await sinDesborde(page, width);
     expect(await anual.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await ano.selectOption("2028");
-    await expect(anual.getByRole("alert")).toContainText("No se pudo leer el año");
+    await expect(anual.getByRole("alert")).toHaveText("No se pudo leer el año. Vuelve al mes para intentarlo de nuevo o prueba otro año.");
     await expect(anual.locator("[data-excel-fila]")).toHaveCount(0);
     await ano.selectOption("2027");
     await expect(enero.locator("[data-excel-resultado]")).toBeVisible();

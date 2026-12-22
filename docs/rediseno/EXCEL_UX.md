@@ -10,6 +10,8 @@ Como en Excel ofrece una vista de año natural con selector de año y los 12 mes
 
 El tratamiento de huecos conserva las cifras anteriores al primer mes sin datos. El mes ausente se identifica como «Sin datos» y no se rellena con cero. Los meses posteriores no arrastran cifras a través del hueco. Un cero registrado se distingue de la ausencia de datos.
 
+Si la lectura de un año falla, el aviso ofrece volver al mes para intentarlo de nuevo. Al entrar otra vez se repite la lectura, también cuando el plan tiene un solo año. Un año ya leído no se recalcula al entrar y salir.
+
 Este bloque mantiene «Comparar meses» y «Por partidas» intactos. Su aprobación de diseño no afirma publicación ni equivalencia con el libro.
 
 ## Compromiso de producto
