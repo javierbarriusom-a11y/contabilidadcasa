@@ -2,7 +2,7 @@
 
 ## Compromiso de producto
 
-El propietario encarga a Codex la dirección integral, desde el problema financiero y el diseño de interacción hasta la ingeniería, las pruebas y la verificación publicada. El diseño es prioritario. La persona debe reconocer el mes, entender qué dinero entra en la cuenta y poder explicar cada diferencia sin memorizar fórmulas. Se conserva la simulación diaria, con el piloto visual voluntario.
+Según el [reparto vigente](../REPARTO_EQUIPOS.md), Codex dirige producto, arquitectura, UX/UI y validación técnica. Claude Code programa, prueba, corrige, publica y comprueba la versión publicada. El diseño es prioritario. La persona debe reconocer el mes, entender qué dinero entra en la cuenta y poder explicar cada diferencia sin memorizar fórmulas. Se conserva la simulación diaria, con el piloto visual voluntario.
 
 Cada bloque debe tener recorrido completo, reproducible con datos sintéticos. Comprobar una mano en móvil, lectura a 390 y 1440 px, ampliación, teclado, contraste, tema oscuro, importes largos, cero, ausencia, negativos y privacidad al abrir y al alternar el ojo. Evitar el desplazamiento horizontal de página. Reservar el coral para dirigir la atención, con texto que explique el significado. Alinear las cifras por la derecha y usar dígitos tabulares.
 

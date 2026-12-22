@@ -1,6 +1,6 @@
 # Dirección de producto y arquitectura · Finanzas Casa
 
-Codex asume producto, arquitectura, diseño, implementación, pruebas y seguimiento. El propietario autoriza publicar por bloques de Excel con CI verde y verificación posterior. Se conserva el [inventario completo](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md). Véase [Control · Como en Excel](rediseno/EXCEL_UX.md).
+Según el [reparto vigente](REPARTO_EQUIPOS.md), Codex dirige producto, arquitectura, prioridades, diseño y validación técnica. Claude Code programa, prueba, corrige y publica. El propietario autoriza publicar por bloques de Excel con CI verde y verificación posterior. Se conserva el [inventario completo](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md). Véase [Control · Como en Excel](rediseno/EXCEL_UX.md).
 
 ## Dos vías simultáneas
 
@@ -56,7 +56,7 @@ Corte 20/12/2026 en 50b026c1, tras #890. Lo hecho se comprueba contra el código
 | 2b | Pruebas · endurecer «sin escrituras» en tests/control-comparar-meses.spec.cjs. | En curso. PR solo de pruebas aprobada por Codex en #854. | Codex. | La escritura de canonicalLedgerV1 tras el arranque en Pages es idéntica antes y después de comparar. |
 | 3 | H9 · declarado nulo leído como 0 en knownBalance. | Después de N75, aislado en su PR. Cambio de motor. | Codex revisa. | Un saldo nulo sale «Sin saldo», nunca «0,00 €». Un 0 declarado sigue siendo 0. Prueba de regresión. |
 | 4 | Equivalencia con la hoja ([§11 de la matriz](rediseno/F2_MATRIZ_CONTROL_EXCEL.md)). | Resueltos el original congelado, la comparación entre meses y la desviación real cerrado menos original. Lo demás sigue abierto. | Propietario para los cambios de criterio sin decidir (H1, H3, H4, H5, H11). | Ninguna equivalencia numérica se da por validada. Los criterios sin decidir no cambian. No bloquea Agenda ni F3–F7. |
-| 5 | PV-3 en Agenda y hoja de PV-1. | PV-1 hoja visual de Codex. | Codex diseña. Codex implementa. | Hoy, Agenda y Por revisar dan el mismo estado tras responder, deshacer y recargar. |
+| 5 | PV-3 en Agenda y hoja de PV-1. | PV-1 hoja visual de Codex. | Codex diseña. Claude Code implementa. | Hoy, Agenda y Por revisar dan el mismo estado tras responder, deshacer y recargar. |
 | 6 | Pendientes de PV-6 y paso de PV-5 y PV-6 fuera de ?v3=1. | Uso real. Peso N151 y altura N38 para cualquier acceso desde Hoy. | Propietario para salir de la bandera. Codex para los accesos. | Confirmar una fecha cambia el mínimo explicado y se deshace sin pisar otras ediciones. |
 | 7 | PV-4 (N166). | Tabla de diferencias con el extracto real. | Propietario. | No se construye sin la nota de anclaje y el «sí» expreso. |
 | 8 | PV-7, PV-8, PV-9 y PV-10. | PV-2 y PV-3 para PV-7. ARQ-4 para PV-9. Uso de PV-1 para PV-10. | Codex prioriza. Propietario autoriza lo que cambie cifras. | Conciliar una vez por serie y mes. Un vencimiento ya incluido no se descuenta dos veces. |

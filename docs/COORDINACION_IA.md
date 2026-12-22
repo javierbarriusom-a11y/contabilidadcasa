@@ -2,15 +2,15 @@
 
 ## Dirección permanente del proyecto
 
-Codex dirige la arquitectura de la solución, el roadmap de desarrollo y funcionalidades y la UX/UI. Leer [el roadmap compartido](ROADMAP_CONTROL.md) al arrancar junto al estado vivo y la coordinación. Codex asume producto, diseño, ingeniería, QA, privacidad y operación. El diseño y la experiencia móvil de Excel son prioritarios. Cada bloque de Excel queda autorizado para publicación con CI verde y verificación posterior. Al empezar, consultar el hilo #854 y las PR pendientes. Acordar por GitHub las dependencias, sin exigir al propietario que retransmita las tareas.
+Aplicar el [reparto de los dos equipos](REPARTO_EQUIPOS.md). Codex dirige producto, arquitectura, roadmap, prioridades y UX/UI, y revisa y valida técnicamente cada entrega. Claude Code asume toda la programación, las pruebas, las correcciones y la publicación. El propietario toma las decisiones estratégicas. Leer el [roadmap](ROADMAP_CONTROL.md), comprobar #854 y las PR abiertas y coordinar las dependencias en GitHub. Se mantiene la autorización de los bloques de Excel con revisión favorable, CI verde y verificación posterior. Priorizar la experiencia móvil.
 
 En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
 ## Entrega y revisión en GitHub
 
 1. Codex registra alcance, dependencias, diseño y PR en #854.
-2. Codex implementa, documenta y prueba con datos sintéticos en móvil y escritorio.
-3. Revisar el último SHA, diff, cálculos, regresiones, privacidad y accesibilidad. Dejar dictamen en la PR e identificarlo como autorrevisión si procede.
-4. Con autorización y CI verde, Codex fusiona, comprueba el SHA en Pages y repite el recorrido. Registrar evidencias en la PR y #854. Si falla, detener la siguiente entrega y preparar corrección o reversión.
+2. Claude Code implementa, documenta y prueba con datos sintéticos en móvil y escritorio.
+3. Codex revisa el último SHA, diff, cálculos, regresiones, privacidad y accesibilidad. Dejar dictamen en la PR e identificarlo como autorrevisión si procede.
+4. Con autorización, dictamen favorable del último SHA y CI verde, Claude Code fusiona, comprueba el SHA en Pages y repite el recorrido. Registrar evidencias en la PR y #854. Si falla, detener la siguiente entrega y preparar corrección o reversión.
 5. En cada sesión consultar #854 y las PR abiertas. Un comentario pendiente de lectura no acredita recepción ni ejecución. El propietario decide discrepancias, redundancias y recortes. Avanzar con lo independiente mientras se resuelven.
 
 
@@ -22,7 +22,7 @@ Ninguna decisión de diseño puede eliminar funcionalidades. Se pueden agrupar o
 
 ## Desarrollo en paralelo
 
-Leer [el acuerdo de trabajo #854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854) y [el recorrido de Previsión](rediseno/PREVISION_AGENDA.md). Codex define alcance, diseño, contratos y criterios de aceptación. Codex desarrolla las entregas autorizadas y mantiene en paralelo el avance del panel y el cierre de pendientes. Si falta una decisión o un dato del motor, documentar la dependencia concreta y continuar las tareas independientes. Indicar en #854 qué se está haciendo y enlazar las PR.
+Leer [el acuerdo de trabajo #854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854) y [el recorrido de Previsión](rediseno/PREVISION_AGENDA.md). Codex define alcance, diseño, contratos y criterios de aceptación. Claude Code desarrolla las entregas autorizadas y mantiene en paralelo el avance del panel y el cierre de pendientes. Si falta una decisión o un dato del motor, documentar la dependencia concreta y continuar las tareas independientes. Indicar en #854 qué se está haciendo y enlazar las PR.
 
 En cada conversación nueva, revisar críticamente la app y contrastar diez propuestas con el código, las capacidades y el [backlog compartido](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md). Registrar por sección el problema, interacción móvil y teclado, estados, dependencias, riesgo y prioridad. Conservar lo pendiente y enlazar coincidencias para evitar duplicados. Consultar antes de agrupar, cerrar o descartar. Hasta completar A1–A4 y B1–B10, mantener las propuestas sin numerar desde N186. El cambio de saldo inicial N166 requiere aprobación específica.
 
@@ -34,9 +34,9 @@ En cada conversación nueva, revisar críticamente la app y contrastar diez prop
 
 | Área | Responsable | Alcance |
 |---|---|---|
-| `area:funcional` | Codex · `codex/*` | Motores `canonical-*.js`, datos, persistencia, acciones, reglas y evidencias del avance funcional. Reutiliza componentes existentes para el marcado imprescindible. |
-| `area:arquitectura` | Codex · `codex/*` | Roadmap, prioridades, contratos entre módulos, auditoría de pendientes y pruebas integradas. |
-| `area:visual` | Codex · `codex/*` | Implementación del diseño de Codex, estilos, componentes, adaptación móvil y accesibilidad. Conserva cálculos, almacenamiento y comportamiento. |
+| `area:funcional` | Claude Code · `claude/*` | Motores `canonical-*.js`, datos, persistencia, acciones, reglas y evidencias del avance funcional. Reutiliza componentes existentes para el marcado imprescindible. |
+| `area:arquitectura` | Codex · `codex/*` | Roadmap, prioridades, contratos entre módulos, auditoría de pendientes y revisión de las pruebas integradas. |
+| `area:visual` | Claude Code · `claude/*` | Implementación del diseño de Codex, estilos, componentes, adaptación móvil y accesibilidad. Conserva cálculos, almacenamiento y comportamiento. |
 
 Cada agente trabaja en sus ramas. Si una tarea necesita lógica nueva y rediseño, separarla en dos PR enlazadas. Acordar primero los datos y acciones que consumirá la vista. Si una PR cambia la presentación global o activa un rediseño, tratarla como visual aunque incluya cambios funcionales.
 
@@ -53,7 +53,7 @@ Documentar las dependencias técnicas en la PR correspondiente y enlazar las rel
 
 ## 3. Archivos y contratos compartidos
 
-- En `app.js`, `views/*.js` y `*-ui.js`, reservar por función, especialmente en `views/prevision-v2.js`. Codex implementa marcado y CSS según el diseño revisado por Codex. Si una función mezcla vista y cálculo, especificar las líneas de presentación y conservar la lógica.
+- En `app.js`, `views/*.js` y `*-ui.js`, reservar por función, especialmente en `views/prevision-v2.js`. Claude Code implementa marcado y CSS según el diseño revisado por Codex. Si una función mezcla vista y cálculo, especificar las líneas de presentación y conservar la lógica.
 - Preservar identificadores, atributos `data-*`, nombres accesibles, orden de foco y clases usadas por código o pruebas. Si cambia un contrato, acordar la migración y actualizar consumidores y pruebas en la misma PR.
 - Coordinar la carga y caché en `index.html`, `service-worker.js` y `tools/build-public-site.mjs`. Mantener el orden de scripts y usar versiones distintas de recursos modificados, con sufijo `-cx` para Codex si el formato lo admite. Comprobar la actualización y el arranque sin conexión.
 - Avisar antes de compartir cambios en CSS global, navegación, Ajustes, registro de funciones en prueba, `docs/gobierno/`, configuración de Playwright, pruebas comunes, CI e instrucciones. Revisar los cambios de la otra rama antes de resolver conflictos.
@@ -74,4 +74,4 @@ El piloto no altera las opciones de V3 funcional, V3 visual ni Agenda. Validar U
 
 Ejecutar `npm run verify` y las pruebas específicas. Documentar resultados y limitaciones. Actualizar con `main` y repetir las comprobaciones afectadas si cambia la base. Exigir CI en verde, sin push directo a `main`.
 
-Codex fusiona los bloques de Excel con CI verde y verifica Pages y el recorrido publicado. Activar un rediseño por defecto requiere autorización escrita específica. Se conserva Tabler opcional.
+Claude Code fusiona los bloques de Excel tras revisión favorable de Codex y CI verde y verifica Pages y el recorrido publicado. Activar un rediseño por defecto requiere autorización escrita específica. Se conserva Tabler opcional.

@@ -2,7 +2,7 @@
 
 ## Dirección permanente del proyecto
 
-Codex dirige la arquitectura de la solución, el roadmap de desarrollo y funcionalidades y la UX/UI. Leer [el roadmap compartido](docs/ROADMAP_CONTROL.md) al arrancar junto al estado vivo y la coordinación. Claude Code programa toda la aplicación, incluida la interfaz, y publica tras la revisión de Codex. Al empezar, consultar el hilo #854 y las PR pendientes. Acordar por GitHub las dependencias, sin exigir al propietario que retransmita las tareas.
+Aplicar el [reparto de los dos equipos](docs/REPARTO_EQUIPOS.md). Codex dirige producto, arquitectura, roadmap, prioridades y UX/UI, y revisa y valida técnicamente cada entrega. Claude Code asume toda la programación, las pruebas, las correcciones y la publicación. El propietario toma las decisiones estratégicas. Leer el [roadmap](docs/ROADMAP_CONTROL.md), comprobar #854 y las PR abiertas y coordinar las dependencias en GitHub. Se mantiene la autorización de los bloques de Excel con revisión favorable, CI verde y verificación posterior. Priorizar la experiencia móvil.
 
 En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
 
