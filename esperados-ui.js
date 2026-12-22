@@ -85,7 +85,7 @@ function ocurrenciaEstado(item) {
 function answerOcurrencia({ item, respuesta, importe = null, fecha = null }) {
   const O = globalThis.FinanceCanonicalOcurrencias;
   const today = isoLocalDate(new Date());
-  const resolved = O.resolverOcurrencia({ item, respuesta, today, importe, fecha });
+  const resolved = O.resolverOcurrencia({ item, respuesta, today, importe, fecha, leerImporte: globalThis.FinanceUxShell?.parseAmountInput });
   if (!resolved.ok) return resolved;
   const row = rowForSeriesKey(resolved.serie);
   const month = expectedMonthByKey(resolved.mes);

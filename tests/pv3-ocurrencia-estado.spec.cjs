@@ -82,6 +82,29 @@ test("llegó por otro importe: queda «llegó» con ese importe y Deshacer vuelv
   expect(await page.evaluate((it) => ocurrenciaEstado(it).id, antes)).toBe("previsto");
 });
 
+test("llegó por otro importe: «12.34» y «12,34» guardan 12,34 €, «1.234» guarda 1.234 € y lo inválido no escribe nada", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const antes = await linea(page);
+  const responder = (importe) => page.evaluate(([item, valor]) => answerOcurrencia({ item, respuesta: "llegoOtro", importe: valor }), [antes, importe]);
+  const guardado = () => page.evaluate(() => JSON.stringify([expenseActuals, incomeActuals, seriesOverrides]));
+  const inicial = await guardado();
+  for (const importe of [" ", ".", "-", "abc", "-5", "1e3", "12."]) {
+    expect(await responder(importe), importe).toMatchObject({ ok: false, motivo: "falta-importe" });
+    expect(await guardado(), importe).toBe(inicial);
+  }
+  for (const [importe, motivo] of [["10,075", "demasiados-decimales"], ["12,340", "demasiados-decimales"], [10.075, "demasiados-decimales"], ["1".repeat(308), "importe-fuera-de-rango"], ["90071992547409,93", "importe-fuera-de-rango"]]) {
+    expect(await responder(importe), String(importe).slice(0, 20)).toMatchObject({ ok: false, motivo });
+    expect(await guardado()).toBe(inicial);
+  }
+  for (const [importe, real] of [["12.34", 12.34], ["12,34", 12.34], ["1.234", 1234], ["1.234,50", 1234.5], ["0", 0]]) {
+    expect((await responder(importe)).ok, importe).toBe(true);
+    expect(await page.evaluate((it) => { const e = ocurrenciaEstado(it); return [e.id, e.importe]; }, antes), importe).toEqual(["llego", real]);
+    await page.evaluate(() => handleUndoToastClick());
+    expect(await guardado(), `deshacer ${importe}`).toBe(inicial);
+  }
+});
+
 test("Hoy espera la ocurrencia movida el día al que se movió, y ese día es seguro; sin mover, como siempre", async ({ page }) => {
   test.setTimeout(150000);
   await abrir(page);

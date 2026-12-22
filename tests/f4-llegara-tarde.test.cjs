@@ -407,7 +407,7 @@ test("F4 casación: el motor de fechas no toma el real casado con diciembre (ni 
 
 test("F4 cableado de la revisión: versión del motor, gancho al importar, mes del real en app.js, sin pregunta duplicada y Repaso", () => {
   const html = fs.readFileSync(path.join(raiz, "index.html"), "utf8");
-  assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=20261220f4"><\/script>/);
+  assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=20261222importe"><\/script>/);
   const imp = fs.readFileSync(path.join(raiz, "importar-extracto-ui.js"), "utf8");
   const a = imp.indexOf("expectedAutoConfirmOnImport(incoming)");
   const b = imp.indexOf("llegaraTardeImputarAlImportar?.(incoming)");
