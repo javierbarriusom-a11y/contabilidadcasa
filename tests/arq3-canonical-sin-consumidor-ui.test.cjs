@@ -59,6 +59,7 @@ const KNOWN_A5_1_ORPHANS = new Set([
 // tengan consumidor, la primera prueba falla y obliga a sacarlos de aquí.
 const PENDIENTES_DE_PANTALLA = new Set([
   "canonical-vencimientos.js", // PV-8 (22/12/2026): primero el clasificador de solo lectura; el vínculo y la vista, después (docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md)
+  "canonical-importar-repetidos.js", // Importar extractos (22/12/2026): primero la regla aislada; se activa con identificador por movimiento, criterio de cuentas y pantalla aprobada (docs/IMPORTACION_REPETIDOS_REGLA.md)
 ]);
 
 function globalExportName(file) {
@@ -208,6 +209,6 @@ test("ARQ-3 · canonical-scenario-invariants.js sigue siendo solo una herramient
 // (previsionV2AgendaDatos en views/prevision-v2.js, en Plan › Previsión con ?agenda=1).
 // 150 → 151 (recuperar partidas, 19/12/2026, decisión del propietario): canonical-recuperar-partidas.js, con consumidor real
 // (prepareLostPlanningRowsRecovery en views/recuperar-partidas.js, en Ajustes › Copia y restauración).
-test("ARQ-3 · el recuento de canonical-*.js sigue siendo 152 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
-  assert.equal(canonicalFiles.length, 152);
+test("ARQ-3 · el recuento de canonical-*.js sigue siendo 153 (si cambia, revisa si el nuevo/borrado fichero necesita entrar en las listas de arriba)", () => {
+  assert.equal(canonicalFiles.length, 153);
 });
