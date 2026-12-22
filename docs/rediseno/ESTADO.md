@@ -1,5 +1,7 @@
 # Rediseño · estado, decisiones y siguiente paso (léelo antes de tocar cualquier pantalla)
 
+> **Control · bloque 7.** [Auditoría sintética de Excel](AUDITORIA_EXCEL_SERIE.md). Céntimos, procedencia, huecos, interacción, privacidad y recuperación. Pendiente el contraste privado.
+
 > **Control · bloque 6 aprobado.** [Año natural](EXCEL_UX.md#bloque-6--año-natural) en Como en Excel: selector de año, 12 meses, resultados y origen de ingresos visibles; detalle mensual con vuelta al mismo año y foco. Se conservan Comparar meses y Por partidas intactos. Sin afirmar publicación ni equivalencia con el libro.
 
 > **Control · bloque 5.** [Histórico del mes](EXCEL_UX.md#bloque-5--comparar-con-el-histórico) con tres referencias manuales temporales y extremos sin ajustar.
