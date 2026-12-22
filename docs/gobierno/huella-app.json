@@ -228,6 +228,10 @@
     {
       "version": "20261222resumenes1",
       "sha256": "c73769f9041d0c82d6281f959a87227072c4865582e2e1de82b92e5b719a3392"
+    },
+    {
+      "version": "20261222aparte1",
+      "sha256": "1d2d3b28943fd64db38ff64958599a25e3d4107b23fbc05b66efe9e38f8d3485"
     }
   ]
 }

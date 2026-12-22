@@ -1419,7 +1419,7 @@ function isBackupLocalStoreKey(key) {
 // cuenta (al firmar un cierre, al guardar un escenario...). storageSet() avisa aquí y se agrupa en una
 // sola sincronización. No se dispara mientras se aplican los que llegan de la nube o de una copia.
 function scheduleLocalStoreSync() {
-  if (applyingLocalStores) return;
+  if (applyingLocalStores || globalThis.FinanceImportarAparte?.activa) return;
   window.clearTimeout(localStoreSyncTimer);
   localStoreSyncTimer = window.setTimeout(() => queueRemoteSave(), 900);
 }
@@ -1468,7 +1468,7 @@ function storageKey(name) {
 
 function storageGet(key, fallback = "") {
   try {
-    return window.localStorage.getItem(key) ?? fallback;
+    return (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).getItem(key) ?? fallback; // lo que se prepara sobre copias usa su almacén
   } catch {
     return memoryStorage[key] ?? fallback;
   }
@@ -1476,8 +1476,9 @@ function storageGet(key, fallback = "") {
 
 function storageSet(key, value) {
   try {
-    window.localStorage.setItem(key, value);
-  } catch {
+    (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).setItem(key, value);
+  } catch (error) {
+    if (globalThis.FinanceImportarAparte?.activa) throw error; // al preparar, un fallo se cuenta: no se disimula en memoria
     memoryStorage[key] = value;
   }
   if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
@@ -2605,7 +2606,7 @@ function downloadCanonicalLedger() {
 }
 
 function queueRemoteSave() {
-  E18Health?.record("remote-save-requested");
+  if (globalThis.FinanceImportarAparte?.activa) return; E18Health?.record("remote-save-requested"); // lo que solo se prepara no se envía
   saveLocalSnapshot();
   scheduleCanonicalRefresh("state-change");
   if (!remoteUser || !supabaseClient) {
@@ -6319,7 +6320,7 @@ function setStateAccountBalances(balances) {
   state.caixaBalance = round2(balances.caixa);
   state.mediolanumBalance = round2(balances.mediolanum);
   state.initialCash = round2(state.caixaBalance + state.mediolanumBalance);
-  if (qs("initialCash")) qs("initialCash").value = state.initialCash.toFixed(2);
+  if (!globalThis.FinanceImportarAparte?.activa && qs("initialCash")) qs("initialCash").value = state.initialCash.toFixed(2);
 }
 
 function applyAutomaticAccountBalances() {
