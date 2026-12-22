@@ -535,6 +535,16 @@
     return { id: "previsto", texto: ESTADOS.previsto };
   }
 
+  // Por debajo de 2^45 € (unos 35 billones) pasar a céntimos y volver devuelve siempre el mismo importe; más arriba, no («…409,93» se guardaría «…409,94»).
+  const IMPORTE_LIMITE = 2 ** 45;
+
+  /** Solo para un texto que el lector ya ha dado por bueno. Un único grupo de puntos de miles («1.234») no son decimales: el mismo contrato que el lector. */
+  function masDeDosDecimales(importe) {
+    if (typeof importe !== "string") return false;
+    const cifras = importe.replace(/[^\d.,]/g, "");
+    return !/^\d{1,3}(\.\d{3})+$/.test(cifras) && /[.,]\d{3,}$/.test(cifras);
+  }
+
   /**
    * Qué hay que hacer con una respuesta dada desde la Agenda (la pantalla lo ejecuta, con deshacer). Puro: no escribe nada.
    * @param {{item?: any, respuesta?: string, today?: string, importe?: number|string|null, fecha?: string|null, leerImporte?: (texto: string) => number|null}} [entrada]
@@ -555,7 +565,10 @@
         // El texto lo lee quien llama con el lector de los campos de importe (ux-shell.js, WP-11). Sin lector no se adivina: se pide el importe.
         const n = typeof importe === "string" ? leerImporte?.(importe) : importe;
         if (typeof n !== "number" || !Number.isFinite(n) || n < 0) return { ok: false, motivo: "falta-importe" };
-        return { ...base, efecto: { tipo: "real", importe: round2(n) } };
+        if (n >= IMPORTE_LIMITE) return { ok: false, motivo: "importe-fuera-de-rango" };
+        // No se redondea: el texto se mira tal como se escribió («12,340» también se rechaza) y el número tiene que ser un céntimo exacto.
+        if (masDeDosDecimales(importe) || Math.round(n * 100) / 100 !== n) return { ok: false, motivo: "demasiados-decimales" };
+        return { ...base, efecto: { tipo: "real", importe: n } };
       }
       case "mover": {
         const v = validarMovimiento({ kind, from: date, to: text(fecha), today, mes });
