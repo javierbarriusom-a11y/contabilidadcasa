@@ -39,7 +39,8 @@ const CASOS = [
   ["dos cuentas del mismo banco, sin saldo", { account: "Banco A", accountId: "a-1" }, { account: "Banco A", accountId: "a-2" }, 1],
   ["una cuenta conocida y otra ausente, sin saldo", { account: "Banco A" }, {}, 1],
   ["misma cuenta, dos cargos legítimos idénticos, sin saldo", { account: "Banco A", statementOrder: 1 }, { account: "Banco A", statementOrder: 2 }, 1],
-  ["misma cuenta, dos cargos legítimos idénticos, con saldo", { account: "Banco A", balance: 100 }, { account: "Banco A", balance: 50 }, 2],
+  ["misma cuenta, dos cargos legítimos idénticos, mismo saldo conocido", { account: "Banco A", balance: 100, statementOrder: 1 }, { account: "Banco A", balance: 100, statementOrder: 2 }, 1],
+  ["misma cuenta, dos cargos legítimos idénticos, saldos distintos", { account: "Banco A", balance: 100 }, { account: "Banco A", balance: 50 }, 2],
 ];
 for (const [nombre, a, b, quedan] of CASOS) {
   test(`${nombre}: quedan ${quedan} de 2, en los dos órdenes y en uno o dos lotes`, () => {
