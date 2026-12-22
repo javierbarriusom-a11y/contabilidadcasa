@@ -701,8 +701,8 @@ for (const { width, tactil } of [{ width: 390, tactil: true }, { width: 390, tac
       await romper(true);
       await activar(acceso);
       await expect(ano.locator("option")).toHaveCount(1);
-      await expect(aviso).toContainText("No se pudo leer el año");
-      await expect(aviso).toContainText("intentarlo de nuevo");
+      // Con un solo año no se ofrece una alternativa imposible.
+      await expect(aviso).toHaveText("No se pudo leer el año. Vuelve al mes para intentarlo de nuevo.");
       await expect(ano).toBeFocused();
       await sinDesborde(page, width);
 

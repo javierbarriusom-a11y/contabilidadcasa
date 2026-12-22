@@ -4770,7 +4770,8 @@ function controlExcelConsulta(clave, caja) {
         .map(m => ({ key: m.key, ...previsionControlPlanGuardado(m) }));
       lista.innerHTML = controlExcelAnual(selector.value, plan);
     } catch {
-      lista.innerHTML = '<li role="alert">No se pudo leer el año. Vuelve al mes para intentarlo de nuevo o prueba otro año.</li>';
+      const otro = anos.size > 1 ? " o prueba otro año" : "";
+      lista.innerHTML = `<li role="alert">No se pudo leer el año. Vuelve al mes para intentarlo de nuevo${otro}.</li>`;
     }
   };
   const abrirMes = (key, desde) => {
