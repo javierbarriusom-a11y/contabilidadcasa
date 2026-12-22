@@ -399,3 +399,9 @@ defecto sin autorización escrita específica.
 ## Control · saldo de apertura de Como en Excel
 
 Consulta temporal en la misma vista. [Criterios y límites](EXCEL_UX.md). Pruebas a 390 y 1440 px en f2-control-referencia.spec.cjs.
+
+## Control · año natural y auditoría del 22 de diciembre
+
+En Seguimiento mensual → Como en Excel → Ver año natural, abrir un mes y volver devuelve el foco al origen. El selector anual es independiente de Comparar meses. Se conserva el tramo anterior al primer hueco. El mes ausente indica «Sin datos» y los posteriores «Sin arrastre». Cero sigue siendo válido.
+
+[Vista anual #903](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/903) y [auditoría #904](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/904) publicadas. Recorridos sintéticos a 390 y 1440 px en tests/f2-control-referencia.spec.cjs. [Resultados y versiones](../../PROJECT_STATE.md). El reintento tras fallo de lectura de un único año se sigue por separado en #906.
