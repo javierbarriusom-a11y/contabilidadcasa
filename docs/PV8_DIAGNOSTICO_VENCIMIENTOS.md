@@ -74,13 +74,55 @@ Función pura `clasificar({ vencimientos, ocurrencias, vinculos })`. **No la car
 
 - Un movimiento acreditado para un vencimiento deja de ser candidato de los demás. Si varios lo comparten sin vínculo, se muestra a todos con `compartido`.
 - Usa siempre el mes de origen. Nombre e importe solo proponen candidatos.
-
 - Identificadores, cuenta y divisa solo valen como textos exactos: no se convierten ni se recortan. Importes sin tolerancia: una fracción de céntimo no vale.
 - `checking` y `savings` son categorías, no cuentas. La divisa ha de ser explícita y válida en los dos lados, sin euro por defecto.
 
 **Consecuencia para la siguiente pieza.** Un seguro no guarda cuenta ni divisa, y los movimientos del motor no llevan divisa y su cuenta es genérica. Con
 los datos de hoy, ni siquiera un vínculo daría `incluido`: saldría `no-comprobable`. El hogar podrá declarar los datos que falten **del vencimiento**, pero
 los del movimiento necesitan una fuente propia: no se deducen del vínculo (Codex, #911). Hay que resolver esa fuente antes de crear el almacén.
+
+## Trazado de datos: qué existe de verdad en cada extremo
+
+Pedido por Codex en #854 (comentario 7959448025). Solo pruebas y documentación. ✔ comprobado con prueba; ◦ leído en el código.
+
+**Vencimientos (origen)**
+
+| Fuente | Identificador | Mes | Importe | Cuenta | Divisa |
+|---|---|---|---|---|---|
+| Seguro | `id` propio, estable ante cambios de nombre y orden ✔. Un dato antiguo sin `id` toma su posición y cambia al añadir otro delante ✔ | Aniversario de `renewalDate` ✔ | `premium` ✔ | No ✔ | No ✔ |
+| Objetivo con fecha | `id` propio ◦ | `targetDate` ◦ | Es una meta de ahorro, no un cargo ◦ | No ◦ | No ◦ |
+| Cargo «cada N meses» | El texto del concepto bancario: si el banco lo cambia, es otro ◦ | Último cargo + N ◦ | El del último cargo, estimado ◦ | La del último cargo, si se eligió; el mapa no la traslada ◦ | No ◦ |
+| Renta | `tax:renta:<mes>` ◦ | Junio ✔ | No ✔ | No ◦ | No ◦ |
+| Deuda | El calendario suma todas las cuotas en una línea, sin `id` ◦ | Cada mes ◦ | Total ◦ | No ◦ | No ◦ |
+| Documento con fecha | `id` ✔ | `deadline` ✔ | No ✔ | No ✔ | No ✔ |
+
+**Movimientos (destino)**
+
+| Dato | Previsión diaria | Extractos importados |
+|---|---|---|
+| Identidad | `serie` + `mes`: aguantan recarga y cambio de nombre ✔. El `id` del movimiento es su posición y cambia al añadir otra partida ✔ | Fecha, texto, importe y saldo. **La cuenta no forma parte** ✔ |
+| Sin identidad | Gasto variable repartido y traspaso a ahorro: sin `serie` ✔ | — |
+| Cuenta | Siempre `checking`, también si el último cargo de esa partida salió de otro banco ✔ | La elegida al importar, si se eligió ✔. El libro pone `caixabank` si falta, sin distinguirlo ✔ |
+| Divisa | No existe ✔ | Los importadores de extracto no la leen ◦ y el libro la descarta ✔ |
+
+**Conclusión.** Tras recargar, un seguro con vínculo sigue `no-comprobable`: faltan cuenta y divisa ✔. Declararlas en el seguro no lo cambia ✔, tampoco
+`checking` ✔ ni un cambio de nombre ✔. La identidad está resuelta para seguros con `id` y partidas con serie; la cuenta y la divisa, no.
+
+**Dos defectos encontrados, sin corregir aquí**
+
+1. **Se puede perder un cargo al importar.** Dos cargos con la misma fecha, texto e importe en dos bancos se quedan en uno si el extracto no trae saldo ✔.
+   Con saldos distintos se conservan los dos ✔. `transactionIdentity` también es la clave de reglas, recibos y adelantos: cambiarla exige migración.
+2. **Cuenta supuesta.** El libro presenta como CaixaBank lo que nadie ha identificado ✔. No sirve como evidencia para PV-8.
+
+**Opciones para la cuenta y la divisa**
+
+- **A. Exigir ambas en los dos extremos** (contrato actual). La más segura. Hoy nada sería `incluido` y el hogar tendría que declarar la cuenta de cada partida.
+- **B. Bloquear solo la contradicción.** Con vínculo, mes, sentido y céntimos iguales y cuenta desconocida, un estado aparte: «Vinculado, cuenta sin comprobar».
+  Si la cuenta se conoce y difiere, `revisar`. Menos trabajo; a cambio, una garantía menor que hay que mostrar.
+- **C. Proponer la cuenta** a partir de cargos anteriores de la misma partida con cuenta elegida, y que el hogar la confirme una vez por partida.
+
+Recomendación de Claude Code: B ahora y C después. La divisa, declarada una vez para todo el plan, no por seguro. Decide Codex y, en lo visible, el
+propietario. Nada de esto se ha construido.
 
 ## Decisiones abiertas (propietario)
 
@@ -89,5 +131,5 @@ los del movimiento necesitan una fuente propia: no se deducen del vínculo (Code
 
 ## Pruebas
 
-`tests/pv8-vencimientos-diagnostico.test.cjs` y `tests/pv8-vencimientos-diagnostico.spec.cjs`. Las de falsos positivos describen el comportamiento actual,
+`tests/pv8-vencimientos-diagnostico.{test,spec}.cjs` y `tests/pv8-trazado-datos.{test,spec}.cjs`. Las de falsos positivos describen el comportamiento actual,
 no lo aprueban: al corregirlo tendrán que cambiar.
