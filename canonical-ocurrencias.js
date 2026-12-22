@@ -537,9 +537,9 @@
 
   /**
    * Qué hay que hacer con una respuesta dada desde la Agenda (la pantalla lo ejecuta, con deshacer). Puro: no escribe nada.
-   * @param {{item?: any, respuesta?: string, today?: string, importe?: number|string|null, fecha?: string|null}} [entrada]
+   * @param {{item?: any, respuesta?: string, today?: string, importe?: number|string|null, fecha?: string|null, leerImporte?: (texto: string) => number|null}} [entrada]
    */
-  function resolverOcurrencia({ item, respuesta, today, importe = null, fecha = null } = {}) {
+  function resolverOcurrencia({ item, respuesta, today, importe = null, fecha = null, leerImporte } = {}) {
     if (!RESPUESTAS.includes(respuesta)) return { ok: false, motivo: "respuesta-desconocida" };
     const serie = text(item?.serie);
     const date = text(item?.date);
@@ -552,8 +552,9 @@
       case "llego":
         return { ...base, efecto: { tipo: "real", importe: round2(item.amount) } };
       case "llegoOtro": {
-        const n = typeof importe === "string" ? Number(importe.trim().replace(/\./g, "").replace(",", ".")) : Number(importe);
-        if (importe === null || importe === "" || !Number.isFinite(n) || n < 0) return { ok: false, motivo: "falta-importe" };
+        // El texto lo lee quien llama con el lector de los campos de importe (ux-shell.js, WP-11). Sin lector no se adivina: se pide el importe.
+        const n = typeof importe === "string" ? leerImporte?.(importe) : importe;
+        if (typeof n !== "number" || !Number.isFinite(n) || n < 0) return { ok: false, motivo: "falta-importe" };
         return { ...base, efecto: { tipo: "real", importe: round2(n) } };
       }
       case "mover": {

@@ -3,10 +3,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const O = require("../canonical-ocurrencias.js");
+const { parseAmountInput: leerImporte } = require("../ux-shell.js");
 
 // PV-3 (18/12/2026): el estado de una ocurrencia y sus respuestas desde la Agenda, sobre lo que ya existe (real de la partida, mes anulado, almacén de PV-1, aplazamiento).
 const item = (extra) => ({ id: "x", serie: "expense|r1", label: "Seguro", kind: "outflow", amount: 300, date: "2026-12-20", ...extra });
-const R = (respuesta, extra = {}, it = item()) => O.resolverOcurrencia({ item: it, respuesta, today: "2026-12-18", ...extra });
+const R = (respuesta, extra = {}, it = item()) => O.resolverOcurrencia({ item: it, respuesta, today: "2026-12-18", leerImporte, ...extra });
 
 // Fase 4 (20/12/2026, Codex): UNA sola regla de prioridad, la del motor: lo movido manda sobre lo aplazado (antes, «tarde» > «movido»).
 test("PV-3 estado: prioridad anulada > llegó > movida > tarde > previsto, y sin datos es «previsto»", () => {
@@ -26,6 +27,31 @@ test("PV-3 respuestas: llegó por lo previsto o por otro importe (con coma espa�
   assert.equal(R("llegoOtro", { importe: "" }).motivo, "falta-importe");
   assert.equal(R("llegoOtro", { importe: "abc" }).motivo, "falta-importe");
   assert.equal(R("llegoOtro", { importe: "-5" }).motivo, "falta-importe");
+});
+
+// Decisión del propietario (22/12/2026, #854): «12.34» y «12,34» son 12,34 €; «1.234», mil doscientos treinta y cuatro. El lector es el de los campos de importe.
+test("PV-3 «llegó por otro importe»: lee el importe como los campos de la app, al céntimo", () => {
+  const centimos = (importe) => Math.round(R("llegoOtro", { importe }).efecto.importe * 100);
+  const casos = {
+    "12.34": 1234, "12,34": 1234, "1.234": 123400, "1.234,50": 123450, "1234,5": 123450, "1,234.56": 123456, "1.234.567": 123456700,
+    " 700,50 € ": 70050, "0": 0, "0,00": 0, "0,01": 1,
+  };
+  for (const [importe, esperado] of Object.entries(casos)) assert.equal(centimos(importe), esperado, JSON.stringify(importe));
+  for (const [importe, esperado] of [[0, 0], [12.34, 1234], [1234.5, 123450]]) assert.equal(centimos(importe), esperado, String(importe));
+});
+
+test("PV-3 «llegó por otro importe»: lo que no es un importe se rechaza y no produce ningún efecto", () => {
+  const malos = [
+    "", " ", "\u00a0", ".", ",", "-", "+", "\u2212", "€", "abc", "12a", "1e3", "0x10", "Infinity", "NaN", "1.2.3", "12.", "-5", "\u22125", "5-",
+    null, undefined, -5, NaN, Infinity, -Infinity, true, [], {},
+  ];
+  for (const importe of malos) assert.deepEqual(R("llegoOtro", { importe }), { ok: false, motivo: "falta-importe" }, `${typeof importe} ${String(importe)}`);
+});
+
+test("PV-3 «llegó por otro importe»: sin lector no se adivina el texto, y la app siempre pasa el suyo", () => {
+  assert.deepEqual(R("llegoOtro", { importe: "12.34", leerImporte: undefined }), { ok: false, motivo: "falta-importe" });
+  assert.equal(R("llegoOtro", { importe: 12.34, leerImporte: undefined }).efecto.importe, 12.34);
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "esperados-ui.js"), "utf8"), /resolverOcurrencia\(\{[^}]*leerImporte: globalThis\.FinanceUxShell\?\.parseAmountInput/);
 });
 
 test("PV-3 respuestas: mover valida como PV-1 y avisa del adelanto de un cobro; no llegará anula solo ese mes; deshacer devuelve la fecha", () => {
