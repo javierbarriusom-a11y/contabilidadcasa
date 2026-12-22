@@ -97,7 +97,7 @@ test("PV-3 cableado: esperados-ui lee el estado de lo que ya existe y ejecuta co
   const esp = fs.readFileSync(path.join(__dirname, "..", "esperados-ui.js"), "utf8");
   assert.match(esp, /function ocurrenciaEstado\(item\)/);
   assert.match(esp, /function answerOcurrencia\(\{ item, respuesta/);
-  assert.match(esp, /showUndoToast\(message, \(\) => \{ undo\(\); refreshAllSectionsAfterDataChange\(\); \}\)/);
+  assert.match(esp, /showUndoToast\(message, \(\) => \{ undo\(\); refreshAllSectionsAfterDataChange\(\); alDeshacer\?\.\(\); \}\)/);
   const eng = fs.readFileSync(path.join(__dirname, "..", "canonical-expected-movements.js"), "utf8");
   assert.doesNotMatch(eng, /noLlegara|ocurrencia/i, "el detector de Hoy no se toca: sus respuestas y botones son los de siempre");
 });
@@ -107,4 +107,16 @@ test("PV-3 lectura: Hoy espera lo movido el día al que se movió (seguro) y «P
   const esp = fs.readFileSync(path.join(raiz, "esperados-ui.js"), "utf8");
   assert.match(esp, /expectedDate: movida \? movida\.date : timing\.date, certain: Boolean\(movida\) \|\|/);
   assert.match(fs.readFileSync(path.join(raiz, "views/prevision-v2.js"), "utf8"), /\["llego", "no-llegara"\]\.includes\(ocurrenciaEstado\(item\)\.id\)/);
+});
+
+test("PV-3 «Registrar» en la Agenda: el archivo se carga antes que la Previsión, va en la web y sin conexión, y no escribe por su cuenta", () => {
+  const raiz = path.join(__dirname, "..");
+  const leer = (f) => fs.readFileSync(path.join(raiz, f), "utf8");
+  const html = leer("index.html");
+  assert.ok(html.indexOf("views/agenda-registrar.js?v=") > 0 && html.indexOf("views/agenda-registrar.js?v=") < html.indexOf("views/prevision-v2.js?v="));
+  assert.match(leer("service-worker.js"), /"\.\/views\/agenda-registrar\.js"/);
+  assert.match(leer("tools/build-public-site.mjs"), /"views\/agenda-registrar\.js"/);
+  const vista = leer("views/agenda-registrar.js");
+  assert.doesNotMatch(vista, /storageSet|localStorage|seriesOverrides\[|expenseActuals|incomeActuals|Number\(campo|parseFloat/, "solo escribe answerOcurrencia");
+  assert.match(vista, /if \(!agendaFechaHabilitada\(\) \|\| !item\.serie\) return "";/, "dentro del piloto");
 });

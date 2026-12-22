@@ -1219,6 +1219,79 @@
   border-top: 1px solid var(--e19-border);
   padding-top: 10px;
 }
+/* PV-3 «Registrar» en la línea de la Agenda (views/agenda-registrar.js): el mismo marco que «Mover fecha». */
+:root[data-tabler="1"] .agenda-registrar fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:root[data-tabler="1"] .agenda-registrar legend {
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+:root[data-tabler="1"] .agenda-registrar :is(.agenda-registrar-opcion, [data-registrar-campo] label) {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--e19-ink, inherit);
+}
+:root[data-tabler="1"] .agenda-registrar :is([data-registrar-campo], .agenda-registrar-resumen) {
+  max-width: 480px;
+}
+:root[data-tabler="1"] .agenda-registrar .agenda-registrar-opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+:root[data-tabler="1"] .agenda-registrar .agenda-registrar-opcion input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+}
+:root[data-tabler="1"] .agenda-registrar .agenda-registrar-error {
+  margin: 0 0 8px;
+  color: var(--tblr-danger, #b42318);
+}
+:root[data-tabler="1"] .agenda-registrar [data-registrar-importe] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-tabler="1"] .agenda-registrar [data-registrar-importe][aria-invalid="true"] {
+  border-color: var(--tblr-danger, #b42318);
+}
+:root[data-tabler="1"].cifras-ocultas .agenda-registrar [data-registrar-importe]:not(:focus) {
+  filter: blur(6px);
+}
+:root[data-tabler="1"] .agenda-registrar-resumen {
+  margin-block: 8px 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio);
+  background: var(--e19-surface);
+}
+:root[data-tabler="1"] .agenda-registrar-resumen dl {
+  margin: 0 0 8px;
+}
+:root[data-tabler="1"] .agenda-registrar-resumen dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding-block: 4px;
+}
+:root[data-tabler="1"] .agenda-registrar-resumen dt {
+  color: var(--e19-muted);
+}
+:root[data-tabler="1"] .agenda-registrar-resumen dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 /* Fase 4 «Llegará tarde» / «Aún no» con fecha (views/llegara-tarde.js): el selector en la bandeja de Movimientos, con las dianas de 44 px. */
 :root[data-tabler="1"] #movimientosV2 .mov-v2-esperado-acciones .expected-fecha .e19-btn,
 :root[data-tabler="1"] .expected-fecha .expected-fecha-campo {

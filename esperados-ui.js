@@ -82,7 +82,7 @@ function ocurrenciaEstado(item) {
 }
 
 /** Responde una ocurrencia desde la Agenda: ejecuta el efecto con «Deshacer» y recalcula. Devuelve la validación ({ ok, adelanto } o { ok:false, motivo }) para que la pantalla avise. */
-function answerOcurrencia({ item, respuesta, importe = null, fecha = null }) {
+function answerOcurrencia({ item, respuesta, importe = null, fecha = null, alDeshacer = null }) {
   const O = globalThis.FinanceCanonicalOcurrencias;
   const today = isoLocalDate(new Date());
   const resolved = O.resolverOcurrencia({ item, respuesta, today, importe, fecha, leerImporte: globalThis.FinanceUxShell?.parseAmountInput });
@@ -91,6 +91,8 @@ function answerOcurrencia({ item, respuesta, importe = null, fecha = null }) {
   const month = expectedMonthByKey(resolved.mes);
   if (!row || !month) return { ok: false, motivo: "partida-no-encontrada" };
   const kind = resolved.kind === "income" ? "income" : "expense";
+  // Un real o un mes anulado que ya estaba no se pisa sin decirlo (mover y volver no los tocan).
+  if ((resolved.efecto.tipo === "real" || resolved.efecto.tipo === "anular-mes") && ["llego", "no-llegara"].includes(ocurrenciaEstado(item).id)) return { ok: false, motivo: "ya-respondida" };
   const antesFechas = storageGet(storageKey("ocurrencia-fechas"), "");
   const efecto = resolved.efecto;
   let undo = () => {};
@@ -119,7 +121,7 @@ function answerOcurrencia({ item, respuesta, importe = null, fecha = null }) {
     undo = () => { storageSet(storageKey("ocurrencia-fechas"), antesFechas); };
   }
   refreshAllSectionsAfterDataChange();
-  showUndoToast(message, () => { undo(); refreshAllSectionsAfterDataChange(); });
+  showUndoToast(message, () => { undo(); refreshAllSectionsAfterDataChange(); alDeshacer?.(); });
   announceStatus(message);
   return { ok: true, adelanto: Boolean(resolved.adelanto) };
 }
