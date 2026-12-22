@@ -29,8 +29,9 @@ function agendaRegistrarImpedimento(item) {
   if (!agendaRegistrarFirma(item)) return "No se encuentra la partida de este movimiento. Se registra desde Registrar.";
   if (isSignedClosedMonthKey(mes)) return `${agendaRegistrarMesTexto(mes)} ya está cerrado: sus importes no se cambian desde aquí.`;
   // Un real es de la partida y el mes enteros: con varios movimientos ese mes, registrar uno borraría los demás de la previsión.
-  const veces = (previsionV2AgendaUltimo?.rows || []).reduce((n, row) => n + (row.events || []).filter((e) => e.serie === item.serie && (e.mes || row.date.slice(0, 7)) === mes).length, 0);
-  return veces > 1 ? "Esta partida tiene varios movimientos este mes. Regístrala con su total del mes desde Registrar." : "";
+  // Se cuentan las filas pintadas y las del cálculo vigente: si se ha recalculado sin repintar, solo las segundas traen el movimiento nuevo.
+  const veces = (rows) => (rows || []).reduce((n, row) => n + (row.events || []).filter((e) => e.serie === item.serie && (e.mes || row.date.slice(0, 7)) === mes).length, 0);
+  return Math.max(veces(previsionV2AgendaUltimo?.rows), veces(canonicalDailyEngineRuns.active?.rows)) > 1 ? "Esta partida tiene varios movimientos este mes. Regístrala con su total del mes desde Registrar." : "";
 }
 
 function agendaRegistrarOpciones(item) {
@@ -117,10 +118,11 @@ function agendaRegistrarEfecto(item, efecto) {
   return cero + (efecto.importe === item.amount ? "Queda como real y la previsión no cambia." : "La previsión usará este importe en lugar del previsto.");
 }
 
-/** Comprueba que la ocurrencia sigue siendo la que se pintó; devuelve el item o null (y lo dice). */
-function agendaRegistrarVigente(caja) {
+/** Comprueba que la ocurrencia sigue siendo la que se pintó y que aún admite esa respuesta; devuelve el item o null (y lo dice). */
+function agendaRegistrarVigente(caja, respuesta) {
   const item = agendaRegistrarItem(caja.dataset.registrar);
-  if (item && caja.dataset.registrarFirma && agendaRegistrarFirma(item) === caja.dataset.registrarFirma) return item;
+  if (item && caja.dataset.registrarFirma && agendaRegistrarFirma(item) === caja.dataset.registrarFirma
+    && !agendaRegistrarImpedimento(item) && agendaRegistrarOpciones(item).some(([valor]) => valor === respuesta)) return item;
   agendaRegistrarInvalidar(caja, "Este movimiento ha cambiado y no se ha guardado nada. Vuelve a abrir la Agenda para ver cómo está ahora.");
   return null;
 }
@@ -133,7 +135,7 @@ function agendaRegistrarRevisar(caja) {
     caja.querySelector('input[type="radio"]').focus();
     return;
   }
-  const item = agendaRegistrarVigente(caja);
+  const item = agendaRegistrarVigente(caja, respuesta);
   if (!item) return;
   if (respuesta !== "noLlegara" && globalThis.FinanceOcultarCifras?.activo?.()) {
     agendaRegistrarInvalidar(caja, "Las cifras están ocultas. Muéstralas con el ojo de la cabecera para revisar el importe.");
@@ -184,7 +186,7 @@ function agendaRegistrarEnfocar(clave, puesto = 0) {
 function agendaRegistrarConfirmar(caja) {
   const revisado = agendaRegistro?.clave === caja.dataset.registrar ? agendaRegistro.revisado : null;
   if (!revisado) return;
-  const item = agendaRegistrarVigente(caja);
+  const item = agendaRegistrarVigente(caja, revisado.respuesta);
   if (!item) return;
   if (revisado.importe !== null && globalThis.FinanceOcultarCifras?.activo?.()) {
     agendaRegistrarInvalidar(caja, "Las cifras están ocultas. Muéstralas con el ojo de la cabecera y revisa de nuevo el importe.");

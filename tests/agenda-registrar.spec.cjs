@@ -230,6 +230,54 @@ test("si el movimiento cambia mientras se revisa no se pisa: ni un real, ni otro
   expect(errores).toEqual([]);
 });
 
+for (const [nombre, respuesta] of [["un importe", "llegoOtro"], ["la ausencia", "noLlegara"]]) {
+  test(`un mes que se cierra, una segunda ocurrencia o una respuesta que ya no se ofrece, sin repintar: ni se revisa ni se confirma ${nombre}`, async ({ page }) => {
+    test.setTimeout(150000);
+    const errores = await preparar(page);
+    await page.evaluate(() => {
+      const [escribir, firmado, opciones, motor] = [answerOcurrencia, isSignedClosedMonthKey, agendaRegistrarOpciones, canonicalDailyEngineRuns];
+      window.__escrituras = 0;
+      answerOcurrencia = (datos) => { window.__escrituras += 1; return escribir(datos); };
+      window.__cambios = {
+        cierre: () => { isSignedClosedMonthKey = (mes) => mes === "2026-12" || firmado(mes); },
+        // Solo en el cálculo vigente: las filas que se pintaron siguen con un movimiento.
+        segunda: () => {
+          const rows = motor.active.rows.map((r) => ({ ...r, events: [...(r.events || [])] }));
+          const evento = rows.flatMap((r) => r.events).find((e) => e.serie === "expense|reg-pago");
+          rows.find((r) => r.date === "2026-12-20").events.push({ ...evento });
+          canonicalDailyEngineRuns = { ...motor, active: { ...motor.active, rows } };
+        },
+        opcion: () => { agendaRegistrarOpciones = () => []; },
+      };
+      window.__restaurar = () => { isSignedClosedMonthKey = firmado; agendaRegistrarOpciones = opciones; canonicalDailyEngineRuns = motor; };
+    });
+    const bruto = await guardado(page);
+    const caja = await editor(page, `${PAGO}|2026-12`);
+    await caja.locator(`input[value="${respuesta}"]`).check();
+    if (respuesta === "llegoOtro") await caja.locator("[data-registrar-importe]").fill("70");
+    for (const cambio of ["cierre", "segunda", "opcion"]) {
+      for (const paso of ["revisar", "confirmar"]) {
+        if (paso === "confirmar") await revisar(caja).click();
+        await page.evaluate((c) => window.__cambios[c](), cambio);
+        await (paso === "revisar" ? revisar(caja) : confirmar(caja)).click();
+        await expect(aviso(caja), `${cambio}, ${paso}`).toContainText("ha cambiado y no se ha guardado nada");
+        await expect(resumen(caja), `${cambio}, ${paso}`).toBeHidden();
+        expect(await page.evaluate(() => [window.__escrituras, agendaRegistro?.revisado ?? null]), `${cambio}, ${paso}`).toEqual([0, null]);
+        expect(await guardado(page), `${cambio}, ${paso}`).toBe(bruto);
+        await page.evaluate(() => window.__restaurar());
+      }
+    }
+    // Sin impedimento, el mismo recorrido sigue escribiendo una vez.
+    await revisar(caja).click();
+    await confirmar(caja).click();
+    expect(await page.evaluate(() => window.__escrituras)).toBe(1);
+    expect((await leer(page)).items.filter((i) => i.startsWith(`${PAGO} 2026-12`))).toEqual(respuesta === "llegoOtro" ? [`${PAGO} 2026-12 70 llego`] : []);
+    await deshacer(page);
+    expect(await guardado(page)).toBe(bruto);
+    expect(errores).toEqual([]);
+  });
+}
+
 test("con las cifras ocultas no se revisa ni se confirma un importe; lo elegido se conserva al mostrarlas y nada se anuncia con cifras", async ({ page }) => {
   test.setTimeout(150000);
   const errores = await preparar(page);
