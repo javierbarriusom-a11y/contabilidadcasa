@@ -14,7 +14,7 @@ Una importación escribe unas 15 claves del navegador, una a una. Si falta espac
 3. Se comprueba otra vez todo lo leído, también lo que no se va a escribir.
 4. Marca «pendiente», claves y marca «terminado».
 5. El diario la anota como confirmada. **Solo entonces se responde «confirmado».**
-6. Al arrancar, antes de leer nada, `recuperar()` resuelve lo que quedó a medias y da la versión vigente.
+6. Al arrancar, antes de leer nada, `recuperar()` **completa** lo que quedó anotado y da la versión vigente. No deshace.
 
 | Resultado | Significado | Qué puede decir la pantalla |
 |---|---|---|
@@ -25,12 +25,17 @@ Una importación escribe unas 15 claves del navegador, una a una. Si falta espac
 **Reintentos.** Una operación confirmada se reconoce por `id` y huella SHA-256 del contenido, aunque haya otras después. El mismo `id` con otro contenido se
 rechaza. El historial guarda 50; una más antigua se rechaza por obsoleta, nunca se reaplica.
 
-**Evidencia.** Si los dos almacenes no cuadran, no se escribe ni se borra nada. Al recuperar se fuerza la escritura de todas las claves, porque la pestaña
-puede no ver aún lo que dejó la otra. Si una clave tiene un valor ajeno, no se pisa.
+**Por qué completar y no deshacer.** Una pestaña con la vista atrasada no puede saber si la otra no empezó, se quedó a medias o terminó, y esperar no lo
+demuestra. Deshacer podía borrar algo ya terminado (caso de Codex en #916). Completar deja lo mismo en los tres casos. Consecuencia: una importación cortada
+justo tras anotarse aparece hecha al volver a abrir. El usuario ya la había confirmado y se puede deshacer como cualquier otra.
+
+**Evidencia.** Si los dos almacenes no cuadran, no se escribe ni se borra nada. Si una clave tiene un valor que no es ni el anterior ni el nuevo, también si
+está vacía o borrada, no se pisa: queda `incierto` y se conserva lo anotado. Si al completar no cabe, lo mismo, y se completa cuando haya sitio.
 
 ## Comprobado
 
-- **Corte en cada una de las 9 escrituras:** al arrancar está todo lo anterior o todo lo nuevo. También si se corta la recuperación en cualquier punto.
+- **Corte en cada una de las 9 escrituras:** antes de anotarse, queda todo lo anterior; después, al arrancar queda todo lo nuevo. También si se corta la
+  recuperación en cualquier punto.
 - **Falta de espacio:** 120 límites, con y sin operación previa, y el navegador lleno de verdad. Se rechaza sin cambiar un valor; al hacer sitio, entra una vez.
 - **La importación real:** movimientos, lote, reglas, reales, saldos, cobertura y huella se confirman juntos, sobreviven a la recarga y se deshacen con la
   función de la app.
@@ -62,10 +67,16 @@ puede no ver aún lo que dejó la otra. Si una clave tiene un valor ajeno, no se
 - **Nube y cola de envío:** la importación pide sincronizar mientras se prepara. Hay que retrasarlo hasta confirmar. No ensayado con sesión iniciada.
 - **Sustituir `Storage` mientras se prepara** es un recurso de la prueba. En producto, la preparación debe recibir su almacén.
 - **Adjuntos y otros almacenes IndexedDB** quedan fuera.
-- **Navegadores sin almacenamiento fiable:** hoy esa importación funciona; con esto se rechazaría. **Decide el propietario.**
+- **Un cambio ajeno que esta pestaña aún no ve** durante la recuperación puede quedar pisado: las demás escrituras de la app no dejan constancia. Se evita
+  recuperando antes de que la app pueda escribir y pasando esas escrituras por el mismo protocolo.
 - **Salir de `incierto`** cuando `recuperar()` no puede: falta diseñarlo. Sin salida, el usuario quedaría sin poder importar.
 - **Safari y Firefox:** no ensayados.
 - **Los lotes siguen creciendo.** Esto evita la mezcla, no el llenado. El diario guarda además una copia temporal de lo que cambia.
+
+## Decidido por el propietario (22/12/2026)
+
+- **Navegador sin IndexedDB o sin exclusión entre pestañas:** se puede revisar el extracto, no incorporarlo, con una explicación clara.
+- **Aviso de fallo comprobado:** texto y botones aprobados. La pantalla necesita su aprobación antes de publicarse. `incierto` necesita otro texto.
 
 ## Pasos propuestos
 

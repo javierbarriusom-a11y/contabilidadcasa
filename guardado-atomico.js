@@ -11,7 +11,10 @@
   //   2. Marca «pendiente».   3. Las claves.   4. Marca «terminado».   5. El diario la anota como confirmada.
   //
   // Solo se responde «confirmado» tras el paso 5. El diario manda porque `localStorage` llega con retraso entre pestañas aunque haya candado (medido: 2 de
-  // 25 carreras). Si los dos almacenes no cuadran no se escribe ni se borra evidencia: «incierto», hasta que `recuperar()` lo resuelva.
+  // 25 carreras). Si los dos almacenes no cuadran no se escribe ni se borra evidencia: «incierto».
+  //
+  // Al recuperar, lo anotado se COMPLETA, no se deshace. Con una vista atrasada no se puede saber si la otra pestaña no empezó, se quedó a medias o terminó;
+  // completar deja lo mismo en los tres casos, sin necesidad de adivinarlo ni de esperar. Deshacer podría borrar algo ya terminado.
 
   const MARCA = "financeDashboard:guardado-atomico";
   const PENDIENTE = "pendiente:";
@@ -54,6 +57,9 @@
     const marcaEstable = (estable) => (estable ? marcaDe(TERMINADO, estable) : null);
     const versionDe = (estable) => (estable ? estable.version : 0);
     const iguales = (valores) => Object.keys(valores).every((clave) => leer(clave) === valores[clave]);
+    const crece = (valores) => (a, b) => ((valores[a] ?? "").length - (leer(a) ?? "").length) - ((valores[b] ?? "").length - (leer(b) ?? "").length);
+    /** Escribe lo que falte, primero lo que deja sitio: si el resultado cabe, no hay ningún paso intermedio que no quepa ni claves vacías de paso. */
+    const escribir = (valores) => Object.keys(valores).sort(crece(valores)).forEach((clave) => { if (leer(clave) !== valores[clave]) poner(clave, valores[clave]); });
     const guardarDiario = (registro) => (registro ? diario.put(registro) : diario.remove());
 
     async function verMarca(deseada) {
@@ -68,24 +74,12 @@
       return (await verMarca(marcaEstable(registro))) ? { registro } : { motivo: "almacenes-no-cuadran", registro };
     }
 
-    /**
-     * Vuelve a los valores anteriores y lo comprueba leyendo. Fuerza la escritura de TODAS las claves y de la marca, aunque aquí parezcan iguales: esta
-     * pestaña puede no ver aún lo que escribió la otra, y el navegador ignora escribir un valor que cree que ya está o borrar una clave que no ve.
-     * Si una clave tiene un valor que no es el anterior, el nuevo ni uno de paso (ausente o vacío), lo cambió otro: no se pisa.
-     */
-    function revertir(preparada) {
+    /** Solo para el fallo en la propia pestaña, sin esperas de por medio: aquí sí se ve con certeza lo que se acaba de escribir. */
+    function revertir({ antes, marcaPrevia }) {
       try {
-        const { antes, cambios, marcaPrevia } = preparada;
-        const claves = Object.keys(antes);
-        if (claves.some((clave) => ![antes[clave], cambios[clave], null, ""].includes(leer(clave)))) return false;
-        const noVistas = claves.filter((clave) => leer(clave) === null);
-        claves.forEach((clave) => storage.removeItem(clave)); // primero vacía, para que quepan
-        noVistas.forEach((clave) => { storage.setItem(clave, ""); storage.removeItem(clave); });
-        storage.setItem(MARCA, marcaDe(PENDIENTE, preparada));
-        claves.forEach((clave) => poner(clave, antes[clave]));
-        if (!iguales(antes)) return false;
+        escribir(antes);
         poner(MARCA, marcaPrevia);
-        return leer(MARCA) === marcaPrevia;
+        return iguales(antes) && leer(MARCA) === marcaPrevia;
       } catch { return false; }
     }
 
@@ -100,17 +94,21 @@
         const { registro, motivo } = await situacion();
         const preparada = registro?.preparada;
         if (!preparada) return motivo ? incierto(motivo) : { estado: "nada", version: versionDe(registro) };
-        if (await verMarca(marcaDe(TERMINADO, preparada))) {
-          if (!iguales(preparada.cambios)) return incierto("cambio-ajeno");
-          const estable = confirmada(registro);
-          await guardarDiario(estable);
-          return { estado: "confirmado", id: preparada.id, version: estable.version };
-        }
-        // Ni terminó ni nadie recibió «confirmado». Puede verse la marca pendiente o la previa: en ambos casos se reponen los valores anteriores.
-        if (![marcaDe(PENDIENTE, preparada), preparada.marcaPrevia].includes(leer(MARCA))) return incierto("almacenes-no-cuadran");
-        if (!revertir(preparada)) return incierto("reversion-no-acreditada");
-        await guardarDiario(registro.estable);
-        return { estado: "revertido", id: preparada.id, version: versionDe(registro.estable) };
+        const { antes, cambios, esperado, marcaPrevia } = preparada;
+        const marca = leer(MARCA);
+        const terminada = marca === marcaDe(TERMINADO, preparada);
+        if (!terminada && marca !== marcaPrevia && marca !== marcaDe(PENDIENTE, preparada)) return incierto("almacenes-no-cuadran");
+        // Un valor que no es ni el anterior ni el nuevo (también una clave borrada o vaciada) lo dejó otro: no se pisa.
+        if (Object.keys(cambios).some((clave) => ![terminada ? cambios[clave] : antes[clave], cambios[clave]].includes(leer(clave)))) return incierto("cambio-ajeno");
+        if (!terminada && Object.keys(esperado).some((clave) => !Object.hasOwn(cambios, clave) && leer(clave) !== esperado[clave])) return incierto("cambio-ajeno");
+        try {
+          escribir(cambios);
+          if (!terminada) storage.setItem(MARCA, marcaDe(TERMINADO, preparada));
+        } catch { return incierto("sin-espacio"); } // lo anotado sigue ahí: se completará cuando quepa
+        if (!iguales(cambios) || leer(MARCA) !== marcaDe(TERMINADO, preparada)) return incierto("almacenes-no-cuadran");
+        const estable = confirmada(registro);
+        await guardarDiario(estable);
+        return { estado: "confirmado", id: preparada.id, version: estable.version };
       } catch { return incierto("almacen-no-disponible"); }
     }
 
@@ -125,7 +123,7 @@
         if (!iguales(esperado)) return rechazado("conflicto");
         const antes = Object.fromEntries(Object.keys(cambios).map((clave) => [clave, leer(clave)]));
         const marcaPrevia = marcaEstable(estable);
-        const preparada = { id, huella: suHuella, version: desde + 1, antes, cambios, marcaPrevia };
+        const preparada = { id, huella: suHuella, version: desde + 1, antes, cambios, esperado, marcaPrevia };
         const registro = { preparada, estable };
         /** Deja el diario como estaba. Si no puede, la operación preparada sigue ahí y habrá que recuperar. */
         const abandonar = async (porque) => {
@@ -137,8 +135,7 @@
         if (leer(MARCA) !== marcaPrevia || !iguales(antes) || !iguales(esperado)) return await abandonar("conflicto");
         try { storage.setItem(MARCA, marcaDe(PENDIENTE, preparada)); } catch { return await abandonar("sin-espacio"); } // no se ha escrito nada
         try {
-          const crece = (clave) => (cambios[clave] ?? "").length - (antes[clave] ?? "").length;
-          Object.keys(cambios).sort((a, b) => crece(a) - crece(b)).forEach((clave) => poner(clave, cambios[clave])); // primero lo que deja sitio
+          escribir(cambios);
           storage.setItem(MARCA, marcaDe(TERMINADO, preparada));
         } catch {
           return revertir(preparada) ? await abandonar("sin-espacio") : incierto("reversion-no-acreditada");
@@ -156,7 +153,7 @@
     }
 
     return {
-      /** Al arrancar, antes de leer nada. Da también la `version` de la que debe partir la siguiente operación. */
+      /** Al arrancar, antes de leer nada: completa lo que quedó anotado. Da también la `version` de la que debe partir la siguiente operación. */
       recuperar: () => conBloqueo(recuperarSinBloqueo, incierto),
       /**
        * `desde`: versión sobre la que se preparó; si ya no es la vigente, se rechaza por obsoleta. `id`: repetir una operación confirmada no la aplica otra vez.

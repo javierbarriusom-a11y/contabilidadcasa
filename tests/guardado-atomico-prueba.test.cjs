@@ -85,35 +85,45 @@ test("si el proceso muere en cualquier escritura, al arrancar está todo lo ante
     await entero.g.confirmar(op);
     const total = entero.escrituras();
     assert.equal(total, 9, "diario, marca, cinco claves, marca y constancia");
-    const vistos = new Set();
     for (let vida = 0; vida <= total; vida += 1) {
       const [disco, diario] = await inicio();
       const antes = copia(disco);
       const dicho = await navegador(disco, diario, { vida }).g.confirmar(op);
       assert.equal(dicho.estado === "confirmado", vida === total, "solo se promete con la constancia guardada");
       const r = await navegador(disco, diario).g.recuperar();
-      vistos.add(r.estado);
-      if (vida >= total - 1) assert.deepEqual(sinMarca(disco), { ...DESPUES, ...(previa ? { z: "z" } : {}) }, `muere tras ${vida}`);
-      else assert.deepEqual(disco, antes, `muere tras ${vida}`);
+      assert.equal(r.estado, vida === 0 || vida === total ? "nada" : "confirmado", `muere tras ${vida}`);
+      if (vida === 0) assert.deepEqual(disco, antes);
+      else assert.deepEqual(sinMarca(disco), { ...DESPUES, ...(previa ? { z: "z" } : {}) }, `muere tras ${vida}`);
       const otra = await navegador(disco, diario).g.confirmar(op);
-      assert.deepEqual([otra.estado, otra.repetido], ["confirmado", vida >= total - 1]);
+      assert.deepEqual([otra.estado, otra.repetido], ["confirmado", vida > 0]);
     }
-    assert.deepEqual([...vistos].sort(), ["confirmado", "nada", "revertido"]);
   }
 });
 
 test("si también muere mientras recupera, el siguiente arranque lo termina", async () => {
   for (let primera = 1; primera < 9; primera += 1) {
-    for (let segunda = 0; segunda < 26; segunda += 1) {
+    for (let segunda = 0; segunda < 12; segunda += 1) {
       const [disco, diario] = [{ ...ANTES }, {}];
       await navegador(disco, diario).g.confirmar({ id: "previa", desde: 0, cambios: { z: "z" } });
       await navegador(disco, diario, { vida: primera }).g.confirmar({ ...OP, desde: 1 });
       await navegador(disco, diario, { vida: segunda }).g.recuperar();
       const r = await navegador(disco, diario).g.recuperar();
-      assert.notEqual(r.estado, "incierto", `${primera}/${segunda}`);
-      assert.deepEqual(sinMarca(disco), { ...(primera === 8 ? DESPUES : ANTES), z: "z" }, `${primera}/${segunda}`);
-      assert.equal(r.version, primera === 8 ? 2 : 1);
+      assert.deepEqual([r.estado !== "incierto", r.version], [true, 2], `${primera}/${segunda}`);
+      assert.deepEqual(sinMarca(disco), { ...DESPUES, z: "z" }, `${primera}/${segunda}`);
     }
+  }
+});
+
+test("si al recuperar no cabe, conserva lo anotado, bloquea y lo completa cuando hay sitio", async () => {
+  const cambios = { a: "1", grande: "x".repeat(300) };
+  for (let vida = 1; vida < 4; vida += 1) {
+    const [disco, diario] = [{ ...ANTES }, {}];
+    await navegador(disco, diario, { vida }).g.confirmar({ id: "op", desde: 0, cambios });
+    const lleno = navegador(disco, diario, { limite: navegador(disco).ocupa() + 60 }).g;
+    assert.deepEqual(await lleno.recuperar(), { estado: "incierto", motivo: "sin-espacio" });
+    assert.equal((await lleno.confirmar({ id: "otra", desde: 0, cambios: { b: "1" } })).motivo, "operacion-anterior-sin-resolver");
+    assert.equal((await navegador(disco, diario).g.recuperar()).estado, "confirmado");
+    assert.deepEqual(sinMarca(disco), { ...ANTES, ...cambios });
   }
 });
 
@@ -176,28 +186,44 @@ test("confirmada en otra pestaña y aquí se ve lo viejo: espera; si no llega, n
   }
 });
 
-test("otra pestaña murió con la escritura a medias y aquí se ve la marca previa: escribir se bloquea y recuperar repone de verdad", async () => {
-  for (let vida = 1; vida < 8; vida += 1) {
+test("otra pestaña no empezó, murió a medias o terminó, y aquí se ve cualquier momento anterior: bloquear no toca nada y recuperar deja siempre lo mismo", async () => {
+  for (let vida = 1; vida < 9; vida += 1) for (let visto = 1; visto <= vida; visto += 1) {
     const [real, diario] = [{ ...ANTES }, {}];
     await navegador(real, diario).g.confirmar({ id: "C", desde: 0, cambios: { z: "z" } });
-    const vista = copia(real);
+    const [vista, otroDiario] = [copia(real), copia(diario)];
     await navegador(real, diario, { vida }).g.confirmar({ ...OP, desde: 1 });
+    await navegador(vista, otroDiario, { vida: visto }).g.confirmar({ ...OP, desde: 1 }); // lo que esta pestaña alcanza a ver
     const evidencia = copia([real, diario]);
     const g = pestanaAtrasada(real, vista, diario);
     assert.equal((await g.confirmar({ id: "E", desde: 1, cambios: { x: "1" } })).motivo, "operacion-anterior-sin-resolver");
-    assert.deepEqual([real, diario], evidencia, "bloquear no toca nada");
-    assert.deepEqual(await g.recuperar(), { estado: "revertido", id: "op", version: 1 });
-    assert.deepEqual(real, { ...ANTES, z: "z", [G.MARCA]: "terminado:1:C" }, `muere tras ${vida}`);
+    assert.deepEqual([real, diario], evidencia);
+    assert.deepEqual(await g.recuperar(), { estado: "confirmado", id: "op", version: 2 }, `${vida}/${visto}`);
+    assert.deepEqual(real, { ...DESPUES, z: "z", [G.MARCA]: "terminado:2:op" }, `${vida}/${visto}`);
   }
 });
 
-test("si otra parte de la app cambió una clave después del corte, recuperar no la pisa", async () => {
-  const [disco, diario] = [{ ...ANTES }, {}];
-  await navegador(disco, diario, { vida: 5 }).g.confirmar(OP);
-  disco.lotes = "guardado posterior";
-  const evidencia = copia([disco, diario]);
-  assert.deepEqual(await navegador(disco, diario).g.recuperar(), { estado: "incierto", motivo: "reversion-no-acreditada" });
-  assert.deepEqual([disco, diario], evidencia);
+test("caso de Codex: terminó sin constancia y otra pestaña ve lo original durante toda la espera; no se pierde lo terminado", async () => {
+  const [real, diario] = [{ x: "original" }, {}];
+  const vista = copia(real);
+  let puestas = 0;
+  const A = { id: "A", desde: 0, cambios: { x: "nuevo" } };
+  const r = await navegador(real, diario, { libro: (b) => ({ put: async (v) => { puestas += 1; if (puestas === 2) throw new Error("fallo"); await b.put(v); } }) }).g.confirmar(A);
+  assert.equal(r.motivo, "constancia-no-guardada");
+  assert.deepEqual(await pestanaAtrasada(real, vista, diario).recuperar(), { estado: "confirmado", id: "A", version: 1 });
+  assert.deepEqual(real, { x: "nuevo", [G.MARCA]: "terminado:1:A" });
+  assert.deepEqual(await navegador(real, diario).g.confirmar(A), { estado: "confirmado", repetido: true, version: 1 });
+});
+
+test("si otra parte de la app cambió, borró o vació algo después del corte, recuperar no lo pisa", async () => {
+  for (const vida of [1, 5, 8]) for (const clave of ["lotes", "ajena"]) for (const valor of ["guardado posterior", "", null]) {
+    if (vida === 8 && clave === "ajena") continue; // terminada: lo que solo se leyó ya puede cambiar
+    const [disco, diario] = [{ ...ANTES }, {}];
+    await navegador(disco, diario, { vida }).g.confirmar({ ...OP, esperado: { ajena: ANTES.ajena } });
+    if (valor === null) delete disco[clave]; else disco[clave] = valor;
+    const evidencia = copia([disco, diario]);
+    assert.deepEqual(await navegador(disco, diario).g.recuperar(), { estado: "incierto", motivo: "cambio-ajeno" }, `${vida} ${clave} ${valor}`);
+    assert.deepEqual([disco, diario], evidencia);
+  }
 });
 
 test("si falla la última anotación del diario no promete éxito; recuperar lo acredita después", async () => {
@@ -216,8 +242,8 @@ test("si al abandonar no puede restaurar el diario, no afirma que nada cambió y
   const { g } = navegador(disco, diario, { limite: navegador({ ...ANTES }).ocupa() + 45, libro: { remove: async () => { throw new Error("fallo"); } } });
   assert.deepEqual(await g.confirmar({ ...OP, cambios: { nueva: "x".repeat(99) } }), { estado: "incierto", motivo: "evidencia-no-restaurada" });
   assert.deepEqual(disco, ANTES);
-  assert.equal((await navegador(disco, diario).g.recuperar()).estado, "revertido");
-  assert.deepEqual([disco, diario], [ANTES, {}]);
+  assert.equal((await navegador(disco, diario).g.recuperar()).estado, "confirmado");
+  assert.equal(disco.nueva, "x".repeat(99));
 });
 
 test("lecturas denegadas: antes de anotar se rechaza; después queda incierto y se recupera", async () => {
@@ -227,9 +253,9 @@ test("lecturas denegadas: antes de anotar se rechaza; después queda incierto y 
     const storage = { getItem: (k) => { leidas += 1; if (leidas > permitidas) throw new Error("SecurityError"); return k in disco ? disco[k] : null; } };
     const r = await navegador(disco, diario, { storage }).g.confirmar(OP);
     if (r.estado === "confirmado") assert.deepEqual(sinMarca(disco), DESPUES);
-    else assert.deepEqual(disco, ANTES, `${permitidas}: ${r.motivo}`);
-    if (r.estado === "rechazado") assert.deepEqual(diario, {});
+    if (r.estado === "rechazado") assert.deepEqual([disco, diario], [ANTES, {}], `${permitidas}: ${r.motivo}`);
     assert.notEqual((await navegador(disco, diario).g.recuperar()).estado, "incierto");
+    assert.deepEqual(sinMarca(disco), r.estado === "rechazado" ? ANTES : DESPUES);
   }
   const sinDiario = { get: async () => { throw new Error("denegado"); } };
   const disco = { ...ANTES };

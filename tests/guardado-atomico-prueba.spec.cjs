@@ -100,7 +100,7 @@ test("con el navegador lleno de verdad se rechaza sin cambiar un solo valor; al 
   expect(await estado(page)).toEqual(TODO);
 });
 
-test("si se corta a mitad, recuperar antes de leer deja lo anterior exacto, y otra pestaña no puede escribir hasta entonces", async ({ page, context }) => {
+test("si se corta a mitad, recuperar antes de leer lo completa entero, y otra pestaña no puede escribir hasta entonces", async ({ page, context }) => {
   await abrirApp(page, true);
   await preparar(page);
   const cambios = await page.evaluate(() => globalThis.cambiosPrueba);
@@ -125,8 +125,9 @@ test("si se corta a mitad, recuperar antes de leer deja lo anterior exacto, y ot
   await conCrear(otra);
   expect((await otra.evaluate(() => guardadoPrueba.confirmar({ id: "op-2", desde: 0, cambios: { prueba: "1" } }))).motivo).toBe("operacion-anterior-sin-resolver");
   await page.close();
-  expect((await otra.evaluate(() => guardadoPrueba.recuperar())).estado).toBe("revertido");
-  expect(await foto(otra)).toEqual(antes);
+  expect((await otra.evaluate(() => guardadoPrueba.recuperar())).estado).toBe("confirmado");
+  await abrirApp(otra);
+  expect(await estado(otra)).toEqual(TODO);
 });
 
 test("dos pestañas a la vez: la misma operación entra una vez y dos distintas sobre lo mismo no se pisan", async ({ page, context }) => {
