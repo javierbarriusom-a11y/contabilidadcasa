@@ -57,7 +57,7 @@ test("la importación real se prepara sin tocar el almacén, se confirma entera,
   await page.goto(VACIA);
   await page.addScriptTag({ path: MODULO });
   await conCrear(page);
-  expect(await page.evaluate((c) => guardadoPrueba.confirmar({ id: "op-1", cambios: c }), cambios)).toEqual({ estado: "confirmado", repetido: false });
+  expect(await page.evaluate((c) => guardadoPrueba.confirmar({ id: "op-1", desde: 0, cambios: c }), cambios)).toEqual({ estado: "confirmado", repetido: false, version: 1 });
   await abrirApp(page);
   expect(await estado(page)).toEqual(TODO);
   // El «Deshacer» de la app, con su confirmación ya respondida.
@@ -90,12 +90,12 @@ test("con el navegador lleno de verdad se rechaza sin cambiar un solo valor; al 
       for (;;) { try { localStorage.setItem("relleno", relleno + "x".repeat(paso)); relleno += "x".repeat(paso); } catch { break; } }
     }
   });
-  const confirmar = () => page.evaluate((c) => guardadoPrueba.confirmar({ id: "op-1", cambios: c }), cambios);
+  const confirmar = () => page.evaluate((c) => guardadoPrueba.confirmar({ id: "op-1", desde: 0, cambios: c }), cambios);
   expect(await confirmar()).toEqual({ estado: "rechazado", motivo: "sin-espacio", revertido: true });
   expect(await foto(page)).toEqual(antes);
   await page.evaluate(() => localStorage.removeItem("relleno"));
-  expect(await confirmar()).toEqual({ estado: "confirmado", repetido: false });
-  expect(await confirmar()).toEqual({ estado: "confirmado", repetido: true });
+  expect(await confirmar()).toEqual({ estado: "confirmado", repetido: false, version: 1 });
+  expect(await confirmar()).toEqual({ estado: "confirmado", repetido: true, version: 1 });
   await abrirApp(page);
   expect(await estado(page)).toEqual(TODO);
 });
@@ -114,7 +114,7 @@ test("si se corta a mitad, recuperar antes de leer deja lo anterior exacto, y ot
     let quedan = 4; // la marca y tres claves; después no se escribe nada más, ni la reversión
     S.setItem = function escribir(k, v) { if (quedan <= 0) throw new Error("cortado"); quedan -= 1; return real.setItem.call(this, k, v); };
     S.removeItem = function borrar(k) { if (quedan <= 0) throw new Error("cortado"); quedan -= 1; return real.removeItem.call(this, k); };
-    return guardadoPrueba.confirmar({ id: "op-1", cambios: c }).finally(() => Object.assign(S, real));
+    return guardadoPrueba.confirmar({ id: "op-1", desde: 0, cambios: c }).finally(() => Object.assign(S, real));
   }, cambios);
   expect(cortado.estado).toBe("incierto");
   expect(await foto(page)).not.toEqual(antes);
@@ -123,7 +123,7 @@ test("si se corta a mitad, recuperar antes de leer deja lo anterior exacto, y ot
   await otra.goto(VACIA);
   await otra.addScriptTag({ path: MODULO });
   await conCrear(otra);
-  expect((await otra.evaluate(() => guardadoPrueba.confirmar({ id: "op-2", cambios: { prueba: "1" } }))).motivo).toBe("operacion-anterior-sin-resolver");
+  expect((await otra.evaluate(() => guardadoPrueba.confirmar({ id: "op-2", desde: 0, cambios: { prueba: "1" } }))).motivo).toBe("operacion-anterior-sin-resolver");
   await page.close();
   expect((await otra.evaluate(() => guardadoPrueba.recuperar())).estado).toBe("revertido");
   expect(await foto(otra)).toEqual(antes);
@@ -133,9 +133,13 @@ test("dos pestañas a la vez: la misma operación entra una vez y dos distintas 
   const otra = await context.newPage();
   for (const p of [page, otra]) { await p.goto(VACIA); await p.addScriptTag({ path: MODULO }); await conCrear(p); }
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem("prueba", "0"); });
-  const pedir = (p, id, valor, esperado) => p.evaluate(([i, v, e]) => guardadoPrueba.confirmar({ id: i, cambios: { prueba: v }, esperado: { prueba: e } }), [id, valor, esperado]);
-  const iguales = await Promise.all([pedir(page, "op", "1", "0"), pedir(otra, "op", "1", "0")]);
+  const pedir = (p, id, valor, desde) => p.evaluate(([i, v, d]) => guardadoPrueba.confirmar({ id: i, desde: d, cambios: { prueba: v } }), [id, valor, desde]);
+  const iguales = await Promise.all([pedir(page, "op", "1", 0), pedir(otra, "op", "1", 0)]);
   expect(iguales.map((r) => `${r.estado} ${r.repetido}`).sort()).toEqual(["confirmado false", "confirmado true"]);
-  const distintas = await Promise.all([pedir(page, "op-a", "a", "1"), pedir(otra, "op-b", "b", "1")]);
-  expect(distintas.map((r) => r.motivo || r.estado).sort()).toEqual(["confirmado", "conflicto"]);
+  const distintas = await Promise.all([pedir(page, "op-a", "a", 1), pedir(otra, "op-b", "b", 1)]);
+  expect(distintas.map((r) => r.motivo || r.estado).sort()).toEqual(["confirmado", "obsoleta"]);
+  // Reintentar la primera desde la otra pestaña no la vuelve a aplicar.
+  const queda = await page.evaluate(() => localStorage.getItem("prueba"));
+  expect(await pedir(otra, "op", "1", 0)).toEqual({ estado: "confirmado", repetido: true, version: 2 });
+  expect(await otra.evaluate(() => localStorage.getItem("prueba"))).toBe(queda);
 });

@@ -5,22 +5,18 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function createGuardadoAtomico() {
   "use strict";
 
-  // PRUEBA DE CONCEPTO (22/12/2026, docs/GUARDADO_ATOMICO_PRUEBA.md). La app NO la carga. Guarda varias claves del navegador «todo o nada»: o quedan todas
-  // las nuevas o todas las anteriores, también si se agota el espacio o se cierra la pestaña a mitad.
+  // PRUEBA DE CONCEPTO (22/12/2026, docs/GUARDADO_ATOMICO_PRUEBA.md). La app NO la carga. Guarda varias claves del navegador «todo o nada».
   //
-  //   1. Diario (otro almacén, con más espacio): los valores anteriores.   2. Marca «pendiente».   3. Las claves.   4. Marca «hecho»: es el commit.
+  //   1. Diario (IndexedDB): se anota la operación preparada, con los valores anteriores y los nuevos, SIN perder la última confirmada.
+  //   2. Marca «pendiente».   3. Las claves.   4. Marca «terminado».   5. El diario la anota como confirmada.
   //
-  //   5. El diario anota también el commit.
-  //
-  // El paso 5 existe porque `localStorage` llega con retraso entre pestañas aunque haya candado (medido: 2 de 25 carreras). El diario sí es coherente: si
-  // la marca no coincide con él, se espera a que llegue, y si no llega no se escribe nada.
-  //
-  // Con la marca en «pendiente» no hay commit: se vuelve a los valores del diario. El diario se conserva hasta la operación siguiente o el próximo
-  // arranque, porque el navegador puede tardar en llevar al disco lo último escrito.
+  // Solo se responde «confirmado» tras el paso 5. El diario manda porque `localStorage` llega con retraso entre pestañas aunque haya candado (medido: 2 de
+  // 25 carreras). Si los dos almacenes no cuadran no se escribe ni se borra evidencia: «incierto», hasta que `recuperar()` lo resuelva.
 
   const MARCA = "financeDashboard:guardado-atomico";
   const PENDIENTE = "pendiente:";
-  const HECHO = "terminado:"; // misma longitud que «pendiente:»: sustituirla no necesita más espacio, así que el commit no falla por cuota
+  const TERMINADO = "terminado:"; // misma longitud que «pendiente:»: cambiar una por otra no necesita más espacio
+  const HISTORIAL = 50;
 
   /** Capa en memoria: reúne lo que una operación quiere escribir sin tocar el almacén. `cambios()` da clave → valor (null: borrar). */
   function borrador(storage) {
@@ -33,94 +29,153 @@
     };
   }
 
+  const incierto = (motivo) => ({ estado: "incierto", motivo });
+  const rechazado = (motivo) => ({ estado: "rechazado", motivo, revertido: true });
+  const esMapa = (mapa) => Boolean(mapa) && typeof mapa === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(mapa))
+    && Object.entries(mapa).every(([clave, valor]) => clave !== MARCA && (valor === null || typeof valor === "string"));
+  const esValida = (op) => Boolean(op) && typeof op.id === "string" && op.id.trim() === op.id && op.id.length > 0 && op.id.length <= 200
+    && Number.isInteger(op.desde) && op.desde >= 0 && esMapa(op.cambios) && Object.keys(op.cambios).length > 0 && (op.esperado === undefined || esMapa(op.esperado));
+
+  async function huellaSHA256(cambios) {
+    const orden = JSON.stringify(Object.entries(cambios).sort(([a], [b]) => (a < b ? -1 : 1)));
+    const bytes = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(orden));
+    return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
   /**
-   * @param {{ esperar?: () => Promise<any>, intentos?: number, storage: any, diario: { put: Function, get: Function, remove: Function }, bloqueo?: (tarea: () => Promise<any>) => Promise<any> }} deps
-   * `esperar`: pausa entre lecturas mientras llega lo escrito por otra pestaña (hasta `intentos` veces).
+   * `bloqueo`: exclusión mutua entre pestañas. Sin ella, o sin diario, todo se rechaza antes de escribir.
+   * `esperar`/`intentos`: cuánto se espera a que llegue lo escrito por otra pestaña.
+   * @param {{ storage: any, diario?: any, bloqueo?: (tarea: () => Promise<any>) => Promise<any>, esperar?: () => Promise<any>, intentos?: number, huella?: (cambios: any) => Promise<string> }} deps
    */
-  function crear({ storage, diario, bloqueo = (tarea) => tarea(), esperar = () => new Promise((listo) => setTimeout(listo, 10)), intentos = 200 }) {
+  function crear({ storage, diario, bloqueo, esperar = () => new Promise((listo) => setTimeout(listo, 10)), intentos = 200, huella = huellaSHA256 }) {
+    const leer = (clave) => { const valor = storage.getItem(clave); return valor === undefined ? null : valor; };
     const poner = (clave, valor) => (valor === null ? storage.removeItem(clave) : storage.setItem(clave, valor));
-    const leerMarca = () => String(storage.getItem(MARCA) || "");
-    const idDe = (marca, prefijo) => (marca.startsWith(prefijo) ? marca.slice(prefijo.length) : "");
+    const marcaDe = (prefijo, op) => `${prefijo}${op.version}:${op.id}`;
+    const marcaEstable = (estable) => (estable ? marcaDe(TERMINADO, estable) : null);
+    const versionDe = (estable) => (estable ? estable.version : 0);
+    const iguales = (valores) => Object.keys(valores).every((clave) => leer(clave) === valores[clave]);
+    const guardarDiario = (registro) => (registro ? diario.put(registro) : diario.remove());
 
-    /** Vuelve a los valores anteriores y lo comprueba leyendo. Primero vacía, para que quepan. */
-    function revertir(antes) {
+    async function verMarca(deseada) {
+      for (let i = 0; i < intentos && leer(MARCA) !== deseada; i += 1) await esperar();
+      return leer(MARCA) === deseada;
+    }
+
+    /** Última confirmada, o el motivo por el que no se puede escribir ahora. No modifica nada. */
+    async function situacion() {
+      const registro = (await diario.get()) || null;
+      if (registro?.preparada) return { motivo: "operacion-anterior-sin-resolver", registro };
+      return (await verMarca(marcaEstable(registro))) ? { registro } : { motivo: "almacenes-no-cuadran", registro };
+    }
+
+    /**
+     * Vuelve a los valores anteriores y lo comprueba leyendo. Fuerza la escritura de TODAS las claves y de la marca, aunque aquí parezcan iguales: esta
+     * pestaña puede no ver aún lo que escribió la otra, y el navegador ignora escribir un valor que cree que ya está o borrar una clave que no ve.
+     * Si una clave tiene un valor que no es el anterior, el nuevo ni uno de paso (ausente o vacío), lo cambió otro: no se pisa.
+     */
+    function revertir(preparada) {
       try {
+        const { antes, cambios, marcaPrevia } = preparada;
         const claves = Object.keys(antes);
-        claves.forEach((clave) => { if (storage.getItem(clave) !== antes[clave]) storage.removeItem(clave); });
-        claves.forEach((clave) => { if (storage.getItem(clave) !== antes[clave]) poner(clave, antes[clave]); });
-        return claves.every((clave) => storage.getItem(clave) === antes[clave]);
-      } catch {
-        return false;
-      }
+        if (claves.some((clave) => ![antes[clave], cambios[clave], null, ""].includes(leer(clave)))) return false;
+        const noVistas = claves.filter((clave) => leer(clave) === null);
+        claves.forEach((clave) => storage.removeItem(clave)); // primero vacía, para que quepan
+        noVistas.forEach((clave) => { storage.setItem(clave, ""); storage.removeItem(clave); });
+        storage.setItem(MARCA, marcaDe(PENDIENTE, preparada));
+        claves.forEach((clave) => poner(clave, antes[clave]));
+        if (!iguales(antes)) return false;
+        poner(MARCA, marcaPrevia);
+        return leer(MARCA) === marcaPrevia;
+      } catch { return false; }
     }
 
-    /** Espera a ver lo último que confirmó otra pestaña. false: el diario dice «confirmado» y aquí no se ve. */
-    async function alDia(guardado) {
-      if (!guardado?.confirmado) return true;
-      for (let i = 0; i < intentos && leerMarca() !== HECHO + guardado.id; i += 1) await esperar();
-      return leerMarca() === HECHO + guardado.id;
-    }
+    const confirmada = (registro) => {
+      const { preparada, estable } = registro;
+      const historial = [...(estable?.historial || []), { id: preparada.id, huella: preparada.huella }].slice(-HISTORIAL);
+      return { version: preparada.version, id: preparada.id, historial };
+    };
 
     async function recuperarSinBloqueo() {
-      let guardado = null;
-      try { guardado = await diario.get(); } catch { return leerMarca().startsWith(PENDIENTE) ? { estado: "incierto", motivo: "sin-diario" } : { estado: "nada" }; }
-      if (!(await alDia(guardado))) return { estado: "incierto", motivo: "confirmado-no-visible" };
-      const pendiente = idDe(leerMarca(), PENDIENTE);
-      if (!pendiente) {
-        // Hecho o nunca empezado. Si se confirmó se conserva como referencia para las demás pestañas, sin los valores anteriores.
-        await (guardado?.confirmado ? diario.put({ id: guardado.id, confirmado: true }) : diario.remove()).catch(() => {});
-        return { estado: "nada" };
-      }
-      if (!guardado || guardado.id !== pendiente || !revertir(guardado.antes)) return { estado: "incierto", motivo: "reversion-no-acreditada" };
-      try { poner(MARCA, guardado.marcaPrevia ?? null); } catch { return { estado: "incierto", motivo: "reversion-no-acreditada" }; }
-      await diario.remove().catch(() => {});
-      return { estado: "revertido", id: pendiente };
+      try {
+        const { registro, motivo } = await situacion();
+        const preparada = registro?.preparada;
+        if (!preparada) return motivo ? incierto(motivo) : { estado: "nada", version: versionDe(registro) };
+        if (await verMarca(marcaDe(TERMINADO, preparada))) {
+          if (!iguales(preparada.cambios)) return incierto("cambio-ajeno");
+          const estable = confirmada(registro);
+          await guardarDiario(estable);
+          return { estado: "confirmado", id: preparada.id, version: estable.version };
+        }
+        // Ni terminó ni nadie recibió «confirmado». Puede verse la marca pendiente o la previa: en ambos casos se reponen los valores anteriores.
+        if (![marcaDe(PENDIENTE, preparada), preparada.marcaPrevia].includes(leer(MARCA))) return incierto("almacenes-no-cuadran");
+        if (!revertir(preparada)) return incierto("reversion-no-acreditada");
+        await guardarDiario(registro.estable);
+        return { estado: "revertido", id: preparada.id, version: versionDe(registro.estable) };
+      } catch { return incierto("almacen-no-disponible"); }
     }
 
-    async function confirmarSinBloqueo({ id, cambios, esperado = {} }) {
-      const rechazado = (motivo) => ({ estado: "rechazado", motivo, revertido: true });
-      let previo = null;
-      try { previo = await diario.get(); } catch { return leerMarca().startsWith(PENDIENTE) ? { estado: "incierto", motivo: "operacion-anterior-sin-resolver" } : rechazado("sin-diario"); }
-      if (!(await alDia(previo))) return { estado: "incierto", motivo: "confirmado-no-visible" };
-      const marca = leerMarca();
-      if (idDe(marca, PENDIENTE)) return { estado: "incierto", motivo: "operacion-anterior-sin-resolver" };
-      if (idDe(marca, HECHO) === id) return { estado: "confirmado", repetido: true };
-      // Otra pestaña cambió algo desde que se preparó: no se pisa.
-      if (Object.keys(esperado).some((clave) => storage.getItem(clave) !== esperado[clave])) return rechazado("conflicto");
-      const antes = Object.fromEntries(Object.keys(cambios).map((clave) => [clave, storage.getItem(clave)]));
-      const marcaPrevia = storage.getItem(MARCA);
-      try { await diario.put({ id, antes, marcaPrevia }); } catch { return rechazado("sin-diario"); }
-      // El diario es asíncrono: se vuelve a mirar justo antes de escribir. Desde aquí hasta el commit no hay esperas.
-      if (Object.keys(antes).some((clave) => storage.getItem(clave) !== antes[clave])) return rechazado("conflicto");
-      try { storage.setItem(MARCA, PENDIENTE + id); } catch { return rechazado("sin-espacio"); }
+    async function confirmarSinBloqueo({ id, desde, cambios, esperado = {} }, suHuella) {
+      let anotada = false; // desde que el diario puede contener esta operación, un fallo ya no se puede dar por «no cambió nada»
       try {
-        // Primero lo que encoge o se borra, para dejar sitio a lo que crece.
-        const crece = (clave) => (cambios[clave] ?? "").length - (antes[clave] ?? "").length;
-        Object.keys(cambios).sort((a, b) => crece(a) - crece(b)).forEach((clave) => poner(clave, cambios[clave]));
-        storage.setItem(MARCA, HECHO + id); // commit
-      } catch {
-        if (!revertir(antes)) return { estado: "incierto", motivo: "reversion-no-acreditada" };
-        try { poner(MARCA, marcaPrevia); } catch { return { estado: "incierto", motivo: "reversion-no-acreditada" }; }
-        await (previo ? diario.put(previo) : diario.remove()).catch(() => {});
-        return rechazado("sin-espacio");
-      }
-      await diario.put({ id, antes, marcaPrevia, confirmado: true }).catch(() => {});
-      return { estado: "confirmado", repetido: false };
+        const { registro: estable, motivo } = await situacion();
+        if (motivo) return incierto(motivo);
+        const repetida = estable?.historial.find((anterior) => anterior.id === id);
+        if (repetida) return repetida.huella === suHuella ? { estado: "confirmado", repetido: true, version: versionDe(estable) } : rechazado("id-con-otro-contenido");
+        if (desde !== versionDe(estable)) return rechazado("obsoleta");
+        if (!iguales(esperado)) return rechazado("conflicto");
+        const antes = Object.fromEntries(Object.keys(cambios).map((clave) => [clave, leer(clave)]));
+        const marcaPrevia = marcaEstable(estable);
+        const preparada = { id, huella: suHuella, version: desde + 1, antes, cambios, marcaPrevia };
+        const registro = { preparada, estable };
+        /** Deja el diario como estaba. Si no puede, la operación preparada sigue ahí y habrá que recuperar. */
+        const abandonar = async (porque) => {
+          try { await guardarDiario(estable); return rechazado(porque); } catch { return incierto("evidencia-no-restaurada"); }
+        };
+        anotada = true;
+        try { await diario.put(registro); } catch { return await abandonar("sin-diario"); }
+        // El diario es asíncrono: se revisa todo otra vez. Desde aquí hasta «terminado» no hay esperas.
+        if (leer(MARCA) !== marcaPrevia || !iguales(antes) || !iguales(esperado)) return await abandonar("conflicto");
+        try { storage.setItem(MARCA, marcaDe(PENDIENTE, preparada)); } catch { return await abandonar("sin-espacio"); } // no se ha escrito nada
+        try {
+          const crece = (clave) => (cambios[clave] ?? "").length - (antes[clave] ?? "").length;
+          Object.keys(cambios).sort((a, b) => crece(a) - crece(b)).forEach((clave) => poner(clave, cambios[clave])); // primero lo que deja sitio
+          storage.setItem(MARCA, marcaDe(TERMINADO, preparada));
+        } catch {
+          return revertir(preparada) ? await abandonar("sin-espacio") : incierto("reversion-no-acreditada");
+        }
+        try { await guardarDiario(confirmada(registro)); } catch { return incierto("constancia-no-guardada"); }
+        return { estado: "confirmado", repetido: false, version: preparada.version };
+      } catch { return anotada ? incierto("almacen-no-disponible") : rechazado("almacen-no-disponible"); }
+    }
+
+    async function conBloqueo(tarea, sinBloqueo) {
+      if (typeof bloqueo !== "function") return sinBloqueo("sin-exclusion");
+      if (!diario) return sinBloqueo("sin-diario");
+      let empezo = false;
+      try { return await bloqueo(() => { empezo = true; return tarea(); }); } catch { return empezo ? incierto("almacen-no-disponible") : sinBloqueo("sin-exclusion"); }
     }
 
     return {
-      /** Al arrancar, antes de leer nada: si quedó una operación a medias, la deshace. */
-      recuperar: () => bloqueo(recuperarSinBloqueo),
+      /** Al arrancar, antes de leer nada. Da también la `version` de la que debe partir la siguiente operación. */
+      recuperar: () => conBloqueo(recuperarSinBloqueo, incierto),
       /**
-       * `id` identifica la operación: repetirla tras confirmar no la aplica dos veces. `esperado`: valores que se leyeron al prepararla.
-       * confirmado: están todas · rechazado: comprobado que no cambió nada · incierto: no se puede acreditar; no se debe reintentar ni prometer nada.
+       * `desde`: versión sobre la que se preparó; si ya no es la vigente, se rechaza por obsoleta. `id`: repetir una operación confirmada no la aplica otra vez.
+       * `esperado`: valores leídos al prepararla, se escriban o no.
+       * confirmado: están todas · rechazado: comprobado que no cambió nada · incierto: no se puede acreditar; ni reintentar ni prometer nada.
        */
-      confirmar: (operacion) => bloqueo(() => confirmarSinBloqueo(operacion)),
+      async confirmar(operacion) {
+        if (!esValida(operacion)) return rechazado("operacion-invalida");
+        const copia = { id: operacion.id, desde: operacion.desde, cambios: { ...operacion.cambios }, esperado: { ...operacion.esperado } };
+        let suHuella;
+        try { suHuella = await huella(copia.cambios); } catch { return rechazado("sin-huella"); }
+        return conBloqueo(() => confirmarSinBloqueo(copia, suHuella), rechazado);
+      },
     };
   }
 
-  /** Diario en IndexedDB: un solo registro. `durability: "strict"` pide que llegue al disco antes de seguir. */
+  /** Diario en IndexedDB: un solo registro. `durability: "strict"` lo pide en disco antes de seguir; el navegador puede no cumplirlo. */
   function diarioIndexedDB(indexedDB, nombre = "finance-guardado-atomico") {
+    if (!indexedDB) return null;
     const abrir = () => new Promise((resolve, reject) => {
       const peticion = indexedDB.open(nombre, 1);
       peticion.onupgradeneeded = () => peticion.result.createObjectStore("diario");
@@ -146,9 +201,9 @@
     };
   }
 
-  /** Una sola pestaña a la vez. Sin Web Locks no hay garantía entre pestañas: quien lo use debe decidir si sigue. */
+  /** Exclusión entre pestañas con Web Locks; `undefined` si el navegador no los tiene. */
   function bloqueoWeb(locks, nombre = "finance-guardado-atomico") {
-    return (tarea) => locks.request(nombre, tarea);
+    return locks ? (tarea) => locks.request(nombre, tarea) : undefined;
   }
 
   return Object.freeze({ MARCA, borrador, crear, diarioIndexedDB, bloqueoWeb });
