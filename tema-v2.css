@@ -1718,6 +1718,10 @@
   text-align: center;
 }
 
+:root[data-tema="v2"] .imp-v2-cuadre .imp-v2-acciones {
+  margin-top: 12px;
+}
+
 :root[data-tema="v2"] .imp-v2-acciones {
   display: flex;
   flex-wrap: wrap;

@@ -42,6 +42,7 @@ function sandbox({ session = null, lastResult = null, tema = "v2" } = {}) {
     datosImportarPersistDraft: () => persisted.push(true),
     datosImportarTarget: () => ({ fileInputId: "registrarImportFileInput" }),
     datosImportarBalanceOffer: () => null,
+    datosImportarImpedimento: () => null, // no se pudo guardar o el navegador no puede: tests/importar-todo-o-nada.spec.cjs
     isSignedClosedMonthKey: () => false, // mes a mes (1/11/2026)
     Intl,
     DATOS_IMPORTAR_ACCOUNTS: ["CaixaBank", "Mediolanum", "Efectivo"],

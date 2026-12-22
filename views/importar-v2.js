@@ -316,6 +316,7 @@ function impV2Review(session) {
   const ordered = session.rows.slice().sort((a, b) => Number(impV2NeedsDecision(b)) - Number(impV2NeedsDecision(a)) || String(b.transaction.date).localeCompare(String(a.transaction.date)));
   const shown = impV2ShowAll ? ordered : ordered.slice(0, IMP_V2_PREVIEW);
   const more = !impV2ShowAll && ordered.length > IMP_V2_PREVIEW ? `<button type="button" class="imp-v2-link imp-v2-todas" data-imp-v2-todas>Ver las ${ordered.length}</button>` : "";
+  const impedimento = datosImportarImpedimento(session); // no se pudo guardar, o este navegador no puede
   const blocked = cuadre.status === "no-cuadra" ? "el extracto no cuadra" : counts.pending ? `${counts.pending} ${counts.pending === 1 ? "posible duplicado" : "posibles duplicados"} por decidir` : !counts.included ? "no queda nada que importar" : "";
   const notes = [
     counts.yaEstaban ? `${counts.yaEstaban} ${counts.yaEstaban === 1 ? "ya estaba" : "ya estaban"} en la app y no se repiten` : "",
@@ -344,8 +345,11 @@ function impV2Review(session) {
         ${impV2CuadreHtml(cuadre)}
         ${impV2BalanceOffer(session)}
         ${globalThis.FinanceCobertura?.trasImportarHtml?.(session) || ""}
-        <button type="button" class="e19-btn e19-btn-primary imp-v2-importar" data-imp-v2-importar${blocked ? ` disabled aria-describedby="importarV2Bloqueo"` : ""}>${escapeHtml(impV2ImportarLabel(counts))}</button>
-        <p class="mov-v2-meta imp-v2-nota" id="importarV2Bloqueo">${escapeHtml(blocked ? `No se puede importar todavía: ${blocked}.` : notes)}</p>
+        ${impedimento ? `<div class="mov-v2-card imp-v2-cuadre is-error" role="alert" data-importar-fallo><div class="mov-v2-section-head"><h3>${impedimento.titulo}</h3><span>${impedimento.estado}</span></div>
+          <p class="mov-v2-meta">${impedimento.texto}</p>${impedimento.botones ? `<div class="imp-v2-acciones">${impedimento.botones}</div>` : ""}</div>` : ""}
+        ${impedimento ? (impedimento.botones ? "" : `<button type="button" class="e19-btn e19-btn-primary imp-v2-importar" disabled aria-describedby="importarV2Bloqueo">Importar</button>
+        <p class="mov-v2-meta imp-v2-nota" id="importarV2Bloqueo">No se puede importar en este navegador.</p>`) : `<button type="button" class="e19-btn e19-btn-primary imp-v2-importar" data-imp-v2-importar${blocked ? ` disabled aria-describedby="importarV2Bloqueo"` : ""}>${escapeHtml(impV2ImportarLabel(counts))}</button>
+        <p class="mov-v2-meta imp-v2-nota" id="importarV2Bloqueo">${escapeHtml(blocked ? `No se puede importar todavía: ${blocked}.` : notes)}</p>`}
         <button type="button" class="imp-v2-link" data-imp-v2-otro>Elegir otro fichero</button>
       </div>
     </div>`;
@@ -400,6 +404,7 @@ function impV2BindOnce(root) {
       impV2ShowAll = true;
       return importarV2Render();
     }
+    if (event.target.closest("[data-importar-fallo-accion]")) return handleDatosImportarFallo(event);
     if (event.target.closest("[data-imp-v2-importar]")) return handleDatosImportarConfirmar();
     // XDA-03 · nivel 1: el texto pegado de un PDF, al motor de líneas (canonical-statement-lines.js) y a la revisión de siempre.
     if (event.target.closest("[data-imp-v2-pdf-leer]")) {

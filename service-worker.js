@@ -281,6 +281,7 @@ const SHELL_URLS = [
   "./canonical-anyo-pasado.js",
   "./canonical-ajuste-mes.js",
   "./ajuste-mes-ui.js",
+  "./importar-aparte.js",
   "./importar-extracto-ui.js",
   "./laboratorio-ui.js",
   "./deuda-simulador-puente.js",

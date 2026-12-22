@@ -1,7 +1,8 @@
-// Preparar una importación sin que se note (22/12/2026, docs/IMPORTACION_APARTE.md). La app NO lo carga todavía.
+// Preparar una importación sin que se note (22/12/2026, docs/IMPORTACION_APARTE.md).
 //
 // Ejecuta el MISMO código que importa de verdad, pero sobre copias de los datos y con un almacén recibido, y devuelve los originales antes de ceder el turno.
 // Mientras corre, nada más puede ejecutarse, así que nadie ve el estado intermedio. Lo que tocaría la pantalla o la nube se apunta y se hace al aplicar.
+// Con eso, `importar` guarda todo o nada: escribe los cambios de una vez y, si uno no cabe, devuelve los anteriores en el mismo instante.
 (function attachImportarAparte(root) {
   "use strict";
   /* global state:writable, baseData:writable, projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, lastLocalSaveAt:writable, variableOperationalSpendCacheKey:writable, variableOperationalSpendCache:writable, llegaraTardeIndice:writable, previsionV2DiasCobroCache:writable */
@@ -92,6 +93,62 @@
     };
   }
 
-  const api = { activa: null, preparar };
+  /** Lee del almacén de verdad y se guarda aparte lo que se escriba. */
+  function borrador(real) {
+    const nuevos = new Map();
+    return {
+      getItem: (clave) => (nuevos.has(clave) ? nuevos.get(clave) : real.getItem(clave)),
+      setItem: (clave, valor) => { nuevos.set(clave, String(valor)); },
+      cambios: () => Object.fromEntries([...nuevos].filter(([clave, valor]) => real.getItem(clave) !== valor)),
+    };
+  }
+
+  class NoGuardado extends Error {
+    /** @param {boolean} revertido comprobado leyendo: el almacén está como estaba. */
+    constructor(causa, revertido) {
+      super(revertido ? "No se pudo guardar y no ha cambiado nada." : "No se pudo guardar ni comprobar que nada haya cambiado.", { cause: causa });
+      this.name = "NoGuardado";
+      this.revertido = revertido;
+    }
+  }
+
+  /** Escribe todos los cambios y comprueba leyendo, o deja lo que había. Sin esperas: ninguna otra acción de esta pestaña puede colarse a mitad. */
+  function guardar(cambios, real) {
+    const claves = Object.keys(cambios);
+    const antes = Object.fromEntries(claves.map((clave) => [clave, real.getItem(clave)]));
+    const largo = (valor) => (valor ?? "").length;
+    // Primero lo que encoge: así, si el resultado cabe, ningún paso intermedio se queda sin sitio. Al volver atrás, lo mismo.
+    const escribir = (valores) => [...claves].sort((a, b) => (largo(valores[a]) - largo(real.getItem(a))) - (largo(valores[b]) - largo(real.getItem(b))))
+      .forEach((clave) => { if (real.getItem(clave) === valores[clave]) return; if (valores[clave] === null) real.removeItem(clave); else real.setItem(clave, valores[clave]); });
+    const estan = (valores) => claves.every((clave) => real.getItem(clave) === valores[clave]);
+    try {
+      escribir(cambios);
+      if (!estan(cambios)) throw new Error("Lo guardado no coincide con lo que se escribió.");
+    } catch (causa) {
+      let revertido = false;
+      try { escribir(antes); revertido = estan(antes); } catch { /* se informa como no comprobado */ }
+      throw new NoGuardado(causa, revertido);
+    }
+  }
+
+  /** ¿Se puede leer el almacén del navegador? Sin él se puede revisar un extracto, pero no importarlo (decisión del propietario, 22/12/2026). */
+  function disponible() {
+    try { root.localStorage.getItem("prueba-de-lectura"); return true; } catch { return false; }
+  }
+
+  /** Prepara, guarda y solo entonces lo pone en la app. Si lanza `NoGuardado`, los datos de la app no han cambiado. */
+  function importar(tarea) {
+    let preparado;
+    try {
+      const storage = borrador(root.localStorage);
+      preparado = preparar(tarea, { storage });
+      guardar(storage.cambios(), root.localStorage);
+    } catch (error) {
+      throw error instanceof NoGuardado ? error : new NoGuardado(error, true); // falló al preparar: no se había escrito nada
+    }
+    return preparado.aplicar();
+  }
+
+  const api = { activa: null, preparar, borrador, guardar, disponible, importar, NoGuardado };
   root.FinanceImportarAparte = api;
 })(globalThis);

@@ -1,6 +1,6 @@
 # Preparar una importación sobre copias (22/12/2026)
 
-`importar-aparte.js`. **La app no lo carga.** Es el paso 1 de `docs/GUARDADO_ATOMICO_PRUEBA.md` (#916): saber qué escribiría una importación antes de
+`importar-aparte.js`. Desde la entrega «todo o nada», **la app lo usa al confirmar un extracto**. Es el paso 1 de `docs/GUARDADO_ATOMICO_PRUEBA.md` (#916): saber qué escribiría una importación antes de
 escribirlo, sin que cambie nada si luego no se guarda.
 
 ## Qué hace
@@ -21,9 +21,26 @@ del mismo cálculo, con riesgo de separarse. Aquí solo hay uno. **Sustituye al 
 
 El precio es que la memoria activa cambia y vuelve en el mismo turno. Por eso las pruebas comparan **todas** las variables de la app, no una lista.
 
-## Qué cambia en la app publicada
+## Guardar todo o nada
 
-Nada visible. `storageGet`, `storageSet`, la petición a la nube y el final de `datosImportarApply` miran si hay una preparación abierta. Nadie la abre todavía.
+`FinanceImportarAparte.importar(tarea)` prepara, guarda y solo entonces aplica. Para guardar:
+
+1. Reúne los cambios, escribe primero lo que ocupa menos que antes y comprueba leyendo.
+2. Si algo no se guarda, devuelve los valores anteriores y lo comprueba también.
+3. Todo ocurre en un solo turno: ninguna otra acción de la misma pestaña puede meterse a mitad.
+
+Qué ve el usuario:
+
+| Situación | Aviso | Botones |
+|---|---|---|
+| No se guardó y nada cambió | «No se pudo guardar el extracto en este dispositivo…» (aprobado el 22/12) | Reintentar, Cancelar |
+| El navegador no deja usar su almacén | «Solo revisión» (aprobado el 22/12) | Importar, desactivado |
+| Falló también la vuelta atrás | «Sin comprobar» (**pendiente de aprobación**) | Recargar |
+
+**Por qué no usa todavía `guardado-atomico.js` (#916).** Ese prototipo protege además de un corte a mitad y de otra pestaña, pero exige que todos los
+que escriben en la app pasen por él. Esto resuelve ya el caso habitual, quedarse sin sitio, sin tocar los demás guardados.
+
+**Lo que no cubre:** que el navegador se cierre justo durante la escritura, y que otra pestaña escriba en ese mismo instante. Ya ocurría antes.
 
 ## Comprobado
 
@@ -40,9 +57,8 @@ Con la app real, extractos inventados y hora fija (`tests/importar-aparte.spec.c
 
 ## Condiciones para usarlo
 
-1. **Orden:** preparar, guardar con `guardado-atomico.js`, y solo con «confirmado» llamar a `aplicar()`.
-2. **`aplicar()` se niega si algo cambió entre medias.** Si el guardado ya está confirmado, lo guardado manda: hay que recargar. La pantalla tiene que impedir
-   otras acciones mientras se confirma.
+1. **Orden:** preparar, guardar y solo después `aplicar()`. `importar()` ya lo hace así.
+2. **`aplicar()` se niega si algo cambió entre medias.** En `importar()` no puede ocurrir, porque no hay esperas.
 3. **Sin esperas.** Una importación con `await` se rechaza.
 4. **Datos nuevos.** Una variable de datos que se añada a la app debe entrar en `DATOS`. Si la importación la cambia, las pruebas lo detectan.
 5. **La sesión de importación** no se copia: la importación no debe modificarla.

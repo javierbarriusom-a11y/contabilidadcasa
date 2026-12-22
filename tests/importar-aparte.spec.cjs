@@ -1,6 +1,5 @@
 "use strict";
 // Preparar una importación sobre copias (22/12/2026, docs/IMPORTACION_APARTE.md), con la app y la importación reales. Extracto y saldos INVENTADOS.
-// La app no carga importar-aparte.js: lo añade la prueba.
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -19,7 +18,6 @@ async function abrir(browser) {
   await page.addInitScript(() => { let n = 0; Math.random = () => 0.5; crypto.randomUUID = () => `00000000-0000-4000-8000-${String((n += 1)).padStart(12, "0")}`; });
   await page.goto("/index.html#registrar");
   await page.waitForFunction(() => typeof datosImportarApply === "function" && canonicalDailyEngineRuns.active?.rows?.length);
-  await page.addScriptTag({ path: path.join(RAIZ, "importar-aparte.js") });
   await page.locator('[data-registrar-tab="import"]').click();
   await page.evaluate((variables) => {
     const ver = globalThis.eval;
@@ -205,8 +203,4 @@ test("con la sesión iniciada, nada se pide a la nube hasta aplicar", async ({ b
   expect(r.preparando).toBe(0);
   expect(r.aplicado).toBeGreaterThan(0);
   await page.context().close();
-});
-
-test("la app no lo carga todavía", () => {
-  for (const f of ["index.html", "service-worker.js"]) expect(fs.readFileSync(path.join(RAIZ, f), "utf8").includes("importar-aparte.js")).toBe(false);
 });
