@@ -360,6 +360,8 @@ for (const width of [390, 1440]) {
     await expect(desglose).toContainText("enero 2027");
     await expect(conciliacion).toBeHidden();
     await page.keyboard.press("Tab");
+    await expect(hoja.getByRole("button", { name: "Ver año natural", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(desglose).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(conciliacion).toBeVisible();
