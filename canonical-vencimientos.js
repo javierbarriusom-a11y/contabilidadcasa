@@ -127,6 +127,7 @@
       importe: centimos(v.importe),
       cuenta: cuentaDe(v.cuenta),
       divisa: divisaDe(v.divisa),
+      estimado: v.estimado === true, // importe proyectado desde un año anterior: viaja con el resultado para que se diga
     }));
     const veces = new Map();
     entradas.forEach((v) => veces.set(claveOrigen(v), (veces.get(claveOrigen(v)) || 0) + 1));
@@ -143,7 +144,7 @@
     const ocupadas = new Map(); // índice del movimiento → origen que lo tiene acreditado
     const cerrados = entradas.map((v) => {
       const k = claveOrigen(v);
-      const base = { tipo: v.tipo, id: v.id, mes: v.mes, nombre: v.nombre, movimiento: null, candidatos: [], faltan: [], contradice: [] };
+      const base = { tipo: v.tipo, id: v.id, mes: v.mes, nombre: v.nombre, movimiento: null, candidatos: [], faltan: [], contradice: [], estimado: v.estimado };
       const faltan = [["tipo", v.tipo], ["id", v.id], ["mes", v.mes], ["sentido", v.sentido]].filter(([, valor]) => !valor).map(([nombre]) => nombre);
       if (faltan.length) return { ...base, estado: "no-comprobable", motivo: "sin-identificador-fiable", faltan };
       if (veces.get(k) > 1) return { ...base, estado: "no-comprobable", motivo: "identificador-repetido" };
@@ -177,7 +178,7 @@
 
     const resultados = entradas.map((v, i) => {
       if (cerrados[i]) return cerrados[i];
-      const base = { tipo: v.tipo, id: v.id, mes: v.mes, nombre: v.nombre, movimiento: null, candidatos: [], faltan: [], contradice: [] };
+      const base = { tipo: v.tipo, id: v.id, mes: v.mes, nombre: v.nombre, movimiento: null, candidatos: [], faltan: [], contradice: [], estimado: v.estimado };
       const libres = parecidos[i].filter((o) => !ocupadas.has(o.indice));
       const faltan = v.importe === null ? ["importe"] : [];
       if (libres.length) {
@@ -200,10 +201,17 @@
   // ── El vínculo (23/12/2026) ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   // Lo que el hogar confirma, en una colección con versión: qué movimiento es cada vencimiento y de qué cuenta sale cada partida y cada seguro. Aquí
   // solo se calcula el estado siguiente: guardarlo, copiarlo y sincronizarlo es de quien lo llame. Ningún dato se da por confirmado sin el hogar.
-  //   { version: 1, vinculos: [{ origen: {tipo,id,mes}, destino: {serie,mes} }], cuentas: [{ tipo, id, cuenta }] }   tipo «partida» → id = serie
+  //   { version: 1, vinculos: [{ origen: {tipo,id,mes}, destino: {serie,mes} }], cuentas: [{ tipo, id, cuenta, visto }] }
+  //   En una cuenta, tipo «partida» → id = serie; `visto` es la fecha del último cargo con cuenta elegida que había al confirmarla.
 
   const VERSION = 1;
-  const FECHA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  /** Una fecha AAAA-MM-DD que existe en el calendario, o vacío. */
+  function fechaDe(value) {
+    const f = exacto(value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return "";
+    const d = new Date(`${f}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === f ? f : "";
+  }
   const vacio = () => ({ version: VERSION, vinculos: [], cuentas: [] });
   const objeto = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
@@ -222,34 +230,37 @@
 
   const mismaCuenta = (x, tipo, id) => objeto(x) && x.tipo === tipo && x.id === id;
 
-  /** La cuenta que confirmó el hogar; dos confirmaciones para lo mismo es un dato corrupto y vale como ninguna. */
-  function cuentaConfirmada(estado, tipo, id) {
+  /** Lo que confirmó el hogar; dos confirmaciones para lo mismo es un dato corrupto y vale como ninguna. */
+  function confirmacion(estado, tipo, id) {
     const suyas = estado.cuentas.filter((x) => mismaCuenta(x, tipo, id));
-    return suyas.length === 1 ? cuentaDe(suyas[0].cuenta) : "";
+    return suyas.length === 1 && cuentaDe(suyas[0].cuenta) ? { cuenta: suyas[0].cuenta, visto: fechaDe(suyas[0].visto) } : null;
   }
 
   /**
-   * Confirma (o, con cuenta vacía, retira) la cuenta de una partida o de un vencimiento.
+   * Confirma (o, con cuenta vacía, retira) la cuenta de una partida o de un vencimiento. `visto` es la `fecha` que daba `proponerCuentas` al confirmar:
+   * los cargos hasta ese día ya no la ponen en duda, así que confirmar otra vez siempre resuelve la duda. Para deshacer, quien llama conserva lo anterior.
    * @param {any} guardado
-   * @param {{ tipo?: string, id?: string, cuenta?: string }} [datos]
+   * @param {{ tipo?: string, id?: string, cuenta?: string, visto?: string }|null} [datos]
    */
-  function confirmarCuenta(guardado, { tipo, id, cuenta } = {}) {
+  function confirmarCuenta(guardado, datos) {
+    const { tipo, id, cuenta, visto = "" } = datos || {};
     const leido = leerEstado(guardado);
     if (!leido.ok) return leido;
-    if (!exacto(tipo) || !exacto(id) || (cuenta !== "" && !cuentaDe(cuenta))) return { ok: false, motivo: "datos-no-validos" };
+    if (!exacto(tipo) || !exacto(id) || (cuenta !== "" && !cuentaDe(cuenta)) || (visto !== "" && !fechaDe(visto))) return { ok: false, motivo: "datos-no-validos" };
     const resto = leido.estado.cuentas.filter((x) => !mismaCuenta(x, tipo, id));
-    return { ok: true, estado: { ...leido.estado, cuentas: cuenta === "" ? resto : [...resto, { tipo, id, cuenta }] } };
+    return { ok: true, estado: { ...leido.estado, cuentas: cuenta === "" ? resto : [...resto, { tipo, id, cuenta, visto }] } };
   }
 
   /**
    * De qué cuenta salió el último cargo de cada partida, para PROPONERLA: no confirma nada. Solo cuentan los movimientos con la cuenta elegida al
    * importar: el libro pone «caixabank» a los demás y eso no es una prueba. Dos cuentas en la última fecha: no se propone ninguna.
+   * De app.js: `serie` = mapping.rowKey, `fecha` = date y `cuenta` = `account` TAL CUAL. Nunca `accountId` de canonicalLedgerTransactions, que ya viene relleno.
    * @param {Array<{ serie?: string, fecha?: string, cuenta?: string }>} movimientos
    */
   function proponerCuentas(movimientos) {
     const porSerie = new Map();
     lista(movimientos).forEach((m) => {
-      if (!exacto(m.serie) || !FECHA.test(exacto(m.fecha))) return;
+      if (!exacto(m.serie) || !fechaDe(m.fecha)) return;
       porSerie.set(m.serie, [...(porSerie.get(m.serie) || []), { fecha: m.fecha, cuenta: cuentaDe(m.cuenta) }]);
     });
     return Object.fromEntries([...porSerie].map(([serie, suyos]) => {
@@ -267,36 +278,78 @@
 
   /**
    * Los seguros que vencen entre dos meses, cada aniversario desde el declarado. Una prima vacía o cero es «no se sabe»: la app guarda 0 si no se rellenó.
+   * Un seguro sin fecha válida no desaparece: sale una vez, sin mes, y el clasificador dice que no se puede comprobar.
    * @param {any[]} polizas
-   * @param {{ desde?: string, hasta?: string }} [ventana]
+   * @param {{ desde?: string, hasta?: string }|null} [ventana]
    */
-  function vencimientosDeSeguros(polizas, { desde, hasta } = {}) {
+  function vencimientosDeSeguros(polizas, ventana) {
+    const { desde, hasta } = ventana || {};
     if (!mesDe(desde) || !mesDe(hasta)) return [];
-    return lista(polizas).filter((p) => FECHA.test(exacto(p.renewalDate))).flatMap((p) => {
-      const [anio, mes] = [Number(p.renewalDate.slice(0, 4)), p.renewalDate.slice(5, 7)];
-      const anios = Array.from({ length: Math.max(0, Number(hasta.slice(0, 4)) - anio + 1) }, (_, i) => anio + i);
-      return anios.map((a) => ({ a, clave: `${a}-${mes}` })).filter((x) => x.clave >= desde && x.clave <= hasta).map((x) => ({
-        tipo: "seguro", id: exacto(p.id), mes: x.clave, nombre: nombreDe(p.name), sentido: "outflow", importe: p.premium > 0 ? p.premium : null, estimado: x.a > anio,
-      }));
+    return lista(polizas).flatMap((p) => {
+      const base = { tipo: "seguro", id: exacto(p.id), nombre: nombreDe(p.name), sentido: "outflow", importe: p.premium > 0 ? p.premium : null };
+      const fecha = fechaDe(p.renewalDate);
+      if (!fecha) return [{ ...base, mes: "", estimado: false }];
+      const anio = Number(fecha.slice(0, 4));
+      return Array.from({ length: Math.max(0, Number(hasta.slice(0, 4)) - anio + 1) }, (_, i) => anio + i)
+        .map((a) => ({ ...base, mes: `${a}-${fecha.slice(5, 7)}`, estimado: a > anio }))
+        .filter((v) => v.mes >= desde && v.mes <= hasta);
     });
   }
 
+  /** ¿Pone en duda la cuenta confirmada algún cargo POSTERIOR al último que se vio al confirmarla? */
+  function dudaDeCuenta(serie, { cuenta, visto }, movimientos) {
+    const nueva = proponerCuentas(lista(movimientos).filter((m) => m.serie === serie && exacto(m.fecha) > visto))[serie];
+    if (!nueva?.fecha || nueva.cuenta === cuenta) return "";
+    return nueva.cuenta ? "ultimo-cargo-de-otra-cuenta" : "ultimo-dia-con-dos-cuentas";
+  }
+
   /**
-   * Pone a cada lado la divisa que dice quien llama y la cuenta CONFIRMADA. La cuenta genérica del motor («checking») no pasa. Si el último cargo real de
-   * la partida salió de una cuenta distinta de la confirmada, la confirmación ha quedado vieja: se retira de la comparación y se dice en `enDuda`.
-   * @param {{ guardado?: any, vencimientos?: any[], eventos?: any[], movimientos?: any[], divisa?: string }} [entrada]
+   * Pone a cada lado la divisa que dice quien llama y la cuenta CONFIRMADA. La cuenta genérica del motor («checking») no pasa. Lo que no se sostiene deja
+   * de acreditar y se explica en `dudas`: la cuenta confirmada que desmiente un cargo posterior, y el dato propio que contradice al confirmado.
+   * `movimientos` es obligatorio: sin él, la primera comprobación desaparecería sin decirlo. La lista `vinculosSinOrigen` del clasificador depende de los
+   * vencimientos que se pasen (los de otra ventana salen ahí): no es una lista de cosas que borrar.
+   * @param {{ guardado?: any, vencimientos?: any[], eventos?: any[], movimientos?: any[], divisa?: string }|null} [entrada]
    */
-  function preparar({ guardado, vencimientos = [], eventos = [], movimientos = [], divisa = "" } = {}) {
+  function preparar(entrada) {
+    const { guardado, vencimientos = [], eventos = [], movimientos, divisa = "" } = entrada || {};
     const leido = leerEstado(guardado);
     if (!leido.ok) return leido;
+    if (!Array.isArray(movimientos)) return { ok: false, motivo: "faltan-movimientos" };
     const { estado } = leido;
-    const propuestas = proponerCuentas(movimientos);
-    const enDuda = estado.cuentas.filter((x) => objeto(x) && x.tipo === "partida" && propuestas[x.id]?.fecha && propuestas[x.id].cuenta !== x.cuenta).map((x) => x.id);
+    const dudas = [];
+    const dudar = (tipo, id, dato, motivo) => { if (!dudas.some((x) => x.tipo === tipo && x.id === id && x.dato === dato)) dudas.push({ tipo, id, dato, motivo }); };
+    // Un dato propio válido y distinto del declarado no se pisa ni se elige: se dice y queda como desconocido.
+    const contrastar = (tipo, id, dato, propio, declarado) => {
+      if (!declarado || !propio || propio === declarado) return declarado;
+      dudar(tipo, id, dato, "dato-contrario");
+      return "";
+    };
+    const porSerie = new Map();
+    const cuentaDePartida = (serie) => {
+      if (!porSerie.has(serie)) {
+        const suya = confirmacion(estado, "partida", serie);
+        const motivo = suya ? dudaDeCuenta(serie, suya, movimientos) : "";
+        if (motivo) dudar("partida", serie, "cuenta", motivo);
+        porSerie.set(serie, suya && !motivo ? suya.cuenta : "");
+      }
+      return porSerie.get(serie);
+    };
     return {
-      ok: true, estado, propuestas, enDuda: [...new Set(enDuda)],
+      ok: true,
+      estado,
+      propuestas: proponerCuentas(movimientos),
+      dudas,
       datos: {
-        vencimientos: lista(vencimientos).map((v) => ({ ...v, divisa, cuenta: cuentaConfirmada(estado, v.tipo, v.id) })),
-        ocurrencias: lista(eventos).map((e) => ({ ...e, currency: divisa, accountId: enDuda.includes(e.serie) ? "" : cuentaConfirmada(estado, "partida", e.serie) })),
+        vencimientos: lista(vencimientos).map((v) => ({
+          ...v,
+          divisa: contrastar(v.tipo, v.id, "divisa", divisaDe(v.divisa), divisa),
+          cuenta: contrastar(v.tipo, v.id, "cuenta", cuentaDe(v.cuenta), confirmacion(estado, v.tipo, v.id)?.cuenta || ""),
+        })),
+        ocurrencias: lista(eventos).map((e) => ({
+          ...e,
+          currency: contrastar("partida", e.serie, "divisa", divisaDe(e.currency), divisa),
+          accountId: contrastar("partida", e.serie, "cuenta", cuentaDe(e.accountId), cuentaDePartida(e.serie)),
+        })),
         vinculos: estado.vinculos,
       },
     };
@@ -304,11 +357,12 @@
 
   /**
    * Vincula un vencimiento con un movimiento. Solo si queda acreditado del todo («incluido»): si el vencimiento o el movimiento ya tienen vínculo, falta
-   * un dato o algo no cuadra, no cambia nada y dice por qué. No sustituye un vínculo: antes hay que quitarlo.
+   * un dato o algo no cuadra, no cambia nada y dice por qué (con las `dudas` de esas dos partes). No sustituye un vínculo: antes hay que quitarlo.
    * @param {any} entrada lo mismo que `preparar`
-   * @param {{ origen?: any, destino?: any }} [enlace]
+   * @param {{ origen?: any, destino?: any }|null} [enlace]
    */
-  function vincular(entrada, { origen, destino } = {}) {
+  function vincular(entrada, enlace) {
+    const { origen, destino } = enlace || {};
     const listo = preparar(entrada);
     if (!listo.ok) return listo;
     const [o, d] = [origenDe(origen), destinoDe(destino)];
@@ -319,11 +373,17 @@
     const estado = { ...listo.estado, vinculos: [...listo.estado.vinculos, { origen: o, destino: d }] };
     const resultado = clasificar({ ...listo.datos, vinculos: estado.vinculos }).resultados.find((r) => claveOrigen(r) === claveOrigen(o));
     if (!resultado) return { ok: false, motivo: "vencimiento-no-encontrado" };
-    if (resultado.estado !== "incluido") return { ok: false, motivo: resultado.motivo, resultado };
+    if (resultado.estado !== "incluido") {
+      const dudas = listo.dudas.filter((x) => (x.tipo === o.tipo && x.id === o.id) || (x.tipo === "partida" && x.id === d.serie));
+      return { ok: false, motivo: resultado.motivo, resultado, dudas };
+    }
     return { ok: true, estado, resultado };
   }
 
-  /** Quita el vínculo de un vencimiento y devuelve lo quitado, para poder deshacer. Quita también los repetidos: es la salida de un dato corrupto. */
+  /**
+   * Quita el vínculo de un vencimiento, con sus repetidos, y devuelve lo quitado. Para DESHACER hay que reponer el estado anterior entero, que conserva quien
+   * llama: volver a vincular exige que siga acreditado y puede no salir.
+   */
   function desvincular(guardado, origen) {
     const leido = leerEstado(guardado);
     if (!leido.ok) return leido;
@@ -333,5 +393,13 @@
     return { ok: true, estado: { ...leido.estado, vinculos: leido.estado.vinculos.filter((x) => !quitados.includes(x)) }, quitados };
   }
 
-  return Object.freeze({ SCHEMA_ID, VERSION, ESTADOS, clasificar, leerEstado, confirmarCuenta, proponerCuentas, vencimientosDeSeguros, preparar, vincular, desvincular });
+  /** Quita los vínculos a los que les falta un extremo válido: no acreditan nada, pero ocupan el movimiento y no se pueden quitar por su vencimiento. */
+  function retirarInvalidos(guardado) {
+    const leido = leerEstado(guardado);
+    if (!leido.ok) return leido;
+    const vale = (x) => Boolean(claveOrigen(origenDe(x?.origen)) && claveDestino(destinoDe(x?.destino)));
+    return { ok: true, estado: { ...leido.estado, vinculos: leido.estado.vinculos.filter(vale) }, quitados: leido.estado.vinculos.filter((x) => !vale(x)) };
+  }
+
+  return Object.freeze({ SCHEMA_ID, VERSION, ESTADOS, clasificar, leerEstado, confirmarCuenta, proponerCuentas, vencimientosDeSeguros, preparar, vincular, desvincular, retirarInvalidos });
 });

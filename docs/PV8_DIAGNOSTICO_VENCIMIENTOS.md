@@ -136,11 +136,18 @@ Funciones puras en `canonical-vencimientos.js`. **Siguen sin cargarse en ninguna
 |---|---|
 | `leerEstado` | Lee la colección con versión. Nada guardado es vacío; ilegible o de otra versión se rechaza, para no escribir encima. |
 | `proponerCuentas` | Cuenta del último cargo con cuenta elegida al importar. Dos cuentas ese día: ninguna. Proponer no confirma. |
-| `confirmarCuenta` | Guarda, cambia o retira la cuenta de una partida o de un seguro. |
-| `vencimientosDeSeguros` | Un vencimiento por aniversario desde el declarado. Prima vacía o cero: importe desconocido. |
-| `preparar` | Pone divisa y cuentas confirmadas. Si el último cargo salió de otra cuenta, la confirmada queda en duda y deja de acreditar. |
+| `confirmarCuenta` | Pone, cambia o retira la cuenta de una partida o de un seguro, con la fecha del último cargo visto (`visto`). |
+| `vencimientosDeSeguros` | Un vencimiento por aniversario desde el declarado. Prima vacía o cero: importe desconocido. Sin fecha válida sale sin mes, «no comprobable». Si la prima es la de otro año, lleva `estimado`. |
+| `preparar` | Pone divisa y cuentas confirmadas y explica en `dudas` lo que deja de acreditar: un cargo **posterior** a `visto` de otra cuenta, dos cuentas ese último día, o un dato propio que contradice al confirmado. Confirmar otra vez resuelve la duda. |
 | `vincular` | Solo si el resultado es `incluido`. No sustituye un vínculo ni reutiliza un movimiento. |
-| `desvincular` | Quita el vínculo y devuelve lo quitado, para deshacer. |
+| `desvincular`, `retirarInvalidos` | Quitan un vínculo, o los que no tienen un extremo válido, y devuelven lo quitado. |
+
+**Para quien las llame**
+
+- `movimientos` es obligatorio: `serie` = `mapping.rowKey`, `fecha` = `date`, `cuenta` = `account` **tal cual**. Nunca `accountId` del libro: ya trae `caixabank`.
+- Para deshacer se repone el estado anterior completo. Volver a vincular exige que siga acreditado y puede no salir.
+- `vinculosSinOrigen` depende de la ventana: un vínculo de otro año sale ahí y es válido. No se borra.
+- Un «incluido» con `estimado` hay que enseñarlo como tal: la prima es la del último año declarado.
 
 **Límites.** Solo seguros: un objetivo es una meta de ahorro y un cargo «cada N meses» no tiene identificador estable. El vínculo es de un mes, así que el
 año siguiente hay que confirmarlo otra vez. Un seguro en varios pagos no puede quedar `incluido`: el vínculo es con un solo movimiento.
