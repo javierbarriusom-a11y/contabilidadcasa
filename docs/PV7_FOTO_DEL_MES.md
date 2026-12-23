@@ -25,6 +25,8 @@
 - Compara la foto con los movimientos de los extractos ya casados con su partida, con las mismas exclusiones que los reales (compras provisionales, adelantos, lo que está por revisar). Solo lee.
 - **En fecha:** ±2 días. **En importe:** ±5 %. **Acierto:** las dos cosas.
 - **Cambio de mes:** un cargo del 31 que entra el 1 cuenta donde se esperaba, y solo una vez. Manda la cercanía al día previsto, salvo que el hogar haya elegido mes.
+- **Más cerca de otro mes:** lo esperado en los meses de al lado sale de su foto; sin ella, se supone el mismo día. Un movimiento más cercano a lo de otro mes no se da por suyo: queda sin comprobar, «puede ser este». Si el día era estimado, vale cualquiera del mes.
+- **Adelantos:** se compara lo que cargó el banco, sin restar lo que otros devolverán. Una compra provisional con tarjeta cuenta como anotada a mano.
 - **«No aparece»** solo si los extractos importados cubren el mes entero en todas las cuentas donde se ha visto la partida (la cobertura «estimada» no vale), no hay un movimiento suyo a menos de 15 días en otro mes y ninguno sin partida se le parece en importe. Si no, **«sin comprobar»** con su motivo, fuera del total medido.
 - También sin comprobar: lo anotado a mano, lo pagado en varias veces en días separados (se enseña la suma), lo que se quitó del plan y una partida prevista dos veces en el mes.
 - Si el día previsto era estimado, se dice: indicarlo en la partida es lo que más mejora el acierto.

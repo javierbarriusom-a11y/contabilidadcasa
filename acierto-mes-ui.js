@@ -18,22 +18,23 @@ function aciertoMesMovimientos(desde) {
   const sinPartida = [];
   const cuentas = new Map();
   const aMano = new Set();
-  const noBanco = ["manual-quick-capture", "receipt-photo"]; // los de canonical-month-close-balances.js; «captura-hoja» ni se mira
+  const noBanco = ["manual-quick-capture", "receipt-photo", "captura-hoja"]; // los de canonical-month-close-balances.js y la compra provisional con tarjeta
   const adelantos = typeof adelantosParaReales === "function" ? adelantosParaReales() : null;
   (baseData?.transactions || []).forEach((tx) => {
     const importe = Number(tx.amount || 0);
     const date = String(tx.date || "").slice(0, 10);
-    if (!importe || date < `${desde}-01` || tx.source === "captura-hoja") return;
+    if (!importe || date < `${desde}-01`) return;
     const mapping = mappingForMovement(tx);
-    if (!mapping?.row) { sinPartida.push({ tipo: importe > 0 ? "income" : "expense", date, importe }); return; }
+    const deBanco = !noBanco.includes(String(tx.source || ""));
+    if (!mapping?.row) { if (tx.source !== "captura-hoja") sinPartida.push({ tipo: importe > 0 ? "income" : "expense", date, importe }); return; }
     if (mapping.revisar || adelantos?.esDevolucion(tx, mapping)) return;
     const mes = mapping.mes || String(tx.month || date).slice(0, 7);
-    let partes = mapping.split || [{ row: mapping.row, amount: Math.abs(importe) }];
-    if (adelantos) partes = adelantos.partes(tx, mapping, partes);
+    // Lo que cargó el banco, sin descontar lo adelantado por otros: aquí se mide si el cargo llegó como se esperaba, no lo que costó.
+    const partes = mapping.split || [{ row: mapping.row, amount: Math.abs(importe) }];
     partes.forEach((parte) => {
       if (!parte.row) return;
       const serie = seriesKeyForRow(parte.row);
-      if (noBanco.includes(String(tx.source || ""))) { aMano.add(`${serie}|${mes}`); return; }
+      if (!deBanco) { aMano.add(`${serie}|${mes}`); return; }
       if (!cuentas.has(serie)) cuentas.set(serie, new Set());
       cuentas.get(serie).add(coberturaCuentaDe(tx));
       movimientos.push({ serie, date, mes, fijo: Boolean(mapping.mes), importe: Number(parte.amount || 0) });
@@ -43,9 +44,10 @@ function aciertoMesMovimientos(desde) {
 }
 
 /** Lo que pide el motor para un mes. */
-function aciertoMesDatos(mes, lineas, { movimientos, sinPartida, cuentas, aMano }) {
+function aciertoMesDatos(mes, fotos, { movimientos, sinPartida, cuentas, aMano }) {
   const revision = globalThis.llegaraTardeEnRevision?.() || new Set();
   const month = monthByKey(mes, baseData?.monthlyPlanning?.months || []);
+  const { lineas } = fotos[mes];
   const series = [...new Set(lineas.map(([serie]) => serie))];
   const filas = new Map(series.map((serie) => [serie, planningRowBySeriesKey(serie.split("|")[0], serie)]));
   // Solo periodos de extractos importados: lo «estimado» va del primer al último movimiento y daría por visto un mes que nadie importó.
@@ -60,6 +62,7 @@ function aciertoMesDatos(mes, lineas, { movimientos, sinPartida, cuentas, aMano 
       const row = month && filas.get(serie);
       return aMano.has(`${serie}|${mes}`) || (Boolean(row) && actualsForKind(row.kind)[actualKeyForRow(row, month)] !== undefined);
     })),
+    esperadaEn: (serie, paso) => fotos[aciertoMesMas(mes, paso)]?.lineas.filter(([clave]) => clave === serie).map(([, fecha]) => fecha) || null,
     // Todas las cuentas donde se ha visto la partida; si no se ha visto en ninguna, todas las que tienen extractos.
     visto: (serie, desde, hasta) => {
       const suyas = cuentas.has(serie) ? [...cuentas.get(serie)] : todas;
@@ -79,7 +82,7 @@ function aciertoMesResultado(motor, today) {
     const key = `${today}|${applicationRenderRevision}|${(baseData?.transactions || []).length}|${claves.length}`;
     if (aciertoMesCache.key === key) return aciertoMesCache.value;
     const datos = aciertoMesMovimientos(aciertoMesMas(terminados[terminados.length - 1], -ACIERTO_MES_ATRAS));
-    const [ultimo, ...anteriores] = terminados.map((mes) => motor.medir(aciertoMesDatos(mes, fotos[mes].lineas, datos)));
+    const [ultimo, ...anteriores] = terminados.map((mes) => motor.medir(aciertoMesDatos(mes, fotos, datos)));
     aciertoMesCache = { key, value: { ultimo, anteriores: anteriores.filter((m) => m.resumen.medidos) } };
     return aciertoMesCache.value;
   } catch {

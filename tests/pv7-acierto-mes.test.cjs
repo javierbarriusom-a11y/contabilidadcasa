@@ -19,7 +19,7 @@ test("al otro lado del cambio de mes: el cargo cuenta donde se esperaba, y una s
   assert.equal(a("2027-01-31", ["2027-02-01"]), "acierto");
   assert.equal(a("2027-01-01", ["2026-12-31"]), "acierto");
   assert.equal(a("2027-01-31", ["2027-01-02", "2027-02-01"]), "acierto", "el del 2 de enero es el de diciembre");
-  assert.equal(a("2027-01-31", ["2027-01-02"]), "no-aparece", "solo está el de diciembre");
+  assert.equal(a("2027-01-31", ["2027-01-02"]), "en-otro-mes", "parece el de diciembre, pero hay un cargo en enero: no se dice que no aparezca");
   assert.equal(a("2027-01-31", ["2027-02-28"]), "no-aparece", "el de febrero es de febrero");
   assert.equal(medir({ mes: "2027-02", lineas: [L("expense|a", "2027-02-28", 750)], movimientos: [M("expense|a", "2027-02-01", 750), M("expense|a", "2027-03-01", 750)], visto: () => true }).partidas[0].dias, 1, "y en febrero, el del 1 no se cuenta otra vez");
   assert.equal(a("2027-01-28", ["2027-02-04"]), "en-otro-mes", "una semana después: puede ser, no se afirma");
@@ -61,4 +61,21 @@ test("lleva si el día previsto era solo una estimación; una foto vacía o rota
   assert.deepEqual(mide([["expense|a", "2027-01-08", 9, "estimated"], ["expense|b", "2027-01-08", 8, "rule"]]).partidas.map((p) => p.estimado), [true, false]);
   assert.equal(medir({ mes: "2027-01", lineas: null }).resumen.previstos, 0);
   assert.equal(mide([L("", "2027-01-01", 5), L("expense|a", "mal", 5), L("expense|a", "2027-01-01", 0)]).partidas.length, 0);
+});
+
+test("el recibo que siempre llega tarde: no se da por suyo el que está más cerca de lo esperado en otro mes", () => {
+  const p = uno([L("expense|a", "2027-01-28", 750)], ["2026-12-04", "2027-01-04", "2027-02-04"].map((d) => M("expense|a", d, 750)));
+  assert.deepEqual([p.motivo, p.llego], ["en-otro-mes", "2027-02-04"], "y se enseña el más cercano a su día");
+  assert.equal(a("2027-01-05", ["2026-12-30", "2027-01-30"]), "en-otro-mes");
+  assert.equal(a("2027-01-05", ["2027-01-30"]), "en-otro-mes");
+  assert.equal(uno([["expense|a", "2027-01-08", 750, "estimated"]], [M("expense|a", "2027-01-28", 750)]).dias, 20, "si el día era una estimación, vale el del mes");
+  assert.equal(a("2027-01-28", ["2027-01-04", "2027-01-28"]), "varios-pagos", "con otro en su día, no se descarta ninguno");
+  assert.equal(a("2027-01-16", ["2027-01-01"]), "otro-dia", "a la misma distancia o más cerca del suyo, es suyo");
+});
+
+test("lo que se esperaba en los meses de al lado sale de su foto: un cargo no acierta en dos meses", () => {
+  const dos = (mes, fecha, otra, cargos) => { const p = medir({ mes, lineas: [L("expense|a", fecha, 750)], movimientos: cargos.map((d) => M("expense|a", d, 750)), visto: () => true, esperadaEn: (s, paso) => (paso === otra[0] ? otra[1] : null) }).partidas[0]; return p.motivo || p.estado; };
+  assert.deepEqual([dos("2027-01", "2027-01-31", [1, ["2027-02-01"]], ["2027-02-01"]), dos("2027-02", "2027-02-01", [-1, ["2027-01-31"]], ["2027-02-01"])], ["en-otro-mes", "acierto"]);
+  assert.deepEqual([dos("2027-01", "2027-01-31", [1, ["2027-02-02"]], ["2027-02-01"]), dos("2027-02", "2027-02-02", [-1, ["2027-01-31"]], ["2027-02-01"])], ["en-otro-mes", "acierto"], "a la misma distancia, el mes en que cayó");
+  assert.equal(dos("2027-01", "2027-01-31", [-1, []], ["2027-01-02"]), "otro-dia", "si diciembre no la esperaba, el del 2 de enero es el de enero");
 });

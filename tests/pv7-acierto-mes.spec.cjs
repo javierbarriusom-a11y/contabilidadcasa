@@ -103,7 +103,7 @@ test("casos reales: cambio de mes, extracto que falta, partida borrada, anotado 
     customPlanningRows.push({ id: "e2e-acierto", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Recibo", monthKey: "2027-01", plannedValue: 750 });
     const cubre = (account, from, to, source = "declarado") => ({ account, from, to, source });
     const TODO = [cubre("CaixaBank", "2026-06-01", "2027-02-05")];
-    const caso = ({ fecha = "2027-01-10", movs = [], rangos = TODO, serieFoto = serie }) => {
+    const caso = ({ fecha = "2027-01-10", movs = [], rangos = TODO, serieFoto = serie, febrero, adelantado = 0 }) => {
       baseData.transactions = [];
       movementMappings = {};
       movs.forEach(({ date, importe = 750, source, account, mes, partes, sin }, i) => {
@@ -112,7 +112,9 @@ test("casos reales: cambio de mes, extracto que falta, partida borrada, anotado 
         if (!sin) movementMappings[transactionIdentity(tx)] = { kind: "expense", rowKey: serie, ...(mes ? { f4: true, mes } : {}), ...(partes ? { split: partes.map((amount, n) => ({ rowKey: n ? baseSerie : serie, amount })) } : {}) };
       });
       coberturaGuardar({ version: 1, ranges: rangos });
-      localStorage.setItem(storageKey("foto-mes"), JSON.stringify({ esquema: "foto-mes/v1", meses: { "2027-01": { tomadaEl: "2026-12-23|1", lineas: [[serieFoto, fecha, 750, "rule"]] } } }));
+      storageSet(storageKey("adelantos-hogar"), JSON.stringify({ adelantos: adelantado ? { [transactionIdentity(baseData.transactions[0])]: { importe: adelantado, quien: "Ana", fecha: "", estado: "pendiente", cobroId: "", gasto: 750, dia: fecha } } : {} }));
+      const foto = (dia, tomadaEl) => ({ tomadaEl, lineas: [[serieFoto, dia, 750, "rule"]] });
+      localStorage.setItem(storageKey("foto-mes"), JSON.stringify({ esquema: "foto-mes/v1", meses: { "2027-01": foto(fecha, "2026-12-23|1"), ...(febrero ? { "2027-02": foto(febrero, "2027-01-23|1") } : {}) } }));
       applicationRenderRevision += 1;
       const p = aciertoMesResultado(FinanceCanonicalAciertoMes, "2027-02-08").ultimo.partidas[0];
       return `${p.motivo || p.estado} ${p.real ?? "-"}`;
@@ -131,6 +133,12 @@ test("casos reales: cambio de mes, extracto que falta, partida borrada, anotado 
       "banco y compra provisional": { movs: [{ date: "2027-01-10" }, { date: "2027-01-10", importe: 60, source: "captura-hoja" }] },
       dividido: { movs: [{ date: "2027-01-10", importe: 1000, partes: [750, 250] }] },
       "varias compras": { movs: [{ date: "2027-01-03", importe: 500 }, { date: "2027-01-28", importe: 251 }] },
+      "solo compra provisional": { movs: [{ date: "2027-01-10", source: "captura-hoja" }] },
+      "adelantado entero": { movs: [{ date: "2027-01-10" }], adelantado: 750 },
+      "adelantado en parte": { movs: [{ date: "2027-01-10" }], adelantado: 300 },
+      "el de febrero": { fecha: "2027-01-31", febrero: "2027-02-01", movs: [{ date: "2027-02-01" }] },
+      "siempre una semana tarde": { fecha: "2027-01-28", movs: [{ date: "2026-12-04" }, { date: "2027-01-04" }, { date: "2027-02-04" }] },
+      "2 de enero": { fecha: "2027-01-31", movs: [{ date: "2026-12-31" }, { date: "2027-01-02" }] },
       "mes elegido": { fecha: "2027-01-28", movs: [{ date: "2027-02-08", mes: "2027-01" }] },
     };
     const antes = Object.fromEntries(Object.entries(pares).map(([k, v]) => [k, caso(v)]));
@@ -144,6 +152,7 @@ test("casos reales: cambio de mes, extracto que falta, partida borrada, anotado 
   expect(r).toEqual({
     "31 → 1": "acierto 750", "1 → 31": "acierto 750", "28 → 4": "en-otro-mes 750", "enero sin importar": "sin-extracto -", "solo estimado": "sin-extracto -", "cambió de cuenta": "sin-extracto -",
     "visto entero": "no-aparece -", borrada: "borrada -", "a mano": "anotado -", "banco y compra provisional": "acierto 750", dividido: "acierto 750", "varias compras": "varios-pagos 751",
+    "solo compra provisional": "anotado -", "adelantado entero": "acierto 750", "adelantado en parte": "acierto 750", "el de febrero": "en-otro-mes 750", "siempre una semana tarde": "en-otro-mes 750", "2 de enero": "en-otro-mes 750",
     "mes elegido": "otro-dia 750", "clasificado después": "acierto",
   });
   // Un nombre muy largo no desborda la tarjeta en el móvil.

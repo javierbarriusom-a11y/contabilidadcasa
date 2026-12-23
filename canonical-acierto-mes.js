@@ -34,21 +34,27 @@
     return fecha === finDeMes(fecha.slice(0, 7)) || `${mes}-${fecha.slice(8)}` > fin ? fin : `${mes}-${fecha.slice(8)}`;
   }
 
-  /** De los movimientos de una partida, los que cuentan para lo previsto en `fecha` y los que podrían ser suyos sin que se pueda asegurar. */
-  function repartir(mes, fecha, movimientos) {
-    const vecinas = [otroMes(fecha, -1), otroMes(fecha, 1)];
+  /**
+   * De los movimientos de una partida, los que cuentan para lo previsto en `p.fecha` y los que podrían ser suyos sin que se pueda asegurar.
+   * `vecinas`: cuándo se esperaba en los meses de al lado. Un movimiento cuenta como mucho para un mes.
+   */
+  function repartir(mes, p, vecinas, movimientos) {
     const lejos = (m, f) => Math.abs(dia(m.date) - dia(f));
     const suyos = [];
     const posibles = [];
+    const delMes = []; // del mes, pero más cerca de lo que se esperaba en otro: el recibo que siempre llega una semana tarde
     movimientos.forEach((m) => {
       if (m.fijo) { if (m.mes === mes) suyos.push(m); return; }
+      const propia = lejos(m, p.fecha);
       const deOtra = Math.min(...vecinas.map((f) => lejos(m, f)));
-      if (lejos(m, fecha) <= MARGEN_DIAS && lejos(m, fecha) <= deOtra) suyos.push(m);
-      else if (deOtra <= MARGEN_DIAS) return;
-      else if (m.mes === mes) suyos.push(m);
-      else if (lejos(m, fecha) <= DIAS_VECINO) posibles.push(m);
+      if (propia <= MARGEN_DIAS && (propia < deOtra || (propia === deOtra && m.mes === mes))) suyos.push(m);
+      else if (deOtra <= MARGEN_DIAS) { if (m.mes === mes || propia <= DIAS_VECINO) posibles.push(m); }
+      else if (m.mes === mes) (p.estimado || propia <= deOtra ? suyos : delMes).push(m);
+      else if (propia <= DIAS_VECINO) posibles.push(m);
     });
-    return { suyos, posibles };
+    // Con otro pago suyo en el mes no se descarta ninguno: son varios pagos.
+    if (suyos.length) return { suyos: [...suyos, ...delMes].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), posibles };
+    return { suyos, posibles: [...posibles, ...delMes].sort((a, b) => lejos(a, p.fecha) - lejos(b, p.fecha)) };
   }
 
   /**
@@ -59,10 +65,12 @@
    *   sinPartida?: Array<{ tipo: string, date: string, importe: number }>,
    *   anotados?: Set<string>, porRevisar?: Set<string>, borradas?: Set<string>,
    *   visto?: (serie: string, desde: string, hasta: string) => boolean,
+   *   esperadaEn?: (serie: string, paso: number) => string[] | null,
    * }} input `movimientos`: los que tienen partida, del mes y de los de al lado (`mes`: al que cuentan; `fijo`: lo eligió el hogar). `sinPartida`: los demás
-   *   (tipo: income | expense). `visto`: ¿cubren los extractos ese periodo en las cuentas de la partida?
+   *   (tipo: income | expense). `visto`: ¿cubren los extractos ese periodo en las cuentas de la partida? `esperadaEn`: los días en que su foto la esperaba el mes de
+   *   antes (-1) o el de después (1); null si no hay foto de ese mes, y entonces se supone el mismo día.
    */
-  function medir({ mes, lineas, movimientos = [], sinPartida = [], anotados = new Set(), porRevisar = new Set(), borradas = new Set(), visto = () => false }) {
+  function medir({ mes, lineas, movimientos = [], sinPartida = [], anotados = new Set(), porRevisar = new Set(), borradas = new Set(), visto = () => false, esperadaEn = () => null }) {
     const porSerie = new Map();
     (Array.isArray(lineas) ? lineas : []).forEach(([serie, fecha, importe, confianza]) => {
       if (!serie || !ISO.test(fecha) || !(Math.abs(Number(importe)) > 0)) return;
@@ -76,7 +84,7 @@
       if (borradas.has(serie)) return sin("borrada");
       if (porRevisar.has(serie)) return sin("por-revisar");
       if (varias) return sin("varias");
-      const { suyos, posibles } = repartir(mes, p.fecha, movimientos
+      const { suyos, posibles } = repartir(mes, p, [-1, 1].flatMap((paso) => esperadaEn(serie, paso) || [otroMes(p.fecha, paso)]), movimientos
         .filter((m) => m.serie === serie && ISO.test(m.date) && Math.abs(Number(m.importe)) > 0)
         .map((m) => ({ date: m.date, importe: round2(Math.abs(Number(m.importe))), mes: m.mes || m.date.slice(0, 7), fijo: Boolean(m.fijo) }))
         .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)));
