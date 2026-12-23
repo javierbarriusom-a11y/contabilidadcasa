@@ -106,9 +106,10 @@ test("uno a uno: cada cargo con su respuesta, y deshacer devuelve lo de antes", 
   await expect(duda.locator("h3 + span")).toHaveText("1 por decidir");
   await expect(v2(page).locator("#importarV2Bloqueo")).toHaveText("No se puede importar todavía: 1 cargo por decidir.");
   await duda.locator("li", { hasText: "AGUA" }).getByRole("button", { name: /^Es el mismo/ }).click();
+  await expect(v2(page).locator(".imp-v2-linea", { hasText: "AGUA" })).toContainText("ya lo tenías en CaixaBank: pasa a Mediolanum");
   await expect(duda.locator("h3 + span")).toHaveText("decidido");
   await importar(page);
-  expect(await guardados(page)).toEqual(["AGUA CaixaBank 1", "LUZ CaixaBank 1", "LUZ Mediolanum 2"]);
+  expect(await guardados(page)).toEqual(["AGUA Mediolanum 1", "LUZ CaixaBank 1", "LUZ Mediolanum 2"]);
   await v2(page).locator("[data-imp-v2-deshacer]").click();
   await page.locator("dialog[open], [role=dialog]").getByRole("button", { name: /Deshacer/ }).click();
   await expect.poll(() => guardados(page)).toEqual(["AGUA CaixaBank 1", "LUZ CaixaBank 1"]);
@@ -262,4 +263,55 @@ test("volver a importar sin elegir cuenta no borra la que tenía", async ({ page
   await cargar(page, [[...LUZ, "960,00"]], "", true);
   await importar(page);
   expect(await guardados(page)).toEqual(["LUZ CaixaBank 1"]);
+});
+
+test("repetir el mismo fichero con la misma respuesta no añade nada", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  await cargar(page, [LUZ]);
+  await importar(page);
+  for (let vez = 0; vez < 3; vez += 1) {
+    await cargar(page, [LUZ, LUZ], "Mediolanum");
+    await responder(page, /Son los mismos/);
+    await importar(page);
+    expect(await guardados(page), `vez ${vez + 1}`).toEqual(["LUZ Mediolanum 1", "LUZ Mediolanum 2"]);
+  }
+});
+
+test("«Es otro» respecto al de otro banco se compara además con los parecidos del propio", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  await cargar(page, [[...CAFE, "100,00"]], "Mediolanum", true);
+  await importar(page);
+  await cargar(page, [CAFE]);
+  await v2(page).getByRole("button", { name: "No es duplicado" }).click();
+  await importar(page);
+  await cargar(page, [CAFE], "Mediolanum");
+  await tarjeta(page, "dudosas").getByRole("radio", { name: /Es otro/ }).click();
+  await expect(v2(page).getByRole("button", { name: "No es duplicado" })).toBeFocused();
+  await expect(boton(page)).toBeDisabled();
+});
+
+test("una fila que sobra y se parece a otra de otro día no se importa sin contestar", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page);
+  await cargar(page, [["04/01/2027", "CAFETERIA REPX", "-3,20"], CAFE]);
+  await importar(page);
+  await cargar(page, [CAFE, CAFE]);
+  await responder(page, /Son los mismos/);
+  await expect(boton(page)).toBeDisabled();
+  await v2(page).getByRole("button", { name: "Son distintos" }).click();
+  await expect(boton(page)).toHaveText("Importar 1 movimiento nuevo");
+  await expect(boton(page)).toBeEnabled();
+});
+
+test("cambiar la cuenta vuelve a preguntar", async ({ page }) => {
+  await abrir(page);
+  await cargar(page, [LUZ]);
+  await importar(page);
+  await cargar(page, [LUZ], "Mediolanum");
+  await responder(page, /Es otro/);
+  await expect(boton(page)).toBeEnabled();
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  await expect(boton(page)).toBeDisabled();
 });

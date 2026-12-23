@@ -120,29 +120,20 @@ function datosImportarDuplicateCandidates(transaction, existingTransactions, win
   const amount = round2(transaction.amount);
   const base = typeof importarRepetidosBase === "function" ? importarRepetidosBase : transactionIdentity; // sin el número de copia
   const ownIdentity = base(transaction);
-  if (context.existingIdentities?.has(ownIdentity) && !context.sobra) return [];
+  if (context.existingIdentities?.has(ownIdentity)) return [];
   return (existingTransactions || []).filter((existing) => {
+    if (round2(existing.amount) !== amount || daysBetweenIsoDates(existing.date, transaction.date) > windowDays) return false; // lo barato, primero
     const identity = base(existing);
-    if (identity === ownIdentity) return false;
-    if (context.fileIdentities?.has(identity)) return false;
-    if (round2(existing.amount) !== amount) return false;
-    return daysBetweenIsoDates(existing.date, transaction.date) <= windowDays;
+    return identity !== ownIdentity && !context.fileIdentities?.has(identity);
   });
 }
 
-// El `context` de cada fila, en el orden del extracto. `sobra`: ya han pasado tantas filas iguales como guardadas iguales hay, así que esta puede ser
-// otra guardada parecida (por ejemplo, la misma con saldo) y se compara como cualquiera.
+// Los parecidos se buscan en todas las filas; importarRepetidosSinDuplicado decide después, con la cuenta y las respuestas, en cuáles hay que preguntar:
+// nunca en las que ya estaban guardadas tal cual. Sin esa pieza (pruebas aisladas), se descartan aquí.
 function datosImportarContexto(existing, transactions) {
-  const base = typeof importarRepetidosBase === "function" ? importarRepetidosBase : transactionIdentity;
-  const guardadas = new Map();
-  existing.forEach((tx) => { const clave = base(tx); guardadas.set(clave, (guardadas.get(clave) || 0) + 1); });
-  const comun = { existingIdentities: new Set(guardadas.keys()), fileIdentities: new Set(transactions.map(base)) };
-  const vistas = new Map();
-  return (tx) => {
-    const clave = base(tx);
-    vistas.set(clave, (vistas.get(clave) || 0) + 1);
-    return { ...comun, sobra: vistas.get(clave) > (guardadas.get(clave) || 0) };
-  };
+  const conPlan = typeof importarRepetidosBase === "function";
+  const base = conPlan ? importarRepetidosBase : transactionIdentity;
+  return { ...(conPlan ? {} : { existingIdentities: new Set(existing.map(base)) }), fileIdentities: new Set(transactions.map(base)) };
 }
 
 // Estado de un movimiento antes de que el usuario decida nada en esta sesión: «regla-previa» si ya
@@ -180,10 +171,9 @@ function datosImportarSuggestionFor(transaction) {
 function datosImportarBuildRows(transactions) {
   const ignored = datosImportarLoadIgnored();
   const existing = baseData.transactions || [];
-  const contexto = datosImportarContexto(existing, transactions);
+  const context = datosImportarContexto(existing, transactions);
   return capturaDuplicadosAnotar(transactions.map((transaction, index) => {
     const prior = datosImportarPriorClassification(transaction, ignored);
-    const context = contexto(transaction);
     return {
       rowId: `fila-${index}`,
       transaction,
@@ -202,7 +192,8 @@ function datosImportarBuildRows(transactions) {
 function datosImportarCounters(rows) {
   const conReglaPrevia = rows.filter((row) => row.prior.status !== "pendiente").length;
   const pidenDecision = rows.filter((row) => row.prior.status === "pendiente").length;
-  const posiblesDuplicados = rows.filter((row) => row.duplicates.length > 0).length;
+  const plan = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows) : null;
+  const posiblesDuplicados = rows.filter((row) => row.duplicates.length > 0 && !(plan && importarRepetidosSinDuplicado(plan, row))).length;
   return { conReglaPrevia, pidenDecision, posiblesDuplicados, total: rows.length };
 }
 
@@ -228,7 +219,7 @@ function datosImportarIncludedTransactions(rows, bankAccount = "") {
     .map((row) => {
       const transaction = plan ? importarRepetidosConNumero(plan, row) : row.transaction;
       const base = row.duplicateDecision === "distinto" ? { ...transaction, duplicateReviewed: true } : transaction;
-      const account = plan?.previa.get(row)?.account || bankAccount; // una que ya estaba no cambia de cuenta
+      const account = bankAccount || plan?.previa.get(row)?.account; // sin elegir cuenta, una que ya estaba conserva la suya
       return account ? { ...base, account } : base;
     });
 }
@@ -499,14 +490,13 @@ function datosImportarRestoreSession() {
   const ignored = datosImportarLoadIgnored();
   const inboxItem = draft.inboxItemId ? dataInbox.find((item) => item.id === draft.inboxItemId) || null : null;
   const existing = baseData.transactions || [];
-  const contexto = datosImportarContexto(existing, draft.rows.map((saved) => saved.transaction));
+  const context = datosImportarContexto(existing, draft.rows.map((saved) => saved.transaction));
   return {
     step: Math.min(4, Math.max(1, Number(draft.step) || 1)),
     fileMeta: draft.fileMeta || { fileName: "", sourceLabel: "", hash: "" },
     inboxItem,
     rows: capturaDuplicadosAnotar(draft.rows.map((saved) => {
       const prior = datosImportarPriorClassification(saved.transaction, ignored);
-      const context = contexto(saved.transaction);
       const duplicates = datosImportarDuplicateCandidates(saved.transaction, existing, duplicateWindowDays(), context);
       return {
         rowId: saved.rowId,
@@ -675,6 +665,7 @@ function handleDatosImportarAccountChange() {
   const select = qs(datosImportarTarget().accountSelectId);
   if (!select || !datosImportarSession) return;
   datosImportarSession.fileMeta.bankAccount = select.value || "";
+  if (typeof importarRepetidosOlvidar === "function") importarRepetidosOlvidar(datosImportarSession);
   if (typeof extractoParecidoRender === "function") extractoParecidoRender(); // N141
   datosImportarPersistDraft();
 }
@@ -758,7 +749,7 @@ function handleDatosImportarDuplicado(rowId, decision) {
   if (!row) return;
   row.duplicateDecision = decision;
   datosImportarPersistDraft();
-  renderDatosImportarStep3();
+  renderDatosImportar(); // las dos caras
 }
 
 function renderDatosImportarStep3() {

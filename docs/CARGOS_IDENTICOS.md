@@ -22,5 +22,5 @@ La importación de extractos, con `importar-repetidos-ui.js`. Cómo cumple las c
 
 - Una versión anterior de la app, abierta en otro dispositivo, no conoce el campo y volvería a unir las dos si importa allí. Se corrige al recargar ese
   dispositivo; volver a importar el extracto recupera la copia.
-- Si se deshace o se borra el primero y queda el n.º 2, conserva su número. Al volver a importar el fichero se pregunta por uno, si no hay saldo, y el otro entra.
+- Si se deshace o se borra el primero y queda el n.º 2, conserva su número. Al volver a importar el fichero, si no hay saldo, se pregunta por los dos; con «Son los mismos» entra el que falta.
 - El número distingue filas; no dice cuál de los dos cargos reales es cada una, porque el extracto tampoco lo dice.

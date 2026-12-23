@@ -55,8 +55,9 @@ mientras quede una duda, una fila no válida o una suma inexacta.
    Es un criterio de dirección de producto: sin él, volver a importar un mes preguntaría por todas sus filas.
 3. **Cuándo se pregunta.** Fila idéntica sin saldo, o con el mismo saldo en otra cuenta. La app no acredita cuentas ni extractos completos: esas dos vías de la
    tabla no se usan todavía. La pregunta es solo por las filas que el saldo no explica.
-4. **Si la cuenta del extracto ya tiene alguno guardado,** los iguales de otro banco no cuentan. **Una que ya estaba no cambia de cuenta;** si no tenía, toma la del extracto.
-   Si hay más filas iguales que guardadas iguales, las que sobran se comparan también con las parecidas, como cualquier otra fila.
+4. **Cuentas.** Si la del extracto ya tiene alguno guardado, los iguales de otro banco no cuentan. Si no, «Es el mismo» lo pasa a la cuenta del extracto, y la línea
+   lo dice; así se corrige también una importación hecha en la cuenta equivocada. Sin elegir cuenta, conserva la que tenía. Cambiar la cuenta vuelve a preguntar.
+   Las filas que resultan nuevas se comparan además con los parecidos, como cualquier otra.
 5. **«Posible duplicado»** no avisa de una copia que se decidió conservar.
 6. **Cada guardada descarta sola una fila como mucho.** Si queda otra parecida, se pregunta.
 7. **La respuesta** se guarda con el extracto a medias y sobrevive a recargar.

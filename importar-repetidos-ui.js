@@ -27,11 +27,12 @@ function importarRepetidosCuenta(rows, bankAccount) {
  * - identicos: grupos de filas iguales con alguna que no estaba guardada.
  */
 function importarRepetidosPlan(rows, bankAccount = "") {
-  const plan = { numero: new Map(), previa: new Map(), fuera: new Set(), dudosas: [], pendientes: 0, identicos: [], siMismos: null, siDistintos: null };
+  const plan = { numero: new Map(), previa: new Map(), fuera: new Set(), dudosas: [], pendientes: 0, identicos: [], siMismos: null, siDistintos: null, cuenta: "" };
   const motor = globalThis.FinanceCanonicalImportarRepetidos;
   const candidatas = (rows || []).filter((row) => row.duplicateDecision !== "duplicado");
   if (!motor || !candidatas.length) return plan;
   const cuenta = importarRepetidosCuenta(rows, bankAccount);
+  plan.cuenta = cuenta;
   // El mismo saldo tras el mismo cargo, y ninguna cuenta que lo contradiga: es el mismo. Sin esto, volver a importar un mes preguntaría por todo.
   const esLaMisma = (previa, tx) => importarRepetidosTieneSaldo(previa) && importarRepetidosTieneSaldo(tx) && (!previa.account || !cuenta || previa.account === cuenta);
   // El importe, redondeado como en la identidad: un resto de coma flotante no hace distinto un cargo.
@@ -106,10 +107,15 @@ function importarRepetidosConNumero(plan, row) {
   return numero > 1 ? { ...row.transaction, ocurrencia: numero } : row.transaction;
 }
 
-// La pregunta de «posible duplicado» sobra en una fila que no se va a guardar, o de la que ya se pregunta (o se contestó) si es la guardada.
+// La pregunta de «posible duplicado» sobra en una fila que no se va a guardar o que ya estaba guardada tal cual. Las nuevas sí la hacen, aunque sean copias.
 // La de una compra anotada a mano no sobra: contesta otra cosa.
 function importarRepetidosSinDuplicado(plan, row) {
-  return plan.fuera.has(row) || (!row.capturePair && plan.dudosas.includes(row) && row.repetido !== "distintos");
+  return plan.fuera.has(row) || (!row.capturePair && plan.previa.has(row));
+}
+
+// Otra cuenta es otra pregunta: las respuestas de «¿Ya los tienes?» no valen al cambiarla.
+function importarRepetidosOlvidar(session) {
+  session.rows.forEach((row) => { row.repetido = null; });
 }
 
 function importarRepetidosImporte(centimos) {
@@ -175,7 +181,8 @@ function importarRepetidosEnlazar(raiz) {
     aplicar(datosImportarSession);
     datosImportarPersistDraft();
     renderDatosImportar();
-    queueMicrotask(() => document.getElementById(control.id)?.focus());
+    // Si la pregunta ya no hace falta, el foco va a la fila que se ha dado por duplicada.
+    queueMicrotask(() => (document.getElementById(control.id) || raiz.querySelector("[data-imp-v2-dup], [data-datos-importar-duplicate]"))?.focus());
   };
   raiz.querySelectorAll("[data-imp-rep-tarjeta] input[type=radio]").forEach((input) => input.addEventListener("change", () => cambiar(input, (session) => {
     const plan = importarRepetidosPlan(session.rows, session.fileMeta?.bankAccount);

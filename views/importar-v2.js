@@ -62,9 +62,10 @@ function impV2MarkSafeDuplicates(session) {
   // Uno a uno: cada movimiento guardado explica una sola fila. Con una guardada y dos en el extracto, la segunda se pregunta.
   const libres = (row) => (row.duplicates || []).filter((existing) => !usados.has(existing) && impV2SafeDuplicate({ transaction: row.transaction, duplicates: [existing] }));
   const usados = new Set();
+  const plan = importarRepetidosPlan(session.rows);
   session.rows.filter((row) => row.duplicateDecision === "duplicado").forEach((row) => { const [existing] = libres(row); if (existing) usados.add(existing); });
   session.rows.forEach((row) => {
-    if (row.duplicateDecision || row.capturePair) return;
+    if (row.duplicateDecision || row.capturePair || importarRepetidosSinDuplicado(plan, row)) return;
     const [existing] = libres(row);
     if (!existing) return;
     usados.add(existing);
@@ -236,12 +237,13 @@ function impV2State(row, plan) {
   if (plan?.fuera.has(row)) return { kind: "dup", text: "repetido en el extracto: se guarda solo uno" };
   if (plan?.dudosas.includes(row) && row.repetido !== "distintos" && !(row.capturePair && !row.duplicateDecision)) {
     if (!row.repetido) return { kind: "duda", text: "igual que uno guardado: decide en «¿Ya los tienes?»" };
-    if (plan.previa.has(row)) return { kind: "dup", text: "ya lo tenías" };
+    const [antes, ahora] = [plan.previa.get(row)?.account, plan.cuenta];
+    if (plan.previa.has(row)) return { kind: "dup", text: antes && ahora && antes !== ahora ? `ya lo tenías en ${antes}: pasa a ${ahora}` : "ya lo tenías" };
   }
   if (row.capturePair) {
     if (row.duplicateDecision === "misma") return { kind: "dup", text: "la misma compra que anotaste: se queda la del banco" };
     if (!row.duplicateDecision) return { kind: "duda", text: "¿Es la misma compra que anotaste a mano?", options: [["misma", "Es la misma"], ["distinto", "Son distintas"]] };
-  } else if ((row.duplicates || []).length) {
+  } else if ((row.duplicates || []).length && !(plan && importarRepetidosSinDuplicado(plan, row))) {
     if (row.duplicateDecision === "duplicado") return { kind: "dup", text: impV2SafeDuplicate(row) ? "duplicado" : "duplicado (lo decidiste)", undo: true };
     if (!row.duplicateDecision) {
       const other = row.duplicates[0];
@@ -456,6 +458,7 @@ function impV2BindOnce(root) {
     if (!datosImportarSession) return;
     if (event.target.id === "importarV2Cuenta") {
       datosImportarSession.fileMeta.bankAccount = event.target.value || "";
+      importarRepetidosOlvidar(datosImportarSession);
       datosImportarPersistDraft();
       importarV2Render();
     } else if (event.target.id === "importarV2CubreDesde" || event.target.id === "importarV2CubreHasta") {

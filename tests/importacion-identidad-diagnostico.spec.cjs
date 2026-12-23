@@ -42,7 +42,7 @@ const leer = (page) => page.evaluate(() => {
   };
 });
 
-test("el mismo cargo en dos bancos: queda uno, sin preguntar, y sigue siendo el del primero; recargar y restaurar no lo recuperan, deshacer sí", async ({ page }) => {
+test("el mismo cargo en dos bancos: queda uno, sin preguntar, y hereda el recibo y la partida del otro; recargar y restaurar no lo recuperan, deshacer sí", async ({ page }) => {
   test.setTimeout(120000);
   const errores = await abrir(page);
   expect(await importar(page, "banco-a.csv", "CaixaBank", [IGUAL])).toEqual({ avisos: 0, nuevos: 1, yaEstaban: 0 });
@@ -59,9 +59,9 @@ test("el mismo cargo en dos bancos: queda uno, sin preguntar, y sigue siendo el 
 
   expect(await importar(page, "banco-b.csv", "Mediolanum", [IGUAL]), "ni avisa: dice que ya estaba").toEqual({ avisos: 0, nuevos: 0, yaEstaban: 1 });
   // El libro se recalcula unas décimas después de importar: se espera a que llegue al valor exacto, no a que cambie.
-  await expect.poll(async () => (await leer(page)).libro).toEqual(["RECIBO IGUAL PV8 · caixabank · -50"]);
+  await expect.poll(async () => (await leer(page)).libro).toEqual(["RECIBO IGUAL PV8 · mediolanum · -50"]);
   const segundo = await leer(page);
-  expect(segundo).toEqual({ filas: ["RECIBO IGUAL PV8 · CaixaBank · -50"], libro: ["RECIBO IGUAL PV8 · caixabank · -50"], recibos: ["recibo-ficticio-a"], partidas: ["single"] });
+  expect(segundo).toEqual({ filas: ["RECIBO IGUAL PV8 · Mediolanum · -50"], libro: ["RECIBO IGUAL PV8 · mediolanum · -50"], recibos: ["recibo-ficticio-a"], partidas: ["single"] });
 
   await page.reload();
   await listo(page);
