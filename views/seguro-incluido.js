@@ -15,12 +15,13 @@ const seguroOrigen = (el) => ({ tipo: "seguro", id: el.dataset.seguroId, mes: el
 function seguroIncluidoEntrada(guardado = scenarioSettings.vencimientoVinculos) {
   const V = globalThis.FinanceCanonicalVencimientos;
   const eventos = (canonicalDailyEngineRuns.active?.rows || []).flatMap((row) => row.events || []);
+  const hoy = isoLocalDate(new Date());
   const meses = eventos.map((e) => e.mes).filter(Boolean).sort();
   return {
     guardado,
     vencimientos: meses.length ? V.vencimientosDeSeguros(insurancePolicies(), { desde: meses[0], hasta: meses[meses.length - 1] }) : [],
     eventos,
-    movimientos: canonicalLedgerTransactions().map((t) => ({ serie: t.mapping?.rowKey, fecha: String(t.date || "").slice(0, 10), cuenta: t.account })), // la elegida al importar, no `accountId`
+    movimientos: canonicalLedgerTransactions().map((t) => ({ serie: t.mapping?.rowKey, fecha: String(t.date || "").slice(0, 10), cuenta: t.account })).filter((m) => m.fecha <= hoy), // la elegida al importar, no `accountId`
     divisa: "EUR", // el propietario confirmó el 23/12/2026 que todo está en euros
   };
 }
@@ -48,7 +49,7 @@ function seguroIncluidoFormulario(clave, r, listo) {
   return `<fieldset class="mpg-seguro-pagos"><legend>¿Cuál de estos pagos es?</legend>${filas}</fieldset>
     <label class="mpg-seguro-cuenta"><span>¿De qué cuenta se paga?</span><select data-seguro-cuenta><option value="">Elegir cuenta</option>${opciones}</select><small data-seguro-propuesta hidden></small></label>
     <p class="mpg-seguro-error" role="alert"${seguroIncluidoError ? "" : " hidden"}>${escapeHtml(seguroIncluidoError)}</p>
-    <p class="mpg-seguro-botones"><button type="button" class="e19-btn" data-seguro-accion="confirmar">Es este pago</button><button type="button" class="e19-btn e19-btn-secondary" data-seguro-accion="cancelar">Cancelar</button></p>`;
+    <p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-primary" data-seguro-accion="confirmar">Es este pago</button><button type="button" class="e19-btn e19-btn-secondary" data-seguro-accion="cancelar">Cancelar</button></p>`;
 }
 
 function seguroIncluidoHtml(el, listo, resultados) {
@@ -95,8 +96,9 @@ function seguroIncluidoPintar(caja) {
 /** Al elegir un pago se propone su cuenta, diciendo de dónde sale. Confirmar es pulsar el botón. */
 function seguroIncluidoElegir(event) {
   const radio = event.target;
-  if (radio.type !== "radio") return;
   const caja = event.currentTarget;
+  caja.querySelector(".mpg-seguro-error").hidden = true;
+  if (radio.type !== "radio") return;
   const nota = caja.querySelector("[data-seguro-propuesta]");
   const { cuenta, visto } = radio.dataset;
   if (cuenta) caja.querySelector("[data-seguro-cuenta]").value = cuenta;
@@ -150,7 +152,8 @@ function seguroIncluidoClic(event) {
   if (!cuenta) return fallo("Elegid de qué cuenta se paga.");
   // Todo o nada: se quita el vínculo anterior si lo hay, se confirman las dos cuentas y se vincula. Solo se guarda si el resultado queda acreditado.
   const previo = V.desvincular(scenarioSettings.vencimientoVinculos, origen);
-  const partida = V.confirmarCuenta(previo.ok ? previo.estado : scenarioSettings.vencimientoVinculos, { tipo: "partida", id: radio.value, cuenta, visto: radio.dataset.visto });
+  const visto = { fecha: radio.dataset.visto, cuenta: radio.dataset.cuenta }; // lo que se ha enseñado al confirmar
+  const partida = V.confirmarCuenta(previo.ok ? previo.estado : scenarioSettings.vencimientoVinculos, { tipo: "partida", id: radio.value, cuenta, visto });
   const seguro = partida.ok ? V.confirmarCuenta(partida.estado, { tipo: "seguro", id: origen.id, cuenta }) : partida;
   const r = seguro.ok ? V.vincular(seguroIncluidoEntrada(seguro.estado), { origen, destino: { serie: radio.value, mes: origen.mes } }) : seguro;
   if (!r.ok) return fallo(r.motivo === "movimiento-ya-vinculado" ? "Ese pago ya está confirmado para otro seguro." : r.motivo === "varios-movimientos" ? "Esa partida tiene varios pagos este mes: no se puede saber cuál es." : "No se puede confirmar con los datos actuales. No se ha cambiado nada.");

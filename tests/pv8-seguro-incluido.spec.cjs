@@ -1,18 +1,22 @@
 const { test, expect } = require("./helpers/navegador-resiliente.cjs");
+const { abrirHerramientasPrevision } = require("./helpers/herramientas-prevision.cjs");
+
+const { AxeBuilder } = require("@axe-core/playwright");
 
 // PV-8 (23/12/2026) · «¿Está ya en la previsión?» en los seguros del mapa anual de pagos grandes. Datos FICTICIOS y reloj fijo (10/1/2027).
 const ANCHO = Number(process.env.ANCHO || 390);
-test.use({ viewport: { width: ANCHO, height: 844 } });
+test.use({ viewport: { width: ANCHO, height: 844 }, colorScheme: ANCHO > 390 ? "dark" : "light" });
 
 const hueco = (page, id = "hogar") => page.locator(`#mapaPagosCuerpo [data-seguro-id="${id}"]`);
 const vinculos = (page) => page.evaluate(() => scenarioSettings.vencimientoVinculos);
 const listo = (page) => page.waitForFunction(() => typeof saveCustomPlanningRows === "function" && typeof monthByKey === "function" && monthByKey("2027-06") && canonicalDailyEngineRuns.active?.rows?.length);
-const foto = async (page, nombre) => { if (process.env.FOTOS) await page.locator("#mapaPagosCuerpo .mpg-item", { has: hueco(page) }).screenshot({ path: `${process.env.FOTOS}/${nombre}-${ANCHO}.png` }); };
+const foto = async (page, nombre) => { if (process.env.FOTOS) await page.locator('#mapaPagosCuerpo .mpg-item:has([data-seguro-id="hogar"])').screenshot({ path: `${process.env.FOTOS}/${nombre}-${ANCHO}.png` }); };
 
 async function verMapa(page) {
-  await page.evaluate(() => { location.hash = "#prevision"; setPlanTab?.("prevision"); });
-  await expect(page.locator("#mapaPagosCuerpo [data-seguro-id]").first()).not.toBeEmpty({ timeout: 20000 });
-  await page.evaluate(() => { for (let el = document.getElementById("mapaPagosCuerpo"); el; el = el.parentElement) if (el.tagName === "DETAILS") el.open = true; document.querySelectorAll("#mapaPagosCuerpo .mpg-item details").forEach((d) => { d.open = Boolean(d.querySelector("[data-seguro-id]")); }); });
+  await page.locator('[data-plan-tab="prevision"]').click();
+  await abrirHerramientasPrevision(page);
+  await expect(page.locator("#mapaPagosCuerpo [data-seguro-id]").first()).not.toBeEmpty({ timeout: 15000 });
+  await page.evaluate(() => document.querySelectorAll("#mapaPagosCuerpo [data-seguro-id]").forEach((el) => { el.closest("details").open = true; }));
 }
 
 async function preparar(page, { polizas, partidas, cargos = [] }) {
@@ -39,10 +43,10 @@ async function preparar(page, { polizas, partidas, cargos = [] }) {
   return errores;
 }
 const HOGAR = { id: "hogar", name: "Seguro de hogar", renewalDate: "2027-03-05", premium: 410 };
-const PARTIDAS = [{ id: "p-hogar", label: "Seguro hogar", monthKey: "2027-03", plannedValue: 410 }, { id: "p-coche", label: "Seguro coche", monthKey: "2027-03", plannedValue: 460 }];
+const PARTIDAS = [{ id: "p-hogar", label: "Seguro hogar", monthKey: "2027-03", plannedValue: 410 }, { id: "p-otra", label: "Hogar", monthKey: "2027-03", plannedValue: 460 }];
 
 test("confirmar un seguro: propone la cuenta sin confirmarla, lo guarda, aguanta recargar y se puede deshacer", async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(45000);
   const errores = await preparar(page, { polizas: [HOGAR], partidas: PARTIDAS, cargos: [{ fecha: "2026-03-05", cuenta: "Mediolanum", serie: "expense|p-hogar" }] });
   const total = await page.evaluate(() => canonicalDailyEngineRuns.active.rows.at(-1).total);
   await expect(hueco(page)).toContainText("Sin confirmar");
@@ -51,9 +55,12 @@ test("confirmar un seguro: propone la cuenta sin confirmarla, lo guarda, aguanta
   await hueco(page).getByRole("button", { name: "Es este pago" }).click();
   await expect(hueco(page).getByRole("alert")).toHaveText("Elegid cuál de los pagos es.");
   await hueco(page).getByRole("radio", { name: /Seguro hogar/ }).check();
+  await expect(hueco(page).getByRole("alert"), "al elegir, el aviso se va").toBeHidden();
   await expect(hueco(page).getByRole("combobox")).toHaveValue("Mediolanum");
   await expect(hueco(page)).toContainText("Propuesta: el último cargo de esta partida, del 5 de marzo, salió de Mediolanum.");
   expect(await vinculos(page), "proponer no guarda").toBeUndefined();
+  const axe = await new AxeBuilder({ page }).include('[data-seguro-id="hogar"]').analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
   await foto(page, "2-elegir");
   await hueco(page).getByRole("button", { name: "Es este pago" }).click();
   await expect(hueco(page)).toContainText("Sí, ya está contado");
@@ -67,7 +74,7 @@ test("confirmar un seguro: propone la cuenta sin confirmarla, lo guarda, aguanta
   await hueco(page).getByRole("button", { name: "Es este pago" }).click();
   await expect(hueco(page)).toContainText("Sí, ya está contado");
   expect(await page.evaluate(() => canonicalDailyEngineRuns.active.rows.at(-1).total), "la previsión no cambia").toBe(total);
-  expect(await page.evaluate(() => Boolean(createDashboardStatePayload?.()?.scenarioSettings?.vencimientoVinculos)), "va en la copia").toBe(true);
+  expect(await page.evaluate(() => Boolean(appStatePayload().scenarioSettings?.vencimientoVinculos)), "va en la copia").toBe(true);
   await page.reload();
   await listo(page);
   await verMapa(page);
@@ -77,7 +84,7 @@ test("confirmar un seguro: propone la cuenta sin confirmarla, lo guarda, aguanta
 });
 
 test("si el importe cambia o el último cargo sale de otra cuenta deja de estar confirmado, dice por qué y se puede revisar", async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(45000);
   await preparar(page, { polizas: [HOGAR], partidas: PARTIDAS });
   const confirmar = async () => {
     await hueco(page).getByRole("radio", { name: /Seguro hogar/ }).check();
@@ -86,25 +93,28 @@ test("si el importe cambia o el último cargo sale de otra cuenta deja de estar 
     await expect(hueco(page)).toContainText("Sí, ya está contado");
   };
   await hueco(page).getByRole("button", { name: "Comprobarlo" }).click();
-  await expect(hueco(page).getByRole("radio", { name: /Seguro coche/ }), "otro importe no se puede confirmar").toBeDisabled();
+  await expect(hueco(page).getByRole("radio", { name: /^Hogar/ }), "otro importe no se puede confirmar").toBeDisabled();
   await confirmar();
-  const repintar = () => page.evaluate(() => { canonicalDailyEngineRuns = { base: null, active: null, planned: null }; refreshAllSectionsAfterDataChange(); renderMapaPagos(mapaPagosEngine()); });
+  const repintar = () => page.evaluate(() => { canonicalDailyEngineRuns = { base: null, active: null, planned: null }; refreshAllSectionsAfterDataChange(); renderMapaPagos(mapaPagosEngine());
+    document.querySelectorAll("#mapaPagosCuerpo [data-seguro-id]").forEach((el) => { el.closest("details").open = true; }); }); // con otro importe, el mapa lo pinta plegado
   await page.evaluate(() => { window.__cargos = [{ fecha: "2027-01-08", cuenta: "Mediolanum", serie: "expense|p-hogar" }]; });
   await repintar();
   await expect(hueco(page)).toContainText("El último cargo de «Seguro hogar» salió de Mediolanum. Confirmad otra vez de qué cuenta se paga.");
+  await expect(page.getByRole("button", { name: "Deshacer" })).toBeVisible();
+  if (process.env.FOTOS) await page.clock.runFor(12000);
   await foto(page, "4-otra-cuenta");
   await hueco(page).getByRole("button", { name: "Revisar" }).click();
   await confirmar();
   await page.evaluate(() => { insurancePolicies()[0].premium = 430; saveScenarioSettings(); });
   await repintar();
-  await expect(hueco(page)).toContainText(/Lo confirmasteis, pero ya no coincide: 410,00\s€ en la previsión y 430,00\s€ en el seguro\./);
+  await expect(hueco(page)).toContainText(/Lo confirmasteis, pero ya no coincide: 410\s€ en la previsión y 430\s€ en el seguro\./);
   await foto(page, "5-importe");
   await hueco(page).getByRole("button", { name: "Quitar la confirmación" }).click();
   await expect(hueco(page)).toContainText("Sin confirmar");
 });
 
 test("sin pago parecido lo dice y lleva al plan; dos seguros no comparten pago; lo guardado ilegible no se toca", async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(45000);
   await preparar(page, { polizas: [HOGAR, { ...HOGAR, id: "segunda", name: "Seguro de la casa" }, { ...HOGAR, id: "vida", name: "Vida", renewalDate: "2027-09-05", premium: 999 }], partidas: PARTIDAS });
   await expect(hueco(page, "vida")).toContainText("No hay ningún pago parecido en septiembre");
   await expect(hueco(page, "vida").getByRole("button", { name: /Ver el plan de septiembre/ })).toBeVisible();
