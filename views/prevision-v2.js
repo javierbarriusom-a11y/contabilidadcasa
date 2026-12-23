@@ -2282,7 +2282,7 @@ if (typeof document !== "undefined") {
     setActiveView("plan");
     if (typeof setPlanTab === "function") setPlanTab("prevision");
     previsionV2Render();
-    const titulo = qs("prevV2ContrasteTitulo");
+    const titulo = qs(boton.dataset.impPrevisionNav === "acierto" ? "aciertoMesTitulo" : "prevV2ContrasteTitulo");
     titulo?.setAttribute("tabindex", "-1");
     titulo?.scrollIntoView?.({ block: "start" });
     titulo?.focus?.({ preventScroll: true });

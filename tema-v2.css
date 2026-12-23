@@ -4150,6 +4150,11 @@
   gap: 2px 12px;
   padding: 10px 0;
   border-top: 1px solid var(--e19-border);
+  overflow-wrap: anywhere;
+}
+
+:root[data-tema="v2"] .acierto-mes-lista li > * {
+  min-width: 0;
 }
 
 :root[data-tema="v2"] .acierto-mes-lista small,

@@ -2,52 +2,69 @@
 // Se enseña entero en Plan › Previsión › «¿Me fío?» y en una línea en Cierre. Solo lee: no guarda nada ni cambia ninguna cifra.
 // Script de pantalla: solo declaraciones; `baseData` y el resto de app.js se leen al usarse.
 
-const ACIERTO_MES_MOTIVOS = {
-  "sin-extracto": "Falta el extracto que cubre todo el mes en su cuenta.",
-  "sin-partida": "Hay un movimiento sin partida por ese importe: puede ser este.",
-  anotado: "Lo anotasteis a mano: se sabe el importe, no el día.",
-  "por-revisar": "Falta decir de qué mes es su movimiento.",
-};
+const ACIERTO_MES_ATRAS = 3; // meses anteriores a lo medido que se miran para saber en qué cuentas está cada partida
 let aciertoMesAbierto = false;
 let aciertoMesCache = { key: "", value: null };
 
-/** Una pasada por los movimientos, para todos los meses: los que tienen partida (con el mes al que cuentan), los que no y la última cuenta de cada partida. */
-function aciertoMesMovimientos() {
+function aciertoMesMas(mes, n) {
+  const total = Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5, 7)) - 1 + n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+/** Una pasada por los movimientos desde un mes, con las mismas exclusiones que los reales (bankActualTotals, app.js): los que tienen partida, los que no y en
+ *  qué cuentas se ha visto cada una. Lo que no viene de un extracto (anotado a mano, tique, compra provisional con tarjeta) no prueba que llegara ese día. */
+function aciertoMesMovimientos(desde) {
   const movimientos = [];
   const sinPartida = [];
   const cuentas = new Map();
+  const aMano = new Set();
+  const noBanco = ["manual-quick-capture", "receipt-photo"]; // los de canonical-month-close-balances.js; «captura-hoja» ni se mira
+  const adelantos = typeof adelantosParaReales === "function" ? adelantosParaReales() : null;
   (baseData?.transactions || []).forEach((tx) => {
     const importe = Number(tx.amount || 0);
     const date = String(tx.date || "").slice(0, 10);
-    if (!importe || !date) return;
+    if (!importe || date < `${desde}-01` || tx.source === "captura-hoja") return;
     const mapping = mappingForMovement(tx);
-    const partes = mapping?.split || (mapping?.row ? [{ row: mapping.row, amount: importe }] : []);
-    if (!partes.length) { sinPartida.push({ tipo: importe > 0 ? "income" : "expense", date, importe }); return; }
-    const suMes = mapping.mes || String(tx.month || date).slice(0, 7);
+    if (!mapping?.row) { sinPartida.push({ tipo: importe > 0 ? "income" : "expense", date, importe }); return; }
+    if (mapping.revisar || adelantos?.esDevolucion(tx, mapping)) return;
+    const mes = mapping.mes || String(tx.month || date).slice(0, 7);
+    let partes = mapping.split || [{ row: mapping.row, amount: Math.abs(importe) }];
+    if (adelantos) partes = adelantos.partes(tx, mapping, partes);
     partes.forEach((parte) => {
       if (!parte.row) return;
       const serie = seriesKeyForRow(parte.row);
-      if (!(cuentas.get(serie)?.date > date)) cuentas.set(serie, { date, cuenta: coberturaCuentaDe(tx) });
-      movimientos.push({ mes: suMes, serie, date, importe: Number(parte.amount || 0) });
+      if (noBanco.includes(String(tx.source || ""))) { aMano.add(`${serie}|${mes}`); return; }
+      if (!cuentas.has(serie)) cuentas.set(serie, new Set());
+      cuentas.get(serie).add(coberturaCuentaDe(tx));
+      movimientos.push({ serie, date, mes, fijo: Boolean(mapping.mes), importe: Number(parte.amount || 0) });
     });
   });
-  return { movimientos, sinPartida, cuentas };
+  return { movimientos, sinPartida, cuentas, aMano };
 }
 
 /** Lo que pide el motor para un mes. */
-function aciertoMesDatos(mes, lineas, { movimientos, sinPartida, cuentas }) {
+function aciertoMesDatos(mes, lineas, { movimientos, sinPartida, cuentas, aMano }) {
   const revision = globalThis.llegaraTardeEnRevision?.() || new Set();
   const month = monthByKey(mes, baseData?.monthlyPlanning?.months || []);
   const series = [...new Set(lineas.map(([serie]) => serie))];
-  const rangos = coberturaEfectivos() || [];
+  const filas = new Map(series.map((serie) => [serie, planningRowBySeriesKey(serie.split("|")[0], serie)]));
+  // Solo periodos de extractos importados: lo «estimado» va del primer al último movimiento y daría por visto un mes que nadie importó.
+  const rangos = (coberturaLeer()?.ranges || []).filter((r) => r.source !== "estimado");
+  const todas = [...new Set(rangos.map((r) => r.account))];
+  const vecinos = new Set([aciertoMesMas(mes, -1), mes, aciertoMesMas(mes, 1)]);
   return {
-    mes, lineas, movimientos: movimientos.filter((m) => m.mes === mes), sinPartida,
+    mes, lineas, sinPartida, movimientos: movimientos.filter((m) => vecinos.has(m.mes) || vecinos.has(m.date.slice(0, 7))),
+    borradas: new Set(series.filter((serie) => !filas.get(serie))),
     porRevisar: new Set(series.filter((serie) => revision.has(`${serie}|${mes}`))),
     anotados: new Set(series.filter((serie) => {
-      const row = month && rowForSeriesKey(serie);
-      return Boolean(row) && actualsForKind(row.kind)[actualKeyForRow(row, month)] !== undefined;
+      const row = month && filas.get(serie);
+      return aMano.has(`${serie}|${mes}`) || (Boolean(row) && actualsForKind(row.kind)[actualKeyForRow(row, month)] !== undefined);
     })),
-    visto: (serie, desde, hasta) => coberturaMotor()?.covers(rangos, cuentas.get(serie)?.cuenta || coberturaCuentaRecibos(), desde, hasta) || false,
+    // Todas las cuentas donde se ha visto la partida; si no se ha visto en ninguna, todas las que tienen extractos.
+    visto: (serie, desde, hasta) => {
+      const suyas = cuentas.has(serie) ? [...cuentas.get(serie)] : todas;
+      return suyas.length > 0 && suyas.every((cuenta) => coberturaMotor().covers(rangos, cuenta, desde, hasta));
+    },
   };
 }
 
@@ -57,12 +74,12 @@ function aciertoMesResultado(motor, today) {
     const fotos = motor ? fotoMesLee(storageGet(storageKey(FOTO_MES_STORE), "")) : null;
     const claves = Object.keys(fotos || {}).sort();
     if (!claves.length) return null;
-    const terminados = claves.filter((mes) => mes < today.slice(0, 7)).slice(-6).reverse();
+    const terminados = claves.filter((mes) => mes < today.slice(0, 7)).slice(-3).reverse();
     if (!terminados.length) return { proximo: claves[0] };
     const key = `${today}|${applicationRenderRevision}|${(baseData?.transactions || []).length}|${claves.length}`;
     if (aciertoMesCache.key === key) return aciertoMesCache.value;
-    const movimientos = aciertoMesMovimientos();
-    const [ultimo, ...anteriores] = terminados.map((mes) => motor.medir(aciertoMesDatos(mes, fotos[mes].lineas, movimientos)));
+    const datos = aciertoMesMovimientos(aciertoMesMas(terminados[terminados.length - 1], -ACIERTO_MES_ATRAS));
+    const [ultimo, ...anteriores] = terminados.map((mes) => motor.medir(aciertoMesDatos(mes, fotos[mes].lineas, datos)));
     aciertoMesCache = { key, value: { ultimo, anteriores: anteriores.filter((m) => m.resumen.medidos) } };
     return aciertoMesCache.value;
   } catch {
@@ -80,17 +97,30 @@ function aciertoMesFrase({ mes, resumen: r }) {
   return `En ${nombre}, <strong>${r.aciertos} de ${r.medidos}</strong> cobros y pagos comprobados llegaron como decía la previsión${r.sinComprobar ? `; ${r.sinComprobar} ${r.sinComprobar === 1 ? "queda" : "quedan"} sin comprobar` : ""}.`;
 }
 
-function aciertoMesFila(p) {
-  const row = rowForSeriesKey(p.serie);
-  const cobro = p.tipo === "income";
-  const llego = cobro ? "llegó" : "se cargó";
+function aciertoMesMotivo(p) {
+  const dia = (iso) => escapeHtml(displayShortDate(iso));
+  return {
+    "sin-extracto": "Falta importar el extracto de todo el mes en su cuenta.",
+    "sin-partida": "Hay un movimiento sin partida por un importe parecido: puede ser este.",
+    "en-otro-mes": `Hay un movimiento de esta partida el ${dia(p.llego)}, de ${money(p.real || 0, true)}: puede ser este.`,
+    "varios-pagos": `En ${p.pagos} movimientos, del ${dia(p.desde)} al ${dia(p.llego)}: ${money(p.real || 0, true)} en total. No hay un solo día que comparar.`,
+    varias: "La previsión la contaba más de una vez en el mes: no se puede saber cuál es cuál.",
+    anotado: "Lo anotasteis a mano: no hay un extracto con que comprobarlo.",
+    "por-revisar": "Falta decir de qué mes es su movimiento.",
+    borrada: "Al quitarla del plan, sus movimientos ya no se pueden reconocer.",
+  }[p.motivo] || "";
+}
+
+function aciertoMesFila(p, mes) {
+  const row = planningRowBySeriesKey(p.tipo, p.serie);
+  const medido = p.estado !== "sin-comprobar" && p.llego;
   const dias = Math.abs(p.dias || 0);
   const tarde = `${dias} ${dias === 1 ? "día" : "días"} ${p.dias > 0 ? "más tarde" : "antes"}`;
   const diferencia = p.real === null ? "" : `${money(Math.abs(p.real - p.importe), true)} ${p.real > p.importe ? "más" : "menos"}`;
-  const lectura = { "otro-dia": tarde, "otro-importe": diferencia, "otro-dia-e-importe": `${tarde} y ${diferencia}`, "no-llego": cobro ? "No llegó" : "No se cargó", "sin-comprobar": ACIERTO_MES_MOTIVOS[p.motivo] || "" }[p.estado] || "";
-  return `<li data-acierto-estado="${escapeHtml(p.estado)}"><strong>${escapeHtml(row ? displayLabelForRow(row) : "Una partida que ya no está en el plan")}</strong>
-      <span>${escapeHtml(lectura)}</span>
-      <small>Previsto el ${escapeHtml(displayShortDate(p.fecha))}, ${money(p.importe, true)}${p.estimado ? " (día estimado)" : ""}${p.llego ? ` · ${llego} el ${escapeHtml(displayShortDate(p.llego))}, ${money(p.real, true)}` : ""}</small></li>`;
+  const lectura = { "otro-dia": tarde, "otro-importe": diferencia, "otro-dia-e-importe": `${tarde} y ${diferencia}`, "no-aparece": `No aparece en ${aciertoMesNombre(mes)}`, "sin-comprobar": aciertoMesMotivo(p) }[p.estado] || "";
+  return `<li data-acierto-estado="${escapeHtml(p.estado)}" data-acierto-motivo="${escapeHtml(p.motivo)}"><strong>${escapeHtml(row ? displayLabelForRow(row) : "Una partida que ya no está en el plan")}</strong>
+      <span>${lectura}</span>
+      <small>Previsto el ${escapeHtml(displayShortDate(p.fecha))}, ${money(p.importe, true)}${p.estimado ? " (día estimado)" : ""}${medido ? ` · ${p.tipo === "income" ? "llegó" : "se cargó"} el ${escapeHtml(displayShortDate(p.llego))}, ${money(p.real, true)}` : ""}</small></li>`;
 }
 
 function aciertoMesHtml(motor, today) {
@@ -108,9 +138,9 @@ function aciertoMesHtml(motor, today) {
   const s = ultimo.resumen;
   return `<section class="e19-card acierto-mes" aria-labelledby="aciertoMesTitulo">${cabecera}
     <p>${aciertoMesFrase(ultimo)}</p>
-    ${s.medidos ? `<p class="e19-kpi-note">${s.enFecha} en su día y ${s.enImporte} por su importe${s.noLlegaron ? `; ${s.noLlegaron} no ${s.noLlegaron === 1 ? "llegó" : "llegaron"}` : ""}.</p>` : ""}
-    ${fallos.length ? `<ul class="acierto-mes-lista" aria-label="Lo que no salió como se esperaba">${fallos.map(aciertoMesFila).join("")}</ul>` : ""}
-    ${sin.length ? `<details${aciertoMesAbierto ? " open" : ""} data-acierto-sin><summary>Sin comprobar (${sin.length})</summary><ul class="acierto-mes-lista">${sin.map(aciertoMesFila).join("")}</ul>
+    ${s.medidos ? `<p class="e19-kpi-note">${s.enFecha} en su día y ${s.enImporte} por su importe${s.noAparecen ? `; ${s.noAparecen} no ${s.noAparecen === 1 ? "aparece" : "aparecen"}` : ""}.</p>` : ""}
+    ${fallos.length ? `<ul class="acierto-mes-lista" aria-label="Lo que no salió como se esperaba">${fallos.map((p) => aciertoMesFila(p, ultimo.mes)).join("")}</ul>` : ""}
+    ${sin.length ? `<details${aciertoMesAbierto ? " open" : ""} data-acierto-sin><summary>Sin comprobar (${sin.length})</summary><ul class="acierto-mes-lista">${sin.map((p) => aciertoMesFila(p, ultimo.mes)).join("")}</ul>
       <p><button type="button" class="hoy-v2-link" data-prevision-v2-nav="movements">Ir a Movimientos</button></p></details>` : ""}
     ${anteriores.length ? `<p class="e19-kpi-note">Antes: ${anteriores.map((m) => `${escapeHtml(aciertoMesNombre(m.mes))}, ${m.resumen.aciertos} de ${m.resumen.medidos}`).join(" · ")}.</p>` : ""}
     <p class="e19-kpi-note">Compara lo que la previsión decía antes de empezar el mes con los extractos. Acierta lo que llega con 2 días de margen como mucho y se aparta del importe un 5 % como mucho.${fallos.some((p) => p.estimado && /^otro-dia/.test(p.estado)) ? " Con «día estimado», la app no sabía el día: si lo indicáis en su partida, acertará más." : ""}</p>
@@ -120,5 +150,7 @@ function aciertoMesHtml(motor, today) {
 /** Cierre › «El cierre alimenta el aprendizaje»: el mismo dato en una línea. Sin mes medido, nada. */
 function aciertoMesLineaCierre(motor, today) {
   const r = aciertoMesResultado(motor, today);
-  return r?.ultimo?.resumen.medidos ? `<p class="acierto-mes-cierre" data-acierto-cierre>${aciertoMesFrase(r.ultimo)} <a class="hoy-v2-link" href="#plan" data-home-nav="plan">Ver cuáles, en Plan › Previsión</a></p>` : "";
+  if (!r?.ultimo?.resumen.medidos) return "";
+  const enlace = document.documentElement.dataset.tema === "v2" ? ` <button type="button" class="hoy-v2-link" data-imp-prevision-nav="acierto">Ver cuáles, en Plan › Previsión</button>` : ""; // la tarjeta solo está en el diseño nuevo
+  return `<p class="acierto-mes-cierre" data-acierto-cierre>${aciertoMesFrase(r.ultimo)}${enlace}</p>`;
 }

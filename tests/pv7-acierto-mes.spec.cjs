@@ -59,7 +59,8 @@ test("en febrero dice cuántos de enero acertaron, enseña los que no y deja apa
   await expect(fila("otro-dia")).toContainText("5 días más tarde");
   await expect(fila("otro-dia")).toContainText("(día estimado)");
   await expect(fila("otro-importe")).toContainText(d.otro);
-  await expect(fila("no-llego")).toContainText(d.no);
+  await expect(fila("no-aparece")).toContainText(d.no);
+  await expect(fila("no-aparece")).toContainText("No aparece en enero");
   await tarjeta(page).locator("summary").click();
   await expect(fila("sin-comprobar")).toContainText(d.duda);
   await expect(fila("sin-comprobar")).toContainText("puede ser este");
@@ -79,7 +80,8 @@ test("en Cierre, la misma frase en una línea, con el enlace a Previsión", asyn
   await page.evaluate(() => { location.hash = "#cierre"; });
   const linea = page.locator("[data-acierto-cierre]");
   await expect(linea).toContainText(`En enero, ${d.n - 4} de ${d.n - 1}`, { timeout: 20000 });
-  await linea.locator("a").click();
+  await page.evaluate(() => setPlanTab("mes")); // Plan estaba en otra pestaña: el enlace lleva a la tarjeta igual
+  await linea.locator("button").click();
   await expect(tarjeta(page)).toBeVisible();
 });
 
@@ -87,8 +89,66 @@ test("sin extractos de enero no se afirma nada", async ({ page }) => {
   test.setTimeout(150000);
   const d = await enFebrero(page, { cubierto: false });
   await expect(tarjeta(page)).toContainText(`Aún no se puede medir enero: de ${d.n} cobros y pagos previstos`);
-  await expect(tarjeta(page).locator('[data-acierto-estado="no-llego"]')).toHaveCount(0);
+  await expect(tarjeta(page).locator('[data-acierto-estado="no-aparece"]')).toHaveCount(0);
   await page.evaluate(() => { location.hash = "#cierre"; });
   await expect(page.locator("#cierreAprendizaje")).not.toBeEmpty({ timeout: 20000 });
   await expect(page.locator("[data-acierto-cierre]")).toHaveCount(0);
+});
+
+test("casos reales: cambio de mes, extracto que falta, partida borrada, anotado a mano, dividido, varias compras, otra cuenta y mes elegido", async ({ page }) => {
+  test.setTimeout(150000);
+  await enFebrero(page);
+  const r = await page.evaluate(() => {
+    const serie = "expense|e2e-acierto";
+    customPlanningRows.push({ id: "e2e-acierto", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Recibo", monthKey: "2027-01", plannedValue: 750 });
+    const cubre = (account, from, to, source = "declarado") => ({ account, from, to, source });
+    const TODO = [cubre("CaixaBank", "2026-06-01", "2027-02-05")];
+    const caso = ({ fecha = "2027-01-10", movs = [], rangos = TODO, serieFoto = serie }) => {
+      baseData.transactions = [];
+      movementMappings = {};
+      movs.forEach(({ date, importe = 750, source, account, mes, partes, sin }, i) => {
+        const tx = { date, month: date.slice(0, 7), amount: -importe, movement: `Mov ${i}`, details: "", balance: 0, ...(source ? { source } : {}), ...(account ? { account } : {}) };
+        baseData.transactions.push(tx);
+        if (!sin) movementMappings[transactionIdentity(tx)] = { kind: "expense", rowKey: serie, ...(mes ? { f4: true, mes } : {}), ...(partes ? { split: partes.map((amount, n) => ({ rowKey: n ? baseSerie : serie, amount })) } : {}) };
+      });
+      coberturaGuardar({ version: 1, ranges: rangos });
+      localStorage.setItem(storageKey("foto-mes"), JSON.stringify({ esquema: "foto-mes/v1", meses: { "2027-01": { tomadaEl: "2026-12-23|1", lineas: [[serieFoto, fecha, 750, "rule"]] } } }));
+      applicationRenderRevision += 1;
+      const p = aciertoMesResultado(FinanceCanonicalAciertoMes, "2027-02-08").ultimo.partidas[0];
+      return `${p.motivo || p.estado} ${p.real ?? "-"}`;
+    };
+    const baseSerie = seriesKeyForRow(availableSeriesRows("expense").find((x) => seriesKeyForRow(x) !== serie));
+    const pares = {
+      "31 → 1": { fecha: "2027-01-31", movs: [{ date: "2027-02-01" }] },
+      "1 → 31": { fecha: "2027-01-01", movs: [{ date: "2026-12-31" }] },
+      "28 → 4": { fecha: "2027-01-28", movs: [{ date: "2027-02-04" }] },
+      "enero sin importar": { rangos: [], movs: [{ date: "2026-12-10" }, { date: "2027-02-04", sin: true }] },
+      "solo estimado": { rangos: [cubre("CaixaBank", "2026-06-01", "2027-02-05", "estimado")] },
+      "cambió de cuenta": { rangos: [cubre("CaixaBank", "2026-06-01", "2027-01-05"), cubre("Mediolanum", "2026-06-01", "2027-02-05")], movs: [{ date: "2026-12-10" }, { date: "2027-02-10", account: "Mediolanum" }] },
+      "visto entero": {},
+      borrada: { serieFoto: "expense|ya-no-esta" },
+      "a mano": { movs: [{ date: "2027-01-10", source: "manual-quick-capture" }] },
+      "banco y compra provisional": { movs: [{ date: "2027-01-10" }, { date: "2027-01-10", importe: 60, source: "captura-hoja" }] },
+      dividido: { movs: [{ date: "2027-01-10", importe: 1000, partes: [750, 250] }] },
+      "varias compras": { movs: [{ date: "2027-01-03", importe: 500 }, { date: "2027-01-28", importe: 251 }] },
+      "mes elegido": { fecha: "2027-01-28", movs: [{ date: "2027-02-08", mes: "2027-01" }] },
+    };
+    const antes = Object.fromEntries(Object.entries(pares).map(([k, v]) => [k, caso(v)]));
+    // Clasificar después de haberlo medido: el resultado cambia, no se queda el de antes.
+    caso({ movs: [{ date: "2027-01-10", sin: true }] });
+    movementMappings[transactionIdentity(baseData.transactions[0])] = { kind: "expense", rowKey: serie };
+    refreshAllSectionsAfterDataChange();
+    antes["clasificado después"] = aciertoMesResultado(FinanceCanonicalAciertoMes, "2027-02-08").ultimo.partidas[0].estado;
+    return antes;
+  });
+  expect(r).toEqual({
+    "31 → 1": "acierto 750", "1 → 31": "acierto 750", "28 → 4": "en-otro-mes 750", "enero sin importar": "sin-extracto -", "solo estimado": "sin-extracto -", "cambió de cuenta": "sin-extracto -",
+    "visto entero": "no-aparece -", borrada: "borrada -", "a mano": "anotado -", "banco y compra provisional": "acierto 750", dividido: "acierto 750", "varias compras": "varios-pagos 751",
+    "mes elegido": "otro-dia 750", "clasificado después": "acierto",
+  });
+  // Un nombre muy largo no desborda la tarjeta en el móvil.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.evaluate(() => { customPlanningRows.find((x) => x.id === "e2e-acierto").label = "Reciboconunnombrelarguisimosinningunespacioenmedio".repeat(2); baseData.transactions = []; applicationRenderRevision += 1; previsionV2Render(); });
+  await expect(tarjeta(page)).toContainText("No aparece en enero");
+  expect(await tarjeta(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });

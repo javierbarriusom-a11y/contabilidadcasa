@@ -22,12 +22,12 @@
 
 ## La medida (`canonical-acierto-mes.js`, `acierto-mes-ui.js`)
 
-- Compara la foto con los movimientos de los extractos ya casados con su partida, los mismos que usan «¿Me fío?» y los reales. Solo lee.
+- Compara la foto con los movimientos de los extractos ya casados con su partida, con las mismas exclusiones que los reales (compras provisionales, adelantos, lo que está por revisar). Solo lee.
 - **En fecha:** ±2 días. **En importe:** ±5 %. **Acierto:** las dos cosas.
-- **«No llegó»** solo si el extracto de la cuenta donde se vio esa partida por última vez cubre el mes entero y ningún movimiento sin partida se le parece en importe. Si no, **«sin comprobar»** con su motivo, fuera del total medido.
-- Lo anotado a mano prueba el importe, no el día: sin comprobar.
-- Un recibo en varios pagos es un solo previsto: se suma y cuenta el día del pago mayor.
+- **Cambio de mes:** un cargo del 31 que entra el 1 cuenta donde se esperaba, y solo una vez. Manda la cercanía al día previsto, salvo que el hogar haya elegido mes.
+- **«No aparece»** solo si los extractos importados cubren el mes entero en todas las cuentas donde se ha visto la partida (la cobertura «estimada» no vale), no hay un movimiento suyo a menos de 15 días en otro mes y ninguno sin partida se le parece en importe. Si no, **«sin comprobar»** con su motivo, fuera del total medido.
+- También sin comprobar: lo anotado a mano, lo pagado en varias veces en días separados (se enseña la suma), lo que se quitó del plan y una partida prevista dos veces en el mes.
 - Si el día previsto era estimado, se dice: indicarlo en la partida es lo que más mejora el acierto.
 - Pantalla: tarjeta en Plan › Previsión › «¿Me fío?» y una línea en Cierre › «El cierre alimenta el aprendizaje». Antes del primer mes medible, una frase que dice cuál será.
 
-**Límites:** una partida sin movimientos anteriores se busca en la cuenta de los recibos. Lo que llega sin estar previsto no se cuenta todavía.
+**Límites:** se miden los tres últimos meses y las cuentas se buscan desde tres meses antes. Un cargo sin partida y por otro importe no se detecta: por eso se dice «no aparece», no «no se cargó». Lo que llega sin estar previsto no se cuenta todavía.
