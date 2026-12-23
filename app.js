@@ -241,8 +241,8 @@ const VIEW_CHUNKS = {
   "inversion-fiscal": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-fiscal" },
   "inversion-jubilacion": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-jubilacion" },
   "inversion-apalancamiento": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-apalancamiento" },
-  cierre: { src: "views/cierre.js?v=20261215cierreh", rootId: "cierre" },
-  conciliar: { src: "views/cierre.js?v=20261215cierreh", rootId: "conciliar" },
+  cierre: { src: "views/cierre.js?v=20261215cierreh-nube", rootId: "cierre" },
+  conciliar: { src: "views/cierre.js?v=20261215cierreh-nube", rootId: "conciliar" },
   analisis: { src: "views/analisis.js?v=20261130n28", rootId: "analisis" },
   "escenario-simular": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-simular" },
   "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-aplicar" },
@@ -1847,7 +1847,7 @@ function downloadStartupRecoveryLocal() {
 async function useRemoteStartupRecovery() {
   const context = startupRecoveryContext;
   if (!context?.authoritative?.state) return;
-  if (!remoteHeadKnown) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella
+  ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella
   applyRecoveryPayload(context.authoritative.state);
   await ensureDurableOutbox().remove(durableOutboxId());
   durableResumeRecord = null;
@@ -4753,7 +4753,7 @@ async function loadRemoteStateOnce() {
     return;
   }
 
-  const loadError = legacyResult.error || normalizedError;
+  const loadError = legacyResult.error || normalizedError || (authoritative.cloudHead.snapshotId ? { message: "ninguna de sus copias pasa la verificación" } : null); // hay algo en la nube: no se sustituye
   if (loadError) {
     updateSyncUi(`No se pudo cargar Supabase: ${loadError.message}`, "warn");
     return;
@@ -4967,7 +4967,7 @@ function recordMonthCloseBalances(monthKey, closedAt) { const entry = pendingMon
 async function closeCurrentMonthTransaction(options = {}) {
   const month = typeof options?.monthKey === "string" ? options.monthKey : closeTargetMonthKey();
   const status = qs("monthCloseStatus");
-  if (!remoteUser || !supabaseClient || !remoteHeadSnapshotId) {
+  if (!remoteUser || !supabaseClient || !remoteHeadKnown || !remoteHeadSnapshotId) {
     if (status) status.textContent = "Inicia sesión y sincroniza una versión antes de cerrar el mes.";
     return;
   }
@@ -5059,7 +5059,7 @@ async function reopenLatestMonthTransaction(options = {}) {
   const closed = monthClosures.filter((item) => item.status === "closed" && isClosedMonthKey(item.monthKey) && (!onlyMonth || item.monthKey === onlyMonth))
     .sort((a, b) => String(b.closedAt || b.occurredAt).localeCompare(String(a.closedAt || a.occurredAt)))[0];
   if (!closed) { if (status) status.textContent = "No hay ningún mes cerrado que se pueda reabrir."; return; }
-  if (!remoteUser || !supabaseClient || !remoteHeadSnapshotId) { if (status) status.textContent = "Inicia sesión y sincroniza antes de reabrir."; return; }
+  if (!remoteUser || !supabaseClient || !remoteHeadKnown || !remoteHeadSnapshotId) { if (status) status.textContent = "Inicia sesión y sincroniza antes de reabrir."; return; }
   const preview = `Se conservará el cierre ${closed.id} y se creará una revisión nueva que permitirá corregir ${closed.monthKey}.`;
   const { reason } = await requestOperationConfirmation({
     title: `Reabrir ${closed.monthKey}`,
@@ -5139,7 +5139,7 @@ async function handleSyncAuth(mode) {
   remoteUser = result.data.user || result.data.session?.user || null;
   if (remoteUser) {
     qs("syncPassword").value = "";
-    renderSyncPanel();
+    renderSyncPanel(); await readDurableRemoteSave(); // lo que quedó sin subir se decide antes de aplicar la nube
     await loadRemoteState();
   } else {
     updateSyncUi("Cuenta creada. Revisa el email si Supabase pide confirmación.", "warn");

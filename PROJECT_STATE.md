@@ -170,7 +170,8 @@ trae saldo, y sin saldo se duplicaría.
 que necesitan tu decisión» abierto, con la nube leída a medias o con un guardado durante la carga. El siguiente guardado (p. ej., la foto de liquidez de los días 1 y
 15) la sustituía. Regla nueva: solo se envía sobre una revisión ya aplicada. La revisión pisada sigue en `finance_state_snapshots`; no se ha comprobado si le ocurrió al hogar.
 **Descartado:** recordar la base de lo editado sin conexión; con dos pestañas, dos usuarios o el almacén lleno ocultaba un conflicto real. Un cambio hecho tras abrir sin
-conexión sigue preguntando de más. **Queda:** para publicar la copia local hay que descargarla, usar la nube y restaurarla; un botón directo es visual y necesita aprobación.
+conexión sigue preguntando de más. **Remates, en PR aparte:** si ninguna copia de la nube pasa la verificación no se sustituye, volver a entrar lee antes lo que quedó sin
+subir y no se cierra ni se reabre un mes sobre una revisión sin aplicar. **Queda:** para publicar la copia local hay que descargarla, usar la nube y restaurarla; un botón directo es visual y necesita aprobación.
 
 ## Cierre de sesión — 22 de diciembre de 2026 · año natural, auditoría y coordinación
 

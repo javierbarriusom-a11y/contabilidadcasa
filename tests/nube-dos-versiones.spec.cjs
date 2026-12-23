@@ -5,11 +5,11 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
-/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `guardarAlCargar`: un guardado mientras llega la nube. */
-async function abrir(page, nube, { falla = "", guardarAlCargar = false } = {}) {
+/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. */
+async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
-  await page.evaluate(async ({ inicial, falla, guardarAlCargar }) => {
+  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar }) => {
     const nube = (window.__nube = inicial);
     window.__red = true;
     const tabla = (n) => (nube.tablas[n] ||= []);
@@ -42,6 +42,11 @@ async function abrir(page, nube, { falla = "", guardarAlCargar = false } = {}) {
           return { data: unica ? copia(tocadas[0] ?? null) : copia(tocadas), error: null };
         }
         let r = filas.filter(cumple);
+        if (fallaVigente && nombre === "finance_state_snapshots") {
+          const id = tabla("finance_source_heads")[0].snapshot_id;
+          if (unica) return { data: null, error: { message: "Failed to fetch" } };
+          r = r.filter((f) => f.id !== id);
+        }
         if (orden) r = [...r].sort((a, b) => String(a[orden.k]).localeCompare(String(b[orden.k])) * (orden.asc ? 1 : -1));
         if (tramo) r = r.slice(tramo[0], tramo[1] + 1);
         return { data: copia(unica ? r[0] ?? null : r), error: null };
@@ -66,7 +71,7 @@ async function abrir(page, nube, { falla = "", guardarAlCargar = false } = {}) {
       window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { queueRemoteSave(); flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); return leer(...a); } };
     }
     await setupSupabaseSync();
-  }, { inicial: nube, falla, guardarAlCargar });
+  }, { inicial: nube, falla, fallaVigente, guardarAlCargar });
 }
 const leerNube = (page) => page.evaluate(() => window.__nube);
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
@@ -185,3 +190,62 @@ for (const [caso, opciones] of [["la nube se lee a medias", { falla: "finance_st
     }
   });
 }
+
+/** Una base común publicada y, encima, la versión del otro equipo. */
+async function nubeDelOtro(page) {
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await enviar(page);
+  return publicarOtroEquipo(page, await leerNube(page));
+}
+
+test("si ninguna copia de la nube pasa la verificación, abrir la app no la sustituye", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  nube.tablas.finance_state_snapshots.forEach((s) => { s.fingerprint = "danada"; });
+  await abrir(page, nube);
+  await enviar(page);
+  const ahora = await leerNube(page);
+  expect(ahora.escrituras).toBe(0);
+  expect(vigente(ahora)).toEqual(vigente(nube));
+});
+
+test("si la vigente no se pudo leer y se aplica otra copia, no se envía sobre la vigente", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  await abrir(page, nube, { fallaVigente: true });
+  await expect.poll(() => page.evaluate(() => customPlanningRows.map((r) => r.id))).toEqual(["comun"]);
+  await anadir(page, fila("nueva"));
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "solo-otro"]);
+});
+
+test("con dos versiones sin resolver no se cierra un mes, y volver a entrar no olvida lo que quedó sin subir", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeVisible();
+  await page.locator("#recoveryContinueLocal").click();
+  const llamadas = await page.evaluate(async () => {
+    const rpc = [];
+    supabaseClient.rpc = async (n) => { rpc.push(n); return { error: { message: "no" } }; };
+    await closeCurrentMonthTransaction({ monthKey: "2026-11" });
+    return rpc;
+  });
+  expect(llamadas).toEqual([]);
+
+  // Sale y vuelve a entrar con el formulario.
+  await page.evaluate(async () => {
+    const user = { id: "u-ficticio", email: "ficticio@example.com" };
+    Object.assign(supabaseClient.auth, { signOut: async () => ({}), signInWithPassword: async () => ({ data: { user } }) });
+    await handleSyncLogout();
+    qs("syncEmail").value = "ficticio@example.com";
+    qs("syncPassword").value = "ficticia";
+    await handleSyncAuth("signin");
+  });
+  await expect(dialogo(page)).toBeVisible();
+  expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "solo-este"]);
+  expect(vigente(await leerNube(page))).toEqual(vigente(nube));
+});
