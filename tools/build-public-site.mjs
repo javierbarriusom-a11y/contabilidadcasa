@@ -280,6 +280,8 @@ const files = [
   "canonical-anyo-pasado.js",
   "canonical-ajuste-mes.js",
   "ajuste-mes-ui.js",
+  "canonical-importar-repetidos.js",
+  "importar-repetidos-ui.js",
   "importar-extracto-ui.js",
   "laboratorio-ui.js",
   "deuda-simulador-puente.js",

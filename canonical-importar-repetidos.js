@@ -6,7 +6,7 @@
   "use strict";
 
   // Al importar un extracto, ¿qué filas son nuevas y cuáles ya estaban? (22/12/2026, docs/IMPORTACION_REPETIDOS_REGLA.md; decisiones del hogar en #854.)
-  // Clasifica y nada más: no escribe, no fusiona y no toca lo guardado. Sin DOM, sin red, sin almacenamiento y sin reloj. Ninguna pantalla lo carga todavía.
+  // Clasifica y nada más: no escribe, no fusiona y no toca lo guardado. Sin DOM, sin red, sin almacenamiento y sin reloj. Lo usa importar-repetidos-ui.js.
   //
   //   · Dentro de un mismo extracto, dos filas idénticas son dos cargos: entran las dos y se avisa.
   //   · Frente a lo guardado, solo se da una fila por «ya guardada» sin preguntar si la cuenta está acreditada en ambos lados Y quien llama acredita que los
@@ -46,9 +46,11 @@
    * @param {{ from: string, to: string, completo?: boolean, cuenta?: { id: string, procedencia: string } }[]} [entrada.periodosPrevios] cada uno con su cuenta: el de otra no demuestra nada. `completo` solo si está acreditado que traía todas las operaciones.
    * @param {{ from: string, to: string, completo?: boolean, cuenta?: { id: string, procedencia: string } } | null} [entrada.periodo] el que cubre el extracto nuevo; si lleva cuenta, tiene que ser la del extracto.
    * @param {"mismos" | "distintos" | null} [entrada.decision] respuesta para todos los dudosos.
+   * @param {(previa: any, fila: any) => boolean} [entrada.mismaOperacion] quien llama afirma que esa guardada ES la misma operación (p. ej., deja el mismo saldo): no se pregunta.
+   * @param {string[]} [entrada.unicos] identidades de las que el usuario eligió guardar solo una: las demás filas iguales son un error del extracto.
    * @param {Record<string, string | number>} [entrada.excepciones] respuesta para una identidad concreta; un número dice cuántas de sus filas ya estaban.
    */
-  function clasificar({ guardados, entrantes, identidad, cuentas = [], cuentaDe, cuenta = null, periodosPrevios = [], periodo = null, decision = null, excepciones = {} }) {
+  function clasificar({ guardados, entrantes, identidad, cuentas = [], cuentaDe, cuenta = null, periodosPrevios = [], periodo = null, decision = null, excepciones = {}, mismaOperacion = () => false, unicos = [] }) {
     const concretas = new Set(cuentas.filter((id) => esClave(id) && id === id.trim() && !GENERICOS.has(id.toLowerCase())));
     const acreditada = (c) => (c && PROCEDENCIAS.includes(c.procedencia) && concretas.has(c.id) ? c.id : null);
     const propia = acreditada(cuenta);
@@ -59,7 +61,7 @@
       if (importe === null || !esFecha(fila.date)) { filas[indice] = { estado: "no-valida", motivo: "sin-fecha-o-importe" }; return; }
       const clave = identidad(fila);
       if (!esClave(clave)) { filas[indice] = { estado: "no-valida", motivo: "sin-identidad" }; return; }
-      if (!porClave.has(clave)) porClave.set(clave, { clave, indices: [], misma: 0, sinSaber: 0, otra: 0, fecha: fila.date, centimos: importe, contradictoria: false });
+      if (!porClave.has(clave)) porClave.set(clave, { clave, indices: [], primera: fila, segura: 0, misma: 0, sinSaber: 0, otra: 0, fecha: fila.date, centimos: importe, contradictoria: false });
       const grupo = porClave.get(clave);
       grupo.indices.push(indice);
       if (grupo.fecha !== fila.date || grupo.centimos !== importe) grupo.contradictoria = true;
@@ -76,6 +78,7 @@
       const grupo = porClave.get(clave);
       if (!grupo) return;
       if (grupo.fecha !== fecha || grupo.centimos !== importe) { grupo.contradictoria = true; return; }
+      if (mismaOperacion(fila, grupo.primera)) { grupo.segura += 1; return; }
       const suya = acreditada(cuentaDe(fila));
       if (!suya || !propia) grupo.sinSaber += 1;
       else if (suya === propia) grupo.misma += 1;
@@ -95,22 +98,25 @@
     const grupos = [];
     const usadas = new Set();
     porClave.forEach((g) => {
-      const n = g.indices.length;
+      const n = unicos.includes(g.clave) ? 1 : g.indices.length;
       if (g.contradictoria) { g.indices.forEach((indice) => { filas[indice] = { estado: "no-valida", motivo: "identidad-contradictoria" }; }); return; }
       const previos = g.misma + g.sinSaber;
-      const maximo = Math.min(n, previos); // cuántas de estas filas pueden ser las ya guardadas
+      const seguras = Math.min(n, g.segura);
+      const resto = n - seguras; // las que quedan por explicar con las demás guardadas
+      const maximo = Math.min(resto, previos); // cuántas de estas filas pueden ser las ya guardadas
       const acreditado = g.sinSaber === 0 && dentro(g.fecha, periodo) && (!periodo.cuenta || acreditada(periodo.cuenta) === propia) && periodosPrevios.some((p) => dentro(g.fecha, p) && acreditada(p.cuenta) === propia);
       /** @type {number | null} */
       let yaEstaban = 0;
-      let motivo = g.otra ? "otra-cuenta" : "nueva";
-      if (previos && acreditado) {
+      let motivo = seguras ? "misma-operacion" : g.otra ? "otra-cuenta" : "nueva";
+      const dudosa = maximo > 0 && !acreditado;
+      if (maximo && acreditado) {
         yaEstaban = maximo;
         motivo = "periodo-ya-importado";
-      } else if (previos) {
+      } else if (dudosa) {
         dudosos.grupos += 1;
         dudosos.filas += n;
-        anotar(dudosos.siMismos, n - maximo, g.centimos);
-        anotar(dudosos.siDistintos, n, g.centimos);
+        anotar(dudosos.siMismos, resto - maximo, g.centimos);
+        anotar(dudosos.siDistintos, resto, g.centimos);
         const propiaRespuesta = Object.hasOwn(excepciones, g.clave);
         if (propiaRespuesta) usadas.add(g.clave);
         const respuesta = propiaRespuesta ? excepciones[g.clave] : DECISIONES.includes(decision) ? decision : null;
@@ -120,11 +126,12 @@
         motivo = yaEstaban !== null ? "decidido" : g.sinSaber ? "cuenta-sin-confirmar" : "periodo-sin-demostrar";
         if (yaEstaban === null) dudosos.pendientes += 1;
       }
+      if (yaEstaban !== null) yaEstaban += seguras;
       const nuevas = yaEstaban === null ? null : n - yaEstaban;
       if (nuevas !== null) anotar(entran, nuevas, g.centimos);
       const estado = nuevas === null ? "dudosa" : nuevas === n ? "nueva" : nuevas === 0 ? "ya-guardada" : "parcial";
       g.indices.forEach((indice) => { filas[indice] = { estado, motivo }; });
-      grupos.push({ clave: g.clave, indices: g.indices, estado, motivo, centimos: g.centimos, enFichero: n, guardadas: previos, yaEstaban, nuevas });
+      grupos.push({ clave: g.clave, indices: g.indices, estado, motivo, centimos: g.centimos, enFichero: g.indices.length, cuentan: n, dudosa, guardadas: previos + g.segura, yaEstaban, nuevas });
     });
 
     const invalidas = filas.filter((fila) => fila.estado === "no-valida").length;

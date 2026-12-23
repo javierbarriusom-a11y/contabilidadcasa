@@ -83,10 +83,10 @@ test("el mismo cargo en dos bancos: queda uno, sin preguntar, y hereda el recibo
   expect(errores).toEqual([]);
 });
 
-test("dos cargos idénticos en el mismo extracto sin saldo: el resumen dice que entran dos y se guarda uno", async ({ page }) => {
+test("dos cargos idénticos en el mismo extracto sin saldo: entran dos y se guardan los dos", async ({ page }) => {
   test.setTimeout(120000);
   const errores = await abrir(page);
   expect(await importar(page, "banco-a.csv", "CaixaBank", [IGUAL, IGUAL])).toEqual({ avisos: 0, nuevos: 2, yaEstaban: 0 });
-  expect((await leer(page)).filas).toEqual(["RECIBO IGUAL PV8 · CaixaBank · -50"]);
+  expect((await leer(page)).filas).toEqual(["RECIBO IGUAL PV8 · CaixaBank · -50", "RECIBO IGUAL PV8 · CaixaBank · -50"]);
   expect(errores).toEqual([]);
 });

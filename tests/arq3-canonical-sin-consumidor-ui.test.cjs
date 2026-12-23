@@ -59,7 +59,6 @@ const KNOWN_A5_1_ORPHANS = new Set([
 // tengan consumidor, la primera prueba falla y obliga a sacarlos de aquí.
 const PENDIENTES_DE_PANTALLA = new Set([
   "canonical-vencimientos.js", // PV-8 (22/12/2026): primero el clasificador de solo lectura; el vínculo y la vista, después (docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md)
-  "canonical-importar-repetidos.js", // Importar extractos (22/12/2026): primero la regla aislada; se activa con identificador por movimiento, criterio de cuentas y pantalla aprobada (docs/IMPORTACION_REPETIDOS_REGLA.md)
 ]);
 
 function globalExportName(file) {

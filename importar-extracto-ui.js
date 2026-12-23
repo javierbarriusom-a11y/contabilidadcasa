@@ -118,15 +118,22 @@ function daysBetweenIsoDates(a, b) {
 // lista los dos, son dos movimientos). `context` = { existingIdentities, fileIdentities } (Sets de transactionIdentity).
 function datosImportarDuplicateCandidates(transaction, existingTransactions, windowDays = DATOS_IMPORTAR_DUPLICATE_WINDOW_DAYS, context = {}) {
   const amount = round2(transaction.amount);
-  const ownIdentity = transactionIdentity(transaction);
+  const base = typeof importarRepetidosBase === "function" ? importarRepetidosBase : transactionIdentity; // sin el número de copia
+  const ownIdentity = base(transaction);
   if (context.existingIdentities?.has(ownIdentity)) return [];
   return (existingTransactions || []).filter((existing) => {
-    const identity = transactionIdentity(existing);
-    if (identity === ownIdentity) return false;
-    if (context.fileIdentities?.has(identity)) return false;
-    if (round2(existing.amount) !== amount) return false;
-    return daysBetweenIsoDates(existing.date, transaction.date) <= windowDays;
+    if (round2(existing.amount) !== amount || daysBetweenIsoDates(existing.date, transaction.date) > windowDays) return false; // lo barato, primero
+    const identity = base(existing);
+    return identity !== ownIdentity && !context.fileIdentities?.has(identity);
   });
+}
+
+// Los parecidos se buscan en todas las filas; importarRepetidosSinDuplicado decide después, con la cuenta y las respuestas, en cuáles hay que preguntar:
+// nunca en las que ya estaban guardadas tal cual. Sin esa pieza (pruebas aisladas), se descartan aquí.
+function datosImportarContexto(existing, transactions) {
+  const conPlan = typeof importarRepetidosBase === "function";
+  const base = conPlan ? importarRepetidosBase : transactionIdentity;
+  return { ...(conPlan ? {} : { existingIdentities: new Set(existing.map(base)) }), fileIdentities: new Set(transactions.map(base)) };
 }
 
 // Estado de un movimiento antes de que el usuario decida nada en esta sesión: «regla-previa» si ya
@@ -164,7 +171,7 @@ function datosImportarSuggestionFor(transaction) {
 function datosImportarBuildRows(transactions) {
   const ignored = datosImportarLoadIgnored();
   const existing = baseData.transactions || [];
-  const context = { existingIdentities: new Set(existing.map(transactionIdentity)), fileIdentities: new Set(transactions.map(transactionIdentity)) };
+  const context = datosImportarContexto(existing, transactions);
   return capturaDuplicadosAnotar(transactions.map((transaction, index) => {
     const prior = datosImportarPriorClassification(transaction, ignored);
     return {
@@ -185,7 +192,8 @@ function datosImportarBuildRows(transactions) {
 function datosImportarCounters(rows) {
   const conReglaPrevia = rows.filter((row) => row.prior.status !== "pendiente").length;
   const pidenDecision = rows.filter((row) => row.prior.status === "pendiente").length;
-  const posiblesDuplicados = rows.filter((row) => row.duplicates.length > 0).length;
+  const plan = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows) : null;
+  const posiblesDuplicados = rows.filter((row) => row.duplicates.length > 0 && !(plan && importarRepetidosSinDuplicado(plan, row))).length;
   return { conReglaPrevia, pidenDecision, posiblesDuplicados, total: rows.length };
 }
 
@@ -194,7 +202,8 @@ function datosImportarRowsPendingClassification(rows) {
 }
 
 function datosImportarRowsPendingDuplicate(rows) {
-  return rows.filter((row) => row.duplicates.length > 0 && !row.duplicateDecision);
+  const plan = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows) : null;
+  return rows.filter((row) => row.duplicates.length > 0 && !row.duplicateDecision && !(plan && importarRepetidosSinDuplicado(plan, row)));
 }
 
 // Los movimientos que de verdad entrarían en el plan: todos salvo los que el paso 3 ha marcado
@@ -202,12 +211,16 @@ function datosImportarRowsPendingDuplicate(rows) {
 // M-3: cuando el paso 3 marca un candidato como «distinto» (no duplicado), esa decisión se perdía
 // al fusionar con baseData.transactions — se estampa aquí como duplicateReviewed, la única fuente
 // real que lee el chip «Duplicado revisado» de Movimientos.
+// Las copias extra de un cargo repetido llevan su número, y las descartadas con «Guardar solo uno» no entran (importar-repetidos-ui.js).
 function datosImportarIncludedTransactions(rows, bankAccount = "") {
+  const plan = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows, bankAccount) : null;
   return rows
-    .filter((row) => row.duplicateDecision !== "duplicado")
+    .filter((row) => row.duplicateDecision !== "duplicado" && !plan?.fuera.has(row))
     .map((row) => {
-      const base = row.duplicateDecision === "distinto" ? { ...row.transaction, duplicateReviewed: true } : row.transaction;
-      return bankAccount ? { ...base, account: bankAccount } : base;
+      const transaction = plan ? importarRepetidosConNumero(plan, row) : row.transaction;
+      const base = row.duplicateDecision === "distinto" ? { ...transaction, duplicateReviewed: true } : transaction;
+      const account = bankAccount || plan?.previa.get(row)?.account; // sin elegir cuenta, una que ya estaba conserva la suya
+      return account ? { ...base, account } : base;
     });
 }
 
@@ -343,8 +356,9 @@ function datosImportarApply(session, { motivo }) {
     }
   });
 
-  const capturasSustituidas = capturaDuplicadosAplicar(rows); // WP-53: dentro del lote, para que «Deshacer» devuelva la captura
+  const repetidos = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows, session.fileMeta.bankAccount) : null;
   const incoming = datosImportarIncludedTransactions(rows, session.fileMeta.bankAccount);
+  const capturasSustituidas = capturaDuplicadosAplicar(rows, repetidos ? (row) => transactionIdentity(importarRepetidosConNumero(repetidos, row)) : undefined); // WP-53: dentro del lote, para que «Deshacer» devuelva la captura
   // Ensayo del cierre (29/10/2026): al volver a importar un mes entero, las filas idénticas a otras ya guardadas se funden
   // sin duplicarse (mergeTransactions); se cuentan aparte para no decir «26 importados» cuando entran 4.
   const yaGuardados = new Set((baseData.transactions || []).map(transactionIdentity));
@@ -374,7 +388,7 @@ function datosImportarApply(session, { motivo }) {
   });
   importBatches.push(batch);
 
-  const duplicadosDescartados = rows.filter((row) => row.duplicateDecision === "duplicado").length;
+  const duplicadosDescartados = rows.filter((row) => row.duplicateDecision === "duplicado").length + (repetidos?.fuera.size || 0);
   applyE11bReceipt(session.inboxItem, {
     batchId: batch.id,
     changed: { records: incoming.length, movements: incoming.length, actuals: appliedActuals, balances: balance ? 1 : 0 },
@@ -461,6 +475,8 @@ function datosImportarPersistDraft() {
       transaction: row.transaction,
       decision: row.decision,
       duplicateDecision: row.duplicateDecision,
+      repetido: row.repetido || null,
+      soloUno: Boolean(row.soloUno),
     })),
   });
 }
@@ -474,7 +490,7 @@ function datosImportarRestoreSession() {
   const ignored = datosImportarLoadIgnored();
   const inboxItem = draft.inboxItemId ? dataInbox.find((item) => item.id === draft.inboxItemId) || null : null;
   const existing = baseData.transactions || [];
-  const context = { existingIdentities: new Set(existing.map(transactionIdentity)), fileIdentities: new Set(draft.rows.map((saved) => transactionIdentity(saved.transaction))) };
+  const context = datosImportarContexto(existing, draft.rows.map((saved) => saved.transaction));
   return {
     step: Math.min(4, Math.max(1, Number(draft.step) || 1)),
     fileMeta: draft.fileMeta || { fileName: "", sourceLabel: "", hash: "" },
@@ -489,6 +505,8 @@ function datosImportarRestoreSession() {
         suggestion: prior.status === "pendiente" ? datosImportarSuggestionFor(saved.transaction) : null,
         duplicates,
         decision: saved.decision || null,
+        repetido: saved.repetido || null,
+        soloUno: Boolean(saved.soloUno),
         // Un «duplicado» decidido solo con la regla de antes ya no lo es si no queda candidato (2/11/2026): se libera.
         duplicateDecision: saved.duplicateDecision === "duplicado" && !duplicates.length ? null : saved.duplicateDecision || null,
       };
@@ -647,6 +665,7 @@ function handleDatosImportarAccountChange() {
   const select = qs(datosImportarTarget().accountSelectId);
   if (!select || !datosImportarSession) return;
   datosImportarSession.fileMeta.bankAccount = select.value || "";
+  if (typeof importarRepetidosOlvidar === "function") importarRepetidosOlvidar(datosImportarSession);
   if (typeof extractoParecidoRender === "function") extractoParecidoRender(); // N141
   datosImportarPersistDraft();
 }
@@ -730,7 +749,7 @@ function handleDatosImportarDuplicado(rowId, decision) {
   if (!row) return;
   row.duplicateDecision = decision;
   datosImportarPersistDraft();
-  renderDatosImportarStep3();
+  renderDatosImportar(); // las dos caras
 }
 
 function renderDatosImportarStep3() {
@@ -738,12 +757,14 @@ function renderDatosImportarStep3() {
   const session = datosImportarSession;
   if (!panel || !session) return;
   const pending = datosImportarRowsPendingDuplicate(session.rows);
-  panel.innerHTML = pending.length
+  const repetidos = typeof importarRepetidosHtml === "function" ? importarRepetidosHtml(session, "asistente") : "";
+  panel.innerHTML = repetidos + (pending.length
     ? `<div class="table-wrap"><table class="datos-importar-table${pending.some((row) => row.capturePair) ? " cdup-tabla" : ""}">
         <thead><tr><th>Candidato del fichero</th><th>Ya registrado</th><th>Decisión</th></tr></thead>
         <tbody>${pending.map((row) => datosImportarDuplicateRowMarkup(row)).join("")}</tbody>
       </table></div>`
-    : `<p class="e19-kpi-note">No hay candidatos a duplicado sin resolver. La ventana de comparación es de ${duplicateWindowDays()} días por el mismo importe.</p>`;
+    : `<p class="e19-kpi-note">No hay candidatos a duplicado sin resolver. La ventana de comparación es de ${duplicateWindowDays()} días por el mismo importe.</p>`);
+  if (repetidos) importarRepetidosEnlazar(panel);
   panel.querySelectorAll("[data-datos-importar-duplicate]").forEach((button) => {
     button.addEventListener("click", () => handleDatosImportarDuplicado(button.dataset.datosImportarRowId, button.dataset.datosImportarDuplicate));
   });
@@ -759,6 +780,10 @@ function datosImportarSuccessMarkup(result) {
     <button type="button" class="e19-btn e19-btn-secondary" id="${datosImportarTarget().importarOtroId}">Importar otro fichero</button>`;
 }
 
+function datosImportarRepetidosPendientes(session) {
+  return typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(session.rows, session.fileMeta.bankAccount).pendientes : 0;
+}
+
 async function handleDatosImportarConfirmar() {
   const session = datosImportarSession;
   if (!session) return;
@@ -769,6 +794,11 @@ async function handleDatosImportarConfirmar() {
     confirmLabel: "Incorporar",
   });
   if (!motivo) return;
+  if (datosImportarRepetidosPendientes(session)) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
+    session.step = 3;
+    renderDatosImportar();
+    return;
+  }
   const result = datosImportarApply(session, { motivo });
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
   datosImportarSession = null;
@@ -838,7 +868,7 @@ function datosImportarUpdateBar() {
     nextButton.disabled = pending > 0;
     blockNote.textContent = pending > 0 ? `${pending} ${pending === 1 ? "movimiento" : "movimientos"} sin decidir.` : "";
   } else if (session.step === 3) {
-    const pending = datosImportarRowsPendingDuplicate(session.rows).length;
+    const pending = datosImportarRowsPendingDuplicate(session.rows).length + datosImportarRepetidosPendientes(session);
     nextButton.disabled = pending > 0;
     blockNote.textContent = pending > 0 ? `${pending} ${pending === 1 ? "posible duplicado" : "posibles duplicados"} sin decidir.` : "";
   }
