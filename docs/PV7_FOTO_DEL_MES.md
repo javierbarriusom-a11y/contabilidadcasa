@@ -20,8 +20,14 @@
 - Almacén `foto-mes`, en la copia y la nube: clave de partida, fecha, importe y confianza. La clave de una asignación personal incluye el nombre de la persona, como en `personal-allowances`, que ya va en esa copia. 24 meses, unos 3 KB por mes.
 - Dos dispositivos: unión por mes y, en el mismo mes, la foto más tardía. Nunca se fusionan dos hogares. Si se elige la nube y no trae la foto de un mes ya empezado, se conserva la de este dispositivo; y si llega con «Prudente» puesto, la del mes que viene no se rehace hasta volver a «Base».
 
-## Lo que falta (con aprobación visual del propietario)
+## La medida (`canonical-acierto-mes.js`, `acierto-mes-ui.js`)
 
-1. **Medir.** Fecha y real con lo que ya usan «¿ha llegado?» y los reales de cada partida; sin otro criterio. En fecha: ±2 días. En importe: ±5 %. Son los márgenes de la propuesta del 18/12.
-2. **Sin extracto que cubra el periodo, «sin comprobar»**, nunca «no llegó».
-3. **Pantalla** en Cierre y «¿Me fío?». El primer mes con datos es enero; antes solo habría un estado vacío.
+- Compara la foto con los movimientos de los extractos ya casados con su partida, los mismos que usan «¿Me fío?» y los reales. Solo lee.
+- **En fecha:** ±2 días. **En importe:** ±5 %. **Acierto:** las dos cosas.
+- **«No llegó»** solo si el extracto de la cuenta donde se vio esa partida por última vez cubre el mes entero y ningún movimiento sin partida se le parece en importe. Si no, **«sin comprobar»** con su motivo, fuera del total medido.
+- Lo anotado a mano prueba el importe, no el día: sin comprobar.
+- Un recibo en varios pagos es un solo previsto: se suma y cuenta el día del pago mayor.
+- Si el día previsto era estimado, se dice: indicarlo en la partida es lo que más mejora el acierto.
+- Pantalla: tarjeta en Plan › Previsión › «¿Me fío?» y una línea en Cierre › «El cierre alimenta el aprendizaje». Antes del primer mes medible, una frase que dice cuál será.
+
+**Límites:** una partida sin movimientos anteriores se busca en la cuenta de los recibos. Lo que llega sin estar previsto no se cuenta todavía.
