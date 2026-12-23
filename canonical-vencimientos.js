@@ -265,7 +265,11 @@
     }));
   }
 
-  /** Los seguros que vencen entre dos meses, cada aniversario desde el declarado. Una prima vacía o cero es «no se sabe»: la app guarda 0 si no se rellenó. */
+  /**
+   * Los seguros que vencen entre dos meses, cada aniversario desde el declarado. Una prima vacía o cero es «no se sabe»: la app guarda 0 si no se rellenó.
+   * @param {any[]} polizas
+   * @param {{ desde?: string, hasta?: string }} [ventana]
+   */
   function vencimientosDeSeguros(polizas, { desde, hasta } = {}) {
     if (!mesDe(desde) || !mesDe(hasta)) return [];
     return lista(polizas).filter((p) => FECHA.test(exacto(p.renewalDate))).flatMap((p) => {
