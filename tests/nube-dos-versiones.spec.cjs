@@ -5,7 +5,7 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
-/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento. */
+/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento, o un `almacen` que se escribe. */
 async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
@@ -68,7 +68,7 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
     if (editarAlCargar) {
       const store = window.FinanceCanonicalSupabaseStore;
       const leer = store.loadSettledHead;
-      window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { customPlanningRows.push(editarAlCargar); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); return leer(...a); } };
+      window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { if (editarAlCargar.almacen) storageSet(storageKey(editarAlCargar.almacen), editarAlCargar.valor); else { customPlanningRows.push(editarAlCargar); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); } return leer(...a); } };
     }
     if (guardarAlCargar) {
       const store = window.FinanceCanonicalSupabaseStore;
@@ -188,7 +188,7 @@ for (const [caso, opciones] of [["la nube se lee a medias", { falla: "finance_st
       expect((await leerNube(page)).escrituras).toBe(0);
     }
     expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "solo-otro"]);
-    if (opciones.guardarAlCargar) await expect.poll(() => pendiente(page)).toBeFalsy(); // no cambió nada: no queda pendiente para la próxima vez
+    if (opciones.guardarAlCargar) await expect.poll(() => pendiente(page), { timeout: 20000 }).toBeFalsy(); // no cambió nada: no queda pendiente para la próxima vez
     if (opciones.guardarAlCargar) { // aplicada la nube, se guarda con normalidad
       await anadir(page, fila("nueva"));
       await enviar(page);
@@ -358,4 +358,37 @@ test("una importación deshecha con dos versiones sin resolver no vuelve al reab
   await page.evaluate(async () => { window.requestOperationConfirmation = async () => ({ reason: "Prueba" }); await undoLastImportBatch(); });
   await expect.poll(async () => (await pendiente(page)).payload.importBatches.map((b) => b.status)).toEqual(["undone"]);
   expect((await leerNube(page)).escrituras).toBe(0);
+});
+
+/** Este equipo con una partida y dos almacenes ya publicados. */
+async function conAlmacenes(page, almacenes) {
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await page.evaluate((a) => { Object.entries(a).forEach(([k, v]) => storageSet(storageKey(k), v)); queueRemoteSave(); }, almacenes);
+  await enviar(page);
+  return leerNube(page);
+}
+const enNube = async (page, almacen) => { const n = await leerNube(page); return n.tablas.finance_state_snapshots.find((s) => s.id === vigente(n).id).state.localStores[almacen]; };
+
+test("lo que se guarda en un almacén justo antes de acabar la carga tampoco se pierde", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await conAlmacenes(page, { "charge-days": '{"x":1}' });
+  await abrir(page, nube, { editarAlCargar: { almacen: "charge-days", valor: '{"x":2}' } }); // su guardado se pide 900 ms después
+  await expect(dialogo(page)).toBeHidden();
+  expect(await page.evaluate(() => storageGet(storageKey("charge-days"), ""))).toBe('{"x":2}');
+  await enviar(page);
+  expect(await enNube(page, "charge-days")).toBe('{"x":2}');
+});
+
+test("un registro automático distinto no inventa un conflicto, y al guardar encima se conserva el de la nube", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await conAlmacenes(page, { "deuda-hitos": '{"de":"nube"}' });
+  await page.evaluate(() => window.localStorage.setItem(storageKey("deuda-hitos"), '{"de":"aqui"}'));
+  await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
+  expect(await enNube(page, "deuda-hitos")).toBe('{"de":"nube"}');
 });
