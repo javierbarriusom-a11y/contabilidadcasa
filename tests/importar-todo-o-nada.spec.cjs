@@ -187,6 +187,7 @@ test("cambiar las filas con el aviso abierto devuelve el botón normal con sus b
 });
 
 test("si falla el guardado, las respuestas de «¿Ya los tienes?» y «Guardar solo uno» se conservan; al cambiarlas vuelve el botón normal", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await revisar(page);
   const fila = "12/12/2026;CAFETERIA FICTICIA;-3,20\n";
   const cargar = async (filas) => { // sin saldo: con saldo la app reconoce lo guardado y no pregunta
@@ -208,10 +209,29 @@ test("si falla el guardado, las respuestas de «¿Ya los tienes?» y «Guardar s
   const aviso = page.locator("#importarV2 [data-importar-fallo]");
   await expect(aviso).toContainText(NO_GUARDADO);
   await expect(mismo).toBeChecked();
+  const tapado = () => aviso.getByRole("button", { name: "Reintentar" }).evaluate((b) => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 2)); });
+  await expect.poll(tapado, "la barra de abajo no tapa «Reintentar» (el desplazamiento es suave)").toBe(false);
   await page.evaluate(() => localStorage.removeItem("relleno"));
   await page.locator('#importarV2 [data-imp-rep-tarjeta="identicos"]').getByRole("radio", { name: /Guardar solo uno/ }).check();
   await expect(aviso).toHaveCount(0);
   await page.locator("[data-imp-v2-importar]").click();
   await expect(page.locator("#importarV2")).toContainText("importado");
   expect(await page.evaluate(() => baseData.transactions.filter((t) => /FICTICI/.test(t.movement)).map((t) => t.movement).sort())).toEqual(["CAFETERIA FICTICIA", "PAN FICTICIO"]);
+});
+
+test("reintentar cuando lo guardado ha cambiado: no importa, y el foco va a la pregunta nueva", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await revisar(page);
+  await page.locator("#importarV2 [data-imp-v2-otro]").click();
+  await page.setInputFiles("#registrarImportFileInput", { name: "otro.csv", mimeType: "text/csv", buffer: Buffer.from("Fecha;Concepto;Importe\n12/12/2026;CAFETERIA FICTICIA;-3,20\n") });
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  await page.waitForTimeout(1500);
+  await llenar(page);
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2 [data-importar-fallo]")).toContainText(NO_GUARDADO);
+  await page.evaluate(() => { localStorage.removeItem("relleno"); baseData.transactions = [...baseData.transactions, { ...datosImportarSession.rows[0].transaction, account: "CaixaBank" }]; });
+  await page.locator("#importarV2").getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.locator('#importarV2 [data-imp-rep-tarjeta="dudosas"] input').first()).toBeFocused();
+  await expect(page.locator("[data-imp-v2-importar]")).toBeDisabled();
+  expect((await ver(page)).lotes).toBe(0);
 });

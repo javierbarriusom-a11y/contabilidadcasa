@@ -827,6 +827,15 @@ async function handleDatosImportarConfirmar() {
   datosImportarIncorporar(session, motivo);
 }
 
+// Lleva el foco al primero que se vea y lo centra: a 390 px, el navegador lo dejaba tapado por la barra de abajo.
+function datosImportarEnfocar(...selectores) {
+  queueMicrotask(() => {
+    const el = selectores.flatMap((s) => [...document.querySelectorAll(s)]).find((x) => x.offsetParent);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "center" });
+  });
+}
+
 // Todo o nada (22/12/2026, importar-aparte.js): si no se puede guardar, no cambia nada, la revisión sigue abierta y se dice junto al botón.
 function datosImportarIncorporar(session, motivo) {
   let result;
@@ -834,6 +843,7 @@ function datosImportarIncorporar(session, motivo) {
   if (datosImportarRepetidosPendientes(session)) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
     session.step = 3;
     renderDatosImportar();
+    datosImportarEnfocar("[data-imp-rep-tarjeta] input");
     return;
   }
   try {
@@ -843,7 +853,7 @@ function datosImportarIncorporar(session, motivo) {
     console.error(error.cause || error);
     session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
     renderDatosImportar();
-    queueMicrotask(() => ["[data-importar-fallo] button", "[data-importar-fallo]"].flatMap((s) => [...document.querySelectorAll(s)]).find((el) => el.offsetParent)?.focus());
+    datosImportarEnfocar("[data-importar-fallo] button", "[data-importar-fallo]");
     return;
   }
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
