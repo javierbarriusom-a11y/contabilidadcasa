@@ -272,6 +272,14 @@
     {
       "version": "20261223pv7foto3",
       "sha256": "99b438b1577fc83b365f8004eb6c04c2e5f24a9bf5f1efa6c1d3a72489c13a02"
+    },
+    {
+      "version": "20261223carga",
+      "sha256": "c943c76d558512c0b2086fda4b3a0ffedb2536fed11eb2564c64957ad8bc6f53"
+    },
+    {
+      "version": "20261223carga2",
+      "sha256": "5cf6d67de8ac1dacde1f64f91db3ab43cc70c4b1fc78f1c437762b5e412a324d"
     }
   ]
 }

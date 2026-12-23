@@ -5,11 +5,11 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
-/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. */
-async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false } = {}) {
+/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento. */
+async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
-  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar }) => {
+  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar }) => {
     const nube = (window.__nube = inicial);
     window.__red = true;
     const tabla = (n) => (nube.tablas[n] ||= []);
@@ -65,13 +65,18 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       from: consulta, rpc: async () => ({ data: null, error: { message: "sin rpc en la prueba" } }),
       auth: { getSession: async () => ({ data: { session: { user: { id: "u-ficticio", email: "ficticio@example.com" } } } }), onAuthStateChange: () => ({ data: {} }) },
     };
+    if (editarAlCargar) {
+      const store = window.FinanceCanonicalSupabaseStore;
+      const leer = store.loadSettledHead;
+      window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { customPlanningRows.push(editarAlCargar); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); return leer(...a); } };
+    }
     if (guardarAlCargar) {
       const store = window.FinanceCanonicalSupabaseStore;
       const leer = store.loadSettledHead;
       window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { queueRemoteSave(); flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); return leer(...a); } };
     }
     await setupSupabaseSync();
-  }, { inicial: nube, falla, fallaVigente, guardarAlCargar });
+  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar });
 }
 const leerNube = (page) => page.evaluate(() => window.__nube);
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
@@ -183,6 +188,7 @@ for (const [caso, opciones] of [["la nube se lee a medias", { falla: "finance_st
       expect((await leerNube(page)).escrituras).toBe(0);
     }
     expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "solo-otro"]);
+    if (opciones.guardarAlCargar) await expect.poll(() => pendiente(page)).toBeFalsy(); // no cambió nada: no queda pendiente para la próxima vez
     if (opciones.guardarAlCargar) { // aplicada la nube, se guarda con normalidad
       await anadir(page, fila("nueva"));
       await enviar(page);
@@ -290,3 +296,46 @@ for (const conflicto of [true, false]) {
     expect((await leerNube(page)).escrituras).toBe(0);
   });
 }
+
+const ids = (page) => page.evaluate(() => customPlanningRows.map((r) => r.id).sort());
+
+test("lo que se cambia mientras llega la nube no se pierde: si la nube es la de siempre, se guarda encima sin preguntar", async ({ page }) => {
+  test.setTimeout(240000);
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await enviar(page);
+  await abrir(page, await leerNube(page), { editarAlCargar: fila("al-cargar") });
+  expect(await ids(page)).toEqual(["al-cargar", "comun"]);
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+});
+
+test("si además el otro equipo había publicado, lo cambiado durante la carga no se pierde ni pisa la nube: se pregunta", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  await enviar(page);
+  expect(vigente(await leerNube(page))).toEqual(vigente(nube));
+  expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "al-cargar"]);
+});
+
+test("una importación deshecha con dos versiones sin resolver no vuelve al reabrir", async ({ page }) => {
+  test.setTimeout(240000);
+  await abrir(page, await publicarOtroEquipo(page, await dosVersiones(page)));
+  await page.locator("#recoveryContinueLocal").click();
+  await page.evaluate(async () => {
+    const antes = appStatePayload({ includeCanonical: false });
+    importBatches.push(window.FinanceCanonicalE5.createImportBatch(antes, antes, { sourceLabel: "Ficticio", recordCount: 1 }));
+    queueRemoteSave();
+    await ensureRemoteSaveQueue().flush().catch(() => {});
+  });
+  await expect.poll(async () => (await pendiente(page)).payload.importBatches.map((b) => b.status)).toEqual(["applied"]);
+  await page.evaluate(async () => { window.requestOperationConfirmation = async () => ({ reason: "Prueba" }); await undoLastImportBatch(); });
+  await expect.poll(async () => (await pendiente(page)).payload.importBatches.map((b) => b.status)).toEqual(["undone"]);
+  expect((await leerNube(page)).escrituras).toBe(0);
+});

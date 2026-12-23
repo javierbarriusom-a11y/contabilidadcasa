@@ -253,3 +253,15 @@ test("cableado en app.js: el guardado usa y asienta la clave de comparación", (
   assert.match(app, /canSkipUnchangedSave\(remoteHeadSettled, \{ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId \}, bundle\.fingerprint, bundle\.changeKey\)/);
   assert.match(app, /remoteHeadSettled = \{ snapshotId: bundle\.sourceHead\.snapshot_id, fingerprint: bundle\.fingerprint, changeKey: bundle\.changeKey \};/);
 });
+
+test("inputsKey: los mismos datos dan la misma clave aunque cambie lo que la app recalcula; un dato distinto, no", () => {
+  const { inputsKey, cloudState } = require("../canonical-supabase-store.js");
+  const alerta = (createdAt, threshold = 5) => ({ alerts: [{ id: "a", threshold, createdAt }] });
+  const local = { customPlanningRows: [{ id: "x", plannedValue: 40, nota: undefined }], workbookData: undefined, updatedAt: "1", scenarioSettings: alerta("1"), canonicalSnapshot: { hoy: 1 } };
+  const nube = JSON.parse(JSON.stringify(cloudState({ ...local, updatedAt: "2", scenarioSettings: alerta("2"), canonicalSnapshot: { hoy: 2 } })));
+  assert.equal(inputsKey(local), inputsKey(nube));
+  assert.notEqual(inputsKey(local), inputsKey({ ...nube, customPlanningRows: [{ id: "x", plannedValue: 41 }] }));
+  assert.notEqual(inputsKey(local), inputsKey({ ...nube, scenarioSettings: alerta("2", 6) }));
+  assert.notEqual(inputsKey(local), inputsKey({ ...nube, localStores: { a: "1" } }));
+  assert.equal(local.scenarioSettings.alerts[0].createdAt, "1", "no toca el estado");
+});

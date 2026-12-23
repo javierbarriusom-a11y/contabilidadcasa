@@ -452,8 +452,18 @@
     }
   }
 
+  /** Clave de lo que el hogar ha metido, sin lo que la app recalcula (que cambia solo con el día): dos versiones con la misma clave tienen los mismos datos. */
+  function inputsKey(payload) {
+    const inputs = JSON.parse(JSON.stringify(payload || {})); // como llega de la nube: sin campos «undefined»
+    [...DERIVED_STATE_KEYS, "derivedFingerprint"].forEach((key) => delete inputs[key]);
+    const alerts = inputs.scenarioSettings?.alerts; // las alertas de serie nacen con la hora de cada equipo
+    if (Array.isArray(alerts)) inputs.scenarioSettings = { ...inputs.scenarioSettings, alerts: alerts.map((alert) => ({ ...alert, createdAt: null })) };
+    return changeKey(inputs);
+  }
+
   return {
     SCHEMA_ID,
+    inputsKey,
     stableStringify,
     hashText,
     fingerprintPayload,

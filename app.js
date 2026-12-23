@@ -4629,6 +4629,7 @@ async function loadRemoteStateOnce() {
   if (!supabaseClient || !remoteUser) return;
   updateSyncUi("Cargando datos guardados en Supabase...", "cloud");
   const normalizedStore = window.FinanceCanonicalSupabaseStore;
+  const alEmpezar = { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: durableResumeRecord ? "" : normalizedStore?.inputsKey(appStatePayload()) };
   const [legacyResult, headResult, closuresResult] = await Promise.all([
     supabaseClient
       .from("finance_dashboard_states")
@@ -4663,10 +4664,7 @@ async function loadRemoteStateOnce() {
   const snapshotsResult = normalizedStore && !activeOk
     ? await supabaseClient.from("finance_state_snapshots").select("id, state, created_at, fingerprint").eq("source_key", sourceStateKey()).order("created_at", { ascending: false }).limit(20)
     : { data: [], error: null };
-  const headMissing = normalizedStore?.isMissingSchemaError(headResult.error);
-  const snapshotsMissing = normalizedStore?.isMissingSchemaError(snapshotsResult.error);
-  const closuresMissing = normalizedStore?.isMissingSchemaError(closuresResult.error);
-  const normalizedMissing = Boolean(headMissing || snapshotsMissing || closuresMissing);
+  const normalizedMissing = [headResult, snapshotsResult, closuresResult].some((result) => normalizedStore?.isMissingSchemaError(result.error));
   const normalizedError = [headResult.error, snapshotsResult.error, closuresResult.error, activeSnapshotResult.error]
     .find((error) => error && !normalizedStore?.isMissingSchemaError(error));
   const cabecera = window.FinanceRecoveryGuide.headAfterLoad({ pendingRecord: durableResumeRecord, known: Boolean(normalizedStore && !headResult.error), snapshotId: headResult.data?.snapshot_id });
@@ -4693,14 +4691,8 @@ async function loadRemoteStateOnce() {
     closuresResult.data.forEach((row) => {
       if (closureOperations.some((item) => item.id === row.id)) return;
       closureOperations.push({
-        schemaId: "finance-month-close-v1",
-        id: row.id,
-        monthKey: row.month_key,
-        status: "closed",
-        closedAt: row.closed_at,
-        reason: row.reason || "Cierre mensual confirmado",
-        snapshotId: row.snapshot_id,
-        actuals: { income: {}, expense: {} },
+        schemaId: "finance-month-close-v1", id: row.id, monthKey: row.month_key, status: "closed", closedAt: row.closed_at,
+        reason: row.reason || "Cierre mensual confirmado", snapshotId: row.snapshot_id, actuals: { income: {}, expense: {} },
       });
     });
     authoritative.state = {
@@ -4709,14 +4701,22 @@ async function loadRemoteStateOnce() {
     };
   }
 
+  // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
+  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision;
+  if (!durableResumeRecord && authoritative.state && revisionAhora > alEmpezar.revision && alEmpezar.datos === normalizedStore?.inputsKey(appStatePayload())) {
+    await queue.hydrateWhenIdle({}); await ensureDurableOutbox().remove(durableOutboxId()); // se pidió guardar, pero no cambió nada
+  } else if (!durableResumeRecord && authoritative.state && revisionAhora > alEmpezar.revision) {
+    if (authoritative.cloudHead.known && alEmpezar.datos === normalizedStore?.inputsKey(authoritative.state)) {
+      ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); return queueRemoteSave();
+    }
+    durableResumeRecord = await stageDurableRemoteSave(revisionAhora);
+    cabecera.conflict = true;
+  }
   if (durableResumeRecord) {
-    const queue = ensureRemoteSaveQueue();
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
     if (cabecera.conflict) {
       const conflict = Object.assign(new Error("Otra sesión publicó cambios desde la última copia local."), {
-        code: "REMOTE_WRITE_CONFLICT",
-        retryable: false,
-      });
+        code: "REMOTE_WRITE_CONFLICT", retryable: false });
       await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0, lastError: conflict });
       updateSyncUi("Hay cambios locales pendientes y la nube contiene otra revisión. La copia local sigue activa; revisa el conflicto antes de sincronizar.", "warn");
     } else {
@@ -22361,7 +22361,7 @@ async function undoLastImportBatch() {
     applyPersistedPayload(next);
     if (undoneInbox) dataInbox = dataInbox.map((item) => item.id === undoneInbox.id ? { ...undoneInbox, status: "undone", step: "undone", undoneAt: new Date().toISOString(), undoReason: reason } : item);
     if (previousReceipt && !updateReceipts.some((item) => item.id === previousReceipt.id)) updateReceipts.push({ ...previousReceipt, undoneAt: new Date().toISOString(), undoReason: reason });
-    saveLocalSnapshot(); refreshFromPersistedState(); renderE11bStatus();
+    saveLocalSnapshot(); refreshFromPersistedState(); renderE11bStatus(); if (remoteUser && !remoteHeadKnown) queueRemoteSave(); // sin nube aplicada, que lo pendiente de subir también quede deshecho
     showImportLog("Importación deshecha", "Se creó una revisión nueva; el lote y su estado anterior siguen en el historial.");
   } catch (error) { showImportLog("No se pudo deshacer", `${error.message}. Vuelve a intentarlo; si persiste, comprueba tu conexión y recarga la página.`, "danger"); }
 }
