@@ -130,7 +130,7 @@ propietario. Nada de esto se ha construido.
 datos pasa `EUR` por esa decisión; el clasificador sigue sin suponer ninguna. **Contrato A, sin cambios.** La cuenta se resuelve con C: se propone y el
 hogar la confirma por seguro y por partida **en ese mes**: una partida puede llevar dos seguros, cada uno de su cuenta.
 
-Funciones puras en `canonical-vencimientos.js`. **Siguen sin cargarse en ninguna pantalla y sin guardar nada.**
+Funciones puras en `canonical-vencimientos.js`: no guardan nada. Las usa y guarda el resultado la pantalla (abajo).
 
 | Función | Qué hace |
 |---|---|

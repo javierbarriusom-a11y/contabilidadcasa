@@ -107,7 +107,7 @@ test("si el importe cambia o el último cargo sale de otra cuenta deja de estar 
   await confirmar();
   await page.evaluate(() => { insurancePolicies()[0].premium = 430; saveScenarioSettings(); });
   await repintar();
-  await expect(hueco(page)).toContainText(/Lo confirmasteis, pero ya no coincide: 410\s€ en el plan y 430\s€ en el seguro\./);
+  await expect(hueco(page)).toContainText(/Lo confirmasteis, pero ya no coincide: 410\s€ en la partida y 430\s€ en el seguro\./);
   await foto(page, "5-importe");
   await hueco(page).getByRole("button", { name: "Quitar la confirmación" }).click();
   await expect(hueco(page)).toContainText("Sin confirmar");
@@ -130,6 +130,20 @@ test("sin pago parecido lo dice y lleva al plan; dos seguros no comparten pago; 
   await expect(hueco(page)).toContainText("No se pueden leer las confirmaciones guardadas. No se ha cambiado nada.");
   await expect(hueco(page).getByRole("button")).toHaveCount(0);
   expect(await vinculos(page)).toEqual({ version: 9 });
+  // Cada causa, con su nombre y sin aconsejar borrar un seguro: con el identificador repetido, quitar uno quita los dos.
+  const ver = (cambio) => page.evaluate((c) => {
+    scenarioSettings.vencimientoVinculos = { version: 1, vinculos: [{ origen: { tipo: "objetivo", id: "vida", mes: "2027-09" }, destino: { serie: "x|y", mes: "2027-09" } }], cuentas: [] };
+    if (c === "repetido") insurancePolicies().find((p) => p.id === "segunda").id = "hogar";
+    if (c === "sin-prevision") canonicalDailyEngineRuns = { base: null, active: null, planned: null };
+    mapaPagosSeguros(qs("mapaPagosCuerpo"));
+    seguroIncluidoPintar(document);
+  }, cambio);
+  await ver("otro-tipo");
+  await expect(hueco(page, "vida"), "un vínculo de otro tipo no es suyo").toContainText("No hay ningún pago parecido");
+  await ver("repetido");
+  await expect(hueco(page)).toContainText("hay otro seguro guardado con el mismo identificador. No borréis ninguno");
+  await ver("sin-prevision");
+  await expect(hueco(page, "vida")).toContainText("Todavía no se puede comprobar: la previsión no está calculada.");
 });
 
 const confirmarHogar = async (page, id = "hogar", nombre = /Seguro hogar/, cuenta = "CaixaBank") => {
@@ -164,6 +178,7 @@ test("deshacer no borra lo que haya llegado después, y desde el Laboratorio en 
   const nube = await page.evaluate(() => { const v = structuredClone(scenarioSettings.vencimientoVinculos); v.cuentas.push({ tipo: "seguro", id: "de-la-nube", mes: "2027-05", cuenta: "CaixaBank", visto: { fecha: "", cuenta: "" } }); scenarioSettings.vencimientoVinculos = v; return v; });
   await page.getByRole("button", { name: "Deshacer" }).click();
   expect(await vinculos(page)).toEqual(nube);
+  await expect(hueco(page), "a la vista, no solo para el lector de pantalla").toContainText("No se ha deshecho: las confirmaciones han cambiado después.");
   await page.evaluate(() => { laboratorioReadOnlySession = "plan"; });
   await hueco(page).getByRole("button", { name: "Quitar la confirmación" }).click();
   expect(await vinculos(page), "solo lectura").toEqual(nube);
