@@ -58,7 +58,7 @@ test("N98 · deshacer pone la hoja de antes y quita la que no existía (con sus 
 
 test("N98 · se carga justo tras «Solo mirar», antes de app.js, tras la bandera; deshacer usa el guardado de la app", () => {
   const html = read("index.html");
-  assert.ok(html.indexOf('<script defer src="historial.js?v=20261208n98"></script>') > html.indexOf("solo-mirar.js?v="));
+  assert.ok(html.indexOf('<script defer src="historial.js?v=20261208n98-todo1"></script>') > html.indexOf("solo-mirar.js?v="));
   assert.ok(html.indexOf("historial.js?v=") < html.indexOf('<script defer src="app.js'));
   assert.match(read("tools/build-public-site.mjs"), /^ {2}"historial\.js",$/m);
   assert.match(read("service-worker.js"), /^ {2}"\.\/historial\.js",$/m);

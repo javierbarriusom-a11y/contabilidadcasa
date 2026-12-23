@@ -824,17 +824,75 @@ async function handleDatosImportarConfirmar() {
     confirmLabel: "Incorporar",
   });
   if (!motivo) return;
+  datosImportarIncorporar(session, motivo);
+}
+
+// Lleva el foco al primero que se vea y lo centra: a 390 px, el navegador lo dejaba tapado por la barra de abajo.
+function datosImportarEnfocar(...selectores) {
+  queueMicrotask(() => {
+    const el = selectores.flatMap((s) => [...document.querySelectorAll(s)]).find((x) => x.offsetParent);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "center" });
+  });
+}
+
+// Todo o nada (22/12/2026, importar-aparte.js): si no se puede guardar, no cambia nada, la revisión sigue abierta y se dice junto al botón.
+function datosImportarIncorporar(session, motivo) {
+  let result;
+  delete session.fallo;
   if (datosImportarRepetidosPendientes(session)) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
     session.step = 3;
     renderDatosImportar();
+    datosImportarEnfocar("[data-imp-rep-tarjeta] input");
     return;
   }
-  const result = datosImportarApply(session, { motivo });
+  try {
+    result = globalThis.FinanceImportarAparte.importar(() => datosImportarApply(session, { motivo }));
+  } catch (error) {
+    if (error?.name !== "NoGuardado") throw error;
+    console.error(error.cause || error);
+    session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
+    renderDatosImportar();
+    datosImportarEnfocar("[data-importar-fallo] button", "[data-importar-fallo]");
+    return;
+  }
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
   datosImportarSession = null;
   datosImportarLastResult = { ...result, fileName: session.fileMeta.fileName };
   renderDatosImportar();
   announceStatus(`Importación confirmada: ${result.imported} ${result.imported === 1 ? "movimiento incorporado" : "movimientos incorporados"}.`);
+}
+
+const datosImportarDecisiones = (session) => JSON.stringify(session.rows.map((row) => [row.decision, row.duplicateDecision, row.repetido, row.soloUno]));
+
+const DATOS_IMPORTAR_FALLO = {
+  sinPreparar: "La app no ha podido procesar este extracto. No se ha aplicado ningún cambio. Repetirlo no lo arreglará: conserva el archivo y avisa de este fallo.",
+  noGuardado: "No se pudo guardar el extracto en este dispositivo. No se ha aplicado ningún cambio. Conserva el archivo y vuelve a intentarlo.",
+  sinComprobar: "No se pudo comprobar si el extracto quedó guardado. No lo importes otra vez todavía: recarga la página y mira en Movimientos si está.",
+  sinAlmacen: "Este navegador no permite guardar el extracto con seguridad. Puedes revisarlo aquí, pero no importarlo. Abre la app en otro navegador o fuera del modo privado.",
+};
+
+// Lo que impide importar, para las dos caras del asistente. null: nada.
+function datosImportarImpedimento(session) {
+  if (session.fallo?.revertido && !session.fallo.prohibido && session.fallo.decisiones !== datosImportarDecisiones(session)) delete session.fallo; // han cambiado las filas: vuelve el botón normal, con sus bloqueos
+  if (!globalThis.FinanceImportarAparte?.disponible() || (session.fallo?.revertido && session.fallo.prohibido)) return { titulo: "Solo revisión", estado: "No se puede importar", texto: DATOS_IMPORTAR_FALLO.sinAlmacen, botones: "" };
+  if (!session.fallo) return null;
+  const boton = (accion, texto, clase) => `<button type="button" class="e19-btn ${clase}" data-importar-fallo-accion="${accion}">${texto}</button>`;
+  if (session.fallo.preparando) return { titulo: "Extracto", estado: "Sin importar", texto: DATOS_IMPORTAR_FALLO.sinPreparar, botones: boton("cancelar", "Cancelar", "e19-btn-secondary") };
+  return session.fallo.revertido
+    ? { titulo: "Extracto", estado: "Sin guardar", texto: DATOS_IMPORTAR_FALLO.noGuardado, botones: `${boton("reintentar", "Reintentar", "e19-btn-primary")} ${boton("cancelar", "Cancelar", "e19-btn-secondary")}` }
+    : { titulo: "Extracto", estado: "Sin comprobar", texto: DATOS_IMPORTAR_FALLO.sinComprobar, botones: boton("recargar", "Recargar", "e19-btn-primary") };
+}
+
+function handleDatosImportarFallo(event) {
+  const accion = event.target.closest?.("[data-importar-fallo-accion]")?.dataset.importarFalloAccion;
+  const session = datosImportarSession;
+  if (!accion || !session?.fallo) return;
+  if (accion === "recargar") { window.location.reload(); return; }
+  if (accion === "reintentar") { datosImportarIncorporar(session, session.fallo.motivo); return; }
+  delete session.fallo; // «Cancelar»: vuelve a la revisión, con el extracto y las decisiones como estaban
+  renderDatosImportar();
+  queueMicrotask(() => [...document.querySelectorAll(`[data-imp-v2-importar], #${datosImportarTarget().confirmId}`)].find((boton) => boton.offsetParent)?.focus());
 }
 
 function renderDatosImportarStep4() {
@@ -864,6 +922,14 @@ function renderDatosImportarStep4() {
       : `<p class="e19-kpi-note">Ningún real cambiaría con las decisiones actuales.</p>`}
     ${datosImportarBalanceOfferHtml(session)}
     <button type="button" class="e19-btn e19-btn-primary" id="${target.confirmId}">Incorporar al plan</button>`;
+  const impedimento = datosImportarImpedimento(session);
+  if (impedimento) {
+    const boton = qs(target.confirmId);
+    boton.insertAdjacentHTML("beforebegin", `<div class="datos-importar-fallo"${globalThis.impV2Active?.() ? "" : ' role="alert"'} tabindex="-1" data-importar-fallo><p><strong>${impedimento.estado}.</strong> ${impedimento.texto}</p>${impedimento.botones}</div>`);
+    panel.querySelector("[data-importar-fallo]").addEventListener("click", handleDatosImportarFallo);
+    boton.disabled = true;
+    boton.hidden = Boolean(impedimento.botones);
+  }
   wireDatosImportarBalanceOffer(session); // WP-26 · ND-02 (registrar-ui.js)
   qs(target.confirmId)?.addEventListener("click", handleDatosImportarConfirmar);
   datosImportarUpdateBar();

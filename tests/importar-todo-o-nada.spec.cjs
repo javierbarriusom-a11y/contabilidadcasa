@@ -1,0 +1,237 @@
+"use strict";
+// Importar guarda todo o nada (22/12/2026, docs/IMPORTACION_APARTE.md), por la pantalla y con el navegador lleno de verdad. Datos INVENTADOS.
+const { test, expect } = require("@playwright/test");
+const CSV = "Fecha;Concepto;Importe;Saldo\n10/12/2026;SUPERMERCADO FICTICIO;-61,30;938,70\n12/12/2026;CAFETERIA FICTICIA;-3,20;935,50\n";
+const NO_GUARDADO = "No se pudo guardar el extracto en este dispositivo. No se ha aplicado ningún cambio. Conserva el archivo y vuelve a intentarlo.";
+const listo = (page) => page.waitForFunction(() => typeof datosImportarApply === "function" && canonicalDailyEngineRuns.active?.rows?.length);
+const ver = (page) => page.evaluate(() => ({ movimientos: baseData.transactions.filter((t) => /FICTICI/.test(t.movement)).length, lotes: importBatches.length, reglas: Object.keys(movementMappings).length,
+  huellas: datosImportarLoadAppliedHashes().length, disco: Object.fromEntries(Object.entries({ ...localStorage }).filter(([k]) => k !== "finance-e18-local-health" && k !== "relleno").sort()) }));
+
+async function revisar(page, tema = "") {
+  await page.goto(`/index.html${tema}#registrar`);
+  await listo(page);
+  await page.locator('[data-registrar-tab="import"]').click();
+  await page.setInputFiles("#registrarImportFileInput", { name: "extracto-ficticio.csv", mimeType: "text/csv", buffer: Buffer.from(CSV) });
+  await page.evaluate(() => { globalThis.requestOperationConfirmation = async () => ({ reason: "Prueba ficticia" }); });
+}
+/** Ocupa todo el sitio que queda, hasta el último carácter. */
+const llenar = (page) => page.evaluate(() => {
+  let texto = "";
+  for (let paso = 4 * 1024 * 1024; paso >= 1; paso = Math.floor(paso / 2)) { try { localStorage.setItem("relleno", texto + "x".repeat(paso)); texto += "x".repeat(paso); } catch { /* no cabe: medio paso */ } }
+});
+
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  test(`sin sitio no cambia nada y se dice junto al botón; con sitio, «Reintentar» importa una vez, a ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(e.message));
+    await revisar(page);
+    const importar = page.locator("[data-imp-v2-importar]");
+    await page.selectOption("#importarV2Cuenta", { index: 1 });
+    await page.waitForTimeout(1500); // lo que la app aplaza al leer el fichero
+    await llenar(page);
+    const antes = await ver(page);
+    await importar.click();
+    const aviso = page.locator("#importarV2 [data-importar-fallo]");
+    await expect(aviso).toContainText(NO_GUARDADO);
+    await expect(aviso).toHaveAttribute("role", "alert");
+    await expect(importar).toHaveCount(0);
+    await expect(aviso.getByRole("button", { name: "Reintentar" })).toBeFocused();
+    expect(await ver(page)).toEqual(antes);
+    expect(antes.lotes).toBe(0);
+    for (const nombre of ["Reintentar", "Cancelar"]) expect((await aviso.getByRole("button", { name: nombre }).boundingBox()).height).toBeGreaterThanOrEqual(width === 390 ? 44 : 36);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+    // Reintentar sin sitio: lo mismo otra vez. Cancelar: la revisión, con su cuenta elegida.
+    await aviso.getByRole("button", { name: "Reintentar" }).click();
+    await expect(aviso).toContainText(NO_GUARDADO);
+    expect(await ver(page)).toEqual(antes);
+    await aviso.getByRole("button", { name: "Cancelar" }).click();
+    await expect(aviso).toHaveCount(0);
+    await expect(importar).toBeFocused();
+    await expect(page.locator("#importarV2Cuenta")).not.toHaveValue("");
+
+    await importar.click();
+    await page.evaluate(() => localStorage.removeItem("relleno"));
+    await aviso.getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.locator("#importarV2")).toContainText("2 movimientos importados");
+    const hecho = async () => { const { movimientos, lotes, huellas } = await ver(page); return [movimientos, lotes, huellas]; };
+    expect(await hecho()).toEqual([2, 1, 1]);
+    await page.reload(); await listo(page);
+    expect(await hecho()).toEqual([2, 1, 1]);
+    expect(errores).toEqual([]);
+  });
+}
+
+test("falle la escritura que falle, el disco y la memoria quedan como estaban", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(() => {
+    const foto = () => JSON.stringify([Object.entries({ ...localStorage }).sort(), baseData, importBatches, movementMappings, expenseActuals, state]);
+    const antes = foto();
+    const poner = Storage.prototype.setItem;
+    const malos = [];
+    let k = 1;
+    for (; k < 60; k += 1) {
+      let n = 0;
+      Storage.prototype.setItem = function (clave, valor) { n += 1; if (n === k) throw new DOMException("lleno", "QuotaExceededError"); return poner.call(this, clave, valor); };
+      let error = null;
+      try { FinanceImportarAparte.importar(() => { const x = datosImportarApply(datosImportarSession, { motivo: "Prueba" }); return { terminar: () => x }; }); } catch (e) { error = e; }
+      Storage.prototype.setItem = poner;
+      if (!error) break;
+      if (error.name !== "NoGuardado" || !error.revertido || foto() !== antes) malos.push([k, error.name, error.revertido]);
+    }
+    return { malos, escrituras: k - 1 };
+  });
+  expect(r.malos).toEqual([]);
+  expect(r.escrituras).toBeGreaterThan(5);
+});
+
+test("si ni siquiera se puede volver atrás, no se afirma que no haya cambiado nada", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const poner = Storage.prototype.setItem;
+    let n = 0;
+    Storage.prototype.setItem = function (clave, valor) { n += 1; if (n > 3) throw new DOMException("denegado", "SecurityError"); return poner.call(this, clave, valor); };
+  });
+  await page.locator("[data-imp-v2-importar]").click();
+  const aviso = page.locator("#importarV2 [data-importar-fallo]");
+  await expect(aviso).toContainText("No se pudo comprobar si el extracto quedó guardado");
+  await expect(aviso).not.toContainText("No se ha aplicado");
+  await expect(aviso.getByRole("button")).toHaveText(["Recargar"]);
+});
+
+test("sin almacén en el navegador se puede revisar, pero no importar", async ({ page }) => {
+  await page.addInitScript(() => { Storage.prototype.getItem = () => { throw new DOMException("denegado", "SecurityError"); }; Storage.prototype.setItem = () => { throw new DOMException("denegado", "SecurityError"); }; });
+  await revisar(page);
+  const pantalla = page.locator("#importarV2");
+  await expect(pantalla.locator("[data-importar-fallo]")).toContainText("Este navegador no permite guardar el extracto con seguridad.");
+  await expect(pantalla).toContainText("SUPERMERCADO FICTICIO");
+  await expect(pantalla.getByRole("button", { name: "Importar", exact: true })).toBeDisabled();
+});
+
+test("el asistente de siempre da el mismo aviso y también reintenta", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  await page.locator("[data-imp-v2-clasico]").click();
+  await page.evaluate(() => { datosImportarSession.step = 4; renderDatosImportar(); });
+  await llenar(page);
+  await page.getByRole("button", { name: "Incorporar al plan" }).click();
+  const aviso = page.locator("[data-importar-fallo]").filter({ visible: true }).last();
+  await expect(aviso).toContainText(NO_GUARDADO);
+  await expect(page.locator('[data-importar-fallo][role="alert"]'), "con las dos vistas abiertas se anuncia una vez").toHaveCount(1);
+  await page.evaluate(() => localStorage.removeItem("relleno"));
+  await aviso.getByRole("button", { name: "Reintentar" }).click();
+  await expect.poll(() => page.evaluate(() => importBatches.length)).toBe(1);
+});
+
+test("con el historial de cambios encendido (?v3=1) la vuelta atrás también cabe, y al importar se anota una vez", async ({ page }) => {
+  await page.goto("/index.html?v3=1#registrar");
+  await listo(page);
+  await page.locator('[data-registrar-tab="import"]').click();
+  await page.evaluate(() => { movementMappings["ficticia previa"] = { kind: "expense", rowKey: seriesKeyForRow(availableSeriesRows("expense")[0]), updatedAt: "2026-12-01T09:00:00.000Z" }; saveMovementMappings(); });
+  const filas = Array.from({ length: 25 }, (_, i) => `${String((i % 20) + 1).padStart(2, "0")}/12/2026;COMERCIO FICTICIO ${i};-${i + 1},00;`).join("\n");
+  await page.setInputFiles("#registrarImportFileInput", { name: "extracto-ficticio.csv", mimeType: "text/csv", buffer: Buffer.from(`Fecha;Concepto;Importe;Saldo\n${filas}\n`) });
+  await page.locator("[data-imp-v2-importar]").waitFor();
+  await page.evaluate(() => { const rowKey = seriesKeyForRow(availableSeriesRows("expense")[0]); datosImportarSession.rows.slice(0, 5).forEach((row) => { row.decision = { tipo: "otra-partida", rowKey }; }); datosImportarPersistDraft(); });
+  await page.waitForTimeout(1500);
+  await llenar(page);
+  const intentar = () => page.evaluate(() => {
+    const disco = () => JSON.stringify(Object.entries({ ...localStorage }).sort());
+    const antes = disco();
+    try { FinanceImportarAparte.importar(() => datosImportarApply(datosImportarSession, { motivo: "Prueba" })); return { hecho: true }; } catch (e) { return { nombre: e.name, revertido: e.revertido, igual: disco() === antes }; }
+  });
+  expect(await intentar()).toEqual({ nombre: "NoGuardado", revertido: true, igual: true });
+  await page.evaluate(() => localStorage.removeItem("relleno"));
+  const lineas = () => page.evaluate(() => JSON.parse(localStorage.getItem("historial-cambios") || "[]").filter((l) => l.almacen === "movementMappings").length);
+  const previas = await lineas();
+  expect(await intentar()).toEqual({ hecho: true });
+  expect(await lineas()).toBeGreaterThan(previas);
+});
+
+test("un error de la app no se presenta como falta de sitio ni invita a repetir", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  const antes = await ver(page);
+  await page.evaluate(() => { globalThis.applyMovementMappingsToActuals = () => { throw new TypeError("fallo ficticio"); }; });
+  await page.locator("[data-imp-v2-importar]").click();
+  const aviso = page.locator("#importarV2 [data-importar-fallo]");
+  await expect(aviso).toContainText("La app no ha podido procesar este extracto. No se ha aplicado ningún cambio.");
+  await expect(aviso.getByRole("button")).toHaveText(["Cancelar"]);
+  expect(await ver(page)).toEqual(antes);
+});
+
+test("si el navegador deja leer pero no escribir, queda en solo revisión", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("denegado", "SecurityError"); }; });
+  await page.locator("[data-imp-v2-importar]").click();
+  const aviso = page.locator("#importarV2 [data-importar-fallo]");
+  await expect(aviso).toContainText("Este navegador no permite guardar el extracto con seguridad.");
+  await expect(aviso).toBeFocused();
+  await page.evaluate(() => { datosImportarSession.rows[0].duplicateDecision = "duplicado"; renderDatosImportar(); });
+  await expect(aviso, "cambiar una fila no lo arregla").toBeVisible();
+  await expect(page.locator("#importarV2").getByRole("button", { name: "Importar", exact: true })).toBeDisabled();
+});
+
+test("cambiar las filas con el aviso abierto devuelve el botón normal con sus bloqueos", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  await llenar(page);
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2 [data-importar-fallo]")).toBeVisible();
+  await page.evaluate(() => { datosImportarSession.rows.forEach((row) => { row.duplicateDecision = "duplicado"; }); renderDatosImportar(); });
+  await expect(page.locator("#importarV2 [data-importar-fallo]")).toHaveCount(0);
+  await expect(page.locator("[data-imp-v2-importar]")).toBeDisabled();
+});
+
+test("si falla el guardado, las respuestas de «¿Ya los tienes?» y «Guardar solo uno» se conservan; al cambiarlas vuelve el botón normal", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await revisar(page);
+  const fila = "12/12/2026;CAFETERIA FICTICIA;-3,20\n";
+  const cargar = async (filas) => { // sin saldo: con saldo la app reconoce lo guardado y no pregunta
+    await page.locator("#importarV2 [data-imp-v2-otro]").click();
+    await page.setInputFiles("#registrarImportFileInput", { name: "otro.csv", mimeType: "text/csv", buffer: Buffer.from(`Fecha;Concepto;Importe\n${filas}`) });
+  };
+  await cargar(fila);
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2")).toContainText("1 movimiento importado");
+  await cargar(`${fila}14/12/2026;PAN FICTICIO;-2,00\n14/12/2026;PAN FICTICIO;-2,00\n`);
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  const dudosas = page.locator('#importarV2 [data-imp-rep-tarjeta="dudosas"]');
+  const mismo = dudosas.getByRole("radio", { name: /Es el mismo/ });
+  await mismo.check();
+  await page.waitForTimeout(1500);
+  await llenar(page);
+  await page.locator("[data-imp-v2-importar]").click();
+  const aviso = page.locator("#importarV2 [data-importar-fallo]");
+  await expect(aviso).toContainText(NO_GUARDADO);
+  await expect(mismo).toBeChecked();
+  const tapado = () => aviso.getByRole("button", { name: "Reintentar" }).evaluate((b) => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 2)); });
+  await expect.poll(tapado, "la barra de abajo no tapa «Reintentar» (el desplazamiento es suave)").toBe(false);
+  await page.evaluate(() => localStorage.removeItem("relleno"));
+  await page.locator('#importarV2 [data-imp-rep-tarjeta="identicos"]').getByRole("radio", { name: /Guardar solo uno/ }).check();
+  await expect(aviso).toHaveCount(0);
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2")).toContainText("importado");
+  expect(await page.evaluate(() => baseData.transactions.filter((t) => /FICTICI/.test(t.movement)).map((t) => t.movement).sort())).toEqual(["CAFETERIA FICTICIA", "PAN FICTICIO"]);
+});
+
+test("reintentar cuando lo guardado ha cambiado: no importa, y el foco va a la pregunta nueva", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await revisar(page);
+  await page.locator("#importarV2 [data-imp-v2-otro]").click();
+  await page.setInputFiles("#registrarImportFileInput", { name: "otro.csv", mimeType: "text/csv", buffer: Buffer.from("Fecha;Concepto;Importe\n12/12/2026;CAFETERIA FICTICIA;-3,20\n") });
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  await page.waitForTimeout(1500);
+  await llenar(page);
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2 [data-importar-fallo]")).toContainText(NO_GUARDADO);
+  await page.evaluate(() => { localStorage.removeItem("relleno"); baseData.transactions = [...baseData.transactions, { ...datosImportarSession.rows[0].transaction, account: "CaixaBank" }]; });
+  await page.locator("#importarV2").getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.locator('#importarV2 [data-imp-rep-tarjeta="dudosas"] input').first()).toBeFocused();
+  await expect(page.locator("[data-imp-v2-importar]")).toBeDisabled();
+  expect((await ver(page)).lotes).toBe(0);
+});

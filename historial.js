@@ -235,6 +235,32 @@
   let pendiente = null; // { t, i } de la línea que pide segunda pulsación
   let aviso = null; // { t, i, texto } de la línea que no se pudo deshacer desde aquí
 
+  let juntando = null; // escrituras de un guardado «todo o nada» en marcha: [almacén, antes, después]
+
+  function guardarLineas(storage, escrituras) {
+    try {
+      const lineas = escrituras.reduce((lista, [almacen, antes, despues]) => anotar(lista, almacen, antes, despues, Date.now()), leerLineas(storage));
+      // Vuelve a pasar por la envoltura, pero su clave no es de un almacén vigilado: no se anota a sí misma.
+      storage.setItem(CLAVE_HISTORIAL, JSON.stringify(lineas));
+      root.document && repintar(root.document);
+    } catch {
+      /* el historial nunca impide guardar */
+    }
+  }
+
+  // Un guardado «todo o nada» (importar-aparte.js): se anota al terminar bien. Si falla, nada; así el historial no ocupa el sitio que hace falta para volver atrás.
+  function juntar(storage, guardar) {
+    juntando = [];
+    let escrituras;
+    try {
+      guardar();
+      escrituras = juntando;
+    } finally {
+      juntando = null;
+    }
+    if (escrituras.length) guardarLineas(storage, escrituras);
+  }
+
   function envolver(storageProto, storage) {
     if (!storageProto || original) return;
     original = storageProto.setItem;
@@ -243,14 +269,8 @@
       const antes = almacen ? this.getItem(clave) : null;
       original.call(this, clave, valor);
       if (!almacen || !tocado) return;
-      try {
-        const lineas = anotar(leerLineas(this), almacen, antes, String(valor), Date.now());
-        // Vuelve a pasar por la envoltura, pero su clave no es de un almacén vigilado: no se anota a sí misma.
-        storage.setItem(CLAVE_HISTORIAL, JSON.stringify(lineas));
-        root.document && repintar(root.document);
-      } catch {
-        /* el historial nunca impide guardar */
-      }
+      const escritura = [almacen, antes, String(valor)];
+      if (juntando) juntando.push(escritura); else guardarLineas(storage, [escritura]);
     };
   }
 
@@ -440,5 +460,5 @@
 
   if (root && root.document && typeof module === "undefined") iniciar(root.document);
 
-  return { CLAVE: CLAVE_HISTORIAL, MAX_LINEAS, MAX_DIAS, FUNDIR_MS, WATCH, almacenDe, diferencias, anotar, podar, fraseLinea, valorTexto, deshacible, valorEn, ponerEn, iniciar };
+  return { CLAVE: CLAVE_HISTORIAL, MAX_LINEAS, MAX_DIAS, FUNDIR_MS, WATCH, almacenDe, diferencias, anotar, podar, fraseLinea, valorTexto, deshacible, valorEn, ponerEn, juntar, iniciar };
 });
