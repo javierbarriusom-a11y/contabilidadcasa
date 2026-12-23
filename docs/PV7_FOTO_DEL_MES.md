@@ -16,9 +16,9 @@
 - Es la que enseña la app (trayectoria activa del motor diario), con los días movidos. Con «Prudente» o «Ahorro alto» puestos no se toma: son una capa temporal. F2 congela lo antes posible: son dos preguntas distintas y no se mezclan.
 - Quedan fuera el gasto variable repartido, los traspasos y los proyectos: no tienen clave de partida.
 - Se toma al abrir, tras la nube, y al salir de la app o volver a ella. **Límite:** si la app se cierra de golpe tras un cambio y no se vuelve a abrir antes del día 1, vale la foto anterior. Al elegir la versión de la nube se rehace con lo elegido.
-- **Nunca pide una subida.** Se guarda en el dispositivo y viaja con el siguiente guardado. La primera versión sí la pedía, y con el diálogo de «dos versiones» abierto pisaba en la nube lo del otro equipo (lo encontró la revisión).
+- **Nunca pide una subida.** Se guarda en el dispositivo y viaja con el siguiente guardado, también si al llegar la nube se conserva la de este dispositivo por ser más tardía. La primera versión sí la pedía, y con el diálogo de «dos versiones» abierto pisaba en la nube lo del otro equipo (lo encontró la revisión).
 - Almacén `foto-mes`, en la copia y la nube: clave de partida, fecha, importe y confianza. La clave de una asignación personal incluye el nombre de la persona, como en `personal-allowances`, que ya va en esa copia. 24 meses, unos 3 KB por mes.
-- Dos dispositivos: unión por mes y, en el mismo mes, la foto más tardía. Nunca se fusionan dos hogares.
+- Dos dispositivos: unión por mes y, en el mismo mes, la foto más tardía. Nunca se fusionan dos hogares. Si se elige la nube y no trae la foto de un mes ya empezado, se conserva la de este dispositivo; y si llega con «Prudente» puesto, la del mes que viene no se rehace hasta volver a «Base».
 
 ## Lo que falta (con aprobación visual del propietario)
 
