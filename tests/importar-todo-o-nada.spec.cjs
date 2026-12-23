@@ -185,3 +185,33 @@ test("cambiar las filas con el aviso abierto devuelve el botón normal con sus b
   await expect(page.locator("#importarV2 [data-importar-fallo]")).toHaveCount(0);
   await expect(page.locator("[data-imp-v2-importar]")).toBeDisabled();
 });
+
+test("si falla el guardado, las respuestas de «¿Ya los tienes?» y «Guardar solo uno» se conservan; al cambiarlas vuelve el botón normal", async ({ page }) => {
+  await revisar(page);
+  const fila = "12/12/2026;CAFETERIA FICTICIA;-3,20\n";
+  const cargar = async (filas) => { // sin saldo: con saldo la app reconoce lo guardado y no pregunta
+    await page.locator("#importarV2 [data-imp-v2-otro]").click();
+    await page.setInputFiles("#registrarImportFileInput", { name: "otro.csv", mimeType: "text/csv", buffer: Buffer.from(`Fecha;Concepto;Importe\n${filas}`) });
+  };
+  await cargar(fila);
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2")).toContainText("1 movimiento importado");
+  await cargar(`${fila}14/12/2026;PAN FICTICIO;-2,00\n14/12/2026;PAN FICTICIO;-2,00\n`);
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  const dudosas = page.locator('#importarV2 [data-imp-rep-tarjeta="dudosas"]');
+  const mismo = dudosas.getByRole("radio", { name: /Es el mismo/ });
+  await mismo.check();
+  await page.waitForTimeout(1500);
+  await llenar(page);
+  await page.locator("[data-imp-v2-importar]").click();
+  const aviso = page.locator("#importarV2 [data-importar-fallo]");
+  await expect(aviso).toContainText(NO_GUARDADO);
+  await expect(mismo).toBeChecked();
+  await page.evaluate(() => localStorage.removeItem("relleno"));
+  await page.locator('#importarV2 [data-imp-rep-tarjeta="identicos"]').getByRole("radio", { name: /Guardar solo uno/ }).check();
+  await expect(aviso).toHaveCount(0);
+  await page.locator("[data-imp-v2-importar]").click();
+  await expect(page.locator("#importarV2")).toContainText("importado");
+  expect(await page.evaluate(() => baseData.transactions.filter((t) => /FICTICI/.test(t.movement)).map((t) => t.movement).sort())).toEqual(["CAFETERIA FICTICIA", "PAN FICTICIO"]);
+});

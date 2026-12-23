@@ -41,3 +41,93 @@
   color: var(--e19-muted);
   font-size: var(--e19-text-sm);
 }
+
+/* Cargos repetidos al importar (importar-repetidos-ui.js): en la revisión v2 y en el asistente de siempre, con los dos temas. */
+.imp-rep[data-imp-rep-tarjeta] .imp-rep-opcion.imp-v2-saldo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+}
+
+.imp-rep[data-imp-rep-tarjeta] .imp-rep-opcion.imp-v2-saldo input {
+  flex: none;
+  width: auto;
+  margin-top: 3px;
+}
+
+.imp-rep[data-imp-rep-tarjeta] .imp-rep-opcion.imp-v2-saldo strong,
+.imp-rep[data-imp-rep-tarjeta] .imp-rep-opcion.imp-v2-saldo small {
+  display: block;
+}
+
+.imp-rep[data-imp-rep-tarjeta] .imp-rep-opcion.imp-v2-saldo small {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.imp-rep[data-imp-rep-tarjeta] .imp-rep-opcion.imp-v2-saldo strong {
+  color: var(--e19-ink, inherit);
+  font-size: 14px;
+}
+
+.imp-rep [role="radiogroup"] + .mov-v2-meta {
+  margin-top: 20px;
+}
+
+.imp-rep p,
+.imp-rep li {
+  overflow-wrap: anywhere;
+}
+
+.imp-rep-lista {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.imp-rep-lista .imp-v2-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.imp-rep[data-imp-rep-tarjeta] .imp-rep-lista .imp-v2-opciones .e19-btn {
+  min-height: 44px;
+}
+
+.imp-rep-lista .is-active {
+  border-color: currentColor;
+  font-weight: 700;
+}
+
+#registrarImportPanel .imp-rep,
+#datosImportarPanel .imp-rep {
+  margin-bottom: 16px;
+}
+
+:root:not([data-tema="v2"]) .imp-rep {
+  padding: 16px;
+  border: 1px solid var(--e19-line, #d5d9d6);
+  border-radius: 12px;
+}
+
+:root:not([data-tema="v2"]) .imp-rep .mov-v2-section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:root:not([data-tema="v2"]) .imp-rep .imp-v2-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}

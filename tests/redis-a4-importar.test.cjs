@@ -22,7 +22,7 @@ function sandbox({ session = null, lastResult = null, tema = "v2" } = {}) {
     if (!elements[id]) {
       const classes = new Set();
       const article = { classList: { add: (n) => classes.add(n), remove: (n) => classes.delete(n), contains: (n) => classes.has(n), toggle: (n) => (classes.has(n) ? classes.delete(n) : classes.add(n)) } };
-      elements[id] = { id, hidden: true, innerHTML: "", dataset: {}, addEventListener() {}, closest: () => article, article };
+      elements[id] = { id, hidden: true, innerHTML: "", dataset: {}, addEventListener() {}, querySelectorAll: () => [], closest: () => article, article };
     }
     return elements[id];
   };
@@ -54,6 +54,7 @@ function sandbox({ session = null, lastResult = null, tema = "v2" } = {}) {
   };
   context.globalThis.FinanceCanonicalBalancePulse = { statementContinuity: require("../canonical-balance-pulse.js").statementContinuity };
   vm.createContext(context);
+  vm.runInContext(read("importar-repetidos-ui.js"), context);
   vm.runInContext(imp, context);
   return { context, element, persisted };
 }

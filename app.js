@@ -5821,13 +5821,13 @@ function rowsFromMovementSheet(workbook, sheetName, sourceRank) {
   const rawRows = window.XLSX.utils.sheet_to_json(sheet, { range: headerRow, defval: "", raw: true });
   return rawRows
     .map((row) => {
-      const date = isoFromWorkbookValue(row.Fecha);
+      const date = datosImportarFechaExcel(row.Fecha); // lo que no es una fecha («TOTAL 2026») vuelve tal cual: el importador lo aparta y lo dice
       const amount = parseAmount(row.Importe);
-      if (!date || !row.Movimiento || amount === null) return null;
+      const [concepto, masDatos] = [row.Movimiento, row["Más datos"] || row["Mas datos"]].map((v) => String(v || "").trim());
+      if (!date || amount === null || (!concepto && (!amount || !("Movimiento" in row)))) return null; // sin concepto y con importe es un cargo, si la columna Movimiento existe
       const transaction = {
-        date,
-        valueDate: isoFromWorkbookValue(row["Fecha valor"]) || date,
-        movement: String(row.Movimiento),
+        date, valueDate: [datosImportarFechaExcel(row["Fecha valor"])].find((v) => datosImportarFechaValida({ date: v })) || date,
+        movement: concepto ? String(row.Movimiento) : masDatos || "(sin concepto)",
         details: String(row["Más datos"] || row["Mas datos"] || ""),
         amount: round2(amount),
         balance: parseAmount(row.Saldo),
@@ -21852,8 +21852,8 @@ function transactionIdentity(row) {
     row.valueDate || "",
     normalizedText(row.movement || ""),
     normalizedText(row.details || ""),
-    round2(row.amount || 0),
-    row.balance === null || row.balance === undefined ? "" : round2(row.balance),
+    round2(row.amount || 0), row.balance === null || row.balance === undefined ? "" : round2(row.balance),
+    ...(Number.isInteger(row.ocurrencia) && row.ocurrencia > 1 ? [`#${row.ocurrencia}`] : []), // el segundo cargo idéntico y los siguientes (docs/CARGOS_IDENTICOS.md)
   ].join("|");
 }
 

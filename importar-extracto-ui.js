@@ -118,15 +118,28 @@ function daysBetweenIsoDates(a, b) {
 // lista los dos, son dos movimientos). `context` = { existingIdentities, fileIdentities } (Sets de transactionIdentity).
 function datosImportarDuplicateCandidates(transaction, existingTransactions, windowDays = DATOS_IMPORTAR_DUPLICATE_WINDOW_DAYS, context = {}) {
   const amount = round2(transaction.amount);
-  const ownIdentity = transactionIdentity(transaction);
+  const base = typeof importarRepetidosBase === "function" ? importarRepetidosBase : transactionIdentity; // sin el número de copia
+  const ownIdentity = base(transaction);
+  // Hasta el 23/12/2026, un Excel con la fecha en texto y hora se guardaba con el día y el mes cambiados (5 de enero → 1 de mayo; en Madrid, a veces el día antes).
+  // Mismo concepto, importe y saldo en esa fecha: es el mismo cargo mal fechado, así que se pregunta aunque quede fuera de la ventana.
+  const [year, month, day] = String(transaction.date).split("-");
+  const cruzada = (existing) => Number(day) <= 12 && existing.balance != null && transaction.balance != null && round2(existing.balance) === round2(transaction.balance)
+    && existing.movement === transaction.movement && daysBetweenIsoDates(existing.date, `${year}-${day}-${month}`) <= 1;
   if (context.existingIdentities?.has(ownIdentity)) return [];
   return (existingTransactions || []).filter((existing) => {
-    const identity = transactionIdentity(existing);
-    if (identity === ownIdentity) return false;
-    if (context.fileIdentities?.has(identity)) return false;
-    if (round2(existing.amount) !== amount) return false;
-    return daysBetweenIsoDates(existing.date, transaction.date) <= windowDays;
+    if (round2(existing.amount) !== amount) return false; // lo barato, primero
+    if (daysBetweenIsoDates(existing.date, transaction.date) > windowDays && !cruzada(existing)) return false;
+    const identity = base(existing);
+    return identity !== ownIdentity && !context.fileIdentities?.has(identity);
   });
+}
+
+// Los parecidos se buscan en todas las filas; importarRepetidosSinDuplicado decide después, con la cuenta y las respuestas, en cuáles hay que preguntar:
+// nunca en las que ya estaban guardadas tal cual. Sin esa pieza (pruebas aisladas), se descartan aquí.
+function datosImportarContexto(existing, transactions) {
+  const conPlan = typeof importarRepetidosBase === "function";
+  const base = conPlan ? importarRepetidosBase : transactionIdentity;
+  return { ...(conPlan ? {} : { existingIdentities: new Set(existing.map(base)) }), fileIdentities: new Set(transactions.map(base)) };
 }
 
 // Estado de un movimiento antes de que el usuario decida nada en esta sesión: «regla-previa» si ya
@@ -164,7 +177,7 @@ function datosImportarSuggestionFor(transaction) {
 function datosImportarBuildRows(transactions) {
   const ignored = datosImportarLoadIgnored();
   const existing = baseData.transactions || [];
-  const context = { existingIdentities: new Set(existing.map(transactionIdentity)), fileIdentities: new Set(transactions.map(transactionIdentity)) };
+  const context = datosImportarContexto(existing, transactions);
   return capturaDuplicadosAnotar(transactions.map((transaction, index) => {
     const prior = datosImportarPriorClassification(transaction, ignored);
     return {
@@ -185,7 +198,8 @@ function datosImportarBuildRows(transactions) {
 function datosImportarCounters(rows) {
   const conReglaPrevia = rows.filter((row) => row.prior.status !== "pendiente").length;
   const pidenDecision = rows.filter((row) => row.prior.status === "pendiente").length;
-  const posiblesDuplicados = rows.filter((row) => row.duplicates.length > 0).length;
+  const plan = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows) : null;
+  const posiblesDuplicados = rows.filter((row) => row.duplicates.length > 0 && !(plan && importarRepetidosSinDuplicado(plan, row))).length;
   return { conReglaPrevia, pidenDecision, posiblesDuplicados, total: rows.length };
 }
 
@@ -194,7 +208,8 @@ function datosImportarRowsPendingClassification(rows) {
 }
 
 function datosImportarRowsPendingDuplicate(rows) {
-  return rows.filter((row) => row.duplicates.length > 0 && !row.duplicateDecision);
+  const plan = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows) : null;
+  return rows.filter((row) => row.duplicates.length > 0 && !row.duplicateDecision && !(plan && importarRepetidosSinDuplicado(plan, row)));
 }
 
 // Los movimientos que de verdad entrarían en el plan: todos salvo los que el paso 3 ha marcado
@@ -202,12 +217,16 @@ function datosImportarRowsPendingDuplicate(rows) {
 // M-3: cuando el paso 3 marca un candidato como «distinto» (no duplicado), esa decisión se perdía
 // al fusionar con baseData.transactions — se estampa aquí como duplicateReviewed, la única fuente
 // real que lee el chip «Duplicado revisado» de Movimientos.
+// Las copias extra de un cargo repetido llevan su número, y las descartadas con «Guardar solo uno» no entran (importar-repetidos-ui.js).
 function datosImportarIncludedTransactions(rows, bankAccount = "") {
+  const plan = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows, bankAccount) : null;
   return rows
-    .filter((row) => row.duplicateDecision !== "duplicado")
+    .filter((row) => row.duplicateDecision !== "duplicado" && !plan?.fuera.has(row))
     .map((row) => {
-      const base = row.duplicateDecision === "distinto" ? { ...row.transaction, duplicateReviewed: true } : row.transaction;
-      return bankAccount ? { ...base, account: bankAccount } : base;
+      const transaction = plan ? importarRepetidosConNumero(plan, row) : row.transaction;
+      const base = row.duplicateDecision === "distinto" ? { ...transaction, duplicateReviewed: true } : transaction;
+      const account = bankAccount || plan?.previa.get(row)?.account; // sin elegir cuenta, una que ya estaba conserva la suya
+      return account ? { ...base, account } : base;
     });
 }
 
@@ -343,8 +362,9 @@ function datosImportarApply(session, { motivo }) {
     }
   });
 
-  const capturasSustituidas = capturaDuplicadosAplicar(rows); // WP-53: dentro del lote, para que «Deshacer» devuelva la captura
+  const repetidos = typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(rows, session.fileMeta.bankAccount) : null;
   const incoming = datosImportarIncludedTransactions(rows, session.fileMeta.bankAccount);
+  const capturasSustituidas = capturaDuplicadosAplicar(rows, repetidos ? (row) => transactionIdentity(importarRepetidosConNumero(repetidos, row)) : undefined); // WP-53: dentro del lote, para que «Deshacer» devuelva la captura
   // Ensayo del cierre (29/10/2026): al volver a importar un mes entero, las filas idénticas a otras ya guardadas se funden
   // sin duplicarse (mergeTransactions); se cuentan aparte para no decir «26 importados» cuando entran 4.
   const yaGuardados = new Set((baseData.transactions || []).map(transactionIdentity));
@@ -374,7 +394,7 @@ function datosImportarApply(session, { motivo }) {
   });
   importBatches.push(batch);
 
-  const duplicadosDescartados = rows.filter((row) => row.duplicateDecision === "duplicado").length;
+  const duplicadosDescartados = rows.filter((row) => row.duplicateDecision === "duplicado").length + (repetidos?.fuera.size || 0);
   applyE11bReceipt(session.inboxItem, {
     batchId: batch.id,
     changed: { records: incoming.length, movements: incoming.length, actuals: appliedActuals, balances: balance ? 1 : 0 },
@@ -461,6 +481,8 @@ function datosImportarPersistDraft() {
       transaction: row.transaction,
       decision: row.decision,
       duplicateDecision: row.duplicateDecision,
+      repetido: row.repetido || null,
+      soloUno: Boolean(row.soloUno),
     })),
   });
 }
@@ -474,7 +496,7 @@ function datosImportarRestoreSession() {
   const ignored = datosImportarLoadIgnored();
   const inboxItem = draft.inboxItemId ? dataInbox.find((item) => item.id === draft.inboxItemId) || null : null;
   const existing = baseData.transactions || [];
-  const context = { existingIdentities: new Set(existing.map(transactionIdentity)), fileIdentities: new Set(draft.rows.map((saved) => transactionIdentity(saved.transaction))) };
+  const context = datosImportarContexto(existing, draft.rows.map((saved) => saved.transaction));
   return {
     step: Math.min(4, Math.max(1, Number(draft.step) || 1)),
     fileMeta: draft.fileMeta || { fileName: "", sourceLabel: "", hash: "" },
@@ -489,6 +511,8 @@ function datosImportarRestoreSession() {
         suggestion: prior.status === "pendiente" ? datosImportarSuggestionFor(saved.transaction) : null,
         duplicates,
         decision: saved.decision || null,
+        repetido: saved.repetido || null,
+        soloUno: Boolean(saved.soloUno),
         // Un «duplicado» decidido solo con la regla de antes ya no lo es si no queda candidato (2/11/2026): se libera.
         duplicateDecision: saved.duplicateDecision === "duplicado" && !duplicates.length ? null : saved.duplicateDecision || null,
       };
@@ -503,6 +527,25 @@ function datosImportarShowStep1Note(message, isWarning) {
   note.classList.toggle("is-warn", Boolean(isWarning));
 }
 
+// El CSV ya lo avisa en su panel de lectura; el Excel no tiene ese panel.
+function datosImportarAvisoExcel(transactions, sinFecha) {
+  const n = transactions.filter((row) => row.movement === "(sin concepto)").length;
+  const ejemplos = sinFecha.slice(0, 3).map((row) => `«${row.date.slice(0, 30)} · ${row.movement.slice(0, 40)} · ${money(row.amount, true)}»`).join(", ");
+  return [
+    n ? `${n} ${n === 1 ? "fila sin concepto: se importa" : "filas sin concepto: se importan"} como «(sin concepto)»; el importe es real.` : "",
+    sinFecha.length ? `${sinFecha.length} ${sinFecha.length === 1 ? "fila con fecha no reconocida: no se importa" : "filas con fecha no reconocida: no se importan"} (${ejemplos}${sinFecha.length > 3 ? "…" : ""}).` : "",
+  ].filter(Boolean).join(" ");
+}
+function datosImportarFechaValida(row) {
+  const time = Date.parse(`${row.date}T00:00:00Z`);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === row.date;
+}
+// Las celdas de fecha y las series de Excel, como siempre. Un texto, con el lector estricto del CSV: el del libro adivinaba («TOTAL 2026» era una fecha y «05/01/2027 10:30», 1 de mayo).
+function datosImportarFechaExcel(value) {
+  const esTexto = typeof value === "string" || (typeof value === "number" && value > 2958465); // 20270105 como número no es una serie
+  return esTexto ? globalThis.FinanceCanonicalStatementProfiles.parseDate(String(value)) || String(value).trim() : isoFromWorkbookValue(value) || "";
+}
+
 async function handleDatosImportarFile(event) {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -510,6 +553,7 @@ async function handleDatosImportarFile(event) {
   const isExcel = /\.(xlsx|xls)$/i.test(file.name);
   if (isExcel) extractoPerfilesOlvidar();
   let transactions = [];
+  let sinFecha = [];
   try {
     if (isExcel) {
       if (!(await window.xlsxReady())) {
@@ -517,7 +561,9 @@ async function handleDatosImportarFile(event) {
         return;
       }
       const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
-      transactions = loadTransactionsFromWorkbook(workbook);
+      const leidas = loadTransactionsFromWorkbook(workbook);
+      transactions = leidas.filter(datosImportarFechaValida);
+      sinFecha = leidas.filter((row) => !datosImportarFechaValida(row) && row.amount); // totales y fechas ilegibles: se avisan; una cabecera repetida (0 €), no
     } else {
       const lectura = extractoPerfilesLeer(file, new Uint8Array(await file.arrayBuffer()), globalThis.FinanceCanonicalStatementProfiles);
       transactions = movementsFromStatementRows(lectura.transactions);
@@ -528,7 +574,7 @@ async function handleDatosImportarFile(event) {
     return;
   }
   if (!transactions.length) {
-    datosImportarShowStep1Note("No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
+    datosImportarShowStep1Note(datosImportarAvisoExcel([], sinFecha) || "No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
     return;
   }
 
@@ -558,6 +604,7 @@ async function handleDatosImportarFile(event) {
       fileName: file.name,
       sourceLabel: file.name,
       hash,
+      ...(isExcel ? { aviso: datosImportarAvisoExcel(transactions, sinFecha) } : {}),
       repeated: repeated ? { fileName: repeated.fileName, appliedAt: repeated.appliedAt } : null,
       ...(previous?.fileMeta?.fileName === file.name && previous.fileMeta.bankAccount ? { bankAccount: previous.fileMeta.bankAccount } : {}),
     },
@@ -611,9 +658,10 @@ function datosImportarStep1Markup() {
   const repeatedNote = session.fileMeta.repeated
     ? `<p class="e19-kpi-note is-warn">Ya se importó un fichero con el mismo contenido (${escapeHtml(session.fileMeta.repeated.fileName)}) el ${escapeHtml(formatIsoDate(session.fileMeta.repeated.appliedAt))}. Puedes continuar si es intencionado.</p>`
     : "";
-  const closedNote = summary.closedMonths.length
+  const aviso = session.fileMeta.aviso ? `<p class="e19-kpi-note is-warn">${escapeHtml(session.fileMeta.aviso)}</p>` : "";
+  const closedNote = aviso + (summary.closedMonths.length
     ? `<p class="e19-kpi-note is-warn">Solapa con ${summary.closedMonths.length} ${summary.closedMonths.length === 1 ? "mes ya firmado" : "meses ya firmados"}: ${summary.closedMonths.map((month) => escapeHtml(monthLabel(dateFromMonthKey(month)))).join(", ")}. Esos movimientos no recalcularán reales de un mes firmado.</p>`
-    : "";
+    : "");
   const accountOptions = ['<option value="">Sin especificar</option>']
     .concat(
       DATOS_IMPORTAR_ACCOUNTS.map(
@@ -647,6 +695,7 @@ function handleDatosImportarAccountChange() {
   const select = qs(datosImportarTarget().accountSelectId);
   if (!select || !datosImportarSession) return;
   datosImportarSession.fileMeta.bankAccount = select.value || "";
+  if (typeof importarRepetidosOlvidar === "function") importarRepetidosOlvidar(datosImportarSession);
   if (typeof extractoParecidoRender === "function") extractoParecidoRender(); // N141
   datosImportarPersistDraft();
 }
@@ -730,7 +779,7 @@ function handleDatosImportarDuplicado(rowId, decision) {
   if (!row) return;
   row.duplicateDecision = decision;
   datosImportarPersistDraft();
-  renderDatosImportarStep3();
+  renderDatosImportar(); // las dos caras
 }
 
 function renderDatosImportarStep3() {
@@ -738,12 +787,14 @@ function renderDatosImportarStep3() {
   const session = datosImportarSession;
   if (!panel || !session) return;
   const pending = datosImportarRowsPendingDuplicate(session.rows);
-  panel.innerHTML = pending.length
+  const repetidos = typeof importarRepetidosHtml === "function" ? importarRepetidosHtml(session, "asistente") : "";
+  panel.innerHTML = repetidos + (pending.length
     ? `<div class="table-wrap"><table class="datos-importar-table${pending.some((row) => row.capturePair) ? " cdup-tabla" : ""}">
         <thead><tr><th>Candidato del fichero</th><th>Ya registrado</th><th>Decisión</th></tr></thead>
         <tbody>${pending.map((row) => datosImportarDuplicateRowMarkup(row)).join("")}</tbody>
       </table></div>`
-    : `<p class="e19-kpi-note">No hay candidatos a duplicado sin resolver. La ventana de comparación es de ${duplicateWindowDays()} días por el mismo importe.</p>`;
+    : `<p class="e19-kpi-note">No hay candidatos a duplicado sin resolver. La ventana de comparación es de ${duplicateWindowDays()} días por el mismo importe.</p>`);
+  if (repetidos) importarRepetidosEnlazar(panel);
   panel.querySelectorAll("[data-datos-importar-duplicate]").forEach((button) => {
     button.addEventListener("click", () => handleDatosImportarDuplicado(button.dataset.datosImportarRowId, button.dataset.datosImportarDuplicate));
   });
@@ -757,6 +808,10 @@ function datosImportarSuccessMarkup(result) {
     </div>
     ${globalThis.previsionV2ImportacionHtml?.(result.prevision) || ""}
     <button type="button" class="e19-btn e19-btn-secondary" id="${datosImportarTarget().importarOtroId}">Importar otro fichero</button>`;
+}
+
+function datosImportarRepetidosPendientes(session) {
+  return typeof importarRepetidosPlan === "function" ? importarRepetidosPlan(session.rows, session.fileMeta.bankAccount).pendientes : 0;
 }
 
 async function handleDatosImportarConfirmar() {
@@ -776,6 +831,11 @@ async function handleDatosImportarConfirmar() {
 function datosImportarIncorporar(session, motivo) {
   let result;
   delete session.fallo;
+  if (datosImportarRepetidosPendientes(session)) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
+    session.step = 3;
+    renderDatosImportar();
+    return;
+  }
   try {
     result = globalThis.FinanceImportarAparte.importar(() => datosImportarApply(session, { motivo }));
   } catch (error) {
@@ -793,7 +853,7 @@ function datosImportarIncorporar(session, motivo) {
   announceStatus(`Importación confirmada: ${result.imported} ${result.imported === 1 ? "movimiento incorporado" : "movimientos incorporados"}.`);
 }
 
-const datosImportarDecisiones = (session) => JSON.stringify(session.rows.map((row) => [row.decision, row.duplicateDecision]));
+const datosImportarDecisiones = (session) => JSON.stringify(session.rows.map((row) => [row.decision, row.duplicateDecision, row.repetido, row.soloUno]));
 
 const DATOS_IMPORTAR_FALLO = {
   sinPreparar: "La app no ha podido procesar este extracto. No se ha aplicado ningún cambio. Repetirlo no lo arreglará: conserva el archivo y avisa de este fallo.",
@@ -894,7 +954,7 @@ function datosImportarUpdateBar() {
     nextButton.disabled = pending > 0;
     blockNote.textContent = pending > 0 ? `${pending} ${pending === 1 ? "movimiento" : "movimientos"} sin decidir.` : "";
   } else if (session.step === 3) {
-    const pending = datosImportarRowsPendingDuplicate(session.rows).length;
+    const pending = datosImportarRowsPendingDuplicate(session.rows).length + datosImportarRepetidosPendientes(session);
     nextButton.disabled = pending > 0;
     blockNote.textContent = pending > 0 ? `${pending} ${pending === 1 ? "posible duplicado" : "posibles duplicados"} sin decidir.` : "";
   }
