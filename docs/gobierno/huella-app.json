@@ -272,6 +272,30 @@
     {
       "version": "20261223pv7foto3",
       "sha256": "99b438b1577fc83b365f8004eb6c04c2e5f24a9bf5f1efa6c1d3a72489c13a02"
+    },
+    {
+      "version": "20261223carga",
+      "sha256": "c943c76d558512c0b2086fda4b3a0ffedb2536fed11eb2564c64957ad8bc6f53"
+    },
+    {
+      "version": "20261223carga2",
+      "sha256": "5cf6d67de8ac1dacde1f64f91db3ab43cc70c4b1fc78f1c437762b5e412a324d"
+    },
+    {
+      "version": "20261223carga3",
+      "sha256": "5e7c1a5306aa49cd098dfaa3457b921f6600c67f369c9c80e4090c06dc94555e"
+    },
+    {
+      "version": "20261223carga4",
+      "sha256": "466c43cba4f68b343c5c762f5b1aa0b90c7cb9e49501b04f640218dc13adf13a"
+    },
+    {
+      "version": "20261223carga5",
+      "sha256": "6a4cfe938e2174ff901bf820bb030ac37464899fbeebdf9cbcd48e7e171adb39"
+    },
+    {
+      "version": "20261223carga6",
+      "sha256": "ff6252d7f3ca45d1bc754eba584a1f0c55d30f32de7bb24898b948e7ba95af4a"
     }
   ]
 }

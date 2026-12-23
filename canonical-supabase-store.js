@@ -452,8 +452,27 @@
     }
   }
 
+  // Almacenes que la app escribe sola al abrir, al salir o al pintar. No cuentan como un cambio del hogar; si se guarda encima de la nube, se parte de los suyos.
+  const AUTOMATIC_STORES = Object.freeze(["foto-mes", "liquidity-backtest", "control-referencia-original", "deuda-hitos"]);
+  /** @param {Record<string, any>} [payload] */
+  const automaticStores = (payload) => Object.fromEntries(Object.entries(payload?.localStores || {}).filter(([name]) => AUTOMATIC_STORES.includes(name)));
+
+  /** Clave de lo que el hogar ha metido, sin lo que la app recalcula (que cambia solo con el día): dos versiones con la misma clave tienen los mismos datos. */
+  function inputsKey(payload) {
+    const inputs = JSON.parse(JSON.stringify(payload || {})); // como llega de la nube: sin campos «undefined»
+    [...DERIVED_STATE_KEYS, "derivedFingerprint"].forEach((key) => delete inputs[key]);
+    if (inputs.localStores) AUTOMATIC_STORES.forEach((name) => delete inputs.localStores[name]);
+    if (inputs.scenarioSettings) delete inputs.scenarioSettings.healthScoreHistory; // una nota al día, al pintar Inicio
+    if (inputs.debtRoadmapState) delete inputs.debtRoadmapState.svdUltimaVisita; // al abrir el simulador
+    const alerts = inputs.scenarioSettings?.alerts; // las alertas de serie nacen con la hora de cada equipo
+    if (Array.isArray(alerts)) inputs.scenarioSettings = { ...inputs.scenarioSettings, alerts: alerts.map((alert) => ({ ...alert, createdAt: null })) };
+    return changeKey(inputs);
+  }
+
   return {
     SCHEMA_ID,
+    inputsKey,
+    automaticStores,
     stableStringify,
     hashText,
     fingerprintPayload,
