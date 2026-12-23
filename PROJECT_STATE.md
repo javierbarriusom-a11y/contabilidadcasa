@@ -152,8 +152,8 @@ Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las rev
 | Bases sin activar: guardado todo o nada, importación preparada aparte y regla de repetidos | #916, #917, #918 |
 | Pruebas: gráfico de Previsión | #919 |
 
-**En curso, en este orden:** #920 (preparar la importación sobre copias), #922 (cargos idénticos pueden convivir) y #923 (pantallas «Cargos idénticos» y «¿Ya los
-tienes?»). **#921** (importar todo o nada) está revisada y espera que el propietario apruebe dos avisos: «Sin comprobar» y «Sin importar».
+**Entonces en curso, y ya publicadas:** #920 (preparar la importación sobre copias), #922 (cargos idénticos pueden convivir) y #923 (pantallas «Cargos idénticos» y «¿Ya los
+tienes?»). **#921** (importar todo o nada) llevaba dos avisos, «Sin comprobar» y «Sin importar», aprobados por el propietario.
 
 **Decisiones del propietario, 22/12:** navegador sin guardado seguro, se revisa pero no se importa; dos filas iguales, se guardan las dos o «solo uno»; solapes
 dudosos, una sola pregunta o uno a uno; si falla el guardado, se dice y no se aplica nada. Las cuatro pantallas, aprobadas.
@@ -174,6 +174,21 @@ que necesitan tu decisión» abierto, con la nube leída a medias o con un guard
 **Descartado:** recordar la base de lo editado sin conexión; con dos pestañas, dos usuarios o el almacén lleno ocultaba un conflicto real. Un cambio hecho tras abrir sin
 conexión sigue preguntando de más. **Remates, en PR aparte:** si ninguna copia de la nube pasa la verificación no se sustituye, volver a entrar lee antes lo que quedó sin
 subir y no se cierra ni se reabre un mes sobre una revisión sin aplicar. **Queda:** para publicar la copia local hay que descargarla, usar la nube y restaurarla; un botón directo es visual y necesita aprobación.
+
+**Nube: «Hay dos versiones» y cambios sin sesión (#928, #930).** «Hay dos versiones» deja elegir una sin descargar y restaurar a mano. Lo cambiado mientras carga la app
+o sin sesión se guarda y se sube después si la nube sigue igual; si no, se pregunta. **Límite:** con dos pestañas sin sesión aún puede perderse una partida sin aviso.
+
+**PV-7 completa (#931).** «¿Acertó la previsión?» en Previsión y Cierre. Primer mes medible, enero de 2027.
+
+**PV-8: seguros (#932, #933).** En el mapa anual cada seguro dice si su pago ya está en la previsión; solo lo afirma si el hogar lo confirma y todo coincide al
+céntimo. No cambia la previsión ni el total del mapa. La revisión encontró que con inflación o escenario Prudente no se podía confirmar: se compara con el importe
+del plan. **Decisión del propietario:** todo está en euros.
+
+**Ajustes: «Deshacer» completo (#934).** Con el identificador repetido se quitaban dos registros y solo volvía uno. Ahora vuelven todos.
+
+**PV-9, solo diagnóstico:** la mayor parte ya existe (`docs/PV9_DIAGNOSTICO_RECURRENTES.md`). Decide el propietario.
+
+**No ensayado:** Supabase real, dos dispositivos a la vez, Safari en un iPhone real ni extractos reales.
 
 ## Cierre de sesión — 22 de diciembre de 2026 · año natural, auditoría y coordinación
 

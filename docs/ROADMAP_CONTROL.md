@@ -43,8 +43,8 @@ Corte 20/12/2026 en 50b026c1, tras #890; PV-3 y PV-8 al 23/12. Lo hecho se compr
 | PV-5 | Hecha en #888, voluntaria (solo con ?v3=1). | Uso con datos del hogar y paso fuera de la bandera. |
 | PV-6 | Hecha en #883, voluntaria (solo con ?v3=1). | Cobros estimados, acceso desde Hoy y Control, «saltar» persistente y plegado de N164. Decide el propietario. |
 | PV-7 | Foto previa de cada mes, medida y tarjeta «¿Acertó la previsión?» ([diseño](PV7_FOTO_DEL_MES.md)). | Verla con datos del hogar: primer mes medible, enero de 2027. |
-| PV-8 | Parcial. Diagnóstico y clasificador de solo lectura (#910-#912), con el contrato A. | El vínculo entre vencimiento y pago, y su pantalla. |
-| PV-9 | Sin construir. | Toca app.js (ARQ-4). Consultar antes. |
+| PV-8 | Seguros: hecho, con el contrato A (#910-#912, #932, #933). | Total del mapa anual con lo confirmado: decide el propietario. Objetivos con fecha y pagos periódicos. |
+| PV-9 | [Diagnóstico](PV9_DIAGNOSTICO_RECURRENTES.md): la mayor parte ya existe. | El propietario decide si se completa «¿Me fío de la previsión?». |
 | PV-10 | Sin construir. | Solo si PV-1 sale bien en uso. |
 
 ### Orden propuesto

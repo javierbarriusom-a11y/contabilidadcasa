@@ -82,15 +82,17 @@ function renderEstadoVista(root, kind, { error = null, retry = null } = {}) {
  */
 function quitarConDeshacer({ key, id, quitar, mensaje, repintar }) {
   const lista = Array.isArray(scenarioSettings[key]) ? scenarioSettings[key] : [];
-  const index = lista.findIndex((item) => item.id === id);
-  const removed = index >= 0 ? lista[index] : null;
+  // `quitar` se lleva todos los que tengan ese id: si estaba repetido, «Deshacer» los repone todos, no solo el primero.
+  const quitados = lista.map((item, index) => ({ item, index })).filter(({ item }) => item.id === id);
   quitar(id);
   repintar();
-  if (!removed) return false;
-  showUndoToast(mensaje(removed), () => {
+  if (!quitados.length) return false;
+  showUndoToast(mensaje(quitados[0].item), () => {
     const actual = Array.isArray(scenarioSettings[key]) ? scenarioSettings[key] : [];
     if (actual.some((item) => item.id === id)) return; // ya está de vuelta (se volvió a dar de alta): no se duplica
-    scenarioSettings[key] = [...actual.slice(0, Math.min(index, actual.length)), removed, ...actual.slice(Math.min(index, actual.length))];
+    const repuesta = [...actual];
+    quitados.forEach(({ item, index }) => repuesta.splice(Math.min(index, repuesta.length), 0, item));
+    scenarioSettings[key] = repuesta;
     saveScenarioSettings();
     repintar();
   });
