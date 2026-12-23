@@ -1847,7 +1847,8 @@ function downloadStartupRecoveryLocal() {
 async function useRemoteStartupRecovery() {
   const context = startupRecoveryContext;
   if (!context?.authoritative?.state) return;
-  applyRecoveryPayload(context.authoritative.state);
+  if (!remoteHeadKnown) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella
+  applyRecoveryPayload(context.authoritative.state); window.FinanceRecoveryGuide?.rememberBase(window.localStorage, durableOutboxId(), remoteHeadSnapshotId);
   await ensureDurableOutbox().remove(durableOutboxId());
   durableResumeRecord = null;
   e8RemoteHistory = { snapshots: [], syncEvents: [] };
@@ -3863,7 +3864,7 @@ function ensureDurableOutbox() {
 }
 
 async function stageDurableRemoteSave(revision, payload = appStatePayload(), baseHeadSnapshotId = remoteHeadSnapshotId) {
-  if (!remoteUser) return null;
+  if (!remoteUser) return null; if (!remoteHeadKnown) baseHeadSnapshotId ??= window.FinanceRecoveryGuide.recallBase(window.localStorage, durableOutboxId()); // sin leer la nube: de la última que se aplicó
   return ensureDurableOutbox().put({
     id: durableOutboxId(),
     userId: remoteUser.id,
@@ -4668,8 +4669,8 @@ async function loadRemoteStateOnce() {
   const normalizedMissing = Boolean(headMissing || snapshotsMissing || closuresMissing);
   const normalizedError = [headResult.error, snapshotsResult.error, closuresResult.error, activeSnapshotResult.error]
     .find((error) => error && !normalizedStore?.isMissingSchemaError(error));
-  remoteHeadKnown = Boolean(normalizedStore && !headResult.error);
-  remoteHeadSnapshotId = remoteHeadKnown ? headResult.data?.snapshot_id || null : null;
+  const cabecera = window.FinanceRecoveryGuide.headAfterLoad({ pendingRecord: durableResumeRecord, known: Boolean(normalizedStore && !headResult.error), snapshotId: headResult.data?.snapshot_id });
+  ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = cabecera); // con dos versiones sin resolver, «sin conocer»: nada se envía (recovery-guide.js)
   remoteHeadSettled = remoteHeadKnown ? await normalizedStore.loadSettledHead(supabaseClient, headResult.data, activeSnapshotResult.data) : null;
   const authoritative = normalizedStore
     ? normalizedStore.selectAuthoritativeState({
@@ -4710,8 +4711,8 @@ async function loadRemoteStateOnce() {
   if (durableResumeRecord) {
     const queue = ensureRemoteSaveQueue();
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
-    const expectedHead = durableResumeRecord.baseHeadSnapshotId ?? null;
-    if (!remoteHeadKnown || expectedHead !== remoteHeadSnapshotId) {
+    authoritative.cloudHead = cabecera.cloud;
+    if (cabecera.conflict) {
       const conflict = Object.assign(new Error("Otra sesión publicó cambios desde la última copia local."), {
         code: "REMOTE_WRITE_CONFLICT",
         retryable: false,
@@ -4727,20 +4728,19 @@ async function loadRemoteStateOnce() {
   }
 
   if (authoritative.state) {
-    applyPersistedPayload(authoritative.state);
+    applyPersistedPayload(authoritative.state); window.FinanceRecoveryGuide?.rememberBase(window.localStorage, durableOutboxId(), remoteHeadSnapshotId);
     ensureCompleteFinancingSection();
     repairFinancingSectionFromReference();
     ensureVariableOperationalSection();
     applyVariableOperationalMigration();
     saveLocalSnapshot();
     refreshFromPersistedState();
-    const at = authoritativeUpdatedAt;
     const integrityNote = authoritative.source === "normalized-snapshot-recovery"
       ? " Recuperado desde la última copia normalizada verificada."
       : "";
     const schemaNote = normalizedMissing ? " Esquema normalizado pendiente de completar." : integrityNote;
     updateSyncUi(
-      `Sincronizado en modo ${authoritative.mode}. Último cambio: ${at ? new Date(at).toLocaleString("es-ES") : "sin fecha"}.${schemaNote}`,
+      `Sincronizado en modo ${authoritative.mode}. Último cambio: ${authoritativeUpdatedAt ? new Date(authoritativeUpdatedAt).toLocaleString("es-ES") : "sin fecha"}.${schemaNote}`,
       normalizedMissing ? "warn" : "cloud",
     );
     if (authoritative.requiresMigration && !normalizedMissing) await saveRemoteState(true);
@@ -4843,7 +4843,7 @@ async function saveNormalizedRemoteState(payload) {
       }
     }
     if (headResult.error) throw headResult.error;
-    remoteHeadSnapshotId = bundle.sourceHead.snapshot_id;
+    remoteHeadSnapshotId = bundle.sourceHead.snapshot_id; window.FinanceRecoveryGuide?.rememberBase(window.localStorage, durableOutboxId(), remoteHeadSnapshotId);
 
     for (const [tableName, rows] of Object.entries(bundle.projections)) {
       if (rows.length) {

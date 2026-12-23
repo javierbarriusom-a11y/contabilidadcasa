@@ -248,6 +248,10 @@
     {
       "version": "20261223sinconcepto3",
       "sha256": "5648db9fc9620ac23e5bc9a4fc54558a2dc47559d091ccdfcaf393edd4b5cb59"
+    },
+    {
+      "version": "20261223dosversiones",
+      "sha256": "8f60f831f8238ad33833fba5b24457a38d95560c60069a8c9f1376595049a8f6"
     }
   ]
 }

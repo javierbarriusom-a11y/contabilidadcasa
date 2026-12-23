@@ -31,6 +31,34 @@ test("un puntero distinto exige recuperación guiada y no ofrece sincronización
   assert.ok(result.options.includes("download-local"));
 });
 
+test("tras leer la nube, un equipo con una pendiente de otra revisión no parte de la nueva y no puede enviar nada", () => {
+  const { headAfterLoad } = guide;
+  const nube = { known: true, snapshotId: "nueva" };
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: { baseHeadSnapshotId: "vieja" } }), { conflict: true, known: false, snapshotId: "vieja", cloud: nube });
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: {} }), { conflict: true, known: false, snapshotId: null, cloud: nube });
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: { baseHeadSnapshotId: "nueva" } }), { conflict: false, ...nube, cloud: nube });
+  assert.deepEqual(headAfterLoad(nube), { conflict: false, ...nube, cloud: nube });
+  // Sin poder leer la nube, la pendiente conserva su base.
+  assert.deepEqual(headAfterLoad({ known: false, snapshotId: "x", pendingRecord: { baseHeadSnapshotId: "vieja" } }), { conflict: true, known: false, snapshotId: "vieja", cloud: { known: false, snapshotId: null } });
+  assert.deepEqual(headAfterLoad({ known: false }), { conflict: false, known: false, snapshotId: null, cloud: { known: false, snapshotId: null } });
+  // Nube vacía: la primera revisión se crea.
+  assert.equal(headAfterLoad({ known: true, pendingRecord: { baseHeadSnapshotId: null } }).conflict, false);
+});
+
+test("la última revisión aplicada se recuerda por usuario y libro; sin almacenamiento no rompe", () => {
+  const datos = new Map();
+  const storage = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v) };
+  guide.rememberBase(storage, "u:libro", "r1");
+  guide.rememberBase(storage, "u:libro", null);
+  guide.rememberBase(storage, "", "r9");
+  assert.equal(guide.recallBase(storage, "u:libro"), "r1");
+  assert.equal(guide.recallBase(storage, "otro:libro"), null);
+  assert.equal(datos.size, 1);
+  const roto = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } };
+  assert.doesNotThrow(() => guide.rememberBase(roto, "u", "r"));
+  assert.equal(guide.recallBase(roto, "u"), null);
+});
+
 test("el service worker solo precachea shell local y excluye Supabase", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "service-worker.js"), "utf8");
   assert.doesNotMatch(source, /supabase-config\.js/);

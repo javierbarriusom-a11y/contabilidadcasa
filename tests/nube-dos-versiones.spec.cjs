@@ -1,0 +1,160 @@
+const { test, expect } = require("./helpers/navegador-resiliente.cjs");
+
+// 23/12/2026 · con «Hay dos versiones que necesitan tu decisión» sin resolver, un guardado automático pisaba en la nube lo del otro equipo.
+// Nube FALSA en memoria (sin red) y datos FICTICIOS. Cada «equipo» es una carga de la app contra esa misma nube.
+const vacia = () => ({ tablas: {}, escrituras: 0 });
+const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
+
+/** Abre la app con sesión ficticia contra `nube`; `red: false` la deja sin conexión. */
+async function abrir(page, nube, { red = true } = {}) {
+  await page.reload();
+  await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
+  await page.evaluate(async ({ inicial, conRed }) => {
+    const nube = (window.__nube = inicial);
+    window.__red = conRed;
+    const tabla = (n) => (nube.tablas[n] ||= []);
+    const consulta = (nombre) => {
+      const filtros = [];
+      let accion = { tipo: "leer" };
+      let unica = false, orden = null, tramo = null;
+      const ejecutar = async () => {
+        if (!window.__red) return { data: null, error: { message: "Failed to fetch" } };
+        const filas = tabla(nombre);
+        const cumple = (f) => filtros.every((x) => x(f));
+        const copia = (v) => JSON.parse(JSON.stringify(v));
+        if (accion.tipo !== "leer") nube.escrituras += 1;
+        if (accion.tipo === "insertar") {
+          const nuevas = [].concat(accion.filas);
+          if (nombre === "finance_source_heads" && filas.length) return { data: null, error: { code: "23505", message: "duplicada" } };
+          filas.push(...copia(nuevas).map((f) => ({ created_at: new Date().toISOString(), ...f })));
+          return { data: copia(nuevas), error: null };
+        }
+        if (accion.tipo === "fusionar") {
+          for (const f of copia([].concat(accion.filas))) {
+            const i = filas.findIndex((g) => f.entity_id !== undefined && g.entity_id === f.entity_id);
+            if (i >= 0) filas[i] = { ...filas[i], ...f }; else filas.push(f);
+          }
+          return { data: null, error: null };
+        }
+        if (accion.tipo === "cambiar") {
+          const tocadas = filas.filter(cumple);
+          tocadas.forEach((f) => Object.assign(f, copia(accion.cambio)));
+          return { data: unica ? copia(tocadas[0] ?? null) : copia(tocadas), error: null };
+        }
+        let r = filas.filter(cumple);
+        if (orden) r = [...r].sort((a, b) => String(a[orden.k]).localeCompare(String(b[orden.k])) * (orden.asc ? 1 : -1));
+        if (tramo) r = r.slice(tramo[0], tramo[1] + 1);
+        return { data: copia(unica ? r[0] ?? null : r), error: null };
+      };
+      const q = {
+        select: () => q, eq: (k, v) => { filtros.push((f) => f[k] === v); return q; }, neq: (k, v) => { filtros.push((f) => f[k] !== v); return q; },
+        order: (k, o) => { orden = { k, asc: o?.ascending !== false }; return q; }, limit: (n) => { tramo = [0, n - 1]; return q; }, range: (a, b) => { tramo = [a, b]; return q; },
+        maybeSingle: () => { unica = true; return q; }, single: () => { unica = true; return q; },
+        insert: (f) => { accion = { tipo: "insertar", filas: f }; return q; }, upsert: (f) => { accion = { tipo: "fusionar", filas: f }; return q; },
+        update: (c) => { accion = { tipo: "cambiar", cambio: c }; return q; },
+        then: (ok, mal) => ejecutar().then(ok, mal),
+      };
+      return q;
+    };
+    supabaseClient = {
+      from: consulta, rpc: async () => ({ data: null, error: { message: "sin rpc en la prueba" } }),
+      auth: { getSession: async () => ({ data: { session: { user: { id: "u-ficticio", email: "ficticio@example.com" } } } }), onAuthStateChange: () => ({ data: {} }) },
+    };
+    await setupSupabaseSync();
+  }, { inicial: nube, conRed: red });
+}
+const leerNube = (page) => page.evaluate(() => window.__nube);
+const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
+const enviar = (page) => page.evaluate(async () => { flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); });
+const vigente = (nube) => {
+  const id = nube.tablas.finance_source_heads?.[0]?.snapshot_id;
+  const estado = nube.tablas.finance_state_snapshots?.find((s) => s.id === id)?.state;
+  return { id, partidas: (estado?.customPlanningRows || []).map((r) => r.id).sort() };
+};
+const pendiente = (page) => page.evaluate(() => ensureDurableOutbox().get(durableOutboxId()));
+const dialogo = (page) => page.locator("#startupRecoveryDialog");
+
+/** Este equipo cambia algo sin poder subirlo y el otro publica después. Devuelve la nube y la revisión de partida. */
+async function dosVersiones(page) {
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await enviar(page);
+  const partida = await leerNube(page);
+  expect(vigente(partida).partidas).toEqual(["comun"]);
+
+  await abrir(page, partida, { red: false });
+  await anadir(page, fila("solo-este"));
+  await expect.poll(async () => (await pendiente(page))?.payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "solo-este"]);
+  // Sin conexión no se pudo leer la nube, pero se sabe de qué revisión partía.
+  expect((await pendiente(page)).baseHeadSnapshotId).toBe(vigente(partida).id);
+
+  const otra = JSON.parse(JSON.stringify(partida));
+
+  return { partida, otra };
+}
+
+async function publicarOtroEquipo(page, otra) {
+  // El otro equipo: mismo código, otro navegador. Se guarda con las funciones de la app para que la huella sea buena.
+  return page.evaluate((nube) => {
+    const store = window.FinanceCanonicalSupabaseStore;
+    const cabeza = nube.tablas.finance_source_heads[0];
+    const previo = nube.tablas.finance_state_snapshots.find((s) => s.id === cabeza.snapshot_id);
+    const estado = JSON.parse(JSON.stringify(previo.state));
+    estado.customPlanningRows.push({ id: "solo-otro", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Prueba solo-otro", monthKey: "2027-02", plannedValue: 70 });
+    const b = store.buildNormalizedBundle(estado, { userId: "u-ficticio", sourceKey: sourceStateKey() });
+    nube.tablas.finance_state_snapshots.push({ created_at: new Date().toISOString(), ...b.snapshotRow });
+    Object.assign(cabeza, b.sourceHead);
+    nube.escrituras = 0;
+    return JSON.parse(JSON.stringify(nube));
+  }, otra);
+}
+
+test("con las dos versiones sin resolver, ni un guardado automático ni «Continuar en local» ni una edición tocan la nube", async ({ page }) => {
+  test.setTimeout(240000);
+  const { partida, otra } = await dosVersiones(page);
+  const nube = await publicarOtroEquipo(page, otra);
+  expect(vigente(nube).partidas).toEqual(["comun", "solo-otro"]);
+
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeVisible();
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  const intacta = async (momento) => {
+    await page.waitForTimeout(1200); // la escritura de un almacén se agrupa 900 ms antes de pedir el guardado
+    await enviar(page);
+    const ahora = await leerNube(page);
+    expect(vigente(ahora), momento).toEqual(vigente(nube));
+    expect(ahora.escrituras, momento).toBe(0);
+    expect((await pendiente(page)).baseHeadSnapshotId, momento).toBe(vigente(partida).id);
+  };
+  // Como la foto de liquidez de los días 1 y 15: un almacén de la copia que se escribe solo.
+  await page.evaluate(() => storageSet(storageKey("liquidity-backtest"), JSON.stringify({ freezes: {} })));
+  await intacta("guardado automático con el diálogo abierto");
+  await page.locator("#recoveryContinueLocal").click();
+  await expect(dialogo(page)).toBeHidden();
+  await intacta("continuar en local");
+  await anadir(page, fila("despues"));
+  await intacta("edición posterior");
+  expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "solo-este", "despues"]);
+
+  // Al volver a abrir se pregunta otra vez, con lo de este equipo completo; elegida la nube, se sigue guardando con normalidad.
+  await abrir(page, await leerNube(page));
+  await expect(dialogo(page)).toBeVisible();
+  await page.locator("#recoveryUseRemote").click();
+  await expect.poll(() => page.evaluate(() => customPlanningRows.map((r) => r.id).sort())).toEqual(["comun", "solo-otro"]);
+  await anadir(page, fila("nueva"));
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "nueva", "solo-otro"]);
+  expect(await pendiente(page)).toBeFalsy();
+});
+
+test("un cambio hecho sin conexión, sin que nadie más publique, no es un conflicto: se puede reanudar y llega a la nube", async ({ page }) => {
+  test.setTimeout(240000);
+  const { partida } = await dosVersiones(page);
+  await abrir(page, partida);
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay cambios pendientes de una sesión anterior");
+  await page.locator("#recoveryResumeSync").click();
+  await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "solo-este"]);
+  expect(await pendiente(page)).toBeFalsy();
+});
