@@ -21852,8 +21852,8 @@ function transactionIdentity(row) {
     row.valueDate || "",
     normalizedText(row.movement || ""),
     normalizedText(row.details || ""),
-    round2(row.amount || 0),
-    row.balance === null || row.balance === undefined ? "" : round2(row.balance),
+    round2(row.amount || 0), row.balance === null || row.balance === undefined ? "" : round2(row.balance),
+    ...(Number.isInteger(row.ocurrencia) && row.ocurrencia > 1 ? [`#${row.ocurrencia}`] : []), // el segundo cargo idéntico y los siguientes (docs/CARGOS_IDENTICOS.md)
   ].join("|");
 }
 
