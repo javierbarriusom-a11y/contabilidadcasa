@@ -121,11 +121,12 @@ test("movementDetailAttachmentHtml · con foto y ubicación, ofrece las dos acci
 // --- handleMovementDetailAttachPhoto ------------------------------------------------------------
 
 function attachPhotoSandbox({ storeAvailable = true, storeFails = false, cloud = false } = {}) {
-  const calls = { saveLocalSnapshot: 0, render: 0, statuses: [], storePut: null };
+  const calls = { saveLocalSnapshot: 0, queueRemoteSave: 0, render: 0, statuses: [], storePut: null };
   const receiptAttachments = {};
   const context = sandboxWith(["handleMovementDetailAttachPhoto"], {
     receiptAttachments,
     saveLocalSnapshot: () => { calls.saveLocalSnapshot += 1; },
+    queueRemoteSave: () => { calls.queueRemoteSave += 1; },
     renderMovementDetailDialog: () => { calls.render += 1; },
     announceStatus: (message) => calls.statuses.push(message),
     // ARQ-6 (sesión 244): el guardado en sí (local o cifrado en la nube) vive en
@@ -154,6 +155,7 @@ test("handleMovementDetailAttachPhoto · sin fichero seleccionado, no hace nada"
   await flushMicrotasks();
   assert.equal(calls.storePut, null);
   assert.equal(calls.saveLocalSnapshot, 0);
+  assert.equal(calls.queueRemoteSave, 0);
 });
 
 test("handleMovementDetailAttachPhoto · sin P2PrivateStore disponible, avisa en vez de fallar en silencio", async () => {
@@ -178,6 +180,7 @@ test("handleMovementDetailAttachPhoto · con éxito, guarda el fichero cifrado y
   assert.equal(receiptAttachments[key].inboxItemId, calls.storePut.id);
   assert.equal(receiptAttachments[key].mimeType, "image/jpeg");
   assert.equal(calls.saveLocalSnapshot, 1);
+  assert.equal(calls.queueRemoteSave, 1);
   assert.equal(calls.render, 1);
   assert.ok(calls.statuses.some((message) => /Foto adjuntada/.test(message)));
 });
@@ -214,12 +217,13 @@ test("handleMovementDetailAttachPhoto · si el guardado cifrado falla, avisa en 
   await flushMicrotasks();
   assert.ok(calls.statuses.some((message) => /No se pudo guardar la foto/.test(message)));
   assert.equal(calls.saveLocalSnapshot, 0);
+  assert.equal(calls.queueRemoteSave, 0);
 });
 
 // --- handleMovementDetailSaveGeo -----------------------------------------------------------------
 
 function saveGeoSandbox({ geolocationAvailable = true, position = null, error = null } = {}) {
-  const calls = { saveLocalSnapshot: 0, render: 0, statuses: [] };
+  const calls = { saveLocalSnapshot: 0, queueRemoteSave: 0, render: 0, statuses: [] };
   const receiptAttachments = {};
   const navigatorMock = geolocationAvailable
     ? {
@@ -235,6 +239,7 @@ function saveGeoSandbox({ geolocationAvailable = true, position = null, error = 
     receiptAttachments,
     navigator: navigatorMock,
     saveLocalSnapshot: () => { calls.saveLocalSnapshot += 1; },
+    queueRemoteSave: () => { calls.queueRemoteSave += 1; },
     renderMovementDetailDialog: () => { calls.render += 1; },
     announceStatus: (message) => calls.statuses.push(message),
     Date,
@@ -265,6 +270,7 @@ test("handleMovementDetailSaveGeo · con éxito, redondea a 4 decimales y guarda
   assert.equal(receiptAttachments[key].geo.accuracy, 13);
   assert.ok(receiptAttachments[key].geo.capturedAt);
   assert.equal(calls.saveLocalSnapshot, 1);
+  assert.equal(calls.queueRemoteSave, 1);
   assert.equal(calls.render, 1);
   assert.ok(calls.statuses.some((message) => /Ubicación guardada/.test(message)));
 });
@@ -285,6 +291,7 @@ test("handleMovementDetailSaveGeo · con permiso denegado, avisa con el motivo e
   context.handleMovementDetailSaveGeo(ROW);
   assert.ok(calls.statuses.some((message) => /No se pudo obtener la ubicación: Permiso denegado/.test(message)));
   assert.equal(calls.saveLocalSnapshot, 0);
+  assert.equal(calls.queueRemoteSave, 0);
 });
 
 // --- wiring ----------------------------------------------------------------------------------

@@ -20,8 +20,16 @@
 - Almacén `foto-mes`, en la copia y la nube: clave de partida, fecha, importe y confianza. La clave de una asignación personal incluye el nombre de la persona, como en `personal-allowances`, que ya va en esa copia. 24 meses, unos 3 KB por mes.
 - Dos dispositivos: unión por mes y, en el mismo mes, la foto más tardía. Nunca se fusionan dos hogares. Si se elige la nube y no trae la foto de un mes ya empezado, se conserva la de este dispositivo; y si llega con «Prudente» puesto, la del mes que viene no se rehace hasta volver a «Base».
 
-## Lo que falta (con aprobación visual del propietario)
+## La medida (`canonical-acierto-mes.js`, `acierto-mes-ui.js`)
 
-1. **Medir.** Fecha y real con lo que ya usan «¿ha llegado?» y los reales de cada partida; sin otro criterio. En fecha: ±2 días. En importe: ±5 %. Son los márgenes de la propuesta del 18/12.
-2. **Sin extracto que cubra el periodo, «sin comprobar»**, nunca «no llegó».
-3. **Pantalla** en Cierre y «¿Me fío?». El primer mes con datos es enero; antes solo habría un estado vacío.
+- Compara la foto con los movimientos de los extractos ya casados con su partida, con las mismas exclusiones que los reales (compras provisionales, adelantos, lo que está por revisar). Solo lee.
+- **En fecha:** ±2 días. **En importe:** ±5 %. **Acierto:** las dos cosas.
+- **Cambio de mes:** un cargo del 31 que entra el 1 cuenta donde se esperaba, y solo una vez. Manda la cercanía al día previsto, salvo que el hogar haya elegido mes.
+- **Más cerca de otro mes:** lo esperado en los meses de al lado sale de su foto; sin ella, se supone el mismo día. Un movimiento más cercano a lo de otro mes no se da por suyo: queda sin comprobar, «puede ser este». Si el día era estimado, vale cualquiera del mes.
+- **Adelantos:** se compara lo que cargó el banco, sin restar lo que otros devolverán. Una compra provisional con tarjeta cuenta como anotada a mano.
+- **«No aparece»** solo si los extractos importados cubren el mes entero en todas las cuentas donde se ha visto la partida (la cobertura «estimada» no vale), no hay un movimiento suyo a menos de 15 días en otro mes y ninguno sin partida se le parece en importe. Si no, **«sin comprobar»** con su motivo, fuera del total medido.
+- También sin comprobar: lo anotado a mano, lo pagado en varias veces en días separados (se enseña la suma), lo que se quitó del plan y una partida prevista dos veces en el mes.
+- Si el día previsto era estimado, se dice: indicarlo en la partida es lo que más mejora el acierto.
+- Pantalla: tarjeta en Plan › Previsión › «¿Me fío?» y una línea en Cierre › «El cierre alimenta el aprendizaje». Antes del primer mes medible, una frase que dice cuál será.
+
+**Límites:** se miden los tres últimos meses y las cuentas se buscan desde tres meses antes. Un cargo sin partida y por otro importe no se detecta: por eso se dice «no aparece», no «no se cargó». Lo que llega sin estar previsto no se cuenta todavía.

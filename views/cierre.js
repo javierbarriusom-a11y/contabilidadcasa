@@ -1661,7 +1661,7 @@ function renderCierre() {
   // C-13: el historial de aprendizaje es independiente de si el mes en curso está abierto o cerrado
   // — es la lista acumulada de todos los cierres firmados hasta ahora, no solo el de este mes.
   const aprendizajeEl = qs("cierreAprendizaje");
-  if (aprendizajeEl) aprendizajeEl.innerHTML = cierreAprendizajeHtml();
+  if (aprendizajeEl) aprendizajeEl.innerHTML = `${cierreAprendizajeHtml()}${globalThis.aciertoMesLineaCierre?.(globalThis.FinanceCanonicalAciertoMes, isoLocalDate(new Date())) || ""}`;
   renderGob13AnnualReview();
 
   if (currentClosure) {

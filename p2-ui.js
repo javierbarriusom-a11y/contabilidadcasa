@@ -455,12 +455,12 @@
     });
   }
 
-  function ensureOwnership() {
+  // El titular de cada partida: el elegido o, si no hay, el que se deduce del nombre. Lo deducido no se guarda: abrir la pantalla no es un cambio.
+  function ownershipRows() {
     const p2 = state();
     const rows = [...bridge().seriesRows("income"), ...bridge().seriesRows("expense")];
     const ownership = { ...p2.ownership };
-    let changed = false;
-    rows.forEach((row) => { if (!ownership[row.key]) { ownership[row.key] = domain().inferOwner(row.label); changed = true; } });
+    rows.forEach((row) => { ownership[row.key] ||= domain().inferOwner(row.label); });
     const debts = bridge().debts().map((row) => ({
       ...row,
       key: `debt|${row.id}`,
@@ -468,16 +468,15 @@
       label: `${row.entity} · ${row.type}${row.number ? ` · ${row.number}` : ""}`,
       sectionName: "Control de deuda",
     }));
-    debts.forEach((row) => { if (!ownership[row.key]) { ownership[row.key] = domain().inferOwner(`${row.entity} ${row.number}`); changed = true; } });
-    if (changed) save({ ...p2, ownership });
-    return [...rows, ...debts];
+    debts.forEach((row) => { ownership[row.key] ||= domain().inferOwner(`${row.entity} ${row.number}`); });
+    return { rows: [...rows, ...debts], ownership };
   }
 
   function renderFamilyAndExport() {
     const target = mount("ajustes-datos", "p2-family-export", "beforeend", panel("p2-family-export", "Gobierno del dato", "Familia y paquete para asesor", "Asigna cada serie a una persona o al hogar y genera una exportación versionada con procedencia."));
     if (!target) return;
-    const rows = ensureOwnership();
-    const p2 = state();
+    const { rows, ownership } = ownershipRows();
+    const p2 = { ...state(), ownership };
     const covered = rows.filter((row) => p2.ownership[row.key]).length;
     target.querySelector("[data-p2-body]").innerHTML = `
       <div class="p2-kpis"><div class="p2-kpi"><span>Series asignadas</span><strong>${covered}/${rows.length}</strong></div><div class="p2-kpi"><span>${esc(ownerLabel("p1"))}</span><strong>${rows.filter((row) => p2.ownership[row.key] === "p1").length}</strong></div><div class="p2-kpi"><span>${esc(ownerLabel("p2"))}</span><strong>${rows.filter((row) => p2.ownership[row.key] === "p2").length}</strong></div><div class="p2-kpi"><span>Hogar</span><strong>${rows.filter((row) => p2.ownership[row.key] === "household").length}</strong></div></div>

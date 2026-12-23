@@ -21,6 +21,7 @@ const FinanceStateContract = require(path.join(root, "state-contract.js"));
 // tests/qa1-flujos-completos.spec.cjs.
 
 const EXCLUDED = {
+  "nube-sin-sesion": "qué había en este equipo antes de cambiar algo sin sesión; se borra al volver a sincronizar y en otro equipo no significa nada",
   // Derivados o copias de algo que ya viaja en la copia.
   "debt-capital-snapshot-at-close":
     "aviso de cuadre derivado del último cierre, no un dato primario (su propio comentario en app.js); se regenera en el siguiente cierre",
