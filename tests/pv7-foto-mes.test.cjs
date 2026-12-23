@@ -12,7 +12,7 @@ const CLAVE = "foto-mes:demo";
 const ev = (serie, amount, extra = {}) => ({ serie, amount, mes: "2027-01", kind: "outflow", confidence: "rule", ...extra });
 const FILAS = [
   { date: "2027-01-05", events: [ev("expense|b", 40), ev("", 12), ev("expense|a", 600, { confidence: "declared" })] },
-  { date: "2027-01-31", events: [ev("income|n", 2000.004, { kind: "income" }), ev("expense|a", 1, { kind: "transfer" })] },
+  { date: "2027-01-31", events: [ev("expense|cero", 0.001), ev("income|n", 2000.004, { kind: "income" }), ev("expense|a", 1, { kind: "transfer" })] },
   { date: "2027-02-03", events: [ev("expense|c", 90), ev("expense|a", 600, { mes: "2027-02" })] }, // la primera es de enero, movida a febrero
 ];
 const LINEAS = [["expense|a", "2027-01-05", 600, "declared"], ["expense|b", "2027-01-05", 40, "rule"], ["expense|c", "2027-02-03", 90, "rule"], ["income|n", "2027-01-31", 2000, "rule"]];
@@ -21,7 +21,7 @@ function entorno({ hoy = "2026-12-23", rows = FILAS, extra = {} } = {}) {
   const datos = {};
   const escrituras = [];
   const s = {
-    dia: hoy, canonicalDailyEngineRuns: { active: { rows } }, JSON, Object, Number,
+    dia: hoy, currentScenario: "Base", canonicalDailyEngineRuns: { active: { rows } }, JSON, Object, Number,
     Date: class extends Date { constructor(...a) { super(...(a.length ? a : [`${s.dia}T12:00:00.000Z`])); } },
     round2: (v) => Math.round((v + Number.EPSILON) * 100) / 100,
     isoLocalDate: () => s.dia,
@@ -78,13 +78,24 @@ test("no escribe sin previsión, con la nube a medio llegar, durante una importa
   assert.equal(lleno.s.fotoMesTomar(), null, "un almacén lleno no rompe la app");
 });
 
-test("con sesión, por el camino que sube a la nube; sin ella, solo su clave", () => {
-  const con = entorno({ extra: { remoteUser: { id: "u" }, remoteLoadedUserId: "u" } });
-  con.s.fotoMesTomar();
-  assert.deepEqual(con.escrituras, ["nube"]);
-  const sin = entorno();
-  sin.s.fotoMesTomar();
-  assert.deepEqual(sin.escrituras, ["local"]);
+test("nunca pide una subida a la nube, tampoco con sesión: escribe solo su clave en este dispositivo", () => {
+  for (const extra of [{}, { remoteUser: { id: "u" }, remoteLoadedUserId: "u" }]) {
+    const e = entorno({ extra });
+    assert.equal(e.s.fotoMesTomar(), "2027-01");
+    assert.deepEqual(e.escrituras, ["local"]);
+  }
+});
+
+test("un escenario temporal no se fotografía ni renueva la foto de «Base»", () => {
+  const e = entorno();
+  e.s.fotoMesTomar();
+  const base = e.datos[CLAVE];
+  for (const nombre of ["Prudente", "Ahorro alto"]) {
+    e.s.currentScenario = nombre;
+    e.s.canonicalDailyEngineRuns.active.rows = [{ date: "2027-01-05", events: [ev("expense|a", 674)] }];
+    assert.equal(e.s.fotoMesTomar(), null);
+    assert.equal(e.datos[CLAVE], base);
+  }
 });
 
 test("se conservan los últimos 24 meses", () => {
@@ -107,6 +118,12 @@ test("fusión entre dos dispositivos: unión por mes, la foto más tardía, igua
   assert.equal(s.fotoMesFusiona(A, "{roto"), A);
   assert.equal(s.fotoMesFusiona("", B), B);
   assert.equal(s.fotoMesFusiona("{roto", B), B);
+  // JSON de otra forma u otra versión: entra tal cual (restaurar una copia la devuelve como venía).
+  for (const otra of ['[{"marca":"qa1"}]', '{"esquema":"foto-mes/v2","meses":{}}']) assert.equal(s.fotoMesFusiona(A, otra), otra);
+  // Manda el instante, no el día local: el día 29 en un huso puede ser anterior al 28 en otro.
+  const antes = s.fotoMesTexto({ "2027-01": { tomadaEl: "2026-12-29|2026-12-28T11:00:00.000Z", lineas: LINEAS } });
+  const despues = s.fotoMesTexto({ "2027-01": { tomadaEl: "2026-12-28|2026-12-28T12:00:00.000Z", lineas: [LINEAS[0]] } });
+  assert.equal(s.fotoMesFusiona(antes, despues), despues);
   // Una foto fechada con el mes ya empezado no vale, venga de donde venga.
   const tarde = JSON.stringify({ esquema: "foto-mes/v1", meses: { "2027-01": foto("2027-01-02", 9) } });
   assert.equal(JSON.parse(s.fotoMesFusiona(A, tarde)).meses["2027-01"].lineas[0][2], 2);
@@ -123,4 +140,5 @@ test("cableado: en la copia y la nube, antes que app.js, sin conexión y en el s
   assert.match(read("service-worker.js"), /"\.\/foto-mes\.js"/);
   assert.match(read("tools/build-public-site.mjs"), /"foto-mes\.js"/);
   assert.match(read("liquidity-backtest-ui.js"), /function freezeLiquidityForecast\(\) \{\n\s*globalThis\.fotoMesTomar\?\.\(\);/);
+  assert.match(read("liquidity-backtest-ui.js"), /else globalThis\.fotoMesTomar\?\.\(\);/, "también al salir");
 });

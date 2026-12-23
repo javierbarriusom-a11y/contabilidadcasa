@@ -60,4 +60,5 @@ function freezeLiquidityForecast() {
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) freezeLiquidityForecast();
+  else globalThis.fotoMesTomar?.(); // PV-7: al salir, con lo que se haya cambiado en esta visita
 });

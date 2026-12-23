@@ -7,7 +7,7 @@
 // última previsión anterior al día 1. Lo que no se fotografió no se reconstruye. (F2 hace lo contrario, congelar cuanto antes: es otra pregunta.)
 //
 // Almacén `foto-mes` (en la copia y la nube): { esquema, meses: { "AAAA-MM": { tomadaEl, lineas: [[serie, fecha, importe, confianza]] } } }.
-// `serie` es la clave de la partida (`tipo|id`); no se guardan nombres. Script de pantalla: solo declaraciones, y el registro de su fusión.
+// `serie` es la clave de la partida (`tipo|id`), sin su etiqueta. Script de pantalla: solo declaraciones, y el registro de su fusión.
 
 const FOTO_MES_STORE = "foto-mes";
 const FOTO_MES_ESQUEMA = "foto-mes/v1";
@@ -54,13 +54,14 @@ function fotoMesUltima(a, b) {
 
 /**
  * La fusión al llegar la nube o restaurar una copia (restoreBackupLocalStores, app.js): unión por mes, con la foto más tardía. Así un móvil no borra
- * los meses que solo tenía el otro. Si lo que llega no se entiende y lo de aquí sí, se queda lo de aquí; en otro caso, la política general.
+ * los meses que solo tenía el otro. Si lo que llega está roto, se queda lo de aquí; si es JSON de otra forma (otra versión, una copia tal cual), entra.
  */
 function fotoMesFusiona(actual, entrante) {
   const local = fotoMesLee(actual);
-  const llega = fotoMesLee(entrante);
   if (!local || !Object.keys(local).length) return entrante;
-  if (!llega) return actual;
+  try { JSON.parse(entrante); } catch { return actual; }
+  const llega = fotoMesLee(entrante);
+  if (!llega) return entrante;
   const meses = { ...llega };
   Object.entries(local).forEach(([mes, foto]) => { meses[mes] = meses[mes] ? fotoMesUltima(foto, meses[mes]) : foto; });
   return fotoMesTexto(meses);
@@ -68,13 +69,17 @@ function fotoMesFusiona(actual, entrante) {
 
 globalThis.backupLocalStoreMerges = { ...(globalThis.backupLocalStoreMerges || {}), [FOTO_MES_STORE]: fotoMesFusiona };
 
-/** Toma o renueva la foto del mes que viene. Devuelve el mes guardado, o null si no había nada que guardar. Nunca rompe la app. */
+/**
+ * Toma o renueva la foto del mes que viene. Devuelve el mes guardado, o null si no había nada que guardar. Nunca rompe la app.
+ * Escribe SOLO su clave en este dispositivo y nunca pide una subida (nada de storageSet): mirar la app no puede publicar en la nube. Con el diálogo de
+ * «dos versiones» abierto, esa subida pisaba lo del otro equipo. La foto viaja con el siguiente guardado, o al fusionarse cuando llega la nube.
+ */
 function fotoMesTomar() {
   try {
     if (globalThis.FinanceImportarAparte?.activa) return null; // se está preparando una importación sobre copias
-    const conSesion = typeof remoteUser !== "undefined" && remoteUser;
+    if (currentScenario !== "Base") return null; // «Prudente» y «Ahorro alto» son una capa temporal: no es lo que el hogar prevé
     if (typeof remoteLoadPromise !== "undefined" && remoteLoadPromise) return null; // la nube está llegando
-    if (conSesion && typeof remoteLoadedUserId !== "undefined" && remoteLoadedUserId !== remoteUser.id) return null;
+    if (typeof remoteUser !== "undefined" && remoteUser && typeof remoteLoadedUserId !== "undefined" && remoteLoadedUserId !== remoteUser.id) return null;
     const clave = storageKey(FOTO_MES_STORE);
     const guardado = storageGet(clave, "");
     const meses = guardado ? fotoMesLee(guardado) : {};
@@ -85,10 +90,9 @@ function fotoMesTomar() {
     const lineas = fotoMesLineas(canonicalDailyEngineRuns.active?.rows, mes);
     if (!lineas.length || JSON.stringify(meses[mes]?.lineas) === JSON.stringify(lineas)) return null;
     const texto = fotoMesTexto({ ...meses, [mes]: { tomadaEl: `${hoy}|${ahora.toISOString()}`, lineas } });
-    // Como F2: con sesión, por el camino que sube a la nube; sin ella, solo esta clave, sin un guardado completo del estado por mirar la app.
-    if (conSesion) storageSet(clave, texto); else window.localStorage.setItem(clave, texto);
+    window.localStorage.setItem(clave, texto);
     return mes;
   } catch {
-    return null; // sin foto ahora: se reintenta al abrir o al volver a la app
+    return null; // sin foto ahora: se reintenta al abrir, al salir o al volver a la app
   }
 }
