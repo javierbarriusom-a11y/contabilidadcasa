@@ -50,3 +50,19 @@ test("N151: el peso de arranque de Hoy no sube más de un 5 % sobre la línea ba
   }
   expect(sube, `Abrir Hoy pesa más de lo presupuestado (docs/gobierno/peso.json): ${sube.join("; ")}. Qué hacer: carga por demanda lo que Hoy no necesita (N153) o, si el aumento es intencionado, ACTUALIZAR_PESO=1 y justifícalo en el PR.`).toEqual([]);
 });
+
+test("Deuda pide sus motores al entrar, no al abrir Hoy; si uno falla se dice y se puede reintentar", async ({ page }) => {
+  test.setTimeout(120000);
+  let cortado = true, pedidos = 0;
+  await page.route("**/canonical-loan-payoff-plan.js*", (ruta) => { pedidos += 1; return cortado ? ruta.abort() : ruta.continue(); });
+  await page.goto("/index.html#home");
+  await page.waitForFunction(() => typeof lastSimulation !== "undefined" && lastSimulation.length > 0);
+  expect(pedidos).toBe(0);
+  await page.evaluate(() => { location.hash = "#deuda-prestamo"; });
+  const reintentar = page.locator("#deuda-prestamo").getByRole("button", { name: /Reintentar/ });
+  await expect(reintentar).toBeVisible({ timeout: 20000 });
+  cortado = false;
+  await reintentar.click();
+  await expect(page.locator("#prestamoResultado")).not.toBeEmpty({ timeout: 20000 });
+  await expect(page.locator("#prestamoResultado")).not.toContainText("No se ha podido cargar");
+});

@@ -187,8 +187,10 @@ test("la pestaña está cableada: sección, menú, lanzador, ruta, scripts, siti
   ["prestamoCapital", "prestamoCapitalRango", "prestamoPlazo", "prestamoPlazoRango", "prestamoTin", "prestamoComision", "prestamoComisionAnticipada", "prestamoExtra", "prestamoIngresos", "prestamoSeguir", "prestamoHipoteca", "prestamoTitular", "prestamoReset", "prestamoResultado"].forEach((id) => {
     assert.match(html, new RegExp(`id="${id}"`), id);
   });
-  assert.match(html, /<script defer src="canonical-loan-payoff-plan\.js\?v=[\w]+"><\/script>\s*<script defer src="prestamo-deuda-ui\.js\?v=[\w]+"><\/script>/);
-  assert.ok(html.indexOf('src="canonical-debt-payoff-path.js') < html.indexOf('src="canonical-loan-payoff-plan.js'), "el motor de Camino carga antes");
+  assert.match(html, /<script defer src="prestamo-deuda-ui\.js\?v=[\w]+"><\/script>/);
+  // 23/12/2026: el motor lo pide app.js antes que views/deuda.js, su único consumidor; no pesa al abrir Hoy (N151).
+  assert.ok(html.includes('src="canonical-debt-payoff-path.js') && !html.includes('src="canonical-loan-payoff-plan.js'), "el motor de Camino carga antes");
+  assert.match(app, /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"canonical-loan-payoff-plan\.js\?v=[\w]+"/);
   assert.match(html, /<link rel="stylesheet" href="prestamo-deuda\.css\?v=[\w]+" \/>/);
   assert.match(app, /case "deuda-prestamo":\s*\n\s*renderDeudaPrestamo\(\);/);
   assert.match(app, /"deuda-prestamo": \{ src: "views\/deuda\.js\?v=[\w]+", rootId: "deuda-prestamo" \}/);

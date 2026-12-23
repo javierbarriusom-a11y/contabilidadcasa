@@ -541,7 +541,7 @@ test("abrir otro día y editar durante la carga: la nota diaria no inventa un co
   expect(vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
 });
 
-const marca = (page) => page.evaluate(() => storageGet(storageKey("nube-sin-sesion"), ""));
+const marca = (page) => page.evaluate(() => storageGet("nube-sin-sesion", ""));
 
 for (const otro of [false, true]) {
   test(`sesión caducada: lo editado sin ella, tras cerrar y abrir, ${otro ? "se pregunta si otro equipo publicó" : "se guarda encima si la nube sigue igual"}`, async ({ page }) => {
@@ -574,6 +574,7 @@ test("abrir sin sesión y no cambiar nada: al volver se aplica la nube sin pregu
   test.setTimeout(240000);
   const nube = await nubeDelOtro(page);
   await abrir(page, nube, { sinSesion: true });
+  expect(JSON.parse(await marca(page)).datos).toBeTruthy(); // queda anotado desde que se abre, no desde el primer cambio
   await abrir(page, nube);
   await expect(dialogo(page)).toBeHidden();
   expect(await ids(page)).toEqual(["comun", "solo-otro"]);
@@ -618,3 +619,100 @@ test("la ubicación de un movimiento y la bandeja previa se suben, no se quedan 
   const n = await leerNube(page);
   expect(Object.values(n.tablas.finance_state_snapshots.find((s) => s.id === vigente(n).id).state.receiptAttachments)[0].geo.lat).toBe(1);
 });
+
+// Mirar no es cambiar: las pantallas rellenan campos y piden guardar solas al pintarse.
+const PASEOS = { "las de Plan, Deuda e Inversión": ["plan", "movimientos", "deuda-contratos", "deuda-simulador", "deuda-ruta", "inversion-cartera", "inversion-fiscal"], "Ajustes y herramientas": ["ajustes-datos", "ajustes", "herramientas-seguros", "herramientas-fiscal", "cierre", "analisis", "asesor-decision"] };
+for (const [nombre, vistas] of Object.entries(PASEOS)) {
+  test(`equipo nuevo sin sesión que solo mira ${nombre}: al entrar se aplica la nube, sin preguntar`, async ({ page }) => {
+    test.setTimeout(240000);
+    const nube = await nubeDelOtro(page);
+    await page.goto("/index.html#home");
+    await page.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const q = indexedDB.deleteDatabase("finanzas-casa-durable-outbox"); q.onsuccess = q.onerror = q.onblocked = r; }); });
+    await abrir(page, nube, { sinSesion: true });
+    for (const vista of vistas) {
+      await page.evaluate((v) => { location.hash = `#${v}`; }, vista);
+      await expect.poll(() => page.evaluate(() => location.hash)).toContain("#");
+      await page.waitForTimeout(400);
+    }
+    if (vistas.includes("deuda-simulador")) await expect.poll(() => page.evaluate(() => Object.keys(debtRoadmapState).length), { timeout: 20000 }).toBeGreaterThan(5); // el simulador ya ha mandado sus valores de partida
+    await abrir(page, nube);
+    await expect(dialogo(page)).toBeHidden();
+    expect(await ids(page)).toEqual(["comun", "solo-otro"]);
+    await enviar(page);
+    expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "solo-otro"]);
+  });
+}
+
+test("equipo ya usado, con una partida sin titular: abrir Ajustes sin sesión no es un cambio, y elegir titular sí", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  await abrir(page, nube, { sinSesion: true });
+  const clave = () => page.evaluate(() => window.FinanceCanonicalSupabaseStore.inputsKey(appStatePayload()));
+  const antes = await clave();
+  await page.evaluate(() => { location.hash = "#ajustes"; });
+  await expect(page.locator("[data-owner-key]").first()).toBeAttached({ timeout: 20000 });
+  expect(await clave()).toBe(antes);
+  await page.evaluate(() => { const s = document.querySelector("[data-owner-key]"); s.value = [...s.options].find((o) => o.value !== s.value).value; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  expect(await clave()).not.toBe(antes);
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeVisible();
+});
+
+test("sin red con algo pendiente, luego sin sesión: al volver no se pierde ninguno de los dos cambios", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await conAlmacenes(page, {});
+  await abrir(page, nube, { falla: "finance_source_heads" });
+  await page.evaluate(() => { window.__red = false; });
+  await anadir(page, fila("sin-red"));
+  await expect.poll(async () => (await pendiente(page))?.payload.customPlanningRows.length).toBe(2);
+  await page.evaluate(() => window.__cambiaSesion("SIGNED_OUT", null));
+  await anadir(page, fila("sin-sesion"));
+  await page.evaluate(() => { window.__red = true; return window.__cambiaSesion("SIGNED_IN", window.__sesion); });
+  await expect(dialogo(page)).toBeVisible();
+  await page.locator("#recoveryContinueLocal").click();
+  expect(await ids(page)).toEqual(["comun", "sin-red", "sin-sesion"]);
+  expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id).sort()).toEqual(["comun", "sin-red", "sin-sesion"]);
+});
+
+test("importar otro libro sin sesión no hace olvidar lo cambiado antes", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await conAlmacenes(page, {});
+  await abrir(page, nube, { sinSesion: true });
+  await anadir(page, fila("antes-del-libro"));
+  await page.evaluate(() => { const d = JSON.parse(JSON.stringify(baseData)); d.metadata.sourceWorkbook = "otro.xlsx"; applyImportedWorkbookData(d, "otro.xlsx"); });
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeHidden();
+  expect(await ids(page)).toEqual(["antes-del-libro", "comun"]);
+  expect(await marca(page)).toBe("");
+});
+
+test("dos pestañas sin sesión: la que no cambió nada se recarga con lo de la otra en vez de pisarlo, una sola vez", async ({ page, context }) => {
+  test.setTimeout(240000);
+  const nube = await conAlmacenes(page, {});
+  await abrir(page, nube, { sinSesion: true });
+  const otra = await context.newPage();
+  await otra.goto("/index.html#plan");
+  await abrir(otra, nube, { sinSesion: true });
+  await anadir(page, fila("en-la-otra"));
+  await page.close();
+  await Promise.all([otra.waitForEvent("load"), otra.evaluate(() => { void window.__cambiaSesion("SIGNED_IN", window.__sesion); })]);
+  await abrir(otra, nube, { sinSesion: true }); // recargada: ya conoce el cambio, no se recargaría otra vez
+  expect(await otra.evaluate(() => nubeSinSesionOtraPestana())).toBe(false);
+  await abrir(otra, nube);
+  await expect(dialogo(otra)).toBeHidden();
+  expect(await ids(otra)).toEqual(["comun", "en-la-otra"]);
+});
+
+for (const avisa of [true, false]) {
+  test(`cerrar sesión con el botón y seguir editando: se guarda al volver${avisa ? "" : ", aunque el servicio no avise del cierre"}`, async ({ page }) => {
+    test.setTimeout(240000);
+    await conAlmacenes(page, {});
+    await page.evaluate((a) => { supabaseClient.auth.signOut = async () => { if (a) await window.__cambiaSesion("SIGNED_OUT", null); }; return handleSyncLogout(); }, avisa);
+    expect(JSON.parse(await marca(page))).toMatchObject({ cambios: false });
+    await anadir(page, fila("tras-cerrar"));
+    await page.evaluate(() => window.__cambiaSesion("SIGNED_IN", window.__sesion));
+    await expect(dialogo(page)).toBeHidden();
+    await enviar(page);
+    expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "tras-cerrar"]);
+  });
+}

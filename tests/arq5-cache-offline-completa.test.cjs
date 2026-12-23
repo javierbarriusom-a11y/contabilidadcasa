@@ -42,7 +42,9 @@ function localResourcesOfIndex() {
 function viewChunkFiles() {
   const block = codigoApp().match(/const VIEW_CHUNKS = \{([\s\S]*?)\n\};/);
   assert.ok(block, "app.js debería declarar VIEW_CHUNKS");
-  return [...new Set([...block[1].matchAll(/src: "([^"?]+)/g)].map((match) => match[1]))];
+  const engines = codigoApp().match(/const VIEW_CHUNK_ENGINES = \{(.*)\};/); // motores que se piden antes que su vista
+  assert.ok(engines, "app.js debería declarar VIEW_CHUNK_ENGINES");
+  return [...new Set([...block[1].matchAll(/src: "([^"?]+)/g), ...engines[1].matchAll(/"(canonical-[^"?]+)/g)].map((match) => match[1]))];
 }
 
 function builtFiles() {
