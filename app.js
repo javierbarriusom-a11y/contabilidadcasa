@@ -241,8 +241,8 @@ const VIEW_CHUNKS = {
   "inversion-fiscal": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-fiscal" },
   "inversion-jubilacion": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-jubilacion" },
   "inversion-apalancamiento": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-apalancamiento" },
-  cierre: { src: "views/cierre.js?v=20261215cierreh", rootId: "cierre" },
-  conciliar: { src: "views/cierre.js?v=20261215cierreh", rootId: "conciliar" },
+  cierre: { src: "views/cierre.js?v=20261215cierreh-nube", rootId: "cierre" },
+  conciliar: { src: "views/cierre.js?v=20261215cierreh-nube", rootId: "conciliar" },
   analisis: { src: "views/analisis.js?v=20261130n28", rootId: "analisis" },
   "escenario-simular": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-simular" },
   "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-aplicar" },
@@ -1847,12 +1847,13 @@ function downloadStartupRecoveryLocal() {
 async function useRemoteStartupRecovery() {
   const context = startupRecoveryContext;
   if (!context?.authoritative?.state) return;
+  ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella
   applyRecoveryPayload(context.authoritative.state);
   await ensureDurableOutbox().remove(durableOutboxId());
   durableResumeRecord = null;
   e8RemoteHistory = { snapshots: [], syncEvents: [] };
   remoteSaveQueue?.reset();
-  closeStartupRecovery();
+  closeStartupRecovery(); globalThis.fotoMesTomar?.(); // la foto del mes, de lo que se ha elegido
   updateSyncUi("Versión de la nube cargada. La cola local anterior se retiró tras tu confirmación.", "cloud");
 }
 
@@ -4668,9 +4669,9 @@ async function loadRemoteStateOnce() {
   const normalizedMissing = Boolean(headMissing || snapshotsMissing || closuresMissing);
   const normalizedError = [headResult.error, snapshotsResult.error, closuresResult.error, activeSnapshotResult.error]
     .find((error) => error && !normalizedStore?.isMissingSchemaError(error));
-  remoteHeadKnown = Boolean(normalizedStore && !headResult.error);
-  remoteHeadSnapshotId = remoteHeadKnown ? headResult.data?.snapshot_id || null : null;
-  remoteHeadSettled = remoteHeadKnown ? await normalizedStore.loadSettledHead(supabaseClient, headResult.data, activeSnapshotResult.data) : null;
+  const cabecera = window.FinanceRecoveryGuide.headAfterLoad({ pendingRecord: durableResumeRecord, known: Boolean(normalizedStore && !headResult.error), snapshotId: headResult.data?.snapshot_id });
+  ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = cabecera.now); // solo se parte de una revisión ya aplicada (recovery-guide.js)
+  remoteHeadSettled = cabecera.cloud.known ? await normalizedStore.loadSettledHead(supabaseClient, headResult.data, activeSnapshotResult.data) : null;
   const authoritative = normalizedStore
     ? normalizedStore.selectAuthoritativeState({
         head: headResult.error ? null : headResult.data,
@@ -4683,6 +4684,7 @@ async function loadRemoteStateOnce() {
     : legacyResult.data?.state
       ? { mode: "compatibilidad", source: "legacy", state: legacyResult.data.state, requiresMigration: false }
       : { state: null };
+  authoritative.cloudHead = window.FinanceRecoveryGuide.headApplied(cabecera.cloud, { activeError: activeSnapshotResult.error, snapshotId: authoritative.snapshot?.id });
   const authoritativeUpdatedAt = authoritative.snapshot?.created_at || legacyResult.data?.updated_at || "";
   pendingLegacyMigrationState = authoritative.legacyState || null;
   if (authoritative.state && !closuresResult.error && Array.isArray(closuresResult.data)) {
@@ -4710,8 +4712,7 @@ async function loadRemoteStateOnce() {
   if (durableResumeRecord) {
     const queue = ensureRemoteSaveQueue();
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
-    const expectedHead = durableResumeRecord.baseHeadSnapshotId ?? null;
-    if (!remoteHeadKnown || expectedHead !== remoteHeadSnapshotId) {
+    if (cabecera.conflict) {
       const conflict = Object.assign(new Error("Otra sesión publicó cambios desde la última copia local."), {
         code: "REMOTE_WRITE_CONFLICT",
         retryable: false,
@@ -4727,20 +4728,19 @@ async function loadRemoteStateOnce() {
   }
 
   if (authoritative.state) {
-    applyPersistedPayload(authoritative.state);
+    applyPersistedPayload(authoritative.state); ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead);
     ensureCompleteFinancingSection();
     repairFinancingSectionFromReference();
     ensureVariableOperationalSection();
     applyVariableOperationalMigration();
     saveLocalSnapshot();
     refreshFromPersistedState();
-    const at = authoritativeUpdatedAt;
     const integrityNote = authoritative.source === "normalized-snapshot-recovery"
       ? " Recuperado desde la última copia normalizada verificada."
       : "";
     const schemaNote = normalizedMissing ? " Esquema normalizado pendiente de completar." : integrityNote;
     updateSyncUi(
-      `Sincronizado en modo ${authoritative.mode}. Último cambio: ${at ? new Date(at).toLocaleString("es-ES") : "sin fecha"}.${schemaNote}`,
+      `Sincronizado en modo ${authoritative.mode}. Último cambio: ${authoritativeUpdatedAt ? new Date(authoritativeUpdatedAt).toLocaleString("es-ES") : "sin fecha"}.${schemaNote}`,
       normalizedMissing ? "warn" : "cloud",
     );
     if (authoritative.requiresMigration && !normalizedMissing) await saveRemoteState(true);
@@ -4753,12 +4753,12 @@ async function loadRemoteStateOnce() {
     return;
   }
 
-  const loadError = legacyResult.error || normalizedError;
+  const loadError = legacyResult.error || normalizedError || (authoritative.cloudHead.snapshotId ? { message: "ninguna de sus copias pasa la verificación" } : null); // hay algo en la nube: no se sustituye
   if (loadError) {
     updateSyncUi(`No se pudo cargar Supabase: ${loadError.message}`, "warn");
     return;
   }
-
+  ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); // nube vacía: este equipo crea la primera revisión
   await saveRemoteState(true);
 }
 
@@ -4967,7 +4967,7 @@ function recordMonthCloseBalances(monthKey, closedAt) { const entry = pendingMon
 async function closeCurrentMonthTransaction(options = {}) {
   const month = typeof options?.monthKey === "string" ? options.monthKey : closeTargetMonthKey();
   const status = qs("monthCloseStatus");
-  if (!remoteUser || !supabaseClient || !remoteHeadSnapshotId) {
+  if (!remoteUser || !supabaseClient || !remoteHeadKnown || !remoteHeadSnapshotId) {
     if (status) status.textContent = "Inicia sesión y sincroniza una versión antes de cerrar el mes.";
     return;
   }
@@ -5059,7 +5059,7 @@ async function reopenLatestMonthTransaction(options = {}) {
   const closed = monthClosures.filter((item) => item.status === "closed" && isClosedMonthKey(item.monthKey) && (!onlyMonth || item.monthKey === onlyMonth))
     .sort((a, b) => String(b.closedAt || b.occurredAt).localeCompare(String(a.closedAt || a.occurredAt)))[0];
   if (!closed) { if (status) status.textContent = "No hay ningún mes cerrado que se pueda reabrir."; return; }
-  if (!remoteUser || !supabaseClient || !remoteHeadSnapshotId) { if (status) status.textContent = "Inicia sesión y sincroniza antes de reabrir."; return; }
+  if (!remoteUser || !supabaseClient || !remoteHeadKnown || !remoteHeadSnapshotId) { if (status) status.textContent = "Inicia sesión y sincroniza antes de reabrir."; return; }
   const preview = `Se conservará el cierre ${closed.id} y se creará una revisión nueva que permitirá corregir ${closed.monthKey}.`;
   const { reason } = await requestOperationConfirmation({
     title: `Reabrir ${closed.monthKey}`,
@@ -5139,7 +5139,7 @@ async function handleSyncAuth(mode) {
   remoteUser = result.data.user || result.data.session?.user || null;
   if (remoteUser) {
     qs("syncPassword").value = "";
-    renderSyncPanel();
+    renderSyncPanel(); await readDurableRemoteSave(); // lo que quedó sin subir se decide antes de aplicar la nube
     await loadRemoteState();
   } else {
     updateSyncUi("Cuenta creada. Revisa el email si Supabase pide confirmación.", "warn");
@@ -22347,7 +22347,7 @@ async function undoLastImportBatch() {
     const undoneInbox = dataInbox.find((item) => item.batchId === batch.id && item.status === "applied");
     const previousReceipt = updateReceipts.find((item) => item.batchId === batch.id);
     const next = window.FinanceCanonicalE5.undoImportBatch(appStatePayload({ includeCanonical: false }), batch.id, { reason });
-    if (remoteUser && remoteHeadSnapshotId) {
+    if (remoteUser && remoteHeadKnown && remoteHeadSnapshotId) {
       const store = window.FinanceCanonicalSupabaseStore;
       const newSnapshotId = store.createUuid("import-undo-snapshot");
       const result = await supabaseClient.rpc("undo_finance_import_batch", {

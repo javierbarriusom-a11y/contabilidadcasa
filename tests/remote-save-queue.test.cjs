@@ -183,7 +183,8 @@ test("una misma sesión no dispara dos cargas remotas simultáneas", () => {
 
 test("el arranque consulta la bandeja durable y exige una decisión antes de reconciliar", () => {
   assert.match(appSource, /await readDurableRemoteSave\(\);\s*await loadRemoteState\(\);/);
-  assert.match(appSource, /expectedHead !== remoteHeadSnapshotId/);
+  assert.match(appSource, /headAfterLoad\(\{ pendingRecord: durableResumeRecord,/); // la comparación vive en recovery-guide.js (23/12/2026), con sus pruebas
+  assert.match(appSource, /if \(cabecera\.conflict\) \{/);
   assert.match(appSource, /showStartupRecovery\(durableResumeRecord, authoritative, authoritativeUpdatedAt\)/);
   assert.doesNotMatch(appSource, /Reanudando cambios locales pendientes de la sesión anterior/);
 });

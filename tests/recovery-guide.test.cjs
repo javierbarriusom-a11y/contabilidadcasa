@@ -31,6 +31,23 @@ test("un puntero distinto exige recuperación guiada y no ofrece sincronización
   assert.ok(result.options.includes("download-local"));
 });
 
+test("solo se parte de una revisión aplicada: con otra pendiente, o sin aplicar la leída, no se puede enviar nada", () => {
+  const { headAfterLoad, headApplied } = guide;
+  const nube = { known: true, snapshotId: "nueva" };
+  const nada = { known: false, snapshotId: null };
+  assert.deepEqual(headAfterLoad(nube), { conflict: false, now: nada, cloud: nube }, "sin pendiente: hasta aplicarla, sin conocer");
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: { baseHeadSnapshotId: "vieja" } }), { conflict: true, now: { known: false, snapshotId: "vieja" }, cloud: nube });
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: {} }), { conflict: true, now: nada, cloud: nube });
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: { baseHeadSnapshotId: "nueva" } }), { conflict: false, now: nube, cloud: nube });
+  assert.deepEqual(headAfterLoad({ known: false, snapshotId: "x", pendingRecord: { baseHeadSnapshotId: "vieja" } }), { conflict: true, now: { known: false, snapshotId: "vieja" }, cloud: nada }, "sin leer la nube, la pendiente conserva su base");
+  const vaciada = headAfterLoad({ known: true, pendingRecord: { baseHeadSnapshotId: "vieja" } });
+  assert.deepEqual(vaciada, { conflict: false, now: { known: true, snapshotId: null }, cloud: { known: true, snapshotId: null } }, "nube vacía: no hay nada que pisar");
+  assert.equal(guide.assessRecovery({ pendingRecord: { baseHeadSnapshotId: "vieja" }, remoteHeadKnown: true, remoteHeadSnapshotId: null }).kind, "pending");
+  assert.deepEqual(headApplied(nube, { snapshotId: "copia-anterior" }), nube, "la vigente está dañada y se recupera otra: como hasta ahora");
+  assert.deepEqual(headApplied(nube, { activeError: { message: "red" }, snapshotId: "copia-anterior" }), nada, "la vigente no se pudo leer: no se adopta");
+  assert.deepEqual(headApplied(nube, { activeError: { message: "red" }, snapshotId: "nueva" }), nube);
+});
+
 test("el service worker solo precachea shell local y excluye Supabase", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "service-worker.js"), "utf8");
   assert.doesNotMatch(source, /supabase-config\.js/);
