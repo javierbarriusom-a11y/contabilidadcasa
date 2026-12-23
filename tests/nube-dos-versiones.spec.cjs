@@ -319,9 +319,29 @@ test("si además el otro equipo había publicado, lo cambiado durante la carga n
   const nube = await nubeDelOtro(page);
   await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
   await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  expect(await page.evaluate(() => startupRecoveryContext.record.payload.customPlanningRows.map((r) => r.id))).toEqual(["comun", "al-cargar"]); // lo que se enseña y se descarga
   await enviar(page);
   expect(vigente(await leerNube(page))).toEqual(vigente(nube));
   expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "al-cargar"]);
+  await page.locator("#recoveryContinueLocal").click();
+  expect(await page.evaluate(() => [startupRecoveryContext, customPlanningRows.map((r) => r.id)])).toEqual([null, ["comun", "al-cargar"]]);
+});
+
+test("si ya había algo pendiente al abrir, lo que se cambia durante la carga se suma y se puede reanudar", async ({ page }) => {
+  test.setTimeout(240000);
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await enviar(page);
+  const nube = await leerNube(page);
+  await anadir(page, fila("pendiente"));
+  await page.evaluate(() => queueRemoteSave());
+  await expect.poll(async () => (await pendiente(page))?.payload.customPlanningRows.length).toBe(2);
+  await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay cambios pendientes de una sesión anterior");
+  await page.locator("#recoveryResumeSync").click();
+  await expect.poll(async () => vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun", "pendiente"]);
 });
 
 test("una importación deshecha con dos versiones sin resolver no vuelve al reabrir", async ({ page }) => {

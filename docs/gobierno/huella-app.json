@@ -280,6 +280,14 @@
     {
       "version": "20261223carga2",
       "sha256": "5cf6d67de8ac1dacde1f64f91db3ab43cc70c4b1fc78f1c437762b5e412a324d"
+    },
+    {
+      "version": "20261223carga3",
+      "sha256": "5e7c1a5306aa49cd098dfaa3457b921f6600c67f369c9c80e4090c06dc94555e"
+    },
+    {
+      "version": "20261223carga4",
+      "sha256": "466c43cba4f68b343c5c762f5b1aa0b90c7cb9e49501b04f640218dc13adf13a"
     }
   ]
 }

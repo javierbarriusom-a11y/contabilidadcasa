@@ -94,8 +94,8 @@
       const record = clone({ ...input, pending: true, savedAt: input.savedAt || new Date().toISOString() });
       if (!record.id) throw new TypeError("La operación pendiente necesita un identificador.");
       writeFallback(record);
-      const stored = await transact("readwrite", (store) => store.put(record)).catch(() => null);
-      return clone(stored || record);
+      await transact("readwrite", (store) => store.put(record)).catch(() => null); // devuelve la clave, no el registro
+      return record;
     }
 
     async function get(id) {
