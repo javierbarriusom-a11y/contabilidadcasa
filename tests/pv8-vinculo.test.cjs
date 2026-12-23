@@ -8,7 +8,7 @@ const SERIE = "expense|hogar";
 const poliza = (x = {}) => ({ id: "p1", name: "Seguro hogar", renewalDate: "2027-03-05", premium: 410, ...x });
 const evento = (x = {}) => ({ serie: SERIE, mes: "2027-03", date: "2027-03-08", label: "Seguro hogar", kind: "outflow", amount: 410, accountId: "checking", ...x });
 const cargo = (fecha, cuenta, serie = SERIE) => ({ serie, fecha, cuenta });
-const cuentas = (...pares) => pares.reduce((g, [tipo, id, cuenta, visto]) => V.confirmarCuenta(g, { tipo, id, cuenta, visto }).estado, null);
+const cuentas = (...pares) => pares.reduce((g, [tipo, id, cuenta, visto]) => V.confirmarCuenta(g, { tipo, id, mes: "2027-03", cuenta, visto }).estado, null);
 const CONFIRMADAS = cuentas(["partida", SERIE, "santander"], ["seguro", "p1", "santander"]);
 const entrada = (x = {}) => ({ guardado: CONFIRMADAS, vencimientos: V.vencimientosDeSeguros([poliza()], { desde: "2027-01", hasta: "2027-12" }), eventos: [evento()], movimientos: [], divisa: "EUR", ...x });
 const enlace = (x = {}) => ({ origen: { tipo: "seguro", id: "p1", mes: "2027-03" }, destino: { serie: SERIE, mes: "2027-03" }, ...x });
@@ -35,7 +35,7 @@ test("sin divisa, sin cuenta de un lado o con cuentas distintas no se vincula, y
 });
 
 test("un vencimiento y un movimiento solo admiten un vínculo; otro no lo sustituye", () => {
-  const guardado = V.confirmarCuenta(V.vincular(entrada(), enlace()).estado, { tipo: "seguro", id: "p2", cuenta: "santander" }).estado;
+  const guardado = V.confirmarCuenta(V.vincular(entrada(), enlace()).estado, { tipo: "seguro", id: "p2", mes: "2027-03", cuenta: "santander" }).estado;
   const vencimientos = V.vencimientosDeSeguros([poliza(), poliza({ id: "p2" })], { desde: "2027-01", hasta: "2027-12" });
   const datos = entrada({ guardado, vencimientos });
   assert.equal(V.vincular(datos, enlace()).motivo, "vencimiento-ya-vinculado");
@@ -65,7 +65,7 @@ test("deshacer: quitar devuelve lo quitado y se puede volver a poner; también s
 
 test("lo guardado que no se entiende no se da por vacío: nada escribe encima", () => {
   for (const [guardado, motivo] of [["{roto", "ilegible"], ["[]", "ilegible"], [{ version: 2, vinculos: [], cuentas: [] }, "otra-version"], [{ version: 1, vinculos: {}, cuentas: [] }, "ilegible"], [{ version: 1, vinculos: [], cuentas: {} }, "ilegible"], [{ vinculos: [], cuentas: [] }, "otra-version"], [0, "ilegible"]]) {
-    for (const r of [V.leerEstado(guardado), V.preparar({ guardado }), V.vincular(entrada({ guardado }), enlace()), V.desvincular(guardado, enlace().origen), V.confirmarCuenta(guardado, { tipo: "seguro", id: "p1", cuenta: "bbva" })]) assert.deepEqual(r, { ok: false, motivo });
+    for (const r of [V.leerEstado(guardado), V.preparar({ guardado }), V.vincular(entrada({ guardado }), enlace()), V.desvincular(guardado, enlace().origen), V.confirmarCuenta(guardado, { tipo: "seguro", id: "p1", mes: "2027-03", cuenta: "bbva" })]) assert.deepEqual(r, { ok: false, motivo });
   }
   assert.deepEqual(V.leerEstado("").estado, { version: 1, vinculos: [], cuentas: [] });
 });
@@ -91,7 +91,7 @@ test("un cargo posterior de otra cuenta pone en duda la confirmada; confirmar ot
   assert.deepEqual(ver(guardado, cargo("2027-02-05", "santander")), [[], "incluido"]);
   assert.deepEqual(ver(guardado, cargo("2027-02-05", "bbva", "expense|otra")), [[], "incluido"], "de otra partida");
   assert.deepEqual(ver(guardado, cargo("2027-02-05", undefined)), [[], "incluido"], "sin cuenta elegida no desmiente nada");
-  const con = (visto) => V.confirmarCuenta(guardado, { tipo: "partida", id: SERIE, cuenta: "santander", visto }).estado;
+  const con = (visto) => V.confirmarCuenta(guardado, { tipo: "partida", id: SERIE, mes: "2027-03", cuenta: "santander", visto }).estado;
   const suelto = con({ fecha: "2027-02-05", cuenta: "bbva" });
   assert.deepEqual(ver(suelto, cargo("2027-02-05", "bbva")), [[], "incluido"], "un cargo suelto ya visto, o un cambio de cuenta antes del primer cargo");
   assert.deepEqual(ver(suelto, cargo("2027-02-05", "bbva"), cargo("2027-02-06", "bbva")), [otra, "no-comprobable"]);
@@ -139,7 +139,7 @@ test("lo guardado que no se reconoce se conserva, y nada falla con elementos rot
   const v = V.vincular(entrada({ guardado: raro }), enlace());
   assert.equal(v.ok, true);
   assert.deepEqual([v.estado.nota, v.estado.vinculos.slice(0, 3), v.estado.cuentas], [raro.nota, raro.vinculos, raro.cuentas]);
-  const c = V.confirmarCuenta(raro, { tipo: "seguro", id: "p1", cuenta: "bbva" }).estado;
+  const c = V.confirmarCuenta(raro, { tipo: "seguro", id: "p1", mes: "2027-03", cuenta: "bbva" }).estado;
   assert.deepEqual([c.nota, c.vinculos, c.cuentas.length], [raro.nota, raro.vinculos, raro.cuentas.length]);
   assert.deepEqual(V.desvincular(v.estado, enlace().origen).estado, raro);
   const p = V.preparar(entrada({ guardado: cuentas(["partida", "__proto__", "santander"]), eventos: [evento({ serie: "__proto__" })], movimientos: [null, cargo("2027-01-05", "bbva", "__proto__")] }));
@@ -147,6 +147,16 @@ test("lo guardado que no se reconoce se conserva, y nada falla con elementos rot
   assert.deepEqual(Object.keys(p.propuestas), ["__proto__"]);
   assert.equal(V.desvincular({ ...raro, vinculos: [{ origen: null, destino: null }] }, {}).motivo, "sin-vinculo", "sin origen no se llevan los rotos por delante");
   assert.deepEqual([V.preparar(null).motivo, V.vincular(entrada(), null).motivo, V.confirmarCuenta(null, null).motivo, V.desvincular(null, null).motivo, V.vencimientosDeSeguros([poliza()], null)], ["faltan-movimientos", "datos-no-validos", "datos-no-validos", "sin-vinculo", []]);
+});
+
+test("la cuenta es de una partida EN UN MES: dos seguros en la misma partida, cada uno de su cuenta, no se estropean", () => {
+  const polizas = [poliza(), poliza({ id: "p2", name: "Seguro coche", renewalDate: "2027-09-05", premium: 300 })];
+  const datos = (guardado) => entrada({ guardado, vencimientos: V.vencimientosDeSeguros(polizas, { desde: "2027-01", hasta: "2027-12" }), eventos: [evento(), evento({ mes: "2027-09", date: "2027-09-08", amount: 300 })] });
+  let g = V.vincular(datos(CONFIRMADAS), enlace()).estado;
+  for (const [tipo, id] of [["partida", SERIE], ["seguro", "p2"]]) g = V.confirmarCuenta(g, { tipo, id, mes: "2027-09", cuenta: "bbva" }).estado;
+  const r = V.vincular(datos(g), { origen: { tipo: "seguro", id: "p2", mes: "2027-09" }, destino: { serie: SERIE, mes: "2027-09" } });
+  assert.deepEqual(V.clasificar(V.preparar(datos(r.estado)).datos).resultados.map((x) => [x.estado, x.movimiento.cuenta]), [["incluido", "santander"], ["incluido", "bbva"]]);
+  for (const mes of [undefined, "", "2027-13"]) assert.equal(V.confirmarCuenta(null, { tipo: "seguro", id: "p1", mes, cuenta: "bbva" }).motivo, "datos-no-validos");
 });
 
 test("un vínculo sin un extremo válido ocupa el movimiento: se puede retirar y devuelve lo quitado", () => {
@@ -163,11 +173,11 @@ test("un vínculo sin un extremo válido ocupa el movimiento: se puede retirar y
 
 test("cuentas: confirmar otra vez la sustituye, vacía la retira, genérica o malformada no entra y repetida no vale", () => {
   const una = cuentas(["seguro", "p1", "bbva"], ["seguro", "p1", "santander"]);
-  assert.deepEqual(una.cuentas, [{ tipo: "seguro", id: "p1", cuenta: "santander", visto: { fecha: "", cuenta: "" } }]);
-  assert.deepEqual(V.confirmarCuenta(una, { tipo: "seguro", id: "p1", cuenta: "" }).estado.cuentas, []);
-  for (const cuenta of ["checking", " bbva", null, undefined, 3]) assert.equal(V.confirmarCuenta(una, { tipo: "seguro", id: "p1", cuenta }).motivo, "datos-no-validos");
-  assert.equal(V.confirmarCuenta(una, { tipo: "seguro", id: "p1", cuenta: "bbva", visto: { fecha: "2027-02-31" } }).motivo, "datos-no-validos");
-  const repetida = { ...CONFIRMADAS, cuentas: [...CONFIRMADAS.cuentas, { tipo: "seguro", id: "p1", cuenta: "bbva" }] };
+  assert.deepEqual(una.cuentas, [{ tipo: "seguro", id: "p1", mes: "2027-03", cuenta: "santander", visto: { fecha: "", cuenta: "" } }]);
+  assert.deepEqual(V.confirmarCuenta(una, { tipo: "seguro", id: "p1", mes: "2027-03", cuenta: "" }).estado.cuentas, []);
+  for (const cuenta of ["checking", " bbva", null, undefined, 3]) assert.equal(V.confirmarCuenta(una, { tipo: "seguro", id: "p1", mes: "2027-03", cuenta }).motivo, "datos-no-validos");
+  assert.equal(V.confirmarCuenta(una, { tipo: "seguro", id: "p1", mes: "2027-03", cuenta: "bbva", visto: { fecha: "2027-02-31" } }).motivo, "datos-no-validos");
+  const repetida = { ...CONFIRMADAS, cuentas: [...CONFIRMADAS.cuentas, { tipo: "seguro", id: "p1", mes: "2027-03", cuenta: "bbva" }] };
   assert.equal(V.vincular(entrada({ guardado: repetida }), enlace()).motivo, "faltan-datos");
 });
 

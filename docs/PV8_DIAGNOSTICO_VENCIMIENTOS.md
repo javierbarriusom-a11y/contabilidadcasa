@@ -128,9 +128,9 @@ propietario. Nada de esto se ha construido.
 
 **Divisa.** El propietario ha confirmado que todas las cuentas, seguros y pagos periódicos están en euros («sí, todo está en euros»). Quien prepare los
 datos pasa `EUR` por esa decisión; el clasificador sigue sin suponer ninguna. **Contrato A, sin cambios.** La cuenta se resuelve con C: se propone y el
-hogar la confirma una vez por partida y una vez por seguro.
+hogar la confirma por seguro y por partida **en ese mes**: una partida puede llevar dos seguros, cada uno de su cuenta.
 
-Funciones puras en `canonical-vencimientos.js`. **Siguen sin cargarse en ninguna pantalla y sin guardar nada.**
+Funciones puras en `canonical-vencimientos.js`: no guardan nada. Las usa y guarda el resultado la pantalla (abajo).
 
 | Función | Qué hace |
 |---|---|
@@ -154,7 +154,17 @@ Funciones puras en `canonical-vencimientos.js`. **Siguen sin cargarse en ninguna
 **Límites.** Solo seguros: un objetivo es una meta de ahorro y un cargo «cada N meses» no tiene identificador estable. El vínculo es de un mes, así que el
 año siguiente hay que confirmarlo otra vez. Un seguro en varios pagos no puede quedar `incluido`: el vínculo es con un solo movimiento.
 
-**Falta:** dónde se guarda (con copia, restauración y nube) y la pantalla, que requiere aprobación visual.
+## La pantalla (23/12/2026; diseño aprobado por el propietario)
+
+`views/seguro-incluido.js`: «¿Está ya en la previsión?», dentro de cada seguro del mapa anual de pagos grandes (Plan › Previsión). Se descarga con su motor
+al pintar un mapa que tenga seguros, así que no pesa al abrir Hoy. Guarda en `scenarioSettings.vencimientoVinculos`, que va en la copia y en la nube.
+No cambia la previsión ni el total del mapa.
+
+**Importe.** Se compara la prima con el importe del **plan**. La previsión le suma la inflación y el escenario activo: comparada con ella, una prima igual al
+plan nunca coincidiría. Sigue sin haber tolerancia.
+
+**Límites.** El mapa solo enseña seguros desde el importe mínimo elegido (300 € o más). Su línea «También está en el plan de gastos como…» sigue saliendo del
+emparejado por nombre o importe, y puede nombrar una partida distinta de la confirmada: corregirlo cambia el total y espera decisión del propietario.
 
 ## Decisiones abiertas (propietario)
 

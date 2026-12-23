@@ -201,8 +201,8 @@
   // ── El vínculo (23/12/2026) ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   // Lo que el hogar confirma, en una colección con versión: qué movimiento es cada vencimiento y de qué cuenta sale cada partida y cada seguro. Aquí
   // solo se calcula el estado siguiente: guardarlo, copiarlo y sincronizarlo es de quien lo llame. Ningún dato se da por confirmado sin el hogar.
-  //   { version: 1, vinculos: [{ origen: {tipo,id,mes}, destino: {serie,mes} }], cuentas: [{ tipo, id, cuenta, visto }] }
-  //   En una cuenta, tipo «partida» → id = serie; `visto` es la propuesta que había al confirmarla,
+  //   { version: 1, vinculos: [{ origen: {tipo,id,mes}, destino: {serie,mes} }], cuentas: [{ tipo, id, mes, cuenta, visto }] }
+  //   En una cuenta, tipo «partida» → id = serie; vale para ese mes: una partida puede llevar dos seguros, cada uno de su cuenta; `visto` es la propuesta que había al confirmarla,
   //   { fecha, cuenta }: qué cargo se vio, no solo cuándo. Con la fecha sola, un cargo del mismo día o corregido después pasaría inadvertido.
 
   const VERSION = 1;
@@ -229,30 +229,30 @@
     return { ok: true, estado: valor };
   }
 
-  const mismaCuenta = (x, tipo, id) => objeto(x) && x.tipo === tipo && x.id === id;
+  const mismaCuenta = (x, tipo, id, mes) => objeto(x) && x.tipo === tipo && x.id === id && x.mes === mes;
 
   /** Lo que se vio al confirmar. Sin fecha válida es «no se vio nada»: así dudan todos los cargos, en vez de ninguno. */
   const vistoDe = (x) => (fechaDe(x?.fecha) ? { fecha: x.fecha, cuenta: cuentaDe(x.cuenta) } : { fecha: "", cuenta: "" });
 
   /** Lo que confirmó el hogar; dos confirmaciones para lo mismo es un dato corrupto y vale como ninguna. */
-  function confirmacion(estado, tipo, id) {
-    const suyas = estado.cuentas.filter((x) => mismaCuenta(x, tipo, id));
+  function confirmacion(estado, tipo, id, mes) {
+    const suyas = estado.cuentas.filter((x) => mismaCuenta(x, tipo, id, mes));
     return suyas.length === 1 && cuentaDe(suyas[0].cuenta) ? { cuenta: suyas[0].cuenta, visto: vistoDe(suyas[0].visto) } : null;
   }
 
   /**
-   * Confirma (o, con cuenta vacía, retira) la cuenta de una partida o de un vencimiento. `visto` es lo que daba `proponerCuentas` al confirmar:
+   * Confirma (o, con cuenta vacía, retira) la cuenta de una partida o de un vencimiento, en un mes de origen. `visto` es lo que daba `proponerCuentas` al confirmar:
    * mientras siga dando eso, no hay duda; así confirmar otra vez siempre la resuelve. Para deshacer, quien llama conserva lo anterior.
    * @param {any} guardado
-   * @param {{ tipo?: string, id?: string, cuenta?: string, visto?: { fecha?: string, cuenta?: string }|null }|null} [datos]
+   * @param {{ tipo?: string, id?: string, mes?: string, cuenta?: string, visto?: { fecha?: string, cuenta?: string }|null }|null} [datos]
    */
   function confirmarCuenta(guardado, datos) {
-    const { tipo, id, cuenta, visto } = datos || {};
+    const { tipo, id, mes, cuenta, visto } = datos || {};
     const leido = leerEstado(guardado);
     if (!leido.ok) return leido;
-    if (!exacto(tipo) || !exacto(id) || (cuenta !== "" && !cuentaDe(cuenta)) || (visto?.fecha && !fechaDe(visto.fecha))) return { ok: false, motivo: "datos-no-validos" };
-    const resto = leido.estado.cuentas.filter((x) => !mismaCuenta(x, tipo, id));
-    return { ok: true, estado: { ...leido.estado, cuentas: cuenta === "" ? resto : [...resto, { tipo, id, cuenta, visto: vistoDe(visto) }] } };
+    if (!exacto(tipo) || !exacto(id) || !mesDe(mes) || (cuenta !== "" && !cuentaDe(cuenta)) || (visto?.fecha && !fechaDe(visto.fecha))) return { ok: false, motivo: "datos-no-validos" };
+    const resto = leido.estado.cuentas.filter((x) => !mismaCuenta(x, tipo, id, mes));
+    return { ok: true, estado: { ...leido.estado, cuentas: cuenta === "" ? resto : [...resto, { tipo, id, mes, cuenta, visto: vistoDe(visto) }] } };
   }
 
   /**
@@ -331,15 +331,16 @@
       dudar(tipo, id, mes, dato, "dato-contrario");
       return "";
     };
-    const porSerie = new Map();
-    const cuentaDePartida = (serie) => {
-      if (!porSerie.has(serie)) {
-        const suya = confirmacion(estado, "partida", serie);
+    const porOcurrencia = new Map();
+    const cuentaDePartida = (serie, mes) => {
+      const k = clave(serie ?? "", mes ?? "");
+      if (!porOcurrencia.has(k)) {
+        const suya = confirmacion(estado, "partida", serie, mes);
         const motivo = suya ? dudaDeCuenta(propuestas.get(serie), suya) : "";
-        if (motivo) dudar("partida", serie, "", "cuenta", motivo);
-        porSerie.set(serie, suya && !motivo ? suya.cuenta : "");
+        if (motivo) dudar("partida", serie, mes, "cuenta", motivo);
+        porOcurrencia.set(k, suya && !motivo ? suya.cuenta : "");
       }
-      return porSerie.get(serie);
+      return porOcurrencia.get(k);
     };
     return {
       ok: true,
@@ -350,12 +351,12 @@
         vencimientos: lista(vencimientos).map((v) => ({
           ...v,
           divisa: contrastar(v.tipo, v.id, v.mes, "divisa", v.divisa, divisa),
-          cuenta: contrastar(v.tipo, v.id, v.mes, "cuenta", v.cuenta, confirmacion(estado, v.tipo, v.id)?.cuenta || ""),
+          cuenta: contrastar(v.tipo, v.id, v.mes, "cuenta", v.cuenta, confirmacion(estado, v.tipo, v.id, v.mes)?.cuenta || ""),
         })),
         ocurrencias: lista(eventos).map((e) => ({
           ...e,
           currency: contrastar("partida", e.serie, e.mes, "divisa", e.currency, divisa),
-          accountId: contrastar("partida", e.serie, e.mes, "cuenta", e.accountId, cuentaDePartida(e.serie)),
+          accountId: contrastar("partida", e.serie, e.mes, "cuenta", e.accountId, cuentaDePartida(e.serie, e.mes)),
         })),
         vinculos: estado.vinculos,
       },
@@ -381,7 +382,7 @@
     const resultado = clasificar({ ...listo.datos, vinculos: estado.vinculos }).resultados.find((r) => claveOrigen(r) === claveOrigen(o));
     if (!resultado) return { ok: false, motivo: "vencimiento-no-encontrado" };
     if (resultado.estado !== "incluido") {
-      const dudas = listo.dudas.filter((x) => (x.tipo === o.tipo && x.id === o.id && x.mes === o.mes) || (x.tipo === "partida" && x.id === d.serie && (!x.mes || x.mes === d.mes)));
+      const dudas = listo.dudas.filter((x) => (x.tipo === o.tipo && x.id === o.id && x.mes === o.mes) || (x.tipo === "partida" && x.id === d.serie && x.mes === d.mes));
       return { ok: false, motivo: resultado.motivo, resultado, dudas };
     }
     return { ok: true, estado, resultado };
