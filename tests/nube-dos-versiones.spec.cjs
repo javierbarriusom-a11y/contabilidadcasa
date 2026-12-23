@@ -601,3 +601,20 @@ test("la sesión caduca con la app abierta y vuelve: lo editado entre medias se 
   expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "entre-medias"]);
   expect(await marca(page)).toBe("");
 });
+
+test("la ubicación de un movimiento y la bandeja previa se suben, no se quedan solo en este equipo", async ({ page }) => {
+  test.setTimeout(240000);
+  await conAlmacenes(page, {});
+  const estado = await page.evaluate(async () => {
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: (ok) => ok({ coords: { latitude: 1, longitude: 2, accuracy: 3 } }) } });
+    const antes = ensureRemoteSaveQueue().snapshot().requestedRevision;
+    handleMovementDetailSaveGeo({ date: "2026-12-01", amount: -1, movement: "Ficticio" });
+    const geo = ensureRemoteSaveQueue().snapshot().requestedRevision;
+    toggleE11bInbox();
+    return [geo > antes, ensureRemoteSaveQueue().snapshot().requestedRevision > geo];
+  });
+  expect(estado).toEqual([true, true]);
+  await enviar(page);
+  const n = await leerNube(page);
+  expect(Object.values(n.tablas.finance_state_snapshots.find((s) => s.id === vigente(n).id).state.receiptAttachments)[0].geo.lat).toBe(1);
+});

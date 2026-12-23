@@ -4704,7 +4704,7 @@ async function loadRemoteStateOnce() {
 
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
-  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios); if (authoritative.state) nubeSinSesionResuelta(); // lo que la app anota sola al pintar no pide guardarse: no es un cambio del hogar
+  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios); if (authoritative.state) nubeSinSesionResuelta(); // casi todo lo que la app anota sola al pintar no pide guardarse; lo que sí (nota diaria), fuera de inputsKey
   if (pedido && authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
     if (!durableResumeRecord && authoritative.cloudHead.known && alEmpezar.datos === normalizedStore?.inputsKey(authoritative.state)) {
       ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();
@@ -22092,7 +22092,7 @@ function handleMovementDetailAttachPhoto(event, row) {
     .then((meta) => {
       const key = transactionIdentity(row);
       receiptAttachments[key] = { ...(receiptAttachments[key] || {}), inboxItemId: attachmentId, ...meta };
-      saveLocalSnapshot();
+      saveLocalSnapshot(); queueRemoteSave();
       renderMovementDetailDialog();
       announceStatus(meta.storage === "cloud" ? "Foto adjuntada y sincronizada con la nube." : "Foto adjuntada al movimiento.");
     })
@@ -22114,7 +22114,7 @@ function handleMovementDetailSaveGeo(row) {
           capturedAt: new Date().toISOString(),
         },
       };
-      saveLocalSnapshot();
+      saveLocalSnapshot(); queueRemoteSave();
       renderMovementDetailDialog();
       announceStatus("Ubicación guardada junto al movimiento.");
     },
@@ -22265,7 +22265,7 @@ function addE11bInboxItem(input) {
 
 function toggleE11bInbox() {
   e11bSettings = { ...e11bSettings, enabled: e11bSettings.enabled === false };
-  saveLocalSnapshot();
+  saveLocalSnapshot(); queueRemoteSave();
   renderE11bStatus();
   showImportLog(e11bSettings.enabled ? "Bandeja previa activada" : "Compatibilidad clásica activada", e11bSettings.enabled ? "Las nuevas importaciones volverán a pasar por el asistente común." : "Los flujos anteriores siguen disponibles; no se ha perdido ninguna entrada.", "warning");
 }

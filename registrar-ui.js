@@ -937,7 +937,7 @@ function confirmReceiptCapture() {
   if (inboxItem && store) {
     store.saveAttachment(inboxItem.id, draft.file).then((meta) => {
       receiptAttachments[transactionIdentity(row)] = { inboxItemId: inboxItem.id, ...meta };
-      saveLocalSnapshot();
+      saveLocalSnapshot(); queueRemoteSave();
       if (meta.storage === "cloud") showImportLog("Movimiento registrado", "El ticket se incorporó al libro y la foto se cifró y sincronizó con la nube.", "", "receiptCameraStatus");
     }).catch(() => {
       showImportLog("Movimiento registrado sin adjunto", "El ticket se incorporó al libro, pero la foto no se pudo guardar cifrada en este dispositivo.", "warning", "receiptCameraStatus");
