@@ -290,6 +290,10 @@
       "sha256": "466c43cba4f68b343c5c762f5b1aa0b90c7cb9e49501b04f640218dc13adf13a"
     },
     {
+      "version": "20261223carga5",
+      "sha256": "6a4cfe938e2174ff901bf820bb030ac37464899fbeebdf9cbcd48e7e171adb39"
+    },
+    {
       "version": "20261223elegir",
       "sha256": "4e04bf597e82510497746d8f5dd13127dcb295ee23983a91904e92ba01c862c5"
     },
@@ -300,6 +304,10 @@
     {
       "version": "20261223elegir3",
       "sha256": "3ff652c80f2a2a422509fc8e398c559daa064cfd8c7b8142797795def032f252"
+    },
+    {
+      "version": "20261223elegir4",
+      "sha256": "0b5a2191e860ca2bf0a674fb0a406c1073e8f01487e6e94baf5269bf6bc55d0b"
     }
   ]
 }

@@ -399,7 +399,8 @@ test("F2 · subida (e, sin sesión): la captura escribe la clave sola y no dispa
 
 test("F2 · todos los caminos de restauración pasan por restoreBackupLocalStores (nube, copia en fichero, recuperación, deshacer importación)", () => {
   assert.match(extraer(appJs, "applyPersistedPayload"), /restoreBackupLocalStores\(payload\.localStores\)/);
-  assert.equal((appJs.match(/restoreBackupLocalStores\(/g) || []).length, 2, "una definición y una llamada (desde applyPersistedPayload)");
+  assert.equal((appJs.match(/restoreBackupLocalStores\(/g) || []).length, 3, "una definición y dos llamadas: applyPersistedPayload y, al guardar encima de la nube, sus registros automáticos");
+  assert.match(extraer(appJs, "loadRemoteStateOnce"), /restoreBackupLocalStores\(normalizedStore\.automaticStores\(authoritative\.state\)\)/);
   assert.match(extraer(appJs, "restoreBackupLocalStores"), /globalThis\.backupLocalStoreMerges\?\.\[name\]/);
   // La vista registra la fusión al cargarse, antes que app.js (scripts diferidos en orden).
   const html = read("index.html");

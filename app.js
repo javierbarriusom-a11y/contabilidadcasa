@@ -4705,9 +4705,9 @@ async function loadRemoteStateOnce() {
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
   const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision;
-  if (pedido && authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
+  if (authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
     if (!durableResumeRecord && authoritative.cloudHead.known && alEmpezar.datos === normalizedStore?.inputsKey(authoritative.state)) {
-      ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); return queueRemoteSave();
+      ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();
     }
     if (!durableResumeRecord) cabecera.conflict = true;
     if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) durableResumeRecord = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId);
@@ -22361,7 +22361,7 @@ async function undoLastImportBatch() {
     applyPersistedPayload(next);
     if (undoneInbox) dataInbox = dataInbox.map((item) => item.id === undoneInbox.id ? { ...undoneInbox, status: "undone", step: "undone", undoneAt: new Date().toISOString(), undoReason: reason } : item);
     if (previousReceipt && !updateReceipts.some((item) => item.id === previousReceipt.id)) updateReceipts.push({ ...previousReceipt, undoneAt: new Date().toISOString(), undoReason: reason });
-    saveLocalSnapshot(); refreshFromPersistedState(); renderE11bStatus(); if (remoteUser && !remoteHeadKnown) queueRemoteSave(); // sin nube aplicada, que lo pendiente de subir también quede deshecho
+    saveLocalSnapshot(); refreshFromPersistedState(); renderE11bStatus(); if (remoteUser) queueRemoteSave(); // que lo pendiente de subir también quede deshecho
     showImportLog("Importación deshecha", "Se creó una revisión nueva; el lote y su estado anterior siguen en el historial.");
   } catch (error) { showImportLog("No se pudo deshacer", `${error.message}. Vuelve a intentarlo; si persiste, comprueba tu conexión y recarga la página.`, "danger"); }
 }

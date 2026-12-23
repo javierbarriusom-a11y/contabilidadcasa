@@ -263,5 +263,10 @@ test("inputsKey: los mismos datos dan la misma clave aunque cambie lo que la app
   assert.notEqual(inputsKey(local), inputsKey({ ...nube, customPlanningRows: [{ id: "x", plannedValue: 41 }] }));
   assert.notEqual(inputsKey(local), inputsKey({ ...nube, scenarioSettings: alerta("2", 6) }));
   assert.notEqual(inputsKey(local), inputsKey({ ...nube, localStores: { a: "1" } }));
+  const con = (localStores) => inputsKey({ ...local, localStores });
+  assert.equal(con({ "foto-mes": "1", dias: "a" }), con({ "foto-mes": "2", dias: "a" }), "lo que la app escribe sola no es un cambio");
+  assert.notEqual(con({ dias: "a" }), con({ dias: "b" }));
+  assert.deepEqual(require("../canonical-supabase-store.js").automaticStores({ localStores: { "foto-mes": "1", dias: "a" } }), { "foto-mes": "1" });
+  assert.deepEqual(require("../canonical-supabase-store.js").automaticStores(null), {});
   assert.equal(local.scenarioSettings.alerts[0].createdAt, "1", "no toca el estado");
 });
