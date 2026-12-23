@@ -220,14 +220,9 @@ const HEAVY_RENDER_VIEWS = new Set([
   "escenario-comparar",
 ]);
 
-// PERF-1 (FASE 6): piloto de carga diferida por vista. `app.js` no es un módulo — es un <script>
-// clásico, igual que todo lo que carga index.html — así que un fichero movido a views/ que también
-// se cargue como <script> clásico (aunque sea inyectado por JS, no puesto en el <head>) aterriza en
-// el mismo scope global de siempre: sus funciones quedan disponibles exactamente igual que si nunca
-// se hubieran movido. No hace falta bundler ni convertir nada a módulos ES para partir el bundle
-// inicial. Cada vista listada aquí se marca ya como HEAVY_RENDER_VIEWS: ese camino (rAF + timeout +
-// markViewCalculating) es el mismo que ya usa el resto de vistas pesadas para mostrar "calculando"
-// mientras tanto, así que la espera de red se ve exactamente igual que una espera de cómputo.
+// PERF-1 (FASE 6): carga diferida por vista. `app.js` es un <script> clásico, así que un fichero de views/ inyectado también como
+// <script> clásico aterriza en el mismo ámbito global: sus funciones quedan igual que si nunca se hubieran movido, sin bundler ni
+// módulos ES. Cada vista de aquí está en HEAVY_RENDER_VIEWS: la espera de red se ve igual que una espera de cómputo.
 const VIEW_CHUNKS = {
   "presupuesto-mes": { src: "views/presupuesto-mes.js?v=20261105pulido1", rootId: "presupuestoMesRoot" },
   "estado-semana": { src: "views/estado-semana.js?v=20261125tre10", rootId: "estadoSemanaRoot" },
@@ -258,11 +253,11 @@ const VIEW_CHUNKS = {
   "new-life-simulation": { src: "views/new-life-simulation.js?v=20261125tre10", rootId: "new-life-simulation" },
   "savings-agent": { src: "views/savings-agent.js?v=20260924arq4c1", rootId: "savings-agent" },
 };
-// Varias vistas pueden compartir un mismo fichero (p. ej. las 4 de Deuda viven en views/deuda.js):
-// la caché de "ya cargado"/"cargando" se indexa por `src`, no por vista, para no pedir el mismo
-// fichero varias veces solo porque se visitó primero otra vista que también lo necesita.
+// Varias vistas comparten fichero (las de Deuda, views/deuda.js): la caché se indexa por `src`, no por vista, para no pedirlo dos veces.
 const loadedViewChunkSrcs = new Set();
 const pendingViewChunkLoads = new Map();
+// Motores que solo usa ese fragmento: se piden antes que él y no pesan al abrir Hoy (N151).
+const VIEW_CHUNK_ENGINES = { "views/deuda.js": ["canonical-loan-offers-compare.js?v=20261128n4", "canonical-loan-payoff-plan.js?v=20261202caja"] };
 
 function viewChunkLoaded(viewId) {
   const chunk = VIEW_CHUNKS[viewId];
@@ -270,23 +265,25 @@ function viewChunkLoaded(viewId) {
 }
 
 function loadViewChunk(viewId) {
-  const chunk = VIEW_CHUNKS[viewId];
-  if (!chunk || loadedViewChunkSrcs.has(chunk.src)) return Promise.resolve();
-  if (pendingViewChunkLoads.has(chunk.src)) return pendingViewChunkLoads.get(chunk.src);
+  const src = VIEW_CHUNKS[viewId]?.src;
+  if (!src || loadedViewChunkSrcs.has(src)) return Promise.resolve();
+  return Promise.all((VIEW_CHUNK_ENGINES[src.split("?")[0]] || []).map(loadChunkSrc)).then(() => loadChunkSrc(src));
+}
+
+function loadChunkSrc(src) {
+  if (loadedViewChunkSrcs.has(src)) return Promise.resolve();
+  if (pendingViewChunkLoads.has(src)) return pendingViewChunkLoads.get(src);
   const promise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = chunk.src;
-    script.onload = () => {
-      loadedViewChunkSrcs.add(chunk.src);
-      resolve();
-    };
+    script.src = src;
+    script.onload = () => { loadedViewChunkSrcs.add(src); resolve(); };
     script.onerror = () => {
-      pendingViewChunkLoads.delete(chunk.src);
+      pendingViewChunkLoads.delete(src);
       reject(new Error("no se pudo descargar el fichero"));
     };
     document.head.appendChild(script);
   });
-  pendingViewChunkLoads.set(chunk.src, promise);
+  pendingViewChunkLoads.set(src, promise);
   return promise;
 }
 let expandedPlanningSections = {
@@ -2611,7 +2608,7 @@ function queueRemoteSave() {
   if (globalThis.FinanceImportarAparte?.activa) return; E18Health?.record("remote-save-requested"); // lo que solo se prepara no se envía
   saveLocalSnapshot();
   scheduleCanonicalRefresh("state-change");
-  if (!remoteUser || !supabaseClient) {
+  if (!remoteUser || !supabaseClient) { nubeSinSesionCambio();
     updateSyncUi("Cambios guardados en este equipo. Inicia sesión para sincronizarlos.", "local");
     return;
   }
@@ -4630,7 +4627,7 @@ async function loadRemoteStateOnce() {
   if (!supabaseClient || !remoteUser) return;
   updateSyncUi("Cargando datos guardados en Supabase...", "cloud");
   const normalizedStore = window.FinanceCanonicalSupabaseStore;
-  const alEmpezar = { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: normalizedStore?.inputsKey(appStatePayload()) };
+  const alEmpezar = { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: nubeSinSesion?.datos || normalizedStore?.inputsKey(appStatePayload()) }; // sin sesión: desde lo que había antes del primer cambio (nube-sin-sesion.js)
   const [legacyResult, headResult, closuresResult] = await Promise.all([
     supabaseClient
       .from("finance_dashboard_states")
@@ -4704,7 +4701,7 @@ async function loadRemoteStateOnce() {
 
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
-  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer); // lo que la app anota sola al pintar no pide guardarse: no es un cambio del hogar
+  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios); if (authoritative.state) nubeSinSesionResuelta(); // casi todo lo que la app anota sola al pintar no pide guardarse; lo que sí (nota diaria), fuera de inputsKey
   if (pedido && authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
     if (!durableResumeRecord && authoritative.cloudHead.known && alEmpezar.datos === normalizedStore?.inputsKey(authoritative.state)) {
       ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();
@@ -4759,7 +4756,7 @@ async function loadRemoteStateOnce() {
     return;
   }
   ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); // nube vacía: este equipo crea la primera revisión
-  await saveRemoteState(true);
+  await saveRemoteState(true); nubeSinSesionResuelta();
 }
 
 async function migrateLegacyRemoteState() {
@@ -5170,7 +5167,8 @@ async function handleResendConfirmation() {
 
 async function handleSyncLogout() {
   if (!supabaseClient) return;
-  await supabaseClient.auth.signOut();
+  const pendiente = Boolean(durableResumeRecord || remoteSaveQueue?.snapshot().pending), habia = nubeSinSesion; await supabaseClient.auth.signOut(); // el aviso de la sesión suele llegar antes y ya lo deja anotado
+  if (!nubeSinSesion || nubeSinSesion === habia) nubeSinSesionEmpezar(pendiente); nubeSinSesionGuardar();
   remoteUser = null;
   remoteSaveQueue?.reset();
   remoteSaveQueue = null;
@@ -5187,7 +5185,7 @@ async function setupSupabaseSync() {
   renderSyncPanel();
   if (!supabaseClient) return;
 
-  const { data } = await supabaseClient.auth.getSession();
+  nubeSinSesionEmpezar(); const { data } = await supabaseClient.auth.getSession(); if (!data.session?.user) nubeSinSesionGuardar();
   remoteUser = data.session?.user || null;
   renderSyncPanel();
   if (remoteUser) {
@@ -5198,8 +5196,8 @@ async function setupSupabaseSync() {
   }
 
   supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-    const previousUserId = remoteUser?.id || null;
-    remoteUser = session?.user || null;
+    const previousUserId = remoteUser?.id || null, pendiente = Boolean(previousUserId && (durableResumeRecord || remoteSaveQueue?.snapshot().pending));
+    remoteUser = session?.user || null; if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
     if (!remoteUser || (previousUserId && previousUserId !== remoteUser.id)) {
       remoteSaveQueue?.reset();
       remoteSaveQueue = null;
@@ -5210,7 +5208,7 @@ async function setupSupabaseSync() {
       durableResumeRecord = null;
       e8RemoteHistory = { snapshots: [], syncEvents: [] };
     }
-    renderSyncPanel();
+    renderSyncPanel(); if (!remoteUser) { nubeSinSesionEmpezar(pendiente); nubeSinSesionGuardar(); }
     if (remoteUser) {
       await readDurableRemoteSave();
       await loadRemoteState();
@@ -22092,7 +22090,7 @@ function handleMovementDetailAttachPhoto(event, row) {
     .then((meta) => {
       const key = transactionIdentity(row);
       receiptAttachments[key] = { ...(receiptAttachments[key] || {}), inboxItemId: attachmentId, ...meta };
-      saveLocalSnapshot();
+      saveLocalSnapshot(); queueRemoteSave();
       renderMovementDetailDialog();
       announceStatus(meta.storage === "cloud" ? "Foto adjuntada y sincronizada con la nube." : "Foto adjuntada al movimiento.");
     })
@@ -22114,7 +22112,7 @@ function handleMovementDetailSaveGeo(row) {
           capturedAt: new Date().toISOString(),
         },
       };
-      saveLocalSnapshot();
+      saveLocalSnapshot(); queueRemoteSave();
       renderMovementDetailDialog();
       announceStatus("Ubicación guardada junto al movimiento.");
     },
@@ -22265,7 +22263,7 @@ function addE11bInboxItem(input) {
 
 function toggleE11bInbox() {
   e11bSettings = { ...e11bSettings, enabled: e11bSettings.enabled === false };
-  saveLocalSnapshot();
+  saveLocalSnapshot(); queueRemoteSave();
   renderE11bStatus();
   showImportLog(e11bSettings.enabled ? "Bandeja previa activada" : "Compatibilidad clásica activada", e11bSettings.enabled ? "Las nuevas importaciones volverán a pasar por el asistente común." : "Los flujos anteriores siguen disponibles; no se ha perdido ninguna entrada.", "warning");
 }

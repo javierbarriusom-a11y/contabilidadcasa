@@ -316,6 +316,22 @@
     {
       "version": "20261223elegir5",
       "sha256": "bc49e8a00095b73239bfcfea9a4620ff46c493f84c8a1ccf0df865117b7c844f"
+    },
+    {
+      "version": "20261223sesion",
+      "sha256": "bff83a63005540ad06def1339e73f0469785912f27a40f50ff291018917b55b2"
+    },
+    {
+      "version": "20261223sesion2",
+      "sha256": "5f82bea4c3672582f7599a1179e50f0366a93082151245d8d87198c83e886b16"
+    },
+    {
+      "version": "20261223sesion3",
+      "sha256": "d750fd5fca721f1f6beb5cef40b177d120f67935d0a8759a1e567f63be77e400"
+    },
+    {
+      "version": "20261223sesion4",
+      "sha256": "2ea428a4b4b0b5937b387ba123ff61fe92e1197b790a25ef88781f3226f98588"
     }
   ]
 }

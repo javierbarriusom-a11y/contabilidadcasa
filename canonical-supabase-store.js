@@ -466,7 +466,14 @@
     if (inputs.debtRoadmapState) delete inputs.debtRoadmapState.svdUltimaVisita; // al abrir el simulador
     const alerts = inputs.scenarioSettings?.alerts; // las alertas de serie nacen con la hora de cada equipo
     if (Array.isArray(alerts)) inputs.scenarioSettings = { ...inputs.scenarioSettings, alerts: alerts.map((alert) => ({ ...alert, createdAt: null })) };
-    return changeKey(inputs);
+    return changeKey(sinVacios(inputs));
+  }
+
+  /** Un campo vacío es lo mismo que no tenerlo: las pantallas crean listas y objetos vacíos al pintarse. Las posiciones de una lista se respetan. */
+  function sinVacios(value) {
+    if (Array.isArray(value)) return value.map(sinVacios);
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, sinVacios(item)]).filter(([, item]) => item !== null && item !== "" && (typeof item !== "object" || Object.keys(item).length > 0)));
   }
 
   return {

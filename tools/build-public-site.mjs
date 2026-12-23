@@ -300,6 +300,7 @@ const files = [
   "canonical-liquidity-backtest.js",
   "liquidity-backtest-ui.js",
   "foto-mes.js",
+  "nube-sin-sesion.js",
   "p2-domain.js",
   "p2-private-store.js",
   "p2-export.js",
