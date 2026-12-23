@@ -1,0 +1,158 @@
+// PV-8 (23/12/2026, docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md) · «¿Está ya en la previsión?», dentro de cada seguro del mapa anual de pagos grandes. El hogar
+// dice qué pago previsto es el seguro y de qué cuenta sale; canonical-vencimientos.js decide si queda acreditado. No cambia la previsión ni ningún total: solo
+// evita añadir dos veces el mismo pago o echarlo en falta. Se guarda en scenarioSettings (va en la copia y en la nube, como los propios seguros).
+//
+// Se descarga con su motor al pintar un mapa que tenga seguros (mapa-pagos-ui.js). Al cargarse no toca el DOM: solo declaraciones.
+
+let seguroIncluidoAbierto = ""; // el id del seguro con el formulario abierto: el mapa se repinta y no debe cerrarlo
+let seguroIncluidoError = "";
+
+const SEGURO_CUENTAS = ["CaixaBank", "Mediolanum", "Efectivo"]; // las mismas etiquetas que guarda el importador en `account`
+
+const seguroFecha = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+const seguroOrigen = (el) => ({ tipo: "seguro", id: el.dataset.seguroId, mes: el.dataset.seguroMes });
+
+function seguroIncluidoEntrada(guardado = scenarioSettings.vencimientoVinculos) {
+  const V = globalThis.FinanceCanonicalVencimientos;
+  const eventos = (canonicalDailyEngineRuns.active?.rows || []).flatMap((row) => row.events || []);
+  const meses = eventos.map((e) => e.mes).filter(Boolean).sort();
+  return {
+    guardado,
+    vencimientos: meses.length ? V.vencimientosDeSeguros(insurancePolicies(), { desde: meses[0], hasta: meses[meses.length - 1] }) : [],
+    eventos,
+    movimientos: canonicalLedgerTransactions().map((t) => ({ serie: t.mapping?.rowKey, fecha: String(t.date || "").slice(0, 10), cuenta: t.account })), // la elegida al importar, no `accountId`
+    divisa: "EUR", // el propietario confirmó el 23/12/2026 que todo está en euros
+  };
+}
+
+function seguroIncluidoPorque(r, dudas, propuestas) {
+  const c = r.candidatos[0];
+  if (r.motivo === "vinculo-huerfano") return "El pago que confirmasteis ya no está en la previsión.";
+  if (r.contradice.includes("importe") && c) return `Lo confirmasteis, pero ya no coincide: ${money(c.importe, true)} en la previsión y ${money(c.importe - c.diferenciaImporte, true)} en el seguro.`;
+  const duda = dudas.find((d) => d.dato === "cuenta" && c && d.id === c.serie);
+  if (duda?.motivo === "ultimo-cargo-de-otra-cuenta") return `El último cargo de «${c.nombre}» salió de ${propuestas[c.serie]?.cuenta || "otra cuenta"}. Confirmad otra vez de qué cuenta se paga.`;
+  if (duda) return `El último día con cargos de «${c.nombre}» salieron de dos cuentas. Confirmad otra vez de cuál se paga este seguro.`;
+  return "Lo confirmasteis, pero algún dato ha cambiado y ya no se puede comprobar.";
+}
+
+function seguroIncluidoFormulario(clave, r, listo) {
+  const vistos = new Set();
+  const candidatos = r.candidatos.filter((c) => c.vinculable && !vistos.has(c.serie) && vistos.add(c.serie));
+  const filas = candidatos.map((c) => {
+    const igual = c.comparacion.importe === "igual";
+    const nota = igual ? "Mismo importe." : c.diferenciaImporte === null ? "Falta la prima del seguro: no se puede confirmar." : `${money(Math.abs(c.diferenciaImporte), true)} ${c.diferenciaImporte > 0 ? "más" : "menos"} que el seguro: no se puede confirmar hasta que coincidan.`;
+    return `<label class="mpg-seguro-opcion"><input type="radio" name="seguro-${escapeHtml(clave)}" value="${escapeHtml(c.serie)}"${igual ? "" : " disabled"} data-cuenta="${escapeHtml(listo.propuestas[c.serie]?.cuenta || "")}" data-visto="${escapeHtml(listo.propuestas[c.serie]?.fecha || "")}"><span><strong>${escapeHtml(c.nombre)}</strong> · ${escapeHtml(seguroFecha(c.fecha))} · ${escapeHtml(money(c.importe, true))}<small>${escapeHtml(nota)}</small></span></label>`;
+  }).join("");
+  const otras = Object.values(listo.propuestas).map((p) => p.cuenta).filter((x) => x && !SEGURO_CUENTAS.includes(x));
+  const opciones = [...SEGURO_CUENTAS, ...new Set(otras)].map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+  return `<fieldset class="mpg-seguro-pagos"><legend>¿Cuál de estos pagos es?</legend>${filas}</fieldset>
+    <label class="mpg-seguro-cuenta"><span>¿De qué cuenta se paga?</span><select data-seguro-cuenta><option value="">Elegir cuenta</option>${opciones}</select><small data-seguro-propuesta hidden></small></label>
+    <p class="mpg-seguro-error" role="alert"${seguroIncluidoError ? "" : " hidden"}>${escapeHtml(seguroIncluidoError)}</p>
+    <p class="mpg-seguro-botones"><button type="button" class="e19-btn" data-seguro-accion="confirmar">Es este pago</button><button type="button" class="e19-btn e19-btn-secondary" data-seguro-accion="cancelar">Cancelar</button></p>`;
+}
+
+function seguroIncluidoHtml(el, listo, resultados) {
+  const titulo = "<h5>¿Está ya en la previsión?</h5>";
+  const boton = (accion, texto) => `<p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-secondary" data-seguro-accion="${accion}">${texto}</button></p>`;
+  if (!listo.ok) return `${titulo}<p>No se pueden leer las confirmaciones guardadas. No se ha cambiado nada.</p>`;
+  const { id, mes } = seguroOrigen(el);
+  const r = resultados.find((x) => x.id === id && x.mes === mes);
+  if (!r || r.motivo === "identificador-repetido") return `${titulo}<p>No se puede comprobar con los datos de este seguro.</p>`;
+  if (r.estado === "incluido") {
+    const m = r.movimiento;
+    return `${titulo}<p><strong><span aria-hidden="true">✓</span> Sí, ya está contado.</strong> Es «${escapeHtml(m.nombre)}», ${escapeHtml(seguroFecha(m.fecha))}, ${escapeHtml(money(m.importe, true))}, desde ${escapeHtml(m.cuenta)}. No hace falta añadirlo.${r.estimado ? " La prima es la del último año que declarasteis." : ""}</p>${boton("quitar", "Quitar la confirmación")}`;
+  }
+  const vinculado = listo.estado.vinculos.some((v) => v?.origen?.id === id && v.origen.mes === mes);
+  if (seguroIncluidoAbierto === `${id}|${mes}`) {
+    // Al revisar un vínculo vivo, los pagos se buscan como si no lo tuviera: puede que ahora sea otro.
+    const V = globalThis.FinanceCanonicalVencimientos;
+    const libre = vinculado ? V.clasificar({ ...listo.datos, vinculos: V.desvincular(listo.estado, { tipo: "seguro", id, mes }).estado.vinculos }).resultados.find((x) => x.id === id && x.mes === mes) : r;
+    if (libre?.candidatos.length) return titulo + seguroIncluidoFormulario(`${id}-${mes}`, libre, listo);
+  }
+  if (vinculado) return `${titulo}<p>${escapeHtml(seguroIncluidoPorque(r, listo.dudas, listo.propuestas))}</p><p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-secondary" data-seguro-accion="abrir">Revisar</button><button type="button" class="e19-btn e19-btn-secondary" data-seguro-accion="quitar">Quitar la confirmación</button></p>`;
+  if (r.candidatos.length) return `${titulo}<p>Sin confirmar. Hay ${r.candidatos.length === 1 ? "un pago parecido" : `${r.candidatos.length} pagos parecidos`} en ${escapeHtml(mapaPagosMonthName(mes))}.</p>${boton("abrir", "Comprobarlo")}`;
+  return `${titulo}<p>No hay ningún pago parecido en ${escapeHtml(mapaPagosMonthName(mes))}. Puede faltar, o estar dentro de otra partida.</p><p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-secondary" data-mapa-pagos-plan="${escapeHtml(mes)}">Ver el plan de ${escapeHtml(mapaPagosMonthName(mes))}</button></p>`;
+}
+
+/** Rellena el hueco de cada seguro del mapa. */
+function seguroIncluidoPintar(caja) {
+  const huecos = [...caja.querySelectorAll("[data-seguro-id]")];
+  if (!huecos.length) return;
+  const V = globalThis.FinanceCanonicalVencimientos;
+  const listo = V.preparar(seguroIncluidoEntrada());
+  const resultados = listo.ok ? V.clasificar(listo.datos).resultados : [];
+  huecos.forEach((el) => {
+    const html = seguroIncluidoHtml(el, listo, resultados);
+    if (el.__html !== html) { el.innerHTML = html; el.__html = html; }
+    if (!el.__escucha) {
+      el.__escucha = true;
+      el.addEventListener("click", seguroIncluidoClic);
+      el.addEventListener("change", seguroIncluidoElegir);
+    }
+  });
+}
+
+/** Al elegir un pago se propone su cuenta, diciendo de dónde sale. Confirmar es pulsar el botón. */
+function seguroIncluidoElegir(event) {
+  const radio = event.target;
+  if (radio.type !== "radio") return;
+  const caja = event.currentTarget;
+  const nota = caja.querySelector("[data-seguro-propuesta]");
+  const { cuenta, visto } = radio.dataset;
+  if (cuenta) caja.querySelector("[data-seguro-cuenta]").value = cuenta;
+  nota.hidden = !cuenta;
+  nota.textContent = cuenta ? `Propuesta: el último cargo de esta partida, del ${seguroFecha(visto)}, salió de ${cuenta}.` : "";
+}
+
+function seguroIncluidoGuardar(estado, texto, caja) {
+  const antes = scenarioSettings.vencimientoVinculos;
+  const poner = (valor) => {
+    if (valor === undefined) delete scenarioSettings.vencimientoVinculos;
+    else scenarioSettings.vencimientoVinculos = valor;
+    saveScenarioSettings();
+    seguroIncluidoPintar(document);
+  };
+  seguroIncluidoAbierto = "";
+  seguroIncluidoError = "";
+  poner(estado);
+  caja.querySelector("button")?.focus();
+  announceStatus(texto);
+  showUndoToast(texto, () => { poner(antes); announceStatus("Deshecho."); });
+}
+
+function seguroIncluidoClic(event) {
+  const accion = event.target.closest?.("[data-seguro-accion]")?.dataset.seguroAccion;
+  if (!accion) return;
+  const V = globalThis.FinanceCanonicalVencimientos;
+  const caja = event.currentTarget;
+  const origen = seguroOrigen(caja);
+  const clave = `${origen.id}|${origen.mes}`;
+  if (accion === "abrir" || accion === "cancelar") {
+    seguroIncluidoAbierto = accion === "abrir" ? clave : "";
+    seguroIncluidoError = "";
+    seguroIncluidoPintar(document);
+    caja.querySelector(accion === "abrir" ? "input:not(:disabled), button" : "button")?.focus();
+    return;
+  }
+  if (accion === "quitar") {
+    const r = V.desvincular(scenarioSettings.vencimientoVinculos, origen);
+    if (r.ok) seguroIncluidoGuardar(r.estado, "Confirmación quitada. La previsión no cambia.", caja);
+    return;
+  }
+  const radio = caja.querySelector("input[type=radio]:checked");
+  const cuenta = caja.querySelector("[data-seguro-cuenta]").value;
+  const fallo = (texto) => {
+    const error = caja.querySelector(".mpg-seguro-error");
+    error.textContent = texto;
+    error.hidden = false;
+  };
+  if (!radio) return fallo("Elegid cuál de los pagos es.");
+  if (!cuenta) return fallo("Elegid de qué cuenta se paga.");
+  // Todo o nada: se quita el vínculo anterior si lo hay, se confirman las dos cuentas y se vincula. Solo se guarda si el resultado queda acreditado.
+  const previo = V.desvincular(scenarioSettings.vencimientoVinculos, origen);
+  const partida = V.confirmarCuenta(previo.ok ? previo.estado : scenarioSettings.vencimientoVinculos, { tipo: "partida", id: radio.value, cuenta, visto: radio.dataset.visto });
+  const seguro = partida.ok ? V.confirmarCuenta(partida.estado, { tipo: "seguro", id: origen.id, cuenta }) : partida;
+  const r = seguro.ok ? V.vincular(seguroIncluidoEntrada(seguro.estado), { origen, destino: { serie: radio.value, mes: origen.mes } }) : seguro;
+  if (!r.ok) return fallo(r.motivo === "movimiento-ya-vinculado" ? "Ese pago ya está confirmado para otro seguro." : r.motivo === "varios-movimientos" ? "Esa partida tiene varios pagos este mes: no se puede saber cuál es." : "No se puede confirmar con los datos actuales. No se ha cambiado nada.");
+  seguroIncluidoGuardar(r.estado, "Seguro confirmado: ya está contado en la previsión.", caja);
+}
