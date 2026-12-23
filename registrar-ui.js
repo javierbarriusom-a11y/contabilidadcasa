@@ -155,9 +155,14 @@ function applyDatosImportarBalanceOffer(session) {
   const balances = accountBalancesFromState();
   state.balanceMode = "manual";
   state.balanceDate = offer.date;
-  ["balanceDate", "registrarBalanceDate", "visualBalanceDate"].forEach((id) => { if (qs(id)) qs(id).value = offer.date; });
-  ["balanceMode", "registrarBalanceMode", "visualBalanceMode"].forEach((id) => { if (qs(id)) qs(id).value = "manual"; });
+  const pintar = () => {
+    ["balanceDate", "registrarBalanceDate", "visualBalanceDate"].forEach((id) => { if (qs(id)) qs(id).value = offer.date; });
+    ["balanceMode", "registrarBalanceMode", "visualBalanceMode"].forEach((id) => { if (qs(id)) qs(id).value = "manual"; });
+  };
+  const aparte = globalThis.FinanceImportarAparte?.activa;
   setStateAccountBalances({ caixa: balances.caixa, mediolanum: balances.mediolanum, [offer.account]: offer.value });
+  if (aparte) aparte.despues.push(pintar, () => { if (qs("initialCash")) qs("initialCash").value = state.initialCash.toFixed(2); });
+  else pintar();
   saveBalanceSettings(offer.account);
   return { account: offer.accountLabel, value: offer.value, date: offer.date, gaps: offer.continuity.gaps.length };
 }
@@ -823,10 +828,14 @@ function applyE11bReceipt(item, result = {}, logId = "dataImportLog") {
   const receipt = E11bInbox.buildReceipt(applied, { ...result, batchId: latestBatch, recalculated: ["cuadro de mandos", "conciliación", "previsión", "deuda y ahorro"] }, { id: receiptId });
   updateReceipts.push(receipt);
   saveLocalSnapshot();
-  renderE11bStatus();
   const warnings = Array.isArray(result.warnings) ? result.warnings : [];
   const warningText = warnings.length ? ` Avisos: ${warnings.slice(0, 4).join(" · ")}${warnings.length > 4 ? "..." : ""}` : "";
-  showImportLog("Actualización confirmada", `${receipt.changed.records} ${receipt.changed.records === 1 ? "registro incorporado" : "registros incorporados"}. Se recalcularon ${receipt.recalculated.join(", ")}. ${receipt.undoAvailable ? "Puedes deshacerlo con «Deshacer último lote», en Registrar." : "La revisión queda registrada."}${warningText}`, warnings.length ? "warning" : "success", logId);
+  const pintar = () => {
+    renderE11bStatus();
+    showImportLog("Actualización confirmada", `${receipt.changed.records} ${receipt.changed.records === 1 ? "registro incorporado" : "registros incorporados"}. Se recalcularon ${receipt.recalculated.join(", ")}. ${receipt.undoAvailable ? "Puedes deshacerlo con «Deshacer último lote», en Registrar." : "La revisión queda registrada."}${warningText}`, warnings.length ? "warning" : "success", logId);
+  };
+  const aparte = globalThis.FinanceImportarAparte?.activa;
+  if (aparte) aparte.despues.push(pintar); else pintar();
 }
 
 async function runReceiptOcr(file) {

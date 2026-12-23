@@ -36,7 +36,7 @@ const leer = (page) => page.evaluate(() => {
   const filas = baseData.transactions.filter((t) => /PV8/.test(t.movement));
   return {
     filas: filas.map((t) => `${t.movement} · ${t.account || "-"} · ${t.amount}`).sort(),
-    libro: canonicalLedgerSnapshot.entries.filter((e) => /PV8/.test(e.movement)).map((e) => `${e.movement} · ${e.accountId} · ${e.signedAmount}`).sort(),
+    libro: canonicalLedgerSnapshot?.entries.filter((e) => /PV8/.test(e.movement)).map((e) => `${e.movement} · ${e.accountId} · ${e.signedAmount}`).sort() ?? null, // null: aún sin recalcular
     recibos: filas.map((t) => receiptAttachments[transactionIdentity(t)]?.inboxItemId || ""),
     partidas: filas.map((t) => mappingForMovement(t)?.source || ""),
   };
@@ -58,19 +58,21 @@ test("el mismo cargo en dos bancos: queda uno, sin preguntar, y hereda el recibo
   expect(primero.filas).toEqual(["RECIBO IGUAL PV8 · CaixaBank · -50"]);
 
   expect(await importar(page, "banco-b.csv", "Mediolanum", [IGUAL]), "ni avisa: dice que ya estaba").toEqual({ avisos: 0, nuevos: 0, yaEstaban: 1 });
+  // El libro se recalcula unas décimas después de importar: se espera a que llegue al valor exacto, no a que cambie.
+  await expect.poll(async () => (await leer(page)).libro).toEqual(["RECIBO IGUAL PV8 · mediolanum · -50"]);
   const segundo = await leer(page);
   expect(segundo).toEqual({ filas: ["RECIBO IGUAL PV8 · Mediolanum · -50"], libro: ["RECIBO IGUAL PV8 · mediolanum · -50"], recibos: ["recibo-ficticio-a"], partidas: ["single"] });
 
   await page.reload();
   await listo(page);
-  expect(await leer(page)).toEqual(segundo);
+  await expect.poll(() => leer(page)).toEqual(segundo);
   await page.evaluate(() => {
     const copia = JSON.parse(JSON.stringify(appStatePayload()));
     baseData.transactions = [];
     applyPersistedPayload(copia);
     refreshAllSectionsAfterDataChange();
   });
-  expect(await leer(page), "la copia lleva lo que quedó").toEqual(segundo);
+  await expect.poll(() => leer(page), "la copia lleva lo que quedó").toEqual(segundo);
 
   // El lote guarda el estado anterior: es la única vía que devuelve el cargo del primer banco.
   await page.evaluate(() => {

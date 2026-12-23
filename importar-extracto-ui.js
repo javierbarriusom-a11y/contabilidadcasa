@@ -383,11 +383,13 @@ function datosImportarApply(session, { motivo }) {
   datosImportarRecordAppliedHash(session.fileMeta.hash, { fileName: session.fileMeta.fileName, batchId: batch.id });
   datosImportarClearDraft();
   saveLocalSnapshot();
-  queueRemoteSave();
-  refreshAllSectionsAfterDataChange();
-  const prevision = globalThis.previsionV2ImportacionEfecto?.(previsionAntes, incoming, Boolean(balance)) || null; // N59 (D-N71)
-
-  return { prevision, imported: incoming.length, nuevos: incoming.length - yaEstaban, yaEstaban, duplicadosDescartados, capturasSustituidas, nuevasReglas, nuevosIgnorados, appliedActuals, batchId: batch.id, balance, confirmadosSolos: confirmadosSolos.length };
+  const terminar = () => {
+    queueRemoteSave();
+    refreshAllSectionsAfterDataChange();
+    const prevision = globalThis.previsionV2ImportacionEfecto?.(previsionAntes, incoming, Boolean(balance)) || null; // N59 (D-N71)
+    return { prevision, imported: incoming.length, nuevos: incoming.length - yaEstaban, yaEstaban, duplicadosDescartados, capturasSustituidas, nuevasReglas, nuevosIgnorados, appliedActuals, batchId: batch.id, balance, confirmadosSolos: confirmadosSolos.length };
+  };
+  return globalThis.FinanceImportarAparte?.activa ? { terminar } : terminar(); // preparada sobre copias: se termina cuando se aplique
 }
 
 // ---------------------------------------------------------------------------------------------
