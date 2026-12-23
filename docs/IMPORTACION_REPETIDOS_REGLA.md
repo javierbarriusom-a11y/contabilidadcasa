@@ -66,7 +66,6 @@ La pantalla da los importes ya redondeados a céntimos, así que los casos «no 
 
 ## Pendiente
 
-- **Las filas sin concepto** se descartan sin avisar, como antes.
 - **Parecidos no idénticos** (otra fecha, otro saldo): siguen con la pregunta de siempre.
 - **Una versión antigua de la app en otro dispositivo** no conoce el número y, si importa allí, volvería a unir las copias. Se actualiza al recargar.
 - **Los otros importadores** (Datos y Registrar clásico, por libro completo) no preguntan. Tampoco borran copias.
