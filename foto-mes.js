@@ -72,7 +72,7 @@ globalThis.backupLocalStoreMerges = { ...(globalThis.backupLocalStoreMerges || {
 /**
  * Toma o renueva la foto del mes que viene. Devuelve el mes guardado, o null si no había nada que guardar. Nunca rompe la app.
  * Escribe SOLO su clave en este dispositivo y nunca pide una subida (nada de storageSet): mirar la app no puede publicar en la nube. Con el diálogo de
- * «dos versiones» abierto, esa subida pisaba lo del otro equipo. La foto viaja con el siguiente guardado, o al fusionarse cuando llega la nube.
+ * «dos versiones» abierto, esa subida pisaba lo del otro equipo. La foto viaja con el siguiente guardado, también tras fusionarse al llegar la nube.
  */
 function fotoMesTomar() {
   try {

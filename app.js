@@ -1450,7 +1450,7 @@ function restoreBackupLocalStores(stores) {
       // F2: un almacén puede declarar su propia fusión (la referencia original de Control: unión por mes, gana la captura más antigua).
       const merge = globalThis.backupLocalStoreMerges?.[name];
       const value = typeof merge === "function" ? merge(current, incoming) : incoming;
-      keptLocal ||= value !== incoming;
+      keptLocal ||= name !== "foto-mes" && value !== incoming; // PV-7: la foto del mes nunca pide una subida; va con el siguiente guardado
       if (current === value) return;
       if (current && !storageGet(`${key}${LOCAL_STORE_PRE_SYNC_SUFFIX}`, "")) storageSet(`${key}${LOCAL_STORE_PRE_SYNC_SUFFIX}`, current);
       storageSet(key, value);
