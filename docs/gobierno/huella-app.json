@@ -296,6 +296,26 @@
     {
       "version": "20261223carga6",
       "sha256": "ff6252d7f3ca45d1bc754eba584a1f0c55d30f32de7bb24898b948e7ba95af4a"
+    },
+    {
+      "version": "20261223elegir",
+      "sha256": "4e04bf597e82510497746d8f5dd13127dcb295ee23983a91904e92ba01c862c5"
+    },
+    {
+      "version": "20261223elegir2",
+      "sha256": "709363d766f0591cfd13e0b470e87ae84ad62fbab25be96c6056cbf1bdc3887b"
+    },
+    {
+      "version": "20261223elegir3",
+      "sha256": "3ff652c80f2a2a422509fc8e398c559daa064cfd8c7b8142797795def032f252"
+    },
+    {
+      "version": "20261223elegir4",
+      "sha256": "0b5a2191e860ca2bf0a674fb0a406c1073e8f01487e6e94baf5269bf6bc55d0b"
+    },
+    {
+      "version": "20261223elegir5",
+      "sha256": "bc49e8a00095b73239bfcfea9a4620ff46c493f84c8a1ccf0df865117b7c844f"
     }
   ]
 }

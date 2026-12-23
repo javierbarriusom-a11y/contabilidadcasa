@@ -1787,20 +1787,19 @@ function showStartupRecovery(record, authoritative, remoteUpdatedAt = "") {
     remoteFingerprint: authoritative?.snapshot?.fingerprint || recoveryPayloadFingerprint(authoritative?.state),
   });
   if (!assessment.required) return false;
-  startupRecoveryContext = { assessment, record, authoritative };
-  qs("startupRecoveryTitle").textContent = assessment.kind === "conflict"
-    ? "Hay dos versiones que necesitan tu decisión"
-    : "Hay cambios pendientes de una sesión anterior";
-  qs("startupRecoverySummary").textContent = assessment.kind === "conflict"
-    ? "La nube cambió desde que se guardó la copia local. Ninguna versión se sustituirá automáticamente."
-    : "La copia local puede reanudar su sincronización, conservarse sin publicar o compararse con la nube.";
-  const formatDate = (value) => value ? new Date(value).toLocaleString("es-ES") : "Fecha no disponible";
-  qs("startupRecoveryComparison").innerHTML = `
-    <article><span>Copia local</span><strong>${formatDate(assessment.localAt)}</strong><small>Huella ${escapeHtml(assessment.localFingerprint)}</small></article>
-    <article><span>Versión de la nube</span><strong>${formatDate(assessment.remoteAt)}</strong><small>Huella ${escapeHtml(assessment.remoteFingerprint)}</small></article>`;
-  qs("recoveryResumeSync").hidden = !assessment.options.includes("resume-sync");
+  startupRecoveryContext = { assessment, record, authoritative, headAtOpen: remoteHeadSnapshotId };
+  const nombres = new Map(["income", "expense"].flatMap((kind) => availableSeriesRows(kind).map((row) => [seriesKeyForRow(row), displayLabelForRow(row)])));
+  const vista = guide.dialogView(assessment, { local: record.payload, cloud: authoritative?.state, nameFor: (serie) => nombres.get(serie), canKeepLocal: Boolean(authoritative?.cloudHead?.known && authoritative.cloudHead.snapshotId && record.payload) });
+  qs("startupRecoveryTitle").textContent = vista.title;
+  qs("startupRecoverySummary").textContent = vista.summary;
+  qs("startupRecoveryComparison").innerHTML = vista.comparison;
+  qs("startupRecoveryHint").textContent = vista.hint;
+  qs("recoveryContinueLocal").textContent = vista.later;
+  qs("recoveryUseRemote").textContent = vista.useCloud;
   qs("recoveryUseRemote").hidden = !authoritative?.state;
-  dialog.showModal();
+  qs("recoveryKeepLocal").hidden = !vista.keepLocal;
+  qs("recoveryResumeSync").hidden = !assessment.options.includes("resume-sync");
+  dialog.showModal(); if (assessment.kind === "conflict") qs("startupRecoveryTitle").focus(); // desde el principio, y sin que un Intro elija versión
   return true;
 }
 
@@ -1817,9 +1816,11 @@ function applyRecoveryPayload(payload) {
 async function resumeStartupRecoverySync() {
   const context = startupRecoveryContext;
   if (!context) return;
-  applyRecoveryPayload(context.record.payload);
+  const elegida = context.assessment.kind === "conflict"; // «Quedarme con la de este dispositivo»: sobre la revisión que se ha enseñado, y con los cierres de mes de la nube
+  applyRecoveryPayload(elegida ? window.FinanceRecoveryGuide.withCloudClosures(context.record.payload, context.authoritative.state) : context.record.payload);
   const revision = Math.max(1, Number(context.record.revision || 1));
   await ensureRemoteSaveQueue().hydrateWhenIdle({ requestedRevision: revision, persistedRevision: 0 });
+  if (elegida) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // después de vaciar la cola: un solo guardado
   closeStartupRecovery();
   updateSyncUi("Reanudando los cambios locales pendientes...", "local");
   await ensureRemoteSaveQueue().flush();
@@ -1847,7 +1848,7 @@ function downloadStartupRecoveryLocal() {
 async function useRemoteStartupRecovery() {
   const context = startupRecoveryContext;
   if (!context?.authoritative?.state) return;
-  ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella
+  if (!remoteHeadKnown || remoteHeadSnapshotId === context.headAtOpen) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella (salvo que este equipo ya haya guardado encima)
   applyRecoveryPayload(context.authoritative.state);
   await ensureDurableOutbox().remove(durableOutboxId());
   durableResumeRecord = null;
@@ -4752,7 +4753,7 @@ async function loadRemoteStateOnce() {
     return;
   }
 
-  const loadError = legacyResult.error || normalizedError || (authoritative.cloudHead.snapshotId ? { message: "ninguna de sus copias pasa la verificación" } : null); // hay algo en la nube: no se sustituye
+  const loadError = legacyResult.error || normalizedError || (authoritative.cloudHead.snapshotId || snapshotsResult.data?.length ? { message: "ninguna de sus copias pasa la verificación" } : null); // hay algo en la nube: no se sustituye
   if (loadError) {
     updateSyncUi(`No se pudo cargar Supabase: ${loadError.message}`, "warn");
     return;
@@ -30933,7 +30934,7 @@ async function init() {
   qs("recoveryResumeSync")?.addEventListener("click", resumeStartupRecoverySync);
   qs("recoveryContinueLocal")?.addEventListener("click", continueStartupRecoveryLocal);
   qs("recoveryDownloadLocal")?.addEventListener("click", downloadStartupRecoveryLocal);
-  qs("recoveryUseRemote")?.addEventListener("click", useRemoteStartupRecovery);
+  qs("recoveryUseRemote")?.addEventListener("click", useRemoteStartupRecovery); qs("recoveryKeepLocal")?.addEventListener("click", resumeStartupRecoverySync);
   qs("seriesKind").addEventListener("change", populateSeriesEditor);
   qs("seriesRow").addEventListener("change", updateSeriesPreview);
   qs("seriesStartMonth").addEventListener("change", updateSeriesPreview);

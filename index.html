@@ -81,7 +81,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25-f4" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-elegir2" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -8424,16 +8424,17 @@
     <dialog class="startup-recovery-dialog" id="startupRecoveryDialog" aria-labelledby="startupRecoveryTitle">
       <div class="startup-recovery-card">
         <p class="panel-kicker">Recuperación segura</p>
-        <h2 id="startupRecoveryTitle">Hay trabajo de una sesión anterior</h2>
+        <h2 id="startupRecoveryTitle" tabindex="-1">Hay trabajo de una sesión anterior</h2>
         <p id="startupRecoverySummary"></p>
         <div class="startup-recovery-comparison" id="startupRecoveryComparison"></div>
         <div class="startup-recovery-actions">
           <button type="button" id="recoveryResumeSync">Reanudar sincronización</button>
-          <button type="button" class="secondary-button" id="recoveryContinueLocal">Continuar con la copia local</button>
+          <button type="button" class="secondary-button" id="recoveryKeepLocal" hidden>Quedarme con la de este dispositivo</button>
+          <button type="button" class="secondary-button" id="recoveryUseRemote">Usar la versión de la nube</button>
           <button type="button" class="secondary-button" id="recoveryDownloadLocal">Descargar copia local</button>
-          <button type="button" class="danger-button" id="recoveryUseRemote">Usar la versión de la nube</button>
+          <button type="button" class="secondary-button" id="recoveryContinueLocal">Continuar con la copia local</button>
         </div>
-        <p class="data-hint">Nada se sustituye sin elegir una acción. Descargar la copia local permite conservar ambas versiones.</p>
+        <p class="data-hint" id="startupRecoveryHint">Nada se sustituye sin elegir una acción. Descargar la copia local permite conservar ambas versiones.</p>
       </div>
     </dialog>
 
@@ -8631,7 +8632,7 @@
     </dialog>
 
     <script defer src="state-contract.js?v=20260808e18a1"></script>
-    <script defer src="recovery-guide.js?v=20260731e3-dosv2"></script>
+    <script defer src="recovery-guide.js?v=20261223elegirc"></script>
     <script defer src="canonical-state.js?v=20261219mes"></script>
     <script defer src="canonical-ledger.js?v=20261222conviven2"></script>
     <script defer src="canonical-engine.js?v=20261106dn8a"></script>
@@ -8920,7 +8921,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261209saldos"></script>
-    <script defer src="app.js?v=20261223carga6"></script>
+    <script defer src="app.js?v=20261223elegir5"></script>
     <script defer src="p2-ui.js?v=20261209audit"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {

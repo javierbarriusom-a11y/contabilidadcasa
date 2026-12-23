@@ -107,20 +107,20 @@ async function dosVersiones(page) {
   return partida;
 }
 
-async function publicarOtroEquipo(page, partida) {
+async function publicarOtroEquipo(page, partida, partidaNueva = "solo-otro") {
   // El otro equipo: mismo código, otro navegador. Se guarda con las funciones de la app para que la huella sea buena.
-  return page.evaluate((nube) => {
+  return page.evaluate(({ nube, id }) => {
     const store = window.FinanceCanonicalSupabaseStore;
     const cabeza = nube.tablas.finance_source_heads[0];
     const previo = nube.tablas.finance_state_snapshots.find((s) => s.id === cabeza.snapshot_id);
     const estado = JSON.parse(JSON.stringify(previo.state));
-    estado.customPlanningRows.push({ id: "solo-otro", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Prueba solo-otro", monthKey: "2027-02", plannedValue: 70 });
+    estado.customPlanningRows.push({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 70 });
     const b = store.buildNormalizedBundle(estado, { userId: "u-ficticio", sourceKey: sourceStateKey() });
     nube.tablas.finance_state_snapshots.push({ created_at: new Date().toISOString(), ...b.snapshotRow });
     Object.assign(cabeza, b.sourceHead);
     nube.escrituras = 0;
     return JSON.parse(JSON.stringify(nube));
-  }, partida);
+  }, { nube: partida, id: partidaNueva });
 }
 
 test("con las dos versiones sin resolver, ni un guardado automático ni «Continuar en local» ni una edición tocan la nube", async ({ page }) => {
@@ -228,7 +228,7 @@ test("si la vigente no se pudo leer y se aplica otra copia, no se envía sobre l
   expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "solo-otro"]);
 });
 
-test("con dos versiones sin resolver no se cierra un mes, y volver a entrar no olvida lo que quedó sin subir", async ({ page }) => {
+test("con dos versiones sin resolver no se cierra ni se reabre un mes, y volver a entrar no olvida lo que quedó sin subir", async ({ page }) => {
   test.setTimeout(240000);
   const nube = await publicarOtroEquipo(page, await dosVersiones(page));
   await abrir(page, nube);
@@ -236,8 +236,12 @@ test("con dos versiones sin resolver no se cierra un mes, y volver a entrar no o
   await page.locator("#recoveryContinueLocal").click();
   const llamadas = await page.evaluate(async () => {
     const rpc = [];
+    const pantallaCierre = typeof cierreHistoricoCerrar === "function" ? null : new Promise((ok, no) => { const el = document.createElement("script"); el.src = "views/cierre.js"; el.onload = ok; el.onerror = no; document.head.append(el); });
     supabaseClient.rpc = async (n) => { rpc.push(n); return { error: { message: "no" } }; };
     await closeCurrentMonthTransaction({ monthKey: "2026-11" });
+    await reopenLatestMonthTransaction();
+    await pantallaCierre;
+    await cierreHistoricoCerrar(["2026-10"]);
     return rpc;
   });
   expect(llamadas).toEqual([]);
@@ -299,6 +303,73 @@ for (const conflicto of [true, false]) {
 
 const ids = (page) => page.evaluate(() => customPlanningRows.map((r) => r.id).sort());
 
+test("el aviso dice qué hay solo en cada versión, y «Quedarme con la de este dispositivo» la publica sin borrar la de la nube", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeVisible();
+  const tarjetas = page.locator("#startupRecoveryComparison article");
+  await expect(tarjetas.nth(0)).toContainText("1 partida: Prueba solo-este");
+  await expect(tarjetas.nth(1)).toContainText("1 partida: Prueba solo-otro");
+  await expect(page.locator("#startupRecoveryComparison")).not.toContainText("Huella");
+  await expect(page.locator("#startupRecoveryComparison")).not.toContainText("También difieren"); // lo que la app recalcula sola no se anuncia
+  await expect(page.locator("#recoveryContinueLocal")).toHaveText("Decidir más tarde");
+  await expect(page.locator("#startupRecoveryTitle")).toBeFocused(); // un Intro sin querer no elige versión
+  await expect(page.locator("#recoveryResumeSync")).toBeHidden();
+  const antes = (await leerNube(page)).tablas.finance_state_snapshots.length;
+  await page.locator("#recoveryKeepLocal").click();
+  await expect(dialogo(page)).toBeHidden();
+  await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "solo-este"]);
+  const despues = await leerNube(page);
+  expect(despues.tablas.finance_state_snapshots.some((s) => s.id === vigente(nube).id)).toBe(true);
+  expect(despues.tablas.finance_state_snapshots.length).toBe(antes + 1); // un solo guardado
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+  await abrir(page, despues);
+  await expect(dialogo(page)).toBeHidden();
+  expect(await ids(page)).toEqual(["comun", "solo-este"]);
+});
+
+test("si otro equipo publica mientras se decide, quedarse con la de este dispositivo no lo pisa y se vuelve a preguntar", async ({ page }) => {
+  test.setTimeout(240000);
+  await abrir(page, await publicarOtroEquipo(page, await dosVersiones(page)));
+  await expect(dialogo(page)).toBeVisible();
+  const masNueva = await publicarOtroEquipo(page, await leerNube(page), "ultima");
+  await page.evaluate((nube) => { Object.assign(window.__nube.tablas, nube.tablas); }, masNueva);
+  await page.locator("#recoveryKeepLocal").click();
+  await page.waitForTimeout(1500);
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "solo-otro", "ultima"]);
+  await abrir(page, await leerNube(page));
+  await expect(dialogo(page)).toBeVisible();
+  await expect(page.locator("#startupRecoveryComparison article").nth(0)).toContainText("Prueba solo-este");
+});
+
+test("con todas las copias de la nube dañadas y un cambio pendiente, hay salida: publicar la de este dispositivo", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  nube.tablas.finance_state_snapshots.forEach((s) => { s.fingerprint = "danada"; });
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeVisible();
+  await expect(page.locator("#startupRecoveryComparison")).toContainText("No se ha podido leer la versión de la nube");
+  await expect(page.locator("#recoveryUseRemote")).toBeHidden();
+  await page.locator("#recoveryKeepLocal").click();
+  await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "solo-este"]);
+});
+
+test("un guardado de este equipo con el aviso de cambios pendientes abierto no crea después un conflicto falso", async ({ page }) => {
+  test.setTimeout(240000);
+  await abrir(page, await dosVersiones(page));
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay cambios pendientes de una sesión anterior");
+  await page.evaluate(() => storageSet(storageKey("liquidity-backtest"), JSON.stringify({ freezes: {} })));
+  await page.waitForTimeout(1200);
+  await enviar(page);
+  await page.locator("#recoveryUseRemote").click();
+  await expect(dialogo(page)).toBeHidden();
+  await anadir(page, fila("nueva"));
+  await enviar(page);
+  await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "nueva"]);
+});
+
 test("lo que se cambia mientras llega la nube no se pierde: si la nube es la de siempre, se guarda encima sin preguntar", async ({ page }) => {
   test.setTimeout(240000);
   await page.goto("/index.html#plan");
@@ -358,6 +429,61 @@ test("una importación deshecha con dos versiones sin resolver no vuelve al reab
   await page.evaluate(async () => { window.requestOperationConfirmation = async () => ({ reason: "Prueba" }); await undoLastImportBatch(); });
   await expect.poll(async () => (await pendiente(page)).payload.importBatches.map((b) => b.status)).toEqual(["undone"]);
   expect((await leerNube(page)).escrituras).toBe(0);
+});
+
+test("con algo pendiente y la vigente sin leer: no se ofrece quedarse con la local, y elegir la nube no deja escribir encima", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  await abrir(page, nube, { fallaVigente: true });
+  await expect(dialogo(page)).toBeVisible();
+  await expect(page.locator("#recoveryKeepLocal")).toBeHidden();
+  await page.locator("#recoveryUseRemote").click();
+  await expect(dialogo(page)).toBeHidden();
+  await anadir(page, fila("nueva"));
+  await enviar(page).catch(() => {});
+  const ahora = await leerNube(page);
+  expect(ahora.escrituras).toBe(0);
+  expect(vigente(ahora)).toEqual(vigente(nube));
+});
+
+test("sin cabecera en la nube pero con copias dañadas, abrir la app no sube nada", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  nube.tablas.finance_state_snapshots.forEach((s) => { s.fingerprint = "danada"; });
+  nube.tablas.finance_source_heads = [];
+  await abrir(page, nube);
+  await enviar(page).catch(() => {});
+  expect((await leerNube(page)).escrituras).toBe(0);
+});
+
+test("sin conflicto pero con la vigente sin leer: elegir la otra copia de la nube no deja escribir encima de la vigente", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await dosVersiones(page);
+  const { id } = vigente(nube);
+  nube.tablas.finance_state_snapshots.push({ ...nube.tablas.finance_state_snapshots.find((s) => s.id === id), id: "copia-anterior", created_at: "2026-01-01T00:00:00.000Z" });
+  await abrir(page, nube, { fallaVigente: true });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay cambios pendientes de una sesión anterior");
+  await page.locator("#recoveryUseRemote").click();
+  await expect(dialogo(page)).toBeHidden();
+  const antes = (await leerNube(page)).escrituras;
+  await anadir(page, fila("nueva"));
+  await enviar(page).catch(() => {});
+  const ahora = await leerNube(page);
+  expect(ahora.escrituras).toBe(antes);
+  expect(vigente(ahora).id).toBe(id);
+});
+
+test("quedarse con la de este dispositivo conserva el mes que cerró el otro equipo", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeVisible();
+  await page.evaluate(() => { startupRecoveryContext.authoritative.state = { ...startupRecoveryContext.authoritative.state, monthClosures: [{ id: "del-otro", monthKey: "2026-11", status: "closed", closedAt: "2026-12-02T10:00:00.000Z", actuals: { income: {}, expense: {} } }] }; });
+  await page.locator("#recoveryKeepLocal").click();
+  await expect(dialogo(page)).toBeHidden();
+  await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "solo-este"]);
+  const ahora = await leerNube(page);
+  expect(ahora.tablas.finance_state_snapshots.find((s) => s.id === vigente(ahora).id).state.monthClosures.map((c) => c.id)).toEqual(["del-otro"]);
 });
 
 /** Este equipo con una partida y dos almacenes ya publicados. */
