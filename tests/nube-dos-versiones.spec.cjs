@@ -6,12 +6,12 @@ const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
 /** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento, un `almacen` que se escribe, o lo que la app anota al pintar (`pinta`). `sinSesion`: no se reconoce la sesión. `antesDeSesion`: una partida añadida mientras se reconoce. */
-async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null, sinSesion = false, antesDeSesion = null } = {}) {
+async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null, sinSesion = false, antesDeSesion = null, sinRed = false } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
-  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion }) => {
+  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed }) => {
     const nube = (window.__nube = inicial);
-    window.__red = true;
+    window.__red = !sinRed;
     const tabla = (n) => (nube.tablas[n] ||= []);
     const consulta = (nombre) => {
       const filtros = [];
@@ -80,7 +80,7 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { queueRemoteSave(); flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); return leer(...a); } };
     }
     await setupSupabaseSync();
-  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion });
+  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed });
 }
 const leerNube = (page) => page.evaluate(() => window.__nube);
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
@@ -661,8 +661,7 @@ test("equipo ya usado, con una partida sin titular: abrir Ajustes sin sesión no
 test("sin red con algo pendiente, luego sin sesión: al volver no se pierde ninguno de los dos cambios", async ({ page }) => {
   test.setTimeout(240000);
   const nube = await conAlmacenes(page, {});
-  await abrir(page, nube, { falla: "finance_source_heads" });
-  await page.evaluate(() => { window.__red = false; });
+  await abrir(page, nube, { sinRed: true });
   await anadir(page, fila("sin-red"));
   await expect.poll(async () => (await pendiente(page))?.payload.customPlanningRows.length).toBe(2);
   await page.evaluate(() => window.__cambiaSesion("SIGNED_OUT", null));
@@ -693,14 +692,39 @@ test("dos pestañas sin sesión: la que no cambió nada se recarga con lo de la 
   const otra = await context.newPage();
   await otra.goto("/index.html#plan");
   await abrir(otra, nube, { sinSesion: true });
+  await page.evaluate(() => storageSet(storageKey("charge-days"), JSON.stringify({ x: 9 }))); // un almacén, común a las dos pestañas, y una partida
   await anadir(page, fila("en-la-otra"));
   await page.close();
-  await Promise.all([otra.waitForEvent("load"), otra.evaluate(() => { void window.__cambiaSesion("SIGNED_IN", window.__sesion); })]);
+  await Promise.all([otra.waitForEvent("load", { timeout: 20000 }), otra.evaluate(() => { void window.__cambiaSesion("SIGNED_IN", window.__sesion); })]);
   await abrir(otra, nube, { sinSesion: true }); // recargada: ya conoce el cambio, no se recargaría otra vez
   expect(await otra.evaluate(() => nubeSinSesionOtraPestana())).toBe(false);
   await abrir(otra, nube);
   await expect(dialogo(otra)).toBeHidden();
   expect(await ids(otra)).toEqual(["comun", "en-la-otra"]);
+  expect(await otra.evaluate(() => storageGet(storageKey("charge-days"), ""))).toBe(JSON.stringify({ x: 9 }));
+});
+
+test("lo que el hogar cambia en el simulador de deuda sin sesión sí es un cambio, y llega a la nube", async ({ page }) => {
+  test.setTimeout(240000);
+  const abrirSimulador = async () => {
+    await page.evaluate(() => { location.hash = "#deuda-simulador"; });
+    await expect.poll(() => page.evaluate(() => Object.keys(debtRoadmapState).length), { timeout: 20000 }).toBeGreaterThan(5);
+  };
+  await conAlmacenes(page, {});
+  await abrirSimulador();
+  await enviar(page);
+  const nube = await leerNube(page);
+  await abrir(page, nube, { sinSesion: true });
+  await abrirSimulador();
+  await expect.poll(() => page.evaluate(() => qs("debtRoadmapFrame").contentDocument?.__svdTocado)).toBe(false);
+  await page.waitForTimeout(1500); // que haya mandado ya sus valores de partida
+  await page.evaluate(() => { const campo = qs("debtRoadmapFrame").contentDocument.getElementById("buffer"); campo.value = "1234"; ["input", "change"].forEach((tipo) => campo.dispatchEvent(new Event(tipo, { bubbles: true }))); });
+  await expect.poll(() => page.evaluate(() => debtRoadmapState.buffer)).toBe("1234");
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  const n = await leerNube(page);
+  expect(n.tablas.finance_state_snapshots.find((s) => s.id === vigente(n).id).state.debtRoadmapState.buffer).toBe("1234");
 });
 
 for (const avisa of [true, false]) {
