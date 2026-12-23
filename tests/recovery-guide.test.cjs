@@ -100,6 +100,11 @@ test("quedarse con la de este dispositivo conserva los cierres y reaperturas de 
   assert.deepEqual(guide.withCloudClosures(local, { monthClosures: [{ id: "a", closedAt: "2026-10-01" }, { id: "b", closedAt: "2026-11-01" }] }).monthClosures.map((c) => c.id), ["a", "b", "c"]);
   assert.equal(guide.withCloudClosures(local, { monthClosures: [] }), local);
   assert.equal(guide.withCloudClosures(local, null), local);
+  const saldos = (months) => ({ localStores: { otro: "1", "month-close-balances": JSON.stringify({ months }) } });
+  const junto = guide.withCloudClosures({ ...local, ...saldos({ "2026-10": { closedAt: "2026-11-03", v: 1 }, "2026-12": { closedAt: "2026-12-01", v: 1 } }) },
+    { monthClosures: [{ id: "b", closedAt: "2026-11-01" }], ...saldos({ "2026-10": { closedAt: "2026-11-01", v: 2 }, "2026-11": { closedAt: "2026-12-02", v: 2 }, "2026-12": { closedAt: "2026-12-05", v: 2 } }) });
+  assert.deepEqual(JSON.parse(junto.localStores["month-close-balances"]).months, { "2026-10": { closedAt: "2026-11-03", v: 1 }, "2026-11": { closedAt: "2026-12-02", v: 2 }, "2026-12": { closedAt: "2026-12-05", v: 2 } });
+  assert.equal(junto.localStores.otro, "1");
 });
 
 test("el aviso: con dos versiones, qué se pierde con cada una; sin poder leer o comparar, lo dice; con cambios pendientes, como siempre", () => {

@@ -455,3 +455,33 @@ test("sin cabecera en la nube pero con copias dañadas, abrir la app no sube nad
   await enviar(page).catch(() => {});
   expect((await leerNube(page)).escrituras).toBe(0);
 });
+
+test("sin conflicto pero con la vigente sin leer: elegir la otra copia de la nube no deja escribir encima de la vigente", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await dosVersiones(page);
+  const { id } = vigente(nube);
+  nube.tablas.finance_state_snapshots.push({ ...nube.tablas.finance_state_snapshots.find((s) => s.id === id), id: "copia-anterior", created_at: "2026-01-01T00:00:00.000Z" });
+  await abrir(page, nube, { fallaVigente: true });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay cambios pendientes de una sesión anterior");
+  await page.locator("#recoveryUseRemote").click();
+  await expect(dialogo(page)).toBeHidden();
+  const antes = (await leerNube(page)).escrituras;
+  await anadir(page, fila("nueva"));
+  await enviar(page).catch(() => {});
+  const ahora = await leerNube(page);
+  expect(ahora.escrituras).toBe(antes);
+  expect(vigente(ahora).id).toBe(id);
+});
+
+test("quedarse con la de este dispositivo conserva el mes que cerró el otro equipo", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeVisible();
+  await page.evaluate(() => { startupRecoveryContext.authoritative.state = { ...startupRecoveryContext.authoritative.state, monthClosures: [{ id: "del-otro", monthKey: "2026-11", status: "closed", closedAt: "2026-12-02T10:00:00.000Z", actuals: { income: {}, expense: {} } }] }; });
+  await page.locator("#recoveryKeepLocal").click();
+  await expect(dialogo(page)).toBeHidden();
+  await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "solo-este"]);
+  const ahora = await leerNube(page);
+  expect(ahora.tablas.finance_state_snapshots.find((s) => s.id === vigente(ahora).id).state.monthClosures.map((c) => c.id)).toEqual(["del-otro"]);
+});

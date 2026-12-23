@@ -164,7 +164,14 @@
     const propios = new Set(lista(local?.monthClosures).map((c) => c.id));
     const ajenos = lista(cloud?.monthClosures).filter((c) => c.id && !propios.has(c.id));
     const cuando = (c) => String(c.occurredAt || c.reopenedAt || c.closedAt || "");
-    return ajenos.length ? { ...local, monthClosures: [...lista(local.monthClosures), ...ajenos].sort((x, y) => cuando(x).localeCompare(cuando(y))) } : local;
+    if (!ajenos.length) return local;
+    const junto = { ...local, monthClosures: [...lista(local.monthClosures), ...ajenos].sort((x, y) => cuando(x).localeCompare(cuando(y))) };
+    // Los saldos por cuenta de cada cierre van en su propio almacén: los del cierre más reciente de cada mes.
+    const saldos = (state) => objeto(almacen(objeto(state?.localStores)["month-close-balances"]));
+    const mios = saldos(local), suyos = saldos(cloud), meses = { ...objeto(mios.months) };
+    const nuevos = Object.entries(objeto(suyos.months)).filter(([mes, s]) => s && (!meses[mes] || String(s.closedAt || "") > String(meses[mes].closedAt || "")));
+    if (nuevos.length) junto.localStores = { ...objeto(local.localStores), "month-close-balances": JSON.stringify({ ...suyos, ...mios, months: { ...meses, ...Object.fromEntries(nuevos) } }) };
+    return junto;
   }
 
   /** Qué hay solo en cada versión, y en qué más difieren sin poder decir de quién es. `null`: no hay dos versiones que comparar. */
@@ -204,7 +211,7 @@
       title: "Hay dos versiones que necesitan tu decisión",
       summary: "Este dispositivo y la nube tienen cambios distintos. Hasta que elijas, no se sustituye nada.",
       comparison: tarjeta("Este dispositivo", assessment.localAt, pie(cambios?.local)) + tarjeta("La nube", assessment.remoteAt, pie(cambios?.cloud)) + (nota ? `<p>${escapa(nota)}</p>` : ""),
-      hint: `${canKeepLocal && cloud ? `Si te quedas con la de este dispositivo, la de la nube sigue en el historial de Ajustes${withCloudClosures(local, cloud) !== local ? " y sus cierres de mes se conservan" : ""}. ` : ""}${cloud ? "Si te quedas con la de la nube, lo que solo está aquí se pierde: descarga antes la copia local." : "Descarga la copia local para conservarla."}`,
+      hint: `${canKeepLocal && cloud ? `Si te quedas con la de este dispositivo, la de la nube sigue en el historial de Ajustes${withCloudClosures(local, cloud) !== local ? " y sus cierres y reaperturas de mes se conservan" : ""}. ` : ""}${cloud ? "Si te quedas con la de la nube, lo que solo está aquí se pierde: descarga antes la copia local." : "Descarga la copia local para conservarla."}`,
       later: "Decidir más tarde", useCloud: "Quedarme con la de la nube", keepLocal: canKeepLocal,
     };
   }
