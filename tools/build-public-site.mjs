@@ -298,6 +298,7 @@ const files = [
   "escenarios-ui.js",
   "canonical-liquidity-backtest.js",
   "liquidity-backtest-ui.js",
+  "foto-mes.js",
   "p2-domain.js",
   "p2-private-store.js",
   "p2-export.js",

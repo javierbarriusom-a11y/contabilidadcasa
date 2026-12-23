@@ -42,7 +42,7 @@ Corte 20/12/2026 en 50b026c1, tras #890; PV-3 y PV-8 al 23/12. Lo hecho se compr
 | PV-4 | Sin construir. | El «sí» del propietario con la tabla de N166. Cambia cifras. |
 | PV-5 | Hecha en #888, voluntaria (solo con ?v3=1). | Uso con datos del hogar y paso fuera de la bandera. |
 | PV-6 | Hecha en #883, voluntaria (solo con ?v3=1). | Cobros estimados, acceso desde Hoy y Control, «saltar» persistente y plegado de N164. Decide el propietario. |
-| PV-7 | Sin construir. | Depende de PV-2 y PV-3. |
+| PV-7 | Parcial. Foto previa de cada mes, sin pantalla ([diseño](PV7_FOTO_DEL_MES.md)). | Medir el acierto y su pantalla. Primer mes medible, enero de 2027. |
 | PV-8 | Parcial. Diagnóstico y clasificador de solo lectura (#910-#912), con el contrato A. | El vínculo entre vencimiento y pago, y su pantalla. |
 | PV-9 | Sin construir. | Toca app.js (ARQ-4). Consultar antes. |
 | PV-10 | Sin construir. | Solo si PV-1 sale bien en uso. |

@@ -1,0 +1,26 @@
+# PV-7 · La foto del mes que viene (23/12/2026)
+
+**Para qué.** PV-7 responderá «de N cobros y pagos previstos, cuántos llegaron en fecha y por su importe». Hay que comparar lo ocurrido con lo que la app preveía *entonces*, y eso no se guardaba:
+
+| Ya existía | Por qué no sirve |
+|---|---|
+| Referencia original de Control (F2) | Guarda resultado, saldo máximo y mínimo; no cada partida |
+| «N de M últimos cerca de ese día» (N167) | Compara con la fecha de hoy, que puede haberse corregido después |
+| Foto de liquidez de los días 1 y 15 (WP-12) | Mide la caja a fin de mes, no cada partida |
+
+**Qué hace esta entrega.** Guarda la foto. No pinta nada, no cambia cifras y no mide todavía. Se adelanta porque un mes que empieza sin foto no se puede reconstruir: con ella publicada antes del 1/1/2027, enero será medible.
+
+## Reglas
+
+- Durante un mes se fotografía el siguiente y se renueva si la previsión cambia. Al empezar, se congela: vale la última previsión guardada antes del día 1.
+- Es la que enseña la app (trayectoria activa del motor diario), con los días movidos y las decisiones aprobadas. F2 congela lo antes posible: son dos preguntas distintas y no se mezclan.
+- Quedan fuera el gasto variable repartido y los traspasos: no hay un recibo que esperar.
+- Se toma al abrir, tras la nube, y al volver a la app. **Límite:** si se cambia el plan y no se vuelve a abrir antes del día 1, vale la foto anterior al cambio.
+- Almacén `foto-mes`, en la copia y la nube: clave de partida, fecha, importe y confianza. Sin nombres. 24 meses, unos 3 KB por mes.
+- Dos dispositivos: unión por mes y, en el mismo mes, la foto más tardía. Nunca se fusionan dos hogares.
+
+## Lo que falta (con aprobación visual del propietario)
+
+1. **Medir.** Fecha y real con lo que ya usan «¿ha llegado?» y los reales de cada partida; sin otro criterio. En fecha: ±2 días. En importe: ±5 %. Son los márgenes de la propuesta del 18/12.
+2. **Sin extracto que cubra el periodo, «sin comprobar»**, nunca «no llegó».
+3. **Pantalla** en Cierre y «¿Me fío?». El primer mes con datos es enero; antes solo habría un estado vacío.

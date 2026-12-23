@@ -166,6 +166,8 @@ dudosos, una sola pregunta o uno a uno; si falla el guardado, se dice y no se ap
 cambios. Lo guardado no se relee: un cargo importado antes con el día y el mes cambiados no se corrige solo; al reimportarlo se pregunta si
 trae saldo, y sin saldo se duplicaría.
 
+**PV-7, primera pieza (foto del mes que viene).** `foto-mes.js` guarda la previsión de cada cobro y pago del mes siguiente antes de que empiece, sin pantalla ni cambio de cifras. Diseño y límites en `docs/PV7_FOTO_DEL_MES.md`. Validación: 7.939 unitarias y lint; recorridos y revisión, en su PR.
+
 ## Cierre de sesión — 22 de diciembre de 2026 · año natural, auditoría y coordinación
 
 Claude Code verificó en Pages el SHA de cada entrega antes y después de los recorridos sintéticos a 390 y 1440 px.

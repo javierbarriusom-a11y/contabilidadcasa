@@ -35,6 +35,7 @@ function refreshLiquidityBacktest() {
 
 // Devuelve la foto nueva o null (no era día de foto, ya estaba hecha, o la previsión aún no cubre el mes).
 function freezeLiquidityForecast() {
+  globalThis.fotoMesTomar?.(); // PV-7: la foto del mes que viene, en los mismos momentos (tras la nube y al volver a la app)
   try {
     const engine = window.FinanceCanonicalLiquidityBacktest;
     if (!engine || !state) return null;
