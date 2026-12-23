@@ -132,15 +132,16 @@
   }
 
   // Los movimientos del libro se cuentan aparte, y sus resúmenes salen de ellos: aquí, lo demás. Un libro sin leer por la app (null) frente a otro sí es una diferencia.
-  // De los supuestos se quita la hora del último cálculo.
+  // De los supuestos y del plan de deuda se quita lo que la app anota sola: la hora del último cálculo, la nota diaria y la última visita.
   function sinRecalculos(key, value) {
     if (key === "workbookData" && value) {
       const plan = objeto(value.monthlyPlanning), estimado = (row) => (row?.id === "variable-operational-spend" ? { ...row, planned: null } : row); // «Gasto variable estimado» sale de los movimientos
       return { ...value, transactions: Array.isArray(value.transactions), categoryMonthly: null, topMerchants: null, derived: null, metadata: { ...objeto(value.metadata), generatedAt: null },
         monthlyPlanning: Array.isArray(plan.sections) ? { ...plan, sections: plan.sections.map((s) => ({ ...s, rows: lista(s?.rows).map(estimado) })) } : value.monthlyPlanning };
     }
+    if (key === "debtRoadmapState" && value) return { ...value, svdUltimaVisita: null };
     if (key !== "scenarioSettings" || !value) return value;
-    return { ...value, forecastAssumptions: { ...objeto(value.forecastAssumptions), generatedAt: null }, alerts: lista(value.alerts).map((alert) => ({ ...alert, createdAt: null, updatedAt: null })) };
+    return { ...value, healthScoreHistory: null, forecastAssumptions: { ...objeto(value.forecastAssumptions), generatedAt: null }, alerts: lista(value.alerts).map((alert) => ({ ...alert, createdAt: null, updatedAt: null })) };
   }
   const conjunto = (value) => lista(value).map(estable).sort().join("\n");
 

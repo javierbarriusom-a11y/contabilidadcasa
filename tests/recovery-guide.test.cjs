@@ -79,7 +79,7 @@ test("comparar dos versiones: los movimientos guardados se cuentan, también rep
   assert.deepEqual(guide.compareVersions({ ...a, ...lote("l") }, { ...a, ...lote("otro") }), { local: [], cloud: [], otros: ["historial de importaciones"] }); // el mismo extracto en los dos equipos
   assert.deepEqual(guide.compareVersions({ ...a, ...lote("l", "undone") }, a).otros, ["historial de importaciones"]);
   const plan = (planned, luz = 1) => ({ metadata: { a: 1, generatedAt: String(planned) }, transactions: [], categoryMonthly: [planned], topMerchants: [planned], derived: { x: planned }, monthlyPlanning: { sections: [{ name: "Gastos", rows: [{ id: "variable-operational-spend", planned: [planned] }, { id: "luz", planned: [luz] }] }] } });
-  const ajustes = (at, tasa = 1) => ({ scenarioSettings: { forecastAssumptions: { generatedAt: at, tasa }, alerts: [{ id: "a", createdAt: at }] } });
+  const ajustes = (at, tasa = 1) => ({ scenarioSettings: { healthScoreHistory: [at], forecastAssumptions: { generatedAt: at, tasa }, alerts: [{ id: "a", createdAt: at }] }, debtRoadmapState: { plan: 1, svdUltimaVisita: at } });
   assert.deepEqual(guide.compareVersions({ workbookData: plan(1), ...ajustes("1") }, { workbookData: plan(2), ...ajustes("2") }).otros, []);
   assert.deepEqual(guide.compareVersions({ workbookData: plan(1), ...ajustes("1") }, { workbookData: plan(1, 9), ...ajustes("1", 2) }).otros, ["libro de Excel", "supuestos y ajustes"]);
 });
