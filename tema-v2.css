@@ -4116,6 +4116,43 @@
   }
 }
 
+:root[data-tema="v2"] .acierto-mes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 20px;
+}
+
+/* PV-7 · «¿Acertó la previsión?» (acierto-mes-ui.js). */
+:root[data-tema="v2"] .acierto-mes p {
+  margin: 0;
+}
+
+:root[data-tema="v2"] .acierto-mes-lista {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-tema="v2"] .acierto-mes summary {
+  padding: 8px 0;
+}
+
+:root[data-tema="v2"] .acierto-mes-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--e19-border);
+}
+
+:root[data-tema="v2"] .acierto-mes-lista small,
+:root[data-tema="v2"] .acierto-mes-lista [data-acierto-estado="sin-comprobar"] > span {
+  grid-column: 1 / -1;
+}
+
 :root[data-tema="v2"] .prev-v2-porque {
   display: grid;
   gap: 8px;

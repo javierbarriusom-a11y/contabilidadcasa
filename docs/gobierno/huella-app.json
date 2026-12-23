@@ -324,6 +324,10 @@
     {
       "version": "20261223sesion2",
       "sha256": "5f82bea4c3672582f7599a1179e50f0366a93082151245d8d87198c83e886b16"
+    },
+    {
+      "version": "20261223acierto",
+      "sha256": "4914eeb690b1591d92a4dd743a13be498124ed28ead765b605aad1d1e763a464"
     }
   ]
 }

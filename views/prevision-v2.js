@@ -5052,6 +5052,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2RitmoHtml({ rows, today })}
     ${previsionV2SupuestosHtml({ rows, today })}`;
   const meFio = previsionV2MeFioHtml(today);
+  const acierto = globalThis.aciertoMesHtml?.(globalThis.FinanceCanonicalAciertoMes, today) || ""; // PV-7 (acierto-mes-ui.js)
   return `${segmentado}
     <section class="prev-v2-pregunta" aria-labelledby="prevV2PreguntaLlego">
     <p class="prev-v2-pregunta-titulo" id="prevV2PreguntaLlego">¿Llego?</p>
@@ -5076,7 +5077,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${mostrarResumen90 ? previsionV2LoQueVieneHtml({ hitos, today }) : ""}
     </section>
     ${pregunta("PorQue", "¿Por qué ha cambiado?", porQue)}
-    ${pregunta("MeFio", "¿Me fío?", `${meFio}
+    ${pregunta("MeFio", "¿Me fío?", `${meFio}${acierto}
       <p class="e19-kpi-note prev-v2-calidad"><button type="button" class="hoy-v2-link" data-prevision-v2-nav="prevision">Rango probable, calidad del dato y acierto de la caja</button></p>`)}
     <p class="prev-v2-mas">
       <button type="button" class="hoy-v2-link" data-prevision-v2-detalle>Ver todo el detalle</button>
@@ -5819,5 +5820,6 @@ if (typeof document !== "undefined") {
 if (typeof document !== "undefined") {
   document.addEventListener("toggle", (event) => {
     if (event.target?.classList?.contains("prev-v2-contraste-detalle")) previsionV2ContrasteAbierto = event.target.open;
+    if (event.target?.matches?.("[data-acierto-sin]")) aciertoMesAbierto = event.target.open;
   }, true);
 }
