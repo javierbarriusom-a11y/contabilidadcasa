@@ -160,6 +160,13 @@ test("WP-37 · deshacer no pisa lo que se tocó mientras tanto, no duplica y no 
   second.context.scenarioSettings.policies = [];
   second.toasts[0].onUndo();
   assert.deepEqual(names(second.context, "policies"), ["c"]);
+  // Con el identificador repetido se quitan los dos: «Deshacer» repone los dos, cada uno en su sitio, y no solo el primero.
+  const repetido = loadQuitar({ policies: [{ id: "a", name: "A" }, { id: "x", name: "Hogar" }, { id: "b", name: "B" }, { id: "x", name: "Coche" }] });
+  repetido.run("policies", "x");
+  assert.equal(repetido.context.scenarioSettings.policies.length, 2);
+  repetido.toasts[0].onUndo();
+  repetido.toasts[0].onUndo();
+  assert.deepEqual(Array.from(repetido.context.scenarioSettings.policies, (p) => p.name), ["A", "Hogar", "B", "Coche"]);
   // Una lista que aún no existe tampoco rompe nada.
   const empty = loadQuitar({});
   assert.equal(empty.run("policies", "a"), false);
