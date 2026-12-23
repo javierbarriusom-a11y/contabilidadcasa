@@ -249,3 +249,44 @@ test("con dos versiones sin resolver no se cierra un mes, y volver a entrar no o
   expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "solo-este"]);
   expect(vigente(await leerNube(page))).toEqual(vigente(nube));
 });
+
+/** Este equipo tiene del mes que viene una foto posterior a la que viaja en lo pendiente, con una partida que la nube no conoce. */
+async function fotoPosterior(page) {
+  return page.evaluate(() => {
+    const hoy = isoLocalDate(new Date());
+    const mes = fotoMesSiguiente(hoy);
+    localStorage.setItem(storageKey("foto-mes"), JSON.stringify({ esquema: "foto-mes/v1", meses: { [mes]: { tomadaEl: `${hoy}|9999`, lineas: [["expense|descartada", `${mes}-05`, 10, "alta"]] } } }));
+    return mes;
+  });
+}
+/** Solo lo que la app haya pedido guardar: no se vacía la cola a la fuerza, que lleva dentro lo pendiente. */
+const loQuePidaLaApp = async (page) => { await page.waitForTimeout(1500); await page.evaluate(() => flushQueuedRemoteSave()); await page.waitForTimeout(1500); };
+const lineasFoto = (page, mes) => page.evaluate((m) => JSON.parse(localStorage.getItem(storageKey("foto-mes"))).meses[m].lineas.map((l) => l[0]), mes);
+
+for (const conflicto of [true, false]) {
+  test(`la foto del mes que viene no publica nada al continuar en local ${conflicto ? "con dos versiones" : "con cambios pendientes"} y, al elegir la nube, se rehace con lo elegido`, async ({ page }) => {
+    test.setTimeout(240000);
+    const partida = await dosVersiones(page);
+    const nube = conflicto ? await publicarOtroEquipo(page, partida) : { ...partida, escrituras: 0 };
+    await abrir(page, nube);
+    await expect(dialogo(page)).toBeVisible();
+    const mes = await fotoPosterior(page);
+    await page.locator("#recoveryContinueLocal").click();
+    await expect(dialogo(page)).toBeHidden();
+    expect(await lineasFoto(page, mes)).toEqual(["expense|descartada"]); // la más tardía es la de este equipo: la fusión la conserva
+    await loQuePidaLaApp(page);
+    expect((await leerNube(page)).escrituras).toBe(0);
+    expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "solo-este"]);
+
+    await abrir(page, await leerNube(page));
+    await expect(dialogo(page)).toBeVisible();
+    await fotoPosterior(page);
+    await page.locator("#recoveryUseRemote").click();
+    await expect(dialogo(page)).toBeHidden();
+    const lineas = await lineasFoto(page, mes);
+    expect(lineas.length).toBeGreaterThan(1);
+    expect(lineas).not.toContain("expense|descartada");
+    await loQuePidaLaApp(page);
+    expect((await leerNube(page)).escrituras).toBe(0);
+  });
+}

@@ -166,6 +166,8 @@ dudosos, una sola pregunta o uno a uno; si falla el guardado, se dice y no se ap
 cambios. Lo guardado no se relee: un cargo importado antes con el día y el mes cambiados no se corrige solo; al reimportarlo se pregunta si
 trae saldo, y sin saldo se duplicaría.
 
+**PV-7, primera pieza (foto del mes que viene).** `foto-mes.js` guarda la previsión de cada cobro y pago del mes siguiente antes de que empiece, sin pantalla ni cambio de cifras. Diseño y límites en `docs/PV7_FOTO_DEL_MES.md`. Validación: 7.941 unitarias y lint; recorridos y revisión, en su PR.
+
 **Nube: un guardado automático pisaba lo del otro equipo (corregido).** La app daba por suya una revisión recién leída sin haberla aplicado: con «Hay dos versiones
 que necesitan tu decisión» abierto, con la nube leída a medias o con un guardado durante la carga. El siguiente guardado (p. ej., la foto de liquidez de los días 1 y
 15) la sustituía. Regla nueva: solo se envía sobre una revisión ya aplicada. La revisión pisada sigue en `finance_state_snapshots`; no se ha comprobado si le ocurrió al hogar.

@@ -1391,6 +1391,7 @@ const BACKUP_LOCAL_STORES = [
   "datos-importar-ignorados", // movimientos que el hogar decidió ignorar al importar
   "month-close-balances", // WP-09: saldo por cuenta y su fecha en cada cierre firmado
   "charge-days", // WP-08: día de cargo indicado por el hogar para cada partida
+  "foto-mes", // PV-7: lo que la previsión daba para cada cobro y pago del mes que viene, la última antes de empezar (foto-mes.js)
   "ocurrencia-fechas", // PV-1: ocurrencias movidas a otro día «solo esta vez» (clave serie|mes)
   "personal-allowances", // WP-24: asignación personal de cada persona (importe y meses)
   "liquidity-backtest", // WP-12: liquidez prevista a fin de mes, congelada los días 1 y 15 (solo se añade)
@@ -1408,8 +1409,7 @@ const BACKUP_LOCAL_STORES = [
 ];
 // Sufijo de la copia que se guarda del valor local antes de que la nube lo sustituya por primera vez.
 const LOCAL_STORE_PRE_SYNC_SUFFIX = ":antes-de-sincronizar";
-let applyingLocalStores = false;
-let localStoreSyncTimer = null;
+let applyingLocalStores = false; let localStoreSyncTimer = null;
 
 function isBackupLocalStoreKey(key) {
   return BACKUP_LOCAL_STORES.some((name) => storageKey(name) === key);
@@ -1450,7 +1450,7 @@ function restoreBackupLocalStores(stores) {
       // F2: un almacén puede declarar su propia fusión (la referencia original de Control: unión por mes, gana la captura más antigua).
       const merge = globalThis.backupLocalStoreMerges?.[name];
       const value = typeof merge === "function" ? merge(current, incoming) : incoming;
-      keptLocal ||= value !== incoming;
+      keptLocal ||= name !== "foto-mes" && value !== incoming; // PV-7: la foto del mes nunca pide una subida; va con el siguiente guardado
       if (current === value) return;
       if (current && !storageGet(`${key}${LOCAL_STORE_PRE_SYNC_SUFFIX}`, "")) storageSet(`${key}${LOCAL_STORE_PRE_SYNC_SUFFIX}`, current);
       storageSet(key, value);
@@ -1853,7 +1853,7 @@ async function useRemoteStartupRecovery() {
   durableResumeRecord = null;
   e8RemoteHistory = { snapshots: [], syncEvents: [] };
   remoteSaveQueue?.reset();
-  closeStartupRecovery();
+  closeStartupRecovery(); globalThis.fotoMesTomar?.(); // la foto del mes, de lo que se ha elegido
   updateSyncUi("Versión de la nube cargada. La cola local anterior se retiró tras tu confirmación.", "cloud");
 }
 

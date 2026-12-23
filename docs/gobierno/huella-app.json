@@ -250,6 +250,10 @@
       "sha256": "5648db9fc9620ac23e5bc9a4fc54558a2dc47559d091ccdfcaf393edd4b5cb59"
     },
     {
+      "version": "20261223pv7foto",
+      "sha256": "c30b2baeab96d9981dffb48a966b2a653c423e558f96a00e73cd155231f2bffd"
+    },
+    {
       "version": "20261223dosversiones",
       "sha256": "8f60f831f8238ad33833fba5b24457a38d95560c60069a8c9f1376595049a8f6"
     },
@@ -260,6 +264,14 @@
     {
       "version": "20261223dosversiones3",
       "sha256": "b5d7dc16ae3fb8f8c89324a21cd9d7ed5295a409efa42d0c897a5610fd96cea7"
+    },
+    {
+      "version": "20261223pv7foto2",
+      "sha256": "4a1b8f71639d70bf907095c9c5afe6cf338c8e8ffe5bd9766ed33317d554c42d"
+    },
+    {
+      "version": "20261223pv7foto3",
+      "sha256": "99b438b1577fc83b365f8004eb6c04c2e5f24a9bf5f1efa6c1d3a72489c13a02"
     }
   ]
 }
