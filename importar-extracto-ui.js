@@ -183,12 +183,13 @@ function datosImportarBuildRows(transactions) {
   const contexto = datosImportarContexto(existing, transactions);
   return capturaDuplicadosAnotar(transactions.map((transaction, index) => {
     const prior = datosImportarPriorClassification(transaction, ignored);
+    const context = contexto(transaction);
     return {
       rowId: `fila-${index}`,
       transaction,
       prior,
       suggestion: prior.status === "pendiente" ? datosImportarSuggestionFor(transaction) : null,
-      duplicates: datosImportarDuplicateCandidates(transaction, existing, duplicateWindowDays(), contexto(transaction)),
+      duplicates: datosImportarDuplicateCandidates(transaction, existing, duplicateWindowDays(), context),
       // decision: { tipo: "aceptar-sugerencia" | "otra-partida" (+ rowKey) | "ignorar" }, o null
       // mientras el paso 2 no la haya resuelto.
       decision: null,
@@ -505,7 +506,8 @@ function datosImportarRestoreSession() {
     inboxItem,
     rows: capturaDuplicadosAnotar(draft.rows.map((saved) => {
       const prior = datosImportarPriorClassification(saved.transaction, ignored);
-      const duplicates = datosImportarDuplicateCandidates(saved.transaction, existing, duplicateWindowDays(), contexto(saved.transaction));
+      const context = contexto(saved.transaction);
+      const duplicates = datosImportarDuplicateCandidates(saved.transaction, existing, duplicateWindowDays(), context);
       return {
         rowId: saved.rowId,
         transaction: saved.transaction,
