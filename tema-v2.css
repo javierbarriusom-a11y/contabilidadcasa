@@ -4129,6 +4129,10 @@
   margin: 0;
 }
 
+:root[data-tema="v2"] .acierto-mes-cierre {
+  margin: 12px 0 0;
+}
+
 :root[data-tema="v2"] .acierto-mes-lista {
   display: grid;
   margin: 0;

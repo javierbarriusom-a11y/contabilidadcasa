@@ -120,5 +120,5 @@ function aciertoMesHtml(motor, today) {
 /** Cierre › «El cierre alimenta el aprendizaje»: el mismo dato en una línea. Sin mes medido, nada. */
 function aciertoMesLineaCierre(motor, today) {
   const r = aciertoMesResultado(motor, today);
-  return r?.ultimo?.resumen.medidos ? `<p data-acierto-cierre>${aciertoMesFrase(r.ultimo)} <a href="#plan" data-home-nav="plan">Ver cuáles, en Plan › Previsión</a></p>` : "";
+  return r?.ultimo?.resumen.medidos ? `<p class="acierto-mes-cierre" data-acierto-cierre>${aciertoMesFrase(r.ultimo)} <a class="hoy-v2-link" href="#plan" data-home-nav="plan">Ver cuáles, en Plan › Previsión</a></p>` : "";
 }
