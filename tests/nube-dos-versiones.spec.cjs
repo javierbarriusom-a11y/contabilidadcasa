@@ -5,7 +5,7 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
-/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento, o un `almacen` que se escribe. */
+/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento, un `almacen` que se escribe, o lo que la app anota al pintar (`pinta`). */
 async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
@@ -68,7 +68,7 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
     if (editarAlCargar) {
       const store = window.FinanceCanonicalSupabaseStore;
       const leer = store.loadSettledHead;
-      window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { if (editarAlCargar.almacen) storageSet(storageKey(editarAlCargar.almacen), editarAlCargar.valor); else { customPlanningRows.push(editarAlCargar); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); } return leer(...a); } };
+      window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { if (editarAlCargar.pinta) { scenarioSettings.healthScoreHistory = [{ at: "2027-01-01", score: 9 }]; scenarioSettings.creadoAlPintar = {}; } else if (editarAlCargar.almacen) storageSet(storageKey(editarAlCargar.almacen), editarAlCargar.valor); else { customPlanningRows.push(editarAlCargar); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); } return leer(...a); } };
     }
     if (guardarAlCargar) {
       const store = window.FinanceCanonicalSupabaseStore;
@@ -391,4 +391,22 @@ test("un registro automático distinto no inventa un conflicto, y al guardar enc
   await enviar(page);
   expect(vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
   expect(await enNube(page, "deuda-hitos")).toBe('{"de":"nube"}');
+});
+
+test("lo que la app anota sola al pintar durante la carga no es un cambio: se aplica la nube sin preguntar", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  await abrir(page, nube, { editarAlCargar: { pinta: true } });
+  await expect(dialogo(page)).toBeHidden();
+  expect(await ids(page)).toEqual(["comun", "solo-otro"]);
+});
+
+test("abrir otro día y editar durante la carga: la nota diaria no inventa un conflicto", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await conAlmacenes(page, {});
+  await page.evaluate(() => { scenarioSettings.healthScoreHistory = [{ at: "2027-01-01", score: 9 }]; saveLocalSnapshot(); });
+  await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
 });

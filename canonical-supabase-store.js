@@ -462,6 +462,8 @@
     const inputs = JSON.parse(JSON.stringify(payload || {})); // como llega de la nube: sin campos «undefined»
     [...DERIVED_STATE_KEYS, "derivedFingerprint"].forEach((key) => delete inputs[key]);
     if (inputs.localStores) AUTOMATIC_STORES.forEach((name) => delete inputs.localStores[name]);
+    if (inputs.scenarioSettings) delete inputs.scenarioSettings.healthScoreHistory; // una nota al día, al pintar Inicio
+    if (inputs.debtRoadmapState) delete inputs.debtRoadmapState.svdUltimaVisita; // al abrir el simulador
     const alerts = inputs.scenarioSettings?.alerts; // las alertas de serie nacen con la hora de cada equipo
     if (Array.isArray(alerts)) inputs.scenarioSettings = { ...inputs.scenarioSettings, alerts: alerts.map((alert) => ({ ...alert, createdAt: null })) };
     return changeKey(inputs);

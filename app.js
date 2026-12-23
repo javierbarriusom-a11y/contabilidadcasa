@@ -1421,7 +1421,7 @@ function isBackupLocalStoreKey(key) {
 function scheduleLocalStoreSync() {
   if (applyingLocalStores) return; if (globalThis.FinanceImportarAparte?.activa) return;
   window.clearTimeout(localStoreSyncTimer);
-  localStoreSyncTimer = window.setTimeout(() => queueRemoteSave(), 900);
+  localStoreSyncTimer = window.setTimeout(() => { localStoreSyncTimer = null; queueRemoteSave(); }, 900);
 }
 
 function backupLocalStoresPayload() {
@@ -4703,8 +4703,8 @@ async function loadRemoteStateOnce() {
 
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
-  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision;
-  if (authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
+  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer); // lo que la app anota sola al pintar no pide guardarse: no es un cambio del hogar
+  if (pedido && authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
     if (!durableResumeRecord && authoritative.cloudHead.known && alEmpezar.datos === normalizedStore?.inputsKey(authoritative.state)) {
       ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();
     }
