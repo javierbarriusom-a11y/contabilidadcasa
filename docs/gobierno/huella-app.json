@@ -328,6 +328,18 @@
     {
       "version": "20261223acierto",
       "sha256": "4914eeb690b1591d92a4dd743a13be498124ed28ead765b605aad1d1e763a464"
+    },
+    {
+      "version": "20261223sesion3",
+      "sha256": "d750fd5fca721f1f6beb5cef40b177d120f67935d0a8759a1e567f63be77e400"
+    },
+    {
+      "version": "20261223sesion4",
+      "sha256": "2ea428a4b4b0b5937b387ba123ff61fe92e1197b790a25ef88781f3226f98588"
+    },
+    {
+      "version": "20261223acierto2",
+      "sha256": "1562b4e45a1ab50cfbc3d6997c897c8b121d819887b461812dcc818c05f5d45c"
     }
   ]
 }

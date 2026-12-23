@@ -93,10 +93,10 @@ test("cableado: el desplegable de la otra oferta, los seguros, el orden de los s
     assert.ok(pestana.includes(`id="${id}"`), id);
   }
   assert.match(pestana, /<details class="pre-oferta-b" id="prestamoOfertaB">\s*<summary>Comparar con otra oferta<\/summary>/);
-  const plan = html.indexOf('src="canonical-loan-payoff-plan.js');
-  const cmp = html.indexOf('src="canonical-loan-offers-compare.js?v=20261128n4"');
-  const ui = Math.max(html.indexOf('src="prestamo-deuda-ui.js?v=20261126pre2"'), html.indexOf('src="prestamo-deuda-ui.js?v=20261128n4"'), html.indexOf('src="prestamo-deuda-ui.js?v=20261129n10"'), html.indexOf('src="prestamo-deuda-ui.js?v=20261202caja"'), html.indexOf('src="prestamo-deuda-ui.js?v=20261202caja2"')); // y a «n4» con N4 (28/11) y a «n10» con N10 (29/11)
-  assert.ok(cmp > 0 && cmp < plan && plan < ui && ui < html.indexOf('src="app.js'), "el comparador, antes del motor del préstamo y de la pantalla (busca el motor al usarlo)");
+  // 23/12/2026: los dos motores los pide app.js antes que views/deuda.js, su único consumidor; la pantalla los busca al usarlos.
+  assert.match(read("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \["canonical-loan-offers-compare\.js\?v=20261128n4", "canonical-loan-payoff-plan\.js/);
+  const ui = html.indexOf('src="prestamo-deuda-ui.js?v=');
+  assert.ok(ui > 0 && ui < html.indexOf('src="app.js'), "la pantalla del préstamo, desde la carga: atiende lo que se teclea al entrar");
   assert.ok(read("service-worker.js").includes('"./canonical-loan-offers-compare.js"'));
   assert.ok(read("tools/build-public-site.mjs").includes('"canonical-loan-offers-compare.js"'));
   const src = read("prestamo-deuda-ui.js");

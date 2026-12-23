@@ -66,7 +66,14 @@ function setupDebtRoadmapBridge() {
   setupSvdAcuerdoActions();
   const frame = qs("debtRoadmapFrame");
   if (!frame) return;
-  frame.addEventListener("load", sendDebtRoadmapState);
+  frame.addEventListener("load", () => {
+    const doc = frame.contentDocument;
+    if (doc) {
+      doc.__svdTocado = false;
+      ["input", "change", "click", "keydown"].forEach((tipo) => doc.addEventListener(tipo, () => { doc.__svdTocado = true; }, true));
+    }
+    sendDebtRoadmapState();
+  });
   // SVD-5 (18/11/2026): al volver a la pestaña del simulador, sus datos se envían siempre. La app no repinta una vista si su
   // revisión no ha cambiado, y cambiar un contrato en Contratos no la sube: el simulador se quedaba con lo de la visita anterior
   // (lo cazó la prueba de «Desde vuestra última visita»).
@@ -92,8 +99,9 @@ function setupDebtRoadmapBridge() {
     if (event.data?.type !== "finance-debt-roadmap-state" || !event.data.payload || typeof event.data.payload !== "object") return;
     const nextState = JSON.parse(JSON.stringify(event.data.payload));
     if (debtRoadmapStatesMatch(debtRoadmapState, nextState)) return;
-    debtRoadmapState = nextState;
-    queueRemoteSave();
+    const recibir = () => { debtRoadmapState = nextState; queueRemoteSave(); };
+    if (frame.contentDocument?.__svdTocado === false) nubeSinSesionSola(recibir); // al abrirse manda sus valores de partida, sin que nadie haya tocado nada
+    else recibir();
   });
 }
 

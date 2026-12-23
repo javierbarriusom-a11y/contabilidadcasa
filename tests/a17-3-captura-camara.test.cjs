@@ -72,7 +72,7 @@ test("confirmReceiptCapture reutiliza applyStagedMovementImport en vez de una se
 });
 
 function sandbox({ amount, date, merchant, storeAvailable = true } = {}) {
-  const calls = { addE11bInboxItem: null, applyStagedMovementImport: 0, storePut: null, saveLocalSnapshot: 0, logs: [] };
+  const calls = { addE11bInboxItem: null, applyStagedMovementImport: 0, storePut: null, saveLocalSnapshot: 0, queueRemoteSave: 0, logs: [] };
   const inputs = {
     receiptCaptureAmount: { value: amount },
     receiptCaptureDate: { value: date },
@@ -97,6 +97,7 @@ function sandbox({ amount, date, merchant, storeAvailable = true } = {}) {
     receiptAttachments: {},
     receiptCaptureDraft: { file: { type: "image/jpeg", name: "ticket.jpg" }, previewUrl: "blob:fake" },
     saveLocalSnapshot: () => { calls.saveLocalSnapshot += 1; },
+    queueRemoteSave: () => { calls.queueRemoteSave += 1; },
     pendingE11bApply: null,
     URL: { revokeObjectURL: () => {} },
   };
@@ -167,4 +168,11 @@ test("receiptAttachments se persiste en el snapshot local (guardado, carga y val
   assert.match(app, /receiptAttachments,\s*\n\s*e11b:/);
   assert.match(app, /storageSet\(storageKey\("receiptAttachments"\), JSON\.stringify\(receiptAttachments\)\)/);
   assert.match(app, /receiptAttachments: JSON\.parse\(storageGet\(storageKey\("receiptAttachments"\), "\{\}"\)\)/);
+});
+
+test("confirmReceiptCapture · la foto enlazada al movimiento pide subirse, no se queda solo en este equipo", async () => {
+  const { calls } = sandbox({ amount: "5", date: "2026-09-03", merchant: "Panadería" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.saveLocalSnapshot, 1);
+  assert.equal(calls.queueRemoteSave, 1);
 });
