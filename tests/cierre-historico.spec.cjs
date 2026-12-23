@@ -13,7 +13,7 @@ async function preparar(page, url) {
     monthClosures = [{ id: "c-jul", monthKey: "2026-07", status: "closed", closedAt: "2026-07-31T10:00:00.000Z", occurredAt: "2026-07-31T10:00:00.000Z", reason: "Mes conciliado y revisado", actuals: { income: {}, expense: {} } }];
     window.__rpc = [];
     remoteUser = { id: "usuario-ficticio", email: "ficticio@example.test" };
-    remoteHeadSnapshotId = "head-0";
+    remoteHeadKnown = true; remoteHeadSnapshotId = "head-0";
     supabaseClient = { rpc: async (nombre, args) => { window.__rpc.push({ nombre, mes: args.p_month_key, motivo: args.p_reason, esperado: args.p_expected_head_snapshot_id }); return { error: null }; } };
     window.__confirmaciones = 0;
     requestOperationConfirmation = async ({ defaultReason }) => { window.__confirmaciones += 1; return { reason: defaultReason }; };
