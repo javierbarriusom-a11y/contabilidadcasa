@@ -59,8 +59,8 @@ test("comparar dos versiones: lo que hay solo en cada una, con nombres, y sin co
     monthClosures: [{ monthKey: "2026-11", status: "closed" }], localStores: { "foto-mes": "{\"m\":1}", "charge-days": "{\"luz\":4}" } };
   assert.deepEqual(guide.compareVersions(local, cloud, { nameFor: (s) => (s === "expense|luz" ? "Luz" : "") }), {
     local: ["1 partida: Seguro", "2 partidas con otro importe: P a, Luz", "1 importe real: Luz"],
-    cloud: ["1 partida con otro importe: P a", "1 importación con 14 movimientos", "Cierre de nov 2026"],
-    otros: ["presupuestos", "registros automáticos", "respuestas y ajustes"],
+    cloud: ["1 partida con otro importe: P a", "Cierre de nov 2026"],
+    otros: ["historial de importaciones", "presupuestos", "registros automáticos", "respuestas y ajustes"],
   });
   assert.equal(guide.compareVersions(local, null), null);
   const muchas = guide.compareVersions({ customPlanningRows: ["a", "b", "c", "d"].map((id) => fila(id)) }, {});
@@ -74,8 +74,32 @@ test("comparar dos versiones: los movimientos guardados se cuentan, también rep
   const b = { ...libro(mov("2026-12-01", -5)), derivedFingerprint: "2" };
   assert.deepEqual(guide.compareVersions(a, b), { local: ["2 movimientos"], cloud: [], otros: [] });
   assert.deepEqual(guide.compareVersions(a, { workbookData: null }).otros, ["libro de Excel"]);
-  const conLote = guide.compareVersions({ ...a, importBatches: [{ id: "l", status: "applied", recordCount: 2 }] }, b);
-  assert.deepEqual(conLote.local, ["1 importación con 2 movimientos"]);
+  const lote = (id, status = "applied") => ({ importBatches: [{ id, status, recordCount: 26 }] });
+  assert.deepEqual(guide.compareVersions({ ...a, ...lote("l") }, b), { local: ["2 movimientos"], cloud: [], otros: [] }); // los que hay de más, no las filas leídas
+  assert.deepEqual(guide.compareVersions({ ...a, ...lote("l") }, { ...a, ...lote("otro") }), { local: [], cloud: [], otros: ["historial de importaciones"] }); // el mismo extracto en los dos equipos
+  assert.deepEqual(guide.compareVersions({ ...a, ...lote("l", "undone") }, a).otros, ["historial de importaciones"]);
+  const plan = (planned, luz = 1) => ({ metadata: { a: 1, generatedAt: String(planned) }, transactions: [], categoryMonthly: [planned], topMerchants: [planned], derived: { x: planned }, monthlyPlanning: { sections: [{ name: "Gastos", rows: [{ id: "variable-operational-spend", planned: [planned] }, { id: "luz", planned: [luz] }] }] } });
+  const ajustes = (at, tasa = 1) => ({ scenarioSettings: { forecastAssumptions: { generatedAt: at, tasa }, alerts: [{ id: "a", createdAt: at }] } });
+  assert.deepEqual(guide.compareVersions({ workbookData: plan(1), ...ajustes("1") }, { workbookData: plan(2), ...ajustes("2") }).otros, []);
+  assert.deepEqual(guide.compareVersions({ workbookData: plan(1), ...ajustes("1") }, { workbookData: plan(1, 9), ...ajustes("1", 2) }).otros, ["libro de Excel", "supuestos y ajustes"]);
+});
+
+test("comparar dos versiones: un mes reabierto no es un cierre, y nunca dice «los mismos datos» si algo difiere", () => {
+  const cierre = (at, extra = {}) => ({ id: `c${at}`, monthKey: "2026-11", status: "closed", closedAt: at, actuals: { income: 1 }, ...extra });
+  const reabre = { id: "r", monthKey: "2026-11", status: "reopened", occurredAt: "2026-12-05" };
+  const con = (...monthClosures) => ({ monthClosures });
+  assert.deepEqual(guide.compareVersions(con(cierre("2026-12-01"), reabre), con(cierre("2026-12-01"))), { local: [], cloud: ["Cierre de nov 2026"], otros: [] });
+  assert.deepEqual(guide.compareVersions(con(cierre("2026-12-01"), reabre), con()), { local: [], cloud: [], otros: ["cierre de nov 2026"] });
+  assert.deepEqual(guide.compareVersions(con(cierre("2026-12-01")), con(cierre("2026-12-01", { actuals: { income: 2 } }))).otros, ["cierre de nov 2026"]);
+  assert.deepEqual(guide.compareVersions({ customPlanningRows: [fila("a")] }, { customPlanningRows: [fila("a", { label: "Otro" })] }).otros, ["detalles de partidas"]);
+  assert.deepEqual(guide.compareVersions({ customPlanningRows: [fila("a"), fila("b")] }, { customPlanningRows: [fila("b"), fila("a")] }), { local: [], cloud: [], otros: [] });
+});
+
+test("quedarse con la de este dispositivo conserva los cierres y reaperturas de la nube, sin repetirlos", () => {
+  const local = { x: 1, monthClosures: [{ id: "a", closedAt: "2026-10-01" }, { id: "c", closedAt: "2026-12-01" }] };
+  assert.deepEqual(guide.withCloudClosures(local, { monthClosures: [{ id: "a", closedAt: "2026-10-01" }, { id: "b", closedAt: "2026-11-01" }] }).monthClosures.map((c) => c.id), ["a", "b", "c"]);
+  assert.equal(guide.withCloudClosures(local, { monthClosures: [] }), local);
+  assert.equal(guide.withCloudClosures(local, null), local);
 });
 
 test("el aviso: con dos versiones, qué se pierde con cada una; sin poder leer o comparar, lo dice; con cambios pendientes, como siempre", () => {

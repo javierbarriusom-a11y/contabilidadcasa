@@ -91,6 +91,14 @@
     return lista(mia.workbookData.transactions).filter((t) => { const n = quedan.get(clave(t)) || 0; quedan.set(clave(t), n - 1); return n <= 0; }).length;
   }
 
+  /** La última operación de cada mes: un mes cerrado y luego reabierto está abierto. */
+  function ultimaDelMes(state) {
+    const cuando = (c) => String(c.occurredAt || c.reopenedAt || c.closedAt || "");
+    const meses = new Map();
+    lista(state.monthClosures).forEach((c) => { const previa = meses.get(c.monthKey); if (!previa || cuando(c) >= cuando(previa)) meses.set(c.monthKey, c); });
+    return meses;
+  }
+
   /** Las líneas de `mia` que no están igual en `otra`. `nameFor(serie)`: el nombre de una partida del libro. */
   function soloEn(mia, otra, nameFor) {
     const lineas = [];
@@ -112,33 +120,63 @@
       .filter(([key, valor]) => distinto(valor, objeto(otra[`${kind}Actuals`])[key])).map(([key]) => `${kind}|${key.slice(0, key.lastIndexOf("|"))}`));
     if (reales.length) lineas.push(`${cuenta(reales.length, "importe real", "importes reales")}: ${nombra(reales.map(nombre))}`);
 
-    const aplicado = (batch) => batch.status === "applied";
-    const lotesOtra = new Set(lista(otra.importBatches).filter(aplicado).map((batch) => batch.id));
-    const lotes = lista(mia.importBatches).filter((batch) => aplicado(batch) && !lotesOtra.has(batch.id));
-    const filas = lotes.reduce((suma, batch) => suma + (Number(batch.recordCount) || 0), 0);
-    if (lotes.length) lineas.push(`${cuenta(lotes.length, "importación", "importaciones")}${filas ? ` con ${cuenta(filas, "movimiento", "movimientos")}` : ""}`);
+    // Se cuentan los movimientos, no los lotes: el mismo extracto importado en los dos equipos son dos lotes y ningún movimiento de más.
+    const movimientos = movimientosSolo(mia, otra);
+    if (movimientos) lineas.push(cuenta(movimientos, "movimiento", "movimientos"));
 
-    const sueltos = lotes.length ? 0 : movimientosSolo(mia, otra); // con una importación propia ya se han contado
-    if (sueltos) lineas.push(cuenta(sueltos, "movimiento", "movimientos"));
-
-    const cerrados = (state) => new Set(lista(state.monthClosures).filter((c) => c.status === "closed").map((c) => c.monthKey));
+    const cerrados = (state) => new Set([...ultimaDelMes(state)].filter(([, c]) => c.status === "closed").map(([key]) => key));
     const cierresOtra = cerrados(otra);
     const cierres = [...cerrados(mia)].filter((key) => !cierresOtra.has(key)).sort();
     if (cierres.length) lineas.push(`${cierres.length === 1 ? "Cierre" : "Cierres"} de ${nombra(cierres.map(mesTexto))}`);
     return lineas;
   }
 
-  // Los movimientos del libro se cuentan aparte: aquí, lo demás. Un libro sin leer por la app (null) frente a otro sí es una diferencia.
-  const sinMovimientos = (key, value) => (key === "workbookData" && value ? { ...value, transactions: Array.isArray(value.transactions) } : value);
+  // Los movimientos del libro se cuentan aparte, y sus resúmenes salen de ellos: aquí, lo demás. Un libro sin leer por la app (null) frente a otro sí es una diferencia.
+  // De los supuestos se quita la hora del último cálculo.
+  function sinRecalculos(key, value) {
+    if (key === "workbookData" && value) {
+      const plan = objeto(value.monthlyPlanning), estimado = (row) => (row?.id === "variable-operational-spend" ? { ...row, planned: null } : row); // «Gasto variable estimado» sale de los movimientos
+      return { ...value, transactions: Array.isArray(value.transactions), categoryMonthly: null, topMerchants: null, derived: null, metadata: { ...objeto(value.metadata), generatedAt: null },
+        monthlyPlanning: Array.isArray(plan.sections) ? { ...plan, sections: plan.sections.map((s) => ({ ...s, rows: lista(s?.rows).map(estimado) })) } : value.monthlyPlanning };
+    }
+    if (key !== "scenarioSettings" || !value) return value;
+    return { ...value, forecastAssumptions: { ...objeto(value.forecastAssumptions), generatedAt: null }, alerts: lista(value.alerts).map((alert) => ({ ...alert, createdAt: null, updatedAt: null })) };
+  }
+  const conjunto = (value) => lista(value).map(estable).sort().join("\n");
+
+  /** Lo que difiere en partidas, cierres e importaciones y no lo dice ninguna línea: sin esto se afirmaría «los mismos datos» sin serlo. */
+  function sinExplicar(local, cloud, lineas) {
+    const otros = [];
+    const detalle = (state) => new Map(lista(state.customPlanningRows).map((row) => [`${row.kind}|${row.id}|${row.monthKey}`, estable({ ...row, plannedValue: null })]));
+    const a = detalle(local), b = detalle(cloud);
+    if ([...a].some(([key, valor]) => b.has(key) && b.get(key) !== valor)) otros.push("detalles de partidas");
+    const cierreA = ultimaDelMes(local), cierreB = ultimaDelMes(cloud);
+    const mesesDistintos = [...new Set([...cierreA.keys(), ...cierreB.keys()])].filter((key) => (cierreA.get(key)?.status === "closed") === (cierreB.get(key)?.status === "closed") && distinto(cierreA.get(key), cierreB.get(key)));
+    if (mesesDistintos.length) otros.push(`cierre de ${nombra(mesesDistintos.sort().map(mesTexto))}`);
+    if (!lineas.some((linea) => /movimientos?$/.test(linea)) && conjunto(local.importBatches) !== conjunto(cloud.importBatches)) otros.push("historial de importaciones");
+    const queda = [["customPlanningRows", "detalles de partidas"], ["monthClosures", "historial de cierres"]].filter(([key]) => conjunto(local[key]) !== conjunto(cloud[key]));
+    if (!lineas.length && !otros.length) queda.forEach(([, nombre]) => otros.push(nombre));
+    return otros;
+  }
+
+  /** Quedarse con la versión de este dispositivo no borra los cierres y reaperturas de la nube: tienen su propio registro y volverían al recargar. */
+  function withCloudClosures(local, cloud) {
+    const propios = new Set(lista(local?.monthClosures).map((c) => c.id));
+    const ajenos = lista(cloud?.monthClosures).filter((c) => c.id && !propios.has(c.id));
+    const cuando = (c) => String(c.occurredAt || c.reopenedAt || c.closedAt || "");
+    return ajenos.length ? { ...local, monthClosures: [...lista(local.monthClosures), ...ajenos].sort((x, y) => cuando(x).localeCompare(cuando(y))) } : local;
+  }
 
   /** Qué hay solo en cada versión, y en qué más difieren sin poder decir de quién es. `null`: no hay dos versiones que comparar. */
   function compareVersions(local, cloud, { nameFor = () => "" } = {}) {
     if (!local || typeof local !== "object" || !cloud || typeof cloud !== "object") return null;
     const otros = new Set();
-    new Set([...Object.keys(local), ...Object.keys(cloud)]).forEach((key) => { if (!DERIVADOS.has(key) && distinto(sinMovimientos(key, local[key]), sinMovimientos(key, cloud[key]))) otros.add(NOMBRES[key] || "otros datos"); });
+    new Set([...Object.keys(local), ...Object.keys(cloud)]).forEach((key) => { if (!DERIVADOS.has(key) && distinto(sinRecalculos(key, local[key]), sinRecalculos(key, cloud[key]))) otros.add(NOMBRES[key] || "otros datos"); });
     const a = objeto(local.localStores), b = objeto(cloud.localStores);
     new Set([...Object.keys(a), ...Object.keys(b)]).forEach((key) => { if (distinto(almacen(a[key]), almacen(b[key]))) otros.add(AUTOMATICOS.has(key) ? "registros automáticos" : "respuestas y ajustes"); });
-    return { local: soloEn(local, cloud, nameFor), cloud: soloEn(cloud, local, nameFor), otros: [...otros].sort((x, y) => x.localeCompare(y, "es")) };
+    const mia = soloEn(local, cloud, nameFor), otra = soloEn(cloud, local, nameFor);
+    sinExplicar(local, cloud, [...mia, ...otra]).forEach((nombre) => otros.add(nombre));
+    return { local: mia, cloud: otra, otros: [...otros].sort((x, y) => x.localeCompare(y, "es")) };
   }
 
   const escapa = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -166,10 +204,10 @@
       title: "Hay dos versiones que necesitan tu decisión",
       summary: "Este dispositivo y la nube tienen cambios distintos. Hasta que elijas, no se sustituye nada.",
       comparison: tarjeta("Este dispositivo", assessment.localAt, pie(cambios?.local)) + tarjeta("La nube", assessment.remoteAt, pie(cambios?.cloud)) + (nota ? `<p>${escapa(nota)}</p>` : ""),
-      hint: `${canKeepLocal && cloud ? "Si te quedas con la de este dispositivo, la de la nube sigue en el historial de Ajustes. " : ""}${cloud ? "Si te quedas con la de la nube, lo que solo está aquí se pierde: descarga antes la copia local." : "Descarga la copia local para conservarla."}`,
+      hint: `${canKeepLocal && cloud ? `Si te quedas con la de este dispositivo, la de la nube sigue en el historial de Ajustes${withCloudClosures(local, cloud) !== local ? " y sus cierres de mes se conservan" : ""}. ` : ""}${cloud ? "Si te quedas con la de la nube, lo que solo está aquí se pierde: descarga antes la copia local." : "Descarga la copia local para conservarla."}`,
       later: "Decidir más tarde", useCloud: "Quedarme con la de la nube", keepLocal: canKeepLocal,
     };
   }
 
-  return { assessRecovery, shortFingerprint, headAfterLoad, headApplied, compareVersions, dialogView };
+  return { assessRecovery, shortFingerprint, headAfterLoad, headApplied, compareVersions, dialogView, withCloudClosures };
 });

@@ -5,11 +5,11 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
-/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. */
-async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false } = {}) {
+/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento. */
+async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
-  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar }) => {
+  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar }) => {
     const nube = (window.__nube = inicial);
     window.__red = true;
     const tabla = (n) => (nube.tablas[n] ||= []);
@@ -65,13 +65,18 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       from: consulta, rpc: async () => ({ data: null, error: { message: "sin rpc en la prueba" } }),
       auth: { getSession: async () => ({ data: { session: { user: { id: "u-ficticio", email: "ficticio@example.com" } } } }), onAuthStateChange: () => ({ data: {} }) },
     };
+    if (editarAlCargar) {
+      const store = window.FinanceCanonicalSupabaseStore;
+      const leer = store.loadSettledHead;
+      window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { customPlanningRows.push(editarAlCargar); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); return leer(...a); } };
+    }
     if (guardarAlCargar) {
       const store = window.FinanceCanonicalSupabaseStore;
       const leer = store.loadSettledHead;
       window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { queueRemoteSave(); flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); return leer(...a); } };
     }
     await setupSupabaseSync();
-  }, { inicial: nube, falla, fallaVigente, guardarAlCargar });
+  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar });
 }
 const leerNube = (page) => page.evaluate(() => window.__nube);
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
@@ -183,6 +188,7 @@ for (const [caso, opciones] of [["la nube se lee a medias", { falla: "finance_st
       expect((await leerNube(page)).escrituras).toBe(0);
     }
     expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "solo-otro"]);
+    if (opciones.guardarAlCargar) await expect.poll(() => pendiente(page)).toBeFalsy(); // no cambió nada: no queda pendiente para la próxima vez
     if (opciones.guardarAlCargar) { // aplicada la nube, se guarda con normalidad
       await anadir(page, fila("nueva"));
       await enviar(page);
@@ -308,13 +314,15 @@ test("el aviso dice qué hay solo en cada versión, y «Quedarme con la de este 
   await expect(page.locator("#startupRecoveryComparison")).not.toContainText("Huella");
   await expect(page.locator("#startupRecoveryComparison")).not.toContainText("También difieren"); // lo que la app recalcula sola no se anuncia
   await expect(page.locator("#recoveryContinueLocal")).toHaveText("Decidir más tarde");
-  await expect(page.locator("#recoveryContinueLocal")).toBeFocused(); // un Intro sin querer no elige versión
+  await expect(page.locator("#startupRecoveryTitle")).toBeFocused(); // un Intro sin querer no elige versión
   await expect(page.locator("#recoveryResumeSync")).toBeHidden();
+  const antes = (await leerNube(page)).tablas.finance_state_snapshots.length;
   await page.locator("#recoveryKeepLocal").click();
   await expect(dialogo(page)).toBeHidden();
   await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "solo-este"]);
   const despues = await leerNube(page);
   expect(despues.tablas.finance_state_snapshots.some((s) => s.id === vigente(nube).id)).toBe(true);
+  expect(despues.tablas.finance_state_snapshots.length).toBe(antes + 1); // un solo guardado
   await expect.poll(() => pendiente(page)).toBeFalsy();
   await abrir(page, despues);
   await expect(dialogo(page)).toBeHidden();
@@ -360,4 +368,90 @@ test("un guardado de este equipo con el aviso de cambios pendientes abierto no c
   await anadir(page, fila("nueva"));
   await enviar(page);
   await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "nueva"]);
+});
+
+test("lo que se cambia mientras llega la nube no se pierde: si la nube es la de siempre, se guarda encima sin preguntar", async ({ page }) => {
+  test.setTimeout(240000);
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await enviar(page);
+  await abrir(page, await leerNube(page), { editarAlCargar: fila("al-cargar") });
+  expect(await ids(page)).toEqual(["al-cargar", "comun"]);
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+});
+
+test("si además el otro equipo había publicado, lo cambiado durante la carga no se pierde ni pisa la nube: se pregunta", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  expect(await page.evaluate(() => startupRecoveryContext.record.payload.customPlanningRows.map((r) => r.id))).toEqual(["comun", "al-cargar"]); // lo que se enseña y se descarga
+  await enviar(page);
+  expect(vigente(await leerNube(page))).toEqual(vigente(nube));
+  expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "al-cargar"]);
+  await page.locator("#recoveryContinueLocal").click();
+  expect(await page.evaluate(() => [startupRecoveryContext, customPlanningRows.map((r) => r.id)])).toEqual([null, ["comun", "al-cargar"]]);
+});
+
+test("si ya había algo pendiente al abrir, lo que se cambia durante la carga se suma y se puede reanudar", async ({ page }) => {
+  test.setTimeout(240000);
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await enviar(page);
+  const nube = await leerNube(page);
+  await anadir(page, fila("pendiente"));
+  await page.evaluate(() => queueRemoteSave());
+  await expect.poll(async () => (await pendiente(page))?.payload.customPlanningRows.length).toBe(2);
+  await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay cambios pendientes de una sesión anterior");
+  await page.locator("#recoveryResumeSync").click();
+  await expect.poll(async () => vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun", "pendiente"]);
+});
+
+test("una importación deshecha con dos versiones sin resolver no vuelve al reabrir", async ({ page }) => {
+  test.setTimeout(240000);
+  await abrir(page, await publicarOtroEquipo(page, await dosVersiones(page)));
+  await page.locator("#recoveryContinueLocal").click();
+  await page.evaluate(async () => {
+    const antes = appStatePayload({ includeCanonical: false });
+    importBatches.push(window.FinanceCanonicalE5.createImportBatch(antes, antes, { sourceLabel: "Ficticio", recordCount: 1 }));
+    queueRemoteSave();
+    await ensureRemoteSaveQueue().flush().catch(() => {});
+  });
+  await expect.poll(async () => (await pendiente(page)).payload.importBatches.map((b) => b.status)).toEqual(["applied"]);
+  await page.evaluate(async () => { window.requestOperationConfirmation = async () => ({ reason: "Prueba" }); await undoLastImportBatch(); });
+  await expect.poll(async () => (await pendiente(page)).payload.importBatches.map((b) => b.status)).toEqual(["undone"]);
+  expect((await leerNube(page)).escrituras).toBe(0);
+});
+
+test("con algo pendiente y la vigente sin leer: no se ofrece quedarse con la local, y elegir la nube no deja escribir encima", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  await abrir(page, nube, { fallaVigente: true });
+  await expect(dialogo(page)).toBeVisible();
+  await expect(page.locator("#recoveryKeepLocal")).toBeHidden();
+  await page.locator("#recoveryUseRemote").click();
+  await expect(dialogo(page)).toBeHidden();
+  await anadir(page, fila("nueva"));
+  await enviar(page).catch(() => {});
+  const ahora = await leerNube(page);
+  expect(ahora.escrituras).toBe(0);
+  expect(vigente(ahora)).toEqual(vigente(nube));
+});
+
+test("sin cabecera en la nube pero con copias dañadas, abrir la app no sube nada", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  nube.tablas.finance_state_snapshots.forEach((s) => { s.fingerprint = "danada"; });
+  nube.tablas.finance_source_heads = [];
+  await abrir(page, nube);
+  await enviar(page).catch(() => {});
+  expect((await leerNube(page)).escrituras).toBe(0);
 });

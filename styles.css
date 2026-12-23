@@ -12674,6 +12674,15 @@ tbody tr:hover {
   min-height: 44px;
 }
 
+/* El título recibe el foco al abrirse para leerse desde el principio; no es un control, así que no se enmarca. */
+#startupRecoveryTitle:focus-visible {
+  outline: none;
+}
+
+#startupRecoveryHint {
+  margin-top: 14px;
+}
+
 .startup-recovery-actions {
   display: flex;
   flex-wrap: wrap;
