@@ -1448,7 +1448,7 @@ function cierreHistoricoHtml(target) {
 async function cierreHistoricoCerrar(meses) {
   const status = qs("monthCloseStatus");
   const say = (text) => { if (status) status.textContent = text; announceStatus?.(text); };
-  if (!remoteUser || !supabaseClient || !remoteHeadSnapshotId) { say("Inicia sesión y sincroniza una versión antes de cerrar meses."); return; }
+  if (!remoteUser || !supabaseClient || !remoteHeadKnown || !remoteHeadSnapshotId) { say("Inicia sesión y sincroniza una versión antes de cerrar meses."); return; }
   const lista = (meses || []).filter((key) => /^\d{4}-\d{2}$/.test(key) && !isSignedClosedMonthKey(key));
   if (!lista.length) { say("No queda ningún mes anterior sin firmar."); return; }
   const primera = await requestOperationConfirmation({
