@@ -136,16 +136,18 @@ Funciones puras en `canonical-vencimientos.js`. **Siguen sin cargarse en ninguna
 |---|---|
 | `leerEstado` | Lee la colección con versión. Nada guardado es vacío; ilegible o de otra versión se rechaza, para no escribir encima. |
 | `proponerCuentas` | Cuenta del último cargo con cuenta elegida al importar. Dos cuentas ese día: ninguna. Proponer no confirma. |
-| `confirmarCuenta` | Pone, cambia o retira la cuenta de una partida o de un seguro, con la fecha del último cargo visto (`visto`). |
+| `confirmarCuenta` | Pone, cambia o retira la cuenta de una partida o de un seguro, con la propuesta que se vio al confirmar (`visto`: fecha y cuenta). |
 | `vencimientosDeSeguros` | Un vencimiento por aniversario desde el declarado. Prima vacía o cero: importe desconocido. Sin fecha válida sale sin mes, «no comprobable». Si la prima es la de otro año, lleva `estimado`. |
-| `preparar` | Pone divisa y cuentas confirmadas y explica en `dudas` lo que deja de acreditar: un cargo **posterior** a `visto` de otra cuenta, dos cuentas ese último día, o un dato propio que contradice al confirmado. Confirmar otra vez resuelve la duda. |
+| `preparar` | Pone divisa y cuentas confirmadas y explica en `dudas` lo que deja de acreditar: que el último cargo sea de otra cuenta o de dos y no sea lo que se vio al confirmar, o un dato propio que contradice al confirmado. Confirmar otra vez resuelve la duda. |
 | `vincular` | Solo si el resultado es `incluido`. No sustituye un vínculo ni reutiliza un movimiento. |
 | `desvincular`, `retirarInvalidos` | Quitan un vínculo, o los que no tienen un extremo válido, y devuelven lo quitado. |
 
 **Para quien las llame**
 
-- `movimientos` es obligatorio: `serie` = `mapping.rowKey`, `fecha` = `date`, `cuenta` = `account` **tal cual**. Nunca `accountId` del libro: ya trae `caixabank`.
+- `movimientos` es obligatorio: `serie` = `mapping.rowKey`, `fecha` = `date`, `cuenta` = `account` **tal cual**. Nunca `accountId` del libro: ya trae `caixabank`. Sin cargos con fecha posterior a hoy.
 - Para deshacer se repone el estado anterior completo. Volver a vincular exige que siga acreditado y puede no salir.
+- **Dos dispositivos:** va dentro del estado del hogar, como los propios seguros. Si hay dos versiones se elige una entera; los vínculos no se mezclan.
+- `retirarInvalidos` solo a petición del hogar, nunca como limpieza automática. Cambiar la forma de lo guardado exige subir la versión.
 - `vinculosSinOrigen` depende de la ventana: un vínculo de otro año sale ahí y es válido. No se borra.
 - Un «incluido» con `estimado` hay que enseñarlo como tal: la prima es la del último año declarado.
 
