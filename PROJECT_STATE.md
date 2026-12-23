@@ -166,11 +166,11 @@ dudosos, una sola pregunta o uno a uno; si falla el guardado, se dice y no se ap
 cambios. Lo guardado no se relee: un cargo importado antes con el día y el mes cambiados no se corrige solo; al reimportarlo se pregunta si
 trae saldo, y sin saldo se duplicaría.
 
-**Nube: un guardado automático pisaba lo del otro equipo (corregido).** Con «Hay dos versiones que necesitan tu decisión» abierto, la app daba por suya la revisión
-del otro equipo sin haberla aplicado, y el siguiente guardado (p. ej., la foto de liquidez de los días 1 y 15) la sustituía. Ahora, hasta que el hogar elige, no se
-envía nada. También se recuerda de qué revisión partía un cambio hecho sin conexión, para no preguntar cuando nadie más ha publicado. La revisión pisada seguía en
-`finance_state_snapshots`; no se ha comprobado si le ocurrió al hogar. **Queda:** para publicar la copia local por encima de la nube hay que descargarla, usar la nube
-y restaurarla; un botón directo es visual y necesita aprobación.
+**Nube: un guardado automático pisaba lo del otro equipo (corregido).** La app daba por suya una revisión recién leída sin haberla aplicado: con «Hay dos versiones
+que necesitan tu decisión» abierto, con la nube leída a medias o con un guardado durante la carga. El siguiente guardado (p. ej., la foto de liquidez de los días 1 y
+15) la sustituía. Regla nueva: solo se envía sobre una revisión ya aplicada. La revisión pisada sigue en `finance_state_snapshots`; no se ha comprobado si le ocurrió al hogar.
+**Descartado:** recordar la base de lo editado sin conexión; con dos pestañas, dos usuarios o el almacén lleno ocultaba un conflicto real. Un cambio hecho tras abrir sin
+conexión sigue preguntando de más. **Queda:** para publicar la copia local hay que descargarla, usar la nube y restaurarla; un botón directo es visual y necesita aprobación.
 
 ## Cierre de sesión — 22 de diciembre de 2026 · año natural, auditoría y coordinación
 

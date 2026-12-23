@@ -5,20 +5,20 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
-/** Abre la app con sesión ficticia contra `nube`; `red: false` la deja sin conexión. */
-async function abrir(page, nube, { red = true } = {}) {
+/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `guardarAlCargar`: un guardado mientras llega la nube. */
+async function abrir(page, nube, { falla = "", guardarAlCargar = false } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
-  await page.evaluate(async ({ inicial, conRed }) => {
+  await page.evaluate(async ({ inicial, falla, guardarAlCargar }) => {
     const nube = (window.__nube = inicial);
-    window.__red = conRed;
+    window.__red = true;
     const tabla = (n) => (nube.tablas[n] ||= []);
     const consulta = (nombre) => {
       const filtros = [];
       let accion = { tipo: "leer" };
       let unica = false, orden = null, tramo = null;
       const ejecutar = async () => {
-        if (!window.__red) return { data: null, error: { message: "Failed to fetch" } };
+        if (!window.__red || nombre === falla) return { data: null, error: { message: "Failed to fetch" } };
         const filas = tabla(nombre);
         const cumple = (f) => filtros.every((x) => x(f));
         const copia = (v) => JSON.parse(JSON.stringify(v));
@@ -60,8 +60,13 @@ async function abrir(page, nube, { red = true } = {}) {
       from: consulta, rpc: async () => ({ data: null, error: { message: "sin rpc en la prueba" } }),
       auth: { getSession: async () => ({ data: { session: { user: { id: "u-ficticio", email: "ficticio@example.com" } } } }), onAuthStateChange: () => ({ data: {} }) },
     };
+    if (guardarAlCargar) {
+      const store = window.FinanceCanonicalSupabaseStore;
+      const leer = store.loadSettledHead;
+      window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { queueRemoteSave(); flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); return leer(...a); } };
+    }
     await setupSupabaseSync();
-  }, { inicial: nube, conRed: red });
+  }, { inicial: nube, falla, guardarAlCargar });
 }
 const leerNube = (page) => page.evaluate(() => window.__nube);
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
@@ -74,7 +79,7 @@ const vigente = (nube) => {
 const pendiente = (page) => page.evaluate(() => ensureDurableOutbox().get(durableOutboxId()));
 const dialogo = (page) => page.locator("#startupRecoveryDialog");
 
-/** Este equipo cambia algo sin poder subirlo y el otro publica después. Devuelve la nube y la revisión de partida. */
+/** Este equipo cambia algo sin poder subirlo y el otro publica después. Devuelve la nube de partida. */
 async function dosVersiones(page) {
   await page.goto("/index.html#plan");
   await page.evaluate(() => localStorage.clear());
@@ -84,18 +89,15 @@ async function dosVersiones(page) {
   const partida = await leerNube(page);
   expect(vigente(partida).partidas).toEqual(["comun"]);
 
-  await abrir(page, partida, { red: false });
+  await page.evaluate(() => { window.__red = false; });
   await anadir(page, fila("solo-este"));
+  await enviar(page);
   await expect.poll(async () => (await pendiente(page))?.payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "solo-este"]);
-  // Sin conexión no se pudo leer la nube, pero se sabe de qué revisión partía.
   expect((await pendiente(page)).baseHeadSnapshotId).toBe(vigente(partida).id);
-
-  const otra = JSON.parse(JSON.stringify(partida));
-
-  return { partida, otra };
+  return partida;
 }
 
-async function publicarOtroEquipo(page, otra) {
+async function publicarOtroEquipo(page, partida) {
   // El otro equipo: mismo código, otro navegador. Se guarda con las funciones de la app para que la huella sea buena.
   return page.evaluate((nube) => {
     const store = window.FinanceCanonicalSupabaseStore;
@@ -108,13 +110,13 @@ async function publicarOtroEquipo(page, otra) {
     Object.assign(cabeza, b.sourceHead);
     nube.escrituras = 0;
     return JSON.parse(JSON.stringify(nube));
-  }, otra);
+  }, partida);
 }
 
 test("con las dos versiones sin resolver, ni un guardado automático ni «Continuar en local» ni una edición tocan la nube", async ({ page }) => {
   test.setTimeout(240000);
-  const { partida, otra } = await dosVersiones(page);
-  const nube = await publicarOtroEquipo(page, otra);
+  const partida = await dosVersiones(page);
+  const nube = await publicarOtroEquipo(page, partida);
   expect(vigente(nube).partidas).toEqual(["comun", "solo-otro"]);
 
   await abrir(page, nube);
@@ -149,12 +151,37 @@ test("con las dos versiones sin resolver, ni un guardado automático ni «Contin
   expect(await pendiente(page)).toBeFalsy();
 });
 
-test("un cambio hecho sin conexión, sin que nadie más publique, no es un conflicto: se puede reanudar y llega a la nube", async ({ page }) => {
+test("un cambio que no llegó a subir, sin que nadie más publique, no es un conflicto: se puede reanudar y llega a la nube", async ({ page }) => {
   test.setTimeout(240000);
-  const { partida } = await dosVersiones(page);
+  const partida = await dosVersiones(page);
   await abrir(page, partida);
   await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay cambios pendientes de una sesión anterior");
   await page.locator("#recoveryResumeSync").click();
   await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "solo-este"]);
   expect(await pendiente(page)).toBeFalsy();
 });
+
+for (const [caso, opciones] of [["la nube se lee a medias", { falla: "finance_state_snapshots" }], ["hay un guardado mientras llega", { guardarAlCargar: true }]]) {
+  test(`si ${caso}, no se pisa lo que publicó el otro equipo`, async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto("/index.html#plan");
+    await page.evaluate(() => localStorage.clear());
+    await abrir(page, vacia());
+    await anadir(page, fila("comun"));
+    await enviar(page);
+    const nube = await publicarOtroEquipo(page, await leerNube(page));
+    await abrir(page, nube, opciones);
+    if (opciones.falla) {
+      await page.evaluate(() => storageSet(storageKey("liquidity-backtest"), JSON.stringify({ freezes: {} })));
+      await page.waitForTimeout(1200);
+      await enviar(page);
+      expect((await leerNube(page)).escrituras).toBe(0);
+    }
+    expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "solo-otro"]);
+    if (opciones.guardarAlCargar) { // aplicada la nube, se guarda con normalidad
+      await anadir(page, fila("nueva"));
+      await enviar(page);
+      expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "nueva", "solo-otro"]);
+    }
+  });
+}

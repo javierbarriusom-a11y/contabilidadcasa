@@ -18,7 +18,7 @@
     if (!input.pendingRecord) return { required: false, kind: "none", options: [] };
     const localAt = input.pendingRecord.savedAt || input.pendingRecord.payload?.updatedAt || "";
     const remoteAt = input.remoteUpdatedAt || "";
-    const conflict = input.remoteHeadKnown === false || input.pendingRecord.baseHeadSnapshotId !== input.remoteHeadSnapshotId;
+    const conflict = input.remoteHeadKnown === false || Boolean(input.remoteHeadSnapshotId && (input.pendingRecord.baseHeadSnapshotId ?? null) !== input.remoteHeadSnapshotId); // nube vacía: nada que pisar
     return {
       required: true,
       kind: conflict ? "conflict" : "pending",
@@ -34,27 +34,24 @@
   }
 
   /**
-   * De qué revisión de la nube parte este equipo tras leerla (23/12/2026). Con una pendiente hecha sobre otra revisión (o sin poder leer la nube), lo que
-   * hay en el equipo NO parte de la que se acaba de leer: se conserva la base de la pendiente y la cabecera queda «sin conocer», así que ningún guardado
-   * (automático o no) se envía hasta que el hogar elija. Antes se adoptaba la nueva sin aplicarla y el siguiente guardado pisaba lo del otro equipo.
-   * `cloud` es la revisión leída, para cuando se elija «Usar la versión de la nube».
+   * De qué revisión de la nube puede partir este equipo (23/12/2026). Regla: solo de una que ya tenga APLICADA. Antes se adoptaba la recién leída sin
+   * aplicarla (dos versiones sin resolver, lectura a medias, un guardado durante la carga) y el siguiente guardado, automático o no, pisaba lo del otro equipo.
+   *   now: lo que vale mientras se carga. Con una pendiente hecha sobre esa misma revisión (o con la nube vacía), esa. Con una pendiente de otra, la base de
+   *        la pendiente y «sin conocer»: nada se envía hasta que el hogar elija. Sin pendiente, «sin conocer» hasta aplicar la nube.
+   *   cloud: la revisión leída, que se adopta al aplicarla (headApplied).
    */
   function headAfterLoad({ pendingRecord = null, known = false, snapshotId = null } = {}) {
     const cloud = { known: Boolean(known), snapshotId: known ? snapshotId || null : null };
-    if (!pendingRecord) return { conflict: false, ...cloud, cloud };
+    if (!pendingRecord) return { conflict: false, now: { known: false, snapshotId: null }, cloud };
     const base = pendingRecord.baseHeadSnapshotId ?? null;
-    return cloud.known && base === cloud.snapshotId ? { conflict: false, ...cloud, cloud } : { conflict: true, known: false, snapshotId: base, cloud };
+    const conflict = !cloud.known || Boolean(cloud.snapshotId && base !== cloud.snapshotId);
+    return { conflict, now: conflict ? { known: false, snapshotId: base } : cloud, cloud };
   }
 
-  // La última revisión que este equipo aplicó o publicó, por usuario y libro. Sin conexión no se puede preguntar a la nube: sin este dato, un cambio hecho
-  // así se guardaba «sin base» y al volver la red parecía un conflicto aunque nadie más hubiera tocado nada.
-  const baseKey = (id) => `financeDashboard:base-nube:${id}`;
-  function rememberBase(storage, id, snapshotId) {
-    try { if (id && snapshotId) storage.setItem(baseKey(id), snapshotId); } catch { /* sin almacenamiento: como antes, se pregunta de más */ }
-  }
-  function recallBase(storage, id) {
-    try { return (id && storage.getItem(baseKey(id))) || null; } catch { return null; }
+  /** La revisión que se puede adoptar al aplicar lo leído: si la vigente no se pudo leer y lo que hay es otra copia, ninguna. */
+  function headApplied(cloud, { activeError = null, snapshotId = null } = {}) {
+    return activeError && snapshotId !== cloud.snapshotId ? { known: false, snapshotId: null } : cloud;
   }
 
-  return { assessRecovery, shortFingerprint, headAfterLoad, rememberBase, recallBase };
+  return { assessRecovery, shortFingerprint, headAfterLoad, headApplied };
 });

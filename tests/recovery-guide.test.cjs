@@ -31,32 +31,21 @@ test("un puntero distinto exige recuperación guiada y no ofrece sincronización
   assert.ok(result.options.includes("download-local"));
 });
 
-test("tras leer la nube, un equipo con una pendiente de otra revisión no parte de la nueva y no puede enviar nada", () => {
-  const { headAfterLoad } = guide;
+test("solo se parte de una revisión aplicada: con otra pendiente, o sin aplicar la leída, no se puede enviar nada", () => {
+  const { headAfterLoad, headApplied } = guide;
   const nube = { known: true, snapshotId: "nueva" };
-  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: { baseHeadSnapshotId: "vieja" } }), { conflict: true, known: false, snapshotId: "vieja", cloud: nube });
-  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: {} }), { conflict: true, known: false, snapshotId: null, cloud: nube });
-  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: { baseHeadSnapshotId: "nueva" } }), { conflict: false, ...nube, cloud: nube });
-  assert.deepEqual(headAfterLoad(nube), { conflict: false, ...nube, cloud: nube });
-  // Sin poder leer la nube, la pendiente conserva su base.
-  assert.deepEqual(headAfterLoad({ known: false, snapshotId: "x", pendingRecord: { baseHeadSnapshotId: "vieja" } }), { conflict: true, known: false, snapshotId: "vieja", cloud: { known: false, snapshotId: null } });
-  assert.deepEqual(headAfterLoad({ known: false }), { conflict: false, known: false, snapshotId: null, cloud: { known: false, snapshotId: null } });
-  // Nube vacía: la primera revisión se crea.
-  assert.equal(headAfterLoad({ known: true, pendingRecord: { baseHeadSnapshotId: null } }).conflict, false);
-});
-
-test("la última revisión aplicada se recuerda por usuario y libro; sin almacenamiento no rompe", () => {
-  const datos = new Map();
-  const storage = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v) };
-  guide.rememberBase(storage, "u:libro", "r1");
-  guide.rememberBase(storage, "u:libro", null);
-  guide.rememberBase(storage, "", "r9");
-  assert.equal(guide.recallBase(storage, "u:libro"), "r1");
-  assert.equal(guide.recallBase(storage, "otro:libro"), null);
-  assert.equal(datos.size, 1);
-  const roto = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } };
-  assert.doesNotThrow(() => guide.rememberBase(roto, "u", "r"));
-  assert.equal(guide.recallBase(roto, "u"), null);
+  const nada = { known: false, snapshotId: null };
+  assert.deepEqual(headAfterLoad(nube), { conflict: false, now: nada, cloud: nube }, "sin pendiente: hasta aplicarla, sin conocer");
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: { baseHeadSnapshotId: "vieja" } }), { conflict: true, now: { known: false, snapshotId: "vieja" }, cloud: nube });
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: {} }), { conflict: true, now: nada, cloud: nube });
+  assert.deepEqual(headAfterLoad({ ...nube, pendingRecord: { baseHeadSnapshotId: "nueva" } }), { conflict: false, now: nube, cloud: nube });
+  assert.deepEqual(headAfterLoad({ known: false, snapshotId: "x", pendingRecord: { baseHeadSnapshotId: "vieja" } }), { conflict: true, now: { known: false, snapshotId: "vieja" }, cloud: nada }, "sin leer la nube, la pendiente conserva su base");
+  const vaciada = headAfterLoad({ known: true, pendingRecord: { baseHeadSnapshotId: "vieja" } });
+  assert.deepEqual(vaciada, { conflict: false, now: { known: true, snapshotId: null }, cloud: { known: true, snapshotId: null } }, "nube vacía: no hay nada que pisar");
+  assert.equal(guide.assessRecovery({ pendingRecord: { baseHeadSnapshotId: "vieja" }, remoteHeadKnown: true, remoteHeadSnapshotId: null }).kind, "pending");
+  assert.deepEqual(headApplied(nube, { snapshotId: "copia-anterior" }), nube, "la vigente está dañada y se recupera otra: como hasta ahora");
+  assert.deepEqual(headApplied(nube, { activeError: { message: "red" }, snapshotId: "copia-anterior" }), nada, "la vigente no se pudo leer: no se adopta");
+  assert.deepEqual(headApplied(nube, { activeError: { message: "red" }, snapshotId: "nueva" }), nube);
 });
 
 test("el service worker solo precachea shell local y excluye Supabase", () => {

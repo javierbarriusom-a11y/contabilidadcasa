@@ -168,7 +168,7 @@ test("cableado en app.js: omite antes de crear la ejecución, asienta solo al co
   assert.ok(save.indexOf("canSkipUnchangedSave") < save.indexOf('from("finance_sync_runs").insert('), "la omisión va antes de crear nada");
   assert.ok(save.indexOf("remoteHeadSettled = {") > save.indexOf('.update({ status: "complete"'), "solo se asienta tras completar la ejecución");
   assert.match(app, /\.select\("snapshot_id, sync_id, fingerprint, schema_version, updated_at"\)/);
-  assert.match(app, /remoteHeadSettled = remoteHeadKnown \? await normalizedStore\.loadSettledHead\(supabaseClient, headResult\.data, activeSnapshotResult\.data\) : null;/);
+  assert.match(app, /remoteHeadSettled = cabecera\.cloud\.known \? await normalizedStore\.loadSettledHead\(supabaseClient, headResult\.data, activeSnapshotResult\.data\) : null;/);
   assert.match(app, /const detail = normalizedResult\.mode === "normalized" && !normalizedResult\.unchanged/);
 });
 

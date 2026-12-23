@@ -252,6 +252,10 @@
     {
       "version": "20261223dosversiones",
       "sha256": "8f60f831f8238ad33833fba5b24457a38d95560c60069a8c9f1376595049a8f6"
+    },
+    {
+      "version": "20261223dosversiones2",
+      "sha256": "945f1eed8c2051b0ae761779a16c7e2257d0d5c823b180a2b41a8d257646cb55"
     }
   ]
 }
