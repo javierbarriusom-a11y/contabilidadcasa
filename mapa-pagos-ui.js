@@ -155,6 +155,19 @@ function mapaPagosAgendaLinea(item) {
   return `<p data-mapa-agenda="${c.coincideDia === false || c.coincideImporte === false ? "distinto" : "igual"}">${partes.join(" ")}</p>`;
 }
 
+// PV-8 (23/12/2026) · el hueco de «¿Está ya en la previsión?» de un seguro. Lo rellena views/seguro-incluido.js, que se descarga con su motor solo si hay seguros.
+function mapaPagosSeguroHueco(item) {
+  const id = item.kind === "policy" ? item.id.slice("policy:".length, -(item.monthKey.length + 1)) : "";
+  return id ? `<div class="mpg-seguro" data-seguro-id="${escapeHtml(id)}" data-seguro-mes="${escapeHtml(item.monthKey)}"></div>` : "";
+}
+
+function mapaPagosSeguros(box) {
+  if (!box.querySelector("[data-seguro-id]")) return;
+  ["canonical-vencimientos.js?v=20261223pv8", "views/seguro-incluido.js?v=20261223pv8"].reduce((antes, src) => antes.then(() => loadChunkSrc(src)), Promise.resolve())
+    .then(() => seguroIncluidoPintar(box))
+    .catch(() => box.querySelectorAll("[data-seguro-id]").forEach((el) => { el.innerHTML = '<p>No se pudo comprobar si este seguro está en la previsión.</p><p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-secondary" data-seguro-reintentar>Reintentar</button></p>'; el.__html = ""; }));
+}
+
 function mapaPagosItemHtml(item, maxAmount) {
   const state = mapaPagosState(item);
   const hasAmount = item.amount !== null && item.amount !== undefined;
@@ -190,7 +203,7 @@ function mapaPagosItemHtml(item, maxAmount) {
         ${bar}
         <span class="mpg-estado mpg-estado-${state.cls}"><span aria-hidden="true">${state.icon}</span> ${escapeHtml(state.text)}</span>
       </summary>
-      <div class="mpg-detalle"><p class="mpg-etiquetas">${escapeHtml(tags.join(" · "))}</p>${dayLine}${mapaPagosAgendaLinea(item)}${reservedLine}${how ? `<p>${escapeHtml(how)}</p>` : ""}${unknownLine}${alsoLine}${planLine}${apartarLine}<p class="mpg-origen">Origen: ${escapeHtml(item.source)}.</p></div>
+      <div class="mpg-detalle"><p class="mpg-etiquetas">${escapeHtml(tags.join(" · "))}</p>${mapaPagosSeguroHueco(item)}${dayLine}${mapaPagosAgendaLinea(item)}${reservedLine}${how ? `<p>${escapeHtml(how)}</p>` : ""}${unknownLine}${alsoLine}${planLine}${apartarLine}<p class="mpg-origen">Origen: ${escapeHtml(item.source)}.</p></div>
     </details></li>`;
 }
 
@@ -319,6 +332,7 @@ function renderMapaPagos(engine) {
       box.__mapaPagosHtml = html;
       if (open.length) box.querySelectorAll("details").forEach((el) => { const key = el.querySelector("summary")?.getAttribute("aria-label") || el.querySelector("summary")?.textContent || ""; if (open.includes(key)) el.open = true; });
     }
+    mapaPagosSeguros(box);
   } catch {
     box.textContent = "No se pudo pintar el mapa de pagos con los datos actuales.";
   }
@@ -332,6 +346,7 @@ function attachMapaPagos(doc) {
   doc.addEventListener("click", (event) => {
     const apartar = event.target?.closest?.("[data-mapa-pagos-apartar]");
     if (apartar) return mapaPagosApartar(apartar.dataset.mapaPagosApartar);
+    if (event.target?.closest?.("[data-seguro-reintentar]")) return mapaPagosSeguros(qs("mapaPagosCuerpo"));
     const boton = event.target?.closest?.("[data-mapa-pagos-plan]");
     if (!boton) return;
     const key = boton.dataset.mapaPagosPlan;

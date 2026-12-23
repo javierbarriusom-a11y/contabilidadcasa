@@ -249,3 +249,25 @@
   overflow-wrap: anywhere;
   color: var(--e19-ink);
 }
+
+/* PV-8 · «¿Está ya en la previsión?» de un seguro. */
+.mpg-seguro:not(:empty) {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-block: 1px solid var(--e19-border-strong);
+}
+.mpg-seguro h5 { margin: 0; font-size: 1em; }
+.mpg-seguro fieldset { margin: 0; padding: 0; border: 0; background: none; display: grid; gap: 4px; min-width: 0; }
+.mpg-seguro legend { padding: 0 0 4px; }
+.mpg-seguro legend, .mpg-seguro-cuenta > span { font-weight: 600; }
+.mpg-seguro small { display: block; font-size: 1em; font-weight: 400; letter-spacing: normal; text-transform: none; }
+.mpg-seguro-opcion { display: flex; font-weight: 400; color: var(--e19-ink); gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 0; }
+.mpg-seguro-opcion span { min-width: 0; overflow-wrap: anywhere; }
+.mpg-seguro-opcion input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; }
+.mpg-seguro-cuenta { display: grid; gap: 4px; }
+.mpg-seguro .mpg-seguro-error { font-weight: 600; }
+.mpg-seguro .mpg-seguro-error::before { content: "! "; }
+.mpg-seguro-cuenta select { font-weight: 400; min-height: 44px; width: 100%; max-width: 280px; }
+.mpg-seguro-botones { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.mpg-seguro-botones button { min-height: 44px; }

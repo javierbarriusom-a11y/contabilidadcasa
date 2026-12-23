@@ -58,7 +58,6 @@ const KNOWN_A5_1_ORPHANS = new Set([
 // Motores puros entregados antes que su pantalla porque así lo fija el orden acordado con Codex. No se cargan en index.html (no pesan). En cuanto
 // tengan consumidor, la primera prueba falla y obliga a sacarlos de aquí.
 const PENDIENTES_DE_PANTALLA = new Set([
-  "canonical-vencimientos.js", // PV-8 (22/12/2026): primero el clasificador de solo lectura; el vínculo y la vista, después (docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md)
 ]);
 
 function globalExportName(file) {
