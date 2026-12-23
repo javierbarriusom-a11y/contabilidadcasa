@@ -65,7 +65,8 @@ function impV2MarkSafeDuplicates(session) {
   const plan = importarRepetidosPlan(session.rows);
   session.rows.filter((row) => row.duplicateDecision === "duplicado").forEach((row) => { const [existing] = libres(row); if (existing) usados.add(existing); });
   session.rows.forEach((row) => {
-    if (row.duplicateDecision || row.capturePair || importarRepetidosSinDuplicado(plan, row)) return;
+    // Si se contestó «Es otro», el parecido se pregunta: una regla automática no anula la respuesta.
+    if (row.duplicateDecision || row.capturePair || row.repetido === "distintos" || importarRepetidosSinDuplicado(plan, row)) return;
     const [existing] = libres(row);
     if (!existing) return;
     usados.add(existing);

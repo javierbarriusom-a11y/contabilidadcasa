@@ -287,9 +287,13 @@ test("«Es otro» respecto al de otro banco se compara además con los parecidos
   await v2(page).getByRole("button", { name: "No es duplicado" }).click();
   await importar(page);
   await cargar(page, [CAFE], "Mediolanum");
-  await tarjeta(page, "dudosas").getByRole("radio", { name: /Es otro/ }).click();
-  await expect(v2(page).getByRole("button", { name: "No es duplicado" })).toBeFocused();
-  await expect(boton(page)).toBeDisabled();
+  await responder(page, /Es otro/);
+  await expect(boton(page), "se pregunta por el parecido: ni se descarta solo ni entra sin contestar").toBeDisabled();
+  await v2(page).getByRole("button", { name: "Es duplicado" }).click();
+  await expect(boton(page)).toHaveText("Importar 0 movimientos");
+  await v2(page).getByRole("button", { name: "No es duplicado" }).click();
+  await expect(boton(page)).toHaveText("Importar 1 movimiento");
+  await expect(boton(page)).toBeEnabled();
 });
 
 test("una fila que sobra y se parece a otra de otro día no se importa sin contestar", async ({ page }) => {

@@ -181,8 +181,7 @@ function importarRepetidosEnlazar(raiz) {
     aplicar(datosImportarSession);
     datosImportarPersistDraft();
     renderDatosImportar();
-    // Si la pregunta ya no hace falta, el foco va a la fila que se ha dado por duplicada.
-    queueMicrotask(() => (document.getElementById(control.id) || raiz.querySelector("[data-imp-v2-dup], [data-datos-importar-duplicate]"))?.focus());
+    queueMicrotask(() => document.getElementById(control.id)?.focus());
   };
   raiz.querySelectorAll("[data-imp-rep-tarjeta] input[type=radio]").forEach((input) => input.addEventListener("change", () => cambiar(input, (session) => {
     const plan = importarRepetidosPlan(session.rows, session.fileMeta?.bankAccount);
