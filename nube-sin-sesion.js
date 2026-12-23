@@ -47,10 +47,10 @@ function nubeSinSesionSola(rellenar) {
   nubeSinSesionGuardar();
 }
 
-/** Otra pestaña cambió algo sin sesión y esta no: lo guardado en el equipo es más nuevo que lo que hay en pantalla. Tras recargar, la visita ya coincide. */
+/** Otra pestaña cambió algo sin sesión y esta no (o solo lo que rellena sola al pintar): lo guardado en el equipo es más nuevo que lo que hay en pantalla. Tras recargar, la visita ya coincide. */
 function nubeSinSesionOtraPestana() {
   const guardado = nubeSinSesion && nubeSinSesionLeer();
-  return Boolean(guardado?.cambios) && guardado.visita !== nubeSinSesion.visita && nubeSinSesion.datos === nubeSinSesionClave();
+  return Boolean(guardado?.cambios) && guardado.visita !== nubeSinSesion.visita && (!nubeSinSesion.cambios || nubeSinSesion.datos === nubeSinSesionClave()); // la clave sola no basta: los almacenes son comunes a las pestañas
 }
 
 /** Lo de aquí y lo de la nube ya se han juntado, o lo de aquí está en lo pendiente de subir. */
