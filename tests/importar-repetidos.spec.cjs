@@ -319,3 +319,39 @@ test("cambiar la cuenta vuelve a preguntar", async ({ page }) => {
   await page.selectOption("#importarV2Cuenta", "CaixaBank");
   await expect(boton(page)).toBeDisabled();
 });
+
+test("un Excel con un cargo sin concepto y una fila TOTAL: entra el cargo, con aviso, y el total no", async ({ page }) => {
+  const XLSX = require("../vendor/xlsx.full.min.js");
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([["Fecha", "Movimiento", "Más datos", "Importe", "Saldo"], ["05/01/2027", "LUZ REPX", "", -40, 960], ["06/01/2027", "", "", -30, 930], ["TOTAL 2027", "", "", -70, ""], ["Fecha", "Movimiento", "Más datos", "Importe", "Saldo"], ["TOTAL", "SUMA REPX", "", -70, ""]]), "Hoja1");
+  const errores = await abrir(page);
+  await page.setInputFiles("#registrarImportFileInput", { name: "ficticio.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(XLSX.write(libro, { type: "array", bookType: "xlsx" })) });
+  await expect(v2(page)).toContainText("1 fila sin concepto: se importa como «(sin concepto)»; el importe es real.");
+  await expect(v2(page)).toContainText("2 filas con fecha no reconocida: no se importan («TOTAL 2027 · (sin concepto)");
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  await expect(boton(page)).toContainText("Importar 2 movimientos");
+  await importar(page);
+  expect(await page.evaluate(() => baseData.transactions.filter((t) => t.date.startsWith("2027-01")).map((t) => `${t.movement} ${t.amount}`).sort())).toEqual(["(sin concepto) -30", "LUZ REPX -40"]);
+  expect(errores).toEqual([]);
+});
+
+test("un Excel en el que ninguna fecha se reconoce lo dice y no rompe nada", async ({ page }) => {
+  const XLSX = require("../vendor/xlsx.full.min.js");
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([["Fecha", "Movimiento", "Importe", "Saldo"], ["32/01/2027", "LUZ REPX", -40, 960]]), "Hoja1");
+  const errores = await abrir(page);
+  await page.setInputFiles("#registrarImportFileInput", { name: "ficticio.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(XLSX.write(libro, { type: "array", bookType: "xlsx" })) });
+  await expect(page.getByText("1 fila con fecha no reconocida: no se importa («32/01/2027 · LUZ REPX").filter({ visible: true }).first()).toBeVisible();
+  expect(errores).toEqual([]);
+});
+
+test("un cargo que se guardó con el día y el mes cambiados: al reimportarlo se pregunta, no se duplica en silencio", async ({ page }) => {
+  await abrir(page);
+  await cargar(page, [["01/05/2027", "LUZ REPX", "-40,00", "960,00"]], "CaixaBank", true);
+  await importar(page);
+  await cargar(page, [["05/01/2027", "LUZ REPX", "-40,00", "960,00"]], "CaixaBank", true);
+  await expect(v2(page)).toContainText("¿Duplicado de");
+  await expect(boton(page)).toBeDisabled();
+  await cargar(page, [["05/01/2027", "LUZ REPX", "-40,00", "920,00"]], "CaixaBank", true);
+  await expect(boton(page), "con otro saldo es otro cargo").toBeEnabled();
+});

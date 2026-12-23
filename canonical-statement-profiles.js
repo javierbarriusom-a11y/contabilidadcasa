@@ -257,7 +257,7 @@
     if (m) return { parts: [+m[1], +m[2], fullYear(+m[3])] };
     m = s.match(/^(\d{4})(\d{2})(\d{2})$/);
     if (m && validDate(+m[1], +m[2], +m[3])) return { iso: validDate(+m[1], +m[2], +m[3]) };
-    m = s.match(/^(\d{1,2})\s*(?:de\s+)?([a-zA-Záéíóú]{3,})\.?\s*(?:de\s+)?(\d{4}|\d{2})$/i);
+    m = s.match(/^(\d{1,2})(?:\s*|[-/.])(?:de\s+)?([a-zA-Záéíóú]{3,})\.?(?:\s*|[-/])(?:de\s+)?(\d{4}|\d{2})$/i);
     if (m) {
       const month = MONTHS[norm(m[2]).slice(0, 3)];
       return { iso: month ? validDate(fullYear(+m[3]), month, +m[1]) : "" };

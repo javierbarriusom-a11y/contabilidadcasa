@@ -236,6 +236,18 @@
     {
       "version": "20261222conviven2",
       "sha256": "eb084635ba3c097d70c4008210c09f21f8294fac97cae123021c6309bae60ba6"
+    },
+    {
+      "version": "20261223sinconcepto1",
+      "sha256": "ca8de9992fa52705f50d563d43983eca23b6a8e651fa4b41b75c73f0340d7058"
+    },
+    {
+      "version": "20261223sinconcepto2",
+      "sha256": "f747ac772ca11038cb20a88885fd3c5610791cab3c8e1e011d70b27a3b18806e"
+    },
+    {
+      "version": "20261223sinconcepto3",
+      "sha256": "5648db9fc9620ac23e5bc9a4fc54558a2dc47559d091ccdfcaf393edd4b5cb59"
     }
   ]
 }

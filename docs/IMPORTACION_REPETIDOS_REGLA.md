@@ -66,7 +66,11 @@ La pantalla da los importes ya redondeados a céntimos, así que los casos «no 
 
 ## Pendiente
 
-- **Las filas sin concepto** se descartan sin avisar, como antes.
+- **Cargos guardados con la fecha mal leída** (Excel con la fecha en texto y hora o puntos, antes del 23/12/2026): no se corrigen solos. Al reimportar se pregunta
+  «¿Duplicado de…?» si coinciden concepto, importe y saldo; sin saldo no se detecta y se duplicarían. «Es duplicado» evita contarlo dos veces, pero deja la fecha
+  equivocada; «Son distintos» guarda los dos. La app no permite borrar ni cambiar la fecha de un movimiento guardado. Falta: sustituir el cargo mal fechado por el bueno.
+- **El libro completo** (Registrar clásico) aparta las filas sin fecha válida, pero no dice cuántas.
+- **Una clasificación de «(sin concepto)» vale para todos los que no traen concepto**, porque la regla usa el concepto. Ya pasaba con el CSV.
 - **Parecidos no idénticos** (otra fecha, otro saldo): siguen con la pregunta de siempre.
 - **Una versión antigua de la app en otro dispositivo** no conoce el número y, si importa allí, volvería a unir las copias. Se actualiza al recargar.
 - **Los otros importadores** (Datos y Registrar clásico, por libro completo) no preguntan. Tampoco borran copias.

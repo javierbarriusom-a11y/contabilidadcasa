@@ -120,9 +120,15 @@ function datosImportarDuplicateCandidates(transaction, existingTransactions, win
   const amount = round2(transaction.amount);
   const base = typeof importarRepetidosBase === "function" ? importarRepetidosBase : transactionIdentity; // sin el número de copia
   const ownIdentity = base(transaction);
+  // Hasta el 23/12/2026, un Excel con la fecha en texto y hora se guardaba con el día y el mes cambiados (5 de enero → 1 de mayo; en Madrid, a veces el día antes).
+  // Mismo concepto, importe y saldo en esa fecha: es el mismo cargo mal fechado, así que se pregunta aunque quede fuera de la ventana.
+  const [year, month, day] = String(transaction.date).split("-");
+  const cruzada = (existing) => Number(day) <= 12 && existing.balance != null && transaction.balance != null && round2(existing.balance) === round2(transaction.balance)
+    && existing.movement === transaction.movement && daysBetweenIsoDates(existing.date, `${year}-${day}-${month}`) <= 1;
   if (context.existingIdentities?.has(ownIdentity)) return [];
   return (existingTransactions || []).filter((existing) => {
-    if (round2(existing.amount) !== amount || daysBetweenIsoDates(existing.date, transaction.date) > windowDays) return false; // lo barato, primero
+    if (round2(existing.amount) !== amount) return false; // lo barato, primero
+    if (daysBetweenIsoDates(existing.date, transaction.date) > windowDays && !cruzada(existing)) return false;
     const identity = base(existing);
     return identity !== ownIdentity && !context.fileIdentities?.has(identity);
   });
@@ -521,6 +527,25 @@ function datosImportarShowStep1Note(message, isWarning) {
   note.classList.toggle("is-warn", Boolean(isWarning));
 }
 
+// El CSV ya lo avisa en su panel de lectura; el Excel no tiene ese panel.
+function datosImportarAvisoExcel(transactions, sinFecha) {
+  const n = transactions.filter((row) => row.movement === "(sin concepto)").length;
+  const ejemplos = sinFecha.slice(0, 3).map((row) => `«${row.date.slice(0, 30)} · ${row.movement.slice(0, 40)} · ${money(row.amount, true)}»`).join(", ");
+  return [
+    n ? `${n} ${n === 1 ? "fila sin concepto: se importa" : "filas sin concepto: se importan"} como «(sin concepto)»; el importe es real.` : "",
+    sinFecha.length ? `${sinFecha.length} ${sinFecha.length === 1 ? "fila con fecha no reconocida: no se importa" : "filas con fecha no reconocida: no se importan"} (${ejemplos}${sinFecha.length > 3 ? "…" : ""}).` : "",
+  ].filter(Boolean).join(" ");
+}
+function datosImportarFechaValida(row) {
+  const time = Date.parse(`${row.date}T00:00:00Z`);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === row.date;
+}
+// Las celdas de fecha y las series de Excel, como siempre. Un texto, con el lector estricto del CSV: el del libro adivinaba («TOTAL 2026» era una fecha y «05/01/2027 10:30», 1 de mayo).
+function datosImportarFechaExcel(value) {
+  const esTexto = typeof value === "string" || (typeof value === "number" && value > 2958465); // 20270105 como número no es una serie
+  return esTexto ? globalThis.FinanceCanonicalStatementProfiles.parseDate(String(value)) || String(value).trim() : isoFromWorkbookValue(value) || "";
+}
+
 async function handleDatosImportarFile(event) {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -528,6 +553,7 @@ async function handleDatosImportarFile(event) {
   const isExcel = /\.(xlsx|xls)$/i.test(file.name);
   if (isExcel) extractoPerfilesOlvidar();
   let transactions = [];
+  let sinFecha = [];
   try {
     if (isExcel) {
       if (!(await window.xlsxReady())) {
@@ -535,7 +561,9 @@ async function handleDatosImportarFile(event) {
         return;
       }
       const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
-      transactions = loadTransactionsFromWorkbook(workbook);
+      const leidas = loadTransactionsFromWorkbook(workbook);
+      transactions = leidas.filter(datosImportarFechaValida);
+      sinFecha = leidas.filter((row) => !datosImportarFechaValida(row) && row.amount); // totales y fechas ilegibles: se avisan; una cabecera repetida (0 €), no
     } else {
       const lectura = extractoPerfilesLeer(file, new Uint8Array(await file.arrayBuffer()), globalThis.FinanceCanonicalStatementProfiles);
       transactions = movementsFromStatementRows(lectura.transactions);
@@ -546,7 +574,7 @@ async function handleDatosImportarFile(event) {
     return;
   }
   if (!transactions.length) {
-    datosImportarShowStep1Note("No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
+    datosImportarShowStep1Note(datosImportarAvisoExcel([], sinFecha) || "No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
     return;
   }
 
@@ -576,6 +604,7 @@ async function handleDatosImportarFile(event) {
       fileName: file.name,
       sourceLabel: file.name,
       hash,
+      ...(isExcel ? { aviso: datosImportarAvisoExcel(transactions, sinFecha) } : {}),
       repeated: repeated ? { fileName: repeated.fileName, appliedAt: repeated.appliedAt } : null,
       ...(previous?.fileMeta?.fileName === file.name && previous.fileMeta.bankAccount ? { bankAccount: previous.fileMeta.bankAccount } : {}),
     },
@@ -629,9 +658,10 @@ function datosImportarStep1Markup() {
   const repeatedNote = session.fileMeta.repeated
     ? `<p class="e19-kpi-note is-warn">Ya se importó un fichero con el mismo contenido (${escapeHtml(session.fileMeta.repeated.fileName)}) el ${escapeHtml(formatIsoDate(session.fileMeta.repeated.appliedAt))}. Puedes continuar si es intencionado.</p>`
     : "";
-  const closedNote = summary.closedMonths.length
+  const aviso = session.fileMeta.aviso ? `<p class="e19-kpi-note is-warn">${escapeHtml(session.fileMeta.aviso)}</p>` : "";
+  const closedNote = aviso + (summary.closedMonths.length
     ? `<p class="e19-kpi-note is-warn">Solapa con ${summary.closedMonths.length} ${summary.closedMonths.length === 1 ? "mes ya firmado" : "meses ya firmados"}: ${summary.closedMonths.map((month) => escapeHtml(monthLabel(dateFromMonthKey(month)))).join(", ")}. Esos movimientos no recalcularán reales de un mes firmado.</p>`
-    : "";
+    : "");
   const accountOptions = ['<option value="">Sin especificar</option>']
     .concat(
       DATOS_IMPORTAR_ACCOUNTS.map(
