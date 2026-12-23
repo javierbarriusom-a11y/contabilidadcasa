@@ -124,6 +124,29 @@ Pedido por Codex en #854 (comentario 7959448025). Solo pruebas y documentación.
 Recomendación de Claude Code: B ahora y C después. La divisa, declarada una vez para todo el plan, no por seguro. Decide Codex y, en lo visible, el
 propietario. Nada de esto se ha construido.
 
+## El vínculo (23/12/2026)
+
+**Divisa.** El propietario ha confirmado que todas las cuentas, seguros y pagos periódicos están en euros («sí, todo está en euros»). Quien prepare los
+datos pasa `EUR` por esa decisión; el clasificador sigue sin suponer ninguna. **Contrato A, sin cambios.** La cuenta se resuelve con C: se propone y el
+hogar la confirma una vez por partida y una vez por seguro.
+
+Funciones puras en `canonical-vencimientos.js`. **Siguen sin cargarse en ninguna pantalla y sin guardar nada.**
+
+| Función | Qué hace |
+|---|---|
+| `leerEstado` | Lee la colección con versión. Nada guardado es vacío; ilegible o de otra versión se rechaza, para no escribir encima. |
+| `proponerCuentas` | Cuenta del último cargo con cuenta elegida al importar. Dos cuentas ese día: ninguna. Proponer no confirma. |
+| `confirmarCuenta` | Guarda, cambia o retira la cuenta de una partida o de un seguro. |
+| `vencimientosDeSeguros` | Un vencimiento por aniversario desde el declarado. Prima vacía o cero: importe desconocido. |
+| `preparar` | Pone divisa y cuentas confirmadas. Si el último cargo salió de otra cuenta, la confirmada queda en duda y deja de acreditar. |
+| `vincular` | Solo si el resultado es `incluido`. No sustituye un vínculo ni reutiliza un movimiento. |
+| `desvincular` | Quita el vínculo y devuelve lo quitado, para deshacer. |
+
+**Límites.** Solo seguros: un objetivo es una meta de ahorro y un cargo «cada N meses» no tiene identificador estable. El vínculo es de un mes, así que el
+año siguiente hay que confirmarlo otra vez. Un seguro en varios pagos no puede quedar `incluido`: el vínculo es con un solo movimiento.
+
+**Falta:** dónde se guarda (con copia, restauración y nube) y la pantalla, que requiere aprobación visual.
+
 ## Decisiones abiertas (propietario)
 
 - Corregir el total del mapa anual, que cambia una cifra visible.
@@ -131,5 +154,5 @@ propietario. Nada de esto se ha construido.
 
 ## Pruebas
 
-`tests/pv8-vencimientos-diagnostico.{test,spec}.cjs` y `tests/pv8-trazado-datos.{test,spec}.cjs`. Las de falsos positivos describen el comportamiento actual,
+`tests/pv8-vinculo.test.cjs`, `tests/pv8-vencimientos-diagnostico.{test,spec}.cjs` y `tests/pv8-trazado-datos.{test,spec}.cjs`. Las de falsos positivos describen el comportamiento actual,
 no lo aprueban: al corregirlo tendrán que cambiar.

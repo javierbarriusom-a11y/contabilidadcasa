@@ -6,7 +6,7 @@
   "use strict";
 
   // PV-8 (22/12/2026, docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md; arquitectura de Codex en #854 y #910): ¿está este vencimiento (un seguro, un objetivo con
-  // fecha…) ya incluido en la previsión de caja? Clasifica y nada más: no escribe, no suma, no descuenta y no propone vínculos. Sin DOM, sin red, sin
+  // fecha…) ya incluido en la previsión de caja? No escribe, no suma, no descuenta y no elige vínculos: los confirma el hogar. Sin DOM, sin red, sin
   // almacenamiento y sin reloj. Todavía no lo carga ninguna pantalla.
   //
   // Los datos que acreditan algo (tipo, id, serie, mes, cuenta, divisa) solo valen si son textos exactos: nada se convierte ni se recorta, porque
@@ -197,5 +197,137 @@
     };
   }
 
-  return Object.freeze({ SCHEMA_ID, ESTADOS, clasificar });
+  // ── El vínculo (23/12/2026) ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // Lo que el hogar confirma, en una colección con versión: qué movimiento es cada vencimiento y de qué cuenta sale cada partida y cada seguro. Aquí
+  // solo se calcula el estado siguiente: guardarlo, copiarlo y sincronizarlo es de quien lo llame. Ningún dato se da por confirmado sin el hogar.
+  //   { version: 1, vinculos: [{ origen: {tipo,id,mes}, destino: {serie,mes} }], cuentas: [{ tipo, id, cuenta }] }   tipo «partida» → id = serie
+
+  const VERSION = 1;
+  const FECHA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  const vacio = () => ({ version: VERSION, vinculos: [], cuentas: [] });
+  const objeto = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+  /** Lo guardado, o un motivo para no tocarlo. Nada guardado es una colección vacía; algo ilegible o de una versión posterior NO: escribir encima lo perdería. */
+  function leerEstado(guardado) {
+    if (guardado === null || guardado === undefined || guardado === "") return { ok: true, estado: vacio() };
+    let valor = guardado;
+    if (typeof guardado === "string") {
+      try { valor = JSON.parse(guardado); } catch { return { ok: false, motivo: "ilegible" }; }
+    }
+    if (!objeto(valor)) return { ok: false, motivo: "ilegible" };
+    if (valor.version !== VERSION) return { ok: false, motivo: "otra-version" };
+    if (!Array.isArray(valor.vinculos) || !Array.isArray(valor.cuentas)) return { ok: false, motivo: "ilegible" };
+    return { ok: true, estado: valor };
+  }
+
+  const mismaCuenta = (x, tipo, id) => objeto(x) && x.tipo === tipo && x.id === id;
+
+  /** La cuenta que confirmó el hogar; dos confirmaciones para lo mismo es un dato corrupto y vale como ninguna. */
+  function cuentaConfirmada(estado, tipo, id) {
+    const suyas = estado.cuentas.filter((x) => mismaCuenta(x, tipo, id));
+    return suyas.length === 1 ? cuentaDe(suyas[0].cuenta) : "";
+  }
+
+  /**
+   * Confirma (o, con cuenta vacía, retira) la cuenta de una partida o de un vencimiento.
+   * @param {any} guardado
+   * @param {{ tipo?: string, id?: string, cuenta?: string }} [datos]
+   */
+  function confirmarCuenta(guardado, { tipo, id, cuenta } = {}) {
+    const leido = leerEstado(guardado);
+    if (!leido.ok) return leido;
+    if (!exacto(tipo) || !exacto(id) || (cuenta !== "" && !cuentaDe(cuenta))) return { ok: false, motivo: "datos-no-validos" };
+    const resto = leido.estado.cuentas.filter((x) => !mismaCuenta(x, tipo, id));
+    return { ok: true, estado: { ...leido.estado, cuentas: cuenta === "" ? resto : [...resto, { tipo, id, cuenta }] } };
+  }
+
+  /**
+   * De qué cuenta salió el último cargo de cada partida, para PROPONERLA: no confirma nada. Solo cuentan los movimientos con la cuenta elegida al
+   * importar: el libro pone «caixabank» a los demás y eso no es una prueba. Dos cuentas en la última fecha: no se propone ninguna.
+   * @param {Array<{ serie?: string, fecha?: string, cuenta?: string }>} movimientos
+   */
+  function proponerCuentas(movimientos) {
+    const porSerie = new Map();
+    lista(movimientos).forEach((m) => {
+      if (!exacto(m.serie) || !FECHA.test(exacto(m.fecha))) return;
+      porSerie.set(m.serie, [...(porSerie.get(m.serie) || []), { fecha: m.fecha, cuenta: cuentaDe(m.cuenta) }]);
+    });
+    return Object.fromEntries([...porSerie].map(([serie, suyos]) => {
+      const conCuenta = suyos.filter((m) => m.cuenta);
+      const fecha = conCuenta.reduce((max, m) => (m.fecha > max ? m.fecha : max), "");
+      const ultimas = [...new Set(conCuenta.filter((m) => m.fecha === fecha).map((m) => m.cuenta))];
+      return [serie, {
+        cuenta: ultimas.length === 1 ? ultimas[0] : "",
+        fecha,
+        cambio: new Set(conCuenta.map((m) => m.cuenta)).size > 1, // antes salió de otra
+        posterioresSinCuenta: suyos.filter((m) => !m.cuenta && m.fecha > fecha).length,
+      }];
+    }));
+  }
+
+  /** Los seguros que vencen entre dos meses, cada aniversario desde el declarado. Una prima vacía o cero es «no se sabe»: la app guarda 0 si no se rellenó. */
+  function vencimientosDeSeguros(polizas, { desde, hasta } = {}) {
+    if (!mesDe(desde) || !mesDe(hasta)) return [];
+    return lista(polizas).filter((p) => FECHA.test(exacto(p.renewalDate))).flatMap((p) => {
+      const [anio, mes] = [Number(p.renewalDate.slice(0, 4)), p.renewalDate.slice(5, 7)];
+      const anios = Array.from({ length: Math.max(0, Number(hasta.slice(0, 4)) - anio + 1) }, (_, i) => anio + i);
+      return anios.map((a) => ({ a, clave: `${a}-${mes}` })).filter((x) => x.clave >= desde && x.clave <= hasta).map((x) => ({
+        tipo: "seguro", id: exacto(p.id), mes: x.clave, nombre: nombreDe(p.name), sentido: "outflow", importe: p.premium > 0 ? p.premium : null, estimado: x.a > anio,
+      }));
+    });
+  }
+
+  /**
+   * Pone a cada lado la divisa que dice quien llama y la cuenta CONFIRMADA. La cuenta genérica del motor («checking») no pasa. Si el último cargo real de
+   * la partida salió de una cuenta distinta de la confirmada, la confirmación ha quedado vieja: se retira de la comparación y se dice en `enDuda`.
+   * @param {{ guardado?: any, vencimientos?: any[], eventos?: any[], movimientos?: any[], divisa?: string }} [entrada]
+   */
+  function preparar({ guardado, vencimientos = [], eventos = [], movimientos = [], divisa = "" } = {}) {
+    const leido = leerEstado(guardado);
+    if (!leido.ok) return leido;
+    const { estado } = leido;
+    const propuestas = proponerCuentas(movimientos);
+    const enDuda = estado.cuentas.filter((x) => objeto(x) && x.tipo === "partida" && propuestas[x.id]?.fecha && propuestas[x.id].cuenta !== x.cuenta).map((x) => x.id);
+    return {
+      ok: true, estado, propuestas, enDuda: [...new Set(enDuda)],
+      datos: {
+        vencimientos: lista(vencimientos).map((v) => ({ ...v, divisa, cuenta: cuentaConfirmada(estado, v.tipo, v.id) })),
+        ocurrencias: lista(eventos).map((e) => ({ ...e, currency: divisa, accountId: enDuda.includes(e.serie) ? "" : cuentaConfirmada(estado, "partida", e.serie) })),
+        vinculos: estado.vinculos,
+      },
+    };
+  }
+
+  /**
+   * Vincula un vencimiento con un movimiento. Solo si queda acreditado del todo («incluido»): si el vencimiento o el movimiento ya tienen vínculo, falta
+   * un dato o algo no cuadra, no cambia nada y dice por qué. No sustituye un vínculo: antes hay que quitarlo.
+   * @param {any} entrada lo mismo que `preparar`
+   * @param {{ origen?: any, destino?: any }} [enlace]
+   */
+  function vincular(entrada, { origen, destino } = {}) {
+    const listo = preparar(entrada);
+    if (!listo.ok) return listo;
+    const [o, d] = [origenDe(origen), destinoDe(destino)];
+    if (!claveOrigen(o) || !claveDestino(d)) return { ok: false, motivo: "datos-no-validos" };
+    const hechos = lista(listo.estado.vinculos);
+    if (hechos.some((x) => claveOrigen(origenDe(x.origen)) === claveOrigen(o))) return { ok: false, motivo: "vencimiento-ya-vinculado" };
+    if (hechos.some((x) => claveDestino(destinoDe(x.destino)) === claveDestino(d))) return { ok: false, motivo: "movimiento-ya-vinculado" };
+    const estado = { ...listo.estado, vinculos: [...listo.estado.vinculos, { origen: o, destino: d }] };
+    const resultado = clasificar({ ...listo.datos, vinculos: estado.vinculos }).resultados.find((r) => claveOrigen(r) === claveOrigen(o));
+    if (!resultado) return { ok: false, motivo: "vencimiento-no-encontrado" };
+    if (resultado.estado !== "incluido") return { ok: false, motivo: resultado.motivo, resultado };
+    return { ok: true, estado, resultado };
+  }
+
+  /** Quita el vínculo de un vencimiento y devuelve lo quitado, para poder deshacer. Quita también los repetidos: es la salida de un dato corrupto. */
+  function desvincular(guardado, origen) {
+    const leido = leerEstado(guardado);
+    if (!leido.ok) return leido;
+    const k = claveOrigen(origenDe(origen));
+    const quitados = k ? leido.estado.vinculos.filter((x) => claveOrigen(origenDe(x?.origen)) === k) : [];
+    if (!quitados.length) return { ok: false, motivo: "sin-vinculo" };
+    return { ok: true, estado: { ...leido.estado, vinculos: leido.estado.vinculos.filter((x) => !quitados.includes(x)) }, quitados };
+  }
+
+  return Object.freeze({ SCHEMA_ID, VERSION, ESTADOS, clasificar, leerEstado, confirmarCuenta, proponerCuentas, vencimientosDeSeguros, preparar, vincular, desvincular });
 });
