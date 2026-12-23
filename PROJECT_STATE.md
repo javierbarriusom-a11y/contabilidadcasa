@@ -160,6 +160,10 @@ dudosos, una sola pregunta o uno a uno; si falla el guardado, se dice y no se ap
 
 **Criterio de dirección tomado en #923:** mismo cargo con el mismo saldo y sin cuentas contradictorias se da por el mismo sin preguntar.
 
+**Excel sin concepto (rama `claude/excel-sin-concepto`).** Un Excel descartaba sin aviso los cargos con fecha e importe y sin concepto; ahora entran con sus
+«Más datos» o como «(sin concepto)», y se dice cuántos son. Una fila con fecha no reconocida («TOTAL») ya no rompe la pantalla: no entra y se avisa. La primera
+revisión pidió cambios porque el primer arreglo metía los totales como cargos. Lo guardado no se relee.
+
 ## Cierre de sesión — 22 de diciembre de 2026 · año natural, auditoría y coordinación
 
 Claude Code verificó en Pages el SHA de cada entrega antes y después de los recorridos sintéticos a 390 y 1440 px.

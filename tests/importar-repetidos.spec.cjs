@@ -319,3 +319,18 @@ test("cambiar la cuenta vuelve a preguntar", async ({ page }) => {
   await page.selectOption("#importarV2Cuenta", "CaixaBank");
   await expect(boton(page)).toBeDisabled();
 });
+
+test("un Excel con un cargo sin concepto y una fila TOTAL: entra el cargo, con aviso, y el total no", async ({ page }) => {
+  const XLSX = require("../vendor/xlsx.full.min.js");
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([["Fecha", "Movimiento", "Más datos", "Importe", "Saldo"], ["05/01/2027", "LUZ REPX", "", -40, 960], ["06/01/2027", "", "", -30, 930], ["TOTAL", "", "", -70, ""], ["Fecha", "Movimiento", "Más datos", "Importe", "Saldo"], ["TOTAL", "SUMA REPX", "", -70, ""]]), "Hoja1");
+  const errores = await abrir(page);
+  await page.setInputFiles("#registrarImportFileInput", { name: "ficticio.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(XLSX.write(libro, { type: "array", bookType: "xlsx" })) });
+  await expect(v2(page)).toContainText("1 fila sin concepto: se importa como «(sin concepto)»; el importe es real.");
+  await expect(v2(page)).toContainText("1 fila con fecha no reconocida: no se importa («TOTAL · SUMA REPX");
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  await expect(boton(page)).toContainText("Importar 2 movimientos");
+  await importar(page);
+  expect(await page.evaluate(() => baseData.transactions.filter((t) => t.date.startsWith("2027-01")).map((t) => `${t.movement} ${t.amount}`).sort())).toEqual(["(sin concepto) -30", "LUZ REPX -40"]);
+  expect(errores).toEqual([]);
+});

@@ -349,6 +349,7 @@ function impV2Review(session) {
     "se puede deshacer",
   ].filter(Boolean).join(" · ");
   const warnings = [
+    session.fileMeta.aviso || "",
     session.fileMeta.repeated ? `Ya importaste un fichero con el mismo contenido (${session.fileMeta.repeated.fileName}).` : "",
     summary.closedMonths.length ? `Toca ${summary.closedMonths.length} ${summary.closedMonths.length === 1 ? "mes ya firmado" : "meses ya firmados"}: sus reales no cambian.` : "",
   ].filter(Boolean).map((text) => `<p class="mov-v2-meta is-warn">${escapeHtml(text)}</p>`).join("");

@@ -5823,11 +5823,11 @@ function rowsFromMovementSheet(workbook, sheetName, sourceRank) {
     .map((row) => {
       const date = isoFromWorkbookValue(row.Fecha);
       const amount = parseAmount(row.Importe);
-      if (!date || amount === null || (!row.Movimiento && !amount)) return null; // con importe y sin concepto es un cargo: entra, como en el CSV
+      const [concepto, masDatos] = [row.Movimiento, row["Más datos"] || row["Mas datos"]].map((v) => String(v || "").trim()); // sin concepto, solo es un cargo si hay columna Movimiento, importe y fecha de verdad (no «TOTAL»)
+      if (!date || amount === null || (!concepto && (!amount || !("Movimiento" in row) || !/^\d{4}-\d{2}-\d{2}$/.test(date)))) return null;
       const transaction = {
-        date,
-        valueDate: isoFromWorkbookValue(row["Fecha valor"]) || date,
-        movement: String(row.Movimiento || row["Más datos"] || row["Mas datos"] || "(sin concepto)"),
+        date, valueDate: isoFromWorkbookValue(row["Fecha valor"]) || date,
+        movement: concepto ? String(row.Movimiento) : masDatos || "(sin concepto)",
         details: String(row["Más datos"] || row["Mas datos"] || ""),
         amount: round2(amount),
         balance: parseAmount(row.Saldo),

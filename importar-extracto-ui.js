@@ -521,6 +521,19 @@ function datosImportarShowStep1Note(message, isWarning) {
   note.classList.toggle("is-warn", Boolean(isWarning));
 }
 
+// El CSV ya lo avisa en su panel de lectura; el Excel no tiene ese panel.
+function datosImportarAvisoExcel(transactions, sinFecha) {
+  const n = transactions.filter((row) => row.movement === "(sin concepto)").length;
+  const ejemplos = sinFecha.slice(0, 3).map((row) => `«${row.date} · ${row.movement} · ${money(row.amount, true)}»`).join(", ");
+  return [
+    n ? `${n} ${n === 1 ? "fila sin concepto: se importa" : "filas sin concepto: se importan"} como «(sin concepto)»; el importe es real.` : "",
+    sinFecha.length ? `${sinFecha.length} ${sinFecha.length === 1 ? "fila con fecha no reconocida: no se importa" : "filas con fecha no reconocida: no se importan"} (${ejemplos}${sinFecha.length > 3 ? "…" : ""}).` : "",
+  ].filter(Boolean).join(" ");
+}
+function datosImportarFechaValida(row) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(row.date) && !Number.isNaN(Date.parse(row.date));
+}
+
 async function handleDatosImportarFile(event) {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -528,6 +541,7 @@ async function handleDatosImportarFile(event) {
   const isExcel = /\.(xlsx|xls)$/i.test(file.name);
   if (isExcel) extractoPerfilesOlvidar();
   let transactions = [];
+  let sinFecha = [];
   try {
     if (isExcel) {
       if (!(await window.xlsxReady())) {
@@ -535,7 +549,9 @@ async function handleDatosImportarFile(event) {
         return;
       }
       const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
-      transactions = loadTransactionsFromWorkbook(workbook);
+      const leidas = loadTransactionsFromWorkbook(workbook);
+      transactions = leidas.filter(datosImportarFechaValida);
+      sinFecha = leidas.filter((row) => !datosImportarFechaValida(row) && row.amount); // totales y fechas ilegibles: se avisan; una cabecera repetida (0 €), no
     } else {
       const lectura = extractoPerfilesLeer(file, new Uint8Array(await file.arrayBuffer()), globalThis.FinanceCanonicalStatementProfiles);
       transactions = movementsFromStatementRows(lectura.transactions);
@@ -576,6 +592,7 @@ async function handleDatosImportarFile(event) {
       fileName: file.name,
       sourceLabel: file.name,
       hash,
+      ...(isExcel ? { aviso: datosImportarAvisoExcel(transactions, sinFecha) } : {}),
       repeated: repeated ? { fileName: repeated.fileName, appliedAt: repeated.appliedAt } : null,
       ...(previous?.fileMeta?.fileName === file.name && previous.fileMeta.bankAccount ? { bankAccount: previous.fileMeta.bankAccount } : {}),
     },
@@ -643,7 +660,7 @@ function datosImportarStep1Markup() {
   return `<div class="e19-card datos-importar-file-summary">
     <strong>${escapeHtml(session.fileMeta.fileName)}</strong>
     <p class="e19-kpi-note">Formato reconocido · ${session.rows.length} ${session.rows.length === 1 ? "movimiento" : "movimientos"} · del ${escapeHtml(formatIsoDate(summary.from))} al ${escapeHtml(formatIsoDate(summary.to))}.</p>
-    ${repeatedNote}${closedNote}
+    ${repeatedNote}${closedNote}${session.fileMeta.aviso ? `<p class="e19-kpi-note is-warn">${escapeHtml(session.fileMeta.aviso)}</p>` : ""}
     <div id="extractoParecidoBanda">${typeof extractoParecidoHtml === "function" ? extractoParecidoHtml(session.fileMeta.bankAccount || "", session.fileMeta.fileName) : ""}</div>
     ${typeof datosImportarQueCambiaHtml === "function" ? datosImportarQueCambiaHtml(session, summary) : ""}
     <label class="datos-importar-account-select">
