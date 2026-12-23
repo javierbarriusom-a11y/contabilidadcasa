@@ -179,6 +179,11 @@ test("deshacer no borra lo que haya llegado después, y desde el Laboratorio en 
   await page.getByRole("button", { name: "Deshacer" }).click();
   expect(await vinculos(page)).toEqual(nube);
   await expect(hueco(page), "a la vista, no solo para el lector de pantalla").toContainText("No se ha deshecho: las confirmaciones han cambiado después.");
+  // Con el aviso a la vista, un error del formulario sale en su sitio y se anuncia.
+  await page.evaluate(() => { seguroIncluidoAbierto = "hogar|2027-03"; scenarioSettings.vencimientoVinculos.vinculos = []; seguroIncluidoPintar(document); });
+  await hueco(page).getByRole("button", { name: "Es este pago" }).click();
+  await expect(hueco(page).getByRole("alert")).toHaveText("Elegid cuál de los pagos es.");
+  await page.evaluate((v) => { seguroIncluidoAbierto = ""; scenarioSettings.vencimientoVinculos = v; seguroIncluidoPintar(document); }, nube);
   await page.evaluate(() => { laboratorioReadOnlySession = "plan"; });
   await hueco(page).getByRole("button", { name: "Quitar la confirmación" }).click();
   expect(await vinculos(page), "solo lectura").toEqual(nube);

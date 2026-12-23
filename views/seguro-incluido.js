@@ -123,7 +123,7 @@ function seguroIncluidoPintar(caja) {
 function seguroIncluidoElegir(event) {
   const radio = event.target;
   const caja = event.currentTarget;
-  caja.querySelector(".mpg-seguro-error").hidden = true;
+  caja.querySelector('[role="alert"]').hidden = true;
   if (radio.type !== "radio") return;
   const nota = caja.querySelector("[data-seguro-propuesta]");
   const { cuenta, visto } = radio.dataset;
@@ -184,7 +184,7 @@ function seguroIncluidoClic(event) {
   const radio = caja.querySelector("input[type=radio]:checked");
   const cuenta = caja.querySelector("[data-seguro-cuenta]").value;
   const fallo = (texto) => {
-    const error = caja.querySelector(".mpg-seguro-error");
+    const error = caja.querySelector('[role="alert"]');
     error.textContent = texto;
     error.hidden = false;
   };
