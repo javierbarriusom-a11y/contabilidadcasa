@@ -120,9 +120,15 @@ function datosImportarDuplicateCandidates(transaction, existingTransactions, win
   const amount = round2(transaction.amount);
   const base = typeof importarRepetidosBase === "function" ? importarRepetidosBase : transactionIdentity; // sin el número de copia
   const ownIdentity = base(transaction);
+  // Hasta el 23/12/2026, un Excel con la fecha en texto y hora se guardaba con el día y el mes cambiados (5 de enero → 1 de mayo; en Madrid, a veces el día antes).
+  // Mismo concepto, importe y saldo en esa fecha: es el mismo cargo mal fechado, así que se pregunta aunque quede fuera de la ventana.
+  const [year, month, day] = String(transaction.date).split("-");
+  const cruzada = (existing) => Number(day) <= 12 && existing.balance != null && transaction.balance != null && round2(existing.balance) === round2(transaction.balance)
+    && existing.movement === transaction.movement && daysBetweenIsoDates(existing.date, `${year}-${day}-${month}`) <= 1;
   if (context.existingIdentities?.has(ownIdentity)) return [];
   return (existingTransactions || []).filter((existing) => {
-    if (round2(existing.amount) !== amount || daysBetweenIsoDates(existing.date, transaction.date) > windowDays) return false; // lo barato, primero
+    if (round2(existing.amount) !== amount) return false; // lo barato, primero
+    if (daysBetweenIsoDates(existing.date, transaction.date) > windowDays && !cruzada(existing)) return false;
     const identity = base(existing);
     return identity !== ownIdentity && !context.fileIdentities?.has(identity);
   });

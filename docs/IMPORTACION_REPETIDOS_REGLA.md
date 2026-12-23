@@ -66,6 +66,8 @@ La pantalla da los importes ya redondeados a céntimos, así que los casos «no 
 
 ## Pendiente
 
+- **Cargos guardados con la fecha mal leída** (Excel con la fecha en texto y hora o puntos, antes del 23/12/2026): no se corrigen solos. Al reimportar se pregunta
+  «¿Duplicado de…?» si coinciden concepto, importe y saldo; sin saldo no se detecta y se duplicarían. Para corregirlos: contestar «No es duplicado» y borrar el viejo.
 - **El libro completo** (Registrar clásico) aparta las filas sin fecha válida, pero no dice cuántas.
 - **Una clasificación de «(sin concepto)» vale para todos los que no traen concepto**, porque la regla usa el concepto. Ya pasaba con el CSV.
 - **Parecidos no idénticos** (otra fecha, otro saldo): siguen con la pregunta de siempre.

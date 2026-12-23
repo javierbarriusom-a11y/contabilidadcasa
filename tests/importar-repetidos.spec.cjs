@@ -344,3 +344,14 @@ test("un Excel en el que ninguna fecha se reconoce lo dice y no rompe nada", asy
   await expect(page.getByText("1 fila con fecha no reconocida: no se importa («32/01/2027 · LUZ REPX").filter({ visible: true }).first()).toBeVisible();
   expect(errores).toEqual([]);
 });
+
+test("un cargo que se guardó con el día y el mes cambiados: al reimportarlo se pregunta, no se duplica en silencio", async ({ page }) => {
+  await abrir(page);
+  await cargar(page, [["01/05/2027", "LUZ REPX", "-40,00", "960,00"]], "CaixaBank", true);
+  await importar(page);
+  await cargar(page, [["05/01/2027", "LUZ REPX", "-40,00", "960,00"]], "CaixaBank", true);
+  await expect(v2(page)).toContainText("¿Duplicado de");
+  await expect(boton(page)).toBeDisabled();
+  await cargar(page, [["05/01/2027", "LUZ REPX", "-40,00", "920,00"]], "CaixaBank", true);
+  await expect(boton(page), "con otro saldo es otro cargo").toBeEnabled();
+});
