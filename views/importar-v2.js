@@ -75,21 +75,21 @@ function impV2MarkSafeDuplicates(session) {
   return changed;
 }
 
-function impV2NeedsDecision(row) {
-  return !row.duplicateDecision && (Boolean(row.capturePair) || (row.duplicates || []).length > 0);
+function impV2NeedsDecision(row, plan) {
+  return !(plan && importarRepetidosSinDuplicado(plan, row)) && !row.duplicateDecision && (Boolean(row.capturePair) || (row.duplicates || []).length > 0);
 }
 
 function impV2Counts(session) {
   const rows = session.rows;
   const included = datosImportarIncludedTransactions(rows);
-  const discarded = rows.filter((row) => row.duplicateDecision === "duplicado").length;
-  const pending = rows.filter(impV2NeedsDecision).length;
+  const plan = importarRepetidosPlan(rows);
+  const discarded = rows.filter((row) => row.duplicateDecision === "duplicado").length + plan.fuera.size;
+  const pending = rows.filter((row) => impV2NeedsDecision(row, plan)).length;
   // Las filas idénticas a otras ya guardadas (el mes entero importado otra vez) no son duplicados por decidir: se funden
   // sin repetirse. Se cuentan aparte y no van a la bandeja otra vez (ensayo del cierre, 29/10/2026).
   const yaGuardados = new Set((baseData?.transactions || []).map(transactionIdentity));
   const yaEstaban = included.filter((transaction) => yaGuardados.has(transactionIdentity(transaction))).length;
-  const plan = importarRepetidosPlan(rows);
-  const withoutPartida = rows.filter((row) => !plan.fuera.has(row) && row.duplicateDecision !== "duplicado" && row.duplicateDecision !== "misma" && row.prior?.status !== "regla-previa" && !yaGuardados.has(transactionIdentity(importarRepetidosConNumero(plan, row)))).length;
+  const withoutPartida = rows.filter((row) => !plan.fuera.has(row) && row.duplicateDecision !== "duplicado" && row.duplicateDecision !== "misma" && impV2Prior(row, plan)?.status !== "regla-previa" && !yaGuardados.has(transactionIdentity(importarRepetidosConNumero(plan, row)))).length;
   return { repetidos: plan, included: included.length, nuevos: included.length - yaEstaban, yaEstaban, discarded, pending, withoutPartida };
 }
 
@@ -226,10 +226,18 @@ function impV2Cuadre(session) {
   return { status: "cuadra", initial, final, movements: round2(final - initial), from: first.date, to: last.date };
 }
 
+// La partida puesta a un movimiento concreto es suya, no de su copia: para las copias se mira con su número.
+function impV2Prior(row, plan) {
+  return (plan?.numero.get(row) || 1) > 1 ? datosImportarPriorClassification(importarRepetidosConNumero(plan, row)) : row.prior;
+}
+
 function impV2State(row, plan) {
   const tx = row.transaction;
   if (plan?.fuera.has(row)) return { kind: "dup", text: "repetido en el extracto: se guarda solo uno" };
-  if (plan?.dudosas.includes(row) && row.repetido !== "distintos") return row.repetido ? { kind: "dup", text: "ya lo tenías" } : { kind: "duda", text: "igual que uno guardado: decide en «¿Ya los tienes?»" };
+  if (plan?.dudosas.includes(row) && row.repetido !== "distintos" && !(row.capturePair && !row.duplicateDecision)) {
+    if (!row.repetido) return { kind: "duda", text: "igual que uno guardado: decide en «¿Ya los tienes?»" };
+    if (plan.previa.has(row)) return { kind: "dup", text: "ya lo tenías" };
+  }
   if (row.capturePair) {
     if (row.duplicateDecision === "misma") return { kind: "dup", text: "la misma compra que anotaste: se queda la del banco" };
     if (!row.duplicateDecision) return { kind: "duda", text: "¿Es la misma compra que anotaste a mano?", options: [["misma", "Es la misma"], ["distinto", "Son distintas"]] };
@@ -240,7 +248,8 @@ function impV2State(row, plan) {
       return { kind: "duda", text: `¿Duplicado de «${movementDisplayName(other)}» del ${impV2ShortDate(other.date)}?`, options: [["duplicado", "Es duplicado"], ["distinto", "Son distintos"]] };
     }
   }
-  if (row.prior?.status === "regla-previa" && row.prior.mapping) return { kind: "ok", text: displayLabelForRow(row.prior.mapping.row) };
+  const prior = impV2Prior(row, plan);
+  if (prior?.status === "regla-previa" && prior.mapping) return { kind: "ok", text: displayLabelForRow(prior.mapping.row) };
   return { kind: "bandeja", text: Number(tx.amount) ? "sin partida: a la bandeja" : "importe 0" };
 }
 
@@ -325,7 +334,7 @@ function impV2Review(session) {
   const cuadre = impV2Cuadre(session);
   const summary = datosImportarFileSummary(session.rows.map((row) => row.transaction), session.fileMeta.sourceLabel);
   const porDecidir = counts.repetidos.pendientes;
-  const espera = (row) => Number(impV2NeedsDecision(row) || (!row.repetido && counts.repetidos.dudosas.includes(row)));
+  const espera = (row) => Number(impV2NeedsDecision(row, counts.repetidos) || (!row.repetido && counts.repetidos.dudosas.includes(row)));
   const ordered = session.rows.slice().sort((a, b) => espera(b) - espera(a) || String(b.transaction.date).localeCompare(String(a.transaction.date)));
   const shown = impV2ShowAll ? ordered : ordered.slice(0, IMP_V2_PREVIEW);
   const more = !impV2ShowAll && ordered.length > IMP_V2_PREVIEW ? `<button type="button" class="imp-v2-link imp-v2-todas" data-imp-v2-todas>Ver las ${ordered.length}</button>` : "";
@@ -494,7 +503,7 @@ function importarV2Render() {
   // XDA-03: lo leído del texto pegado de un PDF (o por qué no se pudo leer), encima de su revisión o de las fuentes.
   const avisoPdf = globalThis.FinanceExtractoPdf?.avisoHtml?.(datosImportarLastResult ? { fileMeta: {} } : datosImportarSession) || "";
   root.innerHTML = `${impV2Header()}${globalThis.FinanceBuzon?.htmlAviso?.() || ""}${avisoPdf}${body}${impV2ClassicButton()}`;
-  if (datosImportarSession && !datosImportarLastResult) importarRepetidosEnlazar(root, importarV2Render);
+  if (datosImportarSession && !datosImportarLastResult) importarRepetidosEnlazar(root);
   root.hidden = false;
   article?.classList.add("imp-v2-pintado");
 }

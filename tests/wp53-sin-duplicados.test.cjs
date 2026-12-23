@@ -267,7 +267,7 @@ test("cableado: app.js usa el motor en la sesión y en el borrador, sustituye de
   assert.equal((app.match(/globalThis\.FinanceCanonicalCaptureDedupe/g) || []).length, 2);
   assert.match(app, /if \(row\.capturePair\) return capturaDuplicadosRowMarkup\(row\)/);
   const apply = app.slice(app.indexOf("function datosImportarApply("));
-  assert.ok(apply.indexOf("const beforeState") < apply.indexOf("capturaDuplicadosAplicar(rows)"), "la sustitución va después de la foto «antes»");
+  assert.ok(apply.indexOf("const beforeState") < apply.indexOf("capturaDuplicadosAplicar(rows"), "la sustitución va después de la foto «antes»");
   assert.ok(apply.indexOf("capturaDuplicadosAplicar(rows)") < apply.indexOf("saveMovementMappings()"), "y antes de guardar las reglas");
   assert.ok(apply.indexOf("capturaDuplicadosAplicar(rows)") < apply.indexOf("const afterState"), "y dentro del lote reversible");
   // El «antes» del lote guarda la REFERENCIA de movementMappings: hay que copiarla antes de añadir reglas, o deshacer no las quita.

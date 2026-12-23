@@ -106,6 +106,7 @@ function baseSandbox({ transactions = [], mappings = {}, ignored = {}, closedMon
     extractFunction("datosImportarClearDraft"),
     extractFunction("daysBetweenIsoDates"),
     extractFunction("datosImportarDuplicateCandidates"),
+    extractFunction("datosImportarContexto"),
     extractFunction("duplicateWindowDays"),
     extractFunction("movementKindFromAmount"),
     extractFunction("movementMappingKey"),

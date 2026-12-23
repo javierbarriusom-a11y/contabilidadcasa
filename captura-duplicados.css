@@ -76,6 +76,11 @@
   margin-top: 20px;
 }
 
+.imp-rep p,
+.imp-rep li {
+  overflow-wrap: anywhere;
+}
+
 .imp-rep-lista {
   display: grid;
   gap: 14px;

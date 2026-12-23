@@ -30,7 +30,7 @@ Hoy ya muestra liquidez y acceso a saldos. Movimientos ya tiene búsqueda, filtr
 
 ## Entregas restantes
 
-Corte 20/12/2026 en 50b026c1, tras #890. Lo hecho se comprueba contra el código y PROJECT_STATE.md. Ninguna fila abre número N. Si hay discrepancia o redundancia, se consulta al propietario y se mantiene el comportamiento vigente. El orden es una propuesta de Claude. Codex decide el orden final en #854.
+Corte 20/12/2026 en 50b026c1, tras #890; PV-3 y PV-8 al 23/12. Lo hecho se comprueba contra el código y PROJECT_STATE.md. Ninguna fila abre número N. Si hay discrepancia o redundancia, se consulta al propietario y se mantiene el comportamiento vigente. El orden es una propuesta de Claude. Codex decide el orden final en #854.
 
 ### Estado de las piezas PV
 
@@ -38,12 +38,12 @@ Corte 20/12/2026 en 50b026c1, tras #890. Lo hecho se comprueba contra el código
 |---|---|---|
 | PV-1 | Parcial. Almacén y motor (#860, #862). «Llegará tarde» hasta el día 10 del mes siguiente (#882). | Hoja de acciones en Agenda, que diseña Codex. Mover a otro mes desde «Solo esta vez». Alcance N77 y validación del importe individual. |
 | PV-2 | Hecha (#857). | Nada. |
-| PV-3 | Parcial (#861, #863, #882). | Respuestas de llegada en Agenda: importe previsto u otro y «no llegará este mes». |
+| PV-3 | Parcial (#861, #863, #882). | Registrar desde la Agenda, por el importe previsto u otro: hecho (#908, #909). Falta la impresión de uso del propietario. |
 | PV-4 | Sin construir. | El «sí» del propietario con la tabla de N166. Cambia cifras. |
 | PV-5 | Hecha en #888, voluntaria (solo con ?v3=1). | Uso con datos del hogar y paso fuera de la bandera. |
 | PV-6 | Hecha en #883, voluntaria (solo con ?v3=1). | Cobros estimados, acceso desde Hoy y Control, «saltar» persistente y plegado de N164. Decide el propietario. |
 | PV-7 | Sin construir. | Depende de PV-2 y PV-3. |
-| PV-8 | Sin construir. | Sin dependencia bloqueante. |
+| PV-8 | Parcial. Diagnóstico y clasificador de solo lectura (#910-#912), con el contrato A. | El vínculo entre vencimiento y pago, y su pantalla. |
 | PV-9 | Sin construir. | Toca app.js (ARQ-4). Consultar antes. |
 | PV-10 | Sin construir. | Solo si PV-1 sale bien en uso. |
 

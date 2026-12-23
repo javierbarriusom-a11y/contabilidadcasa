@@ -102,13 +102,13 @@ test("uno a uno: cada cargo con su respuesta, y deshacer devuelve lo de antes", 
   await cargar(page, [LUZ, AGUA], "Mediolanum");
   const duda = tarjeta(page, "dudosas");
   await duda.getByRole("button", { name: /decidir uno a uno/ }).click();
-  await duda.locator("li", { hasText: "LUZ" }).getByRole("button", { name: "Es otro" }).click();
+  await duda.locator("li", { hasText: "LUZ" }).getByRole("button", { name: /^Es otro/ }).click();
   await expect(duda.locator("h3 + span")).toHaveText("1 por decidir");
   await expect(v2(page).locator("#importarV2Bloqueo")).toHaveText("No se puede importar todavía: 1 cargo por decidir.");
-  await duda.locator("li", { hasText: "AGUA" }).getByRole("button", { name: "Es el mismo" }).click();
+  await duda.locator("li", { hasText: "AGUA" }).getByRole("button", { name: /^Es el mismo/ }).click();
   await expect(duda.locator("h3 + span")).toHaveText("decidido");
   await importar(page);
-  expect(await guardados(page)).toEqual(["AGUA Mediolanum 1", "LUZ CaixaBank 1", "LUZ Mediolanum 2"]);
+  expect(await guardados(page)).toEqual(["AGUA CaixaBank 1", "LUZ CaixaBank 1", "LUZ Mediolanum 2"]);
   await v2(page).locator("[data-imp-v2-deshacer]").click();
   await page.locator("dialog[open], [role=dialog]").getByRole("button", { name: /Deshacer/ }).click();
   await expect.poll(() => guardados(page)).toEqual(["AGUA CaixaBank 1", "LUZ CaixaBank 1"]);
@@ -167,4 +167,99 @@ test("a 390 px las dos tarjetas caben y se deciden con el teclado", async ({ pag
   await page.keyboard.press("ArrowDown");
   await expect(tarjeta(page, "dudosas").getByRole("radio", { name: /Son otros/ })).toBeChecked();
   await expect(tarjeta(page, "dudosas").getByRole("radio", { name: /Son otros/ })).toBeFocused();
+});
+
+// ---- Casos hallados en la revisión independiente del 23/12/2026 -----------------------------------------------------------------------------
+const responder = (page, nombre) => tarjeta(page, "dudosas").getByRole("radio", { name: nombre }).check();
+const boton = (page) => v2(page).locator("[data-imp-v2-importar]");
+
+test("una guardada con saldo y otra sin él: reimportar el mismo fichero no añade un tercero", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page);
+  await cargar(page, [[...CAFE, "100,00"]], "CaixaBank", true);
+  await importar(page);
+  await cargar(page, [CAFE, CAFE]);
+  await v2(page).getByRole("button", { name: "Son distintos" }).click();
+  await importar(page);
+  expect((await guardados(page)).length).toBe(2);
+  await cargar(page, [CAFE, CAFE]);
+  await responder(page, /Es el mismo/);
+  await expect(tarjeta(page, "dudosas")).toContainText("No se añade.");
+  await importar(page);
+  expect((await guardados(page)).length).toBe(2);
+});
+
+test("la compra anotada a mano da su partida al cargo que se importa, no al igual del otro banco", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page);
+  await cargar(page, [LUZ]);
+  await importar(page);
+  await page.evaluate(() => {
+    const id = "anotada-ficticia";
+    customPlanningRows.push({ id, custom: true, kind: "expense", sectionName: baseData.monthlyPlanning.months[0].expenseSections?.[0]?.name || "Gastos", label: "Luz anotada", monthKey: "2027-01", plannedValue: 40 });
+    recordCaptureLog({ rowId: id, monthKey: "2027-01", date: "2027-01-06", concept: "LUZ", amount: -40 });
+  });
+  await cargar(page, [LUZ], "Mediolanum");
+  await responder(page, /Es otro/);
+  await v2(page).getByRole("button", { name: "Es la misma" }).click();
+  await importar(page);
+  expect(await page.evaluate(() => baseData.transactions.filter((t) => /LUZ REPX/.test(t.movement)).map((t) => `${t.account} ${movementMappings[transactionIdentity(t)]?.rowKey || "-"}`).sort())).toEqual(["CaixaBank -", "Mediolanum expense|anotada-ficticia"]);
+});
+
+test("ninguna pregunta oculta bloquea: captura distinta que ya estaba, y «solo uno» con un parecido de otro día", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  await page.evaluate(() => { baseData = { ...baseData, transactions: [...baseData.transactions, { date: "2027-01-05", valueDate: "2027-01-05", month: "2027-01", movement: "Cafeteria repx", details: "Creado desde la barra", amount: -3.2, balance: null, category: "", source: "manual-quick-capture" }] }; });
+  await cargar(page, [CAFE]);
+  await v2(page).getByRole("button", { name: "Son distintas" }).click();
+  await importar(page);
+  await cargar(page, [CAFE]);
+  await responder(page, /Es el mismo/);
+  await v2(page).getByRole("button", { name: "Son distintas" }).click();
+  await expect(boton(page)).toBeEnabled();
+
+  await cargar(page, [["09/01/2027", "GIMNASIO REPX", "-24,50"]]);
+  await importar(page);
+  const otroDia = ["10/01/2027", "GIMNASIO REPX", "-24,50"];
+  await cargar(page, [otroDia, otroDia]);
+  await tarjeta(page, "identicos").getByRole("radio", { name: /Guardar solo uno/ }).check();
+  await v2(page).getByRole("button", { name: "Son distintos" }).click();
+  await expect(boton(page)).toHaveText("Importar 1 movimiento");
+  await expect(boton(page)).toBeEnabled();
+});
+
+test("si el propio banco ya tiene el suyo, el del otro no se toca ni explica nada, con y sin saldo", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page);
+  const BIZUM = ["05/01/2027", "BIZUM REPX", "-10,00", "90,00"];
+  await cargar(page, [BIZUM], "CaixaBank", true);
+  await importar(page);
+  await cargar(page, [BIZUM], "Mediolanum", true);
+  await responder(page, /Es otro/);
+  await importar(page);
+  // Cargo, devolución y el mismo cargo otra vez: el tercero deja el mismo saldo que el primero y es nuevo.
+  await cargar(page, [BIZUM, ["05/01/2027", "DEVOLUCION REPX", "10,00", "100,00"], BIZUM], "CaixaBank", true);
+  await expect(tarjeta(page, "dudosas")).toHaveCount(0);
+  await importar(page);
+  expect(await guardados(page)).toEqual(["BIZUM CaixaBank 1", "BIZUM CaixaBank 3", "BIZUM Mediolanum 2", "DEVOLUCION CaixaBank 1"]);
+
+  await cargar(page, [LUZ]);
+  await importar(page);
+  await cargar(page, [LUZ], "Mediolanum");
+  await responder(page, /Es otro/);
+  await importar(page);
+  await cargar(page, [LUZ, LUZ], "Mediolanum");
+  await expect(tarjeta(page, "dudosas")).toContainText("Se añade solo el que sobra: -40");
+  await responder(page, /Son los mismos/);
+  await importar(page);
+  expect((await guardados(page)).filter((t) => /LUZ/.test(t))).toEqual(["LUZ CaixaBank 1", "LUZ Mediolanum 2", "LUZ Mediolanum 3"]);
+});
+
+test("volver a importar sin elegir cuenta no borra la que tenía", async ({ page }) => {
+  await abrir(page);
+  await cargar(page, [[...LUZ, "960,00"]], "CaixaBank", true);
+  await importar(page);
+  await cargar(page, [[...LUZ, "960,00"]], "", true);
+  await importar(page);
+  expect(await guardados(page)).toEqual(["LUZ CaixaBank 1"]);
 });

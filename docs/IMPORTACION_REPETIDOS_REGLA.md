@@ -54,10 +54,14 @@ mientras quede una duda, una fila no válida o una suma inexacta.
 2. **Cuándo no se pregunta.** Si la fila guardada y la del extracto traen saldo y es el mismo, son la misma operación, salvo que sus cuentas se contradigan.
    Es un criterio de dirección de producto: sin él, volver a importar un mes preguntaría por todas sus filas.
 3. **Cuándo se pregunta.** Fila idéntica sin saldo, o con el mismo saldo en otra cuenta. La app no acredita cuentas ni extractos completos: esas dos vías de la
-   tabla no se usan todavía.
-4. **Una guardada explica una sola fila.** Vale también para el descarte automático de duplicados.
+   tabla no se usan todavía. La pregunta es solo por las filas que el saldo no explica.
+4. **Si la cuenta del extracto ya tiene alguno guardado,** los iguales de otro banco no cuentan. **Una que ya estaba no cambia de cuenta;** si no tenía, toma la del extracto.
+   Si hay más filas iguales que guardadas iguales, las que sobran se comparan también con las parecidas, como cualquier otra fila.
 5. **«Posible duplicado»** no avisa de una copia que se decidió conservar.
-6. **La respuesta** se guarda con el extracto a medias y sobrevive a recargar.
+6. **Cada guardada descarta sola una fila como mucho.** Si queda otra parecida, se pregunta.
+7. **La respuesta** se guarda con el extracto a medias y sobrevive a recargar.
+
+La pantalla da los importes ya redondeados a céntimos, así que los casos «no válida», «contradictoria» y «sin comparar» de la regla no se dan desde ella.
 
 ## Pendiente
 

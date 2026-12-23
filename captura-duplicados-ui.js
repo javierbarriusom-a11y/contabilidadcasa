@@ -102,7 +102,8 @@ function capturaDuplicadosRowMarkup(row) {
 
 // En el paso de confirmar: sustituye cada captura por su fila del banco. Va DENTRO del lote reversible: «Deshacer» devuelve la captura.
 // Devuelve cuántas capturas se han sustituido.
-function capturaDuplicadosAplicar(rows) {
+// `identidadDe`: la identidad con la que se guarda cada fila (la copia de un cargo repetido lleva número).
+function capturaDuplicadosAplicar(rows, identidadDe = (row) => transactionIdentity(row.transaction)) {
   let replaced = 0;
   const removeIdentities = new Set();
   rows.forEach((row) => {
@@ -112,7 +113,7 @@ function capturaDuplicadosAplicar(rows) {
       removeIdentities.add(pair.identity);
     } else {
       // La partida anotada recibe esta fila del banco: su real pasa a ser lo que dice el extracto (applyMovementMappingsToActuals).
-      movementMappings = { ...movementMappings, [transactionIdentity(row.transaction)]: { kind: "expense", rowKey: pair.rowKey, label: row.transaction.movement || "", updatedAt: new Date().toISOString() } };
+      movementMappings = { ...movementMappings, [identidadDe(row)]: { kind: "expense", rowKey: pair.rowKey, label: row.transaction.movement || "", updatedAt: new Date().toISOString() } };
     }
     replaced += 1;
   });
