@@ -268,6 +268,10 @@
     {
       "version": "20261223pv7foto2",
       "sha256": "4a1b8f71639d70bf907095c9c5afe6cf338c8e8ffe5bd9766ed33317d554c42d"
+    },
+    {
+      "version": "20261223elegir",
+      "sha256": "4e04bf597e82510497746d8f5dd13127dcb295ee23983a91904e92ba01c862c5"
     }
   ]
 }

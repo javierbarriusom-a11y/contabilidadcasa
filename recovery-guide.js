@@ -53,5 +53,123 @@
     return activeError && snapshotId !== cloud.snapshotId ? { known: false, snapshotId: null } : cloud;
   }
 
-  return { assessRecovery, shortFingerprint, headAfterLoad, headApplied };
+  // ── Qué hay solo en cada versión (diseño del 23/12/2026) ─────────────────────────────────────────────────────────────────────────────
+  // Sin una versión común con la que comparar no se sabe si algo es nuevo en un lado o se borró en el otro: se dice «solo está aquí» y nada más.
+  const NOMBRES = {
+    projects: "proyectos", debtLiquidations: "decisiones de deuda", debtRoadmapState: "plan de deuda", debtContracts: "contratos de deuda", debtContractOverrides: "contratos de deuda",
+    debtContractCustomEntries: "contratos de deuda", debtContractHiddenExampleIds: "contratos de deuda", budgets: "presupuestos", budgetPartidaOverrides: "presupuestos",
+    budgetSurplusChoices: "presupuestos", balanceSettings: "saldos y cuentas", scenarioSettings: "supuestos y ajustes", savingsPlan: "supuestos y ajustes", movementMappings: "clasificación de movimientos",
+    movementActionTypes: "clasificación de movimientos", deletedPlanningRows: "partidas quitadas", rowLabelOverrides: "nombres de partidas", receiptAttachments: "tickets y facturas",
+    workbookData: "libro de Excel", dataInbox: "bandeja de importación", updateReceipts: "bandeja de importación",
+  };
+  // Se calculan solos o ya se cuentan aparte: decirlos no ayuda a elegir.
+  const DERIVADOS = new Set(["version", "updatedAt", "sourceWorkbook", "canonicalSnapshot", "canonicalLedgerSnapshot", "derivedFingerprint", "canonicalEngineRuns", "canonicalDailyEngineRuns", "canonicalDecisionRun", "customPlanningRows",
+    "seriesOverrides", "incomeActuals", "expenseActuals", "importBatches", "monthClosures", "localStores"]);
+  const AUTOMATICOS = new Set(["liquidity-backtest", "foto-mes", "forecast-bridge-snapshots", "control-referencia-original", "pvc6-forecast-snapshots", "pv3-learning-snapshot",
+    "pvc17-health-snapshot", "iv1-valuation-snapshots", "deuda-hitos"]);
+
+  function estable(value) {
+    if (Array.isArray(value)) return `[${value.map(estable).join(",")}]`;
+    if (value && typeof value === "object") return `{${Object.keys(value).filter((k) => value[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${estable(value[k])}`).join(",")}}`;
+    return JSON.stringify(value ?? null);
+  }
+  const vacio = (value) => value === undefined || value === null || value === "" || ["[]", "{}"].includes(estable(value));
+  const distinto = (a, b) => (vacio(a) && vacio(b) ? false : estable(a) !== estable(b));
+  const objeto = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
+  const lista = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : []);
+  const almacen = (value) => { try { return JSON.parse(value); } catch { return value; } };
+  const cuenta = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const nombra = (nombres) => { const n = [...new Set(nombres)]; return n.length > 3 ? `${n.slice(0, 2).join(", ")} y ${n.length - 2} más` : n.join(", "); };
+  const mesTexto = (key) => { const f = new Date(`${key}-15T12:00:00`); return Number.isNaN(f.getTime()) ? String(key) : f.toLocaleDateString("es-ES", { month: "short", year: "numeric" }); };
+
+  /** Los movimientos guardados que hay en `mia` y no en `otra`, contando los repetidos. Sin libro en un lado no se puede decir. */
+  function movimientosSolo(mia, otra) {
+    if (!Array.isArray(mia.workbookData?.transactions) || !Array.isArray(otra.workbookData?.transactions)) return 0;
+    const clave = (t) => estable([t.accountId || "", t.date || "", t.amount ?? null, t.movement || "", t.details || "", t.balance ?? null]);
+    const quedan = new Map();
+    lista(otra.workbookData.transactions).forEach((t) => quedan.set(clave(t), (quedan.get(clave(t)) || 0) + 1));
+    return lista(mia.workbookData.transactions).filter((t) => { const n = quedan.get(clave(t)) || 0; quedan.set(clave(t), n - 1); return n <= 0; }).length;
+  }
+
+  /** Las líneas de `mia` que no están igual en `otra`. `nameFor(serie)`: el nombre de una partida del libro. */
+  function soloEn(mia, otra, nameFor) {
+    const lineas = [];
+    const serie = (row) => `${row.kind}|${row.id}`;
+    const propias = new Map(lista(mia.customPlanningRows).map((row) => [serie(row), row]));
+    const ajenas = new Set(lista(otra.customPlanningRows).map(serie));
+    const nombre = (key) => objeto(mia.rowLabelOverrides)[key] || propias.get(key)?.label || nameFor(key) || "otra partida";
+    const partidas = [...propias.keys()].filter((key) => !ajenas.has(key));
+    if (partidas.length) lineas.push(`${cuenta(partidas.length, "partida", "partidas")}: ${nombra(partidas.map(nombre))}`);
+
+    const importes = new Set();
+    const previstos = (state) => new Map(lista(state.customPlanningRows).map((row) => [`${serie(row)}|${row.monthKey}`, row.plannedValue]));
+    const previstosOtra = previstos(otra);
+    previstos(mia).forEach((valor, key) => { const s = key.slice(0, key.lastIndexOf("|")); if (ajenas.has(s) && distinto(valor, previstosOtra.get(key))) importes.add(s); });
+    Object.entries(objeto(mia.seriesOverrides)).forEach(([key, valor]) => { const s = key.slice(0, key.lastIndexOf("|")); if (!partidas.includes(s) && distinto(valor, objeto(otra.seriesOverrides)[key])) importes.add(s); });
+    if (importes.size) lineas.push(`${cuenta(importes.size, "partida con otro importe", "partidas con otro importe")}: ${nombra([...importes].map(nombre))}`);
+
+    const reales = ["income", "expense"].flatMap((kind) => Object.entries(objeto(mia[`${kind}Actuals`]))
+      .filter(([key, valor]) => distinto(valor, objeto(otra[`${kind}Actuals`])[key])).map(([key]) => `${kind}|${key.slice(0, key.lastIndexOf("|"))}`));
+    if (reales.length) lineas.push(`${cuenta(reales.length, "importe real", "importes reales")}: ${nombra(reales.map(nombre))}`);
+
+    const aplicado = (batch) => batch.status === "applied";
+    const lotesOtra = new Set(lista(otra.importBatches).filter(aplicado).map((batch) => batch.id));
+    const lotes = lista(mia.importBatches).filter((batch) => aplicado(batch) && !lotesOtra.has(batch.id));
+    const filas = lotes.reduce((suma, batch) => suma + (Number(batch.recordCount) || 0), 0);
+    if (lotes.length) lineas.push(`${cuenta(lotes.length, "importación", "importaciones")}${filas ? ` con ${cuenta(filas, "movimiento", "movimientos")}` : ""}`);
+
+    const sueltos = lotes.length ? 0 : movimientosSolo(mia, otra); // con una importación propia ya se han contado
+    if (sueltos) lineas.push(cuenta(sueltos, "movimiento", "movimientos"));
+
+    const cerrados = (state) => new Set(lista(state.monthClosures).filter((c) => c.status === "closed").map((c) => c.monthKey));
+    const cierresOtra = cerrados(otra);
+    const cierres = [...cerrados(mia)].filter((key) => !cierresOtra.has(key)).sort();
+    if (cierres.length) lineas.push(`${cierres.length === 1 ? "Cierre" : "Cierres"} de ${nombra(cierres.map(mesTexto))}`);
+    return lineas;
+  }
+
+  // Los movimientos del libro se cuentan aparte: aquí, lo demás. Un libro sin leer por la app (null) frente a otro sí es una diferencia.
+  const sinMovimientos = (key, value) => (key === "workbookData" && value ? { ...value, transactions: Array.isArray(value.transactions) } : value);
+
+  /** Qué hay solo en cada versión, y en qué más difieren sin poder decir de quién es. `null`: no hay dos versiones que comparar. */
+  function compareVersions(local, cloud, { nameFor = () => "" } = {}) {
+    if (!local || typeof local !== "object" || !cloud || typeof cloud !== "object") return null;
+    const otros = new Set();
+    new Set([...Object.keys(local), ...Object.keys(cloud)]).forEach((key) => { if (!DERIVADOS.has(key) && distinto(sinMovimientos(key, local[key]), sinMovimientos(key, cloud[key]))) otros.add(NOMBRES[key] || "otros datos"); });
+    const a = objeto(local.localStores), b = objeto(cloud.localStores);
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach((key) => { if (distinto(almacen(a[key]), almacen(b[key]))) otros.add(AUTOMATICOS.has(key) ? "registros automáticos" : "respuestas y ajustes"); });
+    return { local: soloEn(local, cloud, nameFor), cloud: soloEn(cloud, local, nameFor), otros: [...otros].sort((x, y) => x.localeCompare(y, "es")) };
+  }
+
+  const escapa = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  /** Lo que enseña el diálogo. Con dos versiones: qué hay solo en cada una. Con cambios pendientes, como siempre. */
+  function dialogView(assessment, { local, cloud, nameFor, canKeepLocal = false } = {}) {
+    const conflicto = assessment.kind === "conflict";
+    const fecha = (value) => (timestamp(value) ? new Date(value).toLocaleString("es-ES", conflicto ? { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" } : undefined) : "Fecha no disponible");
+    const tarjeta = (titulo, cuando, pie) => `<article><span>${titulo}</span><strong>${fecha(cuando)}</strong>${pie}</article>`;
+    if (!conflicto) {
+      return {
+        title: "Hay cambios pendientes de una sesión anterior",
+        summary: "La copia local puede reanudar su sincronización, conservarse sin publicar o compararse con la nube.",
+        comparison: tarjeta("Copia local", assessment.localAt, `<small>Huella ${escapa(assessment.localFingerprint)}</small>`) + tarjeta("Versión de la nube", assessment.remoteAt, `<small>Huella ${escapa(assessment.remoteFingerprint)}</small>`),
+        hint: "Nada se sustituye sin elegir una acción. Descargar la copia local permite conservar ambas versiones.",
+        later: "Continuar con la copia local", useCloud: "Usar la versión de la nube", keepLocal: false,
+      };
+    }
+    let cambios = null;
+    try { cambios = compareVersions(local, cloud, { nameFor }); } catch { /* sin comparación: quedan las fechas */ }
+    const pie = (lineas) => (!cambios ? "" : lineas.length ? `<small>Solo está aquí:</small><ul>${lineas.map((l) => `<li>${escapa(l)}</li>`).join("")}</ul>` : "<small>Nada identificado solo aquí.</small>");
+    const iguales = cambios && !cambios.local.length && !cambios.cloud.length && !cambios.otros.length;
+    const nota = !cloud ? "No se ha podido leer la versión de la nube." : !cambios ? "No se ha podido comparar el contenido de las dos versiones." : iguales ? "Las dos versiones tienen los mismos datos." : cambios.otros.length ? `También difieren en: ${cambios.otros.join(", ")}.` : "";
+    return {
+      title: "Hay dos versiones que necesitan tu decisión",
+      summary: "Este dispositivo y la nube tienen cambios distintos. Hasta que elijas, no se sustituye nada.",
+      comparison: tarjeta("Este dispositivo", assessment.localAt, pie(cambios?.local)) + tarjeta("La nube", assessment.remoteAt, pie(cambios?.cloud)) + (nota ? `<p>${escapa(nota)}</p>` : ""),
+      hint: `${canKeepLocal && cloud ? "Si te quedas con la de este dispositivo, la de la nube sigue en el historial de Ajustes. " : ""}${cloud ? "Si te quedas con la de la nube, lo que solo está aquí se pierde: descarga antes la copia local." : "Descarga la copia local para conservarla."}`,
+      later: "Decidir más tarde", useCloud: "Quedarme con la de la nube", keepLocal: canKeepLocal,
+    };
+  }
+
+  return { assessRecovery, shortFingerprint, headAfterLoad, headApplied, compareVersions, dialogView };
 });
