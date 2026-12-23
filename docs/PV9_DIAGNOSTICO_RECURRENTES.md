@@ -1,32 +1,36 @@
 # PV-9 · Lo que se repite y el plan no cuenta: qué hay ya y qué falta (23/12/2026)
 
-Diagnóstico leído en el código. No construye nada ni cambia cifras. **La mayor parte de PV-9 ya existe**, así que otro detector sería redundante.
+Diagnóstico leído en el código, corregido tras una revisión independiente que encontró cuatro funciones que la primera versión no recogía. No construye nada
+ni cambia cifras. **PV-9 ya está repartida por la app**: otro detector sería redundante.
 
 ## Lo que ya hay
 
 | Dónde | Qué detecta | Qué deja hacer |
 |---|---|---|
-| Movimientos › avisos del extracto (`canonical-statement-anomalies.js`, «Sin partida en el plan») | Un cargo al mes durante 3 meses seguidos, importe con ±10 %, sin clasificar y visto en los últimos 45 días | «Es algo real», «Es normal», «Es normal siempre». **No lleva a ninguna solución** |
-| Movimientos y Análisis › Recibos que se repiten (N19, A16-3) | Recibos mensuales, subidas de precio y cargos no mensuales | Ver, y repetir un cargo como movimiento. No mira el plan |
-| Gasto variable (`canonical-variable-recalibration.js`) | Lo repetido y sin clasificar, para no contarlo como gasto del día a día | Informativo |
+| Movimientos › avisos del extracto, «Sin partida en el plan» (`canonical-statement-anomalies.js`) | Un cargo al mes durante 3 meses seguidos, importe parecido, visto en los últimos 45 días y con al menos dos **sin clasificar** | Tres respuestas («Es algo real», «Es normal», «Es normal siempre»). No lleva al plan |
+| **Plan › Previsión, «¿Me fío de la previsión?»** (N55, `canonical-forecast-contrast.js`) | Cobros y cargos **clasificados** que el plan de esos meses no tenía: «Salen X al mes y el plan no lo cuenta» | Nada en ese caso: «Ajustar» solo toca meses que ya tienen importe |
+| **Plan › Partidas, «Revisión base cero del plan»** (WP-34, plegada) | Partida con 3 meses reales y un importe futuro distinto, también 0 | «Ajustar a X € al mes», en el borrador. Solo si la partida existe en los meses futuros y su importe no lo manda otra cosa |
+| Mapa anual, cargos «cada N meses» (`mapa-pagos-ui.js`) | Los que faltan en algún mes del plan. No los mensuales | Ir a ese mes |
+| Plan, «El año pasado, este mes» (N9) | Cargos del mismo mes del año anterior sin previsto | «Ponerlo en el plan» |
+| Movimientos y Análisis › Recibos que se repiten (N19, A16-3) | Recibos, subidas y cargos no mensuales. No miran el plan | Ver, y repetir un cargo |
 | Deuda › Contratos (N176, `?v3=1`) | Cuotas de contrato fuera del plan | «Añadir al plan…», con el efecto antes de guardar y «Deshacer» |
 
 ## Los huecos reales
 
-1. **Cargo clasificado en una partida que no tiene importe en los próximos meses.** El aviso solo mira lo no clasificado: una vez clasificado, calla, y la
-   previsión sigue sin contarlo. Es el hueco más grave, porque parece resuelto.
-2. **El aviso no ofrece solución.** Hay que ir a Plan › Partidas y crearla a mano.
-3. **Cobros que se repiten** y no están en el plan: no se avisan. Aquí el error va al lado seguro.
-4. **Cargos trimestrales o anuales:** Análisis los ve, pero no los compara con el plan. Los seguros los cubre PV-8.
+1. **La partida tenía importe y deja de tenerlo en los próximos meses.** «¿Me fío de la previsión?» compara con el plan de los meses pasados y dice **«Cuadra»**,
+   aunque la previsión ya no cuente ese cargo. Solo lo vería la revisión base cero, que hay que ir a abrir. Es el más peligroso: una tranquilidad falsa.
+2. **«El plan no lo cuenta» no ofrece solución** en la misma fila.
+3. **Quien clasifica desde el aviso de Movimientos no sabe adónde ir después.** Falta un enlace.
 
-## Propuesta: ampliar el aviso que existe, sin detector nuevo
+## Propuesta: completar «¿Me fío de la previsión?», sin otro aviso
 
-- El mismo aviso cubre también el hueco 1, con otra explicación: está clasificado, pero su partida no tiene importe en los próximos meses.
-- «Añadir al plan…» en ese aviso, con el recorrido de N176: qué partida y qué meses, qué pasa con el mínimo, Aplicar y «Deshacer».
-- Las tres respuestas actuales se conservan. Nada se guarda sin pulsar «Aplicar».
-- **Fuera por ahora:** los huecos 3 y 4, hasta ver si el aviso acierta con datos del hogar.
+- **Hueco 1:** decir «Sale X al mes y el plan deja de contarlo desde [mes]», en lugar de «Cuadra».
+- **Hueco 2:** en las dos situaciones, «Añadir al plan…», con el efecto en el mínimo antes de guardar y «Deshacer» (el recorrido de N176 y N162).
+- **Hueco 3:** un enlace desde el aviso de Movimientos. Se conservan sus tres respuestas.
 
-**Riesgos.** Un cargo puede estar ya en el plan con otra partida y se contaría dos veces: si hay otro pago previsto de importe parecido ese mes, se dice y se
-pide elegir; no se añade solo. Un cargo que ha terminado, como una cuota ya pagada, no debe proponerse sin preguntar hasta cuándo dura.
+**Riesgos.** Que un cargo deje de estar en el plan puede ser correcto: un préstamo que termina o una baja. Por eso se pregunta «¿Ha terminado?» y se recuerda la
+respuesta; nunca se añade solo. Las partidas de deuda, ya vigiladas en Contratos, quedan fuera. Si hay otro pago previsto parecido, se dice, para no contarlo dos veces.
 
-**Decide el propietario:** ampliar el aviso (recomendado), crear una pantalla propia o dejarlo como está. Después aprueba el diseño con capturas.
+**Visto de paso, sin corregir:** con un cargo clasificado y dos sin clasificar, el aviso de Movimientos dice «no está en ninguna partida», y uno sí lo está.
+
+**Decide el propietario:** completar «¿Me fío de la previsión?» (recomendado) o dejarlo como está. Después aprueba el diseño con capturas.
