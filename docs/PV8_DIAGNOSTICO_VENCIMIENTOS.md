@@ -124,6 +124,38 @@ Pedido por Codex en #854 (comentario 7959448025). Solo pruebas y documentación.
 Recomendación de Claude Code: B ahora y C después. La divisa, declarada una vez para todo el plan, no por seguro. Decide Codex y, en lo visible, el
 propietario. Nada de esto se ha construido.
 
+## El vínculo (23/12/2026)
+
+**Divisa.** El propietario ha confirmado que todas las cuentas, seguros y pagos periódicos están en euros («sí, todo está en euros»). Quien prepare los
+datos pasa `EUR` por esa decisión; el clasificador sigue sin suponer ninguna. **Contrato A, sin cambios.** La cuenta se resuelve con C: se propone y el
+hogar la confirma una vez por partida y una vez por seguro.
+
+Funciones puras en `canonical-vencimientos.js`. **Siguen sin cargarse en ninguna pantalla y sin guardar nada.**
+
+| Función | Qué hace |
+|---|---|
+| `leerEstado` | Lee la colección con versión. Nada guardado es vacío; ilegible o de otra versión se rechaza, para no escribir encima. |
+| `proponerCuentas` | Cuenta del último cargo con cuenta elegida al importar. Dos cuentas ese día: ninguna. Proponer no confirma. |
+| `confirmarCuenta` | Pone, cambia o retira la cuenta de una partida o de un seguro, con la propuesta que se vio al confirmar (`visto`: fecha y cuenta). |
+| `vencimientosDeSeguros` | Un vencimiento por aniversario desde el declarado. Prima vacía o cero: importe desconocido. Sin fecha válida sale sin mes, «no comprobable». Si la prima es la de otro año, lleva `estimado`. |
+| `preparar` | Pone divisa y cuentas confirmadas y explica en `dudas` lo que deja de acreditar: que el último cargo sea de otra cuenta o de dos y no sea lo que se vio al confirmar, o un dato propio que contradice al confirmado. Confirmar otra vez resuelve la duda. |
+| `vincular` | Solo si el resultado es `incluido`. No sustituye un vínculo ni reutiliza un movimiento. |
+| `desvincular`, `retirarInvalidos` | Quitan un vínculo, o los que no tienen un extremo válido, y devuelven lo quitado. |
+
+**Para quien las llame**
+
+- `movimientos` es obligatorio: `serie` = `mapping.rowKey`, `fecha` = `date`, `cuenta` = `account` **tal cual**. Nunca `accountId` del libro: ya trae `caixabank`. Sin cargos con fecha posterior a hoy.
+- Para deshacer se repone el estado anterior completo. Volver a vincular exige que siga acreditado y puede no salir.
+- **Dos dispositivos:** va dentro del estado del hogar, como los propios seguros. Si hay dos versiones se elige una entera; los vínculos no se mezclan.
+- `retirarInvalidos` solo a petición del hogar, nunca como limpieza automática. Cambiar la forma de lo guardado exige subir la versión.
+- `vinculosSinOrigen` depende de la ventana: un vínculo de otro año sale ahí y es válido. No se borra.
+- Un «incluido» con `estimado` hay que enseñarlo como tal: la prima es la del último año declarado.
+
+**Límites.** Solo seguros: un objetivo es una meta de ahorro y un cargo «cada N meses» no tiene identificador estable. El vínculo es de un mes, así que el
+año siguiente hay que confirmarlo otra vez. Un seguro en varios pagos no puede quedar `incluido`: el vínculo es con un solo movimiento.
+
+**Falta:** dónde se guarda (con copia, restauración y nube) y la pantalla, que requiere aprobación visual.
+
 ## Decisiones abiertas (propietario)
 
 - Corregir el total del mapa anual, que cambia una cifra visible.
@@ -131,5 +163,5 @@ propietario. Nada de esto se ha construido.
 
 ## Pruebas
 
-`tests/pv8-vencimientos-diagnostico.{test,spec}.cjs` y `tests/pv8-trazado-datos.{test,spec}.cjs`. Las de falsos positivos describen el comportamiento actual,
+`tests/pv8-vinculo.test.cjs`, `tests/pv8-vencimientos-diagnostico.{test,spec}.cjs` y `tests/pv8-trazado-datos.{test,spec}.cjs`. Las de falsos positivos describen el comportamiento actual,
 no lo aprueban: al corregirlo tendrán que cambiar.
