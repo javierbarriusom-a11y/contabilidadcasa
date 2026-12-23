@@ -316,6 +316,10 @@
     {
       "version": "20261223elegir5",
       "sha256": "bc49e8a00095b73239bfcfea9a4620ff46c493f84c8a1ccf0df865117b7c844f"
+    },
+    {
+      "version": "20261223sesion",
+      "sha256": "bff83a63005540ad06def1339e73f0469785912f27a40f50ff291018917b55b2"
     }
   ]
 }

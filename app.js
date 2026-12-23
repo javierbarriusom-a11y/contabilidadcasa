@@ -2611,7 +2611,7 @@ function queueRemoteSave() {
   if (globalThis.FinanceImportarAparte?.activa) return; E18Health?.record("remote-save-requested"); // lo que solo se prepara no se envía
   saveLocalSnapshot();
   scheduleCanonicalRefresh("state-change");
-  if (!remoteUser || !supabaseClient) {
+  if (!remoteUser || !supabaseClient) { nubeSinSesionCambio();
     updateSyncUi("Cambios guardados en este equipo. Inicia sesión para sincronizarlos.", "local");
     return;
   }
@@ -4630,7 +4630,7 @@ async function loadRemoteStateOnce() {
   if (!supabaseClient || !remoteUser) return;
   updateSyncUi("Cargando datos guardados en Supabase...", "cloud");
   const normalizedStore = window.FinanceCanonicalSupabaseStore;
-  const alEmpezar = { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: normalizedStore?.inputsKey(appStatePayload()) };
+  const alEmpezar = { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: nubeSinSesion?.datos || normalizedStore?.inputsKey(appStatePayload()) }; // sin sesión: desde lo que había antes del primer cambio (nube-sin-sesion.js)
   const [legacyResult, headResult, closuresResult] = await Promise.all([
     supabaseClient
       .from("finance_dashboard_states")
@@ -4704,7 +4704,7 @@ async function loadRemoteStateOnce() {
 
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
-  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer); // lo que la app anota sola al pintar no pide guardarse: no es un cambio del hogar
+  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios); if (authoritative.state) nubeSinSesionResuelta(); // lo que la app anota sola al pintar no pide guardarse: no es un cambio del hogar
   if (pedido && authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
     if (!durableResumeRecord && authoritative.cloudHead.known && alEmpezar.datos === normalizedStore?.inputsKey(authoritative.state)) {
       ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();
@@ -4759,7 +4759,7 @@ async function loadRemoteStateOnce() {
     return;
   }
   ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); // nube vacía: este equipo crea la primera revisión
-  await saveRemoteState(true);
+  await saveRemoteState(true); nubeSinSesionResuelta();
 }
 
 async function migrateLegacyRemoteState() {
@@ -5170,7 +5170,7 @@ async function handleResendConfirmation() {
 
 async function handleSyncLogout() {
   if (!supabaseClient) return;
-  await supabaseClient.auth.signOut();
+  await supabaseClient.auth.signOut(); nubeSinSesionEmpezar(); nubeSinSesionGuardar();
   remoteUser = null;
   remoteSaveQueue?.reset();
   remoteSaveQueue = null;
@@ -5187,7 +5187,7 @@ async function setupSupabaseSync() {
   renderSyncPanel();
   if (!supabaseClient) return;
 
-  const { data } = await supabaseClient.auth.getSession();
+  nubeSinSesionEmpezar(); const { data } = await supabaseClient.auth.getSession(); if (!data.session?.user) nubeSinSesionGuardar();
   remoteUser = data.session?.user || null;
   renderSyncPanel();
   if (remoteUser) {
@@ -5210,7 +5210,7 @@ async function setupSupabaseSync() {
       durableResumeRecord = null;
       e8RemoteHistory = { snapshots: [], syncEvents: [] };
     }
-    renderSyncPanel();
+    renderSyncPanel(); if (!remoteUser) { nubeSinSesionEmpezar(); nubeSinSesionGuardar(); }
     if (remoteUser) {
       await readDurableRemoteSave();
       await loadRemoteState();

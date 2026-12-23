@@ -5,11 +5,11 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
-/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento, un `almacen` que se escribe, o lo que la app anota al pintar (`pinta`). */
-async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null } = {}) {
+/** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento, un `almacen` que se escribe, o lo que la app anota al pintar (`pinta`). `sinSesion`: no se reconoce la sesión. `antesDeSesion`: una partida añadida mientras se reconoce. */
+async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null, sinSesion = false, antesDeSesion = null } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
-  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar }) => {
+  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion }) => {
     const nube = (window.__nube = inicial);
     window.__red = true;
     const tabla = (n) => (nube.tablas[n] ||= []);
@@ -61,9 +61,13 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       };
       return q;
     };
+    window.__sesion = { user: { id: "u-ficticio", email: "ficticio@example.com" } };
     supabaseClient = {
       from: consulta, rpc: async () => ({ data: null, error: { message: "sin rpc en la prueba" } }),
-      auth: { getSession: async () => ({ data: { session: { user: { id: "u-ficticio", email: "ficticio@example.com" } } } }), onAuthStateChange: () => ({ data: {} }) },
+      auth: { getSession: async () => {
+        if (antesDeSesion) { customPlanningRows.push(antesDeSesion); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }
+        return { data: { session: sinSesion ? null : window.__sesion } };
+      }, onAuthStateChange: (f) => { window.__cambiaSesion = f; return { data: {} }; } },
     };
     if (editarAlCargar) {
       const store = window.FinanceCanonicalSupabaseStore;
@@ -76,7 +80,7 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { queueRemoteSave(); flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); return leer(...a); } };
     }
     await setupSupabaseSync();
-  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar });
+  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion });
 }
 const leerNube = (page) => page.evaluate(() => window.__nube);
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
@@ -535,4 +539,65 @@ test("abrir otro día y editar durante la carga: la nota diaria no inventa un co
   await expect(dialogo(page)).toBeHidden();
   await enviar(page);
   expect(vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
+});
+
+const marca = (page) => page.evaluate(() => storageGet(storageKey("nube-sin-sesion"), ""));
+
+for (const otro of [false, true]) {
+  test(`sesión caducada: lo editado sin ella, tras cerrar y abrir, ${otro ? "se pregunta si otro equipo publicó" : "se guarda encima si la nube sigue igual"}`, async ({ page }) => {
+    test.setTimeout(240000);
+    let nube = await conAlmacenes(page, {});
+    if (otro) nube = await publicarOtroEquipo(page, nube);
+    await abrir(page, nube, { sinSesion: true });
+    await anadir(page, fila("sin-sesion"));
+    expect((await leerNube(page)).escrituras).toBe(nube.escrituras);
+    await abrir(page, nube, { sinSesion: true }); // otra visita, aún sin sesión: el punto de partida es el de la primera
+    await anadir(page, fila("otra-visita"));
+    await abrir(page, nube);
+    if (otro) {
+      await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+      await expect(page.locator("#startupRecoveryComparison article").nth(0)).toContainText(/2 partidas: Prueba (sin-sesion, Prueba otra-visita|otra-visita, Prueba sin-sesion)/);
+      await enviar(page);
+      expect(vigente(await leerNube(page))).toEqual(vigente(nube));
+      await page.locator("#recoveryKeepLocal").click();
+      await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "otra-visita", "sin-sesion"]);
+    } else {
+      await expect(dialogo(page)).toBeHidden();
+      await enviar(page);
+      expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "otra-visita", "sin-sesion"]);
+    }
+    expect(await marca(page)).toBe("");
+  });
+}
+
+test("abrir sin sesión y no cambiar nada: al volver se aplica la nube sin preguntar", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await nubeDelOtro(page);
+  await abrir(page, nube, { sinSesion: true });
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeHidden();
+  expect(await ids(page)).toEqual(["comun", "solo-otro"]);
+  expect(await marca(page)).toBe("");
+});
+
+test("lo que se cambia antes de que la app reconozca la sesión no se pierde", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await conAlmacenes(page, {});
+  await abrir(page, nube, { antesDeSesion: fila("al-abrir") });
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["al-abrir", "comun"]);
+});
+
+test("la sesión caduca con la app abierta y vuelve: lo editado entre medias se guarda", async ({ page }) => {
+  test.setTimeout(240000);
+  await conAlmacenes(page, {});
+  await page.evaluate(() => window.__cambiaSesion("SIGNED_OUT", null));
+  await anadir(page, fila("entre-medias"));
+  expect(JSON.parse(await marca(page)).cambios).toBe(true);
+  await page.evaluate(() => window.__cambiaSesion("SIGNED_IN", window.__sesion));
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "entre-medias"]);
+  expect(await marca(page)).toBe("");
 });
