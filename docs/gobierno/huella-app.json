@@ -244,6 +244,10 @@
     {
       "version": "20261223sinconcepto2",
       "sha256": "f747ac772ca11038cb20a88885fd3c5610791cab3c8e1e011d70b27a3b18806e"
+    },
+    {
+      "version": "20261223sinconcepto3",
+      "sha256": "5648db9fc9620ac23e5bc9a4fc54558a2dc47559d091ccdfcaf393edd4b5cb59"
     }
   ]
 }

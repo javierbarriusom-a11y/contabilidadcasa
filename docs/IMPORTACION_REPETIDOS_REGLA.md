@@ -66,6 +66,7 @@ La pantalla da los importes ya redondeados a céntimos, así que los casos «no 
 
 ## Pendiente
 
+- **El libro completo** (Registrar clásico) aparta las filas sin fecha válida, pero no dice cuántas.
 - **Una clasificación de «(sin concepto)» vale para todos los que no traen concepto**, porque la regla usa el concepto. Ya pasaba con el CSV.
 - **Parecidos no idénticos** (otra fecha, otro saldo): siguen con la pregunta de siempre.
 - **Una versión antigua de la app en otro dispositivo** no conoce el número y, si importa allí, volvería a unir las copias. Se actualiza al recargar.

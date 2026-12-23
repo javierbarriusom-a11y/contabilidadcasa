@@ -8,18 +8,19 @@ const { codigoApp } = require("./helpers/codigo-app.cjs");
 // Libros .xlsx de verdad (escritos y releídos) con la librería y el lector de la app. Movimientos INVENTADOS.
 const app = codigoApp();
 const funcion = (n) => { const i = app.indexOf(`\nfunction ${n}(`); return app.slice(i, app.indexOf("\n}\n", i) + 3); };
-const context = { window: { XLSX }, classifyTransaction: () => "" };
+const context = { window: { XLSX }, classifyTransaction: () => "", FinanceCanonicalStatementProfiles: require("../canonical-statement-profiles.js") };
 vm.createContext(context);
-vm.runInContext(["parseAmount", "isoFromWorkbookValue", "cellByIndex", "round2", "normalizedText", "rowsFromMovementSheet", "sheetLooksLikeMovementSheet", "loadTransactionsFromWorkbook"].map(funcion).join("\n"), context);
+vm.runInContext(["parseAmount", "isoFromWorkbookValue", "cellByIndex", "round2", "normalizedText", "rowsFromMovementSheet", "sheetLooksLikeMovementSheet", "loadTransactionsFromWorkbook", "datosImportarFechaExcel", "datosImportarFechaValida"].map(funcion).join("\n"), context);
 
 const CABECERA = ["Fecha", "Movimiento", "Más datos", "Importe", "Saldo"];
 const LUZ = ["05/01/2027", "LUZ FICTICIA", "", -7, 993];
-function leer(filas, hoja = "Hoja1") {
+function leidas(filas, hoja = "Hoja1") {
   const libro = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), hoja);
   const releido = XLSX.read(XLSX.write(libro, { type: "array", bookType: "xlsx" }), { type: "array" });
-  return JSON.parse(JSON.stringify(context.loadTransactionsFromWorkbook(releido))).map((f) => `${f.date} ${f.movement} ${f.amount}`);
+  return JSON.parse(JSON.stringify(context.loadTransactionsFromWorkbook(releido)));
 }
+const leer = (filas, hoja) => leidas(filas, hoja).map((f) => `${f.date} ${f.movement} ${f.amount}`);
 
 test("un cargo sin concepto entra con sus «Más datos» o como «(sin concepto)»", () => {
   assert.deepEqual(leer([CABECERA, LUZ, ["06/01/2027", "", "", -30, 963], ["07/01/2027", "  ", "RECIBO FICTICIO", "-12,50", 950.5], ["08/01/2027", "", "  ", -1, 949.5]]), [
@@ -27,8 +28,22 @@ test("un cargo sin concepto entra con sus «Más datos» o como «(sin concepto)
   ]);
 });
 
-test("vacías, sin importe y totales sin concepto siguen fuera", () => {
-  const resto = [["06/01/2027", "", "", "", 993], ["06/01/2027", "", "", 0, 993], ["", "", "", -30, ""], ["TOTAL", "", "", -7, ""], ["Subtotal", "", "", -7, ""], ["Saldo final", "", "", 993, 993]];
+test("los totales se apartan: no tienen fecha, tampoco si llevan un año o una fecha dentro", () => {
+  const totales = ["TOTAL", "TOTAL 2026", "Saldo final 05/01/2027", "Total enero 2027", "Subtotal 1", "31/02/2027"];
+  const filas = leidas([CABECERA, LUZ, ...totales.map((t) => [t, "", "", -7, ""])]);
+  assert.deepEqual(filas.filter((f) => context.datosImportarFechaValida(f)).map((f) => f.movement), ["LUZ FICTICIA"]);
+  assert.deepEqual(filas.filter((f) => !context.datosImportarFechaValida(f)).map((f) => f.date).sort(), totales.slice().sort(), "quedan para el aviso, con su texto");
+});
+
+test("las fechas escritas como texto se leen como en el CSV", () => {
+  for (const [texto, fecha] of [["05/01/2027 10:30", "2027-01-05"], ["05.01.2027", "2027-01-05"], ["05-ene-2027", "2027-01-05"], ["05-jan-27", "2027-01-05"], ["5 de enero de 2027", "2027-01-05"], ["5/1/27", "2027-01-05"], ["2027-01-05", "2027-01-05"], ["25/01/2027 10:30", "2027-01-25"]]) {
+    assert.deepEqual(leer([CABECERA, [texto, "", "", -30, 1]]), [`${fecha} (sin concepto) -30`], texto);
+  }
+  assert.deepEqual(leer([CABECERA, [46027, "LUZ FICTICIA", "", -7, 1], [new Date(Date.UTC(2027, 0, 5)), "AGUA FICTICIA", "", -8, 1]]), ["2026-01-05 LUZ FICTICIA -7", "2027-01-05 AGUA FICTICIA -8"]);
+});
+
+test("vacías o sin importe siguen fuera", () => {
+  const resto = [["06/01/2027", "", "", "", 993], ["06/01/2027", "", "", 0, 993], ["", "", "", -30, ""]];
   assert.deepEqual(leer([CABECERA, LUZ, ...resto]), ["2027-01-05 LUZ FICTICIA -7"]);
 });
 

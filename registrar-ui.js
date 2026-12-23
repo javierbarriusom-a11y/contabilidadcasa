@@ -362,7 +362,7 @@ function buildFinanceDataFromWorkbook(workbook, fileName) {
     mediolanumBalance: numberCell(lifeSheet, "D3"),
     totalBalance: numberCell(lifeSheet, "E3"),
   };
-  const transactions = loadTransactionsFromWorkbook(workbook);
+  const transactions = loadTransactionsFromWorkbook(workbook).filter(datosImportarFechaValida); // una fila «TOTAL» no es un movimiento
   const rollups = buildRollupsFromTransactions(transactions);
   const baseSpendWithMortgage = sourcePlan.otherFixedNonDebt + sourcePlan.variableSpendTarget + sourcePlan.mortgagePayment;
   const assumptions = {

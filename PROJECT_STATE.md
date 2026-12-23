@@ -161,8 +161,9 @@ dudosos, una sola pregunta o uno a uno; si falla el guardado, se dice y no se ap
 **Criterio de dirección tomado en #923:** mismo cargo con el mismo saldo y sin cuentas contradictorias se da por el mismo sin preguntar.
 
 **Excel sin concepto (rama `claude/excel-sin-concepto`).** Un Excel descartaba sin aviso los cargos con fecha e importe y sin concepto; ahora entran con sus
-«Más datos» o como «(sin concepto)», y se dice cuántos son. Una fila con fecha no reconocida («TOTAL») ya no rompe la pantalla: no entra y se avisa. La primera
-revisión pidió cambios porque el primer arreglo metía los totales como cargos. Lo guardado no se relee.
+«Más datos» o como «(sin concepto)», y se dice cuántos son. Las fechas escritas como texto se leen con el lector estricto del CSV: el del libro convertía
+«TOTAL 2026» en una fecha y «05/01/2027 10:30» en 1 de mayo. Una fila sin fecha válida ya no rompe la pantalla: no entra y se avisa. Dos revisiones pidieron
+cambios. Lo guardado no se relee; un movimiento importado antes con la fecha mal leída no se corrige solo.
 
 ## Cierre de sesión — 22 de diciembre de 2026 · año natural, auditoría y coordinación
 

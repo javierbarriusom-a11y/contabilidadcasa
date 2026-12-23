@@ -5821,12 +5821,12 @@ function rowsFromMovementSheet(workbook, sheetName, sourceRank) {
   const rawRows = window.XLSX.utils.sheet_to_json(sheet, { range: headerRow, defval: "", raw: true });
   return rawRows
     .map((row) => {
-      const date = isoFromWorkbookValue(row.Fecha);
+      const date = datosImportarFechaExcel(row.Fecha); // lo que no es una fecha («TOTAL 2026») vuelve tal cual: el importador lo aparta y lo dice
       const amount = parseAmount(row.Importe);
-      const [concepto, masDatos] = [row.Movimiento, row["Más datos"] || row["Mas datos"]].map((v) => String(v || "").trim()); // sin concepto, solo es un cargo si hay columna Movimiento, importe y fecha de verdad (no «TOTAL»)
-      if (!date || amount === null || (!concepto && (!amount || !("Movimiento" in row) || !/^\d{4}-\d{2}-\d{2}$/.test(date)))) return null;
+      const [concepto, masDatos] = [row.Movimiento, row["Más datos"] || row["Mas datos"]].map((v) => String(v || "").trim());
+      if (!date || amount === null || (!concepto && (!amount || !("Movimiento" in row)))) return null; // sin concepto y con importe es un cargo, si la columna Movimiento existe
       const transaction = {
-        date, valueDate: isoFromWorkbookValue(row["Fecha valor"]) || date,
+        date, valueDate: [datosImportarFechaExcel(row["Fecha valor"])].find((v) => datosImportarFechaValida({ date: v })) || date,
         movement: concepto ? String(row.Movimiento) : masDatos || "(sin concepto)",
         details: String(row["Más datos"] || row["Mas datos"] || ""),
         amount: round2(amount),

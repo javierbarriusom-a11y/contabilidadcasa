@@ -524,14 +524,20 @@ function datosImportarShowStep1Note(message, isWarning) {
 // El CSV ya lo avisa en su panel de lectura; el Excel no tiene ese panel.
 function datosImportarAvisoExcel(transactions, sinFecha) {
   const n = transactions.filter((row) => row.movement === "(sin concepto)").length;
-  const ejemplos = sinFecha.slice(0, 3).map((row) => `«${row.date} · ${row.movement} · ${money(row.amount, true)}»`).join(", ");
+  const ejemplos = sinFecha.slice(0, 3).map((row) => `«${row.date.slice(0, 30)} · ${row.movement.slice(0, 40)} · ${money(row.amount, true)}»`).join(", ");
   return [
     n ? `${n} ${n === 1 ? "fila sin concepto: se importa" : "filas sin concepto: se importan"} como «(sin concepto)»; el importe es real.` : "",
     sinFecha.length ? `${sinFecha.length} ${sinFecha.length === 1 ? "fila con fecha no reconocida: no se importa" : "filas con fecha no reconocida: no se importan"} (${ejemplos}${sinFecha.length > 3 ? "…" : ""}).` : "",
   ].filter(Boolean).join(" ");
 }
 function datosImportarFechaValida(row) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(row.date) && !Number.isNaN(Date.parse(row.date));
+  const time = Date.parse(`${row.date}T00:00:00Z`);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === row.date;
+}
+// Las celdas de fecha y las series de Excel, como siempre. Un texto, con el lector estricto del CSV: el del libro adivinaba («TOTAL 2026» era una fecha y «05/01/2027 10:30», 1 de mayo).
+function datosImportarFechaExcel(value) {
+  const esTexto = typeof value === "string" || (typeof value === "number" && value > 2958465); // 20270105 como número no es una serie
+  return esTexto ? globalThis.FinanceCanonicalStatementProfiles.parseDate(String(value)) || String(value).trim() : isoFromWorkbookValue(value) || "";
 }
 
 async function handleDatosImportarFile(event) {
@@ -562,7 +568,7 @@ async function handleDatosImportarFile(event) {
     return;
   }
   if (!transactions.length) {
-    datosImportarShowStep1Note("No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
+    datosImportarShowStep1Note(datosImportarAvisoExcel([], sinFecha) || "No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
     return;
   }
 
@@ -646,9 +652,10 @@ function datosImportarStep1Markup() {
   const repeatedNote = session.fileMeta.repeated
     ? `<p class="e19-kpi-note is-warn">Ya se importó un fichero con el mismo contenido (${escapeHtml(session.fileMeta.repeated.fileName)}) el ${escapeHtml(formatIsoDate(session.fileMeta.repeated.appliedAt))}. Puedes continuar si es intencionado.</p>`
     : "";
-  const closedNote = summary.closedMonths.length
+  const aviso = session.fileMeta.aviso ? `<p class="e19-kpi-note is-warn">${escapeHtml(session.fileMeta.aviso)}</p>` : "";
+  const closedNote = aviso + (summary.closedMonths.length
     ? `<p class="e19-kpi-note is-warn">Solapa con ${summary.closedMonths.length} ${summary.closedMonths.length === 1 ? "mes ya firmado" : "meses ya firmados"}: ${summary.closedMonths.map((month) => escapeHtml(monthLabel(dateFromMonthKey(month)))).join(", ")}. Esos movimientos no recalcularán reales de un mes firmado.</p>`
-    : "";
+    : "");
   const accountOptions = ['<option value="">Sin especificar</option>']
     .concat(
       DATOS_IMPORTAR_ACCOUNTS.map(
@@ -660,7 +667,7 @@ function datosImportarStep1Markup() {
   return `<div class="e19-card datos-importar-file-summary">
     <strong>${escapeHtml(session.fileMeta.fileName)}</strong>
     <p class="e19-kpi-note">Formato reconocido · ${session.rows.length} ${session.rows.length === 1 ? "movimiento" : "movimientos"} · del ${escapeHtml(formatIsoDate(summary.from))} al ${escapeHtml(formatIsoDate(summary.to))}.</p>
-    ${repeatedNote}${closedNote}${session.fileMeta.aviso ? `<p class="e19-kpi-note is-warn">${escapeHtml(session.fileMeta.aviso)}</p>` : ""}
+    ${repeatedNote}${closedNote}
     <div id="extractoParecidoBanda">${typeof extractoParecidoHtml === "function" ? extractoParecidoHtml(session.fileMeta.bankAccount || "", session.fileMeta.fileName) : ""}</div>
     ${typeof datosImportarQueCambiaHtml === "function" ? datosImportarQueCambiaHtml(session, summary) : ""}
     <label class="datos-importar-account-select">
