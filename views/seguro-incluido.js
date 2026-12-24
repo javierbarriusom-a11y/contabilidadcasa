@@ -132,11 +132,15 @@ function seguroIncluidoElegir(event) {
   nota.textContent = cuenta ? `Propuesta: el último cargo de esta partida, del ${seguroFecha(visto, true)}, salió de ${cuenta}.` : "";
 }
 
-function seguroIncluidoGuardar(estado, texto, caja) {
+function seguroIncluidoGuardar(estado, texto, caja, serie = "") {
   if (laboratorioWriteGuard("Confirmar un seguro")) return;
   const antes = scenarioSettings.vencimientoVinculos;
   const { id, mes } = seguroOrigen(caja);
-  const poner = (valor) => {
+  // Confirmar que es ese pago retira el «son dos pagos distintos» que se hubiera dicho de la misma pareja: manda lo último. «Deshacer» repone las dos cosas.
+  const pareja = `policy:${id}>${serie}`;
+  const eranDos = Boolean(serie) && mapaPagosDistintos().includes(pareja);
+  const poner = (valor, distintos = false) => {
+    if (eranDos) mapaPagosDistinto(pareja, distintos);
     if (valor === undefined) delete scenarioSettings.vencimientoVinculos;
     else scenarioSettings.vencimientoVinculos = valor;
     saveScenarioSettings();
@@ -158,7 +162,7 @@ function seguroIncluidoGuardar(estado, texto, caja) {
       seguroIncluidoPintar(document);
       return announceStatus(seguroIncluidoAviso.texto);
     }
-    poner(antes);
+    poner(antes, true);
     announceStatus("Deshecho.");
   });
 }
@@ -199,5 +203,5 @@ function seguroIncluidoClic(event) {
   const seguro = partida.ok ? V.confirmarCuenta(partida.estado, { ...origen, cuenta }) : partida;
   const r = seguro.ok ? V.vincular(seguroIncluidoEntrada(seguro.estado), { origen, destino: { serie: radio.value, mes: origen.mes } }) : seguro;
   if (!r.ok) return fallo(r.motivo === "movimiento-ya-vinculado" ? "Ese pago ya está confirmado para otro seguro." : r.motivo === "varios-movimientos" ? "Esa partida tiene varios pagos este mes: no se puede saber cuál es." : "No se puede confirmar con los datos actuales. No se ha cambiado nada.");
-  seguroIncluidoGuardar(r.estado, "Seguro confirmado: ya está contado en la previsión.", caja);
+  seguroIncluidoGuardar(r.estado, "Seguro confirmado: ya está contado en la previsión.", caja, radio.value);
 }

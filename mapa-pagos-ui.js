@@ -84,7 +84,9 @@ function mapaPagosGoals() {
   const e15 = globalThis.FinanceCanonicalE15;
   const goals = mapaPagosGuard(() => p2State().goals, []) || [];
   // El fondo de emergencia es un colchón, no un pago con fecha: no entra en el mapa.
-  return e15 ? goals.filter((goal) => goal.type !== "emergency").map((goal) => e15.normalizeGoal(goal)) : [];
+  // Un objetivo antiguo guardado sin `id` recibe otro en cada lectura: aquí va sin él, para que el mapa no lo tome por fiable.
+  const fijos = new Set((mapaPagosGuard(() => p2State().goals, []) || []).map((goal) => goal.id));
+  return e15 ? goals.filter((goal) => goal.type !== "emergency").map((goal) => ({ ...e15.normalizeGoal(goal), ...(fijos.has(goal.id) ? {} : { id: "" }) })) : [];
 }
 
 // PV-8: lo que el hogar confirmó en «¿Está ya en la previsión?» manda sobre el parecido. Con el nombre y el importe de la partida hoy, esté en el bloque que esté (el mapa deja fuera los
@@ -115,18 +117,24 @@ function mapaPagosRepintar() {
   caja?.querySelectorAll("details").forEach((d) => { if (abiertos.includes(titulo(d))) d.open = true; });
 }
 
+/** Guarda o retira una pareja. Sin ninguna, la clave no queda: los ajustes vuelven a ser los de antes. */
+function mapaPagosDistinto(pair, separar) {
+  const otras = mapaPagosDistintos().filter((item) => item !== pair);
+  if (separar || otras.length) scenarioSettings.pagosDistintos = separar ? [...otras, pair] : otras;
+  else delete scenarioSettings.pagosDistintos;
+}
+
 /** «Son dos pagos distintos» y su vuelta atrás. Solo cambia cómo cuenta el mapa (y «De verdad libre», que lo lee): ni el plan ni la previsión. */
 function mapaPagosSeparar(pair, separar, avisar = true) {
   if (laboratorioWriteGuard("Cambiar cómo cuenta el mapa")) return;
   const total = () => mapaPagosBuild(mapaPagosEngine()).summary.total;
   const antes = total();
-  const otras = mapaPagosDistintos().filter((item) => item !== pair);
-  scenarioSettings.pagosDistintos = separar ? [...otras, pair] : otras;
+  mapaPagosDistinto(pair, separar);
   saveScenarioSettings();
   mapaPagosRepintar();
   [...document.querySelectorAll("[data-mapa-pareja]")].find((boton) => boton.dataset.mapaPareja === pair)?.focus();
   const despues = total();
-  const texto = `${separar ? "Se cuentan como dos pagos." : "Vuelven a contarse como uno."} ${antes === despues ? "El total del mapa no cambia." : `El total del mapa pasa de ${mapaPagosEuros(antes)} a ${mapaPagosEuros(despues)}.`}`;
+  const texto = `${separar ? "Anotado: son dos pagos distintos." : "Respuesta quitada."} ${antes === despues ? "El total del mapa no cambia." : `El total del mapa pasa de ${mapaPagosEuros(antes)} a ${mapaPagosEuros(despues)}.`}`;
   announceStatus(texto);
   if (avisar) showUndoToast(texto, () => mapaPagosSeparar(pair, !separar, false));
 }
@@ -250,7 +258,7 @@ function mapaPagosItemHtml(item, maxAmount) {
   const alsoLine = !item.alsoInPlan ? "" : item.alsoConfirmed
     ? `<p>Es «${also}», del plan de gastos, como confirmasteis: se cuenta una sola vez.</p>`
     : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto${item.kind === "policy" && item.alsoExact ? ": comprobadlo arriba, en «¿Está ya en la previsión?»" : ""}.</p>${item.alsoPairs.map(({ pair, label }) => mapaPagosParejaHtml(pair, item.alsoPairs.length > 1 ? `«${label}» es otro pago` : "Son dos pagos distintos", true)).join(" ")}`;
-  const apartLine = (item.apartFrom || []).map(({ pair, label }) => `<p>«${escapeHtml(label)}», del plan de gastos, es otro pago, como dijisteis: se cuentan los dos.</p>${mapaPagosParejaHtml(pair, "Volver a contarlos como uno", false)}`).join("");
+  const apartLine = (item.apartFrom || []).map(({ pair, label, takenBy }) => `<p>«${escapeHtml(label)}», del plan de gastos, es otro pago, como dijisteis${takenBy ? `. Ahora parece el de «${escapeHtml(takenBy)}» y se cuenta con él` : ": se cuentan los dos"}.</p>${mapaPagosParejaHtml(pair, "Volver a contarlos como uno", false)}`).join("");
   return `<li class="mpg-item mpg-st-${state.cls}"><details>
       <summary aria-label="${escapeHtml(`${item.label}, ${amountText}, ${state.text}`)}">
         <span class="mpg-linea"><span class="mpg-nombre">${escapeHtml(item.label)}</span><span class="mpg-importe">${escapeHtml(amountText)}</span></span>

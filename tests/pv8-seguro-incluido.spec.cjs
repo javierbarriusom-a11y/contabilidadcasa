@@ -274,6 +274,7 @@ test("«Son dos pagos distintos»: cuenta los dos, también tras recargar, y se 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.evaluate(() => handleUndoToastClick());
   expect(await leer(), "Deshacer").toEqual(inicio);
+  expect(await page.evaluate(() => "pagosDistintos" in scenarioSettings), "sin rastro").toBe(false);
   await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
   await page.reload();
   await listo(page);
@@ -283,6 +284,31 @@ test("«Son dos pagos distintos»: cuenta los dos, también tras recargar, y se 
   expect((await leer()).marzo).toBe(inicio.marzo);
   await expect(pago.getByRole("button", { name: "Son dos pagos distintos" })).toBeFocused();
   expect(errores).toEqual([]);
+});
+
+test("confirmar que es el mismo pago retira el «son dos»: si luego cambia la prima no se resucita; Deshacer repone las dos cosas", async ({ page }) => {
+  test.setTimeout(60000);
+  await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-rec", label: "Recibo anual", monthKey: "2027-03", plannedValue: 410 }] });
+  const pago = page.locator('#mapaPagosCuerpo .mpg-item:has([data-seguro-id="hogar"])');
+  const distintos = () => page.evaluate(() => scenarioSettings.pagosDistintos);
+  await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
+  expect(await distintos()).toEqual(["policy:hogar>expense|p-rec"]);
+  await confirmarHogar(page, "hogar", /Recibo anual/, "CaixaBank");
+  expect(await distintos()).toBeUndefined();
+  await page.evaluate(() => handleUndoToastClick());
+  expect(await distintos()).toEqual(["policy:hogar>expense|p-rec"]);
+  expect(await vinculos(page)).toBeUndefined();
+  await confirmarHogar(page, "hogar", /Recibo anual/, "CaixaBank");
+  await page.evaluate(() => { insurancePolicies()[0].premium = 414; saveScenarioSettings(); renderMapaPagos(mapaPagosEngine()); });
+  await expect(pago).not.toContainText("como dijisteis");
+  // Un objetivo antiguo sin identificador: se cuenta, pero no se ofrece separarlo.
+  const ofrecido = await page.evaluate(() => {
+    const original = p2State;
+    let n = 0;
+    p2State = () => ({ ...original(), goals: [{ id: `goal-azar-${n += 1}`, name: "Viaje", target: 412, saved: 0, targetDate: "2027-03-20", type: "other", status: "active" }] });
+    try { return mapaPagosBuild(mapaPagosEngine()).months.flatMap((m) => m.items).filter((i) => i.kind === "goal").map((i) => i.id); } finally { p2State = original; }
+  });
+  expect(ofrecido).toEqual(["goal:objetivo-0"]);
 });
 
 test("un pago confirmado de «Gastos variables» también deja de restarse, y un vínculo roto no estropea los demás", async ({ page }) => {

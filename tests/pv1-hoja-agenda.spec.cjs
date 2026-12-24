@@ -275,7 +275,7 @@ test("con «Ajustar» sobre el mismo mes, deshacer los dos en cualquier orden de
     previsionV2LibroGuardar([...Array.from({ length: 30 }, (_, i) => capa(`v${i}`, 0, 1)), capa("ultima", 0, 1, { hasta: "2026-11" })]);
     return [queda, enFirmado, previsionV2LibroLeer().at(-1).id];
   });
-  expect(r).toEqual([null, [{ restaurados: 0, omitidos: 1 }, 100, 1], "ultima"]);
+  expect(r).toEqual([null, [{ restaurados: 0, omitidos: 1, cerrado: true }, 100, 1], "ultima"]);
 });
 
 test("un importe que no cambiaría nada se dice y no se aplica; con un real guardado no se ofrece; el libro no pierde un ajuste vigente", async ({ page }) => {

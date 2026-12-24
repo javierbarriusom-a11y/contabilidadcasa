@@ -212,10 +212,10 @@
 
   /**
    * La pareja pago ↔ partida, sin el mes: lo que el hogar dice de un seguro o un objetivo vale también el año que viene. Vacía si no se puede señalar con seguridad: un dato antiguo sin `id`
-   * se nombra por su posición, que cambia, y un cargo «cada N meses» ya trae su partida de la ficha del movimiento.
+   * se nombra por su posición, que cambia, dos con el mismo `id` no se distinguen, y un cargo «cada N meses» ya trae su partida de la ficha del movimiento.
    */
-  function pairKey(pago, plan) {
-    if ((pago.kind !== "policy" && pago.kind !== "goal") || /^(policy:\d+:|goal:objetivo-\d+$)/.test(pago.id)) return "";
+  function pairKey(pago, plan, list) {
+    if ((pago.kind !== "policy" && pago.kind !== "goal") || /^(policy:\d+:|goal:objetivo-\d+$)/.test(pago.id) || list.filter((item) => item.id === pago.id).length > 1) return "";
     return `${pago.kind === "policy" ? pago.id.slice(0, -8) : pago.id}>${plan.id.slice(5, -8)}`;
   }
 
@@ -252,14 +252,14 @@
         if (other.kind === "plan" || other.kind === "tax" || other.monthKey !== plan.monthKey || found.has(other) || !known(other.amount) || (other.amount < min && other.kind !== "periodic")) return; // sin importe o por debajo del mínimo, quitar la partida escondería su dinero
         // Un cargo periódico es el mismo pago que la partida del plan en la que cae, aunque el nombre del banco no se parezca.
         const level = other.kind === "periodic" && other.partidaLabel && plain(other.partidaLabel) === plain(plan.label) ? 1 : likeness(plan, other);
-        const pair = pairKey(other, plan);
-        if (level && pair && distinct.has(pair)) apart.set(other, [...(apart.get(other) || []), { pair, label: plan.label }]);
+        const pair = level ? pairKey(other, plan, list) : "";
+        if (level && pair && distinct.has(pair)) apart.set(other, [...(apart.get(other) || []), { pair, plan }]);
         else if (level) pairs.push({ plan, other, level, gap: known(plan.amount) && known(other.amount) ? Math.abs(plan.amount - other.amount) : Number.MAX_VALUE });
       });
     });
     pairs.sort((a, b) => a.level - b.level || rank[a.other.kind] - rank[b.other.kind] || a.gap - b.gap).forEach(({ plan, other, level }) => {
       const has = found.get(other);
-      const pair = pairKey(other, plan);
+      const pair = pairKey(other, plan, list);
       if (twins.has(plan) || (has && (level === 2 || !(has.sum + number(plan.amount) <= number(other.amount) * (1 + MERGE_TOLERANCE))))) return;
       twins.set(plan, other);
       found.set(other, { labels: [...(has?.labels || []), plan.label], pairs: [...(has?.pairs || []), ...(pair ? [{ pair, label: plan.label }] : [])], sum: (has?.sum || 0) + number(plan.amount) });
@@ -267,7 +267,7 @@
     return {
       items: list.filter((item) => !twins.has(item)).map((item) => {
         const has = found.get(item);
-        if (apart.has(item)) item = { ...item, apartFrom: apart.get(item) };
+        if (apart.has(item)) item = { ...item, apartFrom: apart.get(item).map(({ pair, plan }) => ({ pair, label: plan.label, takenBy: twins.get(plan)?.label || "" })) };
         // El plan cubre el cargo periódico con el que se fusiona: ya no falta nada en el plan de ese mes.
         return has ? { ...item, alsoInPlan: has.labels.join("» y «"), alsoPairs: has.pairs || [], ...(has.confirmed ? { alsoConfirmed: true } : {}), alsoExact: has.labels.length === 1 && Math.round(has.sum * 100) === Math.round(number(item.amount) * 100), ...(item.kind === "periodic" ? { planShort: 0 } : {}) } : item;
       }),

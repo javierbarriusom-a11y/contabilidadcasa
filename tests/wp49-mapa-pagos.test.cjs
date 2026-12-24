@@ -164,6 +164,11 @@ test("«Son dos pagos distintos»: esa pareja no se une ningún mes, las demás 
   assert.equal(seguro(confirmado).alsoConfirmed, true);
   const sinId = seguro(mapa({ policies: [{ name: "Seguro", renewalDate: "2026-03-05", premium: 410 }] }));
   assert.deepEqual(sinId.alsoPairs, [], "sin id propio no se ofrece: su posición cambia");
+  const h = policies[0];
+  assert.deepEqual(marzo(mapa({ policies: [h, { ...h, name: "Coche" }] })).items.filter((x) => x.kind === "policy").flatMap((x) => x.alsoPairs || []), [], "dos con el mismo id, tampoco");
+  // Si la partida acaba en otro seguro parecido, se dice con quién.
+  const una412 = mapa({ rows: [rows[0]], policies: [{ ...h, premium: 412 }, { ...h, id: "c", name: "Coche", premium: 411 }], distinct: ["policy:h>expense|col"] });
+  assert.equal(marzo(una412).items.find((x) => x.id.startsWith("policy:h:")).apartFrom[0].takenBy, "Coche");
 });
 
 test("WP-49 · caso de oro: cifras a mano de la ventana oct-2026 … sep-2027", () => {
