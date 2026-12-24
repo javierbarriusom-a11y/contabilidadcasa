@@ -2149,7 +2149,7 @@ function previsionV2Contraste(today) {
       return { key: month.key, value: suya ? round2(plannedValueForRow(suya, month)) : 0, retirada: isPlanningRowDeleted(fila, month, fila.sectionName) };
     }) : []);
     // PV-9: la deuda la vigila Deuda › Contratos, y lo de los bloques variables ya lo cubre «Gasto variable estimado» (añadirlo lo contaría dos veces).
-    const aparte = (fila) => previsionV2Bloque(fila.sectionName) === "variable" || isFinancingPlanningRow({ name: fila.sectionName || "" }, fila) || seriesKeyForRow(fila) === reunifiedDebtSettings()?.rowKey;
+    const aparte = (fila) => ["variable", "financiacion"].includes(previsionV2Bloque(fila.sectionName)) || seriesKeyForRow(fila) === reunifiedDebtSettings()?.rowKey;
     const rows = [...claves].map((clave) => {
       const actual = actuales.get(clave);
       const fila = planningRowBySeriesKey(clave.slice(0, clave.indexOf("|")), clave);
@@ -2158,7 +2158,7 @@ function previsionV2Contraste(today) {
       const planned = Object.fromEntries(pasados.map((mes) => [mes.key, mes.filas.get(clave)?.value || 0]));
       const amount = actual?.value || 0;
       const timing = amount ? (base.kind === "income" ? incomeTimingForRow(actual.row, refMonth, amount) : expenseTimingForRow(actual.row, refMonth, amount)) : null;
-      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, future: meses12.map((mes) => mes.value), futuro: fila && !aparte(fila) ? meses12 : [], terminado: scenarioSettings.planTerminados?.[clave], next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.learned ? "learned" : timing?.confidence || "" } };
+      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, future: meses12.map((mes) => mes.value), futuro: fila && !aparte(fila) ? meses12 : [], cubierta: base.kind === "expense" && previsionV2Bloque(fila?.sectionName) === "variable", terminado: scenarioSettings.planTerminados?.[clave], next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.learned ? "learned" : timing?.confidence || "" } };
     });
     // Lo sin partida: la misma cifra que la bandeja de Movimientos (gasto de los últimos 90 días), para no dar dos porcentajes distintos.
     const meta = typeof clasV2Meta === "function" ? clasV2Meta() : null;
@@ -2316,6 +2316,7 @@ function previsionV2ContrasteLectura(row) {
   if (a.verdict === "no-aparece") partes.push(`El plan cuenta ${money(row.plannedTypical ?? row.plannedAvg)} al mes y no aparece en los extractos (¿le falta la partida?)`);
   else if (row.deja?.terminado) partes.push(`Dijisteis que ha terminado: el plan no lo cuenta desde ${previsionV2MesLargo(row.deja.desde)}`);
   else if (row.deja) partes.push(previsionV2ContrasteDeja(row));
+  else if (row.resuelto && row.cubierta) partes.push("Va dentro de «Gasto variable estimado»: no hace falta añadirlo");
   else if (row.resuelto) partes.push(`El plan no lo contaba en esos meses y ya lo cuenta de aquí en adelante`);
   else if (a.verdict === "fuera-del-plan") partes.push(`${row.kind === "income" ? "Llegan" : "Salen"} ${money(row.observedTypical ?? row.observedAvg)} al mes y el plan no lo cuenta`);
   else if (a.verdict === "desviado") partes.push(`${row.kind === "income" ? "Entra" : "Sale"} ${money(Math.abs(a.gap))} al mes ${a.gap > 0 ? "más" : "menos"} de lo previsto (${a.direction})`);
@@ -2374,15 +2375,17 @@ function previsionV2LibroDeshacer(id) {
   const entrada = lista.find((e) => e.id === id && !e.deshecho);
   if (!entrada) return null;
   const filas = entrada.filas || [];
+  const devueltos = new Set();
   let restaurados = 0;
   let omitidos = 0;
   entrada.cambios.forEach(({ key, previo, despues }) => {
     if ((entrada.plan && isClosedMonthKey(key.slice(-7))) || JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) { omitidos += 1; return; }
     if (previo === undefined || previo === null) delete seriesOverrides[key]; else seriesOverrides[key] = previo;
     restaurados += 1;
+    devueltos.add(key);
   });
   if (filas.length) {
-    customPlanningRows = customPlanningRows.filter((row) => Number(row.plannedValue) || isClosedMonthKey(row.monthKey) || actualsForKind(row.kind)[`${row.id}|${row.monthKey}`] !== undefined || seriesOverrides[`${row.kind}|${row.id}|${row.monthKey}`] || !filas.some((f) => f.id === row.id && f.kind === row.kind && f.monthKey === row.monthKey));
+    customPlanningRows = customPlanningRows.filter((row) => Number(row.plannedValue) || isClosedMonthKey(row.monthKey) || actualsForKind(row.kind)[`${row.id}|${row.monthKey}`] !== undefined || !devueltos.has(`${row.kind}|${row.id}|${row.monthKey}`) || !filas.some((f) => f.id === row.id && f.kind === row.kind && f.monthKey === row.monthKey));
     saveCustomPlanningRows();
   }
   entrada.deshecho = isoLocalDate(new Date());

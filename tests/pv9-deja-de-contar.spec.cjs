@@ -140,6 +140,18 @@ test("al añadirla deja de decir que falta; deshacer no pierde un gasto ya cobra
   expect(await plan(page, "p-aca", "2027-01")).toEqual([]);
 });
 
+test("deshacer deja sin contar un mes que no contaba, aunque tuviera un importe suelto guardado", async ({ page }) => {
+  await preparar(page, [GIMNASIO]);
+  await page.evaluate(() => { seriesOverrides["expense|p-gim|2027-06"] = { planned: 50 }; refreshAllSectionsAfterDataChange(); });
+  const antes = await guardado(page);
+  await anadir(page, "Gimnasio ejemplo");
+  expect(await plan(page, "p-gim", "2027-06")).toEqual([62]);
+  await page.locator("#prevV2Libro summary").click();
+  await page.locator("[data-prevision-v2-libro-deshacer]").click();
+  expect(await plan(page, "p-gim", "2027-06")).toEqual([]);
+  expect(await guardado(page)).toBe(antes);
+});
+
 test("un mes ya cerrado no lo toca «Deshacer»", async ({ page }) => {
   test.setTimeout(60000);
   await preparar(page, [ACADEMIA]);
@@ -156,9 +168,12 @@ test("un mes ya cerrado no lo toca «Deshacer»", async ({ page }) => {
 
 test("no ofrece añadir lo variable ni un préstamo; un 0 escrito se avisa y un mes cancelado no se toca", async ({ page }) => {
   test.setTimeout(60000);
-  await preparar(page, [GIMNASIO, { id: "p-sup", label: "Supermercado ejemplo", importe: 300, meses: ["2026-03"], bloque: "Gastos variables" }, { id: "p-pre", label: "Préstamo coche ejemplo", importe: 200, meses: ["2026-03"] }]);
+  await preparar(page, [GIMNASIO, { id: "p-sup", label: "Supermercado ejemplo", importe: 300, meses: ["2026-03"], bloque: "Gastos variables" }, { id: "p-pre", label: "Cuota coche ejemplo", importe: 200, meses: ["2026-03"], bloque: "Financiaciones" }]);
   await expect(boton(page, "Añadir al plan… Gimnasio ejemplo")).toBeVisible();
-  await expect(boton(page, /Añadir al plan… (Supermercado|Préstamo)/)).toHaveCount(0);
+  await expect(boton(page, /Añadir al plan… Supermercado/)).toHaveCount(0);
+  await page.locator(".prev-v2-contraste-detalle > summary").click();
+  await expect(panel(page).locator("tr", { hasText: "Supermercado ejemplo" }).last()).toContainText("Va dentro de «Gasto variable estimado»");
+  await expect(boton(page, "Añadir al plan… Cuota coche ejemplo"), "lo del bloque de deuda lo vigila Contratos").toHaveCount(0);
   await page.evaluate(() => {
     seriesOverrides["expense|p-gim|2027-02"] = { planned: 0 };
     seriesOverrides["expense|p-gim|2027-03"] = { actualStatus: "cancelled" };

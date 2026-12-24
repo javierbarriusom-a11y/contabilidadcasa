@@ -79,7 +79,7 @@
    *   months?: string[],
    *   nextMonthKey?: string,
    *   rows?: Array<{ key: string, label: string, kind: "income"|"expense", planned?: Record<string, number>, future?: number[],
-   *     futuro?: Array<{ key: string, value: number, retirada?: boolean }>, terminado?: string,
+   *     futuro?: Array<{ key: string, value: number, retirada?: boolean }>, terminado?: string, cubierta?: boolean,
    *     next?: { amount?: number, day?: number, source?: string, confidence?: string } }>,
    *   observed?: Array<{ key: string, monthKey: string, amount: number, day?: number }>,
    *   unmapped?: { income?: number, expense?: number, count?: number },
@@ -154,7 +154,7 @@
       const dayInfo = days.length >= options.MIN_MONTHS && nextDay !== null && num(next.amount) > 0 ? dayVerdict(kind, nextDay, Math.min(...days), Math.max(...days)) : null;
       // El plan no lo contaba en esos meses, pero de aquí en adelante ya está bien: lo cuenta en la mayoría, o el hogar dijo que ha terminado.
       const previstos = (Array.isArray(row.future) ? row.future : []).map((value) => Math.abs(num(value)) > 0);
-      const resuelto = amountInfo.verdict === "fuera-del-plan" && !ajuste && (deja ? deja.terminado : previstos.filter(Boolean).length * 2 > previstos.length);
+      const resuelto = amountInfo.verdict === "fuera-del-plan" && !ajuste && (deja ? deja.terminado : row.cubierta || previstos.filter(Boolean).length * 2 > previstos.length);
       const revisar = gate.ok && ((amountInfo.verdict !== "cuadra" && !resuelto) || dayInfo?.verdict === "optimista" || Boolean(ajuste) || Boolean(deja && !deja.terminado));
       return {
         key: row.key,
@@ -170,6 +170,7 @@
         ajuste,
         deja,
         resuelto,
+        cubierta: Boolean(row.cubierta),
         days: days.length ? { earliest: Math.min(...days), latest: Math.max(...days), typical: median(days) } : null,
         next: { amount: round2(Math.abs(num(next.amount))), day: nextDay, source: String(next.source || ""), confidence: String(next.confidence || "") },
         day: dayInfo,

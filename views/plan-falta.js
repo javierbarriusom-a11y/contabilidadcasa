@@ -24,7 +24,7 @@ function planFaltaCambios(fila) {
     if (suya && plannedValueForRow(suya, month) > 0) return null;
     if (!suya) filas.push({ id: row.id, custom: true, kind: row.kind, sectionName: row.sectionName, label: row.label, monthKey: month.key, plannedValue: 0 });
     const key = overrideKeyForRow(row, month);
-    if (seriesOverrides[key]?.planned !== undefined && seriesOverrides[key].planned !== "") ceros += 1;
+    if (![undefined, ""].includes(seriesOverrides[key]?.planned) && Number(seriesOverrides[key].planned) === 0) ceros += 1;
     return { key, month: month.key, antes: 0, despues: fila.observedTypical, previo: seriesOverrides[key] };
   }).filter(Boolean);
   return { cambios, filas, ceros };
@@ -42,7 +42,7 @@ function planFaltaParecido(c, fila, cambios) {
 function planFaltaHtml(c) {
   const fila = planFaltaPendiente && planFaltaFila(c, planFaltaPendiente.key);
   // Las otras cajas de «Qué ocurrirá» comparten la vista previa y su segundo toque: solo una a la vez.
-  if (!fila || previsionV2AjustePendiente || previsionV2DiaPendiente || previsionV2VariableAplicar === "pedido") return "";
+  if (!fila || previsionV2AjustePendiente || previsionV2DiaPendiente || previsionV2VariableAplicar === "pedido" || previsionV2Puntual.fase === "vista") return "";
   const { cambios, filas, ceros } = planFaltaCambios(fila);
   const cancelar = '<button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-falta="cancelar">Cancelar</button>';
   if (!cambios.length) return `<div class="prev-v2-ajuste" data-plan-falta><p>Ya no queda ningún mes por añadir en «${escapeHtml(fila.label)}».</p><p>${cancelar}</p></div>`;
@@ -51,7 +51,8 @@ function planFaltaHtml(c) {
   const meses = cambios.length === 1 ? `en ${planFaltaMes(cambios[0].month)}` : `de ${planFaltaMes(cambios[0].month)} a ${planFaltaMes(cambios.at(-1).month)}: ${cambios.length} meses`;
   const aplicar = vista.estado ? previsionV2VistaBoton(vista.estado, 'data-prevision-v2-falta="aplicar"') : '<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-falta="aplicar">Aplicar</button>';
   return `<div class="prev-v2-ajuste" data-plan-falta>
-      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(fila.label)}» contará ${money(fila.observedTypical, true)} al mes, ${escapeHtml(meses)}. Es lo habitual en los extractos. Los meses que ya tienen importe no cambian.${ceros ? ` En ${ceros} de esos meses habíais puesto 0 €: también ${ceros === 1 ? "cambia" : "cambian"}.` : ""} Si es algo que se acaba en esa fecha, no lo añadáis: pulsad «Ha terminado».</p>
+      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(fila.label)}» contará ${money(fila.observedTypical, true)} al mes, ${escapeHtml(meses)}. Es lo habitual en los extractos. Los meses que ya tienen importe no cambian.${ceros ? ` En ${ceros} de esos meses habíais puesto 0 €: también ${ceros === 1 ? "cambia" : "cambian"}.` : ""}${filas.length && filas.length < cambios.length ? ` En ${filas.length} de los ${cambios.length} no estaba la partida y se añade.` : ""}</p>
+      <p>¿Se acaba en esa fecha? Entonces no lo añadáis: pulsad «Ha terminado».</p>
       ${otra ? `<p><strong>Comprobadlo antes:</strong> el plan ya cuenta «${escapeHtml(otra.label)}», ${money(otra.value, true)}, y todavía no ha llegado en los extractos. Si es el mismo ${fila.kind === "income" ? "cobro" : "pago"}, se contaría dos veces.</p>` : ""}
       ${vista.html}
       <p>${aplicar} ${cancelar}</p>
@@ -117,6 +118,7 @@ function planFaltaClick(boton) {
     previsionV2AjustePendiente = null;
     previsionV2DiaPendiente = null;
     if (previsionV2VariableAplicar === "pedido") previsionV2VariableAplicar = null;
+    previsionV2Puntual = { ...previsionV2Puntual, fase: "cerrado", fila: null, error: "" };
     planFaltaPendiente = { key };
     return planFaltaPintar("[data-plan-falta] button");
   }
