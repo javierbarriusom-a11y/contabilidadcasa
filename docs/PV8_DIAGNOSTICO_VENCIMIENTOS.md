@@ -168,7 +168,7 @@ plan nunca coincidiría. Sigue sin haber tolerancia.
 ## El total del mapa anual (24/12/2026; el propietario dijo que sí a corregirlo)
 
 - Lo confirmado en «¿Está ya en la previsión?» decide qué partida es cada seguro. El parecido de nombre o importe solo se usa en lo que no está confirmado.
-- Cada seguro, objetivo o cargo periódico se une con **una sola** partida, la que más se le parece. Antes un seguro absorbía varias y el total se quedaba corto.
+- Cada seguro, objetivo o cargo periódico se une con **una sola** partida, la que más se le parece (salvo las partes de un mismo pago: reglas más abajo). Antes un seguro absorbía varias y el total se quedaba corto.
 - La frase distingue lo confirmado («Es «X», como confirmasteis») de lo supuesto («Parece el mismo pago que «X»… Si fueran dos pagos, el total se quedaría corto»).
 - También cambia «De verdad libre», que usa el mismo mapa: un seguro confirmado ya no se resta como si faltara en el plan.
 
@@ -176,7 +176,7 @@ plan nunca coincidiría. Sigue sin haber tolerancia.
 
 ## Decisiones abiertas (propietario)
 
-- Diseño del total corregido del mapa anual (24/12/2026), con capturas.
+- ~~Diseño del total corregido del mapa anual~~: aprobado por el propietario el 24/12/2026, con capturas (#936).
 - Aprobación visual de cualquier cambio de producto de PV-8.
 
 ## Pruebas
