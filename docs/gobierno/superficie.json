@@ -39,6 +39,12 @@
       "mas": 1,
       "que": "TRE-D5b (D-N44): «Repartir la nómina» pasa de Deuda › Ofertas a Plan › Mes",
       "porque": "Decisión del hogar (D-N44, 25/11/2026; «ok, adelante» el 26/11). Es un traslado, no algo nuevo: Ofertas pierde tres titulares (la escalera, la nómina y la capacidad) y Deuda › Plan, Plan › Mes y Contratos ganan uno cada uno. Suma uno porque el inventario cuenta dos veces lo de Plan › Mes: Plan abre en Mes, y «#plan» y «#plan › mes» son la misma vista."
+    },
+    {
+      "fecha": "2026-12-24",
+      "mas": 2,
+      "que": "Plan › Ahorro y objetivos: «Vuestro colchón» y el título «Ahorro previsto cada mes» de la lista que ya estaba",
+      "porque": "El propietario aprobó el 24/12/2026, con capturas, que el aviso de Hoy lleve a esta tarjeta en vez de a «Plan ahorro 821». La lista de meses no tenía título y, con la tarjeta encima, no se sabía qué era. La pantalla antigua no se ve en el menú, así que retirarla no resta aquí."
     }
   ],
   "rutas": {
@@ -52,7 +58,7 @@
     "#plan": 3,
     "#plan › mes": 3,
     "#plan › prevision": 1,
-    "#plan › ahorro": 2,
+    "#plan › ahorro": 4,
     "#plan › presupuesto-mes": 2,
     "#plan › estado-semana": 5,
     "#plan › planificacion-partidas": 5,
