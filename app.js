@@ -21174,7 +21174,7 @@ function savingsPlanFieldSource(key) {
   if (key === "otherFixedNonDebt") return `Media de partidas fijas/operativas ${monthLabelText}, separando coche, financiación, proyectos y tarjeta variable.`;
   if (key === "variableSpendTarget") {
     const months = detected.variableOperationalMonths?.length ? detected.variableOperationalMonths.join(", ") : "sin meses suficientes";
-    return `Promedio de movimientos variables de tarjeta (${months}), excluyendo MASTER BASICA y deuda. Editable si quieres tensionar o relajar el objetivo.`;
+    return `Promedio de movimientos variables de tarjeta (${months}), excluyendo MASTER BASICA y deuda.`;
   }
   if (key === "initialEmergencyFund") return "Saldo de ahorro separado estimado a la fecha de análisis o saldo manual introducido.";
   if (key === "bankinterOutsidePlanPayment" || key === "cetelemOutsidePlanPayment") return "Media detectada por concepto si existe; si no, referencia editable.";
@@ -21187,6 +21187,7 @@ function savingsPlanOverrides() {
 }
 
 function savingsPlanValue(key) {
+  if (key === "emergencyBufferMonths") return Number(state?.emergencyBufferMonths ?? savingsPlanBaseValue(key) ?? 0); // el de Simulador: un valor antiguo de «Plan ahorro 821» lo tapaba
   const overrides = savingsPlanOverrides();
   if (key === "unifiedCreditPayment") {
     const observed = observedUnifiedCreditPayment();
@@ -21201,7 +21202,6 @@ function savingsPlanValue(key) {
     return savingsPlanBaseValue(key);
   }
   if (overrides[key] !== undefined) return Number(overrides[key] || 0);
-  if (key === "emergencyBufferMonths") return Number(state?.emergencyBufferMonths ?? savingsPlanBaseValue(key) ?? 0);
   return Number(savingsPlanBaseValue(key) || 0);
 }
 
@@ -21324,43 +21324,16 @@ function debtCapacityHtml(capacity) {
   </article>`;
 }
 
-function applySavingsPlanToScenario({ silent = false } = {}) {
-  const c = savingsPlanCalculations();
-  state.recommendedSavings = round2(c.recommendedSaving);
-  state.emergencyBufferMonths = c.values.emergencyBufferMonths;
-  if (qs("recommendedSavings")) qs("recommendedSavings").value = state.recommendedSavings.toFixed(2);
-  if (qs("emergencyBufferMonths")) qs("emergencyBufferMonths").value = state.emergencyBufferMonths;
-  saveScenarioSettings();
-  if (!silent && qs("savingsPlanFeedback")) {
-    qs("savingsPlanFeedback").textContent = "Plan aplicado al modelo: ahorro objetivo y colchón recalculados con el flujo real/proyectado.";
-    qs("savingsPlanFeedback").className = "inline-feedback success";
-  }
-}
-
-function handleSavingsPlanInput(input) {
-  const key = input.dataset.savingsPlanField;
-  const parsed = parseAmount(input.value);
-  if (!key || parsed === null) return;
-  if (laboratorioWriteGuard("Editar supuesto de Plan ahorro")) return;
-  const overrides = savingsPlanOverrides();
-  overrides[key] = parsed;
-  if (key === "unifiedCreditPayment") overrides.__manualUnifiedCreditPayment = true;
-  if (key === "recommendedSaving") state.recommendedSavings = parsed;
-  applySavingsPlanToScenario({ silent: true });
-  render();
-  if (qs("savingsPlanFeedback")) {
-    qs("savingsPlanFeedback").textContent = "Cambio aplicado y recalculado en el resto del dashboard.";
-    qs("savingsPlanFeedback").className = "inline-feedback success";
-  }
-}
-
+// 24/12/2026 (decisión del hogar): «Plan ahorro 821» queda solo para consulta. Editar cualquier casilla cambiaba también el ahorro mensual objetivo, sin
+// avisar ni poder deshacerlo. Lo que ya estuviera cambiado a mano se conserva y se marca.
 function renderSavingsPlanAssumptionInput(key, label, unit) {
-  const source = savingsPlanFieldSource(key);
-  return `<label class="savings-assumption-input">
+  const cambiado = key !== "emergencyBufferMonths" && savingsPlanOverrides()[key] !== undefined;
+  const source = `${cambiado ? `Cambiado a mano; detectado: ${unit === "€" ? money(savingsPlanBaseValue(key), true) : savingsPlanBaseValue(key)}. ` : ""}${savingsPlanFieldSource(key)}`;
+  return `<div class="savings-assumption-input">
     <span>${escapeHtml(label)}</span>
-    <input data-savings-plan-field="${escapeHtml(key)}" type="number" step="${unit === "n" ? "1" : "0.01"}" value="${savingsInputValue(key, unit)}" />
+    <strong class="savings-assumption-value">${escapeHtml(unit === "€" ? money(savingsPlanValue(key), true) : `${savingsInputValue(key, unit).replace(".", ",")}${unit === "%" ? " %" : ""}`)}</strong>
     ${source ? `<small class="savings-field-source">${escapeHtml(source)}</small>` : ""}
-  </label>`;
+  </div>`;
 }
 
 function savingsStatusLabel(type) {
@@ -21450,6 +21423,7 @@ function renderSavingsPlan() {
   const debtRatio = calc.debtToIncomeRatio;
   const savingsRate = calc.savingsRate;
 
+  qs("savingsPlanIr").onclick = () => setPlanTab("ahorro");
   qs("savingsAssumptions").innerHTML = savingsPlanFieldMeta
     .map(([key, label, unit]) => renderSavingsPlanAssumptionInput(key, label, unit))
     .join("");
@@ -21552,10 +21526,6 @@ function renderSavingsPlan() {
   qs("savingsCalculationTable").innerHTML = `<thead><tr><th>Cálculo</th><th>Criterio</th><th>Dato real usado</th><th>Resultado</th><th>Revisión</th></tr></thead><tbody>${formulaRows
     .map(([name, formula, values, result, review]) => `<tr><td>${escapeHtml(name)}</td><td>${escapeHtml(formula)}</td><td>${escapeHtml(values)}</td><td><strong>${escapeHtml(result)}</strong></td><td>${escapeHtml(review)}</td></tr>`)
     .join("")}</tbody>`;
-
-  document.querySelectorAll("[data-savings-plan-field]").forEach((input) => {
-    input.addEventListener("change", () => handleSavingsPlanInput(input));
-  });
 }
 
 function movementKindFromAmount(amount) {
@@ -26750,10 +26720,10 @@ function renderHomeDashboard() {
   } else if (savings.currentCoverage < savings.values.emergencyBufferMonths) {
     todayRead = {
       title: "Construir colchón antes de acelerar",
-      text: `Colchón: ${Number(savings.currentCoverage).toLocaleString("es-ES", { maximumFractionDigits: 1 })} meses de lo que pagáis al mes por encima de la reserva protegida, frente a un objetivo de ${savings.values.emergencyBufferMonths}. Ahorro sugerido: ${money(savings.recommendedSaving, true)}/mes.`,
+      text: `Colchón: ${Number(savings.currentCoverage).toLocaleString("es-ES", { maximumFractionDigits: 1 })} meses de lo que pagáis al mes por encima de la reserva protegida, frente a un objetivo de ${savings.values.emergencyBufferMonths}.`,
       status: coverageStatus,
-      target: "savings-plan",
-      cta: "Plan ahorro",
+      target: "plan-ahorro",
+      cta: "Ver ahorro",
     };
   } else {
     todayRead = {
@@ -29765,8 +29735,9 @@ function planAhorroHtml(rows) {
       </div>`,
     )
     .join("");
-  return `<div class="plan-ahorro-list">${rowsHtml}</div>
-    <p class="e19-kpi-note">Media del horizonte: ${money(rows[0].avg, true)} al mes. 🟢 sobre la media · 🟡 positivo pero por debajo · 🔴 negativo ese mes. El ahorro se edita registrando reales e ingresos, no aquí — sigue disponible con más detalle en <button type="button" class="registrar-actuals-plan-link" data-home-nav="savings-plan">Plan ahorro</button>.</p>`;
+  return `<h3 class="escenario-motor-panel-title">Ahorro previsto cada mes</h3>
+    <div class="plan-ahorro-list">${rowsHtml}</div>
+    <p class="e19-kpi-note">Media del horizonte: ${money(rows[0].avg, true)} al mes. 🟢 sobre la media · 🟡 positivo pero por debajo · 🔴 negativo ese mes. Se calcula con vuestros ingresos y gastos previstos.</p>`;
 }
 
 // P-13: "Objetivos con destino y prioridad" — la pestaña Ahorro de Plan gana una lista de objetivos
@@ -29909,7 +29880,7 @@ function renderPlanAhorro() {
   const months = planPrevisionMonths();
   const simRows = planPrevisionSimulationByMonth(months);
   const savingByMonth = simRows.map((row) => Number(row?.saving || 0));
-  container.innerHTML = `${planAhorroHtml(planAhorroMonthlyRows(months, savingByMonth))}${savingsGoalsHtml(savingsGoalsList(), savingsGoalsContributions())}`;
+  container.innerHTML = `${planColchonHtml(planColchonModel())}${planAhorroHtml(planAhorroMonthlyRows(months, savingByMonth))}${savingsGoalsHtml(savingsGoalsList(), savingsGoalsContributions())}`;
 }
 
 function handlePlanPrevisionHorizon(horizonKey) {
@@ -29988,11 +29959,11 @@ const LABORATORIO_CATALOG = [
     evidenciaEscritura: "Bloqueada de verdad en modo solo lectura: `setAgentCaixaFloor`/`applyDebtDecision` rechazan la escritura y la registran (L-5).",
   },
   {
-    hash: "savings-plan", label: "Plan ahorro", veredicto: "adoptada", dondeViveAhora: "Análisis · semáforo",
-    destino: { hash: "analisis", label: "Análisis" }, backlogTask: "A-11",
+    hash: "savings-plan", label: "Plan ahorro", veredicto: "adoptada", dondeViveAhora: "Plan · Ahorro y objetivos",
+    destino: { hash: "plan", label: "Plan" }, backlogTask: "A-11",
     queHacia: "Supuestos de ahorro mensual y su recálculo en el resto del panel.",
-    nota: "", guardKey: "savingsPlan",
-    evidenciaEscritura: "Bloqueada de verdad en modo solo lectura: `handleSavingsPlanInput` rechaza la escritura y la registra (L-5).",
+    nota: "", guardKey: null,
+    evidenciaEscritura: "No escribe nada: solo para consulta desde el 24/12/2026. El colchón se ve en Plan › Ahorro y objetivos; los meses y el ahorro mensual se cambian en Simulador.",
   },
   {
     hash: "data-audit", label: "Datos y auditoría", veredicto: "adoptada", dondeViveAhora: "Cierre · paso 4",
@@ -30095,7 +30066,7 @@ const LABORATORIO_FILTRO_LABEL = { todas: "Todas", adoptada: "Adoptada", sustitu
 // lectura" (L-4): mientras esa sesión está activa, `laboratorioWriteGuard()` rechaza y registra
 // cualquier intento de escritura real, sea cual sea el veredicto de la heredada. Cubre las cinco
 // puertas de escritura ya identificadas en las sesiones anteriores (`setAgentCaixaFloor`,
-// `applyDebtDecision`, `applyProjectDecision`, `addUxAlert`, `handleSavingsPlanInput`) — no las
+// `applyDebtDecision`, `applyProjectDecision`, `addUxAlert`) — no las
 // dieciocho pantallas al completo; los huecos que quedan fuera (clasificación de Movimientos,
 // "guardar escenario" de Escenarios de vida y deuda, editar/pausar una alerta existente) se
 // documentan en `evidenciaEscritura` de cada entrada del catálogo, no se esconden.
@@ -31120,6 +31091,7 @@ async function init() {
   });
   qs("planAhorroPanel")?.addEventListener("click", (event) => {
     if (event.target.closest("[data-savings-goal-add]")) { addSavingsGoal(); return; }
+    if (event.target.closest("[data-plan-colchon-cambiar]")) { planColchonCambiar(); return; }
     handleSavingsGoalAction(event);
   });
   qs("planAhorroPanel")?.addEventListener("change", (event) => {
@@ -31700,12 +31672,14 @@ async function init() {
   qs("home")?.addEventListener("click", (event) => {
     if (event.target.closest("#dex5OnboardingDismiss")) { handleDex5OnboardingDismiss(); return; }
     const button = event.target.closest("[data-home-nav]");
-    const target = button?.dataset.homeNav;
+    const pedido = button?.dataset.homeNav;
+    const target = pedido === "plan-ahorro" ? "plan" : pedido;
     // H-5: homeNavTargetIsValid (no el chequeo de vista-real a pelo) para que las decisiones
     // abiertas puedan navegar a una pestaña concreta de Registrar, no solo a la vista.
     if (!homeNavTargetIsValid(target)) return;
+    if (pedido === "plan-ahorro") setPlanTab("ahorro"); // la pestaña donde se ve el colchón
     history.pushState(null, "", `#${target}`);
-    setActiveView(target);
+    setActiveView(target, { focus: pedido !== target });
   });
   qs("update-hub")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-home-nav]");

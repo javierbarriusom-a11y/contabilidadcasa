@@ -394,12 +394,13 @@ test("L-5 · laboratorioWriteGuard no bloquea nada fuera de una sesión de solo 
   assert.equal(history[0].actionLabel, "Aplicar proyecto");
 });
 
-test("L-5 · las cinco puertas de escritura reales llaman a laboratorioWriteGuard antes de escribir nada", () => {
+test("L-5 · las cuatro puertas de escritura reales llaman a laboratorioWriteGuard antes de escribir nada", () => {
   assert.match(extractFunction("setAgentCaixaFloor"), /laboratorioWriteGuard\(/);
   assert.match(extractFunction("applyDebtDecision"), /laboratorioWriteGuard\(/);
   assert.match(extractFunction("applyProjectDecision"), /laboratorioWriteGuard\(/);
   assert.match(extractFunction("addUxAlert"), /laboratorioWriteGuard\(/);
-  assert.match(extractFunction("handleSavingsPlanInput"), /laboratorioWriteGuard\(/);
+  // La quinta, «Plan ahorro 821», ya no escribe (24/12/2026): ni casillas ni función que guarde.
+  assert.doesNotMatch(app, /handleSavingsPlanInput|applySavingsPlanToScenario|data-savings-plan-field/);
 });
 
 test("L-5 · setActiveView limpia la sesión de solo lectura al navegar a otra pantalla", () => {
@@ -425,7 +426,7 @@ test("L-5 · el aviso de solo lectura se anuncia último, no lo tapa el «X abie
 });
 
 test("L-5 · las nueve heredadas con guardKey real corresponden a una de las cinco puertas guardadas", () => {
-  const valid = new Set(["agentCaixaFloor", "debtDecision", "project", "savingsPlan", "alerts"]);
+  const valid = new Set(["agentCaixaFloor", "debtDecision", "project", "alerts"]);
   realCatalog.filter((entry) => entry.guardKey).forEach((entry) => assert.ok(valid.has(entry.guardKey), `${entry.hash} tiene un guardKey desconocido: ${entry.guardKey}`));
 });
 

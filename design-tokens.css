@@ -4334,6 +4334,34 @@
   font-size: var(--e19-text-md);
 }
 
+.e19-plan .plan-colchon {
+  margin-bottom: 16px;
+  padding: 16px;
+}
+
+.e19-plan .plan-colchon-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.e19-plan .plan-colchon-cifras dt,
+.e19-plan .plan-colchon-cifras dd + dd {
+  color: var(--e19-muted);
+  font-size: var(--e19-text-sm);
+}
+
+.e19-plan .plan-colchon-cifras dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.e19-plan .plan-colchon-cifras dt + dd {
+  font-size: var(--e19-text-lg, 1.25rem);
+  font-weight: 700;
+}
+
 /* P-12 · semáforo de ahorro — una fila por mes, luz de tres colores. */
 .e19-plan .plan-ahorro-list {
   display: flex;

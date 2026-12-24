@@ -48,8 +48,8 @@ test("Bloque 5 · retirar del menú no toca ningún camino funcional suelto (mis
   // quedan exactamente igual que antes de esta sesión.
   assert.match(app, /data-home-nav="new-life-simulation"/);
   assert.match(app, /<a href="#simulator" data-home-nav="simulator">/);
-  // Análisis (A-12): el enlace desde el semáforo de ahorro y desde el peor mes de colchón.
-  assert.match(app, /data-home-nav="savings-plan"/);
+  // Análisis (A-12): el enlace desde el peor mes de colchón. Los de «Plan ahorro 821» se quitaron el 24/12/2026 por decisión del hogar: queda en Laboratorio.
+  assert.doesNotMatch(app, /data-home-nav="savings-plan"|target: "savings-plan"/);
   assert.match(app, /data-home-nav="cashflow"/);
   // Cierre (C-14): la tarjeta «Comprobar», el siguiente paso sugerido y el destino por defecto de
   // las alertas, tal y como V5-3 los documentó ya intactos.

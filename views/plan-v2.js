@@ -517,3 +517,51 @@ if (typeof document !== "undefined") {
   if (document.readyState === "complete") planV2Init();
   else document.addEventListener("DOMContentLoaded", planV2Init);
 }
+
+// Plan › Ahorro y objetivos (24/12/2026): cuánto colchón hay, cuánto falta y cuándo se llegaría. Lo pinta renderPlanAhorro() (app.js).
+/** El colchón con la misma medida que Hoy (lo que queda sobre la reserva protegida) y el primer mes en que la previsión llega al objetivo, si llega. */
+function planColchonModel() {
+  const c = savingsPlanCalculations();
+  const contrato = globalThis.FinanceCanonicalForecastContract;
+  const filas = (canonicalEngineRuns.active?.rows || []).slice(0, -1); // el último mes no tiene pagos siguientes que reservar
+  const llega = filas.map((row, index) => Number(row.totalLiquidity) - contrato.cushionReserveAt(canonicalEngineRuns.active.rows, index, agentCaixaFloor()) >= c.emergencyFundTarget);
+  const yaLlega = c.currentCushionAmount >= c.emergencyFundTarget;
+  const mes = yaLlega ? 0 : llega.indexOf(true);
+  const baja = mes < 0 ? -1 : llega.indexOf(false, mes);
+  return {
+    tiene: c.currentCushionAmount, meses: c.currentCoverage, objetivoMeses: c.values.emergencyBufferMonths, objetivo: c.emergencyFundTarget, falta: c.emergencyFundGap,
+    reserva: c.protectedReserve, pagos: c.operationalMonthlyTotal + c.debtServiceMonthlyTotal, yaLlega, llega: mes < 0 ? "" : filas[mes]?.detailMonthKey || "", baja: baja < 0 ? "" : filas[baja].detailMonthKey, hasta: filas.at(-1)?.detailMonthKey || "",
+  };
+}
+
+function planColchonHtml(m) {
+  if (!(m.objetivo > 0) || !(m.pagos > 0)) return "";
+  const mesLargo = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+  const cien = (valor) => money(Math.round(valor / 100) * 100);
+  const cuando = m.yaLlega
+    ? `Ya tenéis el colchón que buscáis.${m.baja ? ` Según la previsión, bajaría del objetivo en ${mesLargo(m.baja)}.` : ""}`
+    : m.llega
+      ? `Si se cumple la previsión, llegaríais en ${mesLargo(m.llega)}.${m.baja ? ` Volvería a bajar del objetivo en ${mesLargo(m.baja)}.` : ""}`
+      : m.hasta ? `Con la previsión actual no llegaríais antes de ${mesLargo(m.hasta)}.` : "";
+  return `<article class="e19-card plan-colchon">
+    <h3 class="escenario-motor-panel-title">Vuestro colchón</h3>
+    <dl class="plan-colchon-cifras">
+      ${m.tiene < 0 ? `<div><dt>Por debajo de la reserva</dt><dd>${escapeHtml(money(-m.tiene))}</dd></div>` : `<div><dt>Tenéis</dt><dd>${escapeHtml(money(m.tiene))}</dd><dd>${escapeHtml(coverageMonthsText(m.meses))} meses</dd></div>`}
+      <div><dt>Objetivo</dt><dd>${escapeHtml(cien(m.objetivo))}</dd><dd>${escapeHtml(String(m.objetivoMeses).replace(".", ","))} meses</dd></div>
+      <div><dt>Os falta</dt><dd>${escapeHtml(cien(m.falta))}</dd></div>
+    </dl>
+    <p><strong>${escapeHtml(cuando)}</strong></p>
+    <p class="e19-kpi-note">El colchón es lo que queda en las cuentas por encima de la reserva protegida (${escapeHtml(money(m.reserva))}). Cada mes de colchón son ${escapeHtml(cien(m.pagos))}, lo que pagáis al mes de media.</p>
+    <button type="button" class="registrar-actuals-plan-link" data-plan-colchon-cambiar>Cambiar los meses de colchón o el ahorro mensual</button>
+  </article>`;
+}
+
+/** Abre Simulador en la casilla de los meses de colchón: está muy abajo en una pantalla larga. */
+function planColchonCambiar() {
+  history.pushState(null, "", "#simulator");
+  setActiveView("simulator");
+  window.setTimeout(() => {
+    qs("emergencyBufferMonths")?.scrollIntoView({ block: "center" });
+    qs("emergencyBufferMonths")?.focus({ preventScroll: true });
+  }, 60);
+}

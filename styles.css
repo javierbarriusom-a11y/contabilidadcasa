@@ -451,6 +451,13 @@ label[data-help] > span:first-child {
   padding-right: 26px;
 }
 
+/* En el móvil la ayuda de un campo no se sale por la izquierda: ocupa lo que ocupa el campo. */
+@media (max-width: 600px) {
+  label[data-help]::before {
+    max-width: 100%;
+  }
+}
+
 button[data-help]::after {
   display: none;
 }
@@ -8884,14 +8891,9 @@ body {
   padding: 9px 10px;
 }
 
-.savings-assumption-input input {
-  width: 100%;
-  min-height: 32px;
-  padding: 6px 8px;
+.savings-assumption-value {
   text-align: right;
-  font-weight: 900;
-  color: var(--blue);
-  background: #eef5ff;
+  font-variant-numeric: tabular-nums;
 }
 
 .savings-field-source {
