@@ -30847,6 +30847,7 @@ async function init() {
     history.pushState(null, "", `#${target}`);
     setActiveView(target);
   });
+  qs("savingsPlanIr")?.addEventListener("click", () => setPlanTab("ahorro"));
   qs("planAhorroPanel")?.addEventListener("click", (event) => {
     if (event.target.closest("[data-savings-goal-add]")) { addSavingsGoal(); return; }
     if (event.target.closest("[data-plan-colchon-cambiar]")) { planColchonCambiar(); return; }

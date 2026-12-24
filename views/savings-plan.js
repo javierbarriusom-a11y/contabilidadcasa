@@ -138,7 +138,6 @@ function renderSavingsPlan() {
   const debtRatio = calc.debtToIncomeRatio;
   const savingsRate = calc.savingsRate;
 
-  qs("savingsPlanIr").onclick = () => setPlanTab("ahorro");
   qs("savingsAssumptions").innerHTML = savingsPlanFieldMeta
     .map(([key, label, unit]) => renderSavingsPlanAssumptionInput(key, label, unit))
     .join("");

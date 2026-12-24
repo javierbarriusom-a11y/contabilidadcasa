@@ -570,15 +570,22 @@ function planColchonHtml(m) {
   </article>`;
 }
 
-/** Quita los gastos puestos a mano que cuentan en el colchón, con «Deshacer». El de tarjeta también está en la previsión: se rehace su partida. */
+/** Quita los gastos puestos a mano que cuentan en el colchón, con «Deshacer» (que solo devuelve esos). El variable también está en la previsión: se rehace su partida. */
 function planColchonUsarDetectado() {
   if (laboratorioWriteGuard("Usar el gasto detectado en el colchón")) return;
-  const antes = { ...savingsPlanOverrides() };
-  const poner = (valores) => { scenarioSettings.savingsPlan = valores; saveScenarioSettings(); ensureVariableOperationalSection(); render(); };
-  const nuevos = { ...antes };
-  planColchonAMano().forEach(({ key }) => delete nuevos[key]);
-  poner(nuevos);
-  showUndoToast("El colchón usa ya los gastos detectados.", () => poner(antes));
+  const quitados = planColchonAMano();
+  const aplicar = (cambiar, foco) => {
+    const enTarjeta = Boolean(document.activeElement?.closest?.("#planAhorroPanel, #undoToast"));
+    const valores = { ...savingsPlanOverrides() };
+    quitados.forEach((item) => cambiar(valores, item));
+    scenarioSettings.savingsPlan = valores;
+    saveScenarioSettings();
+    ensureVariableOperationalSection();
+    render();
+    if (enTarjeta) document.querySelector(`.plan-colchon ${foco}`)?.focus({ preventScroll: true }); // el botón pulsado desaparece al repintar
+  };
+  aplicar((valores, { key }) => delete valores[key], "[data-plan-colchon-cambiar]");
+  showUndoToast("El colchón usa ya los gastos detectados.", () => aplicar((valores, { key, puesto }) => { valores[key] = puesto; }, "[data-plan-colchon-detectado]"));
 }
 
 /** Desde Hoy: Plan › Ahorro y objetivos, con la tarjeta a la vista (en el tema clásico queda bajo la cabecera de Plan). */

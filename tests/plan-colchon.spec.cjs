@@ -58,20 +58,33 @@ test("«Plan ahorro 821» no tiene casillas, conserva y marca lo cambiado a mano
   expect(errores).toEqual([]);
 });
 
-test("un gasto puesto a mano en la pantalla antigua se ve en la tarjeta y se puede quitar y deshacer", async ({ page }) => {
+test("un gasto puesto a mano en la pantalla antigua se ve en la tarjeta y se puede quitar y deshacer, sin tocar lo demás", async ({ page }) => {
   const errores = await abrir(page);
-  const cifras = () => page.evaluate(() => [planColchonModel().pagos, FinanceCanonicalForecastContract.monthlyObligations(canonicalEngineRuns.active.rows)]);
+  const cifras = () => page.evaluate(() => [planColchonModel().pagos, variableOperationalPlanningRow().planned.at(-1)]);
+  const guardado = () => page.evaluate(() => scenarioSettings.savingsPlan);
   const limpio = await cifras();
-  await page.evaluate(() => { scenarioSettings.savingsPlan = { variableSpendTarget: 5000 }; ensureVariableOperationalSection(); render(); setPlanTab("ahorro"); location.hash = "#plan"; });
+  await page.evaluate(() => { scenarioSettings.savingsPlan = { variableSpendTarget: 5000, cashTargetPct: 7 }; ensureVariableOperationalSection(); render(); setPlanTab("ahorro"); location.hash = "#plan"; });
   const tarjeta = page.locator(".plan-colchon");
   await expect(tarjeta).toContainText("un gasto variable de 5.000 € al mes puesto a mano");
   const conMano = await cifras();
   expect(conMano[0]).toBeGreaterThan(limpio[0]);
+  expect(conMano[1]).toBe(5000);
   await tarjeta.getByRole("button", { name: "Usar lo detectado" }).press("Enter");
   await expect(tarjeta).not.toContainText("puesto a mano");
+  await expect(tarjeta.getByRole("button", { name: /Cambiar los meses/ })).toBeFocused();
   expect(await cifras()).toEqual(limpio);
+  expect(await guardado()).toEqual({ cashTargetPct: 7 });
+  await page.evaluate(() => { scenarioSettings.savingsPlan.cashTargetPct = 11; });
   await page.getByRole("button", { name: "Deshacer" }).click();
   await expect(tarjeta).toContainText("un gasto variable de 5.000 € al mes puesto a mano");
   expect(await cifras()).toEqual(conMano);
+  expect(await guardado()).toEqual({ variableSpendTarget: 5000, cashTargetPct: 11 });
   expect(errores).toEqual([]);
+});
+
+test("si la pantalla antigua no se puede descargar, su enlace lleva igual a Ahorro y objetivos", async ({ page }) => {
+  await page.context().route("**/views/savings-plan.js*", (route) => route.abort());
+  await abrir(page, "#savings-plan");
+  await page.locator("#savingsPlanIr").click();
+  await expect(page.locator(".plan-colchon")).toBeVisible();
 });
