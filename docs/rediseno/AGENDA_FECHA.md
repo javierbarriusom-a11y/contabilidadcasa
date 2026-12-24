@@ -13,3 +13,5 @@ Autorizada por el propietario («sí, construye la hoja de acciones en la Agenda
 - **Registrar.** Sin cambios.
 
 Fuera de la hoja siguen el día de cargo de todos los meses, el enlace a Partidas, el gráfico, la historia y la fiabilidad. Si no se descarga el fichero, las otras dos acciones funcionan igual.
+
+Tras la revisión independiente: deshacer «Ajustar» y «Cambiar importe» sobre el mismo mes devuelve el original en cualquier orden; «Ajustes hechos» ya no pierde ajustes vigentes al pasar de 30; un importe que no cambiaría la previsión (por debajo de lo ya anotado con tarjeta) se dice y no se aplica; volver a una fecha del plan ya pasada pide confirmarlo, porque el movimiento puede salir de la previsión; y mover o registrar no escribe en solo lectura desde Laboratorio.

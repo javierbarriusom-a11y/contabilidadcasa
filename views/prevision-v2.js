@@ -2368,12 +2368,17 @@ function previsionV2LibroLeer() {
   }
 }
 
+// Al pasar del máximo se van primero los ya deshechos y los de meses pasados. Un ajuste vigente no pierde su «Deshacer», aunque la lista crezca.
 function previsionV2LibroGuardar(lista) {
-  storageSet(storageKey(PREVISION_V2_LIBRO), JSON.stringify(lista.slice(-PREVISION_V2_LIBRO_MAX)));
+  const mes = isoLocalDate(new Date()).slice(0, 7);
+  let sobran = lista.length - PREVISION_V2_LIBRO_MAX;
+  const quedan = lista.filter((e) => !(sobran > 0 && (e.deshecho || String(e.hasta) < mes) && sobran--));
+  storageSet(storageKey(PREVISION_V2_LIBRO), JSON.stringify(quedan));
 }
 
 // Devuelve cuántos meses se devolvieron a su valor anterior y cuántos se dejaron como están porque el hogar los cambió después del ajuste
-// (deshacer nunca pisa un cambio posterior).
+// (deshacer nunca pisa un cambio posterior). Si lo cambió otra entrada de esta lista, esa pasa a guardar el valor de antes de las dos: así, al deshacer
+// también la segunda, en cualquier orden, el mes vuelve al original.
 function previsionV2LibroDeshacer(id) {
   const lista = previsionV2LibroLeer();
   const entrada = lista.find((e) => e.id === id && !e.deshecho);
@@ -2383,7 +2388,13 @@ function previsionV2LibroDeshacer(id) {
   let restaurados = 0;
   let omitidos = 0;
   entrada.cambios.forEach(({ key, previo, despues }) => {
-    if ((entrada.plan && isClosedMonthKey(key.slice(-7))) || JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) { omitidos += 1; return; }
+    if (entrada.plan && isClosedMonthKey(key.slice(-7))) { omitidos += 1; return; }
+    if (JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) {
+      const encima = lista.slice(lista.indexOf(entrada) + 1).filter((e) => !e.deshecho).flatMap((e) => e.cambios).find((c) => c.key === key && JSON.stringify(c.previo) === JSON.stringify(despues));
+      if (encima) encima.previo = previo;
+      omitidos += 1;
+      return;
+    }
     if (previo === undefined || previo === null) delete seriesOverrides[key]; else seriesOverrides[key] = previo;
     restaurados += 1;
     devueltos.add(key);
@@ -3396,11 +3407,12 @@ function agendaFechaEditor(item, today) {
   if (!["previsto", "movido"].includes(estado.id)) return `<p>${escapeHtml(estado.texto)}</p>`;
   const mes = /^\d{4}-\d{2}$/.test(String(item.mes || "")) ? item.mes : item.date.slice(0, 7);
   const primero = mes + "-01";
+  const desde = today.slice(0, 7) > mes ? llegaraTardeSuma(today, 1) : today > primero ? today : primero; // en el mes siguiente, desde mañana
   const fin = globalThis.FinanceCanonicalOcurrencias.limiteLlegaraTarde(mes); // PV-1: hasta el 10 del mes siguiente, como «Llegará tarde»
   return `<details class="agenda-fecha" data-fecha-item="${escapeHtml(item.id)}" data-serie-fecha="${escapeHtml(item.serie)}" data-fecha-base="${escapeHtml(item.date)}" data-mes-fecha="${escapeHtml(mes)}">
     <summary>Mover fecha · Solo esta vez</summary>
-    <p>Al confirmar, solo cambia este movimiento de este mes. Los demás meses mantienen la fecha del plan. Puedes elegir hasta el ${escapeHtml(displayShortDate(fin))}: aunque pase de mes, sigue contando en ${escapeHtml(ledgerMonthLabel(mes))}.</p>
-    <label>Nueva fecha <input type="date" min="${today > primero ? today : primero}" max="${fin}" value="${item.date}"></label>
+    <p>Al confirmar, solo cambia este movimiento de este mes. Los demás meses mantienen la fecha del plan. Puedes elegir hasta el ${escapeHtml(displayShortDate(fin))}: aunque pase de mes, sigue contando en ${escapeHtml(agendaRegistrarMesTexto(mes))}.</p>
+    <label>Nueva fecha <input type="date" min="${desde}" max="${fin}" value="${item.date}"></label>
     ${estado.id === "movido" ? '<button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="volver">Volver a la fecha del plan</button>' : ""}
     <p role="status"></p>
     <button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="cancelar">Cancelar</button>
@@ -3456,20 +3468,27 @@ function agendaFechaClick(boton) {
     const check = globalThis.FinanceCanonicalOcurrencias.validarMovimiento({ kind: item.kind, from: date, to: fecha, today: isoLocalDate(new Date()), mes, margen });
     if (!check.ok || !campo.validity.valid) {
       agendaFechaReiniciar(caja);
-      aviso.textContent = ({ igual: "Elige un día diferente.", pasado: "Elige hoy o un día posterior.", "otro-mes": "Elige un día de su mes o de los diez primeros del siguiente.", "mas-alla-del-10": `Como mucho, el ${displayShortDate(check.limite)}.` })[check.motivo] || "Indica una fecha válida.";
+      aviso.textContent = ({ igual: "Elige un día diferente.", pasado: margen ? "Elige un día a partir de mañana." : "Elige hoy o un día posterior.", "otro-mes": "Elige un día de su mes o de los diez primeros del siguiente.", "mas-alla-del-10": `Como mucho, el ${displayShortDate(check.limite)}.` })[check.motivo] || "Indica una fecha válida.";
       campo.focus();
       return;
     }
     if (boton.dataset.revisada !== fecha) {
-      aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}${check.otroMes ? ` Sigue contando en ${ledgerMonthLabel(mes)}.` : ""} ${globalThis.FinanceOcultarCifras?.activo?.() ? "" : llegaraTardeMinimoTexto({ seriesKey: serie, kind: item.kind, expectedDate: date }, fecha, isoLocalDate(new Date()))}`;
+      aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}${check.otroMes ? ` Sigue contando en ${agendaRegistrarMesTexto(mes)}.` : ""} ${globalThis.FinanceOcultarCifras?.activo?.() ? "" : llegaraTardeMinimoTexto({ seriesKey: serie, kind: item.kind, expectedDate: date }, fecha, isoLocalDate(new Date()))}`;
       boton.dataset.revisada = fecha;
       boton.textContent = "Confirmar cambio";
       return;
     }
   }
+  const original = volver ? globalThis.FinanceCanonicalOcurrencias.fechaMovida(loadOcurrenciaFechas(), serie, mes)?.from : "";
+  if (original && original < isoLocalDate(new Date()) && !boton.dataset.revisada) {
+    boton.dataset.revisada = "si";
+    boton.textContent = "Volver de todos modos";
+    aviso.textContent = `La fecha del plan era el ${displayShortDate(original)} y ya ha pasado. Si vuelves a ella, la previsión puede dejar de contar este movimiento aunque no haya llegado.`;
+    return;
+  }
   const resultado = answerOcurrencia({ item, respuesta: volver ? "deshacer" : "mover", fecha, margen });
   if (!resultado.ok) {
-    aviso.textContent = "No se pudo actualizar la partida. Revisa la fecha y vuelve a intentarlo.";
+    aviso.textContent = resultado.motivo === "solo-lectura" ? "Estás en solo lectura desde Laboratorio: no se ha guardado nada." : "No se pudo actualizar la partida. Revisa la fecha y vuelve a intentarlo.";
     return;
   }
   const libro = qs("planPrevisionV2")?.querySelector(".agenda-fecha-libro");

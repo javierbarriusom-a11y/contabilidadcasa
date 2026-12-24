@@ -11,14 +11,30 @@ let agendaImporte = null; // { clave, texto, firma, valor, confirmar } del únic
 function agendaImporteVigente(clave) {
   const entrada = previsionV2LibroLeer().filter((e) => e.ocurrencia === clave && !e.deshecho).pop();
   const cambio = entrada?.cambios[0];
-  return cambio && !isClosedMonthKey(entrada.desde) && JSON.stringify(seriesOverrides[cambio.key]) === JSON.stringify(cambio.despues) ? { entrada, cambio } : null;
+  return cambio && !isSignedClosedMonthKey(entrada.desde) && JSON.stringify(seriesOverrides[cambio.key]) === JSON.stringify(cambio.despues) ? { entrada, cambio } : null;
 }
 
-function agendaImporteDatos(item) {
-  const row = rowForSeriesKey(item.serie);
-  const month = row ? monthByKey(agendaRegistrarMes(item)) : null;
+/** Lo que vale la partida ese mes; con `ajuste`, lo que valdría si fuera ese (se pone y se quita aquí mismo, no se guarda). */
+function agendaImporteInfo(serie, mes, ajuste) {
+  const row = rowForSeriesKey(serie);
+  const month = row ? expectedMonthByKey(mes) : null;
   const suya = month ? previsionV2FilaDelMes(row, month) : null;
-  return suya ? { key: overrideKeyForRow(suya, month), month: month.key, antes: round2(plannedValueForRow(suya, month)) } : null;
+  if (!suya) return null;
+  const key = overrideKeyForRow(suya, month);
+  const estaba = seriesOverrides[key];
+  const poner = (valor) => { if (valor === undefined || valor === null) delete seriesOverrides[key]; else seriesOverrides[key] = valor; };
+  try {
+    if (ajuste) poner(ajuste.valor);
+    const info = actualAwareInfo(suya, month);
+    return { key, month: month.key, antes: round2(info.planned), cuenta: info.value, real: info.hasActual };
+  } finally { if (ajuste) poner(estaba); }
+}
+
+function agendaImporteDatos(item) { return agendaImporteInfo(item.serie, agendaRegistrarMes(item)); }
+
+/** El importe al que se vuelve: el del plan sin este cambio, aunque entretanto se deshiciera otro ajuste anterior. */
+function agendaImporteOriginal({ entrada, cambio }) {
+  return agendaImporteInfo(entrada.ocurrencia.slice(0, -8), entrada.desde, { valor: cambio.previo })?.antes ?? entrada.antes;
 }
 
 function agendaImporteImpedimento(item) {
@@ -26,21 +42,24 @@ function agendaImporteImpedimento(item) {
   const motivo = agendaRegistrarImpedimento(item);
   if (/varios movimientos/.test(motivo)) return `Esta partida tiene varios movimientos en ${mes}. Cambia su total del mes en Plan › Partidas.`;
   if (motivo) return motivo;
-  return agendaImporteDatos(item)?.antes > 0 ? "" : `El importe de ${mes} no se puede cambiar desde aquí. Hazlo en Plan › Partidas.`;
+  const datos = agendaImporteDatos(item);
+  if (datos?.real) return `${mes} ya tiene un importe real. Se corrige en Plan › Partidas.`;
+  return datos?.antes > 0 ? "" : `El importe de ${mes} no se puede cambiar desde aquí. Hazlo en Plan › Partidas.`;
 }
 
 /** Los importes cambiados aquí que siguen vigentes, también los de movimientos que los filtros dejan fuera. Sin ninguno no ocupa sitio. */
 function agendaImporteLibroHtml() {
-  const desde = isoLocalDate(new Date()).slice(0, 7);
-  const vigentes = [...new Set(previsionV2LibroLeer().map((e) => e.ocurrencia).filter(Boolean))].map((clave) => ({ clave, ...agendaImporteVigente(clave) })).filter(({ entrada }) => entrada?.desde >= desde);
+  const hoy = isoLocalDate(new Date());
+  const pendiente = ({ ocurrencia, desde }) => desde >= hoy.slice(0, 7) || globalThis.FinanceCanonicalOcurrencias.fechaMovida(loadOcurrenciaFechas(), ocurrencia.slice(0, -8), desde)?.date >= hoy;
+  const vigentes = [...new Set(previsionV2LibroLeer().map((e) => e.ocurrencia).filter(Boolean))].map((clave) => ({ clave, ...agendaImporteVigente(clave) })).filter(({ entrada }) => entrada && pendiente(entrada));
   if (!vigentes.length) return "";
   return `<details class="agenda-fecha" data-importe-libro><summary>Cambios de importe activos (${vigentes.length})</summary>
     <ul>${vigentes.map(({ clave, entrada, cambio }) => `<li><strong>${escapeHtml(entrada.label)}</strong> · ${escapeHtml(agendaRegistrarMesTexto(entrada.desde))}: ${escapeHtml(money(cambio.despues.planned, true))}
-      ${agendaImporteBotonVolver(clave, entrada)}</li>`).join("")}</ul></details>`;
+      ${agendaImporteBotonVolver(clave, { entrada, cambio })}</li>`).join("")}</ul></details>`;
 }
 
-function agendaImporteBotonVolver(clave, entrada) {
-  return `<button type="button" class="e19-btn e19-btn-secondary" data-importe-volver="${escapeHtml(clave)}">Volver a ${escapeHtml(money(entrada.antes, true))}</button>`;
+function agendaImporteBotonVolver(clave, vigente) {
+  return `<button type="button" class="e19-btn e19-btn-secondary" data-importe-volver="${escapeHtml(clave)}">Volver a ${escapeHtml(money(agendaImporteOriginal(vigente), true))}</button>`;
 }
 
 /** El editor de una línea. Vacío si ya tiene respuesta (llegó, no llegará): entonces no hay previsto que cambiar. */
@@ -57,9 +76,9 @@ function agendaImporteHtml(item) {
   const mes = agendaRegistrarMesTexto(datos.month);
   return `<details class="agenda-fecha agenda-registrar" data-importe="${escapeHtml(clave)}"${abierto ? " open" : ""}>
     <summary>Cambiar importe · Solo esta vez</summary>
-    <p>En el plan, ${escapeHtml(mes)}: <strong>${escapeHtml(money(datos.antes, true))}</strong>.${vigente ? ` Antes de cambiarlo aquí eran ${escapeHtml(money(vigente.entrada.antes, true))}.` : ""} Los demás meses no cambian.</p>
-    ${Math.abs(item.amount - datos.antes) >= 0.005 ? `<p class="e19-kpi-note">La previsión cuenta ahora ${escapeHtml(money(item.amount, true))}, porque suma lo anotado con tarjeta o los supuestos generales.</p>` : ""}
-    ${vigente ? agendaImporteBotonVolver(clave, vigente.entrada) : ""}
+    <p>En el plan, ${escapeHtml(mes)}: <strong>${escapeHtml(money(datos.antes, true))}</strong>.${vigente ? ` Antes de cambiarlo aquí eran ${escapeHtml(money(agendaImporteOriginal(vigente), true))}.` : ""} Los demás meses no cambian.</p>
+    ${Math.abs(item.amount - datos.antes) >= 0.005 ? `<p class="e19-kpi-note">La previsión cuenta ahora ${escapeHtml(money(item.amount, true))}, por lo ya anotado con tarjeta o por los supuestos generales.</p>` : ""}
+    ${vigente ? agendaImporteBotonVolver(clave, vigente) : ""}
     <div data-registrar-campo>
       <label for="${base}">Nuevo importe (€)</label>
       <input type="text" id="${base}" inputmode="decimal" autocomplete="off" data-registrar-importe aria-describedby="${base}Error" value="${escapeHtml(abierto?.texto || "")}">
@@ -105,7 +124,9 @@ function agendaImporteVer(caja) {
   const error = !campo.value.trim() ? "Escribe el importe."
     : !leido.ok ? (globalThis.FinanceUxShell?.parseAmountInput?.(campo.value) < 0 ? "El importe no puede ser negativo." : AGENDA_REGISTRAR_ERRORES[leido.motivo] || "Revisa el importe.")
       : valor === 0 ? `Si no ${item.kind === "income" ? "va a llegar" : "se va a cargar"}, dilo en «${item.kind === "income" ? "Registrar cobro" : "Registrar pago"}».`
-        : valor === datos.antes ? "Es el importe que ya tiene el plan." : "";
+        : valor === datos.antes ? "Es el importe que ya tiene el plan."
+          : agendaImporteInfo(item.serie, datos.month, { valor: { ...(seriesOverrides[datos.key] || {}), planned: valor } }).cuenta === datos.cuenta
+            ? `No cambiaría nada: la previsión seguiría contando ${money(item.amount, true)}, lo ya anotado con tarjeta.` : "";
   if (error) {
     agendaRegistrarError(caja, error);
     campo.focus();
@@ -165,7 +186,7 @@ function agendaImporteAplicar(caja) {
   const vigente = agendaImporteVigente(visto.clave);
   const despues = { ...(previo || {}), planned: visto.valor };
   // Un segundo cambio sustituye al primero: el libro guarda siempre el importe que había antes de tocarlo aquí.
-  const original = vigente ? vigente.entrada.antes : antes;
+  const original = vigente ? agendaImporteOriginal(vigente) : antes;
   const vuelve = vigente && original === visto.valor;
   const lista = previsionV2LibroLeer().filter((e) => e.id !== vigente?.entrada.id);
   const nueva = {
@@ -184,7 +205,7 @@ function agendaImporteVolver(clave) {
   if (laboratorioWriteGuard("Volver al importe anterior")) return undefined;
   return agendaImporteEscribir({
     clave, key: vigente.cambio.key, despues: vigente.cambio.previo, libro: previsionV2LibroLeer().filter((e) => e.id !== vigente.entrada.id),
-    texto: `«${vigente.entrada.label}» vuelve a ${money(vigente.entrada.antes, true)} en ${agendaRegistrarMesTexto(vigente.entrada.desde)}.`,
+    texto: `«${vigente.entrada.label}» vuelve a ${money(agendaImporteOriginal(vigente), true)} en ${agendaRegistrarMesTexto(vigente.entrada.desde)}.`,
   });
 }
 

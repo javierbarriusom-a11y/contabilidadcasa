@@ -90,6 +90,7 @@ function answerOcurrencia({ item, respuesta, importe = null, fecha = null, marge
   const row = rowForSeriesKey(resolved.serie);
   const month = expectedMonthByKey(resolved.mes);
   if (!row || !month) return { ok: false, motivo: "partida-no-encontrada" };
+  if (laboratorioWriteGuard("Responder un movimiento de la Agenda")) return { ok: false, motivo: "solo-lectura" };
   const kind = resolved.kind === "income" ? "income" : "expense";
   // Un real o un mes anulado que ya estaba no se pisa sin decirlo (mover y volver no los tocan).
   if ((resolved.efecto.tipo === "real" || resolved.efecto.tipo === "anular-mes") && ["llego", "no-llegara"].includes(ocurrenciaEstado(item).id)) return { ok: false, motivo: "ya-respondida" };
@@ -117,7 +118,7 @@ function answerOcurrencia({ item, respuesta, importe = null, fecha = null, marge
   } else {
     const hecho = saveOcurrenciaFecha({ serie: resolved.serie, mes: resolved.mes, kind: resolved.kind, from: efecto.from, date: efecto.date, today, margen });
     if (!hecho.ok) return hecho;
-    message = efecto.date ? `«${item.label}» se mueve al ${displayShortDate(efecto.date)}, solo esta vez.${efecto.date.slice(0, 7) === resolved.mes ? "" : ` Sigue contando en ${ledgerMonthLabel(resolved.mes)}.`}` : `«${item.label}» vuelve a su fecha.`;
+    message = efecto.date ? `«${item.label}» se mueve al ${displayShortDate(efecto.date)}, solo esta vez.${efecto.date.slice(0, 7) === resolved.mes ? "" : ` Sigue contando en ${agendaRegistrarMesTexto(resolved.mes)}.`}` : `«${item.label}» vuelve a su fecha.`;
     undo = () => { storageSet(storageKey("ocurrencia-fechas"), antesFechas); };
   }
   refreshAllSectionsAfterDataChange();

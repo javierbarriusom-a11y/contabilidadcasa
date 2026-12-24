@@ -222,6 +222,110 @@ test("mover la fecha dice cómo queda el punto más bajo y se vuelve atrás en l
   expect(await leer(page)).toEqual(inicio);
 });
 
+// Hallazgos de la revisión independiente del 24/12.
+test("con «Ajustar» sobre el mismo mes, deshacer los dos en cualquier orden devuelve el plan original", async ({ page }) => {
+  test.setTimeout(75000);
+  await preparar(page);
+  const inicio = await leer(page);
+  const ajustar = () => page.evaluate(() => {
+    const cambios = previsionV2AjusteCambios({ key: "expense|hoja-pago", kind: "expense", delta: 10, alcance: "3" }, "2026-12");
+    cambios.forEach((c) => { seriesOverrides[c.key] = { ...(c.previo || {}), planned: c.despues }; });
+    previsionV2LibroGuardar([...previsionV2LibroLeer(), { id: "aj1", fecha: "2026-12-03", label: "Pago ejemplo", delta: 10, desde: cambios[0].month, hasta: cambios.at(-1).month, cambios: cambios.map((c) => ({ key: c.key, previo: c.previo, despues: seriesOverrides[c.key] })) }]);
+    saveSeriesOverrides(); refreshAllSectionsAfterDataChange();
+    return cambios.length;
+  });
+  const poner = async () => {
+    const caja = await importe(page, PAGO);
+    await campo(caja).fill("150");
+    await accion(caja, "ver").click();
+    await accion(caja, "aplicar").click();
+  };
+  expect(await ajustar()).toBe(2);
+  await poner();
+  await page.evaluate(() => previsionV2LibroDeshacer("aj1"));
+  let caja = await importe(page, PAGO);
+  await expect(caja.locator("[data-importe-volver]")).toHaveText(/Volver a 90\s€/);
+  await caja.locator("[data-importe-volver]").click();
+  expect(await leer(page)).toEqual(inicio);
+  expect(await page.evaluate(() => Object.keys(seriesOverrides).filter((k) => k.includes("hoja-pago")))).toEqual([]);
+
+  await page.evaluate(() => previsionV2LibroGuardar([]));
+  await poner();
+  await ajustar();
+  await page.evaluate(() => previsionV2LibroDeshacer(previsionV2LibroLeer().find((e) => e.ocurrencia).id));
+  expect((await leer(page)).dic - inicio.dic, "sigue el ajuste de encima").toBe(-7000);
+  await page.evaluate(() => previsionV2LibroDeshacer("aj1"));
+  expect(await leer(page)).toEqual(inicio);
+});
+
+test("un importe que no cambiaría nada se dice y no se aplica; con un real guardado no se ofrece; el libro no pierde un ajuste vigente", async ({ page }) => {
+  test.setTimeout(75000);
+  await preparar(page);
+  const bruto = await guardado(page);
+  await page.evaluate(() => { window.__devengo = cardAccruedForRow; cardAccruedForRow = (row, month) => (row.id === "hoja-pago" && month.key === "2026-12" ? 200 : window.__devengo(row, month)); refreshAllSectionsAfterDataChange(); });
+  let caja = await importe(page, PAGO);
+  await campo(caja).fill("120");
+  await accion(caja, "ver").click();
+  await expect(caja.locator("[data-registrar-error]")).toContainText(/No cambiaría nada: la previsión seguiría contando 200\s€/);
+  await expect(accion(caja, "aplicar")).toHaveCount(0);
+  await campo(caja).fill("250");
+  await accion(caja, "ver").click();
+  await expect(accion(caja, "aplicar"), "por encima de lo anotado sí cuenta").toBeVisible();
+  expect(await guardado(page)).toBe(bruto);
+  const quedan = await page.evaluate(() => {
+    cardAccruedForRow = window.__devengo;
+    const e = (id, extra) => ({ id, label: id, delta: 1, desde: "2026-12", hasta: "2027-11", cambios: [], ...extra });
+    previsionV2LibroGuardar([e("grande"), e("pasado", { hasta: "2026-10" }), e("hecho", { deshecho: "2026-12-01" }), ...Array.from({ length: 30 }, (_, i) => e(`n${i}`))]);
+    const ids = previsionV2LibroLeer().map((x) => x.id);
+    previsionV2LibroGuardar([]);
+    seriesOverrides["expense|hoja-pago|2026-12"] = { actual: 95 };
+    saveSeriesOverrides(); refreshAllSectionsAfterDataChange();
+    return [ids.length, ids[0], ids.includes("pasado"), ids.includes("hecho"), Boolean(actualAwareInfo(rowForSeriesKey("expense|hoja-pago"), monthByKey("2026-12")).hasActual)];
+  });
+  expect(quedan).toEqual([31, "grande", false, false, true]);
+  await expect(page.locator(`[data-importe="${PAGO}"]`)).toHaveCount(0);
+});
+
+test("con los saldos ya en enero: el pago de diciembre movido conserva su importe cambiado, se puede revertir y volver a una fecha pasada pide confirmarlo", async ({ page }) => {
+  test.setTimeout(75000);
+  await preparar(page);
+  let caja = await importe(page, PAGO);
+  await campo(caja).fill("150");
+  await accion(caja, "ver").click();
+  await accion(caja, "aplicar").click();
+  caja = await abrir(page, PAGO, "[data-serie-fecha]");
+  await caja.locator("input").fill("2027-01-08");
+  await caja.getByRole("button", { name: "Revisar cambio" }).click();
+  await caja.getByRole("button", { name: "Confirmar cambio" }).click();
+  await page.clock.setFixedTime(new Date(2027, 0, 5, 9, 0, 0));
+  await page.reload();
+  await abrirAgenda(page);
+  await page.evaluate(() => { qs("balanceMode").value = "manual"; applyBalanceModeChange(); refreshAllSectionsAfterDataChange(); });
+  const propio = () => page.evaluate(() => previsionV2AgendaDatos().datos.items.filter((i) => i.serie === "expense|hoja-pago" && i.mes === "2026-12").map((i) => [i.date, i.amount]));
+  expect(await propio()).toEqual([["2027-01-08", 150]]);
+  caja = await abrir(page, PAGO, "[data-serie-fecha]");
+  await expect(caja.locator("input")).toHaveAttribute("min", "2027-01-06");
+  const bruto = await guardado(page);
+  await caja.locator('[data-fecha-accion="volver"]').click();
+  await expect(caja.locator('[role="status"]')).toContainText("ya ha pasado");
+  expect(await guardado(page), "avisa antes de escribir").toBe(bruto);
+  await page.locator("[data-importe-libro] summary").click();
+  await page.locator("[data-importe-libro] [data-importe-volver]").click();
+  expect(await propio()).toEqual([["2027-01-08", 90]]);
+});
+
+test("en solo lectura desde Laboratorio tampoco se mueve la fecha", async ({ page }) => {
+  await preparar(page);
+  const bruto = await guardado(page);
+  const caja = await abrir(page, PAGO, "[data-serie-fecha]");
+  await caja.locator("input").fill("2026-12-28");
+  await caja.getByRole("button", { name: "Revisar cambio" }).click();
+  await page.evaluate(() => { laboratorioWriteGuard = () => true; });
+  await caja.getByRole("button", { name: "Confirmar cambio" }).click();
+  await expect(caja.locator('[role="status"]')).toContainText("no se ha guardado nada");
+  expect(await guardado(page)).toBe(bruto);
+});
+
 test("si no se puede descargar, mover y registrar siguen; al repintar se reintenta", async ({ page, context }) => {
   await context.route("**/views/agenda-hoja.js*", (route) => route.abort());
   const errores = await preparar(page);
