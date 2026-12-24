@@ -97,7 +97,7 @@ test("PV-3 cableado: esperados-ui lee el estado de lo que ya existe y ejecuta co
   const esp = fs.readFileSync(path.join(__dirname, "..", "esperados-ui.js"), "utf8");
   assert.match(esp, /function ocurrenciaEstado\(item\)/);
   assert.match(esp, /function answerOcurrencia\(\{ item, respuesta/);
-  assert.match(esp, /showUndoToast\(message, \(\) => \{ undo\(\); refreshAllSectionsAfterDataChange\(\); alDeshacer\?\.\(\); \}\)/);
+  assert.match(esp, /showUndoToast\(message, \(\) => \{ if \(laboratorioWriteGuard\("Deshacer la respuesta"\)\) return; undo\(\); refreshAllSectionsAfterDataChange\(\); alDeshacer\?\.\(\); \}\)/);
   const eng = fs.readFileSync(path.join(__dirname, "..", "canonical-expected-movements.js"), "utf8");
   assert.doesNotMatch(eng, /noLlegara|ocurrencia/i, "el detector de Hoy no se toca: sus respuestas y botones son los de siempre");
 });

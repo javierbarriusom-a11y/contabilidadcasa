@@ -122,7 +122,7 @@ function answerOcurrencia({ item, respuesta, importe = null, fecha = null, marge
     undo = () => { storageSet(storageKey("ocurrencia-fechas"), antesFechas); };
   }
   refreshAllSectionsAfterDataChange();
-  showUndoToast(message, () => { undo(); refreshAllSectionsAfterDataChange(); alDeshacer?.(); });
+  showUndoToast(message, () => { if (laboratorioWriteGuard("Deshacer la respuesta")) return; undo(); refreshAllSectionsAfterDataChange(); alDeshacer?.(); });
   announceStatus(message);
   return { ok: true, adelanto: Boolean(resolved.adelanto) };
 }

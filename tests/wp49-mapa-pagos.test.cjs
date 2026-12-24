@@ -166,6 +166,8 @@ test("«Son dos pagos distintos»: esa pareja no se une ningún mes, las demás 
   assert.deepEqual(sinId.alsoPairs, [], "sin id propio no se ofrece: su posición cambia");
   const h = policies[0];
   assert.deepEqual(marzo(mapa({ policies: [h, { ...h, name: "Coche" }] })).items.filter((x) => x.kind === "policy").flatMap((x) => x.alsoPairs || []), [], "dos con el mismo id, tampoco");
+  const junio = mapa({ policies: [h, { ...h, name: "Coche", renewalDate: "2026-06-05" }], rows: [{ id: "expense|col", label: "Colegio", values: { "2027-03": 412, "2027-06": 412 } }] });
+  assert.deepEqual(junio.months.flatMap((x) => x.items).flatMap((x) => x.alsoPairs || []), [], "aunque venzan en meses distintos");
   // Si la partida acaba en otro seguro parecido, se dice con quién.
   const una412 = mapa({ rows: [rows[0]], policies: [{ ...h, premium: 412 }, { ...h, id: "c", name: "Coche", premium: 411 }], distinct: ["policy:h>expense|col"] });
   assert.equal(marzo(una412).items.find((x) => x.id.startsWith("policy:h:")).apartFrom[0].takenBy, "Coche");

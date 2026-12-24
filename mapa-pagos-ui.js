@@ -221,7 +221,7 @@ function mapaPagosSeguroHueco(item) {
 
 function mapaPagosSeguros(box) {
   if (!box.querySelector("[data-seguro-id]")) return;
-  ["canonical-vencimientos.js?v=20261223pv8", "views/seguro-incluido.js?v=20261224dos"].reduce((antes, src) => antes.then(() => loadChunkSrc(src)), Promise.resolve())
+  ["canonical-vencimientos.js?v=20261223pv8", "views/seguro-incluido.js?v=20261224anio"].reduce((antes, src) => antes.then(() => loadChunkSrc(src)), Promise.resolve())
     .then(() => seguroIncluidoPintar(box))
     .catch(() => box.querySelectorAll("[data-seguro-id]").forEach((el) => { el.innerHTML = '<p>No se pudo comprobar si este seguro está en la previsión.</p><p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-secondary" data-seguro-reintentar>Reintentar</button></p>'; el.__html = ""; }));
 }

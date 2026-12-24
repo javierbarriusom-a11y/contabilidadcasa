@@ -190,6 +190,57 @@ test("deshacer no borra lo que haya llegado después, y desde el Laboratorio en 
   await expect(hueco(page)).toContainText("Sí, ya está contado");
 });
 
+test("al año siguiente propone el pago que se confirmó: un toque, sin confirmarlo solo, y no si algo no cuadra o se dijo que son dos", async ({ page }) => {
+  test.setTimeout(60000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-hogar", label: "Seguro hogar", monthKey: "2027-03", plannedValue: 410 }] });
+  const guardado = { version: 1, vinculos: [{ origen: { tipo: "seguro", id: "hogar", mes: "2026-03" }, destino: { serie: "expense|p-hogar", mes: "2026-03" } }],
+    cuentas: ["partida", "seguro"].map((tipo) => ({ tipo, id: tipo === "seguro" ? "hogar" : "expense|p-hogar", mes: "2026-03", cuenta: "Mediolanum", visto: { fecha: "", cuenta: "" } })) };
+  const poner = (cambio = {}) => page.evaluate(({ guardado, cambio }) => {
+    scenarioSettings.vencimientoVinculos = structuredClone(guardado);
+    scenarioSettings.pagosDistintos = cambio.distintos || [];
+    window.__cargos = cambio.cargos || [];
+    insurancePolicies()[0].premium = cambio.prima || 410;
+    saveScenarioSettings();
+    renderMapaPagos(mapaPagosEngine());
+    seguroIncluidoPintar(document);
+    document.querySelectorAll("#mapaPagosCuerpo [data-seguro-id]").forEach((el) => { el.closest("details").open = true; });
+  }, { guardado, cambio });
+  const uno = () => hueco(page).getByRole("button", { name: "Sí, es el mismo" });
+  await poner();
+  await expect(hueco(page)).toContainText(/Sin confirmar\. En marzo de 2026 confirmasteis que era «Seguro hogar»\. Ahora está el \d+ de marzo, 410\s€, y saldría de Mediolanum, como entonces\./);
+  expect(await vinculos(page), "proponer no confirma").toEqual(guardado);
+  await foto(page, "12-otro-anio");
+  expect((await new AxeBuilder({ page }).include('[data-seguro-id="hogar"]').analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.evaluate(() => { laboratorioReadOnlySession = "plan"; });
+  await uno().click();
+  expect(await vinculos(page), "solo lectura").toEqual(guardado);
+  await page.evaluate(() => { laboratorioReadOnlySession = null; });
+  await uno().click();
+  await expect(hueco(page)).toContainText(/Sí, ya está contado.*desde Mediolanum/);
+  await expect(hueco(page).getByRole("button").first()).toBeFocused();
+  expect((await vinculos(page)).vinculos, "el del año pasado se conserva").toHaveLength(2);
+  await page.evaluate(() => handleUndoToastClick());
+  expect(await vinculos(page)).toEqual(guardado);
+  await hueco(page).getByRole("button", { name: "Elegir otro" }).click();
+  await expect(hueco(page).getByRole("radio")).toHaveCount(1);
+  await hueco(page).getByRole("button", { name: "Cancelar" }).click();
+  // Manda el último cargo, no la cuenta de entonces; y confirmar con lo que se ve no deja dudas.
+  await poner({ cargos: [{ fecha: "2026-12-05", cuenta: "CaixaBank", serie: "expense|p-hogar" }] });
+  await expect(hueco(page)).toContainText("saldría de CaixaBank, como su último cargo.");
+  await uno().click();
+  await expect(hueco(page)).toContainText(/Sí, ya está contado.*desde CaixaBank/);
+  await poner({ cargos: ["CaixaBank", "Mediolanum"].map((cuenta) => ({ fecha: "2026-12-05", cuenta, serie: "expense|p-hogar" })) });
+  await expect(uno(), "dos cuentas ese día: no se elige").toHaveCount(0);
+  await expect(hueco(page).getByRole("button", { name: "Comprobarlo" })).toBeVisible();
+  await poner({ prima: 430 });
+  await expect(hueco(page)).toContainText(/Esta vez no coincide: 410\s€ en la partida y 430\s€ en el seguro\./);
+  await expect(uno()).toHaveCount(0);
+  await foto(page, "13-otro-anio-importe");
+  await poner({ distintos: ["policy:hogar>expense|p-hogar"] });
+  await expect(hueco(page), "dijo que son dos: no se insiste").toContainText("Sin confirmar. Hay un pago parecido");
+  expect(errores).toEqual([]);
+});
+
 test("con un movimiento de verdad propone la cuenta elegida al importar, y dos seguros de una partida no se estropean", async ({ page }) => {
   test.setTimeout(45000);
   await preparar(page, { polizas: [HOGAR, { id: "auto", name: "Seguro de auto", renewalDate: "2027-09-05", premium: 300 }], partidas: [] });
