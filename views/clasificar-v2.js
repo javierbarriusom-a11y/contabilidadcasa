@@ -707,8 +707,10 @@ function clasV2Render() {
   clasV2Focus(dialog);
 }
 
-function clasV2StartBatch() {
-  clasV2Groups = clasV2PendingGroups().filter((group) => !clasV2Skipped.has(group.key)).slice(0, CLAS_V2_MAX);
+function clasV2StartBatch(primero = null) {
+  const grupos = clasV2PendingGroups().filter((group) => !clasV2Skipped.has(group.key));
+  const pedido = primero ? grupos.find((group) => group.rows.some(primero)) : null;
+  clasV2Groups = (pedido ? [pedido, ...grupos.filter((group) => group !== pedido)] : grupos).slice(0, CLAS_V2_MAX);
   clasV2Index = 0;
   clasV2PropuestaAntes = null;
   clasV2Choice = "";
@@ -718,13 +720,13 @@ function clasV2StartBatch() {
   clasV2ShownAt = clasV2Now();
 }
 
-function clasificarV2Open(opener = null) {
+function clasificarV2Open(opener = null, primero = null) {
   const dialog = qs("clasificarV2");
   if (!dialog) return;
   clasV2Opener = opener;
   clasV2Skipped = new Set();
   clasV2Created = [];
-  clasV2StartBatch();
+  clasV2StartBatch(primero);
   clasV2BindOnce(dialog);
   clasV2Render();
   globalThis.FinanceMedidor?.anotar("clasificar-v2", "vista"); // XGO-02
