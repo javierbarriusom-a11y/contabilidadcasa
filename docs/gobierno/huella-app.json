@@ -344,6 +344,10 @@
     {
       "version": "20261224mapa",
       "sha256": "e26f5ebef3efff3804b1840ae65ca5185d8e43a18514b33e56b146d413063b22"
+    },
+    {
+      "version": "20261224pv1",
+      "sha256": "d8166581736406eff42984d30f059bc26445f194bff99eebfcfaa7618388fae1"
     }
   ]
 }
