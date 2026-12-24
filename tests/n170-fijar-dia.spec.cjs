@@ -124,6 +124,13 @@ test("con dos cajas a la vista en un dispositivo lento, la pantalla deja de repi
   await page.waitForTimeout(2500);
   expect(await page.evaluate(() => globalThis.__pintados), "sin tocar nada, nada se repinta").toBe(antes);
   await expect(page.locator('[data-prevision-vista-previa="calculando"]')).toHaveCount(0);
+  // Las dos en rojo: si la confirmación fuera compartida, la otra también diría «Sí…».
+  await page.evaluate(() => {
+    const vistaPrevia = globalThis.previsionV2VistaPrevia;
+    globalThis.previsionV2VistaPrevia = (...datos) => ({ ...vistaPrevia(...datos), estado: "malo" });
+    previsionV2Render();
+  });
+  await expect(cola).toHaveText(/…$/);
   await aplicar.click();
   await expect(aplicar).toHaveText("Sí, aplicar aunque baje del suelo");
   await expect(cola).not.toHaveText(/Sí, confirmar/);
