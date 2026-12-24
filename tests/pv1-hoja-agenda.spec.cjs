@@ -256,6 +256,25 @@ test("con «Ajustar» sobre el mismo mes, deshacer los dos en cualquier orden de
   expect((await leer(page)).dic - inicio.dic, "sigue el ajuste de encima").toBe(-7000);
   await page.evaluate(() => previsionV2LibroDeshacer("aj1"));
   expect(await leer(page)).toEqual(inicio);
+
+  // Importes que coinciden (100, 110, 100, 110): se deshacen por el medio y aun así se vuelve al original. El mes firmado no se toca; la última no se poda.
+  const r = await page.evaluate(() => {
+    const key = "expense|hoja-pago|2026-12";
+    const capa = (id, antes, valor, extra) => ({ id, label: id, delta: 1, desde: "2026-12", hasta: "2026-12", cambios: [{ key, previo: antes ? { planned: antes } : undefined, despues: { planned: valor } }], ...extra });
+    previsionV2LibroGuardar([capa("a", 0, 100), capa("b", 100, 110), capa("c", 110, 100), capa("d", 100, 110)]);
+    seriesOverrides[key] = { planned: 110 };
+    ["b", "d", "c", "a"].forEach((id) => previsionV2LibroDeshacer(id));
+    const queda = seriesOverrides[key] || null;
+    const firmado = isSignedClosedMonthKey;
+    isSignedClosedMonthKey = () => true;
+    previsionV2LibroGuardar([capa("f", 0, 100, { ocurrencia: "expense|hoja-pago|2026-12" })]);
+    seriesOverrides[key] = { planned: 100 };
+    const enFirmado = previsionV2LibroDeshacer("f");
+    isSignedClosedMonthKey = firmado;
+    previsionV2LibroGuardar([...Array.from({ length: 30 }, (_, i) => capa(`v${i}`, 0, 1)), capa("ultima", 0, 1, { hasta: "2026-11" })]);
+    return [queda, enFirmado, previsionV2LibroLeer().at(-1).id];
+  });
+  expect(r).toEqual([null, { restaurados: 0, omitidos: 1 }, "ultima"]);
 });
 
 test("un importe que no cambiaría nada se dice y no se aplica; con un real guardado no se ofrece; el libro no pierde un ajuste vigente", async ({ page }) => {
@@ -309,6 +328,11 @@ test("con los saldos ya en enero: el pago de diciembre movido conserva su import
   await caja.locator('[data-fecha-accion="volver"]').click();
   await expect(caja.locator('[role="status"]')).toContainText("ya ha pasado");
   expect(await guardado(page), "avisa antes de escribir").toBe(bruto);
+  await caja.locator('[data-fecha-accion="cancelar"]').click();
+  await caja.locator("summary").click();
+  await caja.locator('[data-fecha-accion="volver"]').click();
+  await expect(caja.locator('[role="status"]'), "tras cancelar, vuelve a avisar").toContainText("ya ha pasado");
+  expect(await guardado(page)).toBe(bruto);
   await page.locator("[data-importe-libro] summary").click();
   await page.locator("[data-importe-libro] [data-importe-volver]").click();
   expect(await propio()).toEqual([["2027-01-08", 90]]);

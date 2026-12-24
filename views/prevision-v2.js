@@ -2372,7 +2372,7 @@ function previsionV2LibroLeer() {
 function previsionV2LibroGuardar(lista) {
   const mes = isoLocalDate(new Date()).slice(0, 7);
   let sobran = lista.length - PREVISION_V2_LIBRO_MAX;
-  const quedan = lista.filter((e) => !(sobran > 0 && (e.deshecho || String(e.hasta) < mes) && sobran--));
+  const quedan = lista.filter((e, i) => !(sobran > 0 && i < lista.length - 1 && (e.deshecho || String(e.hasta) < mes) && sobran--));
   storageSet(storageKey(PREVISION_V2_LIBRO), JSON.stringify(quedan));
 }
 
@@ -2388,9 +2388,9 @@ function previsionV2LibroDeshacer(id) {
   let restaurados = 0;
   let omitidos = 0;
   entrada.cambios.forEach(({ key, previo, despues }) => {
-    if (entrada.plan && isClosedMonthKey(key.slice(-7))) { omitidos += 1; return; }
-    if (JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) {
-      const encima = lista.slice(lista.indexOf(entrada) + 1).filter((e) => !e.deshecho).flatMap((e) => e.cambios).find((c) => c.key === key && JSON.stringify(c.previo) === JSON.stringify(despues));
+    if ((entrada.plan && isClosedMonthKey(key.slice(-7))) || (entrada.ocurrencia && isSignedClosedMonthKey(key.slice(-7)))) { omitidos += 1; return; }
+    const encima = lista.slice(lista.indexOf(entrada) + 1).filter((e) => !e.deshecho).flatMap((e) => e.cambios).find((c) => c.key === key && JSON.stringify(c.previo) === JSON.stringify(despues));
+    if (encima || JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) {
       if (encima) encima.previo = previo;
       omitidos += 1;
       return;
@@ -3438,6 +3438,8 @@ function agendaFechaReiniciar(caja) {
   const boton = caja.querySelector('[data-fecha-accion="ver"]');
   delete boton.dataset.revisada;
   boton.textContent = "Revisar cambio";
+  const volver = caja.querySelector('[data-fecha-accion="volver"]');
+  if (volver) { delete volver.dataset.revisada; volver.textContent = "Volver a la fecha del plan"; }
   caja.querySelector('[role="status"]').textContent = "";
 }
 
