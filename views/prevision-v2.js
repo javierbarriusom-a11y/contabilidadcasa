@@ -1779,6 +1779,7 @@ const PREVISION_V2_VISTA_DIAS = 365;
 let previsionV2VistaCache = { key: "", value: null };
 // N135: el segundo toque de «Aplicar» cuando el cambio baja del suelo es el componente común de ux-shell.js (FinanceUxShell.peligro), con su plazo de 10 s.
 let previsionV2PeligroControl = null;
+let previsionV2PeligroVisto = { key: "", huella: "" }; // la vista previa y los datos que se enseñaron al pedir la confirmación
 function previsionV2Peligro() {
   return (previsionV2PeligroControl ||= globalThis.FinanceUxShell.peligro({ ms: 10000, alCambiar: () => previsionV2Render() }));
 }
@@ -1887,12 +1888,18 @@ function previsionV2VistaEstado(vista, floor, floorCuenta = 0) {
   return { estado: cuentaMala ? "malo" : base, diferencia, bajoSuelo, difCuenta, cuentaMala, bajoSueloCuenta: floorCuenta > 0 && d ? d.low < floorCuenta : false };
 }
 
+/** Los datos de la previsión de ahora. La huella diaria hace falta: la mensual no cambia si un gasto solo cambia de día. */
+function previsionV2VistaHuella() {
+  const actual = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active : null;
+  return `${actual?.monthlyFingerprint || ""}|${actual?.fingerprint || ""}`;
+}
+
 /** El bloque de la vista previa, y el estado para colorear «Aplicar». Vacío (y sin bloquear nada) si no se puede simular o no hay `?v3=1`. */
 function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], filas = [], siempre = false } = {}) {
   if (!(previsionV2V3() || siempre) || !(cambios?.length || dias.length || filas.length)) return { html: "", estado: null };
   const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
   const floorCuenta = previsionV2SueloCuenta();
-  const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|dias:${dias.join(",")}|filas:${filas.map((fila) => `${fila.id}:${fila.monthKey}:${fila.plannedValue}`).join(",")}|${today}|${floor}|${floorCuenta}|${typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : ""}`;
+  const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|dias:${dias.join(",")}|filas:${filas.map((fila) => `${fila.id}:${fila.monthKey}:${fila.plannedValue}`).join(",")}|${today}|${floor}|${floorCuenta}|${previsionV2VistaHuella()}`;
   if (previsionV2VistaCache.key !== key) {
     // N133: en un dispositivo lento no se calcula dentro del pintado (la pantalla se quedaría parada): se avisa y se calcula justo después.
     // «Aplicar» pide siempre el cálculo inmediato (`sincrono`): el freno del rojo no puede depender de que haya terminado de calcular.
@@ -1945,10 +1952,14 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
 /** «Aplicar» y su segundo toque: en rojo, el primer toque no aplica, pide confirmar. Devuelve true si el toque se ha consumido pidiendo confirmación. */
 function previsionV2VistaPideConfirmar(estado, siempre = false) {
   if (!(previsionV2V3() || siempre) || estado !== "malo") return false;
+  // Si los datos o el cambio son otros, lo que se confirma ya no es lo que se leyó: se vuelve a pedir con la vista de ahora.
+  if (previsionV2PeligroVisto.key !== previsionV2VistaCache.key) previsionV2Peligro().reiniciar();
+  previsionV2PeligroVisto = { key: previsionV2VistaCache.key, huella: previsionV2VistaHuella() };
   return previsionV2Peligro().pedir(true);
 }
 
 function previsionV2VistaBoton(estado, atributo) {
+  if (previsionV2Peligro().armada && previsionV2PeligroVisto.huella !== previsionV2VistaHuella()) previsionV2Peligro().reiniciar(); // datos nuevos: vuelve a «Aplicar…»
   const confirmando = previsionV2Peligro().armada && estado === "malo";
   const texto = estado === "malo" ? (confirmando ? "Sí, aplicar aunque baje del suelo" : "Aplicar…") : "Aplicar";
   return `<button type="button" class="e19-btn e19-btn-primary${estado ? ` prev-v2-aplicar-${estado}` : ""}" ${atributo}>${texto}</button>`;
@@ -2546,8 +2557,7 @@ let previsionV2Peso = { estado: "reposo", key: "", hechas: 0, total: 0, filas: [
 let previsionV2AjusteEnPeso = false; // el «Qué ocurrirá» de «Ajustar» sale en esta sección si se pidió desde ella
 
 function previsionV2PesoClave(today) {
-  const huella = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : "";
-  return `${today}|${huella}`;
+  return `${today}|${previsionV2VistaHuella()}`;
 }
 
 /** Las partidas candidatas: gasto de las filas del plan con importe en los próximos 12 meses, sin variable, asignaciones ni deuda; las 15 mayores. */
@@ -5233,6 +5243,57 @@ function previsionV2AbrirHerramienta(id, reintento = false) {
 }
 
 /** Lo llama renderPlanPrevision() (app.js). Devuelve true si ha pintado la v2. */
+// Cómo se llama un campo para reconocerlo después de repintar: su id o sus datos, y la acción de la Agenda en la que está. Solo la hoja de la Agenda y su
+// buscador, que conservan lo escrito: en los demás campos se seguiría tecleando sobre otro valor. Nunca un botón: Intro podría aplicar algo que ha cambiado.
+function previsionV2FocoFirma(el) {
+  const caja = el.closest("[data-registrar], [data-importe], [data-serie-fecha]");
+  if (el.tagName === "BUTTON" || (!caja && el.type !== "search")) return "";
+  const de = caja?.dataset || {};
+  return JSON.stringify([el.tagName, el.id, el.name || "", el.type === "radio" ? el.value : "", el.dataset, caja?.tagName || "", de.registrar || "", de.importe || "", de.serieFecha || "", de.mesFecha || ""]);
+}
+
+/** El editor de fecha abierto, con el día elegido. Solo se repone si el movimiento sigue en la misma fecha; lo revisado, no: puede haber cambiado algo. */
+function previsionV2FechaAbierta(box) {
+  const editor = box.querySelector("details[data-fecha-item][open]");
+  if (!editor) return () => {};
+  const { serieFecha, mesFecha, fechaBase } = editor.dataset;
+  const elegida = editor.querySelector('input[type="date"]').value;
+  return () => {
+    const [nuevo, otro] = [...box.querySelectorAll("details[data-fecha-item]")].filter((el) => el.dataset.serieFecha === serieFecha && el.dataset.mesFecha === mesFecha && el.dataset.fechaBase === fechaBase);
+    if (!nuevo || otro) return;
+    nuevo.open = true;
+    if (elegida) nuevo.querySelector('input[type="date"]').value = elegida;
+  };
+}
+
+/** Estaba en lo revisado o en un botón de la hoja: lo revisado se borra al repintar y el foco va al botón para volver a verlo, en la misma acción. */
+function previsionV2FocoRevisar(box, antes) {
+  const deLaHoja = "[data-registrar], [data-importe], details[data-fecha-item]";
+  const de = antes.closest(deLaHoja)?.dataset;
+  if (!de) return;
+  const [caja, otra] = [...box.querySelectorAll(deLaHoja)].filter((el) => el.open && ["registrar", "importe", "serieFecha", "mesFecha", "fechaBase"].every((dato) => el.dataset[dato] === de[dato]));
+  if (caja && !otra) caja.querySelector('[data-registrar-accion="revisar"], [data-importe-accion="ver"], [data-fecha-accion="ver"]')?.focus({ preventScroll: true });
+}
+
+/**
+ * Pinta la caja sin quitar el foco a quien está escribiendo: si llega algo (la nube, un cálculo) la vista se rehace entera y el campo era otro elemento. Solo si hay un único campo
+ * igual y se ve. Quien quiera otro foco lo pone después, como siempre.
+ */
+function previsionV2PintarConFoco(box, html) {
+  const antes = box.contains(document.activeElement) ? document.activeElement : null;
+  const firma = antes ? previsionV2FocoFirma(antes) : "";
+  const cursor = antes?.matches('input[type="text"], input[type="search"]') ? [antes.selectionStart, antes.selectionEnd] : null;
+  const reponerFecha = previsionV2FechaAbierta(box);
+  box.innerHTML = html;
+  reponerFecha();
+  if (!antes) return;
+  if (!firma) return previsionV2FocoRevisar(box, antes);
+  const iguales = [...box.querySelectorAll(antes.tagName)].filter((el) => previsionV2FocoFirma(el) === firma);
+  if (iguales.length !== 1 || iguales[0].value !== antes.value || !iguales[0].getClientRects().length) return previsionV2FocoRevisar(box, antes);
+  iguales[0].focus({ preventScroll: true });
+  if (cursor) iguales[0].setSelectionRange(...cursor);
+}
+
 function previsionV2Render() {
   const panel = document.querySelector(".e19-plan-prevision");
   const box = qs("planPrevisionV2");
@@ -5248,7 +5309,7 @@ function previsionV2Render() {
   }
   const horizonte = PREVISION_V2_HORIZONTES.find((h) => h.id === previsionV2HorizonteId());
   const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
-  box.innerHTML = previsionV2Html({ rows, today: isoLocalDate(new Date()), floor, horizonte });
+  previsionV2PintarConFoco(box, previsionV2Html({ rows, today: isoLocalDate(new Date()), floor, horizonte }));
   box.hidden = false;
   previsionV2CursorAlDia(box);
   panel.classList.add("prevision-v2-on");

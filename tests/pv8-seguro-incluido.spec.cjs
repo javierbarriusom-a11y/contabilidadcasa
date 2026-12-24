@@ -239,6 +239,7 @@ test("al año siguiente propone el pago que se confirmó: un toque, sin confirma
   expect(await vinculos(page)).toEqual(guardado);
   await page.evaluate((c) => { window.__cargos = c; seguroIncluidoPintar(document); }, cargo("Mediolanum"));
   await expect(hueco(page), "con el aviso anterior a la vista, el toque vale").toContainText("Los datos han cambiado");
+  await page.evaluate(() => { seguroIncluidoAviso = { clave: "", texto: "" }; }); // como tras tocar otra tarjeta: el aviso sigue pintado aquí
   await page.evaluate(() => { globalThis.FinanceOcultarCifras.alternar(); });
   await expect(hueco(page)).toContainText("•••");
   await uno().click();

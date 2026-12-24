@@ -74,7 +74,7 @@ function seguroIncluidoFormulario(clave, r, listo) {
 }
 
 function seguroIncluidoHtml(el, listo, resultados) {
-  const aviso = seguroIncluidoAviso.clave === `${el.dataset.seguroId}|${el.dataset.seguroMes}` ? `<p class="mpg-seguro-error">${escapeHtml(seguroIncluidoAviso.texto)}</p>` : "";
+  const aviso = seguroIncluidoAviso.clave === `${el.dataset.seguroId}|${el.dataset.seguroMes}` ? `<p class="mpg-seguro-error" data-seguro-aviso>${escapeHtml(seguroIncluidoAviso.texto)}</p>` : "";
   const titulo = `<h5>¿Está ya en la previsión?</h5>${aviso}`;
   const boton = (accion, texto) => `<p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-secondary" data-seguro-accion="${accion}">${texto}</button></p>`;
   if (!listo.ok) return `${titulo}<p>No se pueden leer las confirmaciones guardadas. No se ha cambiado nada.</p>`;
@@ -203,7 +203,6 @@ function seguroIncluidoClic(event) {
   if (!accion) return;
   const V = globalThis.FinanceCanonicalVencimientos;
   const caja = event.currentTarget;
-  const avisoVisto = seguroIncluidoAviso;
   seguroIncluidoAviso = { clave: "", texto: "" };
   const origen = seguroOrigen(caja);
   const clave = `${origen.id}|${origen.mes}`;
@@ -221,17 +220,16 @@ function seguroIncluidoClic(event) {
   }
   if (accion === "repetir") {
     const { serie, cuenta, visto } = event.target.closest("[data-seguro-accion]").dataset;
-    const visible = caja.__html;
+    const datos = () => caja.__html.replace(/<p class="mpg-seguro-error" data-seguro-aviso>.*?<\/p>/s, ""); // un aviso a la vista no es un dato
+    const vistos = datos();
     const avisar = (texto) => {
       seguroIncluidoAviso = { clave, texto };
       seguroIncluidoPintar(document);
       caja.querySelector("button")?.focus();
       announceStatus(texto);
     };
-    seguroIncluidoAviso = avisoVisto; // un aviso anterior a la vista no es un cambio de datos
     seguroIncluidoPintar(document); // con los datos de ahora: solo se confirma lo que se estaba viendo
-    seguroIncluidoAviso = { clave: "", texto: "" };
-    if (caja.__html !== visible) return avisar("Los datos han cambiado. No se ha confirmado nada: comprobadlo otra vez.");
+    if (datos() !== vistos) return avisar("Los datos han cambiado. No se ha confirmado nada: comprobadlo otra vez.");
     return seguroIncluidoConfirmar(caja, serie, cuenta, { fecha: visto, cuenta: visto ? cuenta : "" }, avisar);
   }
   const radio = caja.querySelector("input[type=radio]:checked");
