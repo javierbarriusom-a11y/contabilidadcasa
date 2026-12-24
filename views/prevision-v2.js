@@ -1779,7 +1779,7 @@ const PREVISION_V2_VISTA_DIAS = 365;
 let previsionV2VistaCache = { key: "", value: null };
 // N135: el segundo toque de «Aplicar» cuando el cambio baja del suelo es el componente común de ux-shell.js (FinanceUxShell.peligro), con su plazo de 10 s.
 let previsionV2PeligroControl = null;
-let previsionV2PeligroVisto = ""; // la vista previa que se enseñó al pedir la confirmación
+let previsionV2PeligroVisto = { key: "", huella: "" }; // la vista previa y los datos que se enseñaron al pedir la confirmación
 function previsionV2Peligro() {
   return (previsionV2PeligroControl ||= globalThis.FinanceUxShell.peligro({ ms: 10000, alCambiar: () => previsionV2Render() }));
 }
@@ -1888,12 +1888,18 @@ function previsionV2VistaEstado(vista, floor, floorCuenta = 0) {
   return { estado: cuentaMala ? "malo" : base, diferencia, bajoSuelo, difCuenta, cuentaMala, bajoSueloCuenta: floorCuenta > 0 && d ? d.low < floorCuenta : false };
 }
 
+/** Los datos de la previsión de ahora. La huella diaria hace falta: la mensual no cambia si un gasto solo cambia de día. */
+function previsionV2VistaHuella() {
+  const actual = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active : null;
+  return `${actual?.monthlyFingerprint || ""}|${actual?.fingerprint || ""}`;
+}
+
 /** El bloque de la vista previa, y el estado para colorear «Aplicar». Vacío (y sin bloquear nada) si no se puede simular o no hay `?v3=1`. */
 function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], filas = [], siempre = false } = {}) {
   if (!(previsionV2V3() || siempre) || !(cambios?.length || dias.length || filas.length)) return { html: "", estado: null };
   const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
   const floorCuenta = previsionV2SueloCuenta();
-  const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|dias:${dias.join(",")}|filas:${filas.map((fila) => `${fila.id}:${fila.monthKey}:${fila.plannedValue}`).join(",")}|${today}|${floor}|${floorCuenta}|${typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : ""}`;
+  const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|dias:${dias.join(",")}|filas:${filas.map((fila) => `${fila.id}:${fila.monthKey}:${fila.plannedValue}`).join(",")}|${today}|${floor}|${floorCuenta}|${previsionV2VistaHuella()}`;
   if (previsionV2VistaCache.key !== key) {
     // N133: en un dispositivo lento no se calcula dentro del pintado (la pantalla se quedaría parada): se avisa y se calcula justo después.
     // «Aplicar» pide siempre el cálculo inmediato (`sincrono`): el freno del rojo no puede depender de que haya terminado de calcular.
@@ -1947,12 +1953,13 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
 function previsionV2VistaPideConfirmar(estado, siempre = false) {
   if (!(previsionV2V3() || siempre) || estado !== "malo") return false;
   // Si los datos o el cambio son otros, lo que se confirma ya no es lo que se leyó: se vuelve a pedir con la vista de ahora.
-  if (previsionV2PeligroVisto !== previsionV2VistaCache.key) previsionV2Peligro().reiniciar();
-  previsionV2PeligroVisto = previsionV2VistaCache.key;
+  if (previsionV2PeligroVisto.key !== previsionV2VistaCache.key) previsionV2Peligro().reiniciar();
+  previsionV2PeligroVisto = { key: previsionV2VistaCache.key, huella: previsionV2VistaHuella() };
   return previsionV2Peligro().pedir(true);
 }
 
 function previsionV2VistaBoton(estado, atributo) {
+  if (previsionV2Peligro().armada && previsionV2PeligroVisto.huella !== previsionV2VistaHuella()) previsionV2Peligro().reiniciar(); // datos nuevos: vuelve a «Aplicar…»
   const confirmando = previsionV2Peligro().armada && estado === "malo";
   const texto = estado === "malo" ? (confirmando ? "Sí, aplicar aunque baje del suelo" : "Aplicar…") : "Aplicar";
   return `<button type="button" class="e19-btn e19-btn-primary${estado ? ` prev-v2-aplicar-${estado}` : ""}" ${atributo}>${texto}</button>`;
@@ -2550,8 +2557,7 @@ let previsionV2Peso = { estado: "reposo", key: "", hechas: 0, total: 0, filas: [
 let previsionV2AjusteEnPeso = false; // el «Qué ocurrirá» de «Ajustar» sale en esta sección si se pidió desde ella
 
 function previsionV2PesoClave(today) {
-  const huella = typeof canonicalDailyEngineRuns !== "undefined" ? canonicalDailyEngineRuns.active?.monthlyFingerprint || "" : "";
-  return `${today}|${huella}`;
+  return `${today}|${previsionV2VistaHuella()}`;
 }
 
 /** Las partidas candidatas: gasto de las filas del plan con importe en los próximos 12 meses, sin variable, asignaciones ni deuda; las 15 mayores. */
