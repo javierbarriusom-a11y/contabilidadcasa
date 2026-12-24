@@ -41,7 +41,7 @@ El mapa solo dice «falta en el plan» para los cargos periódicos. De un seguro
 | `cotejar` | Usa el mes de la fecha, no el de origen: un pago movido al mes siguiente deja de casar con el suyo. |
 | `cotejar` | Tolera 0,50 € y no reconoce el mismo pago con otro nombre. |
 | `dedupe` del mapa anual | Une por nombre **o** por importe a menos del 2 %. Un colegio de 405 € y un seguro de 400 € del mismo mes se cuentan como uno: 400 € en vez de 805 €. |
-| `dedupe` | Un solo seguro puede absorber varias partidas: 400 € en vez de 1.200 €. |
+| `dedupe` | Un solo seguro puede absorber varias partidas: 400 € en vez de 1.200 €. **Corregido el 24/12.** |
 
 Los dos últimos son un **defecto ya visible** en el total del mapa anual, que se queda corto. No afecta a la previsión. No se corrige aquí porque cambia
 una cifra en pantalla.
@@ -158,17 +158,25 @@ año siguiente hay que confirmarlo otra vez. Un seguro en varios pagos no puede 
 
 `views/seguro-incluido.js`: «¿Está ya en la previsión?», dentro de cada seguro del mapa anual de pagos grandes (Plan › Previsión). Se descarga con su motor
 al pintar un mapa que tenga seguros, así que no pesa al abrir Hoy. Guarda en `scenarioSettings.vencimientoVinculos`, que va en la copia y en la nube.
-No cambia la previsión ni el total del mapa.
+No cambia la previsión. Desde el 24/12 sí decide el total del mapa (más abajo).
 
 **Importe.** Se compara la prima con el importe del **plan**. La previsión le suma la inflación y el escenario activo: comparada con ella, una prima igual al
 plan nunca coincidiría. Sigue sin haber tolerancia.
 
-**Límites.** El mapa solo enseña seguros desde el importe mínimo elegido (300 € o más). Su línea «También está en el plan de gastos como…» sigue saliendo del
-emparejado por nombre o importe, y puede nombrar una partida distinta de la confirmada: corregirlo cambia el total y espera decisión del propietario.
+**Límites.** El mapa solo enseña seguros desde el importe mínimo elegido (300 € o más).
+
+## El total del mapa anual (24/12/2026; el propietario dijo que sí a corregirlo)
+
+- Lo confirmado en «¿Está ya en la previsión?» decide qué partida es cada seguro. El parecido de nombre o importe solo se usa en lo que no está confirmado.
+- Cada seguro, objetivo o cargo periódico se une con **una sola** partida, la que más se le parece. Antes un seguro absorbía varias y el total se quedaba corto.
+- La frase distingue lo confirmado («Es «X», como confirmasteis») de lo supuesto («Parece el mismo pago que «X»… Si fueran dos pagos, el total se quedaría corto»).
+- También cambia «De verdad libre», que usa el mismo mapa: un seguro confirmado ya no se resta como si faltara en el plan.
+
+**Límite que queda:** sin confirmar, dos pagos distintos con importes a menos de un 2 % se siguen contando como uno, y no hay forma de decir «son dos».
 
 ## Decisiones abiertas (propietario)
 
-- Corregir el total del mapa anual, que cambia una cifra visible.
+- Diseño del total corregido del mapa anual (24/12/2026), con capturas.
 - Aprobación visual de cualquier cambio de producto de PV-8.
 
 ## Pruebas

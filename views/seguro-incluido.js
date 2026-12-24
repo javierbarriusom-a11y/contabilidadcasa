@@ -140,12 +140,15 @@ function seguroIncluidoGuardar(estado, texto, caja) {
     if (valor === undefined) delete scenarioSettings.vencimientoVinculos;
     else scenarioSettings.vencimientoVinculos = valor;
     saveScenarioSettings();
+    // Lo confirmado decide qué partida es este seguro: cambia el total del mapa y lo «De verdad libre».
+    renderMapaPagos(mapaPagosEngine());
+    globalThis.previsionV2Render?.();
     seguroIncluidoPintar(document);
   };
   seguroIncluidoAbierto = "";
   seguroIncluidoError = "";
   poner(estado);
-  caja.querySelector("button")?.focus();
+  [...document.querySelectorAll("[data-seguro-id]")].find((el) => el.dataset.seguroId === id && el.dataset.seguroMes === mes)?.querySelector("button")?.focus();
   announceStatus(texto);
   const escrito = JSON.stringify(estado);
   showUndoToast(texto, () => {

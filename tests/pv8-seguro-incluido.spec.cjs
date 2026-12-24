@@ -232,3 +232,19 @@ test("si el pago desaparece no ofrece «Revisar» en vano, y un fallo de descarg
   await expect(hueco(page).getByRole("button", { name: "Revisar" })).toHaveCount(0);
   await expect(hueco(page).getByRole("button", { name: /Ver el plan de marzo/ })).toBeVisible();
 });
+
+test("al confirmar, el mapa deja de tomar otro pago parecido por este seguro y corrige su total", async ({ page }) => {
+  test.setTimeout(60000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-abu", label: "Seguro de hogar de los abuelos", monthKey: "2027-03", plannedValue: 412 }, { id: "p-rec", label: "Recibo anual", monthKey: "2027-03", plannedValue: 410 }] });
+  const total = () => page.evaluate(() => mapaPagosBuild(mapaPagosEngine()).months.find((m) => m.monthKey === "2027-03").total);
+  const pago = page.locator('#mapaPagosCuerpo .mpg-item:has([data-seguro-id="hogar"])');
+  await expect(pago).toContainText("Parece el mismo pago que «Seguro de hogar de los abuelos»");
+  await foto(page, "7-parece");
+  const mal = await total();
+  await confirmarHogar(page, "hogar", /Recibo anual/, "CaixaBank");
+  await expect(pago).toContainText("Es «Recibo anual», del plan de gastos, como confirmasteis: se cuenta una sola vez.");
+  expect(await total(), "vuelve a contar el otro (412) y quita el suyo (410)").toBe(mal + 2);
+  await expect(hueco(page).getByRole("button").first()).toBeFocused();
+  await foto(page, "8-confirmado");
+  expect(errores).toEqual([]);
+});

@@ -87,6 +87,12 @@ function mapaPagosGoals() {
   return e15 ? goals.filter((goal) => goal.type !== "emergency").map((goal) => e15.normalizeGoal(goal)) : [];
 }
 
+// PV-8: lo que el hogar confirmó en «¿Está ya en la previsión?» manda sobre el parecido de nombre o de importe.
+function mapaPagosConfirmados() {
+  return (scenarioSettings.vencimientoVinculos?.vinculos || []).filter((v) => v?.origen?.tipo === "seguro" && v.destino?.mes === v.origen.mes)
+    .map((v) => ({ policy: String(v.origen.id), monthKey: v.origen.mes, row: String(v.destino.serie) }));
+}
+
 function mapaPagosBuild(engine) {
   const today = isoLocalDate(new Date());
   const startMonth = today.slice(0, 7);
@@ -97,6 +103,7 @@ function mapaPagosBuild(engine) {
     goals: mapaPagosGoals(),
     calendar: mapaPagosGuard(() => ajustesFinancialCalendarInput()?.calendar, null),
     charges: mapaPagosGuard(() => mapaPagosPeriodicos(monthKeys), []),
+    confirmed: mapaPagosGuard(() => mapaPagosConfirmados(), []),
     startMonth, months: engine.DEFAULT_MONTHS, minAmount: mapaPagosMin, today,
   });
 }
@@ -163,7 +170,7 @@ function mapaPagosSeguroHueco(item) {
 
 function mapaPagosSeguros(box) {
   if (!box.querySelector("[data-seguro-id]")) return;
-  ["canonical-vencimientos.js?v=20261223pv8", "views/seguro-incluido.js?v=20261223pv8"].reduce((antes, src) => antes.then(() => loadChunkSrc(src)), Promise.resolve())
+  ["canonical-vencimientos.js?v=20261223pv8", "views/seguro-incluido.js?v=20261224mapa"].reduce((antes, src) => antes.then(() => loadChunkSrc(src)), Promise.resolve())
     .then(() => seguroIncluidoPintar(box))
     .catch(() => box.querySelectorAll("[data-seguro-id]").forEach((el) => { el.innerHTML = '<p>No se pudo comprobar si este seguro está en la previsión.</p><p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-secondary" data-seguro-reintentar>Reintentar</button></p>'; el.__html = ""; }));
 }
@@ -196,7 +203,10 @@ function mapaPagosItemHtml(item, maxAmount) {
       : "";
   const unknownLine = hasAmount ? "" : `<p>No suma en ningún total: no se sabe cuánto es, y desconocido no es cero.</p>`;
   const apartarLine = mapaPagosApartarHtml(item);
-  const alsoLine = item.alsoInPlan ? `<p>También está en el plan de gastos como «${escapeHtml(item.alsoInPlan)}»: se cuenta una sola vez.</p>` : "";
+  const also = escapeHtml(item.alsoInPlan || "");
+  const alsoLine = !item.alsoInPlan ? "" : item.alsoConfirmed
+    ? `<p>Es «${also}», del plan de gastos, como confirmasteis: se cuenta una sola vez.</p>`
+    : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto.</p>`;
   return `<li class="mpg-item mpg-st-${state.cls}"><details>
       <summary aria-label="${escapeHtml(`${item.label}, ${amountText}, ${state.text}`)}">
         <span class="mpg-linea"><span class="mpg-nombre">${escapeHtml(item.label)}</span><span class="mpg-importe">${escapeHtml(amountText)}</span></span>
@@ -294,7 +304,7 @@ function mapaPagosNotesHtml(map) {
   const notes = [];
   if (s.belowThreshold) notes.push(`${s.belowThreshold} pago${s.belowThreshold === 1 ? "" : "s"} por debajo de ${mapaPagosEuros(map.minAmount)} no se muestra${s.belowThreshold === 1 ? "" : "n"}.`);
   map.ignored.forEach((item) => notes.push(`«${item.label}» no se puede colocar en el mapa: ${item.reason}.`));
-  map.merged.forEach((item) => notes.push(`«${item.plan}» está en el plan y en ${item.with}: se cuenta una sola vez.`));
+  map.merged.forEach((item) => notes.push(item.confirmed ? `«${item.plan}» es ${item.with}, como confirmasteis: se cuenta una sola vez.` : `«${item.plan}» parece el mismo pago que ${item.with}: se cuenta una sola vez.`));
   notes.push("Una partida del plan cuenta como pago grande si llega al mínimo y pesa al menos 2,5 veces lo habitual de esa misma partida: una cuota igual cada mes no lo es.");
   notes.push("Lo «reservado» sale solo de los objetivos con ahorro declarado. Los sobres de gastos variables arrastran el sobrante del mes, no guardan dinero para un pago concreto: por eso el resto sale «sin reserva asignada», no «0 %».");
   notes.push("El plan se repite cada año con lo previsto para el mismo mes: si un pago cambia de mes o de importe, hay que ajustarlo en el plan.");
