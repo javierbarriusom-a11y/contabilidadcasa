@@ -212,43 +212,50 @@
 
   /**
    * Quita de la lista las partidas del plan que son el mismo pago que un seguro, un objetivo o un cargo periódico del mismo mes: se queda el que trae más información y anota `alsoInPlan`.
-   * Primero manda lo que el hogar confirmó (`links`, PV-8): ese seguro es esa partida y ninguna otra. Lo demás es un parecido (mismo nombre, o importe a menos de un 2 %), y cada pago se
-   * empareja con UNA sola partida, la que más se le parece. Devuelve también lo fusionado, para decirlo.
+   *   · Primero, lo que el hogar confirmó (`links`, PV-8): ese seguro es esa partida y ninguna otra.
+   *   · Después, por nombre: varias partidas pueden ser partes de un pago («Vacaciones vuelos» y «Vacaciones hotel»), mientras no sumen más que él.
+   *   · Por último, por importe a menos de un 2 %: una sola, y solo si el pago no tiene ya ninguna.
+   * A igual parecido va antes el seguro (lo que no tiene partida se resta en «De verdad libre») y el objetivo, el último. Devuelve también lo fusionado, para decirlo.
    * @param {Array<any>} items
-   * @param {Array<{item: string, plan: string, label: string}>} [links] `item` y `plan`: los `id` del pago y de la partida en este mapa.
+   * @param {Array<{item: string, plan: string, label: string, amount: number}>} [links] `item` y `plan`: los `id` del pago y de la partida en este mapa; `amount`, el de la partida.
    */
   function dedupe(items, links = []) {
     const list = Array.isArray(items) ? items : [];
-    const annotated = new Map(); // por objeto, no por id: dos seguros pueden traer el mismo
+    const found = new Map(); // pago → { labels, sum, confirmed }; por objeto: dos seguros pueden traer el mismo id
     const twins = new Map(); // partida → el pago que la representa
+    const usedPlans = new Set();
     links.forEach((link) => {
       const pago = list.filter((item) => item.id === link.item);
-      const partida = list.find((item) => item.id === link.plan); // puede no estar en el mapa: por debajo del mínimo, o igual todos los meses
-      if (pago.length !== 1 || annotated.has(pago[0]) || twins.has(partida)) return;
-      annotated.set(pago[0], { alsoInPlan: link.label, alsoConfirmed: true });
+      // Como en PV-8, solo vale con el importe exacto: si algo ha cambiado, unirlos escondería dinero.
+      if (pago.length !== 1 || found.has(pago[0]) || usedPlans.has(link.plan) || !known(pago[0].amount) || Math.round(pago[0].amount * 100) !== Math.round(link.amount * 100)) return;
+      usedPlans.add(link.plan);
+      found.set(pago[0], { labels: [link.label], sum: link.amount, confirmed: true });
+      const partida = list.find((item) => item.id === link.plan); // puede no estar en el mapa: por debajo del mínimo, o en un bloque que no entra
       if (partida) twins.set(partida, pago[0]);
     });
+    const rank = { policy: 0, periodic: 1, goal: 2 };
     const pairs = [];
     list.filter((item) => item.kind === "plan" && !twins.has(item)).forEach((plan) => {
       list.forEach((other) => {
-        if (other.kind === "plan" || other.kind === "tax" || other.monthKey !== plan.monthKey || annotated.has(other)) return;
+        if (other.kind === "plan" || other.kind === "tax" || other.monthKey !== plan.monthKey || found.has(other)) return;
         // Un cargo periódico es el mismo pago que la partida del plan en la que cae, aunque el nombre del banco no se parezca.
         const level = other.kind === "periodic" && other.partidaLabel && plain(other.partidaLabel) === plain(plan.label) ? 1 : likeness(plan, other);
-        if (level) pairs.push({ plan, other, level, gap: known(plan.amount) && known(other.amount) ? Math.abs(plan.amount - other.amount) : Infinity });
+        if (level) pairs.push({ plan, other, level, gap: known(plan.amount) && known(other.amount) ? Math.abs(plan.amount - other.amount) : Number.MAX_VALUE });
       });
     });
-    pairs.sort((a, b) => a.level - b.level || (a.gap === b.gap ? 0 : a.gap - b.gap)).forEach(({ plan, other }) => {
-      if (twins.has(plan) || annotated.has(other)) return;
+    pairs.sort((a, b) => a.level - b.level || rank[a.other.kind] - rank[b.other.kind] || a.gap - b.gap).forEach(({ plan, other, level }) => {
+      const has = found.get(other);
+      if (twins.has(plan) || (has && (level === 2 || !(has.sum + number(plan.amount) <= number(other.amount) * (1 + MERGE_TOLERANCE))))) return;
       twins.set(plan, other);
-      annotated.set(other, { alsoInPlan: plan.label });
+      found.set(other, { labels: [...(has?.labels || []), plan.label], sum: (has?.sum || 0) + number(plan.amount) });
     });
     return {
-      // El plan cubre el cargo periódico con el que se fusiona: ya no falta nada en el plan de ese mes.
-      items: list.filter((item) => !(item.kind === "plan" && twins.has(item))).map((item) => (annotated.has(item) ? { ...item, ...annotated.get(item), ...(item.kind === "periodic" ? { planShort: 0 } : {}) } : item)),
-      merged: list.filter((item) => item.kind === "plan" && twins.has(item)).map((item) => {
-        const twin = twins.get(item);
-        return { plan: item.label, with: twin.label, monthKey: item.monthKey, ...(annotated.get(twin).alsoConfirmed ? { confirmed: true } : {}) };
+      items: list.filter((item) => !twins.has(item)).map((item) => {
+        const has = found.get(item);
+        // El plan cubre el cargo periódico con el que se fusiona: ya no falta nada en el plan de ese mes.
+        return has ? { ...item, alsoInPlan: has.labels.join("» y «"), ...(has.confirmed ? { alsoConfirmed: true } : {}), ...(item.kind === "periodic" ? { planShort: 0 } : {}) } : item;
       }),
+      merged: list.filter((item) => twins.has(item)).map((item) => ({ plan: item.label, with: twins.get(item).label, monthKey: item.monthKey, ...(found.get(twins.get(item)).confirmed ? { confirmed: true } : {}) })),
     };
   }
 
@@ -342,7 +349,7 @@
 
   /**
    * Todo junto: las fuentes ya leídas → el mapa. `rows` son las partidas del plan; `policies`, `goals` y `calendar` tal como los guarda la app.
-   * @param {{rows?: any[], policies?: any[], goals?: any[], calendar?: any, charges?: any[], startMonth?: string, months?: number, minAmount?: number, lumpFactor?: number, today?: string, confirmed?: Array<{policy: string, monthKey: string, row: string}>}} [params] `confirmed`: el seguro y la partida que el hogar dijo que son el mismo pago (PV-8).
+   * @param {{rows?: any[], policies?: any[], goals?: any[], calendar?: any, charges?: any[], startMonth?: string, months?: number, minAmount?: number, lumpFactor?: number, today?: string, confirmed?: Array<{policy: string, monthKey: string, row: string, label: string, amount: number}>}} [params] `confirmed`: el seguro y la partida que el hogar dijo que son el mismo pago (PV-8).
    */
   function assemble({ confirmed = [], rows = [], policies = [], goals = [], calendar = null, charges = [], startMonth = "", months = DEFAULT_MONTHS, minAmount = DEFAULT_MIN_AMOUNT, lumpFactor = DEFAULT_LUMP_FACTOR, today = "" } = {}) {
     const keys = monthsFrom(startMonth, months);
@@ -350,11 +357,7 @@
     const fromGoals = goalItems({ goals, startMonth, months });
     const fromCharges = periodicItems({ charges, startMonth, months });
     const all = [...lumpyItems({ rows, months: keys, minAmount, lumpFactor }), ...fromPolicies.items, ...fromGoals.items, ...fromCharges.items, ...taxItems({ calendar, startMonth, months })];
-    const links = confirmed.flatMap(({ policy, monthKey, row }) => {
-      const partida = rows.find((item) => text(item?.id) === row);
-      // Solo si la partida sigue teniendo importe ese mes: si se quitó del plan, la confirmación ya no dice nada.
-      return partida && number(partida.values?.[monthKey]) > 0 ? [{ item: `policy:${policy}:${monthKey}`, plan: `plan:${row}:${monthKey}`, label: text(partida.label) || "Partida del plan" }] : [];
-    });
+    const links = confirmed.map(({ policy, monthKey, row, label, amount }) => ({ item: `policy:${policy}:${monthKey}`, plan: `plan:${row}:${monthKey}`, label: text(label) || "Partida del plan", amount: number(amount) }));
     const merged = dedupe(all, links);
     return build({ items: merged.items, startMonth, months, minAmount, ignored: [...fromPolicies.ignored, ...fromGoals.ignored, ...fromCharges.ignored], merged: merged.merged });
   }

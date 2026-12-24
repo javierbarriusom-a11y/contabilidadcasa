@@ -248,3 +248,17 @@ test("al confirmar, el mapa deja de tomar otro pago parecido por este seguro y c
   await foto(page, "8-confirmado");
   expect(errores).toEqual([]);
 });
+
+test("un pago confirmado de «Gastos variables» también deja de restarse, y un vínculo roto no estropea los demás", async ({ page }) => {
+  test.setTimeout(45000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-var", label: "Recibo anual", monthKey: "2027-03", plannedValue: 410, sectionName: "Gastos variables" }] });
+  const falta = () => page.evaluate(() => FinanceCanonicalLargePayments.provisions({ items: mapaPagosBuild(mapaPagosEngine()).months.flatMap((m) => m.items), today: "2027-01-10", horizonEnd: "2027-12-31" }).items.some((i) => i.id.startsWith("policy:hogar")));
+  expect(await falta()).toBe(true);
+  await confirmarHogar(page, "hogar", /Recibo anual/, "CaixaBank");
+  expect(await falta()).toBe(false);
+  await page.evaluate(() => scenarioSettings.vencimientoVinculos.vinculos.unshift({ origen: { tipo: "seguro" } }, null));
+  expect(await falta()).toBe(false);
+  await page.evaluate(() => { scenarioSettings.vencimientoVinculos.version = 9; });
+  expect(await falta()).toBe(true);
+  expect(errores).toEqual([]);
+});

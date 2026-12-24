@@ -66,3 +66,15 @@ test("Deuda pide sus motores al entrar, no al abrir Hoy; si uno falla se dice y 
   await expect(page.locator("#prestamoResultado")).not.toBeEmpty({ timeout: 20000 });
   await expect(page.locator("#prestamoResultado")).not.toContainText("No se ha podido cargar");
 });
+
+test("el asesor de renovación no se pide al abrir Hoy y está listo al abrir Análisis", async ({ page }) => {
+  const pedidos = [];
+  page.on("request", (r) => { if (r.url().includes("canonical-renewal-advisor.js")) pedidos.push(r.url()); });
+  await page.goto("/#overview");
+  await page.waitForFunction(() => typeof loadViewChunk === "function" && document.readyState === "complete");
+  expect(pedidos).toHaveLength(0);
+  await page.evaluate(() => { location.hash = "#analisis"; });
+  await page.waitForFunction(() => typeof analisisRenewalAdvisory === "function");
+  expect(await page.evaluate(() => typeof FinanceCanonicalRenewalAdvisor.renewalAdvisory)).toBe("function");
+  expect(pedidos).toHaveLength(1);
+});

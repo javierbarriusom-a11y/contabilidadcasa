@@ -57,13 +57,13 @@ test("corregido el 24/12: un seguro es una sola partida del plan, la de importe 
 test("lo que confirmó el hogar manda sobre el parecido: el colegio vuelve a contar y el seguro es su partida", () => {
   const filas = [["Colegio", 405], ["Mapfre", 400]];
   const polizas = [{ id: "c", name: "Seguro coche", renewalDate: "2027-03-05", premium: 400 }];
-  const con = (confirmed, values = filas, policies = polizas) => L.assemble({ rows: values.map(([label, amount]) => ({ id: label, label, values: { "2027-03": amount } })), policies, confirmed, startMonth: "2027-01", today: "2027-01-10" });
+  const con = (confirmed, values = filas, policies = polizas) => L.assemble({ rows: values.map(([label, amount]) => ({ id: label, label, values: { "2027-03": amount } })), policies, confirmed: confirmed.map((x) => ({ label: x.row, amount: (values.find(([l]) => l === x.row) || [0, 0])[1], ...x })), startMonth: "2027-01", today: "2027-01-10" });
   const m = con([{ policy: "c", monthKey: "2027-03", row: "Mapfre" }]);
   assert.equal(marzo(m).total, 805);
   assert.deepEqual(m.merged, [{ plan: "Mapfre", with: "Seguro coche", monthKey: "2027-03", confirmed: true }]);
   assert.equal(marzo(m).items.find((i) => i.kind === "policy").alsoConfirmed, true);
-  // La partida confirmada puede no ser un pago «grande» del mapa: el seguro sigue estando en el plan.
-  const pequena = con([{ policy: "c", monthKey: "2027-03", row: "Cuota" }], [["Colegio", 405], ["Cuota", 90]]);
+  // La partida confirmada puede no estar en el mapa (gastos variables, por ejemplo): el seguro sigue estando en el plan.
+  const pequena = con([{ policy: "c", monthKey: "2027-03", row: "Cuota", amount: 400 }], [["Colegio", 405]]);
   assert.equal(marzo(pequena).total, 805);
   assert.equal(marzo(pequena).items.find((i) => i.kind === "policy").alsoInPlan, "Cuota");
   // Si la partida ya no está, o hay dos seguros con el mismo identificador, la confirmación no se usa.
@@ -73,7 +73,33 @@ test("lo que confirmó el hogar manda sobre el parecido: el colegio vuelve a con
 
 test("dos seguros confirmados con la misma partida: solo cuenta el primero", () => {
   const polizas = ["c", "d"].map((id) => ({ id, name: `Seguro ${id}`, renewalDate: "2027-03-05", premium: 700 }));
-  const m = L.assemble({ rows: [{ id: "M", label: "Mapfre", values: { "2027-03": 400 } }], policies: polizas, confirmed: polizas.map((p) => ({ policy: p.id, monthKey: "2027-03", row: "M" })), startMonth: "2027-01", today: "2027-01-10" });
+  const m = L.assemble({ rows: [{ id: "M", label: "Mapfre", values: { "2027-03": 90 } }], policies: polizas, confirmed: polizas.map((p) => ({ policy: p.id, monthKey: "2027-03", row: "M", label: "Mapfre", amount: 700 })), startMonth: "2027-01", today: "2027-01-10" });
   assert.equal(marzo(m).items.filter((i) => i.alsoConfirmed).length, 1);
   assert.equal(marzo(m).total, 1400);
+});
+
+const libre = (m) => L.provisions({ items: m.months.flatMap((r) => r.items), today: "2027-01-10", horizonEnd: "2027-12-31" }).total;
+const poliza = (premium, name = "Seguro de hogar") => [{ id: "h", name, renewalDate: "2027-03-05", premium }];
+const armar = (rows, policies, extra = {}) => L.assemble({ rows: rows.map(([label, amount]) => ({ id: label, label, values: { "2027-03": amount } })), policies, startMonth: "2027-01", today: "2027-01-10", ...extra });
+
+test("un pago partido en varias partidas con su nombre sigue contando una vez; una de más, no", () => {
+  const m = armar([["Seguro coche Ana", 300], ["Seguro coche Luis", 300]], poliza(600, "Seguro coche"));
+  assert.equal(marzo(m).total, 600);
+  assert.equal(marzo(m).items[0].alsoInPlan, "Seguro coche Ana» y «Seguro coche Luis");
+  assert.equal(marzo(armar([["Seguro coche Ana", 600], ["Seguro coche Luis", 600]], poliza(600, "Seguro coche"))).total, 1200);
+});
+
+test("ni un objetivo ni un cargo periódico le quitan la partida al seguro: «De verdad libre» no resta de más", () => {
+  const goals = [{ id: "g", name: "Seguro coche", target: 400, targetDate: "2027-03-01", saved: 0 }];
+  const charges = [{ id: "x", label: "RECIBO SEGURO", everyMonths: 12, lastDate: "2026-03-05", amount: -400, partidaLabel: "Seguro coche", planValues: { "2027-03": 400 } }];
+  assert.equal(libre(armar([["Seguro coche", 400]], poliza(412, "Seguro coche"), { goals })), 0);
+  assert.equal(libre(armar([["Seguro coche", 400]], poliza(412, "Seguro coche"), { charges })), 0);
+});
+
+test("si el importe del seguro o de la partida cambia después de confirmar, no desaparece dinero del mapa", () => {
+  const con = (plan, premium) => armar([["Recibo anual", plan]], poliza(premium), { confirmed: [{ policy: "h", monthKey: "2027-03", row: "Recibo anual", label: "Recibo anual", amount: plan }] });
+  assert.equal(marzo(con(400, 400)).total, 400);
+  assert.equal(marzo(con(400, null)).total, 400, "sin prima");
+  assert.equal(marzo(con(400, 250)).total, 400, "prima bajo el mínimo");
+  assert.equal(marzo(con(4000, 400)).total, 4400, "la partida sube");
 });

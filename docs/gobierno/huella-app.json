@@ -340,6 +340,10 @@
     {
       "version": "20261223acierto2",
       "sha256": "1562b4e45a1ab50cfbc3d6997c897c8b121d819887b461812dcc818c05f5d45c"
+    },
+    {
+      "version": "20261224mapa",
+      "sha256": "e26f5ebef3efff3804b1840ae65ca5185d8e43a18514b33e56b146d413063b22"
     }
   ]
 }

@@ -87,10 +87,17 @@ function mapaPagosGoals() {
   return e15 ? goals.filter((goal) => goal.type !== "emergency").map((goal) => e15.normalizeGoal(goal)) : [];
 }
 
-// PV-8: lo que el hogar confirmó en «¿Está ya en la previsión?» manda sobre el parecido de nombre o de importe.
+// PV-8: lo que el hogar confirmó en «¿Está ya en la previsión?» manda sobre el parecido. Con el nombre y el importe de la partida hoy, esté en el bloque que esté (el mapa deja fuera los
+// variables y las financiaciones). Un vínculo que no se entiende se salta; un estado de otra versión no se usa, como en canonical-vencimientos.js.
 function mapaPagosConfirmados() {
-  return (scenarioSettings.vencimientoVinculos?.vinculos || []).filter((v) => v?.origen?.tipo === "seguro" && v.destino?.mes === v.origen.mes)
-    .map((v) => ({ policy: String(v.origen.id), monthKey: v.origen.mes, row: String(v.destino.serie) }));
+  const estado = scenarioSettings.vencimientoVinculos;
+  if (estado?.version !== 1 || !Array.isArray(estado.vinculos) || !Array.isArray(estado.cuentas)) return [];
+  return estado.vinculos.flatMap((v) => {
+    const { tipo, id, mes } = v?.origen || {};
+    const month = tipo === "seguro" && id && mes && v.destino?.mes === mes && v.destino.serie ? cuadroMandosAllMonths().find((item) => item.key === mes) : null;
+    const row = month && planningSectionsForMonth("expense", month).flatMap((section) => section.rows).find((item) => seriesKeyForRow(item) === v.destino.serie);
+    return row ? [{ policy: id, monthKey: mes, row: v.destino.serie, label: displayLabelForRow(row), amount: Number(plannedValueForRow(row, month)) || 0 }] : [];
+  });
 }
 
 function mapaPagosBuild(engine) {
@@ -206,7 +213,7 @@ function mapaPagosItemHtml(item, maxAmount) {
   const also = escapeHtml(item.alsoInPlan || "");
   const alsoLine = !item.alsoInPlan ? "" : item.alsoConfirmed
     ? `<p>Es «${also}», del plan de gastos, como confirmasteis: se cuenta una sola vez.</p>`
-    : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto.</p>`;
+    : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto${item.kind === "policy" ? ": comprobadlo arriba, en «¿Está ya en la previsión?»" : ""}.</p>`;
   return `<li class="mpg-item mpg-st-${state.cls}"><details>
       <summary aria-label="${escapeHtml(`${item.label}, ${amountText}, ${state.text}`)}">
         <span class="mpg-linea"><span class="mpg-nombre">${escapeHtml(item.label)}</span><span class="mpg-importe">${escapeHtml(amountText)}</span></span>

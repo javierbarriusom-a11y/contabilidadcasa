@@ -25,8 +25,8 @@ test("A16-4: analisisRenewalAdvisory llama al motor canónico con el mes abierto
   assert.match(block, /openMonthCutoffKey\(\)/);
 });
 
-test("A16-4: el módulo canónico está registrado en index.html y en la whitelist del sitio público", () => {
-  assert.match(indexSource, /canonical-renewal-advisor\.js\?v=/);
+test("A16-4: el módulo canónico se descarga con Análisis, su única pantalla, y está en la whitelist del sitio público", () => {
+  assert.doesNotMatch(indexSource, /src="canonical-renewal-advisor\.js/, "no pesa al abrir Hoy (N151)");
   const buildScript = fs.readFileSync(require.resolve("../tools/build-public-site.mjs"), "utf8");
   assert.match(buildScript, /"canonical-renewal-advisor\.js"/);
 });
