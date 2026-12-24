@@ -109,4 +109,7 @@ test("vale el importe previsto o el que espera la previsión, como en la tarjeta
   assert.deepEqual([marzo(con({ expected: 410 })).total, libre(con({ expected: 410 }))], [410, 0], "con lo anotado con tarjeta");
   assert.equal(marzo(con({})).total, 710);
   assert.equal(marzo(armar([["Seguro de hogar", 400]], poliza(null))).total, 400);
+  assert.equal(marzo(armar([["Seguro de hogar", 400]], poliza(250))).total, 400, "por debajo del mínimo del mapa");
+  assert.equal(marzo(armar([["Seguro de hogar", 400]], poliza(400))).items[0].alsoExact, true);
+  assert.equal(marzo(armar([["Seguro de hogar A", 300], ["Seguro de hogar B", 300]], poliza(600))).items[0].alsoExact, false, "repartido: arriba no se puede confirmar");
 });
