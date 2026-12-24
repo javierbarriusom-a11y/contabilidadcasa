@@ -269,12 +269,13 @@ test("con «Ajustar» sobre el mismo mes, deshacer los dos en cualquier orden de
     isSignedClosedMonthKey = () => true;
     previsionV2LibroGuardar([capa("f", 0, 100, { ocurrencia: "expense|hoja-pago|2026-12" })]);
     seriesOverrides[key] = { planned: 100 };
-    const enFirmado = previsionV2LibroDeshacer("f");
+    const enFirmado = [previsionV2LibroDeshacer("f"), seriesOverrides[key].planned];
     isSignedClosedMonthKey = firmado;
+    enFirmado.push(previsionV2LibroDeshacer("f").restaurados); // mes reabierto: sigue pudiéndose deshacer
     previsionV2LibroGuardar([...Array.from({ length: 30 }, (_, i) => capa(`v${i}`, 0, 1)), capa("ultima", 0, 1, { hasta: "2026-11" })]);
     return [queda, enFirmado, previsionV2LibroLeer().at(-1).id];
   });
-  expect(r).toEqual([null, { restaurados: 0, omitidos: 1 }, "ultima"]);
+  expect(r).toEqual([null, [{ restaurados: 0, omitidos: 1 }, 100, 1], "ultima"]);
 });
 
 test("un importe que no cambiaría nada se dice y no se aplica; con un real guardado no se ofrece; el libro no pierde un ajuste vigente", async ({ page }) => {

@@ -266,6 +266,9 @@ test("«Son dos pagos distintos»: cuenta los dos, también tras recargar, y se 
   const dos = { ...inicio, marzo: inicio.marzo + 412 };
   expect(await leer()).toEqual(dos);
   await foto(page, "10-son-dos");
+  const aviso = await page.locator("#undoToast").boundingBox();
+  expect([aviso.x >= 0, aviso.x + aviso.width <= ANCHO, aviso.height < 110], "el aviso largo se lee en pocas líneas y no se sale").toEqual([true, true, true]);
+  if (process.env.FOTOS) await page.locator("#undoToast").screenshot({ path: `${process.env.FOTOS}/11-aviso-${ANCHO}.png` });
   const axe = await new AxeBuilder({ page }).include("#mapaPagosCuerpo").analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

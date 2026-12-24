@@ -2383,12 +2383,13 @@ function previsionV2LibroDeshacer(id) {
   const lista = previsionV2LibroLeer();
   const entrada = lista.find((e) => e.id === id && !e.deshecho);
   if (!entrada) return null;
+  if (entrada.ocurrencia && isSignedClosedMonthKey(entrada.desde)) return { restaurados: 0, omitidos: 1 }; // sin gastarla: si se reabre el mes, se puede deshacer
   const filas = entrada.filas || [];
   const devueltos = new Set();
   let restaurados = 0;
   let omitidos = 0;
   entrada.cambios.forEach(({ key, previo, despues }) => {
-    if ((entrada.plan && isClosedMonthKey(key.slice(-7))) || (entrada.ocurrencia && isSignedClosedMonthKey(key.slice(-7)))) { omitidos += 1; return; }
+    if (entrada.plan && isClosedMonthKey(key.slice(-7))) { omitidos += 1; return; }
     const encima = lista.slice(lista.indexOf(entrada) + 1).filter((e) => !e.deshecho).flatMap((e) => e.cambios).find((c) => c.key === key && JSON.stringify(c.previo) === JSON.stringify(despues));
     if (encima || JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) {
       if (encima) encima.previo = previo;
