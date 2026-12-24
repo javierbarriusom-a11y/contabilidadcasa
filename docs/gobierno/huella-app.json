@@ -352,6 +352,10 @@
     {
       "version": "20261224colchon",
       "sha256": "6c3d596b3242d07b9b83c51f13420661a9c2f57b8c5eab1507905ad97ab35c71"
+    },
+    {
+      "version": "20261224nopisar",
+      "sha256": "22aa4bde3c8684bb7495308b92595787995752b604f98761d2ce02d6fa3d6374"
     }
   ]
 }

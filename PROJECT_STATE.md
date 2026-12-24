@@ -146,6 +146,9 @@ Un gasto puesto a mano en la pantalla antigua sigue contando: la tarjeta lo dice
 (`views/savings-plan.js`) y solo se carga al abrirla: el arranque de Hoy baja a unos 1.408.300 B de 1.411.639. Pruebas: `tests/plan-colchon.test.cjs` y `tests/plan-colchon.spec.cjs`.
 Pendiente la aprobación visual.
 
+**24/12 · Al recargar ya no se pisa el gasto variable puesto a mano.** En cada arranque la app pone 1.750 € en los meses sin importe. También lo hacía en los puestos a mano que
+coincidían al céntimo con la base (p. ej. 0 €). Ahora solo rellena los vacíos. No recupera lo ya sobrescrito: no quedó registro. Prueba: `tests/gasto-variable-no-pisar.test.cjs`.
+
 El propietario pasó a Claude Code el control operativo completo el 22/12 ([traspaso](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7969024306)).
 Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las revisiones las hacen agentes que no programaron el cambio, y cada PR lo dice.
 
