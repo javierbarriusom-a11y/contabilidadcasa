@@ -215,8 +215,9 @@
    * se nombra por su posición, que cambia, dos con el mismo `id` no se distinguen, y un cargo «cada N meses» ya trae su partida de la ficha del movimiento.
    */
   function pairKey(pago, plan, list) {
-    if ((pago.kind !== "policy" && pago.kind !== "goal") || /^(policy:\d+:|goal:objetivo-\d+$)/.test(pago.id) || list.filter((item) => item.id === pago.id).length > 1) return "";
-    return `${pago.kind === "policy" ? pago.id.slice(0, -8) : pago.id}>${plan.id.slice(5, -8)}`;
+    const base = (item) => (item.kind === "policy" ? item.id.slice(0, -8) : item.id); // sin el mes; el mismo seguro en otro año no es un repetido
+    if ((pago.kind !== "policy" && pago.kind !== "goal") || /^(policy:\d+:|goal:objetivo-\d+$)/.test(pago.id) || list.some((item) => item !== pago && item.kind === pago.kind && base(item) === base(pago) && !(pago.kind === "policy" && item.label === pago.label && item.monthKey.slice(5) === pago.monthKey.slice(5) && item.monthKey !== pago.monthKey))) return "";
+    return `${base(pago)}>${plan.id.slice(5, -8)}`;
   }
 
   /**

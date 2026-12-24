@@ -172,14 +172,23 @@ plan nunca coincidiría. Sigue sin haber tolerancia.
 - La frase distingue lo confirmado («Es «X», como confirmasteis») de lo supuesto («Parece el mismo pago que «X»… Si fueran dos pagos, el total se quedaría corto»).
 - También cambia «De verdad libre», que usa el mismo mapa: un seguro confirmado ya no se resta como si faltara en el plan.
 
-**«Son dos pagos distintos»** (pendiente de aprobación visual). Si el mapa une dos pagos por parecido y no son el mismo, se dice ahí mismo y se cuentan los dos, este año y los siguientes. Se guarda
+**«Son dos pagos distintos»** (#938; aprobado por el propietario el 24/12/2026). Si el mapa une dos pagos por parecido y no son el mismo, se dice ahí mismo y se cuentan los dos, este año y los siguientes. Se guarda
 en `scenarioSettings.pagosDistintos`, va en la copia y en la nube, y se vuelve atrás en el mismo sitio. Lo confirmado en «¿Está ya en la previsión?» manda. No cambia el plan ni la previsión; sí el total
 del mapa y «De verdad libre». **Límite:** no se ofrece para un cargo «cada N meses» ni para un seguro antiguo sin identificador propio.
+
+## Al año siguiente (#939; aprobado por el propietario el 24/12/2026)
+
+El vínculo es de un mes, así que cada año hay que confirmarlo. Ahora la tarjeta recuerda qué pago fue la última vez y lo propone: «Sí, es el mismo» o «Elegir otro». **Contrato A sin cambios:** proponer
+no confirma, y el toque pasa por las mismas comprobaciones. La cuenta es la que se confirmó entonces. No se ofrece si el importe no coincide al céntimo (y dice
+las dos cifras), si el último cargo de la partida salió de otra cuenta (y dice las dos), si la partida tiene varios pagos ese mes o si después se dijo que son dos pagos.
+
+**Las otras dos piezas de PV-8 se cierran sin construir** (decisión del propietario, 24/12/2026). Un objetivo es una meta de ahorro, no un cargo: no hay pago previsto que confirmar. Un cargo «cada N meses» ya dice cuánto falta en el plan de
+su mes, y no tiene un identificador estable con el que guardar una confirmación.
 
 ## Decisiones abiertas (propietario)
 
 - ~~Diseño del total corregido del mapa anual~~: aprobado por el propietario el 24/12/2026, con capturas (#936).
-- Aprobación visual de cualquier cambio de producto de PV-8.
+- Ninguna abierta.
 
 ## Pruebas
 

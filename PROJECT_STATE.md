@@ -192,7 +192,9 @@ terminado». La mayor parte ya existía. La revisión encontró 11 fallos; dos a
 **Total del mapa anual (#936, 24/12).** Manda lo confirmado en los seguros y cada pago se une con lo suyo. Cambian el total del mapa y «De verdad libre», no la
 previsión. **Límite:** sin confirmar, dos pagos distintos de importe casi igual se cuentan como uno (`docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md`).
 
-**Hoja de acciones en la Agenda (PV-1, 24/12).** Construida con el «sí» del propietario; pendiente de su aprobación visual. Cada movimiento reúne mover la fecha (hasta el día 10 del mes siguiente), cambiar el importe solo esta vez y registrar. Enseña antes el efecto. El importe usa el almacén de «Ajustar», sin uno nuevo. Solo en el piloto (`?v3=1&agenda=1`). Detalle en `docs/rediseno/AGENDA_FECHA.md`.
+**Hoja de acciones en la Agenda (PV-1, #937, 24/12).** Construida y aprobada por el propietario, diseño y textos incluidos. Cada movimiento reúne mover la fecha (hasta el día 10 del mes siguiente), cambiar el importe solo esta vez y registrar. Enseña antes el efecto. El importe usa el almacén de «Ajustar», sin uno nuevo. Solo en el piloto (`?v3=1&agenda=1`). Detalle en `docs/rediseno/AGENDA_FECHA.md`.
+
+**Mapa anual y seguros (#938, #939, 24/12; aprobadas por el propietario).** «Son dos pagos distintos» separa lo que el mapa había unido por parecido. Un seguro confirmado se vuelve a confirmar al año siguiente en un toque, sin confirmarse solo. El aviso con «Deshacer» ya se lee en el móvil. **PV-8 queda cerrada:** el propietario decidió no construir la pregunta para objetivos ni para pagos periódicos. Detalle en `docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md`.
 
 **No ensayado:** Supabase real, dos dispositivos a la vez, Safari en un iPhone real ni extractos reales.
 

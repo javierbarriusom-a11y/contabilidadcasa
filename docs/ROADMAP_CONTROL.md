@@ -36,14 +36,14 @@ Corte 20/12/2026 en 50b026c1, tras #890; PV-3 y PV-8 al 23/12. Lo hecho se compr
 
 | Pieza | Estado comprobado | Lo que falta |
 |---|---|---|
-| PV-1 | Parcial. Almacén y motor (#860, #862). «Llegará tarde» hasta el día 10 del mes siguiente (#882). Hoja de acciones en la Agenda construida el 24/12, autorizada por el propietario: fecha (hasta el día 10 del mes siguiente), importe solo esta vez y registrar, juntas y con el efecto antes. | Aprobación visual del propietario. Validación en uso real. |
+| PV-1 | Parcial. Almacén y motor (#860, #862). «Llegará tarde» hasta el día 10 del mes siguiente (#882). Hoja de acciones en la Agenda construida el 24/12, autorizada por el propietario: fecha (hasta el día 10 del mes siguiente), importe solo esta vez y registrar, juntas y con el efecto antes. | Diseño aprobado el 24/12 (#937). Validación en uso real. |
 | PV-2 | Hecha (#857). | Nada. |
 | PV-3 | Parcial (#861, #863, #882). | Registrar desde la Agenda, por el importe previsto u otro: hecho (#908, #909). Falta la impresión de uso del propietario. |
 | PV-4 | Sin construir. | El «sí» del propietario con la tabla de N166. Cambia cifras. |
 | PV-5 | Hecha en #888, voluntaria (solo con ?v3=1). | Uso con datos del hogar y paso fuera de la bandera. |
 | PV-6 | Hecha en #883, voluntaria (solo con ?v3=1). | Cobros estimados, acceso desde Hoy y Control, «saltar» persistente y plegado de N164. Decide el propietario. |
 | PV-7 | Foto previa de cada mes, medida y tarjeta «¿Acertó la previsión?» ([diseño](PV7_FOTO_DEL_MES.md)). | Verla con datos del hogar: primer mes medible, enero de 2027. |
-| PV-8 | Seguros: hecho, con el contrato A (#910-#912, #932, #933). Total del mapa anual con lo confirmado (#936). | Objetivos con fecha y pagos periódicos. |
+| PV-8 | Cerrada. Seguros con el contrato A (#910-#912, #932, #933), total del mapa anual (#936), «Son dos pagos distintos» (#938) y confirmar al año siguiente (#939). Objetivos y pagos periódicos: el propietario decidió el 24/12 no construirlos. | Verla en uso con datos del hogar. |
 | PV-9 | [Diagnóstico](PV9_DIAGNOSTICO_RECURRENTES.md): la mayor parte ya existía. Completado «¿Me fío de la previsión?» (#935). | Verla en uso con datos del hogar. |
 | PV-10 | Sin construir. | Solo si PV-1 sale bien en uso. |
 

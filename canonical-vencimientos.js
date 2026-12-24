@@ -409,5 +409,5 @@
     return { ok: true, estado: { ...leido.estado, vinculos: leido.estado.vinculos.filter(vale) }, quitados: leido.estado.vinculos.filter((x) => !vale(x)) };
   }
 
-  return Object.freeze({ SCHEMA_ID, VERSION, ESTADOS, clasificar, leerEstado, confirmarCuenta, proponerCuentas, vencimientosDeSeguros, preparar, vincular, desvincular, retirarInvalidos });
+  return Object.freeze({ SCHEMA_ID, VERSION, ESTADOS, clasificar, leerEstado, confirmacion, confirmarCuenta, proponerCuentas, vencimientosDeSeguros, preparar, vincular, desvincular, retirarInvalidos });
 });
