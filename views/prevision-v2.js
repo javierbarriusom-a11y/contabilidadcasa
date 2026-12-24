@@ -1958,9 +1958,14 @@ function previsionV2VistaPideConfirmar(estado, siempre = false) {
   return previsionV2Peligro().pedir(true);
 }
 
+/** ¿Está pedida la confirmación de lo que se ve? Con datos nuevos deja de estarlo: vuelve a «Aplicar…» (también en views/cola-fechas.js). */
+function previsionV2PeligroArmado() {
+  if (previsionV2Peligro().armada && previsionV2PeligroVisto.huella !== previsionV2VistaHuella()) previsionV2Peligro().reiniciar();
+  return previsionV2Peligro().armada;
+}
+
 function previsionV2VistaBoton(estado, atributo) {
-  if (previsionV2Peligro().armada && previsionV2PeligroVisto.huella !== previsionV2VistaHuella()) previsionV2Peligro().reiniciar(); // datos nuevos: vuelve a «Aplicar…»
-  const confirmando = previsionV2Peligro().armada && estado === "malo";
+  const confirmando = previsionV2PeligroArmado() && estado === "malo";
   const texto = estado === "malo" ? (confirmando ? "Sí, aplicar aunque baje del suelo" : "Aplicar…") : "Aplicar";
   return `<button type="button" class="e19-btn e19-btn-primary${estado ? ` prev-v2-aplicar-${estado}` : ""}" ${atributo}>${texto}</button>`;
 }

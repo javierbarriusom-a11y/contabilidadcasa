@@ -243,7 +243,7 @@
   }
 
   function botonConfirmar(dia, estadoVista) {
-    const confirmando = estadoVista === "malo" && Boolean(g().previsionV2Peligro?.()?.armada);
+    const confirmando = estadoVista === "malo" && Boolean(g().previsionV2PeligroArmado?.());
     const texto = estadoVista === "malo" ? (confirmando ? "Sí, confirmar aunque baje del suelo" : `Confirmar ${diaTexto(dia)}…`) : `Confirmar ${diaTexto(dia)}`;
     return `<button type="button" class="e19-btn e19-btn-primary${estadoVista ? ` prev-v2-aplicar-${estadoVista}` : ""}" data-cola-fechas-accion="confirmar" data-dia="${esc(String(dia))}" aria-describedby="colaFechasAlcance">${esc(texto)}</button>`;
   }

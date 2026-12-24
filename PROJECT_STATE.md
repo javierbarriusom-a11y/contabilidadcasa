@@ -149,6 +149,9 @@ Pendiente la aprobación visual.
 **24/12 · Al recargar ya no se pisa el gasto variable puesto a mano.** En cada arranque la app pone 1.750 € en los meses sin importe. También lo hacía en los puestos a mano que
 coincidían al céntimo con la base (p. ej. 0 €). Ahora solo rellena los vacíos. No recupera lo ya sobrescrito: no quedó registro. Prueba: `tests/gasto-variable-no-pisar.test.cjs`.
 
+**24/12 · «Fechas por confirmar» (`?v3=1`) vuelve a preguntar si los datos cambian.** El botón «Sí, confirmar aunque baje del suelo» seguía armado hasta 10 segundos con cifras ya
+distintas. Usa ahora la misma comprobación que la Agenda (`previsionV2PeligroArmado`). Prueba en `tests/pv6-cola-fechas.spec.cjs`, que falla con el código anterior.
+
 El propietario pasó a Claude Code el control operativo completo el 22/12 ([traspaso](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7969024306)).
 Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las revisiones las hacen agentes que no programaron el cambio, y cada PR lo dice.
 
