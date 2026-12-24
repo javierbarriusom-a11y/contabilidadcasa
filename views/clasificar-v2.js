@@ -723,6 +723,7 @@ function clasV2StartBatch(primero = null) {
 function clasificarV2Open(opener = null, primero = null) {
   const dialog = qs("clasificarV2");
   if (!dialog) return;
+  if (primero && !clasV2PendingGroups().some((group) => group.rows.some(primero))) return false;
   clasV2Opener = opener;
   clasV2Skipped = new Set();
   clasV2Created = [];

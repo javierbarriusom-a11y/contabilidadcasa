@@ -15,40 +15,43 @@ const planFaltaFila = (c, key) => c?.rows?.find((row) => row.key === key && row.
  */
 function planFaltaCambios(fila) {
   const row = planningRowBySeriesKey(fila.kind, fila.key);
-  if (!row) return { cambios: [], filas: [] };
+  if (!row) return { cambios: [], filas: [], ceros: 0 };
   const filas = [];
+  let ceros = 0; // meses en los que el hogar había escrito 0 €
   const cambios = forecastMonths().filter((month) => month.key >= fila.deja.desde && month.key <= fila.deja.hasta && !isClosedMonthKey(month.key)).map((month) => {
-    if (isPlanningRowDeleted(row, month, row.sectionName)) return null;
+    if (isPlanningRowDeleted(row, month, row.sectionName) || seriesOverrideForRow(row, month)?.actualStatus === "cancelled") return null;
     const suya = previsionV2FilaDelMes(row, month);
     if (suya && plannedValueForRow(suya, month) > 0) return null;
     if (!suya) filas.push({ id: row.id, custom: true, kind: row.kind, sectionName: row.sectionName, label: row.label, monthKey: month.key, plannedValue: 0 });
     const key = overrideKeyForRow(row, month);
+    if (seriesOverrides[key]?.planned !== undefined && seriesOverrides[key].planned !== "") ceros += 1;
     return { key, month: month.key, antes: 0, despues: fila.observedTypical, previo: seriesOverrides[key] };
   }).filter(Boolean);
-  return { cambios, filas };
+  return { cambios, filas, ceros };
 }
 
-/** Otro pago del plan parecido y que no ha llegado en los extractos: puede ser el mismo con otro nombre. */
-function planFaltaParecido(c, fila) {
-  const month = monthByKey(fila.deja.desde, forecastMonths());
-  if (!month) return null;
+/** Otro pago del plan parecido en alguno de esos meses y que no ha llegado en los extractos: puede ser el mismo con otro nombre. */
+function planFaltaParecido(c, fila, cambios) {
   const margen = Math.max(1, fila.observedTypical * 0.05);
-  return planningSectionsForMonth(fila.kind, month).flatMap((section) => section.rows).map((row) => ({ key: seriesKeyForRow(row), label: displayLabelForRow(row), value: round2(plannedValueForRow(row, month)) }))
-    .find((otra) => otra.key !== fila.key && Math.abs(otra.value - fila.observedTypical) <= margen && !c.rows.find((row) => row.key === otra.key)?.observedMonths) || null;
+  return cambios.flatMap((cambio) => {
+    const month = monthByKey(cambio.month, forecastMonths());
+    return planningSectionsForMonth(fila.kind, month).flatMap((section) => section.rows).map((row) => ({ key: seriesKeyForRow(row), label: displayLabelForRow(row), value: round2(plannedValueForRow(row, month)) }));
+  }).find((otra) => otra.key !== fila.key && Math.abs(otra.value - fila.observedTypical) <= margen && !c.rows.find((row) => row.key === otra.key)?.observedMonths) || null;
 }
 
 function planFaltaHtml(c) {
   const fila = planFaltaPendiente && planFaltaFila(c, planFaltaPendiente.key);
-  if (!fila) return "";
-  const { cambios, filas } = planFaltaCambios(fila);
+  // Las otras cajas de «Qué ocurrirá» comparten la vista previa y su segundo toque: solo una a la vez.
+  if (!fila || previsionV2AjustePendiente || previsionV2DiaPendiente || previsionV2VariableAplicar === "pedido") return "";
+  const { cambios, filas, ceros } = planFaltaCambios(fila);
   const cancelar = '<button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-falta="cancelar">Cancelar</button>';
   if (!cambios.length) return `<div class="prev-v2-ajuste" data-plan-falta><p>Ya no queda ningún mes por añadir en «${escapeHtml(fila.label)}».</p><p>${cancelar}</p></div>`;
   const vista = previsionV2VistaPrevia(cambios, isoLocalDate(new Date()), { filas, siempre: true });
-  const otra = planFaltaParecido(c, fila);
+  const otra = planFaltaParecido(c, fila, cambios);
   const meses = cambios.length === 1 ? `en ${planFaltaMes(cambios[0].month)}` : `de ${planFaltaMes(cambios[0].month)} a ${planFaltaMes(cambios.at(-1).month)}: ${cambios.length} meses`;
   const aplicar = vista.estado ? previsionV2VistaBoton(vista.estado, 'data-prevision-v2-falta="aplicar"') : '<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-falta="aplicar">Aplicar</button>';
   return `<div class="prev-v2-ajuste" data-plan-falta>
-      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(fila.label)}» contará ${money(fila.observedTypical, true)} al mes, ${escapeHtml(meses)}. Es lo habitual en los extractos. Los meses que ya tienen importe no cambian.</p>
+      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(fila.label)}» contará ${money(fila.observedTypical, true)} al mes, ${escapeHtml(meses)}. Es lo habitual en los extractos. Los meses que ya tienen importe no cambian.${ceros ? ` En ${ceros} de esos meses habíais puesto 0 €: también ${ceros === 1 ? "cambia" : "cambian"}.` : ""} Si es algo que se acaba en esa fecha, no lo añadáis: pulsad «Ha terminado».</p>
       ${otra ? `<p><strong>Comprobadlo antes:</strong> el plan ya cuenta «${escapeHtml(otra.label)}», ${money(otra.value, true)}, y todavía no ha llegado en los extractos. Si es el mismo ${fila.kind === "income" ? "cobro" : "pago"}, se contaría dos veces.</p>` : ""}
       ${vista.html}
       <p>${aplicar} ${cancelar}</p>
@@ -91,7 +94,7 @@ function planFaltaAplicar() {
     if (laboratorioWriteGuard("Deshacer lo añadido al plan")) return;
     const r = previsionV2LibroDeshacer(id);
     planFaltaPintar();
-    announceStatus(r?.omitidos ? `Deshecho en ${r.restaurados} meses; ${r.omitidos} se dejan como están porque se cambiaron después.` : "Deshecho: el plan vuelve a como estaba.");
+    announceStatus(r?.omitidos ? `Deshecho en ${r.restaurados} meses; ${r.omitidos} se dejan como están porque se cambiaron después o ya están cerrados.` : "Deshecho: el plan vuelve a como estaba.");
   });
   return undefined;
 }
@@ -111,6 +114,9 @@ function planFaltaClick(boton) {
   if (accion === "aplicar") return planFaltaAplicar();
   previsionV2Peligro().reiniciar();
   if (accion === "pedir") {
+    previsionV2AjustePendiente = null;
+    previsionV2DiaPendiente = null;
+    if (previsionV2VariableAplicar === "pedido") previsionV2VariableAplicar = null;
     planFaltaPendiente = { key };
     return planFaltaPintar("[data-plan-falta] button");
   }

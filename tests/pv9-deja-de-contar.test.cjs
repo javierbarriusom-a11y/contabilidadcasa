@@ -51,3 +51,15 @@ test("«Ha terminado» deja de preguntar, también si el plan nunca lo contó, y
 test("sin los meses que vienen (una cuota de Deuda) no dice nada", () => {
   assert.equal(fila({ futuro: [] }).deja, null);
 });
+
+test("fuera del plan en el pasado y ya contado de aquí en adelante, o terminado: no queda por revisar ni suma al desvío", () => {
+  const ya = fila({ plan: 0, valor: () => 62 });
+  assert.equal(ya.resuelto, true);
+  assert.equal(ya.revisar, false);
+  assert.deepEqual([ya.summary.optimistas, ya.summary.efectoCajaMes], [0, 0]);
+  assert.equal(fila({ plan: 0, terminado: "2026-12" }).summary.efectoCajaMes, 0);
+  const no = fila({ plan: 0 });
+  assert.deepEqual([no.resuelto, no.revisar, no.summary.efectoCajaMes], [false, true, -62]);
+  assert.equal(fila({ plan: 0, valor: (i) => (i === 0 ? 62 : i === 11 ? 62 : 0) }).resuelto, false, "dos meses sueltos no lo cubren");
+  assert.equal(fila({ plan: 0, valor: () => 20 }).resuelto, false, "con otro importe se sigue diciendo");
+});

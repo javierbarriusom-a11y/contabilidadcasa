@@ -152,7 +152,10 @@
       const next = row.next || {};
       const nextDay = Number.isInteger(next.day) ? next.day : null;
       const dayInfo = days.length >= options.MIN_MONTHS && nextDay !== null && num(next.amount) > 0 ? dayVerdict(kind, nextDay, Math.min(...days), Math.max(...days)) : null;
-      const revisar = gate.ok && ((amountInfo.verdict !== "cuadra" && !(deja?.terminado && amountInfo.verdict === "fuera-del-plan")) || dayInfo?.verdict === "optimista" || Boolean(ajuste) || Boolean(deja && !deja.terminado));
+      // El plan no lo contaba en esos meses, pero de aquí en adelante ya está bien: lo cuenta en la mayoría, o el hogar dijo que ha terminado.
+      const previstos = (Array.isArray(row.future) ? row.future : []).map((value) => Math.abs(num(value)) > 0);
+      const resuelto = amountInfo.verdict === "fuera-del-plan" && !ajuste && (deja ? deja.terminado : previstos.filter(Boolean).length * 2 > previstos.length);
+      const revisar = gate.ok && ((amountInfo.verdict !== "cuadra" && !resuelto) || dayInfo?.verdict === "optimista" || Boolean(ajuste) || Boolean(deja && !deja.terminado));
       return {
         key: row.key,
         label: String(row.label || row.key || ""),
@@ -166,6 +169,7 @@
         amount: amountInfo,
         ajuste,
         deja,
+        resuelto,
         days: days.length ? { earliest: Math.min(...days), latest: Math.max(...days), typical: median(days) } : null,
         next: { amount: round2(Math.abs(num(next.amount))), day: nextDay, source: String(next.source || ""), confidence: String(next.confidence || "") },
         day: dayInfo,
@@ -177,7 +181,7 @@
 
     rows.sort((a, b) => Number(b.revisar) - Number(a.revisar) || b.peso - a.peso || a.label.localeCompare(b.label, "es"));
 
-    const sumGap = (kind) => round2(rows.filter((row) => row.kind === kind && row.amount.verdict !== "cuadra").reduce((sum, row) => sum + row.amount.gap, 0));
+    const sumGap = (kind) => round2(rows.filter((row) => row.kind === kind && row.amount.verdict !== "cuadra" && !row.resuelto).reduce((sum, row) => sum + row.amount.gap, 0));
     const ingresos = sumGap("income");
     const gastos = sumGap("expense");
     const mapped = rows.reduce((sum, row) => sum + row.observedAvg * months.length, 0);
@@ -191,7 +195,7 @@
       summary: {
         revisar: rows.filter((row) => row.revisar).length,
         cuadran: rows.filter((row) => !row.revisar).length,
-        optimistas: rows.filter((row) => row.revisar && (row.amount.direction === "optimista" || row.day?.verdict === "optimista" || (row.kind === "expense" && row.deja && !row.deja.terminado))).length,
+        optimistas: rows.filter((row) => row.revisar && ((row.amount.direction === "optimista" && !row.resuelto) || row.day?.verdict === "optimista" || (row.kind === "expense" && row.deja && !row.deja.terminado))).length,
         // Lo real menos lo previsto, al mes: en los cobros (negativo = entra menos de lo que el plan cuenta) y en los cargos (positivo = sale más).
         desvioIngresosMes: ingresos,
         desvioGastosMes: gastos,

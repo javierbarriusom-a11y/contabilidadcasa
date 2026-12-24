@@ -2148,7 +2148,8 @@ function previsionV2Contraste(today) {
       const suya = previsionV2FilaDelMes(fila, month);
       return { key: month.key, value: suya ? round2(plannedValueForRow(suya, month)) : 0, retirada: isPlanningRowDeleted(fila, month, fila.sectionName) };
     }) : []);
-    const deDeuda = (fila) => normalizedText(fila.sectionName || "").includes("financ") || seriesKeyForRow(fila) === reunifiedDebtSettings()?.rowKey;
+    // PV-9: la deuda la vigila Deuda › Contratos, y lo de los bloques variables ya lo cubre «Gasto variable estimado» (añadirlo lo contaría dos veces).
+    const aparte = (fila) => previsionV2Bloque(fila.sectionName) === "variable" || isFinancingPlanningRow({ name: fila.sectionName || "" }, fila) || seriesKeyForRow(fila) === reunifiedDebtSettings()?.rowKey;
     const rows = [...claves].map((clave) => {
       const actual = actuales.get(clave);
       const fila = planningRowBySeriesKey(clave.slice(0, clave.indexOf("|")), clave);
@@ -2157,7 +2158,7 @@ function previsionV2Contraste(today) {
       const planned = Object.fromEntries(pasados.map((mes) => [mes.key, mes.filas.get(clave)?.value || 0]));
       const amount = actual?.value || 0;
       const timing = amount ? (base.kind === "income" ? incomeTimingForRow(actual.row, refMonth, amount) : expenseTimingForRow(actual.row, refMonth, amount)) : null;
-      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, future: meses12.map((mes) => mes.value), futuro: fila && !deDeuda(fila) ? meses12 : [], terminado: scenarioSettings.planTerminados?.[clave], next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.learned ? "learned" : timing?.confidence || "" } };
+      return { key: clave, label: displayLabelForRow(base.row), kind: base.kind, planned, future: meses12.map((mes) => mes.value), futuro: fila && !aparte(fila) ? meses12 : [], terminado: scenarioSettings.planTerminados?.[clave], next: { amount, day: timing?.day ?? null, source: timing?.source || "", confidence: timing?.learned ? "learned" : timing?.confidence || "" } };
     });
     // Lo sin partida: la misma cifra que la bandeja de Movimientos (gasto de los últimos 90 días), para no dar dos porcentajes distintos.
     const meta = typeof clasV2Meta === "function" ? clasV2Meta() : null;
@@ -2315,6 +2316,7 @@ function previsionV2ContrasteLectura(row) {
   if (a.verdict === "no-aparece") partes.push(`El plan cuenta ${money(row.plannedTypical ?? row.plannedAvg)} al mes y no aparece en los extractos (¿le falta la partida?)`);
   else if (row.deja?.terminado) partes.push(`Dijisteis que ha terminado: el plan no lo cuenta desde ${previsionV2MesLargo(row.deja.desde)}`);
   else if (row.deja) partes.push(previsionV2ContrasteDeja(row));
+  else if (row.resuelto) partes.push(`El plan no lo contaba en esos meses y ya lo cuenta de aquí en adelante`);
   else if (a.verdict === "fuera-del-plan") partes.push(`${row.kind === "income" ? "Llegan" : "Salen"} ${money(row.observedTypical ?? row.observedAvg)} al mes y el plan no lo cuenta`);
   else if (a.verdict === "desviado") partes.push(`${row.kind === "income" ? "Entra" : "Sale"} ${money(Math.abs(a.gap))} al mes ${a.gap > 0 ? "más" : "menos"} de lo previsto (${a.direction})`);
   // D-N76: lo previsto de aquí en adelante, frente al mes típico de los extractos (lo que cambia «Ajustar 12 meses»).
@@ -2375,12 +2377,12 @@ function previsionV2LibroDeshacer(id) {
   let restaurados = 0;
   let omitidos = 0;
   entrada.cambios.forEach(({ key, previo, despues }) => {
-    if (JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) { omitidos += 1; return; }
+    if ((entrada.plan && isClosedMonthKey(key.slice(-7))) || JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) { omitidos += 1; return; }
     if (previo === undefined || previo === null) delete seriesOverrides[key]; else seriesOverrides[key] = previo;
     restaurados += 1;
   });
   if (filas.length) {
-    customPlanningRows = customPlanningRows.filter((row) => Number(row.plannedValue) || seriesOverrides[`${row.kind}|${row.id}|${row.monthKey}`] || !filas.some((f) => f.id === row.id && f.kind === row.kind && f.monthKey === row.monthKey));
+    customPlanningRows = customPlanningRows.filter((row) => Number(row.plannedValue) || isClosedMonthKey(row.monthKey) || actualsForKind(row.kind)[`${row.id}|${row.monthKey}`] !== undefined || seriesOverrides[`${row.kind}|${row.id}|${row.monthKey}`] || !filas.some((f) => f.id === row.id && f.kind === row.kind && f.monthKey === row.monthKey));
     saveCustomPlanningRows();
   }
   entrada.deshecho = isoLocalDate(new Date());
@@ -2402,7 +2404,7 @@ function previsionV2LibroHtml() {
   return `<details class="prev-v2-libro" id="prevV2Libro"${previsionV2LibroAbierto ? " open" : ""}>
       <summary>Ajustes hechos (${lista.length})</summary>
       <ul class="prev-v2-libro-lista">${filas}</ul>
-      <p class="e19-kpi-note">«Deshacer» devuelve cada mes a lo que era antes, salvo los que cambiasteis después (esos se dejan como están). Seguís pudiendo cambiar cada partida en Plan › Partidas.</p>
+      <p class="e19-kpi-note">«Deshacer» devuelve cada mes a lo que era antes, salvo los que cambiasteis después y los ya cerrados que se añadieron al plan (esos se dejan como están). Seguís pudiendo cambiar cada partida en Plan › Partidas.</p>
     </details>`;
 }
 
@@ -2448,6 +2450,7 @@ function previsionV2AjusteClick(event) {
   const cancelar = event.target.closest("[data-prevision-v2-ajuste-cancelar]");
   const deshacer = event.target.closest("[data-prevision-v2-ajuste-deshacer]");
   const libro = event.target.closest("[data-prevision-v2-libro-deshacer]");
+  if (libro && laboratorioWriteGuard("Deshacer un ajuste")) return true;
   if (libro) {
     const r = previsionV2LibroDeshacer(libro.dataset.previsionV2LibroDeshacer);
     previsionV2AjusteHecho = null;
@@ -2455,7 +2458,7 @@ function previsionV2AjusteClick(event) {
     previsionV2Render();
     qs("prevV2Libro")?.setAttribute("open", "");
     previsionV2LibroAbierto = true;
-    globalThis.announceStatus?.(r ? (r.omitidos ? `Ajuste deshecho en ${r.restaurados} meses; ${r.omitidos} se dejan como están porque se cambiaron después.` : "Ajuste deshecho: la partida vuelve a lo previsto antes.") : "Ese ajuste ya estaba deshecho.");
+    globalThis.announceStatus?.(r ? (r.omitidos ? `Ajuste deshecho en ${r.restaurados} meses; ${r.omitidos} se dejan como están porque se cambiaron después o ya están cerrados.` : "Ajuste deshecho: la partida vuelve a lo previsto antes.") : "Ese ajuste ya estaba deshecho.");
     return true;
   }
   if (!pedir && !aplicar && !cancelar && !deshacer) return false;
@@ -2535,7 +2538,7 @@ function previsionV2PesoCandidatas(today) {
   return availableSeriesRows("expense")
     .filter((row) => !isVariableOperationalRow(row) && !row.personalAllowance && !/financ/.test(normalizedText(row.sectionName || row.section || "")))
     .map((row) => {
-      const importes = meses.map((month) => round2(plannedValueForRow(row, month))).filter((valor) => valor > 0);
+      const importes = meses.map((month) => { const suya = previsionV2FilaDelMes(row, month); return suya ? round2(plannedValueForRow(suya, month)) : 0; }).filter((valor) => valor > 0);
       const total = importes.reduce((suma, valor) => suma + valor, 0);
       return { key: seriesKeyForRow(row), label: displayLabelForRow(row), media: importes.length ? total / importes.length : 0, total };
     })
@@ -2742,8 +2745,9 @@ function previsionV2ContrasteHtml(today) {
   const mes = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short" });
   const periodo = `${mes(c.months[0])}–${mes(c.months.at(-1))}`;
   const s = c.summary;
+  const dejan = c.rows.filter((row) => row.deja && !row.deja.terminado && row.amount.verdict !== "fuera-del-plan").length;
   const efecto = Math.abs(s.efectoCajaMes) < 1
-    ? "Los cobros y cargos con partida cuadran con el plan."
+    ? `Los cobros y cargos con partida ${dejan ? "cuadraron con el plan esos meses, pero" : "cuadran con el plan"}${dejan ? ` deja de contar ${dejan === 1 ? "uno" : dejan} en los próximos meses` : ""}.`
     : `Con lo que tiene partida, la realidad deja <strong>${money(Math.abs(s.efectoCajaMes))} al mes ${s.efectoCajaMes > 0 ? "más" : "menos"}</strong> de lo que el plan cuenta${s.efectoCajaMes < 0 ? " (la previsión es optimista)" : " (la previsión es prudente)"}.`;
   const revisar = c.rows.filter((row) => row.revisar);
   const terminadas = c.rows.filter((row) => row.deja?.terminado);

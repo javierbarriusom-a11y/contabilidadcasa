@@ -133,7 +133,8 @@ function attachAnomalias(doc) {
     const partida = event.target?.closest?.("[data-anomalia-partida]");
     if (partida) {
       const item = anomaliasShown.find((candidate) => candidate.id === partida.dataset.anomaliaPartida);
-      if (item) globalThis.clasificarV2Open?.(partida, (row) => Number(row.amount) < 0 && String(row.movement || row.concept || "") === item.label);
+      const abierta = item && globalThis.clasificarV2Open?.(partida, (row) => Number(row.amount) < 0 && String(row.movement || row.concept || "") === item.label);
+      if (abierta === false) anomaliasNote("Ese cargo ya no está pendiente de partida.");
       return;
     }
     const watch = event.target?.closest?.("[data-anomalia-vigilar]");

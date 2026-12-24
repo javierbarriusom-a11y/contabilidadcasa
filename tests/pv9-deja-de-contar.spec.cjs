@@ -18,7 +18,7 @@ async function sembrar(page, partidas) {
   await page.evaluate(({ partidas, MESES }) => {
     const tx = [];
     partidas.forEach((p) => {
-      if (!customPlanningRows.some((r) => r.id === p.id)) p.meses.forEach((monthKey) => customPlanningRows.push({ id: p.id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: p.label, monthKey, plannedValue: p.importe }));
+      if (!customPlanningRows.some((r) => r.id === p.id)) p.meses.forEach((monthKey) => customPlanningRows.push({ id: p.id, custom: true, kind: "expense", sectionName: p.bloque || "Gastos fijos", label: p.label, monthKey, plannedValue: p.importe }));
       if (p.cargos !== false) MESES.forEach((m) => tx.push({ date: `${m}-05`, month: m, movement: p.label, amount: -p.importe, accountId: "c1" }));
     });
     // Que los meses estén completos de extracto.
@@ -112,6 +112,64 @@ test("una partida que el plan ya no tenía también sale, y avisa si hay otro pa
   expect(violations.map((v) => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
   expect(errores).toEqual([]);
+});
+
+const anadir = async (page, nombre) => {
+  await boton(page, `Añadir al plan… ${nombre}`).click();
+  const aplicar = page.locator('[data-prevision-v2-falta="aplicar"]');
+  await aplicar.click();
+  if (await aplicar.count()) await aplicar.click();
+  await expect(aplicar).toHaveCount(0);
+};
+
+test("al añadirla deja de decir que falta; deshacer no pierde un gasto ya cobrado y en el Laboratorio no escribe", async ({ page }) => {
+  test.setTimeout(60000);
+  await preparar(page, [ACADEMIA]);
+  await anadir(page, "Academia ejemplo");
+  await page.locator(".prev-v2-contraste-detalle > summary").click();
+  await expect(panel(page).locator("tr", { hasText: "Academia ejemplo" }).last()).toContainText("ya lo cuenta de aquí en adelante");
+  await page.evaluate(() => { expenseActuals["p-aca|2026-12"] = 90; refreshAllSectionsAfterDataChange(); });
+  await page.locator("#prevV2Libro summary").click();
+  await page.evaluate(() => { window.__guardia = laboratorioWriteGuard; laboratorioWriteGuard = () => true; });
+  const antes = await guardado(page);
+  await page.locator("[data-prevision-v2-libro-deshacer]").click();
+  expect(await guardado(page), "solo lectura").toBe(antes);
+  await page.evaluate(() => { laboratorioWriteGuard = window.__guardia; });
+  await page.locator("[data-prevision-v2-libro-deshacer]").click();
+  expect(await plan(page, "p-aca", "2026-12"), "su fila sigue: el real de diciembre se cuenta").toEqual([0]);
+  expect(await plan(page, "p-aca", "2027-01")).toEqual([]);
+});
+
+test("un mes ya cerrado no lo toca «Deshacer»", async ({ page }) => {
+  test.setTimeout(60000);
+  await preparar(page, [ACADEMIA]);
+  await anadir(page, "Academia ejemplo");
+  const quedan = await page.evaluate(() => {
+    const original = isClosedMonthKey;
+    isClosedMonthKey = (key) => key <= "2027-01" || original(key);
+    const r = previsionV2LibroDeshacer(previsionV2LibroLeer()[0].id);
+    isClosedMonthKey = original;
+    return { r, meses: customPlanningRows.filter((x) => x.id === "p-aca").map((x) => x.monthKey), previstos: Object.keys(seriesOverrides).filter((k) => k.includes("p-aca")).length };
+  });
+  expect(quedan).toEqual({ r: { restaurados: 10, omitidos: 2 }, meses: ["2026-03", "2026-12", "2027-01"], previstos: 2 });
+});
+
+test("no ofrece añadir lo variable ni un préstamo; un 0 escrito se avisa y un mes cancelado no se toca", async ({ page }) => {
+  test.setTimeout(60000);
+  await preparar(page, [GIMNASIO, { id: "p-sup", label: "Supermercado ejemplo", importe: 300, meses: ["2026-03"], bloque: "Gastos variables" }, { id: "p-pre", label: "Préstamo coche ejemplo", importe: 200, meses: ["2026-03"] }]);
+  await expect(boton(page, "Añadir al plan… Gimnasio ejemplo")).toBeVisible();
+  await expect(boton(page, /Añadir al plan… (Supermercado|Préstamo)/)).toHaveCount(0);
+  await page.evaluate(() => {
+    seriesOverrides["expense|p-gim|2027-02"] = { planned: 0 };
+    seriesOverrides["expense|p-gim|2027-03"] = { actualStatus: "cancelled" };
+    refreshAllSectionsAfterDataChange();
+  });
+  await boton(page, "Añadir al plan… Gimnasio ejemplo").click();
+  await expect(page.locator("[data-plan-falta]")).toContainText("9 meses");
+  await expect(page.locator("[data-plan-falta]")).toContainText("En 1 de esos meses habíais puesto 0 €: también cambia.");
+  // Con otro «Qué ocurrirá» abierto, esta caja se aparta: comparten la vista previa.
+  await page.evaluate(() => { previsionV2AjustePendiente = { key: "expense|p-gim", kind: "expense", label: "Gimnasio ejemplo", delta: 5 }; previsionV2ContrasteCache = { key: "", value: null }; previsionV2Render(); });
+  await expect(page.locator("[data-plan-falta]")).toHaveCount(0);
 });
 
 test("si no se puede descargar lo dice, no cambia nada y al volver a pulsar funciona", async ({ page, context }) => {
