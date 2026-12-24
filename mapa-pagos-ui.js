@@ -1,6 +1,6 @@
 // WP-49 (NPV-04, docs/WP49_DISENO.md): la tarjeta «Mapa anual de pagos grandes» de Plan › Previsión. El cálculo vive en canonical-large-payments.js (puro); aquí se leen las fuentes que ya existen (las
 // partidas del plan de gastos de los próximos 12 meses, el inventario de seguros, los objetivos con fecha y el calendario financiero) y se pinta una franja de 12 meses con los pagos de cada uno, su barra
-// (llena = reservado) y su estado de financiación en texto + icono + patrón. NO guarda nada, NO reserva dinero y NO mueve nada (A11-4): solo enseña. Tampoco va a Hoy (congelado hasta H-02).
+// (llena = reservado) y su estado de financiación en texto + icono + patrón. NO reserva dinero y NO mueve nada (A11-4): solo enseña. Solo guarda «Son dos pagos distintos» (`scenarioSettings.pagosDistintos`). Tampoco va a Hoy (congelado hasta H-02).
 //
 // Script de pantalla: se carga antes de app.js y comparte su ámbito global (qs, money, escapeHtml, announceStatus, estadoHtml, isoLocalDate, normalizedText, cuadroMandosAllMonths, planningSectionsForMonth,
 // plannedValueForRowRaw, displayLabelForRow, seriesKeyForRow, isFinancingPlanningRow, isVariableOperationalRow, insurancePolicies, p2State, ajustesFinancialCalendarInput, registrarMesLongMonth…). Sin
@@ -84,7 +84,9 @@ function mapaPagosGoals() {
   const e15 = globalThis.FinanceCanonicalE15;
   const goals = mapaPagosGuard(() => p2State().goals, []) || [];
   // El fondo de emergencia es un colchón, no un pago con fecha: no entra en el mapa.
-  return e15 ? goals.filter((goal) => goal.type !== "emergency").map((goal) => e15.normalizeGoal(goal)) : [];
+  // Un objetivo antiguo guardado sin `id` recibe otro en cada lectura: aquí va sin él, para que el mapa no lo tome por fiable.
+  const fijos = new Set((mapaPagosGuard(() => p2State().goals, []) || []).map((goal) => goal.id));
+  return e15 ? goals.filter((goal) => goal.type !== "emergency").map((goal) => ({ ...e15.normalizeGoal(goal), ...(fijos.has(goal.id) ? {} : { id: "" }) })) : [];
 }
 
 // PV-8: lo que el hogar confirmó en «¿Está ya en la previsión?» manda sobre el parecido. Con el nombre y el importe de la partida hoy, esté en el bloque que esté (el mapa deja fuera los
@@ -100,6 +102,47 @@ function mapaPagosConfirmados() {
   });
 }
 
+// Las parejas que el hogar dijo que son dos pagos distintos. Va en los ajustes del hogar, como los propios seguros: copia y nube.
+function mapaPagosDistintos() {
+  return Array.isArray(scenarioSettings.pagosDistintos) ? scenarioSettings.pagosDistintos.filter((pair) => typeof pair === "string") : [];
+}
+
+// El mapa y lo que lo lee («De verdad libre»), sin plegar lo que estaba abierto en la previsión.
+function mapaPagosRepintar() {
+  const caja = document.getElementById("planPrevisionV2");
+  const titulo = (d) => d.querySelector("summary")?.textContent;
+  const abiertos = [...(caja?.querySelectorAll("details[open]") || [])].map(titulo);
+  renderMapaPagos(mapaPagosEngine());
+  globalThis.previsionV2Render?.();
+  caja?.querySelectorAll("details").forEach((d) => { if (abiertos.includes(titulo(d))) d.open = true; });
+}
+
+/** Guarda o retira una pareja. Sin ninguna, la clave no queda: los ajustes vuelven a ser los de antes. */
+function mapaPagosDistinto(pair, separar) {
+  const otras = mapaPagosDistintos().filter((item) => item !== pair);
+  if (separar || otras.length) scenarioSettings.pagosDistintos = separar ? [...otras, pair] : otras;
+  else delete scenarioSettings.pagosDistintos;
+}
+
+/** «Son dos pagos distintos» y su vuelta atrás. Solo cambia cómo cuenta el mapa (y «De verdad libre», que lo lee): ni el plan ni la previsión. */
+function mapaPagosSeparar(pair, separar, avisar = true) {
+  if (laboratorioWriteGuard("Cambiar cómo cuenta el mapa")) return;
+  const total = () => mapaPagosBuild(mapaPagosEngine()).summary.total;
+  const antes = total();
+  mapaPagosDistinto(pair, separar);
+  saveScenarioSettings();
+  mapaPagosRepintar();
+  [...document.querySelectorAll("[data-mapa-pareja]")].find((boton) => boton.dataset.mapaPareja === pair)?.focus();
+  const despues = total();
+  const texto = `${separar ? "Anotado: son dos pagos distintos." : "Respuesta quitada."} ${antes === despues ? "El total del mapa no cambia." : `El total del mapa pasa de ${mapaPagosEuros(antes)} a ${mapaPagosEuros(despues)}.`}`;
+  announceStatus(texto);
+  if (avisar) showUndoToast(texto, () => mapaPagosSeparar(pair, !separar, false));
+}
+
+function mapaPagosParejaHtml(pair, texto, separar) {
+  return `<button type="button" class="e19-btn e19-btn-secondary" data-mapa-pareja="${escapeHtml(pair)}" data-separar="${separar ? "si" : ""}">${escapeHtml(texto)}</button>`;
+}
+
 function mapaPagosBuild(engine) {
   const today = isoLocalDate(new Date());
   const startMonth = today.slice(0, 7);
@@ -111,6 +154,7 @@ function mapaPagosBuild(engine) {
     calendar: mapaPagosGuard(() => ajustesFinancialCalendarInput()?.calendar, null),
     charges: mapaPagosGuard(() => mapaPagosPeriodicos(monthKeys), []),
     confirmed: mapaPagosGuard(() => mapaPagosConfirmados(), []),
+    distinct: mapaPagosDistintos(),
     startMonth, months: engine.DEFAULT_MONTHS, minAmount: mapaPagosMin, today,
   });
 }
@@ -177,7 +221,7 @@ function mapaPagosSeguroHueco(item) {
 
 function mapaPagosSeguros(box) {
   if (!box.querySelector("[data-seguro-id]")) return;
-  ["canonical-vencimientos.js?v=20261223pv8", "views/seguro-incluido.js?v=20261224mapa"].reduce((antes, src) => antes.then(() => loadChunkSrc(src)), Promise.resolve())
+  ["canonical-vencimientos.js?v=20261223pv8", "views/seguro-incluido.js?v=20261224dos"].reduce((antes, src) => antes.then(() => loadChunkSrc(src)), Promise.resolve())
     .then(() => seguroIncluidoPintar(box))
     .catch(() => box.querySelectorAll("[data-seguro-id]").forEach((el) => { el.innerHTML = '<p>No se pudo comprobar si este seguro está en la previsión.</p><p class="mpg-seguro-botones"><button type="button" class="e19-btn e19-btn-secondary" data-seguro-reintentar>Reintentar</button></p>'; el.__html = ""; }));
 }
@@ -213,14 +257,15 @@ function mapaPagosItemHtml(item, maxAmount) {
   const also = escapeHtml(item.alsoInPlan || "");
   const alsoLine = !item.alsoInPlan ? "" : item.alsoConfirmed
     ? `<p>Es «${also}», del plan de gastos, como confirmasteis: se cuenta una sola vez.</p>`
-    : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto${item.kind === "policy" && item.alsoExact ? ": comprobadlo arriba, en «¿Está ya en la previsión?»" : ""}.</p>`;
+    : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto${item.kind === "policy" && item.alsoExact ? ": comprobadlo arriba, en «¿Está ya en la previsión?»" : ""}.</p>${item.alsoPairs.map(({ pair, label }) => mapaPagosParejaHtml(pair, item.alsoPairs.length > 1 ? `«${label}» es otro pago` : "Son dos pagos distintos", true)).join(" ")}`;
+  const apartLine = (item.apartFrom || []).map(({ pair, label, takenBy }) => `<p>«${escapeHtml(label)}», del plan de gastos, es otro pago, como dijisteis${takenBy ? `. Ahora parece el de «${escapeHtml(takenBy)}» y se cuenta con él` : ": se cuentan los dos"}.</p>${mapaPagosParejaHtml(pair, "Volver a contarlos como uno", false)}`).join("");
   return `<li class="mpg-item mpg-st-${state.cls}"><details>
       <summary aria-label="${escapeHtml(`${item.label}, ${amountText}, ${state.text}`)}">
         <span class="mpg-linea"><span class="mpg-nombre">${escapeHtml(item.label)}</span><span class="mpg-importe">${escapeHtml(amountText)}</span></span>
         ${bar}
         <span class="mpg-estado mpg-estado-${state.cls}"><span aria-hidden="true">${state.icon}</span> ${escapeHtml(state.text)}</span>
       </summary>
-      <div class="mpg-detalle"><p class="mpg-etiquetas">${escapeHtml(tags.join(" · "))}</p>${mapaPagosSeguroHueco(item)}${dayLine}${mapaPagosAgendaLinea(item)}${reservedLine}${how ? `<p>${escapeHtml(how)}</p>` : ""}${unknownLine}${alsoLine}${planLine}${apartarLine}<p class="mpg-origen">Origen: ${escapeHtml(item.source)}.</p></div>
+      <div class="mpg-detalle"><p class="mpg-etiquetas">${escapeHtml(tags.join(" · "))}</p>${mapaPagosSeguroHueco(item)}${dayLine}${mapaPagosAgendaLinea(item)}${reservedLine}${how ? `<p>${escapeHtml(how)}</p>` : ""}${unknownLine}${alsoLine}${apartLine}${planLine}${apartarLine}<p class="mpg-origen">Origen: ${escapeHtml(item.source)}.</p></div>
     </details></li>`;
 }
 
@@ -363,6 +408,8 @@ function attachMapaPagos(doc) {
   doc.addEventListener("click", (event) => {
     const apartar = event.target?.closest?.("[data-mapa-pagos-apartar]");
     if (apartar) return mapaPagosApartar(apartar.dataset.mapaPagosApartar);
+    const pareja = event.target?.closest?.("[data-mapa-pareja]");
+    if (pareja) return mapaPagosSeparar(pareja.dataset.mapaPareja, pareja.dataset.separar === "si");
     if (event.target?.closest?.("[data-seguro-reintentar]")) return mapaPagosSeguros(qs("mapaPagosCuerpo"));
     const boton = event.target?.closest?.("[data-mapa-pagos-plan]");
     if (!boton) return;

@@ -249,6 +249,68 @@ test("al confirmar, el mapa deja de tomar otro pago parecido por este seguro y c
   expect(errores).toEqual([]);
 });
 
+test("«Son dos pagos distintos»: cuenta los dos, también tras recargar, y se vuelve atrás sin tocar la previsión", async ({ page }) => {
+  test.setTimeout(60000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-col", label: "Colegio trimestre", monthKey: "2027-03", plannedValue: 412 }] });
+  const leer = () => page.evaluate(() => ({ marzo: mapaPagosBuild(mapaPagosEngine()).months.find((m) => m.monthKey === "2027-03").total, caja: JSON.stringify(canonicalDailyEngineRuns.active.rows.map((r) => r.total)) }));
+  const pago = page.locator('#mapaPagosCuerpo .mpg-item:has([data-seguro-id="hogar"])');
+  const inicio = await leer();
+  await foto(page, "9-parece-uno");
+  await page.evaluate(() => { window.__guardia = laboratorioWriteGuard; laboratorioWriteGuard = () => true; });
+  await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
+  expect(await leer(), "Laboratorio").toEqual(inicio);
+  await page.evaluate(() => { laboratorioWriteGuard = window.__guardia; });
+  await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
+  await expect(pago).toContainText("«Colegio trimestre», del plan de gastos, es otro pago, como dijisteis: se cuentan los dos.");
+  await expect(pago.getByRole("button", { name: "Volver a contarlos como uno" })).toBeFocused();
+  const dos = { ...inicio, marzo: inicio.marzo + 412 };
+  expect(await leer()).toEqual(dos);
+  await foto(page, "10-son-dos");
+  const aviso = await page.locator("#undoToast").boundingBox();
+  expect([aviso.x >= 0, aviso.x + aviso.width <= ANCHO, aviso.height < 110], "el aviso largo se lee en pocas líneas y no se sale").toEqual([true, true, true]);
+  if (process.env.FOTOS) await page.locator("#undoToast").screenshot({ path: `${process.env.FOTOS}/11-aviso-${ANCHO}.png` });
+  const axe = await new AxeBuilder({ page }).include("#mapaPagosCuerpo").analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.evaluate(() => handleUndoToastClick());
+  expect(await leer(), "Deshacer").toEqual(inicio);
+  expect(await page.evaluate(() => "pagosDistintos" in scenarioSettings), "sin rastro").toBe(false);
+  await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
+  await page.reload();
+  await listo(page);
+  await verMapa(page);
+  expect((await leer()).marzo).toBe(dos.marzo);
+  await pago.getByRole("button", { name: "Volver a contarlos como uno" }).click();
+  expect((await leer()).marzo).toBe(inicio.marzo);
+  await expect(pago.getByRole("button", { name: "Son dos pagos distintos" })).toBeFocused();
+  expect(errores).toEqual([]);
+});
+
+test("confirmar que es el mismo pago retira el «son dos»: si luego cambia la prima no se resucita; Deshacer repone las dos cosas", async ({ page }) => {
+  test.setTimeout(60000);
+  await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-rec", label: "Recibo anual", monthKey: "2027-03", plannedValue: 410 }] });
+  const pago = page.locator('#mapaPagosCuerpo .mpg-item:has([data-seguro-id="hogar"])');
+  const distintos = () => page.evaluate(() => scenarioSettings.pagosDistintos);
+  await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
+  expect(await distintos()).toEqual(["policy:hogar>expense|p-rec"]);
+  await confirmarHogar(page, "hogar", /Recibo anual/, "CaixaBank");
+  expect(await distintos()).toBeUndefined();
+  await page.evaluate(() => handleUndoToastClick());
+  expect(await distintos()).toEqual(["policy:hogar>expense|p-rec"]);
+  expect(await vinculos(page)).toBeUndefined();
+  await confirmarHogar(page, "hogar", /Recibo anual/, "CaixaBank");
+  await page.evaluate(() => { insurancePolicies()[0].premium = 414; saveScenarioSettings(); renderMapaPagos(mapaPagosEngine()); });
+  await expect(pago).not.toContainText("como dijisteis");
+  // Un objetivo antiguo sin identificador: se cuenta, pero no se ofrece separarlo.
+  const ofrecido = await page.evaluate(() => {
+    const original = p2State;
+    let n = 0;
+    p2State = () => ({ ...original(), goals: [{ id: `goal-azar-${n += 1}`, name: "Viaje", target: 412, saved: 0, targetDate: "2027-03-20", type: "other", status: "active" }] });
+    try { return mapaPagosBuild(mapaPagosEngine()).months.flatMap((m) => m.items).filter((i) => i.kind === "goal").map((i) => i.id); } finally { p2State = original; }
+  });
+  expect(ofrecido).toEqual(["goal:objetivo-0"]);
+});
+
 test("un pago confirmado de «Gastos variables» también deja de restarse, y un vínculo roto no estropea los demás", async ({ page }) => {
   test.setTimeout(45000);
   const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-var", label: "Recibo anual", monthKey: "2027-03", plannedValue: 410, sectionName: "Gastos variables" }] });

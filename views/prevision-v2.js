@@ -2383,12 +2383,13 @@ function previsionV2LibroDeshacer(id) {
   const lista = previsionV2LibroLeer();
   const entrada = lista.find((e) => e.id === id && !e.deshecho);
   if (!entrada) return null;
+  if (entrada.ocurrencia && isSignedClosedMonthKey(entrada.desde)) return { restaurados: 0, omitidos: 1, cerrado: true }; // sin gastarla: si se reabre el mes, se puede deshacer
   const filas = entrada.filas || [];
   const devueltos = new Set();
   let restaurados = 0;
   let omitidos = 0;
   entrada.cambios.forEach(({ key, previo, despues }) => {
-    if ((entrada.plan && isClosedMonthKey(key.slice(-7))) || (entrada.ocurrencia && isSignedClosedMonthKey(key.slice(-7)))) { omitidos += 1; return; }
+    if (entrada.plan && isClosedMonthKey(key.slice(-7))) { omitidos += 1; return; }
     const encima = lista.slice(lista.indexOf(entrada) + 1).filter((e) => !e.deshecho).flatMap((e) => e.cambios).find((c) => c.key === key && JSON.stringify(c.previo) === JSON.stringify(despues));
     if (encima || JSON.stringify(seriesOverrides[key]) !== JSON.stringify(despues)) {
       if (encima) encima.previo = previo;
@@ -2476,7 +2477,7 @@ function previsionV2AjusteClick(event) {
     previsionV2Render();
     qs("prevV2Libro")?.setAttribute("open", "");
     previsionV2LibroAbierto = true;
-    globalThis.announceStatus?.(r ? (r.omitidos ? `Ajuste deshecho en ${r.restaurados} meses; ${r.omitidos} se dejan como están porque se cambiaron después o ya están cerrados.` : "Ajuste deshecho: la partida vuelve a lo previsto antes.") : "Ese ajuste ya estaba deshecho.");
+    globalThis.announceStatus?.(r?.cerrado ? "No se ha deshecho: el mes está cerrado. Si lo reabrís, podréis deshacerlo." : r ? (r.omitidos ? `Ajuste deshecho en ${r.restaurados} meses; ${r.omitidos} se dejan como están porque se cambiaron después o ya están cerrados.` : "Ajuste deshecho: la partida vuelve a lo previsto antes.") : "Ese ajuste ya estaba deshecho.");
     return true;
   }
   if (!pedir && !aplicar && !cancelar && !deshacer) return false;
