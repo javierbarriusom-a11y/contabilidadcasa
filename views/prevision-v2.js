@@ -1911,7 +1911,7 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
   }
   const vista = previsionV2VistaCache.value;
   if (!vista) return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">No he podido simular el efecto sobre el suelo. «Aplicar» funciona como siempre y se deshace hasta recargar.</p>`, estado: null };
-  const { estado, diferencia, bajoSuelo, difCuenta, cuentaMala, bajoSueloCuenta } = previsionV2VistaEstado(vista, floor, floorCuenta);
+  const { estado, diferencia, bajoSuelo, cuentaMala, bajoSueloCuenta } = previsionV2VistaEstado(vista, floor, floorCuenta);
   const f = (iso) => previsionV2Fecha(iso, today);
   const titulo = estado === "malo" && cuentaMala && !(vista.despues.low < floor && vista.despues.low - vista.antes.low < -1)
     ? "Con este cambio la cuenta corriente baja de su mínimo"
@@ -1921,7 +1921,11 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
   const nota = (estado === "malo" && bajoSuelo && diferencia < -1)
     ? ` Quedaría ${money(Math.round(floor - vista.despues.low))} por debajo del suelo de ${money(floor)} el ${f(vista.despues.lowDate)}.`
     : bajoSuelo ? ` Sigue por debajo del suelo de ${money(floor)}, como ya estaba.` : estado === "aviso" ? ` Quedan ${money(Math.round(vista.despues.low - floor))} sobre el suelo de ${money(floor)}.` : "";
-  const dif = (n) => (Math.abs(n) < 1 ? "igual" : `${n > 0 ? "+" : "−"}${money(Math.round(Math.abs(n)))}`);
+  // La resta de las dos cifras que se leen al lado, ya redondeadas: 6.892 y 6.862 son −30, no −31.
+  const dif = (antes, despues) => {
+    const n = Math.round(despues) - Math.round(antes);
+    return n ? `${n > 0 ? "+" : "−"}${money(Math.abs(n))}` : "igual";
+  };
   return {
     estado,
     html: `<div class="prev-v2-vista-previa is-${estado}" data-prevision-vista-previa="${estado}" role="status">
@@ -1929,9 +1933,9 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
       <table class="prev-v2-vista-tabla"><caption class="sr-only">Antes y después de aplicar, próximos 12 meses</caption>
         <thead><tr><th scope="col"><span class="sr-only">Medida</span></th><th scope="col">Ahora</th><th scope="col">Después</th><th scope="col">Diferencia</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Punto más bajo</th><td>${escapeHtml(money(Math.round(vista.antes.low)))}<small>${escapeHtml(f(vista.antes.lowDate))}</small></td><td>${escapeHtml(money(Math.round(vista.despues.low)))}<small>${escapeHtml(f(vista.despues.lowDate))}</small></td><td>${escapeHtml(dif(diferencia))}</td></tr>
-          ${vista.antes.check && vista.despues.check && floorCuenta > 0 ? `<tr><th scope="row">Cuenta corriente, lo más bajo</th><td>${escapeHtml(money(Math.round(vista.antes.check.low)))}<small>${escapeHtml(f(vista.antes.check.lowDate))}</small></td><td>${escapeHtml(money(Math.round(vista.despues.check.low)))}<small>${escapeHtml(f(vista.despues.check.lowDate))}</small></td><td>${escapeHtml(dif(difCuenta))}</td></tr>` : ""}
-          <tr><th scope="row">Saldo a 12 meses</th><td>${escapeHtml(money(Math.round(vista.antes.end)))}</td><td>${escapeHtml(money(Math.round(vista.despues.end)))}</td><td>${escapeHtml(dif(vista.despues.end - vista.antes.end))}</td></tr>
+          <tr><th scope="row">Punto más bajo</th><td>${escapeHtml(money(Math.round(vista.antes.low)))}<small>${escapeHtml(f(vista.antes.lowDate))}</small></td><td>${escapeHtml(money(Math.round(vista.despues.low)))}<small>${escapeHtml(f(vista.despues.lowDate))}</small></td><td>${escapeHtml(dif(vista.antes.low, vista.despues.low))}</td></tr>
+          ${vista.antes.check && vista.despues.check && floorCuenta > 0 ? `<tr><th scope="row">Cuenta corriente, lo más bajo</th><td>${escapeHtml(money(Math.round(vista.antes.check.low)))}<small>${escapeHtml(f(vista.antes.check.lowDate))}</small></td><td>${escapeHtml(money(Math.round(vista.despues.check.low)))}<small>${escapeHtml(f(vista.despues.check.lowDate))}</small></td><td>${escapeHtml(dif(vista.antes.check.low, vista.despues.check.low))}</td></tr>` : ""}
+          <tr><th scope="row">Saldo a 12 meses</th><td>${escapeHtml(money(Math.round(vista.antes.end)))}</td><td>${escapeHtml(money(Math.round(vista.despues.end)))}</td><td>${escapeHtml(dif(vista.antes.end, vista.despues.end))}</td></tr>
         </tbody></table>
       <p class="e19-kpi-note">Simulado con el mismo motor de la previsión, sobre el total de liquidez${floorCuenta > 0 ? " y, aparte, la cuenta corriente" : ""}; no cambia nada hasta pulsar «Aplicar».</p>
     </div>`,
@@ -2401,7 +2405,7 @@ function previsionV2LibroHtml() {
   const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   const mes = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short", year: "numeric" });
   const filas = lista.slice().reverse().map((e) => `<li class="prev-v2-libro-fila">
-      <span><strong>«${escapeHtml(e.label)}»</strong> ${e.delta > 0 ? "+" : "−"}${money(Math.abs(Number(e.delta) || 0))} al mes · de ${escapeHtml(mes(e.desde))} a ${escapeHtml(mes(e.hasta))} · hecho el ${escapeHtml(dia(e.fecha))}${e.deshecho ? ` · <em>deshecho el ${escapeHtml(dia(e.deshecho))}</em>` : ""}</span>
+      <span><strong>«${escapeHtml(e.label)}»</strong> ${e.delta > 0 ? "+" : "−"}${money(Math.abs(Number(e.delta) || 0))} ${e.ocurrencia ? `solo en ${escapeHtml(mes(e.desde))}` : `al mes · de ${escapeHtml(mes(e.desde))} a ${escapeHtml(mes(e.hasta))}`} · hecho el ${escapeHtml(dia(e.fecha))}${e.deshecho ? ` · <em>deshecho el ${escapeHtml(dia(e.deshecho))}</em>` : ""}</span>
       ${e.deshecho ? "" : `<button type="button" class="hoy-v2-link" data-prevision-v2-libro-deshacer="${escapeHtml(e.id)}" aria-label="Deshacer el ajuste de «${escapeHtml(e.label)}» del ${escapeHtml(dia(e.fecha))}">Deshacer</button>`}
     </li>`).join("");
   return `<details class="prev-v2-libro" id="prevV2Libro"${previsionV2LibroAbierto ? " open" : ""}>
@@ -3390,13 +3394,14 @@ function agendaFechaEditor(item, today) {
   if (!agendaFechaHabilitada() || !item.serie) return "";
   const estado = ocurrenciaEstado(item);
   if (!["previsto", "movido"].includes(estado.id)) return `<p>${escapeHtml(estado.texto)}</p>`;
-  const mes = /^\d{4}-\d{2}$/.test(String(item.mes || "")) ? item.mes : item.date.slice(0, 7); // fase 4: «Solo esta vez» sigue en el mes de la ocurrencia
+  const mes = /^\d{4}-\d{2}$/.test(String(item.mes || "")) ? item.mes : item.date.slice(0, 7);
   const primero = mes + "-01";
-  const fin = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
+  const fin = globalThis.FinanceCanonicalOcurrencias.limiteLlegaraTarde(mes); // PV-1: hasta el 10 del mes siguiente, como «Llegará tarde»
   return `<details class="agenda-fecha" data-fecha-item="${escapeHtml(item.id)}" data-serie-fecha="${escapeHtml(item.serie)}" data-fecha-base="${escapeHtml(item.date)}" data-mes-fecha="${escapeHtml(mes)}">
     <summary>Mover fecha · Solo esta vez</summary>
-    <p>Al confirmar, solo cambia este movimiento de este mes. Los demás meses mantienen la fecha del plan.</p>
-    <label>Nueva fecha <input type="date" min="${today > primero ? today : primero}" max="${fin}" value="${item.date <= fin ? item.date : fin}"></label>
+    <p>Al confirmar, solo cambia este movimiento de este mes. Los demás meses mantienen la fecha del plan. Puedes elegir hasta el ${escapeHtml(displayShortDate(fin))}: aunque pase de mes, sigue contando en ${escapeHtml(ledgerMonthLabel(mes))}.</p>
+    <label>Nueva fecha <input type="date" min="${today > primero ? today : primero}" max="${fin}" value="${item.date}"></label>
+    ${estado.id === "movido" ? '<button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="volver">Volver a la fecha del plan</button>' : ""}
     <p role="status"></p>
     <button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="cancelar">Cancelar</button>
     <button type="button" class="e19-btn e19-btn-primary" data-fecha-accion="ver">Revisar cambio</button>
@@ -3414,7 +3419,7 @@ function agendaFechaLibro() {
   }).filter(Boolean);
   return `<details class="agenda-fecha agenda-fecha-libro"><summary>Ajustes de fecha activos (${filas.length})</summary>
     <p>${filas.length ? "Último ajuste por partida y mes, incluidos los que quedan fuera de los filtros." : "No tienes cambios de fecha activos."}</p>
-    ${filas.length ? `<ul>${filas.join("")}</ul>` : ""}</details>`;
+    ${filas.length ? `<ul>${filas.join("")}</ul>` : ""}</details>${typeof agendaImporteLibroHtml === "function" ? agendaImporteLibroHtml() : ""}`;
 }
 
 function agendaFechaReiniciar(caja) {
@@ -3446,22 +3451,23 @@ function agendaFechaClick(boton) {
     return;
   }
   const fecha = campo?.value;
+  const margen = globalThis.FinanceCanonicalOcurrencias.margenAgenda(mes, fecha);
   if (!volver) {
-    const check = globalThis.FinanceCanonicalOcurrencias.validarMovimiento({ kind: item.kind, from: date, to: fecha, today: isoLocalDate(new Date()), mes });
+    const check = globalThis.FinanceCanonicalOcurrencias.validarMovimiento({ kind: item.kind, from: date, to: fecha, today: isoLocalDate(new Date()), mes, margen });
     if (!check.ok || !campo.validity.valid) {
       agendaFechaReiniciar(caja);
-      aviso.textContent = ({ igual: "Elige un día diferente.", pasado: "Elige hoy o un día posterior.", "otro-mes": "Elige un día del mismo mes." })[check.motivo] || "Indica una fecha válida.";
+      aviso.textContent = ({ igual: "Elige un día diferente.", pasado: "Elige hoy o un día posterior.", "otro-mes": "Elige un día de su mes o de los diez primeros del siguiente.", "mas-alla-del-10": `Como mucho, el ${displayShortDate(check.limite)}.` })[check.motivo] || "Indica una fecha válida.";
       campo.focus();
       return;
     }
     if (boton.dataset.revisada !== fecha) {
-      aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}`;
+      aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}${check.otroMes ? ` Sigue contando en ${ledgerMonthLabel(mes)}.` : ""} ${globalThis.FinanceOcultarCifras?.activo?.() ? "" : llegaraTardeMinimoTexto({ seriesKey: serie, kind: item.kind, expectedDate: date }, fecha, isoLocalDate(new Date()))}`;
       boton.dataset.revisada = fecha;
       boton.textContent = "Confirmar cambio";
       return;
     }
   }
-  const resultado = answerOcurrencia({ item, respuesta: volver ? "deshacer" : "mover", fecha });
+  const resultado = answerOcurrencia({ item, respuesta: volver ? "deshacer" : "mover", fecha, margen });
   if (!resultado.ok) {
     aviso.textContent = "No se pudo actualizar la partida. Revisa la fecha y vuelve a intentarlo.";
     return;
@@ -3471,6 +3477,21 @@ function agendaFechaClick(boton) {
     libro.open = true;
     libro.querySelector("summary").focus();
   }
+}
+
+// PV-1: lo que se puede hacer con un solo movimiento, junto. El importe llega con views/agenda-hoja.js (agendaHojaCargar).
+function agendaHojaHtml(item, today) {
+  if (!agendaFechaHabilitada() || !item.serie) return "";
+  return `<section data-agenda-hoja aria-label="Cambiar solo ${escapeHtml(item.label)} de ${escapeHtml(agendaRegistrarMesTexto(agendaRegistrarMes(item)))}">
+      <p class="e19-eyebrow">Solo esta vez · ${escapeHtml(agendaRegistrarMesTexto(agendaRegistrarMes(item)))}</p>
+      ${agendaFechaEditor(item, today)}
+      ${typeof agendaImporteHtml === "function" ? agendaImporteHtml(item) : `<p data-hoja-importe="${escapeHtml(item.id)}"></p>`}
+      ${agendaRegistrarHtml(item)}
+    </section>`;
+}
+
+function agendaHojaCargar() {
+  loadChunkSrc("views/agenda-hoja.js?v=20261224pv1").then(() => attachAgendaHoja(qs("planPrevisionV2"))).catch(() => {}); // sin él, lo demás sigue igual; se reintenta al repintar
 }
 
 function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
@@ -3506,8 +3527,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
         <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
         ${previsionV2AgendaHistoriaHtml(item, historia, today)}
         ${previsionV2AgendaNaturalezaHtml(historia.naturaleza)}
-        ${agendaFechaEditor(item, today)}
-        ${typeof agendaRegistrarHtml === "function" ? agendaRegistrarHtml(item) : ""}
+        ${agendaHojaHtml(item, today)}
         ${previsionV2AgendaFijarDiaHtml(item, historia)}
         ${previsionV2V3() && historia.serie && historia.reales.length < 2 ? `<p class="e19-kpi-note" data-agenda-fiabilidad-nada>Aún no hay con qué comparar la fecha: hacen falta al menos dos movimientos reales de esta partida.</p>` : ""}
         <p><strong>Después:</strong> saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}, ${escapeHtml(margenTexto)}.</p>
@@ -3674,6 +3694,7 @@ function previsionV2AgendaCierres(rows, datos, today) {
 
 function previsionV2AgendaHtml({ rows, today, floor }) {
   previsionV2AgendaUltimo = { rows, today, floor };
+  if (agendaFechaHabilitada()) agendaHojaCargar();
   const d = previsionV2AgendaDatos();
   if (!d) return "";
   const { O, datos } = d;

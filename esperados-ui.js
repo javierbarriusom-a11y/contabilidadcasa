@@ -53,12 +53,12 @@ function expectedMonthByKey(key) {
 function loadOcurrenciaFechas() { return cachedLocalStore("ocurrencia-fechas", (raw) => globalThis.FinanceCanonicalOcurrencias.normalizarFechas(raw), { moves: {} }); }
 function expectedRescheduleForRow(row, month) { return globalThis.FinanceCanonicalOcurrencias?.fechaMovida(loadOcurrenciaFechas(), seriesKeyForRow(row), month.key) || null; }
 /** Mueve (date) o devuelve a su fecha (date vacío) una ocurrencia; recalcula la previsión. Devuelve la validación para que la pantalla avise (adelanto de un cobro, otro mes…). */
-function saveOcurrenciaFecha({ serie, mes, kind, from, date, today }) {
+function saveOcurrenciaFecha({ serie, mes, kind, from, date, today, margen = "" }) {
   const O = globalThis.FinanceCanonicalOcurrencias;
   if (!date) { storageSet(storageKey("ocurrencia-fechas"), JSON.stringify(O.quitarFecha(loadOcurrenciaFechas(), serie, mes))); render(); return { ok: true, quitado: true }; }
-  const check = O.validarMovimiento({ kind, from, to: date, today, mes });
+  const check = O.validarMovimiento({ kind, from, to: date, today, mes, margen });
   if (!check.ok) return check;
-  storageSet(storageKey("ocurrencia-fechas"), JSON.stringify(O.moverFecha(loadOcurrenciaFechas(), serie, mes, date, { from, now: new Date().toISOString() })));
+  storageSet(storageKey("ocurrencia-fechas"), JSON.stringify(O.moverFecha(loadOcurrenciaFechas(), serie, mes, date, { from, now: new Date().toISOString(), margen })));
   render();
   return check;
 }
@@ -82,10 +82,10 @@ function ocurrenciaEstado(item) {
 }
 
 /** Responde una ocurrencia desde la Agenda: ejecuta el efecto con «Deshacer» y recalcula. Devuelve la validación ({ ok, adelanto } o { ok:false, motivo }) para que la pantalla avise. */
-function answerOcurrencia({ item, respuesta, importe = null, fecha = null, alDeshacer = null }) {
+function answerOcurrencia({ item, respuesta, importe = null, fecha = null, margen = "", alDeshacer = null }) {
   const O = globalThis.FinanceCanonicalOcurrencias;
   const today = isoLocalDate(new Date());
-  const resolved = O.resolverOcurrencia({ item, respuesta, today, importe, fecha, leerImporte: globalThis.FinanceUxShell?.parseAmountInput });
+  const resolved = O.resolverOcurrencia({ item, respuesta, today, importe, fecha, margen, leerImporte: globalThis.FinanceUxShell?.parseAmountInput });
   if (!resolved.ok) return resolved;
   const row = rowForSeriesKey(resolved.serie);
   const month = expectedMonthByKey(resolved.mes);
@@ -115,9 +115,9 @@ function answerOcurrencia({ item, respuesta, importe = null, fecha = null, alDes
     message = `«${item.label}» no llegará este mes: la previsión ya no lo cuenta en ${ledgerMonthLabel(resolved.mes)}. Los demás meses siguen igual.`;
     undo = () => { if (previo) seriesOverrides[key] = previo; else delete seriesOverrides[key]; saveSeriesOverrides(); };
   } else {
-    const hecho = saveOcurrenciaFecha({ serie: resolved.serie, mes: resolved.mes, kind: resolved.kind, from: efecto.from, date: efecto.date, today });
+    const hecho = saveOcurrenciaFecha({ serie: resolved.serie, mes: resolved.mes, kind: resolved.kind, from: efecto.from, date: efecto.date, today, margen });
     if (!hecho.ok) return hecho;
-    message = efecto.date ? `«${item.label}» se mueve al ${displayShortDate(efecto.date)}, solo esta vez.` : `«${item.label}» vuelve a su fecha.`;
+    message = efecto.date ? `«${item.label}» se mueve al ${displayShortDate(efecto.date)}, solo esta vez.${efecto.date.slice(0, 7) === resolved.mes ? "" : ` Sigue contando en ${ledgerMonthLabel(resolved.mes)}.`}` : `«${item.label}» vuelve a su fecha.`;
     undo = () => { storageSet(storageKey("ocurrencia-fechas"), antesFechas); };
   }
   refreshAllSectionsAfterDataChange();

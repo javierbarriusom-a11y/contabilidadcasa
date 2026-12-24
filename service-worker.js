@@ -273,6 +273,7 @@ const SHELL_URLS = [
   "./canonical-vencimientos.js",
   "./views/seguro-incluido.js",
   "./views/plan-falta.js",
+  "./views/agenda-hoja.js",
   "./canonical-calm-coverage.js",
   "./calma-ui.js",
   "./canonical-data-queue.js",
