@@ -5233,6 +5233,54 @@ function previsionV2AbrirHerramienta(id, reintento = false) {
 }
 
 /** Lo llama renderPlanPrevision() (app.js). Devuelve true si ha pintado la v2. */
+// Cómo se llama un control para reconocerlo después de repintar: su id o sus datos, y la acción de la Agenda en la que está.
+function previsionV2FocoFirma(el) {
+  const caja = el.closest("[data-registrar], [data-importe], [data-serie-fecha]");
+  if (!caja && !el.id && !el.name && !Object.keys(el.dataset).length) return "";
+  const de = caja?.dataset || {};
+  const datos = { ...el.dataset, revisada: "" }; // lo revisado se pierde al repintar: no distingue al botón
+  return JSON.stringify([el.tagName, el.id, el.name || "", el.type === "radio" ? el.value : "", datos, caja?.tagName || "", de.registrar || "", de.importe || "", de.serieFecha || "", de.mesFecha || ""]);
+}
+
+/** El editor de fecha abierto, con el día elegido. Solo se repone si el movimiento sigue en la misma fecha; lo revisado, no: puede haber cambiado algo. */
+function previsionV2FechaAbierta(box) {
+  const editor = box.querySelector("details[data-fecha-item][open]");
+  if (!editor) return () => {};
+  const { serieFecha, mesFecha, fechaBase } = editor.dataset;
+  const elegida = editor.querySelector('input[type="date"]').value;
+  return () => {
+    const nuevo = [...box.querySelectorAll("details[data-fecha-item]")].find((el) => el.dataset.serieFecha === serieFecha && el.dataset.mesFecha === mesFecha && el.dataset.fechaBase === fechaBase);
+    if (!nuevo) return;
+    nuevo.open = true;
+    if (elegida) nuevo.querySelector('input[type="date"]').value = elegida;
+  };
+}
+
+/** Estaba leyendo lo revisado, que al repintar se borra: el foco va al botón para volver a verlo, en la misma acción. */
+function previsionV2FocoRevisar(box, antes) {
+  const { registrar, importe } = antes.closest("[data-registrar], [data-importe]")?.dataset || {};
+  const caja = [...box.querySelectorAll("[data-registrar], [data-importe]")].find((el) => el.dataset.registrar === registrar && el.dataset.importe === importe && el.open);
+  if (registrar || importe) caja?.querySelector('[data-registrar-accion="revisar"], [data-importe-accion="ver"]')?.focus({ preventScroll: true });
+}
+
+/**
+ * Pinta la caja sin quitar el foco a quien está escribiendo: si llega algo (la nube, un cálculo) la vista se rehace entera y el campo era otro elemento. Solo si hay un único control
+ * igual y se ve. Quien quiera otro foco lo pone después, como siempre.
+ */
+function previsionV2PintarConFoco(box, html) {
+  const antes = box.contains(document.activeElement) ? document.activeElement : null;
+  const firma = antes ? previsionV2FocoFirma(antes) : "";
+  const cursor = antes?.matches('input[type="text"]') ? [antes.selectionStart, antes.selectionEnd] : null;
+  const reponerFecha = previsionV2FechaAbierta(box);
+  box.innerHTML = html;
+  reponerFecha();
+  if (!firma) return;
+  const iguales = [...box.querySelectorAll(antes.tagName)].filter((el) => previsionV2FocoFirma(el) === firma);
+  if (iguales.length !== 1 || !iguales[0].getClientRects().length) return previsionV2FocoRevisar(box, antes);
+  iguales[0].focus({ preventScroll: true });
+  if (cursor) iguales[0].setSelectionRange(...cursor);
+}
+
 function previsionV2Render() {
   const panel = document.querySelector(".e19-plan-prevision");
   const box = qs("planPrevisionV2");
@@ -5248,7 +5296,7 @@ function previsionV2Render() {
   }
   const horizonte = PREVISION_V2_HORIZONTES.find((h) => h.id === previsionV2HorizonteId());
   const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
-  box.innerHTML = previsionV2Html({ rows, today: isoLocalDate(new Date()), floor, horizonte });
+  previsionV2PintarConFoco(box, previsionV2Html({ rows, today: isoLocalDate(new Date()), floor, horizonte }));
   box.hidden = false;
   previsionV2CursorAlDia(box);
   panel.classList.add("prevision-v2-on");

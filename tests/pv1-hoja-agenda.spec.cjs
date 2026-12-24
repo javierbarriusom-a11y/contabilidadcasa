@@ -339,6 +339,39 @@ test("con los saldos ya en enero: el pago de diciembre movido conserva su import
   expect(await propio()).toEqual([["2027-01-08", 90]]);
 });
 
+test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cursor se quedan donde estaban", async ({ page }) => {
+  test.setTimeout(60000);
+  const errores = await preparar(page);
+  const foco = () => page.evaluate(() => { const el = document.activeElement; return [el.closest("[data-importe]")?.dataset.importe || el.closest("[data-registrar]")?.dataset.registrar || "", el.value, el.selectionStart]; });
+  const llegaAlgo = () => page.evaluate(() => refreshAllSectionsAfterDataChange());
+  for (const abrirla of [importe, async (p, clave) => { const caja = await abrir(p, clave, `[data-registrar="${clave}"]`); await caja.locator('input[value="llegoOtro"]').check(); return caja; }]) {
+    const caja = await abrirla(page, PAGO);
+    await campo(caja).fill("1234");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await llegaAlgo();
+    expect(await foco()).toEqual([PAGO, "1234", 2]);
+    await page.keyboard.type(",");
+    expect((await foco())[1], "se sigue escribiendo en el mismo sitio").toBe("12,34");
+    // Si estaba leyendo lo revisado, que se borra al rehacer la pantalla, el foco va al botón para volver a verlo.
+    const revisar = caja.locator('[data-importe-accion="ver"], [data-registrar-accion="revisar"]');
+    await revisar.click();
+    await expect(caja.locator(".agenda-registrar-resumen")).toBeFocused();
+    await llegaAlgo();
+    await expect(revisar).toBeFocused();
+    await expect(caja.locator(".agenda-registrar-resumen")).toBeHidden();
+    await caja.getByRole("button", { name: "Cancelar" }).click();
+  }
+  const fecha = await abrir(page, PAGO, "details:has(input[type=date])");
+  await fecha.locator("input[type=date]").fill("2026-12-20");
+  await llegaAlgo();
+  expect(await page.evaluate(() => [document.activeElement.type, document.activeElement.value])).toEqual(["date", "2026-12-20"]);
+  // Fuera de la Previsión no se toca el foco.
+  await page.evaluate(() => { document.activeElement.blur(); refreshAllSectionsAfterDataChange(); });
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  expect(errores).toEqual([]);
+});
+
 test("en solo lectura desde Laboratorio tampoco se mueve la fecha", async ({ page }) => {
   await preparar(page);
   const bruto = await guardado(page);
