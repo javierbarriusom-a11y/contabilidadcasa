@@ -37,6 +37,7 @@ function anomaliasItemHtml(item) {
       <div class="ano-respuestas" role="group" aria-label="Respuesta sobre este aviso">
         ${answers.map(([key, label]) => `<button type="button" class="e19-btn e19-btn-secondary" data-anomalia-respuesta="${key}" data-anomalia-ref="${escapeHtml(item.id)}">${label}</button>`).join("")}
       </div>
+      ${item.kind === "recurrente" ? `<p class="ano-partida"><button type="button" class="link-button" data-anomalia-partida="${escapeHtml(item.id)}">Ponerle partida</button></p>` : ""}
     </li>`;
 }
 
@@ -129,6 +130,13 @@ function attachAnomalias(doc) {
   doc.addEventListener("click", (event) => {
     const answer = event.target?.closest?.("[data-anomalia-respuesta]");
     if (answer) { anomaliasAnswer(answer.dataset.anomaliaRespuesta, answer.dataset.anomaliaRef); return; }
+    const partida = event.target?.closest?.("[data-anomalia-partida]");
+    if (partida) {
+      const item = anomaliasShown.find((candidate) => candidate.id === partida.dataset.anomaliaPartida);
+      const abierta = item && globalThis.clasificarV2Open?.(partida, (row) => Number(row.amount) < 0 && String(row.movement || row.concept || "") === item.label);
+      if (abierta === false) anomaliasNote("Ese cargo ya no está pendiente de partida.");
+      return;
+    }
     const watch = event.target?.closest?.("[data-anomalia-vigilar]");
     if (watch) {
       const engine = globalThis.FinanceCanonicalStatementAnomalies;

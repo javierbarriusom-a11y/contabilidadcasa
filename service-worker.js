@@ -272,6 +272,7 @@ const SHELL_URLS = [
   "./mapa-pagos-ui.js",
   "./canonical-vencimientos.js",
   "./views/seguro-incluido.js",
+  "./views/plan-falta.js",
   "./canonical-calm-coverage.js",
   "./calma-ui.js",
   "./canonical-data-queue.js",

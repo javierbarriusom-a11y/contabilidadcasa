@@ -30,7 +30,7 @@
   "use strict";
 
   const SCHEMA_ID = "finance-forecast-contrast/v1";
-  const DEFAULTS = Object.freeze({ MIN_EUR: 20, MIN_PCT: 0.05, MIN_MONTHS: 2, MAX_MONTHS: 3 });
+  const DEFAULTS = Object.freeze({ MIN_EUR: 20, MIN_PCT: 0.05, MIN_MONTHS: 2, MAX_MONTHS: 3, MIN_COLA: 3 });
 
   function num(value) {
     const parsed = Number(value);
@@ -79,6 +79,7 @@
    *   months?: string[],
    *   nextMonthKey?: string,
    *   rows?: Array<{ key: string, label: string, kind: "income"|"expense", planned?: Record<string, number>, future?: number[],
+   *     futuro?: Array<{ key: string, value: number, retirada?: boolean }>, terminado?: string, cubierta?: boolean,
    *     next?: { amount?: number, day?: number, source?: string, confidence?: string } }>,
    *   observed?: Array<{ key: string, monthKey: string, amount: number, day?: number }>,
    *   unmapped?: { income?: number, expense?: number, count?: number },
@@ -98,6 +99,19 @@
     const delta = round2(real - futuroTipico);
     const limit = Math.max(options.MIN_EUR, options.MIN_PCT * Math.max(futuroTipico, real));
     return Math.abs(delta) < limit ? null : { futuroTipico, real: round2(real), delta };
+  }
+
+  // PV-9 (docs/PV9_DIAGNOSTICO_RECURRENTES.md): lo que sigue llegando y el plan deja a cero hasta el final de los próximos meses.
+  function dejaDeContar({ observedTypical, observedMonths, months, futuro, terminado }, opts = {}) {
+    const options = { ...DEFAULTS, ...opts };
+    const lista = Array.isArray(futuro) ? futuro : [];
+    const ultimo = months[months.length - 1];
+    if (!(num(observedTypical) > 0) || observedMonths.length < options.MIN_MONTHS || !observedMonths.includes(ultimo)) return null;
+    let i = lista.length;
+    while (i > 0 && !(Math.abs(num(lista[i - 1].value)) > 0)) i -= 1;
+    const cola = lista.slice(i);
+    if (cola.length < options.MIN_COLA || cola[0].retirada) return null;
+    return { desde: cola[0].key, hasta: cola[cola.length - 1].key, ya: i === 0, terminado: monthOk(terminado) && terminado >= ultimo };
   }
 
   function contrast(input = {}, opts = {}) {
@@ -134,10 +148,14 @@
       const days = observedMonths.map((month) => perMonth.get(month).day).filter((day) => Number.isInteger(day));
       const amountInfo = amountVerdict(kind, plannedTypical, observedTypical, observedMonths.length, options);
       const ajuste = gate.ok ? ajusteFuturo(observedTypical, row.future, observedMonths.length, options) : null;
+      const deja = gate.ok ? dejaDeContar({ observedTypical, observedMonths, months, futuro: row.futuro, terminado: row.terminado }, options) : null;
       const next = row.next || {};
       const nextDay = Number.isInteger(next.day) ? next.day : null;
       const dayInfo = days.length >= options.MIN_MONTHS && nextDay !== null && num(next.amount) > 0 ? dayVerdict(kind, nextDay, Math.min(...days), Math.max(...days)) : null;
-      const revisar = gate.ok && (amountInfo.verdict !== "cuadra" || dayInfo?.verdict === "optimista" || Boolean(ajuste));
+      // El plan no lo contaba en esos meses, pero de aquí en adelante ya está bien: lo cuenta en la mayoría, o el hogar dijo que ha terminado.
+      const previstos = (Array.isArray(row.future) ? row.future : []).map((value) => Math.abs(num(value)) > 0);
+      const resuelto = amountInfo.verdict === "fuera-del-plan" && !ajuste && (deja ? deja.terminado : row.cubierta || previstos.filter(Boolean).length * 2 > previstos.length);
+      const revisar = gate.ok && ((amountInfo.verdict !== "cuadra" && !resuelto) || dayInfo?.verdict === "optimista" || Boolean(ajuste) || Boolean(deja && !deja.terminado));
       return {
         key: row.key,
         label: String(row.label || row.key || ""),
@@ -150,18 +168,21 @@
         typicalAmount: round2(median(observedMonths.map((month) => perMonth.get(month).amount)) || 0),
         amount: amountInfo,
         ajuste,
+        deja,
+        resuelto,
+        cubierta: Boolean(row.cubierta),
         days: days.length ? { earliest: Math.min(...days), latest: Math.max(...days), typical: median(days) } : null,
         next: { amount: round2(Math.abs(num(next.amount))), day: nextDay, source: String(next.source || ""), confidence: String(next.confidence || "") },
         day: dayInfo,
         revisar,
         // Lo que pesa: la desviación de importe al mes, y un cobro contado antes de llegar pesa todo su importe (la caja de esos días).
-        peso: round2(Math.max(Math.abs(amountInfo.gap), Math.abs(ajuste?.delta || 0)) + (dayInfo?.verdict === "optimista" ? Math.abs(num(next.amount)) : 0)),
+        peso: round2(Math.max(Math.abs(amountInfo.gap), Math.abs(ajuste?.delta || 0), deja && !deja.terminado ? observedTypical : 0) + (dayInfo?.verdict === "optimista" ? Math.abs(num(next.amount)) : 0)),
       };
     }).filter((row) => row.plannedAvg > 0 || row.observedAvg > 0 || row.next.amount > 0);
 
     rows.sort((a, b) => Number(b.revisar) - Number(a.revisar) || b.peso - a.peso || a.label.localeCompare(b.label, "es"));
 
-    const sumGap = (kind) => round2(rows.filter((row) => row.kind === kind && row.amount.verdict !== "cuadra").reduce((sum, row) => sum + row.amount.gap, 0));
+    const sumGap = (kind) => round2(rows.filter((row) => row.kind === kind && row.amount.verdict !== "cuadra" && !row.resuelto).reduce((sum, row) => sum + row.amount.gap, 0));
     const ingresos = sumGap("income");
     const gastos = sumGap("expense");
     const mapped = rows.reduce((sum, row) => sum + row.observedAvg * months.length, 0);
@@ -175,7 +196,7 @@
       summary: {
         revisar: rows.filter((row) => row.revisar).length,
         cuadran: rows.filter((row) => !row.revisar).length,
-        optimistas: rows.filter((row) => row.revisar && (row.amount.direction === "optimista" || row.day?.verdict === "optimista")).length,
+        optimistas: rows.filter((row) => row.revisar && ((row.amount.direction === "optimista" && !row.resuelto) || row.day?.verdict === "optimista" || (row.kind === "expense" && row.deja && !row.deja.terminado))).length,
         // Lo real menos lo previsto, al mes: en los cobros (negativo = entra menos de lo que el plan cuenta) y en los cargos (positivo = sale más).
         desvioIngresosMes: ingresos,
         desvioGastosMes: gastos,
