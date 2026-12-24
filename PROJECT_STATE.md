@@ -196,7 +196,7 @@ previsión. **Límite:** sin confirmar, dos pagos distintos de importe casi igua
 
 **Mapa anual y seguros (#938, #939, 24/12; aprobadas por el propietario).** «Son dos pagos distintos» separa lo que el mapa había unido por parecido. Un seguro confirmado se vuelve a confirmar al año siguiente en un toque, sin confirmarse solo. El aviso con «Deshacer» ya se lee en el móvil. **PV-8 queda cerrada:** el propietario decidió no construir la pregunta para objetivos ni para pagos periódicos. Detalle en `docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md`.
 
-**Previsión · el foco se conserva (24/12).** Si la pantalla se rehace mientras se escribe en la Agenda (llega la nube, un cálculo), siguen en su sitio el campo, el cursor y el día elegido. Lo ya revisado se borra a propósito, porque puede haber cambiado algo: el foco pasa al botón para volver a verlo. Sin cambios de aspecto, textos ni cifras.
+**Previsión · el foco se conserva (24/12).** Si la pantalla se rehace mientras se escribe en la Agenda (llega la nube, un cálculo), en la hoja de cada movimiento y en el buscador siguen en su sitio el campo, el cursor y el día elegido; en «Fijar el día de cargo» y «¿Y si…?», no. Lo ya revisado se borra a propósito, porque puede haber cambiado algo: el foco pasa al botón para volver a verlo. Sin cambios de aspecto, textos ni cifras.
 
 **No ensayado:** Supabase real, dos dispositivos a la vez, Safari en un iPhone real ni extractos reales.
 

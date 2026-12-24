@@ -5233,13 +5233,13 @@ function previsionV2AbrirHerramienta(id, reintento = false) {
 }
 
 /** Lo llama renderPlanPrevision() (app.js). Devuelve true si ha pintado la v2. */
-// Cómo se llama un control para reconocerlo después de repintar: su id o sus datos, y la acción de la Agenda en la que está.
+// Cómo se llama un campo para reconocerlo después de repintar: su id o sus datos, y la acción de la Agenda en la que está. Solo la hoja de la Agenda y su
+// buscador, que conservan lo escrito: en los demás campos se seguiría tecleando sobre otro valor. Nunca un botón: Intro podría aplicar algo que ha cambiado.
 function previsionV2FocoFirma(el) {
   const caja = el.closest("[data-registrar], [data-importe], [data-serie-fecha]");
-  if (!caja && !el.id && !el.name && !Object.keys(el.dataset).length) return "";
+  if (el.tagName === "BUTTON" || (!caja && el.type !== "search")) return "";
   const de = caja?.dataset || {};
-  const datos = { ...el.dataset, revisada: "" }; // lo revisado se pierde al repintar: no distingue al botón
-  return JSON.stringify([el.tagName, el.id, el.name || "", el.type === "radio" ? el.value : "", datos, caja?.tagName || "", de.registrar || "", de.importe || "", de.serieFecha || "", de.mesFecha || ""]);
+  return JSON.stringify([el.tagName, el.id, el.name || "", el.type === "radio" ? el.value : "", el.dataset, caja?.tagName || "", de.registrar || "", de.importe || "", de.serieFecha || "", de.mesFecha || ""]);
 }
 
 /** El editor de fecha abierto, con el día elegido. Solo se repone si el movimiento sigue en la misma fecha; lo revisado, no: puede haber cambiado algo. */
@@ -5249,14 +5249,14 @@ function previsionV2FechaAbierta(box) {
   const { serieFecha, mesFecha, fechaBase } = editor.dataset;
   const elegida = editor.querySelector('input[type="date"]').value;
   return () => {
-    const nuevo = [...box.querySelectorAll("details[data-fecha-item]")].find((el) => el.dataset.serieFecha === serieFecha && el.dataset.mesFecha === mesFecha && el.dataset.fechaBase === fechaBase);
-    if (!nuevo) return;
+    const [nuevo, otro] = [...box.querySelectorAll("details[data-fecha-item]")].filter((el) => el.dataset.serieFecha === serieFecha && el.dataset.mesFecha === mesFecha && el.dataset.fechaBase === fechaBase);
+    if (!nuevo || otro) return;
     nuevo.open = true;
     if (elegida) nuevo.querySelector('input[type="date"]').value = elegida;
   };
 }
 
-/** Estaba leyendo lo revisado, que al repintar se borra: el foco va al botón para volver a verlo, en la misma acción. */
+/** Estaba en lo revisado o en un botón de la hoja: lo revisado se borra al repintar y el foco va al botón para volver a verlo, en la misma acción. */
 function previsionV2FocoRevisar(box, antes) {
   const { registrar, importe } = antes.closest("[data-registrar], [data-importe]")?.dataset || {};
   const caja = [...box.querySelectorAll("[data-registrar], [data-importe]")].find((el) => el.dataset.registrar === registrar && el.dataset.importe === importe && el.open);
@@ -5264,19 +5264,20 @@ function previsionV2FocoRevisar(box, antes) {
 }
 
 /**
- * Pinta la caja sin quitar el foco a quien está escribiendo: si llega algo (la nube, un cálculo) la vista se rehace entera y el campo era otro elemento. Solo si hay un único control
+ * Pinta la caja sin quitar el foco a quien está escribiendo: si llega algo (la nube, un cálculo) la vista se rehace entera y el campo era otro elemento. Solo si hay un único campo
  * igual y se ve. Quien quiera otro foco lo pone después, como siempre.
  */
 function previsionV2PintarConFoco(box, html) {
   const antes = box.contains(document.activeElement) ? document.activeElement : null;
   const firma = antes ? previsionV2FocoFirma(antes) : "";
-  const cursor = antes?.matches('input[type="text"]') ? [antes.selectionStart, antes.selectionEnd] : null;
+  const cursor = antes?.matches('input[type="text"], input[type="search"]') ? [antes.selectionStart, antes.selectionEnd] : null;
   const reponerFecha = previsionV2FechaAbierta(box);
   box.innerHTML = html;
   reponerFecha();
-  if (!firma) return;
+  if (!antes) return;
+  if (!firma) return previsionV2FocoRevisar(box, antes);
   const iguales = [...box.querySelectorAll(antes.tagName)].filter((el) => previsionV2FocoFirma(el) === firma);
-  if (iguales.length !== 1 || !iguales[0].getClientRects().length) return previsionV2FocoRevisar(box, antes);
+  if (iguales.length !== 1 || iguales[0].value !== antes.value || !iguales[0].getClientRects().length) return previsionV2FocoRevisar(box, antes);
   iguales[0].focus({ preventScroll: true });
   if (cursor) iguales[0].setSelectionRange(...cursor);
 }
