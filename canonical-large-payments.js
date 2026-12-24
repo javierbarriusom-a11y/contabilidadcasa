@@ -217,7 +217,7 @@
    *   · Por último, por importe a menos de un 2 %: una sola, y solo si el pago no tiene ya ninguna.
    * A igual parecido va antes el seguro (lo que no tiene partida se resta en «De verdad libre») y el objetivo, el último. Devuelve también lo fusionado, para decirlo.
    * @param {Array<any>} items
-   * @param {Array<{item: string, plan: string, label: string, amount: number}>} [links] `item` y `plan`: los `id` del pago y de la partida en este mapa; `amount`, el de la partida.
+   * @param {Array<{item: string, plan: string, label: string, amount: number, expected?: number}>} [links] `item` y `plan`: los `id` del pago y de la partida en este mapa; `amount`, lo previsto; `expected`, lo que espera la previsión (con lo anotado con tarjeta o ya cargado), que es lo que compara la tarjeta de PV-8.
    */
   function dedupe(items, links = []) {
     const list = Array.isArray(items) ? items : [];
@@ -227,7 +227,7 @@
     links.forEach((link) => {
       const pago = list.filter((item) => item.id === link.item);
       // Como en PV-8, solo vale con el importe exacto: si algo ha cambiado, unirlos escondería dinero.
-      if (pago.length !== 1 || found.has(pago[0]) || usedPlans.has(link.plan) || !known(pago[0].amount) || Math.round(pago[0].amount * 100) !== Math.round(link.amount * 100)) return;
+      if (pago.length !== 1 || found.has(pago[0]) || usedPlans.has(link.plan) || !known(pago[0].amount) || ![link.amount, link.expected].some((v) => known(v) && Math.round(v * 100) === Math.round(pago[0].amount * 100))) return;
       usedPlans.add(link.plan);
       found.set(pago[0], { labels: [link.label], sum: link.amount, confirmed: true });
       const partida = list.find((item) => item.id === link.plan); // puede no estar en el mapa: por debajo del mínimo, o en un bloque que no entra
@@ -237,7 +237,7 @@
     const pairs = [];
     list.filter((item) => item.kind === "plan" && !twins.has(item)).forEach((plan) => {
       list.forEach((other) => {
-        if (other.kind === "plan" || other.kind === "tax" || other.monthKey !== plan.monthKey || found.has(other)) return;
+        if (other.kind === "plan" || other.kind === "tax" || other.monthKey !== plan.monthKey || found.has(other) || !known(other.amount)) return; // sin importe, quitar la partida escondería su dinero
         // Un cargo periódico es el mismo pago que la partida del plan en la que cae, aunque el nombre del banco no se parezca.
         const level = other.kind === "periodic" && other.partidaLabel && plain(other.partidaLabel) === plain(plan.label) ? 1 : likeness(plan, other);
         if (level) pairs.push({ plan, other, level, gap: known(plan.amount) && known(other.amount) ? Math.abs(plan.amount - other.amount) : Number.MAX_VALUE });
@@ -253,7 +253,7 @@
       items: list.filter((item) => !twins.has(item)).map((item) => {
         const has = found.get(item);
         // El plan cubre el cargo periódico con el que se fusiona: ya no falta nada en el plan de ese mes.
-        return has ? { ...item, alsoInPlan: has.labels.join("» y «"), ...(has.confirmed ? { alsoConfirmed: true } : {}), ...(item.kind === "periodic" ? { planShort: 0 } : {}) } : item;
+        return has ? { ...item, alsoInPlan: has.labels.join("» y «"), ...(has.confirmed ? { alsoConfirmed: true } : {}), alsoExact: Math.round(has.sum * 100) === Math.round(number(item.amount) * 100), ...(item.kind === "periodic" ? { planShort: 0 } : {}) } : item;
       }),
       merged: list.filter((item) => twins.has(item)).map((item) => ({ plan: item.label, with: twins.get(item).label, monthKey: item.monthKey, ...(found.get(twins.get(item)).confirmed ? { confirmed: true } : {}) })),
     };
@@ -349,7 +349,7 @@
 
   /**
    * Todo junto: las fuentes ya leídas → el mapa. `rows` son las partidas del plan; `policies`, `goals` y `calendar` tal como los guarda la app.
-   * @param {{rows?: any[], policies?: any[], goals?: any[], calendar?: any, charges?: any[], startMonth?: string, months?: number, minAmount?: number, lumpFactor?: number, today?: string, confirmed?: Array<{policy: string, monthKey: string, row: string, label: string, amount: number}>}} [params] `confirmed`: el seguro y la partida que el hogar dijo que son el mismo pago (PV-8).
+   * @param {{rows?: any[], policies?: any[], goals?: any[], calendar?: any, charges?: any[], startMonth?: string, months?: number, minAmount?: number, lumpFactor?: number, today?: string, confirmed?: Array<{policy: string, monthKey: string, row: string, label: string, amount: number, expected?: number}>}} [params] `confirmed`: el seguro y la partida que el hogar dijo que son el mismo pago (PV-8).
    */
   function assemble({ confirmed = [], rows = [], policies = [], goals = [], calendar = null, charges = [], startMonth = "", months = DEFAULT_MONTHS, minAmount = DEFAULT_MIN_AMOUNT, lumpFactor = DEFAULT_LUMP_FACTOR, today = "" } = {}) {
     const keys = monthsFrom(startMonth, months);
@@ -357,7 +357,7 @@
     const fromGoals = goalItems({ goals, startMonth, months });
     const fromCharges = periodicItems({ charges, startMonth, months });
     const all = [...lumpyItems({ rows, months: keys, minAmount, lumpFactor }), ...fromPolicies.items, ...fromGoals.items, ...fromCharges.items, ...taxItems({ calendar, startMonth, months })];
-    const links = confirmed.map(({ policy, monthKey, row, label, amount }) => ({ item: `policy:${policy}:${monthKey}`, plan: `plan:${row}:${monthKey}`, label: text(label) || "Partida del plan", amount: number(amount) }));
+    const links = confirmed.map(({ policy, monthKey, row, label, amount, expected }) => ({ item: `policy:${policy}:${monthKey}`, plan: `plan:${row}:${monthKey}`, label: text(label) || "Partida del plan", amount: number(amount), expected }));
     const merged = dedupe(all, links);
     return build({ items: merged.items, startMonth, months, minAmount, ignored: [...fromPolicies.ignored, ...fromGoals.ignored, ...fromCharges.ignored], merged: merged.merged });
   }

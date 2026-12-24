@@ -187,4 +187,6 @@ no lo aprueban: al corregirlo tendrán que cambiar.
 **Reglas del mapa tras la revisión independiente (24/12/2026).** (1) Una confirmación solo une si el importe del seguro y el de la partida coinciden al céntimo: si uno
 cambia después, se cuentan los dos y la tarjeta avisa. (2) Por nombre, varias partidas pueden ser partes de un pago mientras no sumen más que él. (3) Por importe, una
 sola. (4) A igual parecido, la partida es del seguro antes que de un objetivo. (5) También vale una partida confirmada de un bloque que el mapa no enseña (variables,
-financiaciones). El asesor de renovación se descarga con Análisis para compensar el peso.
+financiaciones). (6) Un seguro sin prima no esconde la partida de su
+mismo nombre. **Límite:** si un cargo periódico u objetivo casa por nombre y el seguro solo por importe, la partida es del primero y «De verdad libre» resta el seguro
+hasta que se confirme. El asesor de renovación se descarga con Análisis para compensar el peso.

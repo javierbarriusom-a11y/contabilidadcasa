@@ -262,3 +262,14 @@ test("un pago confirmado de «Gastos variables» también deja de restarse, y un
   expect(await falta()).toBe(true);
   expect(errores).toEqual([]);
 });
+
+test("si la tarjeta lo da por contado con lo anotado con tarjeta, el mapa también; y solo remite arriba si allí se puede comprobar", async ({ page }) => {
+  test.setTimeout(45000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-col", label: "Colegio", monthKey: "2027-03", plannedValue: 405 }] });
+  const texto = () => page.evaluate(() => mapaPagosBodyHtml(mapaPagosEngine()));
+  expect(await texto()).toContain("el total se quedaría corto.");
+  await page.evaluate(() => { const antes = forwardPlanningInfo; forwardPlanningInfo = (row, month) => (row.id === "p-col" && month.key === "2027-03" ? { ...antes(row, month), value: 410 } : antes(row, month)); refreshAllSectionsAfterDataChange(); });
+  await confirmarHogar(page, "hogar", /Colegio/, "CaixaBank");
+  expect(await texto()).toContain("Es «Colegio», del plan de gastos, como confirmasteis");
+  expect(errores).toEqual([]);
+});

@@ -103,3 +103,10 @@ test("si el importe del seguro o de la partida cambia después de confirmar, no 
   assert.equal(marzo(con(400, 250)).total, 400, "prima bajo el mínimo");
   assert.equal(marzo(con(4000, 400)).total, 4400, "la partida sube");
 });
+
+test("vale el importe previsto o el que espera la previsión, como en la tarjeta; y un seguro sin prima no esconde su partida", () => {
+  const con = (extra) => armar([["Colegio", 300]], poliza(410), { confirmed: [{ policy: "h", monthKey: "2027-03", row: "Colegio", label: "Colegio", amount: 300, ...extra }] });
+  assert.deepEqual([marzo(con({ expected: 410 })).total, libre(con({ expected: 410 }))], [410, 0], "con lo anotado con tarjeta");
+  assert.equal(marzo(con({})).total, 710);
+  assert.equal(marzo(armar([["Seguro de hogar", 400]], poliza(null))).total, 400);
+});

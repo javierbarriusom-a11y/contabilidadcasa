@@ -96,7 +96,7 @@ function mapaPagosConfirmados() {
     const { tipo, id, mes } = v?.origen || {};
     const month = tipo === "seguro" && id && mes && v.destino?.mes === mes && v.destino.serie ? cuadroMandosAllMonths().find((item) => item.key === mes) : null;
     const row = month && planningSectionsForMonth("expense", month).flatMap((section) => section.rows).find((item) => seriesKeyForRow(item) === v.destino.serie);
-    return row ? [{ policy: id, monthKey: mes, row: v.destino.serie, label: displayLabelForRow(row), amount: Number(plannedValueForRow(row, month)) || 0 }] : [];
+    return row ? [{ policy: id, monthKey: mes, row: v.destino.serie, label: displayLabelForRow(row), amount: Number(plannedValueForRow(row, month)) || 0, expected: forwardPlanningInfo(row, month).value }] : [];
   });
 }
 
@@ -213,7 +213,7 @@ function mapaPagosItemHtml(item, maxAmount) {
   const also = escapeHtml(item.alsoInPlan || "");
   const alsoLine = !item.alsoInPlan ? "" : item.alsoConfirmed
     ? `<p>Es «${also}», del plan de gastos, como confirmasteis: se cuenta una sola vez.</p>`
-    : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto${item.kind === "policy" ? ": comprobadlo arriba, en «¿Está ya en la previsión?»" : ""}.</p>`;
+    : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto${item.kind === "policy" && item.alsoExact ? ": comprobadlo arriba, en «¿Está ya en la previsión?»" : ""}.</p>`;
   return `<li class="mpg-item mpg-st-${state.cls}"><details>
       <summary aria-label="${escapeHtml(`${item.label}, ${amountText}, ${state.text}`)}">
         <span class="mpg-linea"><span class="mpg-nombre">${escapeHtml(item.label)}</span><span class="mpg-importe">${escapeHtml(amountText)}</span></span>
