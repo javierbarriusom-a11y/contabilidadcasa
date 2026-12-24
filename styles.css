@@ -14323,3 +14323,6 @@ html body select.ep-nativo {
   color: var(--e19-danger, #b42318);
   font-weight: 600;
 }
+
+/* 24/12/2026 · Al abrir una pantalla por su enlace, el navegador la lleva al borde de arriba y la cabecera fija tapaba el título. */
+.view-section { scroll-margin-top: 140px; }
