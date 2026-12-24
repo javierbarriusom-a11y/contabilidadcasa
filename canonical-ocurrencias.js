@@ -482,6 +482,11 @@
     return { ok: true, adelanto: kind === "income" && text(to) < text(from) };
   }
 
+  /** PV-1 (24/12/2026): la Agenda admite lo mismo que «Llegará tarde», pero solo al pasar de mes; dentro del mes sigue valiendo hoy. */
+  function margenAgenda(mes, to) {
+    return text(to).slice(0, 7) === text(mes) ? "" : "dia10";
+  }
+
   /** Guarda la fecha movida. Del mismo mes; con `margen: "dia10"` (solo «Llegará tarde» / «Aún no»), también del 1 al 10 del mes siguiente. */
   function moverFecha(store, serie, mes, date, { from = "", now = "", margen = "" } = {}) {
     const actual = normalizarFechas(store);
@@ -547,9 +552,9 @@
 
   /**
    * Qué hay que hacer con una respuesta dada desde la Agenda (la pantalla lo ejecuta, con deshacer). Puro: no escribe nada.
-   * @param {{item?: any, respuesta?: string, today?: string, importe?: number|string|null, fecha?: string|null, leerImporte?: (texto: string) => number|null}} [entrada]
+   * @param {{item?: any, respuesta?: string, today?: string, importe?: number|string|null, fecha?: string|null, margen?: string, leerImporte?: (texto: string) => number|null}} [entrada]
    */
-  function resolverOcurrencia({ item, respuesta, today, importe = null, fecha = null, leerImporte } = {}) {
+  function resolverOcurrencia({ item, respuesta, today, importe = null, fecha = null, margen = "", leerImporte } = {}) {
     if (!RESPUESTAS.includes(respuesta)) return { ok: false, motivo: "respuesta-desconocida" };
     const serie = text(item?.serie);
     const date = text(item?.date);
@@ -571,7 +576,7 @@
         return { ...base, efecto: { tipo: "real", importe: n } };
       }
       case "mover": {
-        const v = validarMovimiento({ kind, from: date, to: text(fecha), today, mes });
+        const v = validarMovimiento({ kind, from: date, to: text(fecha), today, mes, margen });
         if (!v.ok) return { ok: false, motivo: v.motivo };
         return { ...base, adelanto: v.adelanto, efecto: { tipo: "mover", from: date, date: text(fecha) } };
       }
@@ -793,5 +798,5 @@
     return { decision: "movida", mes: text(movida.mes) };
   }
 
-  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, ESTADOS, RESPUESTAS, DIA_LIMITE_SIGUIENTE, limiteLlegaraTarde, dentroDelMargen, desplazarSerie, minimoPrevisto, avisoMinimo, planLlegaraTarde, deshacerLlegaraTarde, arrastres, conArrastres, imputarCruce, CASAR, estadoOcurrencia, resolverOcurrencia, normalizarFechas, validarMovimiento, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
+  return Object.freeze({ SCHEMA_ID, VENTANAS, FECHAS_STORE, ESTADOS, RESPUESTAS, DIA_LIMITE_SIGUIENTE, limiteLlegaraTarde, dentroDelMargen, desplazarSerie, minimoPrevisto, avisoMinimo, planLlegaraTarde, deshacerLlegaraTarde, arrastres, conArrastres, imputarCruce, CASAR, estadoOcurrencia, resolverOcurrencia, normalizarFechas, validarMovimiento, margenAgenda, moverFecha, quitarFecha, fechaMovida, podarFechas, fechasVigentes, build, filtrar, agrupar, modoPara, porQueFecha, certeza, lunes, resolverSerie, ultimosReales, contraste, fiabilidad, naturaleza, anclaje, cotejar, metas, porRevisar });
 });

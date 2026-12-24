@@ -36,7 +36,7 @@ Corte 20/12/2026 en 50b026c1, tras #890; PV-3 y PV-8 al 23/12. Lo hecho se compr
 
 | Pieza | Estado comprobado | Lo que falta |
 |---|---|---|
-| PV-1 | Parcial. Almacén y motor (#860, #862). «Llegará tarde» hasta el día 10 del mes siguiente (#882). | Hoja de acciones en Agenda, que diseña Codex. Mover a otro mes desde «Solo esta vez». Alcance N77 y validación del importe individual. |
+| PV-1 | Parcial. Almacén y motor (#860, #862). «Llegará tarde» hasta el día 10 del mes siguiente (#882). Hoja de acciones en la Agenda construida el 24/12, autorizada por el propietario: fecha (hasta el día 10 del mes siguiente), importe solo esta vez y registrar, juntas y con el efecto antes. | Aprobación visual del propietario. Validación en uso real. |
 | PV-2 | Hecha (#857). | Nada. |
 | PV-3 | Parcial (#861, #863, #882). | Registrar desde la Agenda, por el importe previsto u otro: hecho (#908, #909). Falta la impresión de uso del propietario. |
 | PV-4 | Sin construir. | El «sí» del propietario con la tabla de N166. Cambia cifras. |
