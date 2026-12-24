@@ -1776,7 +1776,8 @@ function previsionV2VariableCambios(m, today) {
 // ni se pinta nada), pone los cambios en seriesOverrides solo durante el cálculo y los deja como estaban en un `finally`. Comprobado en
 // el navegador: sin cambio, el punto más bajo coincide con el de la previsión; con un cambio, coincide con el de aplicarlo de verdad.
 const PREVISION_V2_VISTA_DIAS = 365;
-let previsionV2VistaCache = { key: "", value: null };
+let previsionV2VistaCache = { key: "", value: null }; // la de la última caja pedida
+let previsionV2VistaRecientes = []; // con dos cajas a la vista, una sola memoria hacía que cada una borrara la otra y, en un dispositivo lento, se repintara sin parar
 // N135: el segundo toque de «Aplicar» cuando el cambio baja del suelo es el componente común de ux-shell.js (FinanceUxShell.peligro), con su plazo de 10 s.
 let previsionV2PeligroControl = null;
 let previsionV2PeligroVisto = { key: "", huella: "" }; // la vista previa y los datos que se enseñaron al pedir la confirmación
@@ -1894,12 +1895,19 @@ function previsionV2VistaHuella() {
   return `${actual?.monthlyFingerprint || ""}|${actual?.fingerprint || ""}`;
 }
 
+function previsionV2VistaAnotar(key, value) {
+  previsionV2VistaCache = { key, value };
+  previsionV2VistaRecientes = [previsionV2VistaCache, ...previsionV2VistaRecientes].slice(0, 4);
+}
+
 /** El bloque de la vista previa, y el estado para colorear «Aplicar». Vacío (y sin bloquear nada) si no se puede simular o no hay `?v3=1`. */
 function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], filas = [], siempre = false } = {}) {
   if (!(previsionV2V3() || siempre) || !(cambios?.length || dias.length || filas.length)) return { html: "", estado: null };
   const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
   const floorCuenta = previsionV2SueloCuenta();
   const key = `${cambios.map((cambio) => `${cambio.key}:${cambio.despues}`).join("|")}|dias:${dias.join(",")}|filas:${filas.map((fila) => `${fila.id}:${fila.monthKey}:${fila.plannedValue}`).join(",")}|${today}|${floor}|${floorCuenta}|${previsionV2VistaHuella()}`;
+  const reciente = previsionV2VistaRecientes.find((item) => item.key === key);
+  if (reciente) previsionV2VistaCache = reciente;
   if (previsionV2VistaCache.key !== key) {
     // N133: en un dispositivo lento no se calcula dentro del pintado (la pantalla se quedaría parada): se avisa y se calcula justo después.
     // «Aplicar» pide siempre el cálculo inmediato (`sincrono`): el freno del rojo no puede depender de que haya terminado de calcular.
@@ -1907,14 +1915,15 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
       if (previsionV2VistaPendiente !== key) {
         previsionV2VistaPendiente = key;
         setTimeout(() => {
-          if (previsionV2VistaCache.key !== key) previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today, dias, filas) };
-          previsionV2VistaPendiente = "";
+          if (previsionV2VistaPendiente === key) previsionV2VistaPendiente = "";
+          if (previsionV2VistaRecientes.some((item) => item.key === key)) return;
+          previsionV2VistaAnotar(key, previsionV2VistaSimular(cambios, today, dias, filas));
           previsionV2Render();
         }, 30);
       }
       return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="calculando" role="status">Calculando qué pasará con el suelo… «Aplicar» funciona ya; si el cambio bajara del suelo, os lo dirá antes de aplicar.</p>`, estado: null };
     }
-    previsionV2VistaCache = { key, value: previsionV2VistaSimular(cambios, today, dias, filas) };
+    previsionV2VistaAnotar(key, previsionV2VistaSimular(cambios, today, dias, filas));
   }
   const vista = previsionV2VistaCache.value;
   if (!vista) return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">No he podido simular el efecto sobre el suelo. «Aplicar» funciona como siempre y se deshace hasta recargar.</p>`, estado: null };
@@ -1958,10 +1967,10 @@ function previsionV2VistaPideConfirmar(estado, siempre = false) {
   return previsionV2Peligro().pedir(true);
 }
 
-/** ¿Está pedida la confirmación de lo que se ve? Con datos nuevos deja de estarlo: vuelve a «Aplicar…» (también en views/cola-fechas.js). */
+/** ¿Está pedida la confirmación de la caja que se está pintando (y no de otra)? Con datos nuevos deja de estarlo: vuelve a «Aplicar…» (también en views/cola-fechas.js). */
 function previsionV2PeligroArmado() {
   if (previsionV2Peligro().armada && previsionV2PeligroVisto.huella !== previsionV2VistaHuella()) previsionV2Peligro().reiniciar();
-  return previsionV2Peligro().armada;
+  return previsionV2Peligro().armada && previsionV2PeligroVisto.key === previsionV2VistaCache.key;
 }
 
 function previsionV2VistaBoton(estado, atributo) {
@@ -2713,7 +2722,7 @@ function previsionV2ContrasteClick(event) {
     const pedirDia = event.target.closest("[data-prevision-v2-contraste-dia]");
     if (pedirDia || cancelar || aplicarDia) {
       previsionV2ContrasteAbierto = Boolean((pedirDia || cancelar || aplicarDia).closest("details")) || previsionV2ContrasteAbierto;
-      previsionV2Peligro().reiniciar();
+      if (!aplicarDia) previsionV2Peligro().reiniciar(); // al aplicar no: borraba la confirmación recién dada y volvía a pedirla siempre
       previsionV2ContrasteCache = { key: "", value: null };
       if (pedirDia) {
         previsionV2DiaPendiente = { key: pedirDia.dataset.previsionV2ContrasteDia, dia: Number(pedirDia.dataset.dia), antes: pedirDia.dataset.diaAntes, label: pedirDia.dataset.label };
