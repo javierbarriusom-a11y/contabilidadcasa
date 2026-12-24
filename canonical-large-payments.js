@@ -211,6 +211,15 @@
   }
 
   /**
+   * La pareja pago ↔ partida, sin el mes: lo que el hogar dice de un seguro o un objetivo vale también el año que viene. Vacía si no se puede señalar con seguridad: un dato antiguo sin `id`
+   * se nombra por su posición, que cambia, y un cargo «cada N meses» ya trae su partida de la ficha del movimiento.
+   */
+  function pairKey(pago, plan) {
+    if ((pago.kind !== "policy" && pago.kind !== "goal") || /^(policy:\d+:|goal:objetivo-\d+$)/.test(pago.id)) return "";
+    return `${pago.kind === "policy" ? pago.id.slice(0, -8) : pago.id}>${plan.id.slice(5, -8)}`;
+  }
+
+  /**
    * Quita de la lista las partidas del plan que son el mismo pago que un seguro, un objetivo o un cargo periódico del mismo mes: se queda el que trae más información y anota `alsoInPlan`.
    *   · Primero, lo que el hogar confirmó (`links`, PV-8): ese seguro es esa partida y ninguna otra.
    *   · Después, por nombre: varias partidas pueden ser partes de un pago («Vacaciones vuelos» y «Vacaciones hotel»), mientras no sumen más que él.
@@ -218,13 +227,15 @@
    * A igual parecido va antes el seguro (lo que no tiene partida se resta en «De verdad libre») y el objetivo, el último. Devuelve también lo fusionado, para decirlo.
    * @param {Array<any>} items
    * @param {Array<{item: string, plan: string, label: string, amount: number, expected?: number}>} [links] `item` y `plan`: los `id` del pago y de la partida en este mapa; `amount`, lo previsto; `expected`, lo que espera la previsión (con lo anotado con tarjeta o ya cargado), que es lo que compara la tarjeta de PV-8.
+   * @param {Set<string>} [distinct] Lo que el hogar dijo que son dos pagos (`pairKey`): esa pareja no se une por parecido, ningún mes. Lo confirmado (`links`) va antes.
    * @param {number} [min] El mínimo de `build`: un pago que el mapa no va a enseñar no puede quedarse con una partida.
    */
-  function dedupe(items, links = [], min = 0) {
+  function dedupe(items, links = [], min = 0, distinct = new Set()) {
     const list = Array.isArray(items) ? items : [];
     const found = new Map(); // pago → { labels, sum, confirmed }; por objeto: dos seguros pueden traer el mismo id
     const twins = new Map(); // partida → el pago que la representa
     const usedPlans = new Set();
+    const apart = new Map(); // pago → las partidas que se le parecen y que el hogar dijo que son otro pago
     links.forEach((link) => {
       const pago = list.filter((item) => item.id === link.item);
       // Como en PV-8, solo vale con el importe exacto: si algo ha cambiado, unirlos escondería dinero.
@@ -241,20 +252,24 @@
         if (other.kind === "plan" || other.kind === "tax" || other.monthKey !== plan.monthKey || found.has(other) || !known(other.amount) || (other.amount < min && other.kind !== "periodic")) return; // sin importe o por debajo del mínimo, quitar la partida escondería su dinero
         // Un cargo periódico es el mismo pago que la partida del plan en la que cae, aunque el nombre del banco no se parezca.
         const level = other.kind === "periodic" && other.partidaLabel && plain(other.partidaLabel) === plain(plan.label) ? 1 : likeness(plan, other);
-        if (level) pairs.push({ plan, other, level, gap: known(plan.amount) && known(other.amount) ? Math.abs(plan.amount - other.amount) : Number.MAX_VALUE });
+        const pair = pairKey(other, plan);
+        if (level && pair && distinct.has(pair)) apart.set(other, [...(apart.get(other) || []), { pair, label: plan.label }]);
+        else if (level) pairs.push({ plan, other, level, gap: known(plan.amount) && known(other.amount) ? Math.abs(plan.amount - other.amount) : Number.MAX_VALUE });
       });
     });
     pairs.sort((a, b) => a.level - b.level || rank[a.other.kind] - rank[b.other.kind] || a.gap - b.gap).forEach(({ plan, other, level }) => {
       const has = found.get(other);
+      const pair = pairKey(other, plan);
       if (twins.has(plan) || (has && (level === 2 || !(has.sum + number(plan.amount) <= number(other.amount) * (1 + MERGE_TOLERANCE))))) return;
       twins.set(plan, other);
-      found.set(other, { labels: [...(has?.labels || []), plan.label], sum: (has?.sum || 0) + number(plan.amount) });
+      found.set(other, { labels: [...(has?.labels || []), plan.label], pairs: [...(has?.pairs || []), ...(pair ? [{ pair, label: plan.label }] : [])], sum: (has?.sum || 0) + number(plan.amount) });
     });
     return {
       items: list.filter((item) => !twins.has(item)).map((item) => {
         const has = found.get(item);
+        if (apart.has(item)) item = { ...item, apartFrom: apart.get(item) };
         // El plan cubre el cargo periódico con el que se fusiona: ya no falta nada en el plan de ese mes.
-        return has ? { ...item, alsoInPlan: has.labels.join("» y «"), ...(has.confirmed ? { alsoConfirmed: true } : {}), alsoExact: has.labels.length === 1 && Math.round(has.sum * 100) === Math.round(number(item.amount) * 100), ...(item.kind === "periodic" ? { planShort: 0 } : {}) } : item;
+        return has ? { ...item, alsoInPlan: has.labels.join("» y «"), alsoPairs: has.pairs || [], ...(has.confirmed ? { alsoConfirmed: true } : {}), alsoExact: has.labels.length === 1 && Math.round(has.sum * 100) === Math.round(number(item.amount) * 100), ...(item.kind === "periodic" ? { planShort: 0 } : {}) } : item;
       }),
       merged: list.filter((item) => twins.has(item)).map((item) => ({ plan: item.label, with: twins.get(item).label, monthKey: item.monthKey, ...(found.get(twins.get(item)).confirmed ? { confirmed: true } : {}) })),
     };
@@ -350,16 +365,16 @@
 
   /**
    * Todo junto: las fuentes ya leídas → el mapa. `rows` son las partidas del plan; `policies`, `goals` y `calendar` tal como los guarda la app.
-   * @param {{rows?: any[], policies?: any[], goals?: any[], calendar?: any, charges?: any[], startMonth?: string, months?: number, minAmount?: number, lumpFactor?: number, today?: string, confirmed?: Array<{policy: string, monthKey: string, row: string, label: string, amount: number, expected?: number}>}} [params] `confirmed`: el seguro y la partida que el hogar dijo que son el mismo pago (PV-8).
+   * @param {{rows?: any[], policies?: any[], goals?: any[], calendar?: any, charges?: any[], startMonth?: string, months?: number, minAmount?: number, lumpFactor?: number, today?: string, confirmed?: Array<{policy: string, monthKey: string, row: string, label: string, amount: number, expected?: number}>, distinct?: string[]}} [params] `confirmed`: el seguro y la partida que el hogar dijo que son el mismo pago (PV-8). `distinct`: las parejas (`pairKey`) que dijo que son dos.
    */
-  function assemble({ confirmed = [], rows = [], policies = [], goals = [], calendar = null, charges = [], startMonth = "", months = DEFAULT_MONTHS, minAmount = DEFAULT_MIN_AMOUNT, lumpFactor = DEFAULT_LUMP_FACTOR, today = "" } = {}) {
+  function assemble({ confirmed = [], distinct = [], rows = [], policies = [], goals = [], calendar = null, charges = [], startMonth = "", months = DEFAULT_MONTHS, minAmount = DEFAULT_MIN_AMOUNT, lumpFactor = DEFAULT_LUMP_FACTOR, today = "" } = {}) {
     const keys = monthsFrom(startMonth, months);
     const fromPolicies = policyItems({ policies, startMonth, months, today });
     const fromGoals = goalItems({ goals, startMonth, months });
     const fromCharges = periodicItems({ charges, startMonth, months });
     const all = [...lumpyItems({ rows, months: keys, minAmount, lumpFactor }), ...fromPolicies.items, ...fromGoals.items, ...fromCharges.items, ...taxItems({ calendar, startMonth, months })];
     const links = confirmed.map(({ policy, monthKey, row, label, amount, expected }) => ({ item: `policy:${policy}:${monthKey}`, plan: `plan:${row}:${monthKey}`, label: text(label) || "Partida del plan", amount: number(amount), expected }));
-    const merged = dedupe(all, links, number(minAmount, DEFAULT_MIN_AMOUNT));
+    const merged = dedupe(all, links, number(minAmount, DEFAULT_MIN_AMOUNT), new Set(distinct));
     return build({ items: merged.items, startMonth, months, minAmount, ignored: [...fromPolicies.ignored, ...fromGoals.ignored, ...fromCharges.ignored], merged: merged.merged });
   }
 

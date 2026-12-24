@@ -172,7 +172,9 @@ plan nunca coincidiría. Sigue sin haber tolerancia.
 - La frase distingue lo confirmado («Es «X», como confirmasteis») de lo supuesto («Parece el mismo pago que «X»… Si fueran dos pagos, el total se quedaría corto»).
 - También cambia «De verdad libre», que usa el mismo mapa: un seguro confirmado ya no se resta como si faltara en el plan.
 
-**Límite que queda:** sin confirmar, dos pagos distintos con importes a menos de un 2 % se siguen contando como uno, y no hay forma de decir «son dos».
+**«Son dos pagos distintos»** (pendiente de aprobación visual). Si el mapa une dos pagos por parecido y no son el mismo, se dice ahí mismo y se cuentan los dos, este año y los siguientes. Se guarda
+en `scenarioSettings.pagosDistintos`, va en la copia y en la nube, y se vuelve atrás en el mismo sitio. Lo confirmado en «¿Está ya en la previsión?» manda. No cambia el plan ni la previsión; sí el total
+del mapa y «De verdad libre». **Límite:** no se ofrece para un cargo «cada N meses» ni para un seguro antiguo sin identificador propio.
 
 ## Decisiones abiertas (propietario)
 

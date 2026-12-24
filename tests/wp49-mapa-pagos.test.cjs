@@ -142,6 +142,30 @@ test("WP-49 · un pago que está en el plan y en el inventario de seguros se cue
   assert.equal(tax.items.length, 2, "Hacienda no absorbe partidas del plan: no se sabe si es la misma");
 });
 
+test("«Son dos pagos distintos»: esa pareja no se une ningún mes, las demás sí, y lo confirmado manda", () => {
+  const base = { startMonth: "2027-01", months: 12, minAmount: 300 };
+  const rows = [{ id: "expense|col", label: "Colegio", values: { "2027-03": 412 } }, { id: "expense|rec", label: "Recibo", values: { "2027-03": 408 } }];
+  const policies = [{ id: "h", name: "Seguro", renewalDate: "2026-03-05", premium: 410 }];
+  const mapa = (extra) => L.assemble({ ...base, rows, policies, ...extra });
+  const marzo = (m) => m.months.find((x) => x.monthKey === "2027-03");
+  const seguro = (m) => marzo(m).items.find((x) => x.kind === "policy");
+  const antes = seguro(mapa());
+  assert.equal(marzo(mapa()).items.length, 2);
+  const una = [antes.alsoPairs[0].pair];
+  assert.equal(antes.alsoInPlan, seguro(mapa()).alsoPairs[0].label);
+  const otra = seguro(mapa({ distinct: una }));
+  assert.notEqual(otra.alsoInPlan, antes.alsoInPlan, "pasa a la otra que se le parece");
+  const dos = mapa({ distinct: [...una, otra.alsoPairs[0].pair] });
+  assert.equal(marzo(dos).total, 412 + 408 + 410);
+  assert.equal(seguro(dos).alsoInPlan, undefined);
+  assert.equal(seguro(dos).apartFrom.length, 2);
+  assert.deepEqual(L.provisions({ items: marzo(dos).items, today: "2027-01-10", horizonEnd: "2027-12-31" }).items.map((x) => x.amount), [410], "«De verdad libre» resta el seguro, que ya no está en el plan");
+  const confirmado = mapa({ distinct: una, confirmed: [{ policy: "h", monthKey: "2027-03", row: "expense|rec", label: "Recibo", amount: 408, expected: 410 }] });
+  assert.equal(seguro(confirmado).alsoConfirmed, true);
+  const sinId = seguro(mapa({ policies: [{ name: "Seguro", renewalDate: "2026-03-05", premium: 410 }] }));
+  assert.deepEqual(sinId.alsoPairs, [], "sin id propio no se ofrece: su posición cambia");
+});
+
 test("WP-49 · caso de oro: cifras a mano de la ventana oct-2026 … sep-2027", () => {
   const map = gold();
   const totals = Object.fromEntries(map.months.map((m) => [m.monthKey, m.total]));

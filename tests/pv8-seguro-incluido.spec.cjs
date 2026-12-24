@@ -249,6 +249,39 @@ test("al confirmar, el mapa deja de tomar otro pago parecido por este seguro y c
   expect(errores).toEqual([]);
 });
 
+test("«Son dos pagos distintos»: cuenta los dos, también tras recargar, y se vuelve atrás sin tocar la previsión", async ({ page }) => {
+  test.setTimeout(60000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-col", label: "Colegio trimestre", monthKey: "2027-03", plannedValue: 412 }] });
+  const leer = () => page.evaluate(() => ({ marzo: mapaPagosBuild(mapaPagosEngine()).months.find((m) => m.monthKey === "2027-03").total, caja: JSON.stringify(canonicalDailyEngineRuns.active.rows.map((r) => r.total)) }));
+  const pago = page.locator('#mapaPagosCuerpo .mpg-item:has([data-seguro-id="hogar"])');
+  const inicio = await leer();
+  await foto(page, "9-parece-uno");
+  await page.evaluate(() => { window.__guardia = laboratorioWriteGuard; laboratorioWriteGuard = () => true; });
+  await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
+  expect(await leer(), "Laboratorio").toEqual(inicio);
+  await page.evaluate(() => { laboratorioWriteGuard = window.__guardia; });
+  await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
+  await expect(pago).toContainText("«Colegio trimestre», del plan de gastos, es otro pago, como dijisteis: se cuentan los dos.");
+  await expect(pago.getByRole("button", { name: "Volver a contarlos como uno" })).toBeFocused();
+  const dos = { ...inicio, marzo: inicio.marzo + 412 };
+  expect(await leer()).toEqual(dos);
+  await foto(page, "10-son-dos");
+  const axe = await new AxeBuilder({ page }).include("#mapaPagosCuerpo").analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.evaluate(() => handleUndoToastClick());
+  expect(await leer(), "Deshacer").toEqual(inicio);
+  await pago.getByRole("button", { name: "Son dos pagos distintos" }).click();
+  await page.reload();
+  await listo(page);
+  await verMapa(page);
+  expect((await leer()).marzo).toBe(dos.marzo);
+  await pago.getByRole("button", { name: "Volver a contarlos como uno" }).click();
+  expect((await leer()).marzo).toBe(inicio.marzo);
+  await expect(pago.getByRole("button", { name: "Son dos pagos distintos" })).toBeFocused();
+  expect(errores).toEqual([]);
+});
+
 test("un pago confirmado de «Gastos variables» también deja de restarse, y un vínculo roto no estropea los demás", async ({ page }) => {
   test.setTimeout(45000);
   const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-var", label: "Recibo anual", monthKey: "2027-03", plannedValue: 410, sectionName: "Gastos variables" }] });

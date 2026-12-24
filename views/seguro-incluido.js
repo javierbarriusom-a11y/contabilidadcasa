@@ -141,12 +141,7 @@ function seguroIncluidoGuardar(estado, texto, caja) {
     else scenarioSettings.vencimientoVinculos = valor;
     saveScenarioSettings();
     // Lo confirmado decide qué partida es este seguro: cambia el total del mapa y lo «De verdad libre». Se repintan sin plegar lo que estaba abierto.
-    const caja = document.getElementById("planPrevisionV2");
-    const titulo = (d) => d.querySelector("summary")?.textContent;
-    const abiertos = [...(caja?.querySelectorAll("details[open]") || [])].map(titulo);
-    renderMapaPagos(mapaPagosEngine());
-    globalThis.previsionV2Render?.();
-    caja?.querySelectorAll("details").forEach((d) => { if (abiertos.includes(titulo(d))) d.open = true; });
+    mapaPagosRepintar();
     seguroIncluidoPintar(document);
     [...document.querySelectorAll("[data-seguro-id]")].find((el) => el.dataset.seguroId === id && el.dataset.seguroMes === mes)?.querySelector("button")?.focus();
   };
