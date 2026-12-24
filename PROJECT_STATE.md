@@ -142,8 +142,9 @@ llevaba a una pantalla antigua donde editar cualquier casilla cambiaba también 
 objetivos, con el colchón que hay, el objetivo, lo que falta y el primer mes en que la previsión llega (y si después vuelve a bajar). El aviso ya no recomienda un importe de ahorro.
 La pantalla antigua sigue en Laboratorio: sin casillas, con lo cambiado a mano conservado y marcado. Los meses de colchón y el ahorro mensual se cambian en Simulador, y un valor
 antiguo de meses guardado en «Plan ahorro 821» ya no los tapa. De paso: los enlaces de ese panel no navegaban, y la ayuda de un campo ya no se corta por la izquierda en el móvil.
-Pruebas: `tests/plan-colchon.test.cjs` y `tests/plan-colchon.spec.cjs`; 7.989 unitarias sin fallos. Pendiente la aprobación visual. Peso al abrir Hoy: 1.411.514 B de 1.411.639;
-antes de añadir más código hay que aligerar el arranque (candidata: cargar «Plan ahorro 821» solo al abrirla).
+Un gasto puesto a mano en la pantalla antigua sigue contando: la tarjeta lo dice y deja volver a lo detectado, con «Deshacer». La pantalla antigua sale de `app.js`
+(`views/savings-plan.js`) y solo se carga al abrirla: el arranque de Hoy baja a unos 1.408.300 B de 1.411.639. Pruebas: `tests/plan-colchon.test.cjs` y `tests/plan-colchon.spec.cjs`.
+Pendiente la aprobación visual.
 
 El propietario pasó a Claude Code el control operativo completo el 22/12 ([traspaso](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7969024306)).
 Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las revisiones las hacen agentes que no programaron el cambio, y cada PR lo dice.

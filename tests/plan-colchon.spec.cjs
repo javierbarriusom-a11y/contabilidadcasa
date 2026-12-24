@@ -57,3 +57,21 @@ test("«Plan ahorro 821» no tiene casillas, conserva y marca lo cambiado a mano
   expect(await page.evaluate(() => ({ guardado: scenarioSettings.savingsPlan, ahorro: state.recommendedSavings }))).toEqual({ guardado: { otherFixedNonDebt: 2222, emergencyBufferMonths: 9 }, ahorro: antes.ahorro });
   expect(errores).toEqual([]);
 });
+
+test("un gasto puesto a mano en la pantalla antigua se ve en la tarjeta y se puede quitar y deshacer", async ({ page }) => {
+  const errores = await abrir(page);
+  const cifras = () => page.evaluate(() => [planColchonModel().pagos, FinanceCanonicalForecastContract.monthlyObligations(canonicalEngineRuns.active.rows)]);
+  const limpio = await cifras();
+  await page.evaluate(() => { scenarioSettings.savingsPlan = { variableSpendTarget: 5000 }; ensureVariableOperationalSection(); render(); setPlanTab("ahorro"); location.hash = "#plan"; });
+  const tarjeta = page.locator(".plan-colchon");
+  await expect(tarjeta).toContainText("un gasto variable de 5.000 € al mes puesto a mano");
+  const conMano = await cifras();
+  expect(conMano[0]).toBeGreaterThan(limpio[0]);
+  await tarjeta.getByRole("button", { name: "Usar lo detectado" }).press("Enter");
+  await expect(tarjeta).not.toContainText("puesto a mano");
+  expect(await cifras()).toEqual(limpio);
+  await page.getByRole("button", { name: "Deshacer" }).click();
+  await expect(tarjeta).toContainText("un gasto variable de 5.000 € al mes puesto a mano");
+  expect(await cifras()).toEqual(conMano);
+  expect(errores).toEqual([]);
+});
