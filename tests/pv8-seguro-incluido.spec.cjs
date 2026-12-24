@@ -224,11 +224,33 @@ test("al año siguiente propone el pago que se confirmó: un toque, sin confirma
   await hueco(page).getByRole("button", { name: "Elegir otro" }).click();
   await expect(hueco(page).getByRole("radio")).toHaveCount(1);
   await hueco(page).getByRole("button", { name: "Cancelar" }).click();
-  // Manda el último cargo, no la cuenta de entonces; y confirmar con lo que se ve no deja dudas.
-  await poner({ cargos: [{ fecha: "2026-12-05", cuenta: "CaixaBank", serie: "expense|p-hogar" }] });
-  await expect(hueco(page)).toContainText("saldría de CaixaBank, como su último cargo.");
+  // El último cargo de la partida puede ser de otro seguro: si no es la cuenta de entonces, se dicen las dos y no hay un toque.
+  const cargo = (cuenta) => [{ fecha: "2026-12-05", cuenta, serie: "expense|p-hogar" }];
+  await poner({ cargos: cargo("CaixaBank") });
+  await expect(hueco(page)).toContainText("Se pagó desde Mediolanum, pero el último cargo de esa partida salió de CaixaBank.");
+  await expect(uno()).toHaveCount(0);
+  await foto(page, "14-otro-anio-cuenta");
+  await poner({ cargos: cargo("Mediolanum") });
+  // Un cargo nuevo entre lo que se ve y el toque: no se confirma, se dice y el foco se queda en la tarjeta.
+  await page.evaluate((c) => { window.__cargos = c; }, cargo("CaixaBank"));
   await uno().click();
-  await expect(hueco(page)).toContainText(/Sí, ya está contado.*desde CaixaBank/);
+  await expect(hueco(page)).toContainText("Los datos han cambiado. No se ha confirmado nada: comprobadlo otra vez.");
+  await expect(hueco(page).getByRole("button").first()).toBeFocused();
+  expect(await vinculos(page)).toEqual(guardado);
+  await page.evaluate((c) => { window.__cargos = c; seguroIncluidoPintar(document); }, cargo("Mediolanum"));
+  await expect(hueco(page), "con el aviso anterior a la vista, el toque vale").toContainText("Los datos han cambiado");
+  await page.evaluate(() => { globalThis.FinanceOcultarCifras.alternar(); });
+  await expect(hueco(page)).toContainText("•••");
+  await uno().click();
+  await expect(hueco(page)).toContainText(/Sí, ya está contado.*desde Mediolanum/);
+  await expect(hueco(page).getByRole("button").first(), "con las cifras ocultas tampoco se pliega").toBeFocused();
+  await page.evaluate(() => { globalThis.FinanceOcultarCifras.alternar(); });
+  // Un vínculo con el mes o la cuenta mal guardados no se enseña ni estropea nada.
+  for (const mes of ["", "0", ["2026-03"]]) {
+    await page.evaluate(({ g, mes }) => { g.vinculos.push({ origen: { tipo: "seguro", id: "hogar", mes }, destino: { serie: "expense|p-hogar", mes } }); g.cuentas.forEach((c) => { c.cuenta = "checking"; }); scenarioSettings.vencimientoVinculos = g; window.__cargos = []; seguroIncluidoPintar(document); }, { g: guardado, mes });
+    await expect(hueco(page)).toContainText("En marzo de 2026 confirmasteis que era «Seguro hogar».");
+    await expect(uno()).toHaveCount(0);
+  }
   await poner({ cargos: ["CaixaBank", "Mediolanum"].map((cuenta) => ({ fecha: "2026-12-05", cuenta, serie: "expense|p-hogar" })) });
   await expect(uno(), "dos cuentas ese día: no se elige").toHaveCount(0);
   await expect(hueco(page).getByRole("button", { name: "Comprobarlo" })).toBeVisible();

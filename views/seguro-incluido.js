@@ -108,14 +108,15 @@ function seguroIncluidoHtml(el, listo, resultados) {
  * o si la partida tiene varios pagos ese mes, no se propone nada.
  */
 function seguroIncluidoAnterior({ id, mes }, r, listo) {
-  const antes = listo.estado.vinculos.filter((v) => v?.origen?.tipo === "seguro" && v.origen.id === id && v.origen.mes < mes && v.destino?.serie).sort((a, b) => b.origen.mes.localeCompare(a.origen.mes))[0];
+  const antes = listo.estado.vinculos.filter((v) => v?.origen?.tipo === "seguro" && v.origen.id === id && /^\d{4}-(0[1-9]|1[0-2])$/.test(v.origen.mes) && v.origen.mes < mes && v.destino?.serie && v.destino.mes === v.origen.mes).sort((a, b) => b.origen.mes.localeCompare(a.origen.mes))[0];
   if (!antes || mapaPagosDistintos().includes(`policy:${id}>${antes.destino.serie}`)) return null;
   const suyos = r.candidatos.filter((c) => c.serie === antes.destino.serie);
   if (suyos.length !== 1 || !suyos[0].vinculable) return null;
   const propuesta = listo.propuestas[antes.destino.serie];
-  // Manda el último cargo; sin ninguno, la cuenta que se confirmó entonces. Si el último día hubo cargos de dos cuentas, no se elige.
-  const cuenta = propuesta?.fecha ? propuesta.cuenta : listo.estado.cuentas.find((c) => c?.tipo === "seguro" && c.id === id && c.mes === antes.origen.mes)?.cuenta;
-  return { mes: antes.origen.mes, pago: suyos[0], cuenta: cuenta || "", delCargo: propuesta?.fecha || "" };
+  // La cuenta es la que se confirmó entonces. El último cargo de la partida puede ser de otro seguro o estar ya corregido por el hogar: si no coincide, se dicen las dos y elige él.
+  const cuenta = globalThis.FinanceCanonicalVencimientos.confirmacion(listo.estado, "seguro", id, antes.origen.mes)?.cuenta || "";
+  const cargo = propuesta?.fecha ? propuesta : null;
+  return { mes: antes.origen.mes, pago: suyos[0], cuenta, cargo, seguro: Boolean(cuenta) && (!cargo || cargo.cuenta === cuenta) };
 }
 
 function seguroIncluidoAnteriorHtml(a, r) {
@@ -126,9 +127,9 @@ function seguroIncluidoAnteriorHtml(a, r) {
     const diferencia = a.pago.diferenciaImporte === null ? "falta la prima del seguro" : `${escapeHtml(money(a.pago.importe, true))} en la partida y ${escapeHtml(money(a.pago.importe - a.pago.diferenciaImporte, true))} en el seguro`;
     return `${era} Esta vez no coincide: ${diferencia}.</p><p class="mpg-seguro-botones">${elegir}Comprobarlo</button></p>`;
   }
-  if (!a.cuenta) return `${era}</p><p class="mpg-seguro-botones">${elegir}Comprobarlo</button></p>`;
-  return `${era} Ahora está el ${escapeHtml(seguroFecha(a.pago.fecha))}, ${escapeHtml(money(a.pago.importe, true))}, y saldría de ${escapeHtml(a.cuenta)}, ${a.delCargo ? "como su último cargo" : "como entonces"}.${r.estimado ? " La prima es la del último año que declarasteis." : ""}</p>
-    <p class="mpg-seguro-botones">${boton("repetir", "primary")} data-serie="${escapeHtml(a.pago.serie)}" data-cuenta="${escapeHtml(a.cuenta)}" data-visto="${escapeHtml(a.delCargo)}">Sí, es el mismo</button>${elegir}Elegir otro</button></p>`;
+  if (!a.seguro) return `${era}${a.cuenta && a.cargo ? ` Se pagó desde ${escapeHtml(a.cuenta)}, pero ${a.cargo.cuenta ? `el último cargo de esa partida salió de ${escapeHtml(a.cargo.cuenta)}` : "el último día con cargos de esa partida salieron de dos cuentas"}.` : ""}</p><p class="mpg-seguro-botones">${elegir}Comprobarlo</button></p>`;
+  return `${era} Ahora está el ${escapeHtml(seguroFecha(a.pago.fecha))}, ${escapeHtml(money(a.pago.importe, true))}, y saldría de ${escapeHtml(a.cuenta)}, como entonces.${r.estimado ? " La prima es la del último año que declarasteis." : ""}</p>
+    <p class="mpg-seguro-botones">${boton("repetir", "primary")} data-serie="${escapeHtml(a.pago.serie)}" data-cuenta="${escapeHtml(a.cuenta)}" data-visto="${escapeHtml(a.cargo?.fecha || "")}">Sí, es el mismo</button>${elegir}Elegir otro</button></p>`;
 }
 
 /** Rellena el hueco de cada seguro del mapa. */
@@ -202,6 +203,7 @@ function seguroIncluidoClic(event) {
   if (!accion) return;
   const V = globalThis.FinanceCanonicalVencimientos;
   const caja = event.currentTarget;
+  const avisoVisto = seguroIncluidoAviso;
   seguroIncluidoAviso = { clave: "", texto: "" };
   const origen = seguroOrigen(caja);
   const clave = `${origen.id}|${origen.mes}`;
@@ -219,11 +221,18 @@ function seguroIncluidoClic(event) {
   }
   if (accion === "repetir") {
     const { serie, cuenta, visto } = event.target.closest("[data-seguro-accion]").dataset;
-    return seguroIncluidoConfirmar(caja, serie, cuenta, { fecha: visto, cuenta: visto ? cuenta : "" }, (texto) => {
+    const visible = caja.__html;
+    const avisar = (texto) => {
       seguroIncluidoAviso = { clave, texto };
       seguroIncluidoPintar(document);
+      caja.querySelector("button")?.focus();
       announceStatus(texto);
-    });
+    };
+    seguroIncluidoAviso = avisoVisto; // un aviso anterior a la vista no es un cambio de datos
+    seguroIncluidoPintar(document); // con los datos de ahora: solo se confirma lo que se estaba viendo
+    seguroIncluidoAviso = { clave: "", texto: "" };
+    if (caja.__html !== visible) return avisar("Los datos han cambiado. No se ha confirmado nada: comprobadlo otra vez.");
+    return seguroIncluidoConfirmar(caja, serie, cuenta, { fecha: visto, cuenta: visto ? cuenta : "" }, avisar);
   }
   const radio = caja.querySelector("input[type=radio]:checked");
   const cuenta = caja.querySelector("[data-seguro-cuenta]").value;

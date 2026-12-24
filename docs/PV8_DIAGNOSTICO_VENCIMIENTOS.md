@@ -179,8 +179,8 @@ del mapa y «De verdad libre». **Límite:** no se ofrece para un cargo «cada N
 ## Al año siguiente (24/12/2026; pendiente de aprobación visual)
 
 El vínculo es de un mes, así que cada año hay que confirmarlo. Ahora la tarjeta recuerda qué pago fue la última vez y lo propone: «Sí, es el mismo» o «Elegir otro». **Contrato A sin cambios:** proponer
-no confirma, y el toque pasa por las mismas comprobaciones. La cuenta propuesta es la del último cargo; sin cargos, la que se confirmó entonces. No se ofrece si el importe no coincide al céntimo (y dice
-las dos cifras), si el último día hubo cargos de dos cuentas, si la partida tiene varios pagos ese mes o si después se dijo que son dos pagos.
+no confirma, y el toque pasa por las mismas comprobaciones. La cuenta es la que se confirmó entonces. No se ofrece si el importe no coincide al céntimo (y dice
+las dos cifras), si el último cargo de la partida salió de otra cuenta (y dice las dos), si la partida tiene varios pagos ese mes o si después se dijo que son dos pagos.
 
 **Propuesta: dar por cerradas las otras dos piezas de PV-8.** Un objetivo es una meta de ahorro, no un cargo: no hay pago previsto que confirmar. Un cargo «cada N meses» ya dice cuánto falta en el plan de
 su mes, y no tiene un identificador estable con el que guardar una confirmación. Lo decide el propietario.

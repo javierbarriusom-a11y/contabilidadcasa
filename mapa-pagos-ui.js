@@ -107,14 +107,19 @@ function mapaPagosDistintos() {
   return Array.isArray(scenarioSettings.pagosDistintos) ? scenarioSettings.pagosDistintos.filter((pair) => typeof pair === "string") : [];
 }
 
+// Qué desplegable es, para dejarlo abierto al repintar. Un pago, por su id: su texto lleva el importe, que cambia y se tapa al ocultar las cifras.
+function mapaPagosClave(details) {
+  const summary = details.querySelector("summary");
+  return details.dataset.mapaPago || summary?.getAttribute("aria-label") || summary?.textContent || "";
+}
+
 // El mapa y lo que lo lee («De verdad libre»), sin plegar lo que estaba abierto en la previsión.
 function mapaPagosRepintar() {
   const caja = document.getElementById("planPrevisionV2");
-  const titulo = (d) => d.querySelector("summary")?.textContent;
-  const abiertos = [...(caja?.querySelectorAll("details[open]") || [])].map(titulo);
+  const abiertos = [...(caja?.querySelectorAll("details[open]") || [])].map(mapaPagosClave);
   renderMapaPagos(mapaPagosEngine());
   globalThis.previsionV2Render?.();
-  caja?.querySelectorAll("details").forEach((d) => { if (abiertos.includes(titulo(d))) d.open = true; });
+  caja?.querySelectorAll("details").forEach((d) => { if (abiertos.includes(mapaPagosClave(d))) d.open = true; });
 }
 
 /** Guarda o retira una pareja. Sin ninguna, la clave no queda: los ajustes vuelven a ser los de antes. */
@@ -259,7 +264,7 @@ function mapaPagosItemHtml(item, maxAmount) {
     ? `<p>Es «${also}», del plan de gastos, como confirmasteis: se cuenta una sola vez.</p>`
     : `<p>Parece el mismo pago que «${also}», del plan de gastos: se cuenta una sola vez. Si fueran dos pagos, el total se quedaría corto${item.kind === "policy" && item.alsoExact ? ": comprobadlo arriba, en «¿Está ya en la previsión?»" : ""}.</p>${item.alsoPairs.map(({ pair, label }) => mapaPagosParejaHtml(pair, item.alsoPairs.length > 1 ? `«${label}» es otro pago` : "Son dos pagos distintos", true)).join(" ")}`;
   const apartLine = (item.apartFrom || []).map(({ pair, label, takenBy }) => `<p>«${escapeHtml(label)}», del plan de gastos, es otro pago, como dijisteis${takenBy ? `. Ahora parece el de «${escapeHtml(takenBy)}» y se cuenta con él` : ": se cuentan los dos"}.</p>${mapaPagosParejaHtml(pair, "Volver a contarlos como uno", false)}`).join("");
-  return `<li class="mpg-item mpg-st-${state.cls}"><details>
+  return `<li class="mpg-item mpg-st-${state.cls}"><details data-mapa-pago="${escapeHtml(item.id)}">
       <summary aria-label="${escapeHtml(`${item.label}, ${amountText}, ${state.text}`)}">
         <span class="mpg-linea"><span class="mpg-nombre">${escapeHtml(item.label)}</span><span class="mpg-importe">${escapeHtml(amountText)}</span></span>
         ${bar}
@@ -389,10 +394,10 @@ function renderMapaPagos(engine) {
   try {
     const html = mapaPagosBodyHtml(engine);
     if (box.__mapaPagosHtml !== html) {
-      const open = [...box.querySelectorAll("details[open]")].map((el) => el.querySelector("summary")?.getAttribute("aria-label") || el.querySelector("summary")?.textContent || "");
+      const open = [...box.querySelectorAll("details[open]")].map(mapaPagosClave);
       box.innerHTML = html;
       box.__mapaPagosHtml = html;
-      if (open.length) box.querySelectorAll("details").forEach((el) => { const key = el.querySelector("summary")?.getAttribute("aria-label") || el.querySelector("summary")?.textContent || ""; if (open.includes(key)) el.open = true; });
+      if (open.length) box.querySelectorAll("details").forEach((el) => { if (open.includes(mapaPagosClave(el))) el.open = true; });
     }
     mapaPagosSeguros(box);
   } catch {
