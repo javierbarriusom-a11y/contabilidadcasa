@@ -9,7 +9,7 @@ const vista = fs.readFileSync(path.join(__dirname, "..", "views/prevision-v2.js"
 test("el panel enseña, plegadas, las partidas que se apartan del plan más allá de las ocho primeras, con su botón de ajustar", () => {
   assert.match(vista, /function previsionV2ContrasteRestoHtml\(revisar, c\) \{\n  const resto = revisar\.slice\(PREVISION_V2_CONTRASTE_TOP\);\n  if \(!resto\.length\) return "";/);
   assert.match(vista, /<details class="prev-v2-contraste-resto">/);
-  assert.match(vista, /previsionV2ContrasteAccionesHtml\(resto, c\.ajustables\)/);
+  assert.match(vista, /previsionV2ContrasteAccionesHtml\(resto\.filter\(\(row\) => !row\.deja\), c\.ajustables\)/);
   assert.match(vista, /\$\{previsionV2ContrasteRestoHtml\(revisar, c\)\}/, "está en el panel, entre las acciones y el ajuste de 12 meses");
 });
 

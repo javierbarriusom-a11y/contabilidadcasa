@@ -26,8 +26,8 @@ test("N75 · la simulación restaura en un finally y no persiste ni sustituye ej
 });
 
 test("N75 · solo existe con ?v3=1 y el flujo sin simulación sigue aplicando", () => {
-  assert.match(cuerpo("previsionV2VistaPrevia"), /if \(!previsionV2V3\(\)/, "vista previa vacía sin v3");
-  assert.match(cuerpo("previsionV2VistaPideConfirmar"), /if \(!previsionV2V3\(\)\s*\|\|\s*estado !== "malo"/, "solo pide segundo toque en rojo y con v3");
+  assert.match(cuerpo("previsionV2VistaPrevia"), /siempre = false \} = \{\}\) \{\s*if \(!\(previsionV2V3\(\) \|\| siempre\)/, "vista previa vacía sin v3, salvo que quien la pide diga «siempre» (PV-9)");
+  assert.match(cuerpo("previsionV2VistaPideConfirmar"), /\(estado, siempre = false\) \{\s*if \(!\(previsionV2V3\(\) \|\| siempre\)\s*\|\|\s*estado !== "malo"/, "solo pide segundo toque en rojo y con v3");
   assert.match(cuerpo("previsionV2VistaPrevia"), /sin-datos[\s\S]*funciona como siempre/, "si no se puede simular, no bloquea");
 });
 

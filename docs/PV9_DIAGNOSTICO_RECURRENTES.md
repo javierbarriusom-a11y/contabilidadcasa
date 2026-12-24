@@ -38,4 +38,19 @@ respuesta; nunca se añade solo. Las partidas de deuda, ya vigiladas en Contrato
 
 **Visto de paso, sin corregir:** con un cargo clasificado y dos sin clasificar, el aviso de Movimientos dice «no está en ninguna partida», y uno sí lo está.
 
-**Decide el propietario:** completar «¿Me fío de la previsión?» (recomendado) o dejarlo como está. Después aprueba el diseño con capturas.
+**El propietario dijo que sí el 24/12/2026** («Seguimos ?», a la pregunta de si empezar por este aviso). Falta su aprobación del diseño, con capturas.
+
+## Construido (24/12/2026)
+
+- `canonical-forecast-contrast.js`, `deja`: el cargo llegó el último mes completo y al menos dos de los tres, y el plan se queda a cero desde un mes **hasta el
+  final** de los próximos doce, tres meses o más. Un pago de temporada, que vuelve, no se pregunta. Tampoco si el hogar quitó la partida de ese mes.
+- **Ajuste sobre la propuesta:** «Añadir al plan…» también sale cuando el plan deja de contarlo más adelante. Solo rellena los meses que están a cero; los que
+  ya tienen importe no se tocan. Dejarlo sin salida habría repetido el hueco 2.
+- `views/plan-falta.js` (se descarga al pulsar): el efecto antes de guardar, el pago parecido y «Ha terminado» (`scenarioSettings.planTerminados`, en la copia y
+  la nube). Un cargo de un mes posterior a la respuesta vuelve a preguntar.
+- **Arreglado de paso:** una partida creada por el hogar es una fila por mes, y el contraste leía su primera fila para todos los meses. «Ajustar 12 meses» contaba
+  y escribía meses en los que la partida no estaba. Y una partida con cargos sin fila en los meses comparados no aparecía.
+- Movimientos: «Ponerle partida» abre Clasificar con ese cargo delante. Las tres respuestas siguen igual.
+- **Corregido tras la revisión independiente (24/12):** no se ofrece añadir lo de los bloques variables (ya lo cubre «Gasto variable estimado») ni deuda en otro
+  bloque; «Deshacer» conserva las filas con un gasto real y los meses cerrados; un 0 escrito a mano se avisa y un mes cancelado no se toca; al añadirla, la frase
+  dice que ya se cuenta.
