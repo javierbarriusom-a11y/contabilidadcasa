@@ -232,3 +232,44 @@ test("si el pago desaparece no ofrece «Revisar» en vano, y un fallo de descarg
   await expect(hueco(page).getByRole("button", { name: "Revisar" })).toHaveCount(0);
   await expect(hueco(page).getByRole("button", { name: /Ver el plan de marzo/ })).toBeVisible();
 });
+
+test("al confirmar, el mapa deja de tomar otro pago parecido por este seguro y corrige su total", async ({ page }) => {
+  test.setTimeout(60000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-abu", label: "Seguro de hogar de los abuelos", monthKey: "2027-03", plannedValue: 412 }, { id: "p-rec", label: "Recibo anual", monthKey: "2027-03", plannedValue: 410 }] });
+  const total = () => page.evaluate(() => mapaPagosBuild(mapaPagosEngine()).months.find((m) => m.monthKey === "2027-03").total);
+  const pago = page.locator('#mapaPagosCuerpo .mpg-item:has([data-seguro-id="hogar"])');
+  await expect(pago).toContainText("Parece el mismo pago que «Seguro de hogar de los abuelos»");
+  await foto(page, "7-parece");
+  const mal = await total();
+  await confirmarHogar(page, "hogar", /Recibo anual/, "CaixaBank");
+  await expect(pago).toContainText("Es «Recibo anual», del plan de gastos, como confirmasteis: se cuenta una sola vez.");
+  expect(await total(), "vuelve a contar el otro (412) y quita el suyo (410)").toBe(mal + 2);
+  await expect(hueco(page).getByRole("button").first()).toBeFocused();
+  await foto(page, "8-confirmado");
+  expect(errores).toEqual([]);
+});
+
+test("un pago confirmado de «Gastos variables» también deja de restarse, y un vínculo roto no estropea los demás", async ({ page }) => {
+  test.setTimeout(45000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-var", label: "Recibo anual", monthKey: "2027-03", plannedValue: 410, sectionName: "Gastos variables" }] });
+  const falta = () => page.evaluate(() => FinanceCanonicalLargePayments.provisions({ items: mapaPagosBuild(mapaPagosEngine()).months.flatMap((m) => m.items), today: "2027-01-10", horizonEnd: "2027-12-31" }).items.some((i) => i.id.startsWith("policy:hogar")));
+  expect(await falta()).toBe(true);
+  await confirmarHogar(page, "hogar", /Recibo anual/, "CaixaBank");
+  expect(await falta()).toBe(false);
+  await page.evaluate(() => scenarioSettings.vencimientoVinculos.vinculos.unshift({ origen: { tipo: "seguro" } }, null));
+  expect(await falta()).toBe(false);
+  await page.evaluate(() => { scenarioSettings.vencimientoVinculos.version = 9; });
+  expect(await falta()).toBe(true);
+  expect(errores).toEqual([]);
+});
+
+test("si la tarjeta lo da por contado con lo anotado con tarjeta, el mapa también; y solo remite arriba si allí se puede comprobar", async ({ page }) => {
+  test.setTimeout(45000);
+  const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-col", label: "Colegio", monthKey: "2027-03", plannedValue: 405 }] });
+  const texto = () => page.evaluate(() => mapaPagosBodyHtml(mapaPagosEngine()));
+  expect(await texto()).toContain("el total se quedaría corto.");
+  await page.evaluate(() => { const antes = forwardPlanningInfo; forwardPlanningInfo = (row, month) => (row.id === "p-col" && month.key === "2027-03" ? { ...antes(row, month), value: 410 } : antes(row, month)); refreshAllSectionsAfterDataChange(); });
+  await confirmarHogar(page, "hogar", /Colegio/, "CaixaBank");
+  expect(await texto()).toContain("Es «Colegio», del plan de gastos, como confirmasteis");
+  expect(errores).toEqual([]);
+});

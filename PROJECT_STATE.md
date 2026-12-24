@@ -186,7 +186,11 @@ del plan. **Decisión del propietario:** todo está en euros.
 
 **Ajustes: «Deshacer» completo (#934).** Con el identificador repetido se quitaban dos registros y solo volvía uno. Ahora vuelven todos.
 
-**PV-9, solo diagnóstico:** la mayor parte ya existe (`docs/PV9_DIAGNOSTICO_RECURRENTES.md`). Decide el propietario.
+**PV-9 (#935, 24/12).** «¿Me fío de la previsión?» avisa de lo que se sigue pagando y el plan deja de contar, con «Añadir al plan…» (enseña antes el efecto) y «Ha
+terminado». La mayor parte ya existía. La revisión encontró 11 fallos; dos alteraban cifras (`docs/PV9_DIAGNOSTICO_RECURRENTES.md`).
+
+**Total del mapa anual (#936, 24/12).** Manda lo confirmado en los seguros y cada pago se une con lo suyo. Cambian el total del mapa y «De verdad libre», no la
+previsión. **Límite:** sin confirmar, dos pagos distintos de importe casi igual se cuentan como uno (`docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md`).
 
 **No ensayado:** Supabase real, dos dispositivos a la vez, Safari en un iPhone real ni extractos reales.
 

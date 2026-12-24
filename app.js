@@ -257,7 +257,7 @@ const VIEW_CHUNKS = {
 const loadedViewChunkSrcs = new Set();
 const pendingViewChunkLoads = new Map();
 // Motores que solo usa ese fragmento: se piden antes que él y no pesan al abrir Hoy (N151).
-const VIEW_CHUNK_ENGINES = { "views/deuda.js": ["canonical-loan-offers-compare.js?v=20261128n4", "canonical-loan-payoff-plan.js?v=20261202caja"] };
+const VIEW_CHUNK_ENGINES = { "views/deuda.js": ["canonical-loan-offers-compare.js?v=20261128n4", "canonical-loan-payoff-plan.js?v=20261202caja"], "views/analisis.js": ["canonical-renewal-advisor.js?v=20260831a164b1"] };
 
 function viewChunkLoaded(viewId) {
   const chunk = VIEW_CHUNKS[viewId];

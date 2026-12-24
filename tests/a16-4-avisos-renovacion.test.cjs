@@ -69,11 +69,8 @@ test("renewalAdvisories procesa una lista completa, filtrando los sin mes de ref
   assert.equal(results[1].action, "sin-fecha-distinguible");
 });
 
-test("está cargado en index.html antes que app.js, disponible para su consumo desde Análisis", () => {
-  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  const advisorScript = html.indexOf("canonical-renewal-advisor.js");
-  const appScript = html.indexOf("app.js?v=");
-  assert.ok(advisorScript >= 0, "El módulo de avisos de renovación debe cargarse en el HTML.");
-  assert.ok(appScript >= 0);
-  assert.ok(advisorScript < appScript, "El módulo debe estar disponible antes de app.js.");
+test("se descarga antes que el fichero de Análisis, su único consumidor, y sin conexión sigue en la caché", () => {
+  const leer = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  assert.match(leer("app.js"), /VIEW_CHUNK_ENGINES = \{[^}]*"views\/analisis\.js": \["canonical-renewal-advisor\.js\?v=\w+"\]/);
+  assert.ok(leer("service-worker.js").includes('"./canonical-renewal-advisor.js"'));
 });

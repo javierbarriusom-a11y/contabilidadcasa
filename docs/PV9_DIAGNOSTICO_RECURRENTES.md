@@ -38,7 +38,7 @@ respuesta; nunca se añade solo. Las partidas de deuda, ya vigiladas en Contrato
 
 **Visto de paso, sin corregir:** con un cargo clasificado y dos sin clasificar, el aviso de Movimientos dice «no está en ninguna partida», y uno sí lo está.
 
-**El propietario dijo que sí el 24/12/2026** («Seguimos ?», a la pregunta de si empezar por este aviso). Falta su aprobación del diseño, con capturas.
+**El propietario dijo que sí el 24/12/2026** («Seguimos ?», a la pregunta de si empezar por este aviso). Aprobó el diseño ese mismo día, con capturas (#935).
 
 ## Construido (24/12/2026)
 
@@ -51,6 +51,6 @@ respuesta; nunca se añade solo. Las partidas de deuda, ya vigiladas en Contrato
 - **Arreglado de paso:** una partida creada por el hogar es una fila por mes, y el contraste leía su primera fila para todos los meses. «Ajustar 12 meses» contaba
   y escribía meses en los que la partida no estaba. Y una partida con cargos sin fila en los meses comparados no aparecía.
 - Movimientos: «Ponerle partida» abre Clasificar con ese cargo delante. Las tres respuestas siguen igual.
-- **Corregido tras la revisión independiente (24/12):** no se ofrece añadir lo de los bloques variables (ya lo cubre «Gasto variable estimado») ni deuda en otro
+- **Corregido tras la revisión independiente (24/12; 11 puntos en la primera pasada, dos alteraban cifras):** no se ofrece añadir lo de los bloques variables (ya lo cubre «Gasto variable estimado») ni deuda en otro
   bloque; «Deshacer» conserva las filas con un gasto real y los meses cerrados; un 0 escrito a mano se avisa y un mes cancelado no se toca; al añadirla, la frase
   dice que ya se cuenta.

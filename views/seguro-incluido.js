@@ -1,6 +1,6 @@
 // PV-8 (23/12/2026, docs/PV8_DIAGNOSTICO_VENCIMIENTOS.md) · «¿Está ya en la previsión?», dentro de cada seguro del mapa anual de pagos grandes. El hogar
-// dice qué pago previsto es el seguro y de qué cuenta sale; canonical-vencimientos.js decide si queda acreditado. No cambia la previsión ni ningún total: solo
-// evita añadir dos veces el mismo pago o echarlo en falta. Se guarda en scenarioSettings (va en la copia y en la nube, como los propios seguros).
+// dice qué pago previsto es el seguro y de qué cuenta sale; canonical-vencimientos.js decide si queda acreditado. No cambia la previsión; sí decide qué
+// partida es el seguro en el mapa anual (24/12/2026), y con ello su total y «De verdad libre». Evita añadir dos veces el mismo pago o echarlo en falta. Se guarda en scenarioSettings (va en la copia y en la nube, como los propios seguros).
 //
 // Se descarga con su motor al pintar un mapa que tenga seguros (mapa-pagos-ui.js). Al cargarse no toca el DOM: solo declaraciones.
 
@@ -140,12 +140,19 @@ function seguroIncluidoGuardar(estado, texto, caja) {
     if (valor === undefined) delete scenarioSettings.vencimientoVinculos;
     else scenarioSettings.vencimientoVinculos = valor;
     saveScenarioSettings();
+    // Lo confirmado decide qué partida es este seguro: cambia el total del mapa y lo «De verdad libre». Se repintan sin plegar lo que estaba abierto.
+    const caja = document.getElementById("planPrevisionV2");
+    const titulo = (d) => d.querySelector("summary")?.textContent;
+    const abiertos = [...(caja?.querySelectorAll("details[open]") || [])].map(titulo);
+    renderMapaPagos(mapaPagosEngine());
+    globalThis.previsionV2Render?.();
+    caja?.querySelectorAll("details").forEach((d) => { if (abiertos.includes(titulo(d))) d.open = true; });
     seguroIncluidoPintar(document);
+    [...document.querySelectorAll("[data-seguro-id]")].find((el) => el.dataset.seguroId === id && el.dataset.seguroMes === mes)?.querySelector("button")?.focus();
   };
   seguroIncluidoAbierto = "";
   seguroIncluidoError = "";
   poner(estado);
-  caja.querySelector("button")?.focus();
   announceStatus(texto);
   const escrito = JSON.stringify(estado);
   showUndoToast(texto, () => {
@@ -178,7 +185,7 @@ function seguroIncluidoClic(event) {
   }
   if (accion === "quitar") {
     const r = V.desvincular(scenarioSettings.vencimientoVinculos, origen);
-    if (r.ok) seguroIncluidoGuardar(r.estado, "Confirmación quitada. La previsión no cambia.", caja);
+    if (r.ok) seguroIncluidoGuardar(r.estado, "Confirmación quitada. La previsión no cambia; el total del mapa puede cambiar.", caja);
     return;
   }
   const radio = caja.querySelector("input[type=radio]:checked");
