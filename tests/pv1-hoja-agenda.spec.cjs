@@ -366,6 +366,13 @@ test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cur
   await fecha.locator("input[type=date]").fill("2026-12-20");
   await llegaAlgo();
   expect(await page.evaluate(() => [document.activeElement.type, document.activeElement.value])).toEqual(["date", "2026-12-20"]);
+  const revisarFecha = fecha.locator('[data-fecha-accion="ver"]'); // el mismo botón confirma cuando ya está revisado
+  await revisarFecha.click();
+  await expect(revisarFecha).toHaveText(/Confirmar/);
+  await revisarFecha.focus();
+  await llegaAlgo();
+  await expect(revisarFecha).toHaveText("Revisar cambio");
+  await expect(revisarFecha).toBeFocused();
   // En el buscador, el cursor sigue donde estaba.
   await page.locator("[data-prevision-v2-agenda-busca]").focus();
   await page.keyboard.type("Pag");

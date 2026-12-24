@@ -5258,9 +5258,11 @@ function previsionV2FechaAbierta(box) {
 
 /** Estaba en lo revisado o en un botón de la hoja: lo revisado se borra al repintar y el foco va al botón para volver a verlo, en la misma acción. */
 function previsionV2FocoRevisar(box, antes) {
-  const { registrar, importe } = antes.closest("[data-registrar], [data-importe]")?.dataset || {};
-  const caja = [...box.querySelectorAll("[data-registrar], [data-importe]")].find((el) => el.dataset.registrar === registrar && el.dataset.importe === importe && el.open);
-  if (registrar || importe) caja?.querySelector('[data-registrar-accion="revisar"], [data-importe-accion="ver"]')?.focus({ preventScroll: true });
+  const deLaHoja = "[data-registrar], [data-importe], details[data-fecha-item]";
+  const de = antes.closest(deLaHoja)?.dataset;
+  if (!de) return;
+  const [caja, otra] = [...box.querySelectorAll(deLaHoja)].filter((el) => el.open && ["registrar", "importe", "serieFecha", "mesFecha", "fechaBase"].every((dato) => el.dataset[dato] === de[dato]));
+  if (caja && !otra) caja.querySelector('[data-registrar-accion="revisar"], [data-importe-accion="ver"], [data-fecha-accion="ver"]')?.focus({ preventScroll: true });
 }
 
 /**
