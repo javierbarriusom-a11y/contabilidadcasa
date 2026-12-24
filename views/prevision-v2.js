@@ -1779,6 +1779,7 @@ const PREVISION_V2_VISTA_DIAS = 365;
 let previsionV2VistaCache = { key: "", value: null };
 // N135: el segundo toque de «Aplicar» cuando el cambio baja del suelo es el componente común de ux-shell.js (FinanceUxShell.peligro), con su plazo de 10 s.
 let previsionV2PeligroControl = null;
+let previsionV2PeligroVisto = ""; // la vista previa que se enseñó al pedir la confirmación
 function previsionV2Peligro() {
   return (previsionV2PeligroControl ||= globalThis.FinanceUxShell.peligro({ ms: 10000, alCambiar: () => previsionV2Render() }));
 }
@@ -1945,6 +1946,9 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
 /** «Aplicar» y su segundo toque: en rojo, el primer toque no aplica, pide confirmar. Devuelve true si el toque se ha consumido pidiendo confirmación. */
 function previsionV2VistaPideConfirmar(estado, siempre = false) {
   if (!(previsionV2V3() || siempre) || estado !== "malo") return false;
+  // Si los datos o el cambio son otros, lo que se confirma ya no es lo que se leyó: se vuelve a pedir con la vista de ahora.
+  if (previsionV2PeligroVisto !== previsionV2VistaCache.key) previsionV2Peligro().reiniciar();
+  previsionV2PeligroVisto = previsionV2VistaCache.key;
   return previsionV2Peligro().pedir(true);
 }
 

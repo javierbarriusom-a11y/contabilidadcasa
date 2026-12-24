@@ -39,3 +39,17 @@ test("N75 · está cableada en los dos flujos con «Qué ocurrirá» y el rojo n
   assert.match(css, /\.prev-v2-vista-previa/, "estilos de la vista previa");
   assert.match(css, /prev-v2-aplicar-malo/, "estilo del botón en rojo");
 });
+
+test("N75 · si entre los dos toques cambian los datos, se vuelve a pedir la confirmación con la vista nueva", () => {
+  const peligro = require("../ux-shell.js").peligro();
+  const contexto = { previsionV2VistaCache: { key: "a" } };
+  const pedir = new Function("previsionV2Peligro", "ctx", `let previsionV2PeligroVisto = ""; const previsionV2V3 = () => true;
+    ${cuerpo("previsionV2VistaPideConfirmar").replaceAll("previsionV2VistaCache", "ctx.previsionV2VistaCache")}
+    return previsionV2VistaPideConfirmar;`)(() => peligro, contexto);
+  assert.equal(pedir("malo"), true, "primer toque: se lee y se arma");
+  contexto.previsionV2VistaCache = { key: "b" };
+  assert.equal(pedir("malo"), true, "con otros datos no aplica: se lee otra vez");
+  assert.equal(pedir("malo"), false, "segundo toque sobre lo mismo: aplica");
+  assert.equal(pedir("malo"), true, "y la siguiente empieza de cero");
+  peligro.reiniciar();
+});
