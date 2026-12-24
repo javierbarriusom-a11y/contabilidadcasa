@@ -911,7 +911,8 @@
   }
 
   :root[data-tema="v2"] .hoy-v2-hero-head {
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* Con tope: en `auto`, una explicación abierta («Reserva protegida») pedía toda la tarjeta y dejaba la cifra a un dígito por línea (24/12/2026). */
+    grid-template-columns: minmax(0, 1fr) fit-content(55%);
     align-items: start;
   }
 
