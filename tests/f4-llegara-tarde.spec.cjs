@@ -264,6 +264,27 @@ test("«Aún no» de un cobro: mismo selector y mismo margen; Escape y Cancelar 
   await expect(q.locator("[data-expected-fecha-error]")).toBeHidden();
   const aviso = q.locator("[data-expected-fecha-minimo]");
   await expect(aviso).toContainText(/Punto más bajo previsto \(12 meses\)/);
+  // Con el retraso, el total bajo el suelo o la cuenta corriente bajo su mínimo: el mismo aviso que «Mover fecha» de la Agenda, y se retira si ya no toca.
+  await expect(aviso.locator(".agenda-fecha-bajo")).toHaveCount(0);
+  const poner = async (suelo, reserva) => {
+    await page.evaluate(({ s, r, serie, from }) => {
+      window.__antesF4 ??= [state.liquidityFloor, state.operatingReserve];
+      const rows = canonicalDailyEngineRuns.active.rows;
+      const tras = FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to: "2027-01-10", amount: rows.find((x) => x.date === from).events.find((e) => e.serie === serie).amount, kind: "income" })
+        .filter((x) => x.date >= "2026-12-20" && x.date < "2027-01-10");
+      state.liquidityFloor = s === null ? 0 : Math.floor(Math.min(...tras.map((x) => x.total))) + s;
+      state.operatingReserve = r === null ? 0 : Math.floor(Math.min(...tras.map((x) => x.checking))) + r;
+    }, { s: suelo, r: reserva, serie: COBRO, from: desde });
+    await campo.fill("2027-01-09");
+    await campo.fill("2027-01-10");
+  };
+  await poner(100, null);
+  await expect(aviso.locator(".agenda-fecha-bajo")).toHaveText(/^Quedaría (99|100)\s€ por debajo de vuestro suelo de [\d.]+\s€ el /);
+  await poner(null, 100);
+  await expect(aviso.locator(".agenda-fecha-bajo")).toHaveText(/^La cuenta corriente quedaría (99|100)\s€ por debajo de su mínimo de [\d.]+\s€ el /);
+  await poner(null, null);
+  await expect(aviso.locator(".agenda-fecha-bajo")).toHaveCount(0);
+  await page.evaluate(() => { [state.liquidityFloor, state.operatingReserve] = window.__antesF4; });
   const anunciado = await page.evaluate(({ serie, from }) => {
     const O = globalThis.FinanceCanonicalOcurrencias;
     return O.avisoMinimo({ rows: canonicalDailyEngineRuns.active.rows, today: "2026-12-20", serie, kind: "income", from, to: "2027-01-10" });
