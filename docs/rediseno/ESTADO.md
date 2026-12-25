@@ -387,8 +387,8 @@ separada (solución del §4 de `docs/N75_TABLA_DESBORDE_2026-12-20.md`, aprobada
 cero); lo que falta de PV-1, PV-3 y PV-6 en la Agenda; F3 (D5g), F4 (D5b, D5h, D7), F5 (D5c, D5i) y F6 (D5d-f, D6), cada una en su PR, y la
 parte de asesores de D5a; y F7, el recorrido de las 65 rutas de `propuesta-claude-design-2026-12-19/ANALISIS_CODEX.md`. La fase 5 no se bloquea
 por opciones reservadas al propietario: se conserva el acceso actual. **D2:** implementado en #869 y #872 (pruebas a 375, 390, 429 y 430 px con
-dos fuentes, 3407553d); se mantiene la barra vigente y falta verificar los seis destinos y «Añadir» en el piloto marino antes de cerrar la
-paridad. **D3** (resumen plegable): pendiente de evidencia específica. La equivalencia con la hoja (§11 de `F2_MATRIZ_CONTROL_EXCEL.md`) no se
+dos fuentes, 3407553d); se mantiene la barra vigente. Los seis destinos y «Añadir» en el piloto marino,
+comprobados el 25/12 en Chromium, a 390 y 1440 px, en claro y en oscuro (`tests/f0-marino-destinos.spec.cjs`): paridad cerrada. **D3** (resumen plegable): pendiente de evidencia específica. La equivalencia con la hoja (§11 de `F2_MATRIZ_CONTROL_EXCEL.md`) no se
 da por validada. Nada se activa por
 defecto sin autorización escrita específica.
 

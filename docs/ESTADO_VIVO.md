@@ -73,7 +73,7 @@
 
 | Qué | Pregunta o hecho que falta | Bloquea |
 |---|---|---|
-| **Codex (20/12)** | Revisar las PR en curso (N75, «Por partidas», pruebas «sin escrituras») y especificar F3-F6. D2 implementado (#869, #872; 375-430 px, 3407553d), barra vigente; falta verificar seis destinos y «Añadir» en el piloto marino. D3 pendiente de evidencia específica | la paridad de D2 y la fase 5 |
+| **Codex (20/12)** | Revisar las PR en curso (N75, «Por partidas», pruebas «sin escrituras») y especificar F3-F6. D2 implementado (#869, #872; 375-430 px, 3407553d), barra vigente; seis destinos y «Añadir» en el piloto marino comprobados el 25/12, paridad de D2 cerrada. D3 pendiente de evidencia específica | la fase 5 |
 | **N15** | Entrevista a quien consulta (¿qué miráis primero? ¿qué término no entendéis?) | N29, N31 |
 | **Propietario (20/12)** | Criterios sin decidir de §11.2 de `docs/rediseno/F2_MATRIZ_CONTROL_EXCEL.md` (H1, H3, H4, H5, H11; la app sigue igual mientras tanto); el «sí» de PV-4 (N166); A1-A4 y B1-B10 | esos criterios, PV-4 y la numeración N186+ |
 | **N22 / N45 / D-N69** | Respuestas del banco, captura de impagos, «Lo hemos firmado» (= `PROJECT_STATE` 561) **y los datos del crédito: Bankinter (saldo, meses, TIN), pendientes, caja. Oferta en curso: 18.500 € a 72 m, TIN 8,50 %. Suelo 5.000 € solo del ejercicio** | el crédito |
