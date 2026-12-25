@@ -4362,6 +4362,46 @@
   font-weight: 700;
 }
 
+/* Huchas en Plan › Ahorro y objetivos (views/plan-v2.js, 25/12/2026): solo lectura. */
+.e19-plan .plan-huchas {
+  margin-top: 16px;
+  padding: 16px;
+}
+
+.e19-plan .plan-huchas h3,
+#p2-goals h3 {
+  scroll-margin-top: 104px; /* bajo la cabecera del móvil */
+}
+
+.e19-plan .plan-huchas ul {
+  display: grid;
+  gap: 16px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.e19-plan .plan-huchas li p {
+  margin: 0;
+}
+
+.e19-plan .plan-hucha-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.e19-plan .plan-huchas progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 6px 0;
+  accent-color: var(--e19-accent);
+}
+
 /* P-12 · semáforo de ahorro — una fila por mes, luz de tres colores. */
 .e19-plan .plan-ahorro-list {
   display: flex;
@@ -4404,6 +4444,7 @@
 /* P-13 · objetivos de ahorro — tabla con prioridad (subir/bajar), destino, importe y acumulado. */
 .e19-plan .plan-savings-goals-card {
   margin-top: 16px;
+  padding: 16px;
 }
 
 .e19-plan .savings-goal-order {
@@ -4418,6 +4459,10 @@
 
 .e19-plan .savings-goal-btn.is-danger {
   color: var(--e19-danger);
+}
+
+.e19-plan .plan-savings-goals-table {
+  min-width: 0; /* cabe en su tarjeta: «Eliminar» quedaba cortado en ordenador */
 }
 
 .e19-plan .plan-savings-goals-table input {
@@ -7089,3 +7134,24 @@
 .cierre-cobertura-lista .is-ok::marker {
   color: var(--e19-success);
 }
+
+/* Franja «Versión anterior» de las pantallas antiguas (laboratorio-ui.js, 25/12/2026). */
+.version-anterior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--e19-border-strong);
+  border-radius: 12px;
+  background: var(--e19-surface-sunken);
+  color: var(--e19-heading);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.version-anterior > span { flex: 1 1 240px; min-width: 0; }
+
+.version-anterior > a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }

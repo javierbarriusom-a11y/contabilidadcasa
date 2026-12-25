@@ -1503,7 +1503,7 @@ function previsionV2Tareas(queue, pagos, today) {
     tareas.push({
       id: "cierre-firmar", signal: "acierto", label: "Firmar cada cierre de mes con los saldos del banco", uncertainty: null,
       reasonUnknown: "Cada cierre firmado con los saldos del banco mide cuánto acierta la previsión; hacen falta 3.",
-      minutes: queue.taskMinutes({ measuredSeconds: [], assumedMinutes: 3 }), action: { label: "Ir a Cierre", nav: "reconciliation" },
+      minutes: queue.taskMinutes({ measuredSeconds: [], assumedMinutes: 3 }), action: { label: "Ir a Cierre", nav: "cierre" },
     });
   }
   const cola = queue.buildQueue({ tasks: tareas });
@@ -3703,7 +3703,7 @@ function previsionV2AgendaMetasHtml({ O, datos, today }) {
   return `<div class="prev-v2-agenda-metas" data-agenda-metas>
     <p class="prev-v2-viene-semana-titulo"><span>Metas con fecha en este periodo</span></p>
     <ul class="prev-v2-agenda-lista-items" aria-label="Metas con fecha">${filas}</ul>
-    <p class="e19-kpi-note">Son fechas objetivo, no pagos: no suman en lo que entra o sale ni cambian ningún saldo. <button type="button" class="hoy-v2-link" data-prevision-v2-agenda-metas-ir>Ver Ahorro y objetivos</button></p>
+    <p class="e19-kpi-note">Son fechas objetivo, no pagos: no suman en lo que entra o sale ni cambian ningún saldo. <button type="button" class="hoy-v2-link" data-prevision-v2-agenda-metas-ir>Ver huchas</button></p>
   </div>`;
 }
 
@@ -5934,7 +5934,7 @@ function previsionV2Init() {
     }
     if (event.target.closest("[data-prevision-v2-agenda-metas-ir]")) {
       globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
-      document.querySelector('[data-plan-tab="ahorro"]')?.click();
+      planHuchasVer();
       return;
     }
     const nav = event.target.closest("[data-prevision-v2-nav]");

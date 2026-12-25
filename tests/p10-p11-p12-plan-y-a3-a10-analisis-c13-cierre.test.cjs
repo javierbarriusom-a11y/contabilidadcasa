@@ -365,6 +365,24 @@ test("C-13 · cierreAprendizajeHtml no fabrica un veredicto sin umbral configura
   assert.match(out, /Reabierto desde entonces/);
 });
 
+test("C-13 · un mes firmado con 0 € previstos y gasto real se pinta sin romper Cierre, y no sale como acierto", () => {
+  const storage = storageStub();
+  const context = baseContext({
+    ...storage,
+    cuadroMandosAllMonths: () => [{ key: "2026-10", label: "Octubre" }],
+    analisisAccuracyRow: () => ({ partidasCount: 1, label: "Octubre", plannedTotal: 0, realTotal: 80, diff: 80, deviationPct: Infinity }),
+    partidaDeviationThreshold: () => 10,
+    cierreMonthsCurrentlyReopened: () => new Set(),
+  });
+  vm.createContext(context);
+  vm.runInContext(["loadCierreAprendizajeHistory", "saveCierreAprendizajeHistory", "recordCierreAprendizaje", "cierreAprendizajeHtml"].map(extractFunction).join("\n"), context);
+  context.recordCierreAprendizaje("2026-10", "2026-11-04T10:00:00.000Z");
+  const out = context.cierreAprendizajeHtml();
+  assert.match(out, /<td>—<\/td>/);
+  assert.match(out, /Se desvió/);
+  assert.doesNotMatch(out, /Acertó/);
+});
+
 test("C-13 · sin ningún cierre firmado todavía, lo dice explícitamente en vez de una tabla vacía", () => {
   const context = baseContext({ storageGet: () => "[]", storageKey: (key) => key });
   vm.createContext(context);

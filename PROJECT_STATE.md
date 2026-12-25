@@ -159,6 +159,21 @@ Pruebas en `tests/n170-fijar-dia.spec.cjs`; las dos nuevas fallan con el código
 **24/12 · Al abrir una pantalla por su enlace se ve el título.** El navegador la llevaba al borde superior y en móvil la cabecera fija tapaba el principio de casi todas las
 pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla en `styles.css`; prueba en `tests/titulo-por-enlace.spec.cjs`, que falla con el código anterior.
 
+**25/12 · Firmar un mes con 0 € previstos y gastos reales ya no enseña un error falso.** El mes quedaba firmado, pero Cierre decía «No se cerró el mes» y fallaba al
+pintarse: la desviación sin límite se guardaba como `null`. Se corrige al leer (`loadCierreAprendizajeHistory`), así que también arregla lo ya guardado. Lo encontró la revisión de #952.
+
+**25/12 · Las doce pantallas antiguas dicen que lo son.** Franja «Versión anterior» con botón a la actual (`laboratorio-ui.js`), aprobada por el hogar. No se quita
+nada: seis de ellas dicen además qué se sigue haciendo allí (huchas, colchón, expediente de deuda, documentos, caída de ingresos e inventario). «Ir a Cierre», «Ir a Conciliar y cerrar» y el de Previsión abren `#cierre`. **«Ver
+Huchas»** va en la entrega siguiente. Prueba: `tests/version-anterior.spec.cjs`.
+
+**25/12 · Las huchas se ven en Plan › Ahorro y objetivos.** Aprobado por el hogar. Bloque de solo lectura (`planHuchasHtml`, `views/plan-v2.js`): ahorrado, objetivo, fecha y lo
+que falta. «Ver Huchas» (Estado de la semana) y «Ver huchas» (metas de la Agenda, `?v3=1&agenda=1`) llevan ahí; «Gestionar huchas», donde se crean y reciben aportaciones. Las dos
+listas siguen separadas: huchas en `p2State().goals`, objetivos en `scenarioSettings.savingsGoals`. No cambia nada guardado. Prueba: `tests/plan-huchas.spec.cjs`.
+
+**25/12 · D3: las cinco cifras, en un resumen plegable. Solo en el piloto marino.** Cerrado ocupa 46 px en vez de 92 (móvil) o 78 (ordenador); en Control y Movimientos, algo menos de ahorro (65 en vez de 87 y 73); abierto
+se ven las cinco sin deslizar. Mismas cifras y mismo sitio (`views/marco-v2.js`, `tema-marino.css`); no se añade donde ya no salían (Hoy, Plan, Cierre y otras). «Plan propuesto
+sin confirmar» queda a la vista con el resumen cerrado. Sin el piloto nada cambia. Prueba: `tests/d3-resumen-plegable.spec.cjs`. Diseño aprobado por el hogar el 25/12.
+
 **25/12 · Tres novedades del 28/10 abrían Hoy en vez de Inversión › Cartera.** Enlazaban a `#inversion`, que no existe. Una prueba nueva
 (`tests/novedades-enlaces.test.cjs`) comprueba que cada enlace de «Novedades» lleva a una pantalla real; falla con el código anterior.
 

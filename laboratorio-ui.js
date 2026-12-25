@@ -371,3 +371,32 @@ function handleLaboratorioViewMode(mode) {
   laboratorioViewMode = mode;
   renderAjustesLaboratorio();
 }
+
+// Pantallas antiguas (25/12/2026, aprobado por el hogar): una franja dice que es una versión anterior y lleva a la actual, que sale del
+// catálogo de Laboratorio. No se retira nada: `nota` dice qué se sigue haciendo aquí. Las tres que ya avisan o son de solo lectura no la llevan.
+function versionAnteriorNota(viewId) {
+  return {
+    "savings-agent": "Las huchas y sus aportaciones se gestionan aquí.",
+    simulator: "Los meses de colchón y el ahorro mensual se siguen cambiando aquí.",
+    "debt-roadmap": "Aquí se siguen registrando las ofertas que usa el Asesor, con sus documentos.",
+    "executive-advisor": "", "virtual-advisor": "", "new-life-definitive": "",
+    "debt-control": "Los documentos de acuerdos siguen guardados aquí.",
+    "new-life-simulation": "Aquí se siguen declarando una caída de ingresos o un cambio de vida.",
+    "visual-detail": "", cashflow: "", reconciliation: "",
+    "data-audit": "El inventario se descarga aquí.",
+  }[viewId];
+}
+
+function renderVersionAnterior(viewId) {
+  const nota = versionAnteriorNota(viewId);
+  const seccion = nota === undefined ? null : document.getElementById(viewId);
+  if (!seccion || seccion.querySelector(":scope > .version-anterior")) return;
+  const destino = laboratorioDetailFor(viewId)?.destino;
+  const franja = document.createElement("p");
+  franja.className = "version-anterior";
+  franja.innerHTML = `<span><strong>Versión anterior.</strong> ${destino ? "Sigue funcionando." : "Sigue funcionando y no tiene otra que la sustituya."}${nota ? ` ${escapeHtml(nota)}` : ""}</span>${
+    destino ? `<a class="e19-btn e19-btn-secondary" href="#${escapeHtml(destino.hash)}">Ir a ${escapeHtml(destino.label)}</a>` : ""}`;
+  // Desde donde se gestionan las huchas, a Plan con las huchas a la vista y no a la pestaña que estuviera abierta.
+  if (viewId === "savings-agent") franja.querySelector("a").addEventListener("click", (event) => { event.preventDefault(); planHuchasVer(); });
+  seccion.prepend(franja);
+}

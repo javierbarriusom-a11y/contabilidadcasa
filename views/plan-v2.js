@@ -599,6 +599,88 @@ function planColchonVer() {
   }, 60);
 }
 
+/**
+ * Las huchas (p2State().goals) en Plan › Ahorro y objetivos, solo para verlas: se crean y se cambian donde siempre. Son otra lista que los
+ * objetivos de ahorro (scenarioSettings.savingsGoals): no se suman ni se mezclan. Decisión del hogar del 25/12/2026.
+ */
+function planHuchasHtml() {
+  const dominio = globalThis.P2Domain;
+  if (!dominio) return "";
+  const hoy = isoLocalDate(new Date());
+  const huchas = (p2State().goals || []).map((goal) => dominio.goalSnapshot(goal));
+  const euros = (valor) => escapeHtml(money(valor, true));
+  const filas = huchas.map((hucha) => {
+    const cuando = String(hucha.targetDate || "").slice(0, 10); // puede ser solo un mes: la que crea un cambio de vida
+    const soloMes = cuando.length === 7;
+    const fecha = cuando ? new Date(`${soloMes ? `${cuando}-01` : cuando}T12:00:00`).toLocaleDateString("es-ES", { ...(soloMes ? {} : { day: "numeric" }), month: "long", year: "numeric" }) : "";
+    const notas = [
+      fecha ? `Para ${soloMes ? "" : "el "}${fecha}${hucha.remaining > 0 && cuando < hoy.slice(0, cuando.length) ? ": la fecha ya pasó" : ""}` : "Sin fecha",
+      { paused: "en pausa", cancelled: "cancelada" }[hucha.status] || "",
+    ].filter(Boolean).join(" · ");
+    return `<li>
+      <p class="plan-hucha-cabecera"><strong>${escapeHtml(hucha.name)}</strong><span>${euros(hucha.saved)} de ${euros(hucha.target)}</span></p>
+      <progress max="100" value="${hucha.progress}" aria-label="${escapeHtml(hucha.name)}: ahorrado"></progress>
+      <p class="e19-kpi-note">${escapeHtml(notas)} · ${hucha.remaining > 0 ? `faltan ${euros(hucha.remaining)}` : hucha.target > 0 ? "completa" : "sin importe"}</p>
+    </li>`;
+  }).join("");
+  return `<article class="e19-card plan-huchas">
+    <div class="section-title with-action compact">
+      <h3 class="escenario-motor-panel-title" tabindex="-1">Huchas</h3>
+      <button type="button" class="e19-btn e19-btn-secondary" data-plan-huchas-gestionar>${huchas.length ? "Gestionar huchas" : "Crear una hucha"}</button>
+    </div>
+    ${filas ? `<ul>${filas}</ul>` : "<p>Todavía no hay ninguna hucha.</p>"}
+    <p class="e19-kpi-note">Lo ahorrado es la suma de las aportaciones apuntadas en cada hucha. Va aparte de los objetivos de ahorro de arriba.</p>
+  </article>`;
+}
+
+/** Desde Estado de la semana y la Agenda: Plan › Ahorro y objetivos, con las huchas a la vista. */
+function planHuchasVer() {
+  setPlanTab("ahorro");
+  history.pushState(null, "", "#plan");
+  setActiveView("plan");
+  planHuchasIr(".plan-huchas h3");
+}
+
+/** Donde se crean, se cambian y reciben aportaciones: al final de una pantalla larga. */
+function planHuchasGestionar() {
+  history.pushState(null, "", "#savings-agent");
+  setActiveView("savings-agent");
+  planHuchasIr("#p2-goals h3");
+}
+
+/**
+ * Lleva la vista y el foco al título de las huchas en cuanto esté pintado: en un móvil lento la pantalla tarda. Lo de encima puede crecer
+ * después, así que se vuelve a colocar mientras el foco siga ahí y nadie haya tocado nada. Se rinde a los 15 segundos.
+ */
+function planHuchasIr(selector) {
+  const vista = activeViewId;
+  const limite = Date.now() + 15000;
+  let quieto = 0;
+  let arriba = null;
+  let tocado = false;
+  const alTocar = () => { tocado = true; };
+  const gestos = ["pointerdown", "keydown", "wheel", "touchstart"];
+  const acabar = () => gestos.forEach((gesto) => window.removeEventListener(gesto, alTocar, true));
+  gestos.forEach((gesto) => window.addEventListener(gesto, alTocar, { capture: true, passive: true }));
+  const paso = () => {
+    if (tocado || activeViewId !== vista || Date.now() > limite) { acabar(); return; }
+    const titulo = document.querySelector(selector);
+    if (titulo?.getClientRects().length) {
+      const ahora = Math.round(titulo.getBoundingClientRect().top + window.scrollY);
+      quieto = ahora === arriba && document.activeElement === titulo ? quieto + 1 : 0;
+      arriba = ahora;
+      if (!quieto) {
+        titulo.tabIndex = -1;
+        titulo.focus({ preventScroll: true });
+        titulo.scrollIntoView({ block: "start" });
+      }
+      if (quieto >= 5) { acabar(); return; }
+    }
+    window.setTimeout(paso, 150);
+  };
+  window.setTimeout(paso, 60);
+}
+
 /** Abre Simulador en la casilla de los meses de colchón: está muy abajo en una pantalla larga. */
 function planColchonCambiar() {
   history.pushState(null, "", "#simulator");

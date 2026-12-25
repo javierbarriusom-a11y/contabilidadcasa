@@ -106,7 +106,7 @@ function estadoSemanaGoalDeadlinesHtml() {
         <p class="e19-subtitle">Mismo calendario financiero que en Huchas — próximos 6 meses.</p>
       </div>
       <div class="cuadro-mandos-controls">
-        <button type="button" class="e19-btn e19-btn-secondary" data-home-nav="savings-agent">Ver Huchas</button>
+        <button type="button" class="e19-btn e19-btn-secondary" data-plan-huchas-ver>Ver Huchas</button>
       </div>
     </div>
     ${body}
