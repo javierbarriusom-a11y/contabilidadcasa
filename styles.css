@@ -14323,3 +14323,8 @@ html body select.ep-nativo {
   color: var(--e19-danger, #b42318);
   font-weight: 600;
 }
+
+/* 24/12/2026 · Al abrir una pantalla por su enlace, el navegador la lleva al borde de arriba: en móvil la cabecera fija tapaba el título
+   y en escritorio, sin cabecera fija, se cortaban unos 6 px (con más margen, el gráfico de Previsión ya no cabría sin desplazar). */
+.view-section { scroll-margin-top: 8px; }
+@media (max-width: 860px) { .view-section { scroll-margin-top: 140px; } }
