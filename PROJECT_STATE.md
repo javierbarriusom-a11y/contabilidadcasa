@@ -164,6 +164,13 @@ nada: seis de ellas dicen además qué se sigue haciendo allí (huchas, colchón
 Huchas» no se ha cambiado:** enseña las huchas con fecha (`p2State().goals`) y Plan › Ahorro y objetivos usa otra lista (`scenarioSettings.savingsGoals`); llevar allí sería
 perderlas de vista. Pendiente de decisión del hogar. Prueba: `tests/version-anterior.spec.cjs`.
 
+**25/12 · D3: las cinco cifras, en un resumen plegable. Solo en el piloto marino.** Cerrado ocupa 46 px en vez de 92 (móvil) o 78 (ordenador); en Control y Movimientos, algo menos de ahorro (65 en vez de 87 y 73); abierto
+se ven las cinco sin deslizar. Mismas cifras y mismo sitio (`views/marco-v2.js`, `tema-marino.css`); no se añade donde ya no salían (Hoy, Plan, Cierre y otras). «Plan propuesto
+sin confirmar» queda a la vista con el resumen cerrado. Sin el piloto nada cambia. Prueba: `tests/d3-resumen-plegable.spec.cjs`. Diseño aprobado por el hogar el 25/12.
+
+**25/12 · Tres novedades del 28/10 abrían Hoy en vez de Inversión › Cartera.** Enlazaban a `#inversion`, que no existe. Una prueba nueva
+(`tests/novedades-enlaces.test.cjs`) comprueba que cada enlace de «Novedades» lleva a una pantalla real; falla con el código anterior.
+
 El propietario pasó a Claude Code el control operativo completo el 22/12 ([traspaso](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7969024306)).
 Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las revisiones las hacen agentes que no programaron el cambio, y cada PR lo dice.
 

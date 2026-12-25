@@ -185,8 +185,46 @@
     if (ultimo.nextElementSibling !== tira) ultimo.after(tira);
   }
 
+  // --- D3 del rediseño (propietario, 19/12/2026): las cinco cifras, en un resumen plegable. Solo en el piloto marino -------------------
+  // app.js reescribe el contenido de la tira en cada repintado: el desplegable es siempre el mismo nodo y solo se cambian sus cifras, así
+  // que sigue abierto o cerrado (si se repinta con el botón aún pulsado, hay que volver a tocar). Al recargar, cerrado. El sitio, las cifras y dónde no sale no cambian.
+  let resumen = null;
+  let resumenConFoco = false;
+
+  function crearResumen() {
+    resumen = doc().createElement("details");
+    resumen.className = "marino-resumen";
+    resumen.innerHTML = '<summary><strong>Resumen</strong> <span>Liquidez, reserva, deuda y colchón</span></summary><div class="marino-resumen-cifras"></div>';
+    const titulo = resumen.firstElementChild;
+    titulo.addEventListener("focus", () => { resumenConFoco = true; });
+    // Al repintar, el foco se va antes de que vuelva el nodo: solo cuenta como salida si el foco pasa a otro sitio o el nodo sigue puesto.
+    titulo.addEventListener("blur", () => setTimeout(() => { if (doc().activeElement !== titulo) resumenConFoco = false; }));
+  }
+
+  function plegarResumen(tira) {
+    if (!tira.children.length || (resumen && tira.firstElementChild === resumen && tira.childElementCount === 1)) return;
+    if (!resumen) crearResumen();
+    const [titulo, cifras] = resumen.children;
+    // El aviso de un plan sin confirmar no se esconde: va en la línea que siempre se ve.
+    const aviso = tira.querySelector(":scope > .topbar-status-badge");
+    titulo.querySelector(".topbar-status-badge")?.remove();
+    cifras.replaceChildren(...[...tira.childNodes].filter((nodo) => nodo !== resumen));
+    if (aviso) titulo.append(aviso);
+    tira.append(resumen);
+    if (resumenConFoco && doc().activeElement === doc().body) titulo.focus({ preventScroll: true });
+  }
+
+  function vigilarResumen() {
+    const tira = $("topbarStatusStrip");
+    if (doc().documentElement.dataset.variante !== "marino" || !tira || typeof root.MutationObserver !== "function") return;
+    tira.tabIndex = -1; // ya no se desliza: la parada del teclado es el desplegable
+    new root.MutationObserver(() => plegarResumen(tira)).observe(tira, { childList: true });
+    plegarResumen(tira);
+  }
+
   function arrancarSegundaParte() {
     if (!esV2()) return;
+    vigilarResumen();
     colocarPunto();
     root.matchMedia?.(ESTRECHO)?.addEventListener?.("change", colocarPunto);
     const main = $("mainContent");

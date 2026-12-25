@@ -43,7 +43,7 @@ test("R1 · la hoja se abre con el punto y se cierra con Escape (devolviendo el 
   assert.match(cablear, /addEventListener\?\.\("hashchange", \(\) => abrirHoja\(false\)\)/);
   assert.match(css, /\.topbar-status\[data-estado-abierto\] > \.estado-hoja \{/);
   // Cargado antes de app.js, en el sitio público y en el service worker.
-  const script = html.indexOf('<script defer src="views/marco-v2.js?v=20261126r1b-cx2"></script>');
+  const script = html.indexOf('<script defer src="views/marco-v2.js?v=20261225d3"></script>');
   assert.ok(script > 0 && script < html.indexOf('<script defer src="app.js'));
   assert.ok(read("tools/build-public-site.mjs").includes('"views/marco-v2.js"'));
   assert.ok(read("service-worker.js").includes('"./views/marco-v2.js"'));
