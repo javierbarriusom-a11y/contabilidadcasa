@@ -67,10 +67,17 @@ test("las pantallas v2 llevan su prueba a 390 px en Safari, y el menú principal
   assert.match(qa1, /const enSafari = \(viewport\) => \(\{ tag: viewport\.width === 390 \? \["@safari"\] : \[\] \}\);/, "en los dos anchos, solo el de 390");
 });
 
-test("los flujos de diciembre pasan también por Safari: Agenda, importar, seguros, plan, colchón y nube", () => {
+test("los flujos de diciembre pasan también por Safari: Agenda, importar, seguros, plan, colchón, huchas, Hoy y nube", () => {
   const { projects } = require("../playwright.config.cjs");
   const lista = projects.find((p) => p.name === "safari").testMatch;
-  for (const nombre of ["pv1-hoja-agenda", "agenda-registrar", "importar-todo-o-nada", "importar-repetidos", "pv8-seguro-incluido", "pv9-deja-de-contar", "plan-colchon", "nube-dos-versiones"]) {
+  // Cuántas pruebas con la etiqueta puesta de verdad (en `tag:`, no en un comentario) tiene como mínimo cada fichero.
+  const minimo = {
+    "pv1-hoja-agenda": 4, "agenda-registrar": 2, "importar-todo-o-nada": 2, "importar-repetidos": 2, "pv8-seguro-incluido": 3, "pv9-deja-de-contar": 2, "plan-colchon": 2,
+    "nube-dos-versiones": 2, "pv7-acierto-mes": 1, "n170-fijar-dia": 1, "titulo-por-enlace": 1, "hoy-explicacion-columna": 1, "agenda-visible": 1, "plan-huchas": 1,
+  };
+  for (const [nombre, pruebas] of Object.entries(minimo)) {
     assert.ok(lista.includes(`${nombre}.spec.cjs`), `falta ${nombre} en Safari`);
+    const etiquetas = read(`tests/${nombre}.spec.cjs`).match(/^\s*test\(.*\{ tag: [^}]*"@safari"/gm) || [];
+    assert.ok(etiquetas.length >= pruebas, `${nombre}: ${etiquetas.length} pruebas @safari, y son ${pruebas}`);
   }
 });

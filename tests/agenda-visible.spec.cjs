@@ -10,7 +10,7 @@ async function abrir(page, query = "") {
 const lineaDe = (page, id) => page.locator(`[data-prevision-v2-agenda-item="${id}"]`);
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-  test(`la Agenda sale sola, cambia un importe con su efecto delante, sigue al recargar y se deshace, a ${viewport.width} px`, async ({ page }) => {
+  test(`la Agenda sale sola, cambia un importe con su efecto delante, sigue al recargar y se deshace, a ${viewport.width} px`, { tag: viewport.width === 390 ? ["@safari"] : [] }, async ({ page }) => {
     test.setTimeout(75000);
     const errores = [];
     page.on("pageerror", (e) => errores.push(e.message));
