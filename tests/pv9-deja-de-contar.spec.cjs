@@ -46,7 +46,7 @@ const GIMNASIO = { id: "p-gim", label: "Gimnasio ejemplo", importe: 62, meses: [
 const ACADEMIA = { id: "p-aca", label: "Academia ejemplo", importe: 90, meses: ["2026-03"] };
 const boton = (page, nombre) => panel(page).getByRole("button", { name: nombre });
 
-test("añadir al plan: enseña el efecto antes, rellena la misma partida sin tocar lo que había y se deshace del todo", async ({ page }) => {
+test("añadir al plan: enseña el efecto antes, rellena la misma partida sin tocar lo que había y se deshace del todo", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(60000);
   const errores = await preparar(page, [GIMNASIO]);
   await expect(panel(page)).toContainText("al mes y el plan deja de contarlo desde febrero de 2027");
@@ -83,7 +83,7 @@ test("añadir al plan: enseña el efecto antes, rellena la misma partida sin toc
   expect(errores).toEqual([]);
 });
 
-test("«Ha terminado» se recuerda al recargar, no cambia el plan y se puede volver a preguntar", async ({ page }) => {
+test("«Ha terminado» se recuerda al recargar, no cambia el plan y se puede volver a preguntar", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(60000);
   const errores = await preparar(page, [GIMNASIO]);
   const antes = await guardado(page);

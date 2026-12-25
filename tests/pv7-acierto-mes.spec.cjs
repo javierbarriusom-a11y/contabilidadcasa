@@ -48,7 +48,7 @@ async function enFebrero(page, { cubierto = true } = {}) {
   }, cubierto);
 }
 
-test("en febrero dice cuántos de enero acertaron, enseña los que no y deja aparte lo que no se puede comprobar", async ({ page }) => {
+test("en febrero dice cuántos de enero acertaron, enseña los que no y deja aparte lo que no se puede comprobar", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(150000);
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));

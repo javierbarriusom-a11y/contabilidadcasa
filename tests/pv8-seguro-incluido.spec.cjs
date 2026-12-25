@@ -45,7 +45,7 @@ async function preparar(page, { polizas, partidas, cargos = [] }) {
 const HOGAR = { id: "hogar", name: "Seguro de hogar", renewalDate: "2027-03-05", premium: 410 };
 const PARTIDAS = [{ id: "p-hogar", label: "Seguro hogar", monthKey: "2027-03", plannedValue: 410 }, { id: "p-otra", label: "Hogar", monthKey: "2027-03", plannedValue: 460 }];
 
-test("confirmar un seguro: propone la cuenta sin confirmarla, lo guarda, aguanta recargar y se puede deshacer", async ({ page }) => {
+test("confirmar un seguro: propone la cuenta sin confirmarla, lo guarda, aguanta recargar y se puede deshacer", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(45000);
   const errores = await preparar(page, { polizas: [HOGAR], partidas: PARTIDAS, cargos: [{ fecha: "2026-03-05", cuenta: "Mediolanum", serie: "expense|p-hogar" }] });
   const total = await page.evaluate(() => canonicalDailyEngineRuns.active.rows.at(-1).total);
@@ -190,7 +190,7 @@ test("deshacer no borra lo que haya llegado después, y desde el Laboratorio en 
   await expect(hueco(page)).toContainText("Sí, ya está contado");
 });
 
-test("al año siguiente propone el pago que se confirmó: un toque, sin confirmarlo solo, y no si algo no cuadra o se dijo que son dos", async ({ page }) => {
+test("al año siguiente propone el pago que se confirmó: un toque, sin confirmarlo solo, y no si algo no cuadra o se dijo que son dos", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(60000);
   const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-hogar", label: "Seguro hogar", monthKey: "2027-03", plannedValue: 410 }] });
   const guardado = { version: 1, vinculos: [{ origen: { tipo: "seguro", id: "hogar", mes: "2026-03" }, destino: { serie: "expense|p-hogar", mes: "2026-03" } }],
@@ -323,7 +323,7 @@ test("al confirmar, el mapa deja de tomar otro pago parecido por este seguro y c
   expect(errores).toEqual([]);
 });
 
-test("«Son dos pagos distintos»: cuenta los dos, también tras recargar, y se vuelve atrás sin tocar la previsión", async ({ page }) => {
+test("«Son dos pagos distintos»: cuenta los dos, también tras recargar, y se vuelve atrás sin tocar la previsión", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(60000);
   const errores = await preparar(page, { polizas: [HOGAR], partidas: [{ id: "p-col", label: "Colegio trimestre", monthKey: "2027-03", plannedValue: 412 }] });
   const leer = () => page.evaluate(() => ({ marzo: mapaPagosBuild(mapaPagosEngine()).months.find((m) => m.monthKey === "2027-03").total, caja: JSON.stringify(canonicalDailyEngineRuns.active.rows.map((r) => r.total)) }));

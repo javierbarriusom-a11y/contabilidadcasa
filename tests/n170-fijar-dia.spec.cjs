@@ -27,7 +27,7 @@ async function abrir(page, url) {
 const guardado = (page) => page.evaluate(() => loadChargeDays().series["expense|e2e-seguro-coche"]?.day ?? null);
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
-  test(`propone el día, enseña el efecto en el suelo y solo guarda al aplicar, a ${viewport.width} px`, async ({ page }) => {
+  test(`propone el día, enseña el efecto en el suelo y solo guarda al aplicar, a ${viewport.width} px`, { tag: viewport.width === 390 ? ["@safari"] : [] }, async ({ page }) => {
     test.setTimeout(150000);
     await page.setViewportSize(viewport);
     const errores = [];
