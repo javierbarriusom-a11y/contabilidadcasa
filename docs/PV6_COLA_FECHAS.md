@@ -2,7 +2,7 @@
 
 > **Desde el 25/12/2026, a la vista en el diseño nuevo y sin dirección especial** (sí del propietario). Va **plegada**: una línea, «Fechas por confirmar ·
 > N pagos con el día estimado». Se abre tocándola o con «confirmar el día de los pagos grandes», en la nota del gráfico, que lleva el foco a la primera.
-> Plegada no simula nada. Sin pagos por confirmar no ocupa sitio y ese enlace lleva a Plan › Partidas, como antes. La vista previa y el freno
+> Dentro, «Ver todos los días en Plan › Partidas» conserva el paso directo de antes. Plegada no simula nada. Sin pagos por confirmar no ocupa sitio y ese enlace lleva a Plan › Partidas, como antes. La vista previa y el freno
 > en rojo salen también sin `?v3=1`. El tema clásico no la pinta. Donde abajo se lea «solo con `?v3=1`», vale esta nota. «Por revisar», «Lo que más pesa»
 > y los detalles extra de la Agenda siguen en prueba.
 

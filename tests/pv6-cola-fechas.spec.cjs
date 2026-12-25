@@ -409,3 +409,63 @@ test("PV-6 · sin pagos por confirmar no ocupa sitio y el enlace sigue llevando 
   await page.getByRole("button", { name: "confirmar el día de los pagos grandes" }).click();
   await expect(page.locator("#planificacion-partidas")).toBeVisible();
 });
+
+test("PV-6 · si la pantalla se rehace, no se pierde lo escrito ni el foco; un botón no recupera el foco para que Intro no confirme algo cambiado", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page, "/index.html#plan");
+  const c = cola(page);
+  await c.locator(":scope > summary").click();
+  await c.locator('[data-cola-fechas-accion="otra"]').click();
+  const campo = c.locator("[data-cola-fechas-dia]");
+  await campo.pressSequentially("2");
+  await page.evaluate(() => refreshAllSectionsAfterDataChange());
+  await expect(campo).toBeFocused();
+  await page.keyboard.type("7");
+  await expect(campo).toHaveValue("27");
+  // Plegar y reabrir: sigue ahí.
+  await c.locator(":scope > summary").click();
+  await page.evaluate(() => previsionV2Render());
+  await expect(c.locator(":scope > summary"), "el foco sigue en la línea").toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(campo).toHaveValue("27");
+  // Dispositivo lento: nombra el botón que hay, y al terminar el cálculo el foco va a la partida.
+  await page.evaluate(() => { globalThis.__previsionV2PresupuestoMs = -1; });
+  await c.locator('[data-cola-fechas-accion="ver"]').click();
+  await expect(c.locator('[data-cola-fechas-accion="confirmar"]')).toHaveText(/Confirmar el día 27/);
+  await expect(c.locator("[data-prevision-vista-previa]")).not.toContainText("Aplicar");
+  await page.evaluate(() => { document.querySelector('[data-cola-fechas-accion="confirmar"]').focus(); previsionV2Render(); });
+  await expect(c.locator("#colaFechasActual")).toBeFocused();
+});
+
+test("PV-6 · con el almacén lleno dice que no se ha guardado y conserva el día elegido; confirmada la última y plegada, el foco no se pierde", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page, "/index.html#plan");
+  await sembrar(page);
+  const c = cola(page);
+  await alFrente(page);
+  await c.locator('[data-cola-fechas-accion="otra"]').click();
+  await c.locator("[data-cola-fechas-dia]").fill("20");
+  await c.locator('[data-cola-fechas-accion="ver"]').click();
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function lleno(k, v) { if (String(k).includes("charge-days")) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
+    globalThis.__vaciar = () => { Storage.prototype.setItem = original; };
+  });
+  await c.locator('[data-cola-fechas-accion="confirmar"]').click();
+  await expect(c.locator("[data-cola-fechas-aviso]")).toContainText("No se ha podido guardar el día");
+  expect(await guardado(page)).toBeNull();
+  await expect(c.locator("[data-cola-fechas-dia]")).toHaveValue("20");
+  await page.evaluate(() => globalThis.__vaciar());
+  await c.locator('[data-cola-fechas-accion="confirmar"]').click();
+  await expect.poll(() => guardado(page).then((g) => g?.day ?? null)).toBe(20);
+  await page.evaluate(() => {
+    const O = FinanceCanonicalOcurrencias;
+    globalThis.FinanceCanonicalOcurrencias = { ...O, build: (...a) => { const d = O.build(...a); return { ...d, items: d.items.map((i) => ({ ...i, certeza: "confirmado" })) }; } };
+    previsionV2Render();
+  });
+  await expect(c, "abierta, el «Deshacer» sigue a la vista").toContainText("Deshacer");
+  await c.locator(":scope > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(c).toHaveCount(0);
+  await expect(page.locator("#prevV2AgendaTitulo")).toBeFocused();
+});

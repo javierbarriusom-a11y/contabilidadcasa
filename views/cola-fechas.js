@@ -248,10 +248,15 @@
     return `<button type="button" class="e19-btn e19-btn-primary${estadoVista ? ` prev-v2-aplicar-${estadoVista}` : ""}" data-cola-fechas-accion="confirmar" data-dia="${esc(String(dia))}" aria-describedby="colaFechasAlcance">${esc(texto)}</button>`;
   }
 
+  /** Las frases de la vista previa compartida nombran «Aplicar»; aquí el botón es «Confirmar». */
+  function conConfirmar(texto) {
+    return texto.replace("hasta pulsar «Aplicar»", "hasta confirmar").replace("«Aplicar»", "«Confirmar»").replace("antes de aplicar", "antes de guardar");
+  }
+
   function otraHtml(c) {
     const abierta = Boolean(estado.otra && estado.otra.serie === c.serie);
     if (!abierta) return "";
-    const valor = estado.otra.dia === FIN_DE_MES ? "" : estado.otra.dia || "";
+    const valor = estado.otra.texto ?? (estado.otra.dia === FIN_DE_MES ? "" : estado.otra.dia || ""); // lo tecleado, aunque la pantalla se rehaga
     return `<div class="cola-fechas-otra" data-cola-fechas-otra>
       <label for="colaFechasDia">Día de cargo, todos los meses (1 a 31)</label>
       <input type="number" id="colaFechasDia" min="1" max="31" step="1" inputmode="numeric" value="${esc(String(valor))}" aria-describedby="colaFechasDiaNota" data-cola-fechas-dia />
@@ -291,7 +296,7 @@
       ? "Se gasta a lo largo del mes, no en un día: no se propone el día de un ticket suelto. El día 1 es lo prudente."
       : propuestaTexto(c.propuesta, c.kind);
     const efecto = dia
-      ? `<p class="cola-fechas-si"><strong>Si confirmáis ${esc(diaTexto(dia))}</strong> (todos los meses):</p>${vista.html.replace("hasta pulsar «Aplicar»", "hasta confirmar")}`
+      ? `<p class="cola-fechas-si"><strong>Si confirmáis ${esc(diaTexto(dia))}</strong> (todos los meses):</p>${conConfirmar(vista.html)}`
       : "";
     const otraAbierta = Boolean(estado.otra && estado.otra.serie === c.serie);
     return `<div class="cola-fechas-item" data-cola-fechas-serie="${esc(c.serie)}">
@@ -345,7 +350,7 @@
       cuerpo = `<p class="e19-kpi-note" data-cola-fechas-vacia="saltadas">Habéis saltado ${m.saltadas === 1 ? "la que quedaba" : `las ${m.saltadas} que quedaban`}; no se ha guardado nada.</p>
         <p><button type="button" class="e19-btn e19-btn-secondary" data-cola-fechas-accion="reiniciar">Volver a verlas</button></p>`;
     } else {
-      cuerpo = `<p class="e19-kpi-note">De una en una, primero la que más puede mover vuestro punto más bajo. Con el día confirmado, la previsión acierta más.</p>
+      cuerpo = `<p class="e19-kpi-note">De una en una, primero la que más puede mover vuestro punto más bajo. <button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas">Ver todos los días en Plan › Partidas</button></p>
         ${itemHtml(m.cola[0], { today, pos: m.total - m.cola.length + 1, total: m.total })}`;
     }
     return tarjeta(resumen, `${avisoHtml()}${cuerpo}`);
@@ -371,7 +376,21 @@
   function enfocar(selector) {
     const caja = g().document?.querySelector("[data-cola-fechas]");
     const destino = (selector && caja?.querySelector(selector)) || caja?.querySelector("#colaFechasActual") || caja?.querySelector("[data-cola-fechas-aviso]");
-    destino?.focus?.();
+    if (caja) destino?.focus?.();
+    else g().document?.getElementById("prevV2AgendaTitulo")?.focus?.(); // plegada tras confirmar la última: la tarjeta ya no está
+  }
+
+  /**
+   * Previsión se ha rehecho entera (datos nuevos, fin de un cálculo, caducidad de la confirmación) con el foco dentro de la cola: vuelve a donde estaba. El
+   * campo del día, con el cursor al final; un botón, no: va a la partida, para que Intro no confirme algo que ha cambiado.
+   */
+  function reponerFoco(antes) {
+    const caja = g().document?.querySelector("[data-cola-fechas]");
+    if (!caja) return;
+    const campo = antes.matches("[data-cola-fechas-dia]") ? caja.querySelector("[data-cola-fechas-dia]") : null;
+    const destino = campo || (!antes.matches("summary") && caja.querySelector("#colaFechasActual")) || caja.querySelector("summary");
+    destino.focus({ preventScroll: true });
+    if (campo) { const { value } = campo; campo.value = ""; campo.value = value; }
   }
 
   /** Lo que hay ahora en el almacén de días de cargo para `serie` (o `null`). */
@@ -385,6 +404,7 @@
     const cambio = [serie, dia === "" ? "" : String(dia), source];
     if (hora !== undefined) cambio.push(hora);
     g().saveChargeDays([cambio], aviso);
+    if (String(entradaGuardada(serie)?.day ?? "") !== String(dia)) throw new Error("no-guardado"); // almacén lleno: el guardado común no lo dice
     g().announceStatus?.(aviso);
   }
 
@@ -398,7 +418,8 @@
     g().previsionV2Peligro?.()?.reiniciar?.();
     const label = caja.querySelector(".cola-fechas-que strong")?.textContent || "La partida";
     const previo = entradaGuardada(serie);
-    const propuesto = !(estado.otra && estado.otra.serie === serie);
+    const { otra } = estado;
+    const propuesto = !(otra && otra.serie === serie);
     const aviso = `Hecho: «${label}» se carga ${diaTexto(dia)} todos los meses. La previsión ya lo usa; también se cambia en Plan › Partidas.`;
     estado.otra = null;
     estado.hecho = { serie, label, dia, previo, guardado: null, deshecho: false, aviso };
@@ -407,6 +428,7 @@
       guardar(serie, dia, propuesto ? "sugerido" : "declarado", aviso);
     } catch {
       estado.hecho = null;
+      estado.otra = otra;
       estado.aviso = "No se ha podido guardar el día. No ha cambiado nada: volved a intentarlo.";
       repintar("[data-cola-fechas-aviso]");
       return;
@@ -497,7 +519,7 @@
       const campo = boton.closest("[data-cola-fechas-otra]")?.querySelector("[data-cola-fechas-dia]");
       const dia = Number(campo?.value);
       if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
-        estado.otra = { serie, dia: null };
+        estado.otra = { serie, dia: null, texto: campo?.value || "" };
         estado.aviso = "Escribe un día del 1 al 31.";
         repintar("[data-cola-fechas-dia]");
         return;
@@ -512,7 +534,14 @@
     }
   }
 
-  if (typeof document !== "undefined") document.addEventListener("click", clic);
+  function escribir(event) {
+    if (estado.otra && event.target?.matches?.("[data-cola-fechas-dia]")) estado.otra.texto = event.target.value;
+  }
 
-  return Object.freeze({ VENTANA_DIAS, FIN_DE_MES, proponerDia, propuestaTexto, peorDia, efectoEnMinimo, construir, fechaDelMes, mismaEntrada, planDeshacer, html, abrir, _estado: estado });
+  if (typeof document !== "undefined") {
+    document.addEventListener("click", clic);
+    document.addEventListener("input", escribir);
+  }
+
+  return Object.freeze({ VENTANA_DIAS, FIN_DE_MES, proponerDia, propuestaTexto, peorDia, efectoEnMinimo, construir, fechaDelMes, mismaEntrada, planDeshacer, html, abrir, reponerFoco, _estado: estado });
 });

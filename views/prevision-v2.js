@@ -3790,7 +3790,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
   const busca = `<div class="prev-v2-agenda-busca"><label for="prevV2AgendaBusca">Buscar por nombre</label><input type="search" id="prevV2AgendaBusca" data-prevision-v2-agenda-busca value="${escapeHtml(previsionV2Agenda.busca)}" autocomplete="off" /></div>`;
   return `<section class="e19-card prev-v2-agenda" aria-labelledby="prevV2AgendaTitulo">
     <p class="e19-eyebrow">${agendaFechaHabilitada() ? "Próximos cobros y pagos" : "Solo lectura"}</p>
-    <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo">Agenda de movimientos futuros</p>
+    <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo" tabindex="-1">Agenda de movimientos futuros</p>
     <p class="prev-v2-agenda-frase">${escapeHtml(frase)}</p>
     ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
     ${previsionV2AgendaCierres(rows, datos, today)}
@@ -5334,6 +5334,7 @@ function previsionV2PintarConFoco(box, html) {
   box.innerHTML = html;
   reponerFecha();
   if (!antes) return;
+  if (antes.closest("[data-cola-fechas]")) return globalThis.FinanceColaFechas.reponerFoco(antes);
   if (!firma) return previsionV2FocoRevisar(box, antes);
   const iguales = [...box.querySelectorAll(antes.tagName)].filter((el) => previsionV2FocoFirma(el) === firma);
   if (iguales.length !== 1 || iguales[0].value !== antes.value || !iguales[0].getClientRects().length) return previsionV2FocoRevisar(box, antes);
