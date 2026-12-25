@@ -1,4 +1,4 @@
-// N65 fase A (D-N75 a = opción 2, 5/12/2026) · la «Agenda de movimientos futuros», solo con ?agenda=1. El motor
+// N65 fase A (D-N75 a = opción 2, 5/12/2026) · la «Agenda de movimientos futuros», siempre a la vista desde el 25/12/2026. El motor
 // (canonical-ocurrencias.js) es de solo lectura sobre las filas del motor diario: estas pruebas usan un tramo inventado (ninguna
 // cifra del hogar) y fijan el cableado que garantiza que, sin la bandera, la Previsión es la de siempre.
 const test = require("node:test");
@@ -105,15 +105,16 @@ test("solo lectura: el motor no escribe en las filas que recibe", () => {
   assert.doesNotMatch(read("canonical-ocurrencias.js"), /localStorage|storageSet|document\./, "ni almacenamiento ni pantalla");
 });
 
-test("la bandera: sin ?agenda=1, «Lo que viene en 90 días» como siempre; con ella, la Agenda en su sitio", () => {
+test("la Agenda sale siempre y «Lo que viene en 90 días» sigue debajo", () => {
   const vista = read("views/prevision-v2.js");
-  assert.match(vista, /new URLSearchParams\(globalThis\.location\?\.search \|\| ""\)\.get\("agenda"\) === "1"/);
+  assert.doesNotMatch(vista, /get\("agenda"\)/, "sin dirección especial");
+  assert.match(vista, /function agendaFechaHabilitada\(\) \{\s*return globalThis\.document\?\.documentElement\?\.dataset\?\.tema === "v2"/, "las acciones no piden ?v3=1 ni Tabler");
+  assert.match(vista, /previsionV2V3\(\) \|\| e\.plan \|\| e\.ocurrencia/, "lo cambiado aquí se deshace también en «Ajustes hechos»");
   assert.match(vista, /const agendaActiva = previsionV2AgendaActiva\(\)/);
-  assert.match(vista, /const mostrarResumen90 = !agendaActiva \|\| /);
   assert.match(vista, /agendaActiva \? previsionV2AgendaHtml\(\{ rows, today, floor \}\) : ""/);
-  assert.match(vista, /mostrarResumen90 \? previsionV2LoQueVieneHtml\(\{ hitos, today \}\) : ""/);
+  assert.match(vista, /\$\{previsionV2LoQueVieneHtml\(\{ hitos, today \}\)\}/);
   const fn = vista.slice(vista.indexOf("function previsionV2AgendaHtml("), vista.indexOf("function previsionV2AgendaRepintaLista("));
-  assert.match(fn, /En prueba · solo lectura/);
+  assert.match(fn, /Próximos cobros y pagos/);
   assert.match(fn, /la agenda no cambia la previsión/);
   // Ni guarda nada ni toca el plan: ventana y filtros viven hasta recargar.
   const agenda = vista.slice(vista.indexOf("// ---- N65 fase A"), vista.indexOf("// ---- FX-51"));
@@ -136,7 +137,7 @@ test("registro: el motor y la hoja de estilos se cargan, van en la caché sin co
   const html = read("index.html");
   assert.match(html, /<script defer src="canonical-ocurrencias\.js\?v=(?:20261224pv1|20261222importe|20261220f4|20261218pv3|20261218pv1|20261216n165|20261216n167|20261216n164|20261215n96b|20261215n96|20261215n163|20261208n100|20261208n90|20261205n65b?)"><\/script>/);
   assert.ok(html.indexOf("canonical-ocurrencias.js?v=") < html.indexOf("views/prevision-v2.js?v="), "el motor antes de la vista");
-  assert.match(html, /<link rel="stylesheet" href="agenda\.css\?v=20261205n65" \/>/);
+  assert.match(html, /<link rel="stylesheet" href="agenda\.css\?v=20261225visible-minimo" \/>/);
   assert.match(read("service-worker.js"), /"\.\/canonical-ocurrencias\.js"/);
   assert.match(read("service-worker.js"), /"\.\/agenda\.css"/);
   assert.match(read("tools/build-public-site.mjs"), /"canonical-ocurrencias\.js"/);

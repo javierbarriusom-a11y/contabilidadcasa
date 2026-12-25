@@ -72,3 +72,23 @@ test("«Ir a Cierre», en el estado de los datos, abre el Cierre actual", async 
   await expect(page.locator("#cierre")).toBeVisible();
   await expect(page.locator("#reconciliation")).toBeHidden();
 });
+
+for (const tema of ["", "?tema=clasico"]) {
+  test(`«Actualizar mis datos» lleva al Cierre actual desde la tarjeta y desde «Continuar» si hay diferencias${tema ? ", en clásico" : ""}`, async ({ page }) => {
+    await page.goto(`/index.html${tema}#update-hub`);
+    await page.waitForFunction(() => typeof renderUpdateHub === "function" && baseData?.monthlyPlanning?.months?.length);
+    const tarjeta = page.locator("#update-hub .e19-route-card--verify");
+    await expect(tarjeta).toHaveAttribute("data-home-nav", "cierre");
+    await tarjeta.evaluate((el) => el.click()); // en el tema nuevo, esta pantalla se abre dentro de Registrar
+    await expect(page.locator("#cierre")).toBeVisible();
+    await expect(page.locator("#reconciliation")).toBeHidden();
+    // Movimiento inventado: el banco dice una cosa y los reales otra, así que el siguiente paso son las diferencias.
+    await page.evaluate(() => {
+      const dia = isoLocalDate(new Date());
+      baseData.transactions = mergeTransactions(baseData.transactions || [], [{ date: dia, month: dia.slice(0, 7), movement: "COMPRA FICTICIA", details: "", amount: -12, balance: null, account: "CaixaBank", source: "Extracto" }]);
+      renderUpdateHub();
+    });
+    await expect(page.locator("#updateNextStep h3")).toHaveText("Siguiente paso recomendado: revisar diferencias");
+    await expect(page.locator("#updateNextStep button")).toHaveAttribute("data-home-nav", "cierre");
+  });
+}

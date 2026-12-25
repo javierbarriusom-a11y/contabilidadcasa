@@ -10,7 +10,7 @@ const app = codigoApp();
 
 test("E11a ofrece un centro único para los cinco flujos de actualización", () => {
   assert.match(html, /id="update-hub"/);
-  ["visual-detail", "update-data", "movements", "data-entry", "reconciliation"].forEach((target) => {
+  ["visual-detail", "update-data", "movements", "data-entry", "cierre"].forEach((target) => {
     assert.match(html, new RegExp(`data-home-nav="${target}"`));
   });
   assert.match(app, /function renderUpdateHub\(\)/);

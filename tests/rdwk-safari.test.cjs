@@ -11,11 +11,13 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const workflow = read(".github/workflows/pages.yml");
 const qa1 = read("tests/qa1-flujos-completos.spec.cjs");
 
-test("el proyecto «safari» es WebKit con el iPhone 13 a 390×844 y solo coge las pruebas @safari de qa1", () => {
+test("el proyecto «safari» es WebKit con el iPhone 13 a 390×844 y solo coge las pruebas @safari", () => {
   const { projects } = require("../playwright.config.cjs");
   const safari = projects.find((p) => p.name === "safari");
   assert.ok(safari, "falta el proyecto safari");
-  assert.equal(safari.testMatch, "qa1-flujos-completos.spec.cjs");
+  assert.ok(safari.testMatch.includes("qa1-flujos-completos.spec.cjs"));
+  // Cada fichero de la lista tiene alguna prueba con la etiqueta: sin ella, el proyecto lo leería sin probar nada.
+  for (const fichero of safari.testMatch) assert.match(read(`tests/${fichero}`), /@safari/, `${fichero} sin ninguna prueba @safari`);
   assert.ok(safari.grep.test("algo @safari") && !safari.grep.test("algo"), "filtra por la etiqueta");
   assert.equal(safari.use.browserName, "webkit");
   assert.deepEqual(safari.use.viewport, { width: 390, height: 844 });
@@ -63,4 +65,19 @@ test("las pantallas v2 llevan su prueba a 390 px en Safari, y el menú principal
     assert.ok(conEtiqueta(describe), `«${describe}» sin prueba @safari`);
   }
   assert.match(qa1, /const enSafari = \(viewport\) => \(\{ tag: viewport\.width === 390 \? \["@safari"\] : \[\] \}\);/, "en los dos anchos, solo el de 390");
+});
+
+test("los flujos de diciembre pasan también por Safari: Agenda, importar, seguros, plan, colchón, huchas, Hoy y nube", () => {
+  const { projects } = require("../playwright.config.cjs");
+  const lista = projects.find((p) => p.name === "safari").testMatch;
+  // Cuántas pruebas con la etiqueta puesta de verdad (en `tag:`, no en un comentario) tiene como mínimo cada fichero.
+  const minimo = {
+    "pv1-hoja-agenda": 4, "agenda-registrar": 2, "importar-todo-o-nada": 2, "importar-repetidos": 2, "pv8-seguro-incluido": 3, "pv9-deja-de-contar": 2, "plan-colchon": 2,
+    "nube-dos-versiones": 2, "pv7-acierto-mes": 1, "n170-fijar-dia": 1, "titulo-por-enlace": 1, "hoy-explicacion-columna": 1, "agenda-visible": 1, "plan-huchas": 1,
+  };
+  for (const [nombre, pruebas] of Object.entries(minimo)) {
+    assert.ok(lista.includes(`${nombre}.spec.cjs`), `falta ${nombre} en Safari`);
+    const etiquetas = read(`tests/${nombre}.spec.cjs`).match(/^\s*test\(.*\{ tag: [^}]*"@safari"/gm) || [];
+    assert.ok(etiquetas.length >= pruebas, `${nombre}: ${etiquetas.length} pruebas @safari, y son ${pruebas}`);
+  }
 });

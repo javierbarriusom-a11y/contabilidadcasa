@@ -20,7 +20,7 @@ const medir = (page) => page.evaluate(() => {
 });
 
 for (const tema of ["tabler", "v2"]) {
-  test(`abrir las explicaciones de Hoy no aplasta la cifra principal a ningún ancho (${tema})`, async ({ page }) => {
+  test(`abrir las explicaciones de Hoy no aplasta la cifra principal a ningún ancho (${tema})`, { tag: tema === "tabler" ? ["@safari"] : [] }, async ({ page }) => {
     test.setTimeout(60000);
     await page.goto(`/index.html?tema=${tema}#home`);
     const terminos = page.locator("#hoyV2 .hoy-v2-hero-head [data-que-es]");

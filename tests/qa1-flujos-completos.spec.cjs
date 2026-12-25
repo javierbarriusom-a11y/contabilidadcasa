@@ -16606,11 +16606,11 @@ test.describe("N61 · previsión en tres preguntas", () => {
   }
 });
 
-// N65 fase A (D-N75 a = opción 2, 5/12/2026): la Agenda de movimientos futuros, solo con ?agenda=1, en el sitio de «Lo que viene en 90 días».
-// Solo lectura: líneas con su día, por qué ese día y el saldo después; filtros y búsqueda. Sin la bandera, todo como siempre. Con la demo.
-test.describe("N65 · Agenda de movimientos futuros (?agenda=1)", () => {
+// N65 fase A (D-N75 a = opción 2, 5/12/2026): la Agenda de movimientos futuros; desde el 25/12/2026, siempre a la vista y encima de «Lo que viene en 90 días».
+// Líneas con su día, por qué ese día y el saldo después; filtros y búsqueda. Con la demo.
+test.describe("N65 · Agenda de movimientos futuros", () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-    test(`la agenda sustituye a «Lo que viene» solo con la bandera, despliega el porqué y filtra, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
+    test(`la agenda sale sin dirección especial y no quita «Lo que viene», despliega el porqué y filtra, a ${viewport.width} px`, enSafari(viewport), async ({ page }) => {
       test.setTimeout(120000);
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(String(error)));
@@ -16618,18 +16618,11 @@ test.describe("N65 · Agenda de movimientos futuros (?agenda=1)", () => {
       await page.goto("/index.html#plan");
       await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
 
-      // Sin la bandera: «Lo que viene en 90 días», como siempre, y ni rastro de la agenda.
       await page.reload();
       let v2 = await abrirPlanPrevision(page);
-      await expect(v2.locator(".prev-v2-viene")).toHaveCount(1, { timeout: 15000 });
-      await expect(v2.locator(".prev-v2-agenda")).toHaveCount(0);
-
-      // Con la bandera: la agenda en su sitio.
-      await page.goto("/index.html?agenda=1#plan");
-      v2 = await abrirPlanPrevision(page);
       const agenda = v2.locator(".prev-v2-agenda");
       await expect(agenda).toBeVisible({ timeout: 15000 });
-      await expect(v2.locator(".prev-v2-viene")).toHaveCount(0);
+      await expect(v2.locator(".prev-v2-viene")).toHaveCount(1);
       await expect(agenda.locator("#prevV2AgendaTitulo")).toHaveText("Agenda de movimientos futuros");
       await expect(agenda.locator(".prev-v2-agenda-frase")).toContainText("En los próximos 30 días entran");
 

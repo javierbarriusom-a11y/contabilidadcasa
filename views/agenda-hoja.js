@@ -132,7 +132,7 @@ function agendaImporteVer(caja) {
     campo.focus();
     return;
   }
-  const vista = previsionV2VistaPrevia([agendaImporteCambio(item, valor)], isoLocalDate(new Date()), { sincrono: true });
+  const vista = previsionV2VistaPrevia([agendaImporteCambio(item, valor)], isoLocalDate(new Date()), { sincrono: true, siempre: true });
   const resumen = caja.querySelector("[data-importe-resumen]");
   resumen.innerHTML = `<p><strong>Qué ocurrirá:</strong> «${escapeHtml(item.label)}» pasa de ${escapeHtml(money(datos.antes, true))} a ${escapeHtml(money(valor, true))}, solo en ${escapeHtml(agendaRegistrarMesTexto(datos.month))}.</p>
     ${vista.html}

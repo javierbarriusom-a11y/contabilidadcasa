@@ -32,8 +32,10 @@ test("V5-3 · operations-manual sigue en Versiones anteriores; reconciliation/da
 
 test("V5-3 · relegar no desconecta ninguno de los tres caminos que llevaban ahí", () => {
   // El hub de Actualizar sigue teniendo su tarjeta «Comprobar» y su siguiente paso sugerido.
-  assert.match(html, /data-home-nav="reconciliation"/);
-  assert.match(app, /target = "reconciliation"/);
+  // Desde el 25/12/2026 (aprobado por el propietario) los dos abren el Cierre actual; la Conciliación antigua sigue en Laboratorio.
+  assert.match(html, /e19-route-card--verify" type="button" data-home-nav="cierre"/);
+  assert.match(app, /target = "cierre"/);
+  assert.match(app.match(/const LABORATORIO_CATALOG = \[[\s\S]*?\n\];/)[0], /"reconciliation"/);
   // Las alertas siguen abriendo la auditoría cuando no declaran otro destino.
   assert.match(app, /button\.dataset\.alertTarget \|\| "data-audit"/);
   // Y las tres pantallas siguen existiendo y renderizándose.

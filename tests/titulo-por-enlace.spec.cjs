@@ -4,7 +4,7 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const RUTAS = ["plan", "cierre", "analisis", "ajustes", "patrimonio-resumen", "deuda-ruta", "registrar", "movements", "debt-liquidation-plan"];
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-  test(`abierta por enlace, cada pantalla empieza por el principio, a ${viewport.width} px`, async ({ page }) => {
+  test(`abierta por enlace, cada pantalla empieza por el principio, a ${viewport.width} px`, { tag: viewport.width === 390 ? ["@safari"] : [] }, async ({ page }) => {
     test.setTimeout(180000);
     await page.setViewportSize(viewport);
     for (const ruta of RUTAS) {

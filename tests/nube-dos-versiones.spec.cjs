@@ -307,7 +307,7 @@ for (const conflicto of [true, false]) {
 
 const ids = (page) => page.evaluate(() => customPlanningRows.map((r) => r.id).sort());
 
-test("el aviso dice qué hay solo en cada versión, y «Quedarme con la de este dispositivo» la publica sin borrar la de la nube", async ({ page }) => {
+test("el aviso dice qué hay solo en cada versión, y «Quedarme con la de este dispositivo» la publica sin borrar la de la nube", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(240000);
   const nube = await publicarOtroEquipo(page, await dosVersiones(page));
   await abrir(page, nube);
@@ -374,7 +374,7 @@ test("un guardado de este equipo con el aviso de cambios pendientes abierto no c
   await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "nueva"]);
 });
 
-test("lo que se cambia mientras llega la nube no se pierde: si la nube es la de siempre, se guarda encima sin preguntar", async ({ page }) => {
+test("lo que se cambia mientras llega la nube no se pierde: si la nube es la de siempre, se guarda encima sin preguntar", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(240000);
   await page.goto("/index.html#plan");
   await page.evaluate(() => localStorage.clear());

@@ -21,7 +21,7 @@ const llenar = (page) => page.evaluate(() => {
 });
 
 for (const [width, height] of [[390, 844], [1440, 900]]) {
-  test(`sin sitio no cambia nada y se dice junto al botón; con sitio, «Reintentar» importa una vez, a ${width} px`, async ({ page }) => {
+  test(`sin sitio no cambia nada y se dice junto al botón; con sitio, «Reintentar» importa una vez, a ${width} px`, { tag: width === 390 ? ["@safari"] : [] }, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const errores = [];
     page.on("pageerror", (e) => errores.push(e.message));
@@ -102,7 +102,7 @@ test("si ni siquiera se puede volver atrás, no se afirma que no haya cambiado n
   await expect(aviso.getByRole("button")).toHaveText(["Recargar"]);
 });
 
-test("sin almacén en el navegador se puede revisar, pero no importar", async ({ page }) => {
+test("sin almacén en el navegador se puede revisar, pero no importar", { tag: "@safari" }, async ({ page }) => {
   await page.addInitScript(() => { Storage.prototype.getItem = () => { throw new DOMException("denegado", "SecurityError"); }; Storage.prototype.setItem = () => { throw new DOMException("denegado", "SecurityError"); }; });
   await revisar(page);
   const pantalla = page.locator("#importarV2");
@@ -186,7 +186,7 @@ test("cambiar las filas con el aviso abierto devuelve el botón normal con sus b
   await expect(page.locator("[data-imp-v2-importar]")).toBeDisabled();
 });
 
-test("si falla el guardado, las respuestas de «¿Ya los tienes?» y «Guardar solo uno» se conservan; al cambiarlas vuelve el botón normal", async ({ page }) => {
+test("si falla el guardado, las respuestas de «¿Ya los tienes?» y «Guardar solo uno» se conservan; al cambiarlas vuelve el botón normal", { tag: "@safari" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await revisar(page);
   const fila = "12/12/2026;CAFETERIA FICTICIA;-3,20\n";

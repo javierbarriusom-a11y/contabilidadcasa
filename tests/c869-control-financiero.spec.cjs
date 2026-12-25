@@ -2,7 +2,7 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 
 // #869 (19/12/2026): «Control financiero» como destino propio, desde la entrada limpia SIN parámetros (sin V3, Agenda ni Tabler), sobre el
 // panel de #866. Datos de la demo (ficticios). Comprueba el acceso a un toque, el foco y el título, el selector de mes al ir a editar y
-// volver, la recarga, Atrás, las cifras ocultas, la barra del móvil sin cortes y que, sin Agenda, el botón lleva a la previsión.
+// volver, la recarga, Atrás, las cifras ocultas, la barra del móvil sin cortes y que el botón lleva a la Agenda, siempre a la vista desde el 25/12/2026.
 for (const width of [390, 1280]) {
   test(`Control financiero desde la entrada limpia a ${width} px`, async ({ page }) => {
     test.setTimeout(150000);
@@ -31,7 +31,7 @@ for (const width of [390, 1280]) {
     const panel = page.locator(".control-cuentas");
     await expect(panel).toContainText("Seguimiento mensual");
     await expect(panel.locator(".agenda-saldos dt").first()).toBeVisible();
-    await expect(panel.locator("[data-control-agenda]")).toHaveText("Ver la previsión");
+    await expect(panel.locator("[data-control-agenda]")).toHaveText("Revisar fechas en Agenda");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     // Cambiar de mes, ir a editar y volver: el mes se conserva.
@@ -43,10 +43,10 @@ for (const width of [390, 1280]) {
     await expect(page).toHaveURL(/#control-cuentas$/);
     await expect(panel.locator("select")).toHaveValue(mes);
 
-    // Sin Agenda, el botón lleva a Plan › Previsión.
+    // El botón lleva a la Agenda, en Plan › Previsión, con el foco en su título.
     await panel.locator("[data-control-agenda]").click();
     await expect(page).toHaveURL(/#plan$/);
-    await expect(page.locator("#planPrevisionV2")).toBeVisible();
+    await expect(page.locator("#prevV2AgendaTitulo")).toBeFocused();
     await page.goBack();
     await expect(page).toHaveURL(/#control-cuentas$/);
 
@@ -74,4 +74,5 @@ test("con el clásico guardado, la ruta directa sigue funcionando", async ({ pag
   test.setTimeout(90000);
   await page.goto("/index.html?tema=clasico#control-cuentas");
   await expect(page.locator(".control-cuentas")).toContainText("Seguimiento mensual");
+  await expect(page.locator("[data-control-agenda]")).toHaveText("Ver la previsión"); // en el clásico no hay Agenda
 });

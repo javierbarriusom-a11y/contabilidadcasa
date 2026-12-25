@@ -20,7 +20,7 @@ async function abrir(page, { ancho = 390, huchas = HUCHAS, query = "", hash = "#
 }
 
 for (const ancho of [390, 1440]) {
-  test(`«Ver Huchas» abre Plan con las mismas huchas, y se gestionan donde siempre, a ${ancho} px`, async ({ page }) => {
+  test(`«Ver Huchas» abre Plan con las mismas huchas, y se gestionan donde siempre, a ${ancho} px`, { tag: ancho === 390 ? ["@safari"] : [] }, async ({ page }) => {
     const errores = await abrir(page, { ancho });
     const semana = page.locator("#estadoSemanaRoot");
     await expect(semana).toContainText("Viaje ejemplo");

@@ -2437,7 +2437,7 @@ function previsionV2LibroDeshacer(id) {
 }
 
 function previsionV2LibroHtml() {
-  const lista = previsionV2LibroLeer().filter((e) => previsionV2V3() || e.plan);
+  const lista = previsionV2LibroLeer().filter((e) => previsionV2V3() || e.plan || e.ocurrencia); // los de la Agenda se deshacen aquí aunque no haya ?v3=1
   if (!lista.length) return ""; // sin ajustes no ocupa sitio
   const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   const mes = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "short", year: "numeric" });
@@ -2972,7 +2972,7 @@ function previsionV2DiaHtml(ctx, date) {
     tramoResumen = `<p class="e19-kpi-note">Desde el ${escapeHtml(previsionV2Fecha(desde, today))}: entran ${escapeHtml(money(entra))} y salen ${escapeHtml(money(sale))}.</p>`;
   }
   const volver = previsionV2Dia.fijado && !esBajo ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-soltar>Volver al punto más bajo</button>` : "";
-  // N145 (14/12/2026, solo con ?v3=1 y ?agenda=1): el puente inverso de «Ver ese día en el gráfico»: de este día a su sitio en la Agenda.
+  // N145 (14/12/2026, solo con ?v3=1): el puente inverso de «Ver ese día en el gráfico»: de este día a su sitio en la Agenda.
   const aAgenda = previsionV2V3() && previsionV2AgendaActiva() ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-agenda="${escapeHtml(date)}">${esBajo ? "Qué lo causa, en la agenda" : "Qué pasa ese día, en la agenda"}</button>` : "";
   return `<aside class="prev-v2-dia" aria-labelledby="prevV2DiaTitulo">
     <p class="e19-eyebrow">${esBajo ? "Día seleccionado · el más bajo" : "Día seleccionado"}</p>
@@ -3254,10 +3254,10 @@ function previsionV2LoQueVieneHtml({ hitos: datos, today }) {
 }
 
 // ---- N65 fase A · Agenda de movimientos futuros (D-N75 a = opción 2, 5/12/2026) ----------------------------------------------
-// Solo con `?agenda=1` en la dirección: sin la bandera, la Previsión es exactamente la de siempre (con «Lo que viene en 90 días»).
-// Con ella, la Agenda ocupa el sitio de «Lo que viene»: cada cobro y pago de la ventana con su día, por qué ese día, su certeza y el
-// saldo después. Solo lectura: el cálculo es canonical-ocurrencias.js sobre las mismas filas del gráfico, y no guarda nada (la
-// ventana y los filtros duran hasta recargar). Cambiar una fecha o un importe desde aquí es la fase B
+// Siempre a la vista desde el 25/12/2026, con sus tres acciones «solo esta vez»; lo demás que sigue en prueba dentro de ella pide `?v3=1`.
+// Va encima de «Lo que viene», sin quitarlo: cada cobro y pago de la ventana con su día, por qué ese día, su certeza y el
+// saldo después. El cálculo es canonical-ocurrencias.js sobre las mismas filas del gráfico, y no guarda nada (la
+// ventana y los filtros duran hasta recargar). Lo que se guarda lo hacen las acciones de cada movimiento
 // (docs/PROPUESTA_PREVISIONES_AGENDA_2026-12-05_N65-N74.md §4).
 
 const PREVISION_V2_AGENDA_MAX = 60; // líneas pintadas como mucho; el resto se afina con los filtros
@@ -3266,11 +3266,8 @@ let previsionV2AgendaDiaDestino = ""; // N145: el día de la lista que se señal
 let previsionV2AgendaUltimo = null; // { rows, today, floor } de la última vez que se pintó, para repintar solo la lista al buscar
 
 function previsionV2AgendaActiva() {
-  try {
-    return new URLSearchParams(globalThis.location?.search || "").get("agenda") === "1" && Boolean(globalThis.FinanceCanonicalOcurrencias);
-  } catch {
-    return false;
-  }
+  // Siempre a la vista desde el 25/12/2026 (aprobado por el hogar); antes, solo con ?agenda=1. Lo que sigue en prueba dentro de ella pide ?v3=1.
+  return globalThis.document?.documentElement?.dataset?.tema === "v2" && Boolean(globalThis.FinanceCanonicalOcurrencias);
 }
 
 function previsionV2AgendaDatos() {
@@ -3422,7 +3419,7 @@ function previsionV2AgendaFijarDiaHtml(item, historia) {
 }
 
 function agendaFechaHabilitada() {
-  return previsionV2V3() && globalThis.document?.documentElement?.dataset?.tabler === "1"
+  return globalThis.document?.documentElement?.dataset?.tema === "v2"
     && typeof answerOcurrencia === "function" && typeof loadOcurrenciaFechas === "function";
 }
 
@@ -3454,9 +3451,38 @@ function agendaFechaLibro() {
       <button type="button" class="e19-btn e19-btn-secondary" data-fecha-accion="volver">Volver a la fecha del plan</button>
       <p role="status"></p></li>`;
   }).filter(Boolean);
-  return `<details class="agenda-fecha agenda-fecha-libro"><summary>Ajustes de fecha activos (${filas.length})</summary>
+  return `<details class="agenda-fecha agenda-fecha-libro"${filas.length ? "" : " hidden"}><summary>Ajustes de fecha activos (${filas.length})</summary>
     <p>${filas.length ? "Último ajuste por partida y mes, incluidos los que quedan fuera de los filtros." : "No tienes cambios de fecha activos."}</p>
     ${filas.length ? `<ul>${filas.join("")}</ul>` : ""}</details>${typeof agendaImporteLibroHtml === "function" ? agendaImporteLibroHtml() : ""}`;
+}
+
+/**
+ * Qué avisar al mover la fecha: el total contra el suelo y la cuenta corriente contra su mínimo (la reserva operativa de Ajustes; sin ella no se mira).
+ * Solo se miran los días que cambian, entre la fecha de antes y la nueva (el último cierra igual y no cuenta): comparar el punto más bajo de los 12 meses callaba un hueco cercano si más
+ * adelante había otro peor. Avisa si lo más bajo de ese tramo empeora y queda por debajo; menos de 1 € no, porque las cifras van sin céntimos.
+ */
+function agendaFechaBajoSuelo({ serie, kind, from, to }) {
+  const rows = llegaraTardeFilas();
+  const today = isoLocalDate(new Date());
+  const tipo = kind === "income" ? "income" : "outflow";
+  const evento = rows.find((row) => row.date === from)?.events?.find((e) => e.serie === serie && e.kind === tipo);
+  if (!evento) return "";
+  const [desde, hasta] = from < to ? [from, to] : [to, from];
+  const medir = (filas) => previsionV2VistaMedir(filas.filter((row) => row.date >= desde && row.date < hasta), today);
+  const antes = medir(rows);
+  const despues = medir(globalThis.FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to, amount: evento.amount, kind: tipo, accountId: evento.accountId }));
+  if (!antes || !despues) return "";
+  const oculto = globalThis.FinanceOcultarCifras?.activo?.(); // con el ojo, sin cifras
+  const frase = (sujeto, cual, minimo, a, d) => {
+    if (minimo - d.low < 1 || d.low >= a.low - 1) return "";
+    return oculto ? `${sujeto} por debajo de ${cual}.` : `${sujeto} ${money(minimo - d.low)} por debajo de ${cual} de ${money(minimo)} el ${previsionV2Fecha(d.lowDate, today)}.`;
+  };
+  const suelo = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
+  const minimoCuenta = previsionV2SueloCuenta();
+  return [
+    frase("Quedaría", "vuestro suelo", suelo, antes, despues),
+    minimoCuenta && antes.check && despues.check ? frase("La cuenta corriente quedaría", "su mínimo", minimoCuenta, antes.check, despues.check) : "",
+  ].filter(Boolean).join(" ");
 }
 
 function agendaFechaReiniciar(caja) {
@@ -3501,8 +3527,15 @@ function agendaFechaClick(boton) {
     }
     if (boton.dataset.revisada !== fecha) {
       aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}${check.otroMes ? ` Sigue contando en ${agendaRegistrarMesTexto(mes)}.` : ""} ${globalThis.FinanceOcultarCifras?.activo?.() ? "" : llegaraTardeMinimoTexto({ seriesKey: serie, kind: item.kind, expectedDate: date }, fecha, isoLocalDate(new Date()))}`;
+      const bajo = agendaFechaBajoSuelo({ serie, kind: item.kind, from: date, to: fecha });
+      if (bajo) { // en su propia línea: dentro del párrafo se perdía
+        const linea = document.createElement("strong");
+        linea.className = "agenda-fecha-bajo";
+        linea.textContent = bajo;
+        aviso.append(" ", linea);
+      }
       boton.dataset.revisada = fecha;
-      boton.textContent = "Confirmar cambio";
+      boton.textContent = !bajo ? "Confirmar cambio" : bajo.startsWith("La cuenta") ? "Confirmar aunque baje del mínimo" : "Confirmar aunque baje del suelo";
       return;
     }
   }
@@ -3513,13 +3546,15 @@ function agendaFechaClick(boton) {
     aviso.textContent = `La fecha del plan era el ${displayShortDate(original)} y ya ha pasado. Si vuelves a ella, la previsión puede dejar de contar este movimiento aunque no haya llegado.`;
     return;
   }
-  const resultado = answerOcurrencia({ item, respuesta: volver ? "deshacer" : "mover", fecha, margen });
+  // «Deshacer», en el aviso, devuelve el foco a la línea del movimiento, como en «Registrar».
+  const resultado = answerOcurrencia({ item, respuesta: volver ? "deshacer" : "mover", fecha, margen, alDeshacer: () => agendaRegistrarEnfocar(`${serie}|${mes}`) });
   if (!resultado.ok) {
     aviso.textContent = resultado.motivo === "solo-lectura" ? "Estás en solo lectura desde Laboratorio: no se ha guardado nada." : "No se pudo actualizar la partida. Revisa la fecha y vuelve a intentarlo.";
     return;
   }
   const libro = qs("planPrevisionV2")?.querySelector(".agenda-fecha-libro");
   if (libro) {
+    libro.hidden = false; // al volver a la fecha del plan puede quedar vacía: aquí se ve que ya no hay ninguna
     libro.open = true;
     libro.querySelector("summary").focus();
   }
@@ -3537,12 +3572,11 @@ function agendaHojaHtml(item, today) {
 }
 
 function agendaHojaCargar() {
-  loadChunkSrc("views/agenda-hoja.js?v=20261224pv1").then(() => attachAgendaHoja(qs("planPrevisionV2"))).catch(() => {}); // sin él, lo demás sigue igual; se reintenta al repintar
+  loadChunkSrc("views/agenda-hoja.js?v=20261225visible").then(() => attachAgendaHoja(qs("planPrevisionV2"))).catch(() => {}); // sin él, lo demás sigue igual; se reintenta al repintar
 }
 
 function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   const abierta = previsionV2Agenda.abierta === item.id;
-  const piloto = previsionV2V3() && globalThis.document?.documentElement?.dataset?.tabler === "1";
   const cuenta = item.accountId === "checking" ? "Corriente" : item.accountId === "savings" ? "Ahorro" : "";
   const ingreso = item.kind === "income";
   const historia = previsionV2AgendaHistoria(item, today);
@@ -3569,7 +3603,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
         <span class="prev-v2-agenda-cifras"><strong class="prev-v2-agenda-importe${ingreso ? " is-pos" : ""}">${ingreso ? "+" : "−"}${escapeHtml(money(item.amount))}</strong><small>saldo ${escapeHtml(previsionV2Saldo(item.saldoDespues, item.date, today))}</small></span>
       </button>
       <div class="prev-v2-agenda-detalle" id="${detalleId}"${abierta ? "" : " hidden"}>
-        ${piloto && cuenta ? `<p class="agenda-cuenta-plan"><strong>Cuenta del plan · ${cuenta}</strong> Categoría de la previsión, sin identificar la cuenta bancaria.</p>` : ""}
+        ${agendaFechaHabilitada() && cuenta ? `<p class="agenda-cuenta-plan"><strong>Cuenta del plan · ${cuenta}</strong> Categoría de la previsión, sin identificar la cuenta bancaria.</p>` : ""}
         <p><strong>Por qué ese día:</strong> ${escapeHtml(item.porQue)}.</p>
         ${previsionV2AgendaHistoriaHtml(item, historia, today)}
         ${previsionV2AgendaNaturalezaHtml(historia.naturaleza)}
@@ -3627,7 +3661,7 @@ function previsionV2AgendaListaHtml() {
 }
 
 /**
- * N96 (15/12/2026, con ?v3=1 y ?agenda=1): las metas con fecha que caen en la ventana de la Agenda, como HITOS aparte. No son salidas
+ * N96 (15/12/2026, con ?v3=1): las metas con fecha que caen en la ventana de la Agenda, como HITOS aparte. No son salidas
  * de caja (el dinero de una meta ya se ahorró o no): no suman en «entra/sale» ni cambian ningún «saldo después». Solo lee.
  */
 /**
@@ -3755,7 +3789,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
   const filtros = `<div class="prev-v2-opcion"><span class="prev-v2-comparar-titulo" id="prevV2AgendaFiltros">Solo</span><div class="registrar-mes-filters" role="group" aria-labelledby="prevV2AgendaFiltros">${interruptor("revisar", previsionV2Agenda.revisar, `Día estimado (${estimados})`)}${interruptor("grandes", previsionV2Agenda.grandes, `Desde ${money(previsionV2Umbral())}`)}</div></div>`;
   const busca = `<div class="prev-v2-agenda-busca"><label for="prevV2AgendaBusca">Buscar por nombre</label><input type="search" id="prevV2AgendaBusca" data-prevision-v2-agenda-busca value="${escapeHtml(previsionV2Agenda.busca)}" autocomplete="off" /></div>`;
   return `<section class="e19-card prev-v2-agenda" aria-labelledby="prevV2AgendaTitulo">
-    <p class="e19-eyebrow">${agendaFechaHabilitada() ? "Ajustes de fecha" : "En prueba · solo lectura"}</p>
+    <p class="e19-eyebrow">${agendaFechaHabilitada() ? "Próximos cobros y pagos" : "Solo lectura"}</p>
     <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo">Agenda de movimientos futuros</p>
     <p class="prev-v2-agenda-frase">${escapeHtml(frase)}</p>
     ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
@@ -3764,7 +3798,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
     <div class="prev-v2-agenda-controles">${ventanas}${tipos}${filtros}${busca}</div>
     <div class="prev-v2-agenda-lista" aria-live="polite">${previsionV2AgendaListaHtml()}</div>
     ${previsionV2AgendaMetasHtml({ O, datos, today })}
-    ${datos.traspasos ? `<p class="e19-kpi-note">No salen ${datos.traspasos === 1 ? "un traspaso" : `${datos.traspasos} traspasos`} entre vuestras cuentas: no cambian el total.</p>` : ""}
+    ${datos.traspasos ? `<p class="e19-kpi-note">${datos.traspasos === 1 ? "No sale un traspaso entre vuestras cuentas: no cambia" : `No salen ${datos.traspasos} traspasos entre vuestras cuentas: no cambian`} el total.</p>` : ""}
     <p class="e19-kpi-note">${agendaFechaHabilitada() ? "Al confirmar un ajuste individual, solo cambia ese movimiento de ese mes." : "Son las mismas cifras del gráfico: la agenda no cambia la previsión."} Tocad una línea para ver por qué ese día.</p>
   </section>`;
 }
@@ -5148,7 +5182,6 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     : previsionV2Prueba(previsionV2Escenario, rows, today, tramo.at(-1).date, floor);
   const hitos = previsionV2Hitos(tramo, today);
   const agendaActiva = previsionV2AgendaActiva();
-  const mostrarResumen90 = !agendaActiva || (previsionV2V3() && globalThis.document?.documentElement?.dataset?.tabler === "1");
   const rango = horizonte.id === "3m" ? previsionV2Rango(rows, today) : null; // FX-10 PR-3
   previsionV2Ultimo = { tramo, puntos, today, floor, horizonte, prueba, rows, rango };
   const cambios = previsionV2Cambios({ rows, tramo, today, horizonte });
@@ -5191,7 +5224,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2PorRevisarHtml({ rows, today, floor })}
     ${globalThis.FinanceColaFechas?.html({ rows, today, floor }) || "" /* PV-6 (views/cola-fechas.js), solo con ?v3=1 */}
     ${agendaActiva ? previsionV2AgendaHtml({ rows, today, floor }) : ""}
-    ${mostrarResumen90 ? previsionV2LoQueVieneHtml({ hitos, today }) : ""}
+    ${previsionV2LoQueVieneHtml({ hitos, today })}
     </section>
     ${pregunta("PorQue", "¿Por qué ha cambiado?", porQue)}
     ${pregunta("MeFio", "¿Me fío?", `${meFio}${acierto}
@@ -5791,7 +5824,7 @@ function previsionV2Init() {
     qs("prevV2Guardado")?.focus();
   });
   if (typeof attachAgendaRegistrar === "function") attachAgendaRegistrar(box); // PV-3: «Registrar» en la línea de la Agenda
-  box?.addEventListener("input", previsionV2AgendaInput); // N65 fase A: buscar en la Agenda (solo con ?agenda=1)
+  box?.addEventListener("input", previsionV2AgendaInput); // N65 fase A: buscar en la Agenda
   box?.addEventListener("click", (event) => {
     if (previsionV2AgendaClick(event)) return; // N65 fase A
     if (previsionV2ApartarClick(event)) return;
