@@ -11,6 +11,12 @@
 (function exposeFinanceNovedades(root) {
   const NOVEDADES = [
     {
+      id: "2026-12-25-pestana-agenda",
+      fecha: "2026-12-25",
+      texto: "Plan tiene una pestaña nueva, «Agenda»: cada cobro y cada pago, con su día. Desde Hoy, con «Ver la agenda».",
+      href: "#plan",
+    },
+    {
       id: "2026-12-14-me-lo-puedo-permitir",
       fecha: "2026-12-14",
       texto: "Hoy: «¿Me lo puedo permitir?» bajo la cifra. Un importe y una fecha, y os dice si llegáis sin bajar del suelo y, si no, qué mover.",

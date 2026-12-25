@@ -121,6 +121,7 @@ async function abrirAgenda(page) {
   await page.reload();
   await page.locator('[data-plan-tab="prevision"]').click();
   await abrirHerramientasPrevision(page);
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.evaluate(() => {
     const fecha = addMonths(new Date(), 1);
     customPlanningRows.push({ id: "e2e-n75-obra", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Obra ficticia", monthKey: monthKey(fecha), plannedValue: 1234567.89 });
@@ -231,6 +232,7 @@ async function abrirCola(page) {
   await page.reload();
   await page.locator('[data-plan-tab="prevision"]').click();
   await abrirHerramientasPrevision(page);
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.evaluate((serie) => {
     const fecha = addMonths(new Date(), 1);
     customPlanningRows.push({ id: serie.split("|")[1], custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Matrícula ficticia", monthKey: monthKey(fecha), plannedValue: 2345678.91 });

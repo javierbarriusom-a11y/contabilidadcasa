@@ -2860,6 +2860,11 @@
     flex-wrap: wrap;
     row-gap: 4px;
   }
+  /* Con «Agenda» (25/12/2026), las cuatro de Plan caben en la primera línea a 390 px y las tres pantallas van en la segunda. */
+  :root[data-tema="v2"] #plan.plan-v2-on #planTabs .e19-registrar-tab {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
   :root[data-tema="v2"] #plan.plan-v2-on #planTabs [data-e17-target="presupuesto-mes"] {
     margin-left: 0;
     border-left: 0;
@@ -4062,6 +4067,43 @@
    mapa de pagos siguieron a la vista debajo hasta N61 (D-N72, 4/12/2026): desde entonces van en «Más herramientas de previsión»,
    plegado y a un toque, que se abre solo si el plan B salta (no se retiran: los mismos enlaces llevan a ellos). El puente de WP-43 (8/11/2026,
    decisión del hogar: «sí, mueve el puente del 31/12 a «Por qué»») no se esconde: se pinta dentro de la hoja «Por qué» de C2. */
+/* Plan › Agenda (25/12/2026): la pinta Previsión en el mismo panel, con las mismas cifras, y cada pestaña enseña su parte. */
+:root[data-tema="v2"] [data-plan-vista="agenda"] .e19-plan-prevision > :not(#planPrevisionV2, #planAgendaVacia),
+:root[data-tema="v2"] [data-plan-vista="agenda"] #planPrevisionV2 > :not(.prev-v2-parte-agenda),
+:root[data-tema="v2"] #planPrevisionV2:not([hidden]) ~ #planAgendaVacia,
+:root[data-tema="v2"] [data-plan-vista]:not([data-plan-vista="agenda"]) .prev-v2-parte-agenda {
+  display: none;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-enlace {
+  margin: 0;
+  text-align: left;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-filtros > div {
+  display: grid;
+  gap: 8px;
+}
+
+:root[data-tema="v2"] .prev-v2-agenda-filtros > summary {
+  min-height: 44px;
+  padding-block: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (min-width: 641px) {
+  :root[data-tema="v2"] .prev-v2-agenda-filtros > summary {
+    display: none;
+  }
+}
+
+:root[data-tema="v2"] .prev-v2-parte-agenda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
 :root[data-tema="v2"] .e19-plan-prevision.prevision-v2-on > .section-title,
 :root[data-tema="v2"] .e19-plan-prevision.prevision-v2-on > .plan-prevision-table-wrap,
 :root[data-tema="v2"] .e19-plan-prevision.prevision-v2-on > #planPrevisionMilestones,
@@ -5828,6 +5870,19 @@
 
 :root[data-tema="v2"] .hoy-v2-permitir {
   justify-self: start;
+}
+
+/* «¿Me lo puedo permitir?» y «Ver la agenda» (25/12/2026), en la misma línea también a 390 px. */
+:root[data-tema="v2"] .hoy-v2-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+@media (max-width: 640px) {
+  :root[data-tema="v2"] .hoy-v2-atajos .hoy-v2-link {
+    min-height: 44px;
+  }
 }
 
 /* UND-06 (22/11/2026; activo desde el 7/12): el indicador de cada área de Hoy. Número en tinta sobre gris; en rojo solo lo que rompe

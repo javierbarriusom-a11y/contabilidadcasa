@@ -34,10 +34,10 @@ function sectionHtml(id) {
   return html.slice(match.index, html.indexOf("</section>", match.index));
 }
 
-test("la franja de Plan añade Presupuesto, Esta semana y Partidas como enlaces a pantallas, tras sus tres pestañas internas", () => {
+test("la franja de Plan añade Presupuesto, Esta semana y Partidas como enlaces a pantallas, tras sus cuatro pestañas internas", () => {
   const strip = navAfter('id="planTabs"');
   const labels = [...strip.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((match) => match[1]);
-  assert.deepEqual(labels, ["Mes", "Previsión", "Ahorro y objetivos", "Presupuesto", "Esta semana", "Partidas"]);
+  assert.deepEqual(labels, ["Mes", "Agenda", "Previsión", "Ahorro y objetivos", "Presupuesto", "Esta semana", "Partidas"]);
   for (const id of SIBLINGS) {
     const button = strip.match(new RegExp(`<button[^>]*data-e17-target="${id}"[^>]*>`));
     assert.ok(button, `falta el enlace a ${id}`);

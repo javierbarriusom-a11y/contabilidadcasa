@@ -177,6 +177,12 @@ bajo el suelo o la cuenta corriente bajo su mínimo, con la misma función (`age
 y qué día, con la frase de «Cambiar importe», aunque el total siga sobre el suelo. Sin reserva puesta no hay mínimo y no avisa.
 Los dos avisos miran los días que cambian: comparar el punto más bajo del año callaba un hueco cercano si después había otro peor.
 
+**25/12 · La Agenda tiene su propia pestaña en Plan.** El propietario preguntó dos veces dónde estaba: Plan se abre en «Mes» y la Agenda quedaba a unos
+1.800 px dentro de Previsión. Ahora hay pestaña «Agenda» (con «Fechas por confirmar» dentro), «Ver la agenda» en Hoy, resultado propio en el buscador y un
+enlace en Previsión, que se acorta 883 px a 390 px. Son la misma Agenda y la misma cola: cambia el sitio, no los datos ni las acciones. «Lo que viene en 90 días»
+sigue en Previsión. En el móvil, los filtros van plegados («Filtrar y buscar») y dicen si hay uno puesto. Con `?tema=clasico` no hay pestaña.
+Pruebas: `tests/pestana-agenda.spec.cjs`. **Publicarla exige la aprobación visual del propietario.**
+
 **25/12 · La Agenda se ve siempre en Plan › Previsión.** Aprobado por el propietario construirla; publicarla, con sus capturas. Sin `?agenda=1`, `?v3=1`
 ni Tabler: lista de cobros y pagos con «Mover fecha», «Cambiar importe» y «Registrar». «Lo que viene en 90 días», que con la bandera desaparecía, sigue
 debajo. Siguen en prueba (`?v3=1`): saldos al cierre de cada día, fiabilidad, naturaleza, metas, confianza, fijar el día de toda la serie y el salto desde

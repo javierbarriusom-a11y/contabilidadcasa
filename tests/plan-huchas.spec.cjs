@@ -70,7 +70,7 @@ test("sin huchas lo dice y lleva a crear una; verlas no guarda nada ni toca los 
 
 test("en la Agenda, «Ver huchas» enseña la meta de la que habla", async ({ page }) => {
   const errores = await abrir(page, { query: "?v3=1&agenda=1", hash: "#plan" });
-  await page.locator('[data-plan-tab="prevision"]').click();
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
   await expect(page.locator("[data-agenda-metas]")).toContainText("faltan");
   await page.getByRole("button", { name: "Ver huchas", exact: true }).click();

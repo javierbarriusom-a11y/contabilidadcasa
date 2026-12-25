@@ -51,6 +51,12 @@
       "mas": 1,
       "que": "Plan › Ahorro y objetivos: «Huchas», solo para verlas",
       "porque": "El propietario lo aprobó el 25/12/2026: las huchas con fecha y aportaciones solo se veían en una pantalla antigua, y «Ver Huchas» no podía llevar a Plan sin perderlas de vista. No sustituye a nada: se siguen gestionando donde estaban."
+    },
+    {
+      "fecha": "2026-12-25",
+      "mas": 1,
+      "que": "Plan › Agenda: el título de la pantalla («Plan»), contado una vez más por ser pestaña nueva",
+      "porque": "El propietario pidió la pestaña el 25/12/2026: no encontraba la Agenda, que quedaba al final de Previsión. No entra ningún titular ni bloque nuevo: la Agenda y «Fechas por confirmar» se mudan, y Previsión se acorta."
     }
   ],
   "rutas": {
@@ -63,6 +69,7 @@
     "#movements": 2,
     "#plan": 3,
     "#plan › mes": 3,
+    "#plan › agenda": 1,
     "#plan › prevision": 1,
     "#plan › ahorro": 5,
     "#plan › presupuesto-mes": 2,
@@ -94,7 +101,8 @@
     "#movements": 2,
     "#plan": 2,
     "#plan › mes": 2,
-    "#plan › prevision": 7,
+    "#plan › agenda": 3,
+    "#plan › prevision": 6,
     "#plan › ahorro": 2,
     "#plan › presupuesto-mes": 2,
     "#plan › estado-semana": 2,

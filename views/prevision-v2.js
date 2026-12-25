@@ -3773,6 +3773,12 @@ function previsionV2AgendaCierres(rows, datos, today) {
   </details>`;
 }
 
+// En el móvil, los filtros van plegados para que los primeros pagos se vean al entrar; en pantallas anchas, siempre a la vista. Un filtro puesto no se esconde.
+let agendaFiltrosElegido = null; // lo que haya abierto o cerrado el hogar, hasta recargar
+const agendaFiltrosPuestos = () => previsionV2Agenda.tipo !== "todo" || previsionV2Agenda.revisar || previsionV2Agenda.grandes || Boolean(previsionV2Agenda.busca);
+const agendaFiltrosAncho = () => globalThis.matchMedia?.("(min-width: 641px)")?.matches !== false;
+const agendaFiltrosAbiertos = () => agendaFiltrosAncho() || (agendaFiltrosElegido ?? agendaFiltrosPuestos());
+
 function previsionV2AgendaHtml({ rows, today, floor }) {
   previsionV2AgendaUltimo = { rows, today, floor };
   if (agendaFechaHabilitada()) agendaHojaCargar();
@@ -3796,7 +3802,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
     ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
     ${previsionV2AgendaCierres(rows, datos, today)}
     ${agendaFechaHabilitada() ? agendaFechaLibro() : ""}
-    <div class="prev-v2-agenda-controles">${ventanas}${tipos}${filtros}${busca}</div>
+    <div class="prev-v2-agenda-controles">${ventanas}<details class="prev-v2-agenda-filtros" data-agenda-filtros${agendaFiltrosAbiertos() ? " open" : ""}><summary>Filtrar y buscar${agendaFiltrosPuestos() ? " · con filtro" : ""}</summary><div>${tipos}${filtros}${busca}</div></details></div>
     <div class="prev-v2-agenda-lista" aria-live="polite">${previsionV2AgendaListaHtml()}</div>
     ${previsionV2AgendaMetasHtml({ O, datos, today })}
     ${datos.traspasos ? `<p class="e19-kpi-note">${datos.traspasos === 1 ? "No sale un traspaso entre vuestras cuentas: no cambia" : `No salen ${datos.traspasos} traspasos entre vuestras cuentas: no cambian`} el total.</p>` : ""}
@@ -3886,6 +3892,7 @@ function previsionV2AgendaClick(event) {
     const ventana = previsionV2AgendaVentanaPara(hasta);
     previsionV2Agenda = { ...previsionV2Agenda, dias: ventana, tipo: "todo", revisar: false, grandes: false, busca: "", abierta: "", resalta: fecha };
     globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    setPlanTab("agenda");
     previsionV2Render();
     const caja = qs("planPrevisionV2");
     const destino = caja?.querySelector("[data-agenda-dia-resaltado] .prev-v2-agenda-linea") || caja?.querySelector("[data-agenda-dia-nada]") || caja?.querySelector(".prev-v2-agenda");
@@ -3899,6 +3906,7 @@ function previsionV2AgendaClick(event) {
   const dia = event.target.closest("[data-prevision-v2-agenda-dia]");
   if (dia) {
     previsionV2Dia = { date: dia.dataset.previsionV2AgendaDia, fijado: true };
+    setPlanTab("prevision"); // el gráfico está en la otra pestaña
     previsionV2PintaDia();
     if (box) previsionV2CursorAlDia(box);
     const grafico = box?.querySelector(".prev-v2-card");
@@ -5237,8 +5245,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
     ${previsionV2PorRevisarHtml({ rows, today, floor })}
-    ${globalThis.FinanceColaFechas?.html({ rows, today, floor }) || "" /* PV-6 (views/cola-fechas.js), plegada */}
-    ${agendaActiva ? previsionV2AgendaHtml({ rows, today, floor }) : ""}
+    ${agendaActiva ? `<p class="prev-v2-agenda-enlace"><button type="button" class="hoy-v2-link" data-plan-agenda-ver>Ver la agenda de cobros y pagos ›</button></p>` : ""}
     ${previsionV2LoQueVieneHtml({ hitos, today })}
     </section>
     ${pregunta("PorQue", "¿Por qué ha cambiado?", porQue)}
@@ -5246,7 +5253,30 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
       <p class="e19-kpi-note prev-v2-calidad"><button type="button" class="hoy-v2-link" data-prevision-v2-nav="prevision">Rango probable, calidad del dato y acierto de la caja</button></p>`)}
     <p class="prev-v2-mas">
       <button type="button" class="hoy-v2-link" data-prevision-v2-detalle>Ver todo el detalle</button>
-    </p>`;
+    </p>
+    ${agendaActiva ? `<div class="prev-v2-parte-agenda">
+      ${globalThis.FinanceColaFechas?.html({ rows, today, floor }) || "" /* PV-6 (views/cola-fechas.js), plegada */}
+      ${previsionV2AgendaHtml({ rows, today, floor })}
+    </div>` : ""}`;
+}
+
+/** La pestaña Agenda no existe en «Ver todo el detalle» (la tabla de siempre): al pedirla se vuelve a la previsión nueva. */
+function previsionV2SalirDetalle() {
+  if (!previsionV2Detalle) return;
+  previsionV2Detalle = false;
+  previsionV2Render();
+}
+
+/** Plan › Agenda desde cualquier sitio (Hoy, Previsión, Control), con el foco en su título. */
+function planAgendaVer() {
+  if (qs("plan")?.hidden) {
+    history.pushState(null, "", "#plan");
+    setActiveView("plan");
+  }
+  setPlanTab("agenda");
+  const titulo = qs("prevV2AgendaTitulo");
+  titulo?.focus({ preventScroll: true });
+  qs("planTabs")?.scrollIntoView({ block: "nearest" });
 }
 
 // N61 · «Más herramientas de previsión»: con la v2 pintada, el plan B (WP-38) y el mapa anual de pagos grandes (WP-49) entran en un
@@ -5752,7 +5782,7 @@ function previsionControlInit() {
           return;
         }
         previsionV2Detalle = false;
-        setPlanTab("prevision");
+        setPlanTab(agenda ? "agenda" : "prevision");
         previsionV2Render();
         const titulo = qs("prevV2AgendaTitulo") || qs("planPrevisionV2")?.querySelector(".prev-v2-cifra");
         if (titulo) {
@@ -6030,6 +6060,7 @@ function previsionV2AbrirLargo() {
 if (typeof document !== "undefined") {
   document.addEventListener("click", (event) => {
     if (event.target.closest?.("[data-forecast-v2-abrir]")) previsionV2AbrirLargo();
+    if (event.target.closest?.("[data-plan-agenda-ver]")) planAgendaVer();
   });
   if (document.readyState === "complete") previsionV2Init();
   else document.addEventListener("DOMContentLoaded", previsionV2Init);
@@ -6040,5 +6071,6 @@ if (typeof document !== "undefined") {
   document.addEventListener("toggle", (event) => {
     if (event.target?.classList?.contains("prev-v2-contraste-detalle")) previsionV2ContrasteAbierto = event.target.open;
     if (event.target?.matches?.("[data-acierto-sin]")) aciertoMesAbierto = event.target.open;
+    if (event.target?.matches?.("[data-agenda-filtros]") && !agendaFiltrosAncho()) agendaFiltrosElegido = event.target.open;
   }, true);
 }

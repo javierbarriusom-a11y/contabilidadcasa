@@ -963,7 +963,7 @@ function hoyV2AreaPanel(area, model, hoy, asOf, coverage) {
   return `<div class="hoy-v2-grid">
       <div class="hoy-v2-main">
         ${hoyV2Hero({ ...model, asOf, hoy, coverage })}
-        ${hoyV2PermitirHtml(hoy)}
+        <div class="hoy-v2-atajos">${hoyV2PermitirHtml(hoy)}${globalThis.previsionV2AgendaActiva?.() ? `<button type="button" class="hoy-v2-link" data-plan-agenda-ver>Ver la agenda ›</button>` : ""}</div>
         ${hoyV2Decisions(model.todayRead, [...hoyV2AvisosPrevision(hoy), ...(typeof svdPropuestasHoy === "function" ? svdPropuestasHoy(hoy) : []), ...(typeof seguimientoPlanHoy === "function" ? seguimientoPlanHoy(hoy) : []), ...(model.decisions || [])])}
         ${hoyV2Repaso()}
         ${hoyV2ExtractosAtrasados(hoy)}

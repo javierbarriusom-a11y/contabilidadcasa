@@ -59,6 +59,7 @@ async function sembrarAgenda(page) {
   });
   const noventa = page.locator('[data-prevision-v2-agenda-dias="90"]');
   if (await noventa.count()) {
+    await page.locator('[data-plan-tab="agenda"]').click();
     await noventa.click();
     const linea = page.locator(".prev-v2-agenda-item", { hasText: "Seguro sintético ojo" }).locator(".prev-v2-agenda-linea");
     await expect(linea).toBeVisible({ timeout: 15000 });

@@ -412,6 +412,18 @@
     {
       "version": "20261225singuardar10",
       "sha256": "bd5e127027ebfe58e28de0e505d837d441ba1394281d50e32e53256d389d0d26"
+    },
+    {
+      "version": "20261225agtab",
+      "sha256": "7fc1a3c153c8038eccf531fa2161c384dd7005548a69476eb6679440017f9e37"
+    },
+    {
+      "version": "20261225agtab2",
+      "sha256": "1eb73406adc08171bb33f5c526deb505fe5b3d84ce894bf5f7129abe2e6604de"
+    },
+    {
+      "version": "20261225agtab3",
+      "sha256": "6a59306335f10d29937bc22275bc12b06279c26da5ac42caa3e53ad548777be1"
     }
   ]
 }

@@ -1033,7 +1033,7 @@ function renderE17Launcher(query = "") {
   // en la práctica sus palabras clave no se solapan, pero si UX6 ya respondió, se le da prioridad.
   const captureHtml = answerHtml ? "" : e17QuickCaptureHtml(e17ParseQuickCaptureQuery(query));
   const matchesHtml = matches.length
-    ? matches.map((item) => `<button type="button" data-e17-target="${escapeHtml(item.target)}"><strong>${escapeHtml(item.label)}</strong><span>${escapeHtml(item.keywords.split(" ").slice(0, 4).join(" · "))}</span></button>`).join("")
+    ? matches.map((item) => `<button type="button" data-e17-target="${escapeHtml(item.target)}"${item.tab ? ` data-e17-tab="${escapeHtml(item.tab)}"` : ""}><strong>${escapeHtml(item.label)}</strong><span>${escapeHtml(item.keywords.split(" ").slice(0, 4).join(" · "))}</span></button>`).join("")
     : answerHtml || captureHtml ? "" : (typeof movV2LanzadorHtml === "function" && movV2LanzadorHtml(query)) || "<p>No encuentro esa tarea. Prueba con deuda, movimientos, objetivos o conciliar.</p>"; // N44: un concepto («mercadona») se busca en Movimientos
   results.innerHTML = answerHtml + captureHtml + matchesHtml;
 }
@@ -1111,7 +1111,7 @@ function setupE17Experience() {
     if (open) { openE17Dialog(open.dataset.e17Open); return; }
     if (event.target.closest("[data-e17-close]")) { event.target.closest("dialog")?.close(); return; }
     const result = event.target.closest("[data-e17-target]");
-    if (result) { qs("e17LauncherDialog")?.close(); navigateE17(result.dataset.e17Target); return; }
+    if (result) { qs("e17LauncherDialog")?.close(); navigateE17(result.dataset.e17Target); if (result.dataset.e17Tab) setPlanTab(result.dataset.e17Tab); return; }
     const createMovement = event.target.closest("[data-e17-create-movement]");
     if (createMovement) { handleE17QuickCapture(createMovement.dataset); return; }
     // OPT-7: enlaces que no navegan a otra vista, solo llevan el foco a un control que ya está
@@ -28778,6 +28778,7 @@ function registrarConsolidateSessionChanges() {
 
 const PLAN_TABS = [
   { id: "mes", label: "Mes" },
+  { id: "agenda", label: "Agenda", panel: "prevision" }, // la pinta Previsión, con las mismas cifras: cada pestaña enseña su parte (tema-v2.css)
   { id: "prevision", label: "Previsión" },
   { id: "ahorro", label: "Ahorro y objetivos" },
 ];
@@ -28785,8 +28786,15 @@ let planActiveTab = "mes";
 let planMesCopyPending = false;
 
 function setPlanTab(tabId) {
-  planActiveTab = PLAN_TABS.some((tab) => tab.id === tabId) ? tabId : "mes";
+  const pedida = tabId === "agenda" && !planAgendaDisponible() ? "prevision" : tabId;
+  planActiveTab = PLAN_TABS.some((tab) => tab.id === pedida) ? pedida : "mes";
+  if (planActiveTab === "agenda") globalThis.previsionV2SalirDetalle?.(); // en la tabla de siempre no hay Agenda
   renderPlanTabs();
+}
+
+/** La Agenda es del diseño nuevo: con `?tema=clasico` no hay pestaña y quien la pida va a Previsión. */
+function planAgendaDisponible() {
+  return Boolean(globalThis.previsionV2AgendaActiva?.());
 }
 
 function renderPlanTabs() {
@@ -28796,11 +28804,15 @@ function renderPlanTabs() {
     const isActive = button.dataset.planTab === planActiveTab;
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-selected", isActive ? "true" : "false");
-  });
-  document.querySelectorAll("[data-plan-panel]").forEach((panel) => {
-    panel.hidden = panel.dataset.planPanel !== planActiveTab;
+    button.setAttribute("aria-current", isActive ? "true" : "false"); // «aria-selected» no se anuncia en un botón sin papel de pestaña: esto sí dice cuál está abierta
+    if (button.dataset.planTab === "agenda") button.hidden = !planAgendaDisponible();
   });
   const activeTab = PLAN_TABS.find((tab) => tab.id === planActiveTab);
+  document.querySelectorAll("[data-plan-panel]").forEach((panel) => {
+    panel.dataset.planVista = planActiveTab;
+    panel.hidden = panel.dataset.planPanel !== (activeTab?.panel || planActiveTab);
+  });
+  if (qs("planAgendaVacia")) qs("planAgendaVacia").hidden = planActiveTab !== "agenda"; // con la previsión pintada la esconde tema-v2.css
   if (qs("planCrumb")) qs("planCrumb").textContent = `Plan › ${activeTab?.label || ""}`;
 }
 

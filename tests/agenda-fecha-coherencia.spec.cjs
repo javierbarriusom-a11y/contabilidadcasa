@@ -31,7 +31,7 @@ async function preparar(page, modo) {
 
 async function abrirAgenda(page) {
   if (!page.url().includes("#plan")) await page.goto(page.url().split("#")[0] + "#plan");
-  await page.locator('[data-plan-tab="prevision"]').click();
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
 }
 

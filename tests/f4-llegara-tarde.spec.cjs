@@ -209,7 +209,7 @@ for (const ancho of [390, 1440]) {
     await comprobarMovida({ minimo: false });
     // Agenda: la línea del 8 de enero con su estado, y su «Solo esta vez» sigue limitado a diciembre.
     await page.goto("/index.html?v3=1&agenda=1#plan");
-    await page.locator('[data-plan-tab="prevision"]').click();
+    await page.locator('[data-plan-tab="agenda"]').click();
     await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
     const agenda = await page.evaluate((s) => previsionV2AgendaDatos().datos.items.filter((i) => i.serie === s).map((i) => [i.date, ocurrenciaEstado(i).id]), CARGO);
     expect(agenda).toEqual([["2027-01-08", "movido"], ["2027-01-12", "previsto"]]);

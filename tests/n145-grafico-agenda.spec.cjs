@@ -23,9 +23,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await expect(enlace).toHaveText("Qué lo causa, en la agenda"); // el día elegido de salida es el punto más bajo
 
     // Con filtros puestos que lo esconderían: el enlace los quita.
+    await page.locator('[data-plan-tab="agenda"]').click();
+    const filtros = page.locator("#planPrevisionV2 [data-agenda-filtros]");
+    if (!(await filtros.evaluate((d) => d.open))) await filtros.locator("summary").click();
     await page.locator('#planPrevisionV2 [data-prevision-v2-agenda-tipo="cobros"]').click();
+    await page.locator('[data-plan-tab="prevision"]').click();
     const fecha = await enlace.getAttribute("data-prevision-v2-dia-agenda");
     await page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]").click();
+    await expect(page.locator('[data-plan-tab="agenda"]'), "salta a su pestaña").toHaveAttribute("aria-selected", "true");
     const destino = page.locator("#planPrevisionV2 [data-agenda-dia-resaltado], #planPrevisionV2 [data-agenda-dia-nada]").first();
     await expect(destino).toBeVisible();
     await expect(page.locator('#planPrevisionV2 [data-prevision-v2-agenda-tipo="todo"]')).toHaveAttribute("aria-pressed", "true");
@@ -37,6 +42,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
       await expect(page.locator("#planPrevisionV2 [data-agenda-dia-nada]")).toContainText(/Nada previsto con día fijo|no hay cobros ni pagos con día fijo/);
     }
     // Un día de más adelante, sin nada fijo o con algo: siempre queda una línea señalada (el día, o lo último de antes) con el foco en ella.
+    await page.locator('[data-plan-tab="prevision"]').click();
     await page.evaluate(() => { const p = previsionV2Ultimo.puntos; previsionV2Dia = { date: p[Math.min(p.length - 1, 20)].date, fijado: true }; previsionV2PintaDia(); });
     await page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]").click();
     // Según el día de hoy en la demo, ese día puede no tener nada fijo ni nada antes en la ventana: entonces la Agenda lo dice en vez de señalar una línea.
@@ -56,6 +62,7 @@ test("sin ?v3=1 no hay enlace del gráfico a la agenda", async ({ page }) => {
   test.setTimeout(120000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await abrir(page, "/index.html#plan");
-  await expect(page.locator("#planPrevisionV2 .prev-v2-agenda")).toBeVisible();
   await expect(page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]")).toHaveCount(0);
+  await page.locator('[data-plan-tab="agenda"]').click();
+  await expect(page.locator("#planPrevisionV2 .prev-v2-agenda")).toBeVisible();
 });

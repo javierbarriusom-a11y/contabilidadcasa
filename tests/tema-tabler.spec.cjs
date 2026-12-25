@@ -569,7 +569,7 @@ for (const width of [390, 1280]) {
     const resumen = plan.locator(".prev-v2-viene");
     // Línea base en V2 (con Tabler por defecto desde el 19/12 hay que pedirla): desde el 25/12 «Lo que viene en 90 días» sigue debajo de la Agenda en todos los diseños.
     await page.goto("/index.html?tema=v2&v3=1&agenda=1#plan");
-    await page.locator('[data-plan-tab="prevision"]').click();
+    await page.locator('[data-plan-tab="agenda"]').click();
     await expect(agenda).toBeVisible();
     await expect(resumen).toHaveCount(1);
     await expect(agenda.locator(".agenda-cierres")).toHaveCount(0);
@@ -580,6 +580,7 @@ for (const width of [390, 1280]) {
     await comprobar("plan");
     await page.locator('[data-plan-tab="prevision"]').click();
     await expect(plan.locator(".ck-marca-plan")).toBeVisible();
+    await page.locator('[data-plan-tab="agenda"]').click();
     await agenda.locator('[data-prevision-v2-agenda-dias="90"]').click();
     await expect(agenda.locator(".prev-v2-agenda-frase")).toBeVisible();
     await expect(agenda.locator(".agenda-saldos dt")).toHaveText(["Cierre de hoy", "Mínimo durante el día", "Último cierre disponible"]);
@@ -607,16 +608,19 @@ for (const width of [390, 1280]) {
     });
     expect(previstos.length).toBeGreaterThan(1);
     await expect(saldos).toHaveText(previstos);
+    if (!(await agenda.locator("[data-agenda-filtros]").evaluate((d) => d.open))) await agenda.locator("[data-agenda-filtros] > summary").click();
     await agenda.locator("input[type=search]").fill("sin coincidencias xyz");
     await expect(saldos).toHaveText(previstos);
     await agenda.locator("input[type=search]").fill("");
     await cierres.locator("summary").click();
     await agenda.locator(".prev-v2-agenda-linea").first().click();
+    await page.locator('[data-plan-tab="prevision"]').click();
     await resumen.locator("summary").click();
     const otro = resumen.locator('[data-prevision-v2-umbral][aria-pressed="false"]').first();
     const valor = await otro.getAttribute("data-prevision-v2-umbral");
     await otro.click();
     await expect(resumen.locator(`[data-prevision-v2-umbral="${valor}"]`)).toHaveAttribute("aria-pressed", "true");
+    await page.locator('[data-plan-tab="agenda"]').click();
     await expect(agenda).toBeVisible();
     await nav.locator('a[href="#movements"]').first().click();
     await comprobar("movements");
@@ -625,7 +629,7 @@ for (const width of [390, 1280]) {
     await page.reload();
     await comprobar("movements");
     await nav.locator('a[href="#plan"]').first().click();
-    await page.locator('[data-plan-tab="prevision"]').click();
+    await page.locator('[data-plan-tab="agenda"]').click();
     await expect(agenda).toBeVisible();
     expect(errores).toEqual([]);
   });
@@ -637,7 +641,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/index.html?tema=tabler&v3=1&agenda=1#plan");
     const abrir = async () => {
-      await page.locator('[data-plan-tab="prevision"]').click();
+      await page.locator('[data-plan-tab="agenda"]').click();
       await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
     };
     await abrir();

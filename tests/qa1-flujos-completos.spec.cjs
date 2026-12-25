@@ -16622,6 +16622,7 @@ test.describe("N65 · Agenda de movimientos futuros", () => {
 
       await page.reload();
       let v2 = await abrirPlanPrevision(page);
+      await page.locator('[data-plan-tab="agenda"]').click();
       const agenda = v2.locator(".prev-v2-agenda");
       await expect(agenda).toBeVisible({ timeout: 15000 });
       await expect(v2.locator(".prev-v2-viene")).toHaveCount(1);
@@ -16656,6 +16657,7 @@ test.describe("N65 · Agenda de movimientos futuros", () => {
       await otra.click();
       await page.reload();
       v2 = await abrirPlanPrevision(page);
+      await page.locator('[data-plan-tab="agenda"]').click();
       await expect(v2.locator(".prev-v2-agenda")).toBeVisible({ timeout: 15000 });
       await v2.locator('[data-prevision-v2-agenda-dias="90"]').click();
       await primera.click();
@@ -16664,6 +16666,9 @@ test.describe("N65 · Agenda de movimientos futuros", () => {
       await expect(detalle).toBeHidden();
 
       // Filtros: solo cobros → todas las cifras con «+»; una búsqueda sin resultados ofrece quitar los filtros.
+      const filtros = agenda.locator("[data-agenda-filtros]");
+      expect(await filtros.evaluate((d) => d.open), "en el móvil, plegados; en ancho, a la vista").toBe(viewport.width > 640);
+      if (viewport.width <= 640) await filtros.locator("summary").click();
       await agenda.locator('[data-prevision-v2-agenda-tipo="cobros"]').click();
       const importes = await v2.locator(".prev-v2-agenda-importe").allTextContents();
       expect(importes.every((t) => t.trim().startsWith("+")), "solo cobros").toBe(true);

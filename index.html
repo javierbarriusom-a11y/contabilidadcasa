@@ -120,7 +120,7 @@
     <link rel="stylesheet" href="rediseno-v3.css?v=20261208n105" />
     <link rel="stylesheet" href="solo-mirar.css?v=20261208n103" />
     <link rel="stylesheet" href="tema-tabler.css?v=20261225visible" />
-    <link rel="stylesheet" href="tema-v2.css?v=20261214n145c869-f2hoy-f4-pv6b-ventana-pv5-n75-todo1-acierto3-hoy24-cola" />
+    <link rel="stylesheet" href="tema-v2.css?v=20261214n145c869-f2hoy-f4-pv6b-ventana-pv5-n75-todo1-acierto3-hoy24-cola-agtab" />
   </head>
   <body>
     <a class="skip-link" href="#mainContent">Saltar al contenido</a>
@@ -1163,6 +1163,7 @@
 
             <nav class="e19-registrar-tabs" id="planTabs" aria-label="Pestañas de Plan">
               <button type="button" class="e19-registrar-tab" data-plan-tab="mes" aria-selected="true">Mes</button>
+              <button type="button" class="e19-registrar-tab" data-plan-tab="agenda" aria-selected="false" hidden>Agenda</button>
               <button type="button" class="e19-registrar-tab" data-plan-tab="prevision" aria-selected="false">Previsión</button>
               <button type="button" class="e19-registrar-tab" data-plan-tab="ahorro" aria-selected="false">Ahorro y objetivos</button>
               <button type="button" class="e19-registrar-tab" data-e17-target="presupuesto-mes">Presupuesto</button>
@@ -1198,6 +1199,7 @@
               <div class="e19-plan-prevision">
                 <!-- Rediseño C2 (views/prevision-v2.js, FX-10), solo con el tema v2: el punto más bajo, el gráfico único de previsión y lo que viene. Lo de siempre sigue tras «Ver todo el detalle». -->
                 <div class="prev-v2" id="planPrevisionV2" hidden></div>
+                <p class="e19-kpi-note plan-agenda-vacia" id="planAgendaVacia" hidden>Todavía no hay previsión con la que hacer la agenda. Aparecerá aquí en cuanto haya un plan con cobros y pagos.</p>
                 <div class="section-title with-action compact">
                   <p class="e19-kpi-note" id="planPrevisionLegend"></p>
                 </div>
@@ -8721,7 +8723,7 @@
     <script defer src="canonical-e9-bank-import.js?v=20260801e9b"></script>
     <script defer src="canonical-e11b-inbox.js?v=20260903a173a1"></script>
     <script defer src="canonical-receipt-ocr.js?v=20260903a173a1"></script>
-    <script defer src="e17-experience.js?v=20261129n3"></script>
+    <script defer src="e17-experience.js?v=20261129n3-agtab"></script>
     <script defer src="e18-health.js?v=20260828a1"></script>
     <script defer src="canonical-decisions.js?v=20261121dn23"></script>
     <script defer src="canonical-commit-barrier.js?v=20260718p05"></script>
@@ -8734,7 +8736,7 @@
     <script defer src="durable-outbox.js?v=20260731e1-registro"></script>
     <script defer src="remote-save-queue.js?v=20260731e4h"></script>
     <script defer src="ux-settings.js?v=20261119priv4"></script>
-    <script defer src="novedades.js?v=20261225-inversion"></script>
+    <script defer src="novedades.js?v=20261225agtab"></script>
     <script defer src="ux-shell.js?v=20261212n135c"></script>
     <script defer src="borrador-gasto.js?v=20261212n136"></script>
     <script defer src="canonical-finding-test.js?v=20261003wp02a1"></script>
@@ -8874,7 +8876,7 @@
     <script defer src="p2-export.js?v=20260829opt3a1"></script>
     <script defer src="views/cobertura-ajuste.js?v=20261019cobro"></script>
     <script defer src="views/que-es.js?v=20261210n118-cx1"></script>
-    <script defer src="views/hoy-v2.js?v=20261216n168-cx2-f2hoy-ventana-ojo"></script>
+    <script defer src="views/hoy-v2.js?v=20261216n168-cx2-f2hoy-ventana-ojo-agtab"></script>
     <script defer src="views/deuda-simulador-v2.js?v=20261123duo01"></script>
     <script defer src="views/deuda-plan-v2.js?v=20261209copy"></script>
     <script defer src="views/componentes-v2.js?v=20261125tred4"></script>
@@ -8901,10 +8903,10 @@
     <script defer src="views/control-excel-ajustes.js?v=20261221excel4"></script>
     <script defer src="views/control-excel-historico.js?v=20261221excel5"></script>
     <script defer src="views/agenda-registrar.js?v=20261222pv3"></script>
-    <script defer src="views/prevision-v2.js?v=20261216n170-f4-pv6b-f2sync3-pv5-cm2-cmp2h9excel7-pv3r-acierto3-pv9-pv1d-armado-diacargo-cierre-huchas-agenda-minimo-cola-lleno"></script>
+    <script defer src="views/prevision-v2.js?v=20261216n170-f4-pv6b-f2sync3-pv5-cm2-cmp2h9excel7-pv3r-acierto3-pv9-pv1d-armado-diacargo-cierre-huchas-agenda-minimo-cola-lleno-agtab"></script>
     <script defer src="views/control-meses.js?v=20261220cm2-cmp"></script>
     <script defer src="views/control-meses-partidas.js?v=20261220cmp2"></script>
-    <script defer src="views/cola-fechas.js?v=20261225lleno"></script>
+    <script defer src="views/cola-fechas.js?v=20261225agtab"></script>
     <script defer src="views/prevision-sin-inciertos.js?v=20261220pv5"></script>
     <script defer src="views/cierre-v2.js?v=20261128n2"></script>
     <script defer src="buzon-extractos.js?v=20261025xda02"></script>
@@ -8923,7 +8925,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261209saldos"></script>
-    <script defer src="app.js?v=20261225singuardar10"></script>
+    <script defer src="app.js?v=20261225agtab3"></script>
     <script defer src="p2-ui.js?v=20261223sesion"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
