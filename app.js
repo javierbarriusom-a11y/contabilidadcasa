@@ -5641,11 +5641,9 @@ function variableOperationalPlanningRow() {
 function shouldApplyVariableOperationalMigration(row, months) {
   return months.some((month) => {
     const override = seriesOverrideForRow(row, month);
-    if (override?.deleted) return false;
-    if (override?.planned === VARIABLE_OPERATIONAL_MIGRATION_VALUE) return false;
-    const base = basePlannedValueForRow(row, month);
-    if (override?.planned === undefined || override?.planned === "") return base !== VARIABLE_OPERATIONAL_MIGRATION_VALUE;
-    return Math.abs(Number(override.planned || 0) - base) < 0.01;
+    // Solo se rellenan los meses sin importe: uno puesto a mano que coincidía con la base (p. ej. 0 €) volvía a 1.750 € al recargar.
+    if (override?.deleted || (override?.planned !== undefined && override.planned !== "")) return false;
+    return basePlannedValueForRow(row, month) !== VARIABLE_OPERATIONAL_MIGRATION_VALUE;
   });
 }
 
@@ -5663,14 +5661,7 @@ function applyVariableOperationalMigration() {
   months.forEach((month) => {
     const key = overrideKeyForRow(row, month);
     const current = seriesOverrides[key] || {};
-    const base = basePlannedValueForRow(row, month);
-    if (
-      current.deleted ||
-      current.planned === VARIABLE_OPERATIONAL_MIGRATION_VALUE ||
-      (current.planned !== undefined && current.planned !== "" && Math.abs(Number(current.planned || 0) - base) >= 0.01)
-    ) {
-      return;
-    }
+    if (current.deleted || (current.planned !== undefined && current.planned !== "")) return;
     seriesOverrides[key] = {
       ...current,
       planned: VARIABLE_OPERATIONAL_MIGRATION_VALUE,
