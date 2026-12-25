@@ -14,7 +14,7 @@ async function abrir(page, hash = "") {
   return errores;
 }
 
-test("«Ver ahorro» abre el colchón con la misma cifra que Hoy, y los meses se cambian con el teclado", async ({ page }) => {
+test("«Ver ahorro» abre el colchón con la misma cifra que Hoy, y los meses se cambian con el teclado", { tag: "@safari" }, async ({ page }) => {
   const errores = await abrir(page);
   const aviso = page.locator("li, article").filter({ hasText: "Construir colchón antes de acelerar" }).filter({ has: page.locator("button:visible", { hasText: "Ver ahorro" }) }).last();
   await expect(aviso).not.toContainText("Ahorro sugerido");
@@ -58,7 +58,7 @@ test("«Plan ahorro 821» no tiene casillas, conserva y marca lo cambiado a mano
   expect(errores).toEqual([]);
 });
 
-test("un gasto puesto a mano en la pantalla antigua se ve en la tarjeta y se puede quitar y deshacer, sin tocar lo demás", async ({ page }) => {
+test("un gasto puesto a mano en la pantalla antigua se ve en la tarjeta y se puede quitar y deshacer, sin tocar lo demás", { tag: "@safari" }, async ({ page }) => {
   const errores = await abrir(page);
   const cifras = () => page.evaluate(() => [planColchonModel().pagos, variableOperationalPlanningRow().planned.at(-1)]);
   const guardado = () => page.evaluate(() => scenarioSettings.savingsPlan);

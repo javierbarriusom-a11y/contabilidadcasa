@@ -103,7 +103,7 @@ for (const modo of ["auto", "manual"]) {
   });
 }
 
-test("importe previsto y «no llegará este mes»: solo cambian su mes; el foco vuelve a la línea o a la que ocupa su sitio, también al deshacer", async ({ page }) => {
+test("importe previsto y «no llegará este mes»: solo cambian su mes; el foco vuelve a la línea o a la que ocupa su sitio, también al deshacer", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(150000);
   const errores = await preparar(page);
   const inicio = await leer(page);
@@ -367,7 +367,7 @@ test("cruce de año: el pago de diciembre movido al 8 de enero se registra en di
   expect(errores).toEqual([]);
 });
 
-test("al girar el móvil la pantalla se repinta: lo escrito sigue ahí, hay que volver a revisarlo y no se guarda nada", async ({ page }) => {
+test("al girar el móvil la pantalla se repinta: lo escrito sigue ahí, hay que volver a revisarlo y no se guarda nada", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(150000);
   await page.setViewportSize({ width: 390, height: 844 });
   const errores = await preparar(page);

@@ -52,7 +52,7 @@ const importe = (page, clave) => abrir(page, clave, `[data-importe="${clave}"]`)
 const campo = (caja) => caja.locator("[data-registrar-importe]");
 const accion = (caja, nombre) => caja.locator(`[data-importe-accion="${nombre}"]`);
 
-test("cambiar el importe solo esta vez: enseña el efecto antes, mueve la previsión justo eso, sobrevive a recargar y se deshace", async ({ page }) => {
+test("cambiar el importe solo esta vez: enseña el efecto antes, mueve la previsión justo eso, sobrevive a recargar y se deshace", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(75000);
   const errores = await preparar(page);
   const inicio = await leer(page);
@@ -167,7 +167,7 @@ test("nada se escribe con un importe inválido, al cancelar, con las cifras ocul
   expect(await page.evaluate(() => Object.keys(seriesOverrides).filter((k) => k.includes("hoja-pago")).length)).toBe(0);
 });
 
-test("si deja la previsión bajo el suelo hay que confirmarlo dos veces", async ({ page }) => {
+test("si deja la previsión bajo el suelo hay que confirmarlo dos veces", { tag: "@safari" }, async ({ page }) => {
   await preparar(page);
   await page.evaluate(() => {
     const filas = canonicalDailyEngineRuns.active.rows.filter((r) => r.date <= "2027-12-02");
@@ -185,7 +185,7 @@ test("si deja la previsión bajo el suelo hay que confirmarlo dos veces", async 
   expect(await guardado(page)).not.toBe(bruto);
 });
 
-test("mover la fecha dice cómo queda el punto más bajo y se vuelve atrás en la misma línea", async ({ page }) => {
+test("mover la fecha dice cómo queda el punto más bajo y se vuelve atrás en la misma línea", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(90000);
   await preparar(page);
   const inicio = await leer(page);
@@ -339,7 +339,7 @@ test("con los saldos ya en enero: el pago de diciembre movido conserva su import
   expect(await propio()).toEqual([["2027-01-08", 90]]);
 });
 
-test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cursor se quedan donde estaban", async ({ page }) => {
+test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cursor se quedan donde estaban", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(60000);
   const errores = await preparar(page);
   const foco = () => page.evaluate(() => { const el = document.activeElement; return [el.closest("[data-importe]")?.dataset.importe || el.closest("[data-registrar]")?.dataset.registrar || "", el.value, el.selectionStart]; });

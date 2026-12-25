@@ -34,7 +34,7 @@ async function importar(page) {
 const guardados = (page) => page.evaluate(() => baseData.transactions.filter((t) => /REPX/.test(t.movement)).map((t) => `${t.movement.split(" ")[0]} ${t.account} ${t.ocurrencia || 1}`).sort());
 const tarjeta = (page, cual) => v2(page).locator(`[data-imp-rep-tarjeta="${cual}"]`);
 
-test("dos cargos idénticos: se avisa y se guardan los dos; recargar los conserva y volver a importarlos no añade nada", async ({ page }) => {
+test("dos cargos idénticos: se avisa y se guardan los dos; recargar los conserva y volver a importarlos no añade nada", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(120000);
   const errores = await abrir(page);
   await cargar(page, [CAFE, CAFE]);
@@ -75,7 +75,7 @@ test("«Guardar solo uno» guarda uno, y la elección sobrevive a recargar con e
   expect(await guardados(page)).toEqual(["CAFETERIA CaixaBank 1", "LUZ CaixaBank 1"]);
 });
 
-test("el mismo cargo en otro banco se pregunta: «Son otros» guarda los dos y reimportar cualquiera no borra el del otro", async ({ page }) => {
+test("el mismo cargo en otro banco se pregunta: «Son otros» guarda los dos y reimportar cualquiera no borra el del otro", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(150000);
   await abrir(page);
   await cargar(page, [LUZ, AGUA]);

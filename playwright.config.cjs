@@ -44,6 +44,7 @@ module.exports = defineConfig({
     // que Playwright acerca un elemento antes de pulsarlo, y el clic cae donde estaba un instante antes: XDA-10 en #625,
     // «CLA-01 y CLA-02» en #628 e «Importar v2» y «Hoy, cambio 2» en el despliegue 1447 fallaron así. La app ya quita
     // animaciones y desplazamiento suave con `prefers-reduced-motion` (styles.css, OPT-9); nada de su lógica depende de ello.
-    { name: "safari", fullyParallel: true, testMatch: "qa1-flujos-completos.spec.cjs", grep: /@safari/, retries: process.env.CI ? 1 : 0, use: { ...devices["iPhone 13"], browserName: "webkit", viewport: { width: 390, height: 844 }, reducedMotion: "reduce" } },
+    // 25/12/2026: también los flujos de diciembre (Agenda, importar, seguros, colchón, nube): hasta entonces solo se habían probado en Chromium.
+    { name: "safari", fullyParallel: true, testMatch: ["qa1-flujos-completos.spec.cjs", "pv1-hoja-agenda.spec.cjs", "agenda-registrar.spec.cjs", "importar-todo-o-nada.spec.cjs", "importar-repetidos.spec.cjs", "plan-colchon.spec.cjs", "pv8-seguro-incluido.spec.cjs", "pv9-deja-de-contar.spec.cjs", "pv7-acierto-mes.spec.cjs", "nube-dos-versiones.spec.cjs", "titulo-por-enlace.spec.cjs", "n170-fijar-dia.spec.cjs", "hoy-explicacion-columna.spec.cjs"], grep: /@safari/, retries: process.env.CI ? 1 : 0, use: { ...devices["iPhone 13"], browserName: "webkit", viewport: { width: 390, height: 844 }, reducedMotion: "reduce" } },
   ],
 });
