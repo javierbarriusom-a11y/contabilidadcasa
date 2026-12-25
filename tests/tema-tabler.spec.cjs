@@ -567,11 +567,11 @@ for (const width of [390, 1280]) {
     const plan = page.locator("#planPrevisionV2");
     const agenda = plan.locator(".prev-v2-agenda");
     const resumen = plan.locator(".prev-v2-viene");
-    // Línea base en V2 (con Tabler por defecto desde el 19/12 hay que pedirla): V3 + Agenda sin Tabler no muestra el resumen de Tabler.
+    // Línea base en V2 (con Tabler por defecto desde el 19/12 hay que pedirla): desde el 25/12 «Lo que viene en 90 días» sigue debajo de la Agenda en todos los diseños.
     await page.goto("/index.html?tema=v2&v3=1&agenda=1#plan");
     await page.locator('[data-plan-tab="prevision"]').click();
     await expect(agenda).toBeVisible();
-    await expect(resumen).toHaveCount(0);
+    await expect(resumen).toHaveCount(1);
     await expect(agenda.locator(".agenda-cierres")).toHaveCount(0);
     await page.goto("/index.html?tema=tabler&v3=1&agenda=1#home");
     await expect(page.locator("#hoyV2 .hoy-v2-figure")).toBeVisible({ timeout: 15000 });
