@@ -356,6 +356,10 @@
     {
       "version": "20261224nopisar",
       "sha256": "22aa4bde3c8684bb7495308b92595787995752b604f98761d2ce02d6fa3d6374"
+    },
+    {
+      "version": "20261225franja",
+      "sha256": "4626a31f347ab5d681ed9d3cd3575c4bbdead2c27f5bb89b285743e83e57304a"
     }
   ]
 }

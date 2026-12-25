@@ -1503,7 +1503,7 @@ function previsionV2Tareas(queue, pagos, today) {
     tareas.push({
       id: "cierre-firmar", signal: "acierto", label: "Firmar cada cierre de mes con los saldos del banco", uncertainty: null,
       reasonUnknown: "Cada cierre firmado con los saldos del banco mide cuánto acierta la previsión; hacen falta 3.",
-      minutes: queue.taskMinutes({ measuredSeconds: [], assumedMinutes: 3 }), action: { label: "Ir a Cierre", nav: "reconciliation" },
+      minutes: queue.taskMinutes({ measuredSeconds: [], assumedMinutes: 3 }), action: { label: "Ir a Cierre", nav: "cierre" },
     });
   }
   const cola = queue.buildQueue({ tasks: tareas });

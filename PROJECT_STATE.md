@@ -159,6 +159,11 @@ Pruebas en `tests/n170-fijar-dia.spec.cjs`; las dos nuevas fallan con el código
 **24/12 · Al abrir una pantalla por su enlace se ve el título.** El navegador la llevaba al borde superior y en móvil la cabecera fija tapaba el principio de casi todas las
 pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla en `styles.css`; prueba en `tests/titulo-por-enlace.spec.cjs`, que falla con el código anterior.
 
+**25/12 · Las doce pantallas antiguas dicen que lo son.** Franja «Versión anterior» con botón a la actual (`laboratorio-ui.js`), aprobada por el hogar. No se quita
+nada: Simulador, Plan de deuda y Agente de ahorro dicen además qué se hace solo allí. «Ir a Cierre», «Ir a Conciliar y cerrar» y el de Previsión abren `#cierre`. **«Ver
+Huchas» no se ha cambiado:** enseña las huchas con fecha (`p2State().goals`) y Plan › Ahorro y objetivos usa otra lista (`scenarioSettings.savingsGoals`); llevar allí sería
+perderlas de vista. Pendiente de decisión del hogar. Prueba: `tests/version-anterior.spec.cjs`.
+
 El propietario pasó a Claude Code el control operativo completo el 22/12 ([traspaso](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7969024306)).
 Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las revisiones las hacen agentes que no programaron el cambio, y cada PR lo dice.
 

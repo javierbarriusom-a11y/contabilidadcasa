@@ -36,7 +36,7 @@
     { id: "hoy", label: "Hoy: la cifra del día", href: "#home", needs: [{ source: "balances", everyDays: 4 }, { source: "pending", everyDays: 7 }] },
     { id: "movimientos", label: "Movimientos y Clasificar", href: "#movements", needs: [{ source: "statement", everyDays: 7 }] },
     { id: "prevision", label: "Previsión y banda de caja", href: "#prevision", needs: [{ source: "balances", everyDays: 7 }, { source: "statement", everyDays: 7 }] },
-    { id: "cierre", label: "Cierre del mes", href: "#reconciliation", needs: [{ source: "statement", everyDays: 30 }, { source: "close", everyDays: 30 }] },
+    { id: "cierre", label: "Cierre del mes", href: "#cierre", needs: [{ source: "statement", everyDays: 30 }, { source: "close", everyDays: 30 }] },
     { id: "cartera", label: "Cartera e inversión", href: "#inversion-cartera", aplica: "cartera", needs: [{ source: "valuation", everyDays: 35 }] },
     { id: "patrimonio", label: "Patrimonio neto", href: "#inversion-cartera", needs: [{ source: "close", everyDays: 30 }, { source: "valuation", everyDays: 35, soloSi: "cartera" }] },
     { id: "hipoteca", label: "Revisión de la hipoteca", href: "#deuda-contratos", aplica: "indices", needs: [{ source: "indices", everyDays: 30 }] },

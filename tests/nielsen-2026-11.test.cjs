@@ -60,7 +60,7 @@ test("«Todo al día» solo cuando no queda ninguna tarea sin estimar; si falta 
   assert.match(rama, /const sinEstimar = queue\.unestimated\.some\(\(task\) => task\.id !== "pending"\);/);
   assert.match(rama, /sinEstimar\s*\?\s*`<p class="dat-plan"><strong>Aún no se puede ordenar por euros\.<\/strong>/);
   assert.ok(rama.indexOf("Aún no se puede ordenar") < rama.lastIndexOf("<strong>Todo al día.</strong>"), "con tareas sin estimar, nunca «Todo al día»");
-  assert.ok(/src="datos-ui\.js\?v=(?:20261116cla1|20261128p2|20261129n8|20261209saldos)"/.test(fs.readFileSync(path.join(root, "index.html"), "utf8")));
+  assert.ok(/src="datos-ui\.js\?v=(?:20261116cla1|20261128p2|20261129n8|20261209saldos|20261225cierre)"/.test(fs.readFileSync(path.join(root, "index.html"), "utf8")));
 });
 
 // T25 (decisión del hogar del 5/11/2026): la reserva protegida se mide con toda la liquidez en todas partes. Hoy la medía
@@ -104,6 +104,6 @@ test("T30 · un solo nombre para registrar un gasto, «Ir a Cierre» y el ± % c
   const hoy = fs.readFileSync(path.join(root, "views/hoy-v2.js"), "utf8");
   assert.match(hoy, />\+ Registrar gasto<\/button>`; \/\/ T30/);
   assert.doesNotMatch(hoy, /\+ Apuntar gasto<\/button>/);
-  assert.match(fs.readFileSync(path.join(root, "datos-ui.js"), "utf8"), /action: \{ label: "Ir a Cierre", href: "#reconciliation" \}/);
+  assert.match(fs.readFileSync(path.join(root, "datos-ui.js"), "utf8"), /action: \{ label: "Ir a Cierre", href: "#cierre" \}/);
   assert.match(fs.readFileSync(path.join(root, "views/presupuesto-mes.js"), "utf8"), /<label class="presupuesto-mes-pct"><span>Ajuste ± %<\/span><input type="number"/);
 });
