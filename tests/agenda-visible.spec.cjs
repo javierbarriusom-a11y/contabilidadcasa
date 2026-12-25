@@ -1,0 +1,69 @@
+const { test, expect } = require("./helpers/navegador-resiliente.cjs");
+const { AxeBuilder } = require("@axe-core/playwright");
+
+// 25/12/2026 · La Agenda y sus tres acciones, siempre en Plan › Previsión (sin ?v3=1, sin ?agenda=1 y sin Tabler); lo que sigue en prueba, no. Con la demo.
+async function abrir(page, query = "") {
+  await page.goto(`/index.html${query}#plan`);
+  await page.waitForFunction(() => typeof monthByKey === "function" && baseData?.monthlyPlanning?.months?.length);
+  await page.locator('[data-plan-tab="prevision"]').click();
+}
+const lineaDe = (page, id) => page.locator(`[data-prevision-v2-agenda-item="${id}"]`);
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`la Agenda sale sola, cambia un importe con su efecto delante, sigue al recargar y se deshace, a ${viewport.width} px`, async ({ page }) => {
+    test.setTimeout(75000);
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.setViewportSize(viewport);
+    await abrir(page);
+    const agenda = page.locator("#planPrevisionV2 .prev-v2-agenda");
+    await expect(agenda).toBeVisible();
+    await expect(page.locator("#planPrevisionV2 .prev-v2-viene"), "«Lo que viene» sigue").toHaveCount(1);
+    await expect(page.locator(".agenda-fecha-libro"), "sin fechas movidas, la lista no ocupa sitio").toBeHidden();
+    await expect(page.locator(".agenda-cierres, [data-agenda-naturaleza], [data-agenda-fijar], [data-fiabilidad], .cola-fechas"), "lo que sigue en prueba no sale").toHaveCount(0);
+    const antes = await page.evaluate(() => {
+      const item = previsionV2AgendaDatos().datos.items.find((i) => i.kind === "outflow" && i.serie);
+      return { id: item.id, clave: `${item.serie}|${item.mes}`, importe: item.amount, bruto: JSON.stringify([seriesOverrides, previsionV2LibroLeer()]) };
+    });
+    await lineaDe(page, antes.id).click();
+    const hoja = page.locator("[data-agenda-hoja]:visible");
+    await expect(hoja.locator("summary")).toHaveText(["Mover fecha · Solo esta vez", "Cambiar importe · Solo esta vez", /^Registrar pago/]);
+    const caja = hoja.locator("[data-importe]");
+    await caja.locator("summary").click();
+    await caja.locator("[data-registrar-importe]").fill(String(Math.round(antes.importe) + 10));
+    await caja.locator('[data-importe-accion="ver"]').click();
+    await expect(caja.locator("[data-importe-resumen]"), "el efecto, antes de aplicar").toContainText("Punto más bajo");
+    for (const boton of await caja.locator("button:visible, summary, input").all()) expect((await boton.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => JSON.stringify([seriesOverrides, previsionV2LibroLeer()])), "ver no guarda").toBe(antes.bruto);
+    await caja.locator('[data-importe-accion="aplicar"]').click();
+    expect(await page.evaluate((c) => previsionV2AgendaDatos().datos.items.find((i) => `${i.serie}|${i.mes}` === c).amount, antes.clave)).toBe(Math.round(antes.importe) + 10);
+    await page.reload();
+    await page.locator('[data-plan-tab="prevision"]').click();
+    expect(await page.evaluate(() => previsionV2LibroHtml()), "también en «Ajustes hechos», cuando hay extractos que contrastar").toContain("Ajustes hechos (1)");
+    const libro = page.locator("[data-importe-libro]");
+    await libro.locator("summary").click();
+    await libro.locator("[data-importe-volver]").click();
+    expect(await page.evaluate((c) => previsionV2AgendaDatos().datos.items.find((i) => `${i.serie}|${i.mes}` === c).amount, antes.clave)).toBe(antes.importe);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "sin desbordar").toBe(true);
+    expect(errores).toEqual([]);
+  });
+}
+
+for (const [nombre, query] of [["claro", ""], ["oscuro", ""], ["Tabler", "?tema=tabler"], ["marino", "?tema=tabler&variante=marino"]]) {
+  test(`las acciones de la Agenda se leen bien: ${nombre}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await abrir(page, query);
+    if (nombre === "oscuro") await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+    await page.locator("[data-prevision-v2-agenda-item]").first().click();
+    const hoja = page.locator("[data-agenda-hoja]:visible");
+    await hoja.locator("details").last().locator("summary").click();
+    await expect(hoja.locator("fieldset")).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include("#planPrevisionV2 .prev-v2-agenda").analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.failureSummary).join(" ")}`)).toEqual([]);
+  });
+}
+
+test("en el tema clásico la previsión es la de siempre", async ({ page }) => {
+  await abrir(page, "?tema=clasico");
+  await expect(page.locator(".prev-v2-agenda")).toHaveCount(0);
+});

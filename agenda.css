@@ -1,5 +1,5 @@
-/* N65 fase A (D-N75 a = opción 2, 5/12/2026) · Agenda de movimientos futuros en Plan › Previsión, solo con ?agenda=1
-   (views/prevision-v2.js previsionV2AgendaHtml). Mismo lenguaje que «Lo que viene» (prev-v2-viene-*), al que sustituye con la bandera. */
+/* N65 fase A (D-N75 a = opción 2, 5/12/2026) · Agenda de movimientos futuros en Plan › Previsión, siempre a la vista desde el 25/12/2026
+   (views/prevision-v2.js previsionV2AgendaHtml). Mismo lenguaje que «Lo que viene» (prev-v2-viene-*), que sigue debajo. */
 :root[data-tema="v2"] .prev-v2-agenda {
   padding: 14px 20px;
 }
@@ -124,4 +124,110 @@
   :root[data-tema="v2"] .prev-v2-agenda-detalle {
     padding-left: 0;
   }
+}
+
+/* Lo que se hace con un movimiento (mover fecha, cambiar importe, registrar). Antes, solo en el piloto Tabler. */
+:root[data-tema="v2"] .agenda-fecha {
+  margin-block: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio, 8px);
+  background: var(--e19-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+:root[data-tema="v2"] .agenda-fecha summary {
+  padding-block: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+:root[data-tema="v2"] .agenda-fecha :is(input, button) {
+  min-height: 44px;
+  max-width: 100%;
+  margin-block: 6px;
+  white-space: normal;
+}
+
+:root[data-tema="v2"] .agenda-fecha ul {
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-tema="v2"] .agenda-fecha li {
+  border-top: 1px solid var(--e19-border);
+  padding-top: 10px;
+}
+/* PV-3 «Registrar» en la línea de la Agenda (views/agenda-registrar.js): el mismo marco que «Mover fecha». */
+:root[data-tema="v2"] .agenda-registrar fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:root[data-tema="v2"] .agenda-registrar legend {
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+:root[data-tema="v2"] .agenda-registrar :is(.agenda-registrar-opcion, [data-registrar-campo] label) {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--e19-ink, inherit);
+}
+:root[data-tema="v2"] .agenda-registrar :is([data-registrar-campo], .agenda-registrar-resumen) {
+  max-width: 480px;
+}
+:root[data-tema="v2"] .agenda-registrar .agenda-registrar-opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+:root[data-tema="v2"] .agenda-registrar .agenda-registrar-opcion input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+}
+:root[data-tema="v2"] .agenda-registrar .agenda-registrar-error {
+  margin: 0 0 8px;
+  color: var(--tblr-danger, var(--e19-danger, #b42318));
+}
+:root[data-tema="v2"] .agenda-registrar [data-registrar-importe] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-tema="v2"] .agenda-registrar [data-registrar-importe][aria-invalid="true"] {
+  border-color: var(--tblr-danger, var(--e19-danger, #b42318));
+}
+:root[data-tema="v2"].cifras-ocultas .agenda-registrar [data-registrar-importe]:not(:focus) {
+  filter: blur(6px);
+}
+:root[data-tema="v2"] .agenda-registrar-resumen {
+  margin-block: 8px 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--e19-border);
+  border-radius: var(--tabler-radio, 8px);
+  background: var(--e19-surface);
+}
+:root[data-tema="v2"] .agenda-registrar-resumen dl {
+  margin: 0 0 8px;
+}
+:root[data-tema="v2"] .agenda-registrar-resumen dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding-block: 4px;
+}
+:root[data-tema="v2"] .agenda-registrar-resumen dt {
+  color: var(--e19-muted);
+}
+:root[data-tema="v2"] .agenda-registrar-resumen dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

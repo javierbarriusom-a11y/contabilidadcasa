@@ -1,6 +1,6 @@
 const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 
-// N145 (14/12/2026; solo con ?v3=1 y ?agenda=1) · del día elegido en el gráfico de Previsión a ese día en la Agenda. Con la demo.
+// N145 (14/12/2026; solo con ?v3=1) · del día elegido en el gráfico de Previsión a ese día en la Agenda. Con la demo.
 // Sin alguna de las dos banderas no hay enlace; con ambas, abre la Agenda en ese día (con los filtros quitados) y deja el foco en él.
 async function abrir(page, url) {
   await page.goto(url);
@@ -52,11 +52,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   });
 }
 
-test("sin ?v3=1 o sin ?agenda=1 no hay enlace del gráfico a la agenda", async ({ page }) => {
+test("sin ?v3=1 no hay enlace del gráfico a la agenda", async ({ page }) => {
   test.setTimeout(120000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await abrir(page, "/index.html?agenda=1#plan");
-  await expect(page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]")).toHaveCount(0);
-  await abrir(page, "/index.html?v3=1#plan");
+  await abrir(page, "/index.html#plan");
+  await expect(page.locator("#planPrevisionV2 .prev-v2-agenda")).toBeVisible();
   await expect(page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]")).toHaveCount(0);
 });
