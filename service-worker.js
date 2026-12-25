@@ -274,6 +274,7 @@ const SHELL_URLS = [
   "./views/seguro-incluido.js",
   "./views/plan-falta.js",
   "./views/agenda-hoja.js",
+  "./views/savings-plan.js",
   "./canonical-calm-coverage.js",
   "./calma-ui.js",
   "./canonical-data-queue.js",

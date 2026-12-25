@@ -517,3 +517,94 @@ if (typeof document !== "undefined") {
   if (document.readyState === "complete") planV2Init();
   else document.addEventListener("DOMContentLoaded", planV2Init);
 }
+
+// Plan › Ahorro y objetivos (24/12/2026): cuánto colchón hay, cuánto falta y cuándo se llegaría. Lo pinta renderPlanAhorro() (app.js).
+/** El colchón con la misma medida que Hoy (lo que queda sobre la reserva protegida) y el primer mes en que la previsión llega al objetivo, si llega. */
+function planColchonModel() {
+  const c = savingsPlanCalculations();
+  const contrato = globalThis.FinanceCanonicalForecastContract;
+  const filas = (canonicalEngineRuns.active?.rows || []).slice(0, -1); // el último mes no tiene pagos siguientes que reservar
+  const llega = filas.map((row, index) => Number(row.totalLiquidity) - contrato.cushionReserveAt(canonicalEngineRuns.active.rows, index, agentCaixaFloor()) >= c.emergencyFundTarget);
+  const yaLlega = c.emergencyFundGap <= 0;
+  const mes = yaLlega ? 0 : llega.indexOf(true);
+  const baja = mes < 0 ? -1 : llega.indexOf(false, mes);
+  return {
+    tiene: c.currentCushionAmount, meses: c.currentCoverage, objetivoMeses: c.values.emergencyBufferMonths, objetivo: c.emergencyFundTarget, falta: c.emergencyFundGap,
+    reserva: c.protectedReserve, pagos: c.operationalMonthlyTotal + c.debtServiceMonthlyTotal, yaLlega, llega: mes < 0 ? "" : filas[mes]?.detailMonthKey || "", baja: baja < 0 ? "" : filas[baja].detailMonthKey, hasta: filas.at(-1)?.detailMonthKey || "",
+    aMano: planColchonAMano(),
+  };
+}
+
+/** Gastos cambiados a mano en «Plan ahorro 821»: cuentan en el colchón y allí ya no se pueden cambiar. */
+function planColchonAMano() {
+  const puestos = savingsPlanOverrides();
+  return [["otherFixedNonDebt", "gasto fijo"], ["variableSpendTarget", "gasto variable"]].filter(([key]) => puestos[key] !== undefined)
+    .map(([key, nombre]) => ({ key, nombre, puesto: Number(puestos[key] || 0), detectado: Number(savingsPlanBaseValue(key) || 0) })).filter((item) => item.puesto !== item.detectado);
+}
+
+function planColchonHtml(m) {
+  if (!(m.pagos > 0)) return "";
+  const mesLargo = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+  const cien = (valor) => (valor > 0 && valor < 50 ? "menos de 50 €" : money(Math.round(valor / 100) * 100));
+  const cambiar = `<button type="button" class="registrar-actuals-plan-link" data-plan-colchon-cambiar>Cambiar los meses de colchón</button>`;
+  const titulo = `<h3 class="escenario-motor-panel-title">Vuestro colchón</h3>`;
+  if (!(m.objetivoMeses > 0)) return `<article class="e19-card plan-colchon">${titulo}<p>No habéis puesto cuántos meses de colchón queréis.</p>${cambiar}</article>`;
+  const cuando = m.yaLlega
+    ? `Ya tenéis el colchón que buscáis.${m.baja ? ` Según la previsión, bajaría del objetivo en ${mesLargo(m.baja)}.` : ""}`
+    : m.llega
+      ? `Si se cumple la previsión, llegaríais en ${mesLargo(m.llega)}.${m.baja ? ` Volvería a bajar del objetivo en ${mesLargo(m.baja)}.` : ""}`
+      : m.hasta ? `Con la previsión actual no llegaríais: termina en ${mesLargo(m.hasta)}.` : "";
+  const aMano = m.aMano.length ? `<p class="e19-kpi-note">Esta cuenta usa ${m.aMano.map((item) => `un ${item.nombre} de ${escapeHtml(money(item.puesto))} al mes puesto a mano (lo detectado son ${escapeHtml(money(item.detectado))})`).join(" y ")}.
+      <button type="button" class="registrar-actuals-plan-link" data-plan-colchon-detectado>Usar lo detectado</button></p>` : "";
+  return `<article class="e19-card plan-colchon">
+    ${titulo}
+    <dl class="plan-colchon-cifras">
+      ${m.tiene < 0 ? `<div><dt>Por debajo de la reserva</dt><dd>${escapeHtml(money(-m.tiene))}</dd></div>` : `<div><dt>Tenéis</dt><dd>${escapeHtml(money(m.tiene))}</dd><dd>${!m.yaLlega && m.meses >= m.objetivoMeses ? "casi " : ""}${escapeHtml(coverageMonthsText(m.meses))} meses</dd></div>`}
+      <div><dt>Objetivo</dt><dd>${escapeHtml(cien(m.objetivo))}</dd><dd>${escapeHtml(String(m.objetivoMeses).replace(".", ","))} meses</dd></div>
+      <div><dt>Os falta</dt><dd>${escapeHtml(cien(m.falta))}</dd></div>
+    </dl>
+    ${cuando ? `<p><strong>${escapeHtml(cuando)}</strong></p>` : ""}
+    <p class="e19-kpi-note">El colchón es lo que queda en las cuentas por encima de la reserva protegida (${escapeHtml(money(m.reserva))}). Cada mes de colchón son ${escapeHtml(cien(m.pagos))}: ${m.aMano.length ? "vuestros gastos y cuotas de un mes" : "lo que pagáis al mes de media"}.</p>
+    ${aMano}
+    ${cambiar}
+  </article>`;
+}
+
+/** Quita los gastos puestos a mano que cuentan en el colchón, con «Deshacer» (que solo devuelve esos). El variable también está en la previsión: se rehace su partida. */
+function planColchonUsarDetectado() {
+  if (laboratorioWriteGuard("Usar el gasto detectado en el colchón")) return;
+  const quitados = planColchonAMano();
+  const aplicar = (cambiar, foco) => {
+    const enTarjeta = Boolean(document.activeElement?.closest?.("#planAhorroPanel, #undoToast"));
+    const valores = { ...savingsPlanOverrides() };
+    quitados.forEach((item) => cambiar(valores, item));
+    scenarioSettings.savingsPlan = valores;
+    saveScenarioSettings();
+    ensureVariableOperationalSection();
+    render();
+    if (enTarjeta) document.querySelector(`.plan-colchon ${foco}`)?.focus({ preventScroll: true }); // el botón pulsado desaparece al repintar
+  };
+  aplicar((valores, { key }) => delete valores[key], "[data-plan-colchon-cambiar]");
+  showUndoToast("El colchón usa ya los gastos detectados.", () => aplicar((valores, { key, puesto }) => { valores[key] = puesto; }, "[data-plan-colchon-detectado]"));
+}
+
+/** Desde Hoy: Plan › Ahorro y objetivos, con la tarjeta a la vista (en el tema clásico queda bajo la cabecera de Plan). */
+function planColchonVer() {
+  setPlanTab("ahorro");
+  history.pushState(null, "", "#plan");
+  setActiveView("plan", { focus: true });
+  window.setTimeout(() => {
+    const tarjeta = document.querySelector(".plan-colchon");
+    if (tarjeta && tarjeta.getBoundingClientRect().top > window.innerHeight / 2) tarjeta.scrollIntoView({ block: "center" });
+  }, 60);
+}
+
+/** Abre Simulador en la casilla de los meses de colchón: está muy abajo en una pantalla larga. */
+function planColchonCambiar() {
+  history.pushState(null, "", "#simulator");
+  setActiveView("simulator");
+  window.setTimeout(() => {
+    qs("emergencyBufferMonths")?.scrollIntoView({ block: "center" });
+    qs("emergencyBufferMonths")?.focus({ preventScroll: true });
+  }, 60);
+}

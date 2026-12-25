@@ -53,7 +53,7 @@ test("F3 · Deuda › Ruta llama reserva a los euros y no «colchón»", () => {
 });
 
 test("F2 · la tarjeta de Hoy dice qué dinero cuenta", () => {
-  assert.match(app, /Colchón: \$\{Number\(savings\.currentCoverage\)[^`]*meses de lo que pagáis al mes por encima de la reserva protegida, frente a un objetivo de \$\{savings\.values\.emergencyBufferMonths\}\. Ahorro sugerido/);
+  assert.match(app, /Colchón: \$\{savings\.currentCoverage >= savings\.values\.emergencyBufferMonths \? "casi " : ""\}\$\{Number\(savings\.currentCoverage\)[^`]*meses de lo que pagáis al mes por encima de la reserva protegida, frente a un objetivo de \$\{savings\.values\.emergencyBufferMonths\}\.`/, "sin importe de ahorro recomendado desde el 24/12/2026: era todo el margen del mes");
   assert.doesNotMatch(app, /Cobertura actual \$\{/);
   assert.match(app, /title: "Construir colchón antes de acelerar"/, "el título se queda: lo marca «¿Qué es esto?»");
 });

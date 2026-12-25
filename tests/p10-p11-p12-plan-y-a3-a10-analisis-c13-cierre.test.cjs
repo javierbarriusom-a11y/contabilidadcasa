@@ -167,13 +167,13 @@ test("P-12 · sin meses, no hay filas (nada que colorear)", () => {
   assert.equal(context.planAhorroMonthlyRows([], []).length, 0);
 });
 
-test("P-12 · planAhorroHtml explica la leyenda de los tres colores y enlaza a la heredada como complemento", () => {
+test("P-12 · planAhorroHtml explica la leyenda de los tres colores, sin enlazar a la pantalla antigua", () => {
   const context = baseContext();
   vm.createContext(context);
   vm.runInContext(extractFunction("planAhorroHtml"), context);
   const out = context.planAhorroHtml([{ key: "m1", label: "Mes 1", value: 300, avg: 300, level: "good" }]);
   assert.match(out, /is-good/);
-  assert.match(out, /data-home-nav="savings-plan"/);
+  assert.doesNotMatch(out, /savings-plan/);
 });
 
 test("P-12 · renderPlan() orquesta renderPlanAhorro(), igual que hace con Mes y Previsión", () => {

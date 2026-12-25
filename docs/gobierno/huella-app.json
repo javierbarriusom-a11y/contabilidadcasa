@@ -348,6 +348,10 @@
     {
       "version": "20261224pv1",
       "sha256": "d8166581736406eff42984d30f059bc26445f194bff99eebfcfaa7618388fae1"
+    },
+    {
+      "version": "20261224colchon",
+      "sha256": "6c3d596b3242d07b9b83c51f13420661a9c2f57b8c5eab1507905ad97ab35c71"
     }
   ]
 }
