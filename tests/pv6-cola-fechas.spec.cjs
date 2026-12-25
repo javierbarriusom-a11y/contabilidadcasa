@@ -2,7 +2,7 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const { AxeBuilder } = require("@axe-core/playwright");
 const { abrirHerramientasPrevision } = require("./helpers/herramientas-prevision.cjs");
 
-// PV-6 (20/12/2026) · «Fechas por confirmar» en Plan › Previsión (solo con ?v3=1): la que más puede mover el punto más bajo primero, con el día
+// PV-6 (20/12/2026) · «Fechas por confirmar» en Plan › Previsión (plegada y sin dirección especial desde el 25/12): la que más puede mover el punto más bajo primero, con el día
 // que proponen los extractos, el efecto en el suelo ANTES de escribir, «Confirmar» con «Deshacer», «Otra fecha» y «Saltar» (sin escribir).
 // Datos FICTICIOS: una partida inventada el mes que viene, con un importe grande para que encabece la cola, y reales inventados el día 2.
 const HOY = new Date(2026, 11, 16, 12);
@@ -33,6 +33,7 @@ async function sembrar(page) {
 // La demo trae sus propios pagos estimados: se salta (sin escribir) hasta que la partida ficticia es la de delante. Devuelve cuántas se saltaron.
 async function alFrente(page) {
   const c = page.locator("[data-cola-fechas]");
+  if (!(await c.evaluate((d) => d.open))) await c.locator(":scope > summary").click(); // plegada desde el 25/12
   await expect(c.locator("[data-cola-fechas-serie]")).toBeVisible({ timeout: 20000 });
   for (let i = 0; i < 40; i += 1) {
     if (await c.locator(`[data-cola-fechas-serie="${SERIE}"]`).count()) return i;
@@ -218,7 +219,7 @@ test("PV-6 · saltar no escribe; sin historial no propone; recarga: lo confirmad
   expect((await guardado(page))?.day).toBe("eom");
 });
 
-test("PV-6 · «Por revisar» (N164) sin accesos nuevos; la cola en su tarjeta con el alcance a la vista antes de confirmar; nada sin ?v3=1", async ({ page }) => {
+test("PV-6 · «Por revisar» (N164) sin accesos nuevos; la cola en su tarjeta con el alcance a la vista antes de confirmar; igual sin ?v3=1", async ({ page }) => {
   test.setTimeout(150000);
   await abrir(page);
   await sembrar(page);
@@ -244,7 +245,9 @@ test("PV-6 · «Por revisar» (N164) sin accesos nuevos; la cola en su tarjeta c
     return FinanceColaFechas.construir({ rows, today, items }).cola.every((x) => x.kind === "outflow" && !x.serie.startsWith("income|"));
   })).toBe(true);
   await abrir(page, "/index.html?v3=0#plan");
-  await expect(page.locator("[data-cola-fechas]")).toHaveCount(0);
+  await expect(cola(page), "sin dirección especial: plegada, con su cuenta").not.toHaveAttribute("open", "");
+  await expect(cola(page).locator(":scope > summary")).toHaveText(/^\s*Fechas por confirmar · \d+ pagos con el día estimado\s*$/);
+  await expect(cola(page).locator("[data-cola-fechas-serie]"), "plegada no simula nada").toHaveCount(0);
 });
 
 // Revisión de Codex en #883: «Deshacer» no pisa una edición posterior de la misma serie ni toca otras series; y lo guardado sobrevive a recargar.
@@ -360,4 +363,109 @@ test("PV-6 · si los datos cambian con la confirmación pedida, «Sí, confirmar
   await boton.press("Enter");
   await expect(boton).toHaveText("Sí, confirmar aunque baje del suelo");
   await expect(page.locator('[data-cola-fechas] [data-cola-fechas-accion="deshacer"]')).toHaveCount(0);
+});
+
+for (const width of [390, 1440]) {
+  test(`PV-6 · sin dirección especial: el enlace de la nota del gráfico abre la cola, se confirma, se deshace y se pliega, a ${width} px`, async ({ page }) => {
+    test.setTimeout(150000);
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(String(e)));
+    await page.setViewportSize({ width, height: width < 861 ? 844 : 900 });
+    await abrir(page, "/index.html#plan");
+    await sembrar(page);
+    const enlace = page.getByRole("button", { name: "confirmar el día de los pagos grandes" });
+    await expect(enlace).toBeVisible({ timeout: 20000 });
+    await enlace.focus();
+    await page.keyboard.press("Enter");
+    const c = cola(page);
+    await expect(c).toHaveAttribute("open", "");
+    await expect(c.locator("#colaFechasActual"), "el foco, en la primera").toBeFocused();
+    await expect(c.locator("#colaFechasActual")).toBeInViewport();
+    await expect(page, "no sale de Previsión").toHaveURL(/#plan$/);
+    const previa = await entrada(page, SERIE);
+    await confirmarPropuesta(page);
+    await expect(c, "tras guardar sigue abierta").toHaveAttribute("open", "");
+    await c.locator('[data-cola-fechas-accion="deshacer"]').click();
+    await expect.poll(() => entrada(page, SERIE)).toEqual(previa);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), "sin desborde").toBeLessThanOrEqual(width);
+    await c.locator(":scope > summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(c).not.toHaveAttribute("open", "");
+    await expect(c.locator(":scope > summary"), "al plegar, el foco sigue en ella").toBeFocused();
+    expect(errores, errores.join("\n")).toEqual([]);
+  });
+}
+
+test("PV-6 · sin pagos por confirmar no ocupa sitio y el enlace sigue llevando a Plan › Partidas", async ({ page }) => {
+  test.setTimeout(90000);
+  await abrir(page, "/index.html#plan");
+  await expect(cola(page)).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => {
+    const O = FinanceCanonicalOcurrencias;
+    globalThis.FinanceCanonicalOcurrencias = { ...O, build: (...a) => { const d = O.build(...a); return { ...d, items: d.items.map((i) => ({ ...i, certeza: "confirmado" })) }; } };
+    previsionV2Render();
+  });
+  await expect(cola(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "confirmar el día de los pagos grandes" }).click();
+  await expect(page.locator("#planificacion-partidas")).toBeVisible();
+});
+
+test("PV-6 · si la pantalla se rehace, no se pierde lo escrito ni el foco; un botón no recupera el foco para que Intro no confirme algo cambiado", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page, "/index.html#plan");
+  const c = cola(page);
+  await c.locator(":scope > summary").click();
+  await c.locator('[data-cola-fechas-accion="otra"]').click();
+  const campo = c.locator("[data-cola-fechas-dia]");
+  await campo.pressSequentially("2");
+  await page.evaluate(() => refreshAllSectionsAfterDataChange());
+  await expect(campo).toBeFocused();
+  await page.keyboard.type("7");
+  await expect(campo).toHaveValue("27");
+  // Plegar y reabrir: sigue ahí.
+  await c.locator(":scope > summary").click();
+  await page.evaluate(() => previsionV2Render());
+  await expect(c.locator(":scope > summary"), "el foco sigue en la línea").toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(campo).toHaveValue("27");
+  // Dispositivo lento: nombra el botón que hay, y al terminar el cálculo el foco va a la partida.
+  await page.evaluate(() => { globalThis.__previsionV2PresupuestoMs = -1; });
+  await c.locator('[data-cola-fechas-accion="ver"]').click();
+  await expect(c.locator('[data-cola-fechas-accion="confirmar"]')).toHaveText(/Confirmar el día 27/);
+  await expect(c.locator("[data-prevision-vista-previa]")).not.toContainText("Aplicar");
+  await page.evaluate(() => { document.querySelector('[data-cola-fechas-accion="confirmar"]').focus(); previsionV2Render(); });
+  await expect(c.locator("#colaFechasActual")).toBeFocused();
+});
+
+test("PV-6 · con el almacén lleno dice que no se ha guardado y conserva el día elegido; confirmada la última y plegada, el foco no se pierde", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page, "/index.html#plan");
+  await sembrar(page);
+  const c = cola(page);
+  await alFrente(page);
+  await c.locator('[data-cola-fechas-accion="otra"]').click();
+  await c.locator("[data-cola-fechas-dia]").fill("20");
+  await c.locator('[data-cola-fechas-accion="ver"]').click();
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function lleno(k, v) { if (String(k).includes("charge-days")) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
+    globalThis.__vaciar = () => { Storage.prototype.setItem = original; };
+  });
+  await c.locator('[data-cola-fechas-accion="confirmar"]').click();
+  await expect(c.locator("[data-cola-fechas-aviso]")).toContainText("No se ha podido guardar el día");
+  expect(await guardado(page)).toBeNull();
+  await expect(c.locator("[data-cola-fechas-dia]")).toHaveValue("20");
+  await page.evaluate(() => globalThis.__vaciar());
+  await c.locator('[data-cola-fechas-accion="confirmar"]').click();
+  await expect.poll(() => guardado(page).then((g) => g?.day ?? null)).toBe(20);
+  await page.evaluate(() => {
+    const O = FinanceCanonicalOcurrencias;
+    globalThis.FinanceCanonicalOcurrencias = { ...O, build: (...a) => { const d = O.build(...a); return { ...d, items: d.items.map((i) => ({ ...i, certeza: "confirmado" })) }; } };
+    previsionV2Render();
+  });
+  await expect(c, "abierta, el «Deshacer» sigue a la vista").toContainText("Deshacer");
+  await c.locator(":scope > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(c).toHaveCount(0);
+  await expect(page.locator("#prevV2AgendaTitulo")).toBeFocused();
 });

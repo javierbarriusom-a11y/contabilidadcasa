@@ -6031,9 +6031,11 @@ test.describe("FX-10 PR-3 · rango probable en Previsión", () => {
       await expect(v2.locator(".prev-v2-dia-rango")).toHaveCount(0);
       await expect(figura.locator(".ck-lectura")).not.toContainText("rango probable");
 
-      // De vuelta a 3 m, «confirmar el día de los pagos grandes» lleva a Días de cargo (H-35), lo que estrecha el rango.
+      // De vuelta a 3 m, «confirmar el día de los pagos grandes» abre «Fechas por confirmar» (PV-6, 25/12) y desde ella se llega a Días de cargo (H-35).
       await v2.locator('[data-prevision-v2-horizonte="3m"]').click();
       await v2.locator(".prev-v2-rango-nota").getByRole("button", { name: "confirmar el día de los pagos grandes" }).click();
+      await expect(v2.locator("[data-cola-fechas]")).toHaveAttribute("open", "");
+      await v2.locator("[data-cola-fechas]").getByRole("button", { name: "Ver todos los días en Plan › Partidas" }).click();
       await expect(page).toHaveURL(/#planificacion-partidas$/);
       expect(pageErrors, `errores de página: ${pageErrors.join(" | ")}`).toEqual([]);
     });

@@ -491,7 +491,7 @@ function previsionV2RangoNotaHtml(rango, puntos, today) {
   if (!rango || !puntos.some((row) => previsionV2RangoDia(rango, row.date, today))) return "";
   const debajo = puntos.some((row) => previsionV2RangoLado(row, previsionV2RangoDia(rango, row.date, today)) === "debajo");
   const ancho = rango.quality === "wide" && rango.estimatedShare !== null
-    ? ` Es ancho porque el ${Math.round(rango.estimatedShare * 100)} % de lo que se mueve no tiene día confirmado: <button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas">confirmar el día de los pagos grandes</button> lo estrecha.`
+    ? ` Es ancho porque el ${Math.round(rango.estimatedShare * 100)} % de lo que se mueve no tiene día confirmado: <button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas" data-prevision-v2-cola>confirmar el día de los pagos grandes</button> lo estrecha.`
     : "";
   return `<p class="e19-kpi-note prev-v2-rango-nota">Área azul: el rango probable (8 de cada 10 casos), según qué día caigan los pagos; no recoge cambios de importe.${debajo ? " La línea del plan pone el día 8 los pagos sin día confirmado: es el lado prudente, y por eso algunos días queda por debajo del rango." : ""}${ancho}</p>`;
 }
@@ -3790,7 +3790,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
   const busca = `<div class="prev-v2-agenda-busca"><label for="prevV2AgendaBusca">Buscar por nombre</label><input type="search" id="prevV2AgendaBusca" data-prevision-v2-agenda-busca value="${escapeHtml(previsionV2Agenda.busca)}" autocomplete="off" /></div>`;
   return `<section class="e19-card prev-v2-agenda" aria-labelledby="prevV2AgendaTitulo">
     <p class="e19-eyebrow">${agendaFechaHabilitada() ? "Próximos cobros y pagos" : "Solo lectura"}</p>
-    <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo">Agenda de movimientos futuros</p>
+    <p class="prev-v2-agenda-titulo" id="prevV2AgendaTitulo" tabindex="-1">Agenda de movimientos futuros</p>
     <p class="prev-v2-agenda-frase">${escapeHtml(frase)}</p>
     ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
     ${previsionV2AgendaCierres(rows, datos, today)}
@@ -5222,7 +5222,7 @@ function previsionV2Html({ rows, today, floor, horizonte }) {
     ${previsionV2TraspasoHtml({ tramo, floor, today })}
     ${previsionV2CargosHtml({ rows, today })}
     ${previsionV2PorRevisarHtml({ rows, today, floor })}
-    ${globalThis.FinanceColaFechas?.html({ rows, today, floor }) || "" /* PV-6 (views/cola-fechas.js), solo con ?v3=1 */}
+    ${globalThis.FinanceColaFechas?.html({ rows, today, floor }) || "" /* PV-6 (views/cola-fechas.js), plegada */}
     ${agendaActiva ? previsionV2AgendaHtml({ rows, today, floor }) : ""}
     ${previsionV2LoQueVieneHtml({ hitos, today })}
     </section>
@@ -5334,6 +5334,7 @@ function previsionV2PintarConFoco(box, html) {
   box.innerHTML = html;
   reponerFecha();
   if (!antes) return;
+  if (antes.closest("[data-cola-fechas]")) return globalThis.FinanceColaFechas.reponerFoco(antes);
   if (!firma) return previsionV2FocoRevisar(box, antes);
   const iguales = [...box.querySelectorAll(antes.tagName)].filter((el) => previsionV2FocoFirma(el) === firma);
   if (iguales.length !== 1 || iguales[0].value !== antes.value || !iguales[0].getClientRects().length) return previsionV2FocoRevisar(box, antes);
@@ -5973,6 +5974,7 @@ function previsionV2Init() {
     const nav = event.target.closest("[data-prevision-v2-nav]");
     if (nav) {
       globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+      if (nav.hasAttribute("data-prevision-v2-cola") && globalThis.FinanceColaFechas?.abrir()) return; // sin ninguna que confirmar, a Plan › Partidas como siempre
       if (nav.hasAttribute("data-prevision-v2-euro")) previsionV2PedirEuro(Number(nav.dataset.previsionV2Euro));
       const target = nav.dataset.previsionV2Nav;
       if (document.getElementById(target)?.classList.contains("view-section")) {
