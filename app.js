@@ -27575,7 +27575,8 @@ function cierreMonthsCurrentlyReopened() {
 function loadCierreAprendizajeHistory() {
   try {
     const parsed = JSON.parse(storageGet(storageKey("cierre-aprendizaje"), "[]"));
-    return Array.isArray(parsed) ? parsed : [];
+    // Un mes sin nada previsto y con gasto se desvía «Infinity», que en JSON se guarda como null: al leerlo vuelve a ser Infinity.
+    return Array.isArray(parsed) ? parsed.map((row) => (row?.deviationPct === null ? { ...row, deviationPct: Infinity } : row)) : [];
   } catch {
     return [];
   }
