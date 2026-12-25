@@ -3456,33 +3456,33 @@ function agendaFechaLibro() {
     ${filas.length ? `<ul>${filas.join("")}</ul>` : ""}</details>${typeof agendaImporteLibroHtml === "function" ? agendaImporteLibroHtml() : ""}`;
 }
 
-/** El total y la cuenta corriente, cada uno contra su mínimo: qué avisar al mover la fecha; "" si nada empeora por debajo. */
-function agendaFechaBajoSuelo(movimiento) {
-  return [agendaFechaBajoSueloTotal(movimiento), agendaFechaBajoMinimoCuenta(movimiento)].filter(Boolean).join(" ");
-}
-
-/** La cuenta corriente al mover la fecha, con la regla y la frase de «Cambiar importe» (N128). Sin reserva operativa en Ajustes no hay mínimo que mirar. */
-function agendaFechaBajoMinimoCuenta({ serie, kind, from, to }) {
-  const minimo = previsionV2SueloCuenta();
+/**
+ * Qué avisar al mover la fecha: el total contra el suelo y la cuenta corriente contra su mínimo (la reserva operativa de Ajustes; sin ella no se mira).
+ * Solo se miran los días que cambian, entre la fecha de antes y la nueva: comparar el punto más bajo de los 12 meses callaba un hueco cercano si más
+ * adelante había otro peor. Avisa si lo más bajo de ese tramo empeora y queda por debajo; menos de 1 € no, porque las cifras van sin céntimos.
+ */
+function agendaFechaBajoSuelo({ serie, kind, from, to }) {
   const rows = llegaraTardeFilas();
+  const today = isoLocalDate(new Date());
   const tipo = kind === "income" ? "income" : "outflow";
   const evento = rows.find((row) => row.date === from)?.events?.find((e) => e.serie === serie && e.kind === tipo);
-  if (!minimo || !evento) return "";
-  const today = isoLocalDate(new Date());
-  const antes = previsionV2VistaMedir(rows, today);
-  const despues = previsionV2VistaMedir(globalThis.FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to, amount: evento.amount, kind: tipo, accountId: evento.accountId }), today);
-  if (!antes || !despues || !previsionV2VistaEstado({ antes, despues }, 0, minimo).cuentaMala || minimo - despues.check.low < 1) return "";
-  if (globalThis.FinanceOcultarCifras?.activo?.()) return "La cuenta corriente quedaría por debajo de su mínimo.";
-  return `La cuenta corriente quedaría ${money(minimo - despues.check.low)} por debajo de su mínimo de ${money(minimo)} el ${previsionV2Fecha(despues.check.lowDate, today)}.`;
-}
-
-/** Si mover la fecha deja el punto más bajo por debajo del suelo (y más abajo que ahora), cuánto; "" si no. Con las filas y el suelo de la previsión. */
-function agendaFechaBajoSueloTotal({ serie, kind, from, to }) {
+  if (!evento) return "";
+  const [desde, hasta] = from < to ? [from, to] : [to, from];
+  const medir = (filas) => previsionV2VistaMedir(filas.filter((row) => row.date >= desde && row.date <= hasta), today);
+  const antes = medir(rows);
+  const despues = medir(globalThis.FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to, amount: evento.amount, kind: tipo, accountId: evento.accountId }));
+  if (!antes || !despues) return "";
+  const oculto = globalThis.FinanceOcultarCifras?.activo?.(); // con el ojo, sin cifras
+  const frase = (sujeto, cual, minimo, a, d) => {
+    if (minimo - d.low < 1 || d.low >= a.low - 1) return "";
+    return oculto ? `${sujeto} por debajo de ${cual}.` : `${sujeto} ${money(minimo - d.low)} por debajo de ${cual} de ${money(minimo)} el ${previsionV2Fecha(d.lowDate, today)}.`;
+  };
   const suelo = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
-  const aviso = globalThis.FinanceCanonicalOcurrencias.avisoMinimo({ rows: llegaraTardeFilas(), today: isoLocalDate(new Date()), serie, kind: kind === "income" ? "income" : "outflow", from, to });
-  if (!aviso?.cambia || suelo - aviso.despues.importe < 1 || aviso.despues.importe >= aviso.antes.importe) return ""; // menos de 1 € no se avisa: las cifras van sin céntimos
-  if (globalThis.FinanceOcultarCifras?.activo?.()) return "Quedaría por debajo de vuestro suelo."; // con el ojo, sin cifras
-  return `Quedaría ${money(suelo - aviso.despues.importe)} por debajo de vuestro suelo de ${money(suelo)}.`;
+  const minimoCuenta = previsionV2SueloCuenta();
+  return [
+    frase("Quedaría", "vuestro suelo", suelo, antes, despues),
+    minimoCuenta && antes.check && despues.check ? frase("La cuenta corriente quedaría", "su mínimo", minimoCuenta, antes.check, despues.check) : "",
+  ].filter(Boolean).join(" ");
 }
 
 function agendaFechaReiniciar(caja) {

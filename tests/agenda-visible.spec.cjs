@@ -115,7 +115,7 @@ test("mover una fecha avisa si deja la previsión bajo el suelo; «Deshacer» de
     const rows = llegaraTardeFilas();
     const e = rows.find((r) => r.date === from).events.find((x) => x.serie === c);
     const hoy = isoLocalDate(new Date());
-    const medir = (filas) => previsionV2VistaMedir(filas, hoy).check.low;
+    const medir = (filas) => previsionV2VistaMedir(filas.filter((r) => r.date >= from && r.date <= destino), hoy).check.low; // los días que cambian
     return { antes: medir(rows), despues: medir(FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to: destino, amount: e.amount, kind: "income", accountId: e.accountId })) };
   }, { c: clave, from: fila.date, to });
   expect(cuenta.despues, "retrasarlo baja la cuenta corriente").toBeLessThan(cuenta.antes - 1);
@@ -129,6 +129,21 @@ test("mover una fecha avisa si deja la previsión bajo el suelo; «Deshacer» de
   await expect(caja.locator('[role="status"]')).toContainText(/La cuenta corriente quedaría [\d.]+\s€ por debajo de su mínimo de/);
   await expect(caja.locator('[role="status"]')).not.toContainText("vuestro suelo");
   await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar aunque baje del mínimo");
+  // Un mínimo peor meses después no puede callar el hueco de ahora.
+  await page.evaluate(() => {
+    customPlanningRows.push({ id: "pago-lejano", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Pago lejano inventado", monthKey: "2027-10", plannedValue: 60000 });
+    saveCustomPlanningRows();
+    refreshAllSectionsAfterDataChange();
+  });
+  const lejos = await page.evaluate(({ from, to: destino }) => {
+    const hoy = isoLocalDate(new Date());
+    const baja = previsionV2VistaMedir(llegaraTardeFilas(), hoy).check;
+    return { low: baja.low, fuera: baja.lowDate < from || baja.lowDate > destino };
+  }, { from: fila.date, to });
+  expect(lejos.fuera && lejos.low < cuenta.despues, "el peor día del año queda fuera del tramo").toBe(true);
+  caja = page.locator("[data-agenda-hoja]:visible [data-fecha-item]");
+  caja = await mover(to);
+  await expect(caja.locator('[role="status"]')).toContainText(/La cuenta corriente quedaría [\d.]+\s€ por debajo de su mínimo de/);
   await revisar(0, 0);
   await expect(caja.locator('[role="status"]'), "sin reserva operativa no hay mínimo que avisar").not.toContainText("cuenta corriente");
   await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar cambio");
