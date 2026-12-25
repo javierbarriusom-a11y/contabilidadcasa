@@ -199,6 +199,7 @@
   }
 
   // ---- Pintado (solo navegador) ------------------------------------------------------------------------------------------------------------------
+  const PARTIDAS = `<button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas">Ver todos los días en Plan › Partidas</button>`;
   const estado = { abierta: false, saltadas: new Set(), otra: null, hecho: null, aviso: "", ultimo: null };
   let repartidasCache = { key: null, set: new Set() };
 
@@ -296,7 +297,7 @@
       ? "Se gasta a lo largo del mes, no en un día: no se propone el día de un ticket suelto. El día 1 es lo prudente."
       : propuestaTexto(c.propuesta, c.kind);
     const efecto = dia
-      ? `<p class="cola-fechas-si"><strong>Si confirmáis ${esc(diaTexto(dia))}</strong> (todos los meses):</p>${conConfirmar(vista.html)}`
+      ? `<div data-cola-fechas-efecto><p class="cola-fechas-si"><strong>Si confirmáis ${esc(diaTexto(dia))}</strong> (todos los meses):</p>${conConfirmar(vista.html)}</div>`
       : "";
     const otraAbierta = Boolean(estado.otra && estado.otra.serie === c.serie);
     return `<div class="cola-fechas-item" data-cola-fechas-serie="${esc(c.serie)}">
@@ -348,9 +349,9 @@
       cuerpo = `<p class="e19-kpi-note" data-cola-fechas-vacia>No hay fechas por confirmar: todos los pagos de los próximos 12 meses tienen un día conocido.</p>`;
     } else if (!m.cola.length) {
       cuerpo = `<p class="e19-kpi-note" data-cola-fechas-vacia="saltadas">Habéis saltado ${m.saltadas === 1 ? "la que quedaba" : `las ${m.saltadas} que quedaban`}; no se ha guardado nada.</p>
-        <p><button type="button" class="e19-btn e19-btn-secondary" data-cola-fechas-accion="reiniciar">Volver a verlas</button></p>`;
+        <p><button type="button" class="e19-btn e19-btn-secondary" data-cola-fechas-accion="reiniciar">Volver a verlas</button> ${PARTIDAS}</p>`;
     } else {
-      cuerpo = `<p class="e19-kpi-note">De una en una, primero la que más puede mover vuestro punto más bajo. <button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas">Ver todos los días en Plan › Partidas</button></p>
+      cuerpo = `<p class="e19-kpi-note">De una en una, primero la que más puede mover vuestro punto más bajo. ${PARTIDAS}</p>
         ${itemHtml(m.cola[0], { today, pos: m.total - m.cola.length + 1, total: m.total })}`;
     }
     return tarjeta(resumen, `${avisoHtml()}${cuerpo}`);
@@ -535,7 +536,13 @@
   }
 
   function escribir(event) {
-    if (estado.otra && event.target?.matches?.("[data-cola-fechas-dia]")) estado.otra.texto = event.target.value;
+    if (!estado.otra || !event.target?.matches?.("[data-cola-fechas-dia]")) return;
+    estado.otra.texto = event.target.value;
+    if (!estado.otra.dia || String(estado.otra.dia) === estado.otra.texto) return;
+    // Otro día escrito: fuera el efecto y el «Confirmar» del anterior, hasta que se pida ver el nuevo.
+    estado.otra.dia = null;
+    g().previsionV2Peligro?.()?.reiniciar?.();
+    event.target.closest("[data-cola-fechas]").querySelectorAll('[data-cola-fechas-efecto], [data-cola-fechas-accion="confirmar"]').forEach((el) => el.remove());
   }
 
   if (typeof document !== "undefined") {
