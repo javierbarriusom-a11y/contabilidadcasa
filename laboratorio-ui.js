@@ -378,7 +378,7 @@ function versionAnteriorNota(viewId) {
   return {
     "savings-agent": "Las huchas y sus aportaciones se gestionan aquí.",
     simulator: "Los meses de colchón y el ahorro mensual se siguen cambiando aquí.",
-    "debt-roadmap": "Aquí sigue el expediente de negociación. Las ofertas nuevas se añaden en Deuda › Ofertas.",
+    "debt-roadmap": "Aquí se siguen registrando las ofertas que usa el Asesor, con sus documentos.",
     "executive-advisor": "", "virtual-advisor": "", "new-life-definitive": "",
     "debt-control": "Los documentos de acuerdos siguen guardados aquí.",
     "new-life-simulation": "Aquí se siguen declarando una caída de ingresos o un cambio de vida.",
