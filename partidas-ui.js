@@ -25,13 +25,19 @@ function renderChargeDays() {
 
 // Guarda al momento (sin botón «Guardar») y recalcula la previsión; el foco vuelve al mismo selector.
 // Cada cambio es [clave, día, fuente] y, opcional, la hora que se guarda (solo «Deshacer» de PV-6, para dejar la entrada previa idéntica).
+// Devuelve si de verdad ha quedado guardado: con el almacén lleno, storageSet no lo dice y la tarjeta decía «Guardado» sin estarlo.
+const CHARGE_DAY_NOT_SAVED = "No se ha podido guardar el día. No ha cambiado nada: volved a intentarlo.";
 function saveChargeDays(changes, status) {
   const engine = window.FinanceCanonicalChargeDays;
   const store = changes.reduce((current, [key, value, source, now]) => engine.setDay(current, key, value, { source, now: now === undefined ? new Date().toISOString() : now }), loadChargeDays());
-  storageSet(storageKey("charge-days"), JSON.stringify(store));
-  Object.assign(chargeDaysPending, { status, focusKey: changes.length === 1 ? changes[0][0] : "*" });
+  const text = JSON.stringify(store);
+  storageSet(storageKey("charge-days"), text);
+  const saved = storageGet(storageKey("charge-days"), "") === text;
+  if (!saved) globalThis.announceStatus?.(CHARGE_DAY_NOT_SAVED);
+  Object.assign(chargeDaysPending, { status: saved ? status : CHARGE_DAY_NOT_SAVED, html: saved ? chargeDaysPending.html : "", focusKey: changes.length === 1 ? changes[0][0] : "*" });
   render();
   renderChargeDays();
+  return saved;
 }
 
 function handleChargeDayEvent(event) {
