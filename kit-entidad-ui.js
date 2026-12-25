@@ -307,3 +307,6 @@ function attachKitEntidad(doc = document) {
   });
   return true;
 }
+
+// Llega con Deuda (VIEW_CHUNK_ENGINES): se activa al llegar, para que «Contraoferta» en Comparar funcione sin haber pasado por Contratos.
+if (typeof document !== "undefined" && document.addEventListener) attachKitEntidad(document);

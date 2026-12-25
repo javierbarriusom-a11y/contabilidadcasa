@@ -404,6 +404,14 @@
     {
       "version": "20261225singuardar8",
       "sha256": "8914ad36ae66d98e161df89247efe89b72071cd984626a546bfa082f675f778e"
+    },
+    {
+      "version": "20261225singuardar9",
+      "sha256": "9e6b32093fefc69aa32e9b9ce3668b2a94e818f8e9313b25f658765024104a91"
+    },
+    {
+      "version": "20261225singuardar10",
+      "sha256": "bd5e127027ebfe58e28de0e505d837d441ba1394281d50e32e53256d389d0d26"
     }
   ]
 }

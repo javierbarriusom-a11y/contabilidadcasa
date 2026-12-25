@@ -78,3 +78,15 @@ test("el asesor de renovación no se pide al abrir Hoy y está listo al abrir An
   expect(await page.evaluate(() => typeof FinanceCanonicalRenewalAdvisor.renewalAdvisory)).toBe("function");
   expect(pedidos).toHaveLength(1);
 });
+
+test("el kit para la entidad no se pide al abrir Hoy, y «Contraoferta» lo abre en Comparar sin haber pasado por Contratos", async ({ page }) => {
+  let pedidos = 0;
+  page.on("request", (r) => { if (r.url().includes("kit-entidad-ui.js")) pedidos += 1; });
+  await page.goto("/index.html#home");
+  await page.waitForFunction(() => typeof lastSimulation !== "undefined" && lastSimulation.length > 0);
+  expect(pedidos).toBe(0);
+  await page.evaluate(() => { location.hash = "#deuda-comparar"; });
+  await page.locator("#deudaOfertasV2 [data-kit-entidad]").first().click({ timeout: 20000 });
+  await expect(page.locator("#kitEntidad")).toBeVisible();
+  await expect(page.locator("#kitEntidadCuerpo")).not.toBeEmpty();
+});

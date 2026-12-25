@@ -139,7 +139,7 @@ Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se mov
 
 - **25/12 · Un cambio que no cabe en el dispositivo ya no se pierde en silencio** (pendiente de aprobación visual). `storageSet` lo dejaba solo en memoria: unas 170 escrituras, las
   principales incluidas. Ahora sale un aviso en todas las pantallas con «Descargar copia completa» (lleva lo que no cupo), el menú deja de decir «guardado a las…» y se reintenta en cada
-  guardado sin pisar otra pestaña ni frenar la subida a la nube. Lo que no cupo lo leen la app, la copia y la nube (lo encontró la revisión: la copia podía no llevarlo). Los cálculos, que se rehacen solos, no avisan. **Límite:** lo que escribe sin pasar por `storageSet` (preferencias y lista de espera) sigue callando.
+  guardado sin pisar otra pestaña ni frenar la subida a la nube. Lo que no cupo lo leen la app, la copia y la nube (lo encontró la revisión: la copia podía no llevarlo). El kit para la entidad ya no pesa al abrir Hoy: llega con Deuda, y ahora se abre también desde Comparar sin pasar antes por Contratos. Los cálculos, que se rehacen solos, no avisan. **Límite:** lo que escribe sin pasar por `storageSet` (preferencias y lista de espera) sigue callando.
 - **25/12 · Con el almacén lleno, el día de cargo ya no dice «Guardado» sin estarlo** (Plan › Partidas, «Usar el día» y «Ya se carga el…»). `saveChargeDays` relee lo escrito,
   devuelve si quedó y el aviso sale donde se ha tocado; el selector vuelve a lo que hay y el recibo sigue «pedido».
 - **25/12 · «Fechas por confirmar» (PV-6) a la vista en Plan › Previsión, plegada** (sí del propietario). Una línea con el número de pagos; se abre al tocarla o desde
