@@ -368,6 +368,10 @@
     {
       "version": "20261225huchas2",
       "sha256": "7a996978fbe3bb9abc4745f7b2fb42f96a59799f15e81f853b15dba4273804bc"
+    },
+    {
+      "version": "20261225datoscierre",
+      "sha256": "ba226c7a0d0f82ab257c52b6ffc3b38e25d7d70f842bada6cf3f910c887138bc"
     }
   ]
 }

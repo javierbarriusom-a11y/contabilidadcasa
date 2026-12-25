@@ -159,6 +159,9 @@ Pruebas en `tests/n170-fijar-dia.spec.cjs`; las dos nuevas fallan con el código
 **24/12 · Al abrir una pantalla por su enlace se ve el título.** El navegador la llevaba al borde superior y en móvil la cabecera fija tapaba el principio de casi todas las
 pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla en `styles.css`; prueba en `tests/titulo-por-enlace.spec.cjs`, que falla con el código anterior.
 
+**25/12 · «Actualizar mis datos» abre el Cierre actual.** Aprobado por el propietario: la tarjeta «Conciliar y cerrar el mes» y «Continuar» cuando hay
+diferencias iban a la Conciliación antigua, que sigue en Laboratorio. Dos recorridos nuevos en `tests/version-anterior.spec.cjs`.
+
 **25/12 · Firmar un mes con 0 € previstos y gastos reales ya no enseña un error falso.** El mes quedaba firmado, pero Cierre decía «No se cerró el mes» y fallaba al
 pintarse: la desviación sin límite se guardaba como `null`. Se corrige al leer (`loadCierreAprendizajeHistory`), así que también arregla lo ya guardado. Lo encontró la revisión de #952.
 

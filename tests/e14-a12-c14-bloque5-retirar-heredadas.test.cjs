@@ -53,8 +53,10 @@ test("Bloque 5 · retirar del menú no toca ningún camino funcional suelto (mis
   assert.match(app, /data-home-nav="cashflow"/);
   // Cierre (C-14): la tarjeta «Comprobar», el siguiente paso sugerido y el destino por defecto de
   // las alertas, tal y como V5-3 los documentó ya intactos.
-  assert.match(html, /data-home-nav="reconciliation"/);
-  assert.match(app, /target = "reconciliation"/);
+  // Desde el 25/12/2026 (aprobado por el propietario) los dos abren el Cierre actual; la Conciliación antigua sigue en Laboratorio.
+  assert.match(html, /e19-route-card--verify" type="button" data-home-nav="cierre"/);
+  assert.match(app, /target = "cierre"/);
+  assert.match(app.match(/const LABORATORIO_CATALOG = \[[\s\S]*?\n\];/)[0], /"reconciliation"/);
   assert.match(app, /button\.dataset\.alertTarget \|\| "data-audit"/);
 });
 
