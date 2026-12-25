@@ -59,7 +59,7 @@ test("N75 · que otro gasto cambie solo de día también cuenta como datos nuevo
   const runs = { active: { monthlyFingerprint: "m", fingerprint: "d1" } };
   const { pedir, boton } = new Function("previsionV2Peligro", "canonicalDailyEngineRuns", `let previsionV2PeligroVisto = { key: "", huella: "" }; const previsionV2V3 = () => true;
     const previsionV2VistaCache = { get key() { return previsionV2VistaHuella(); } };
-    ${["previsionV2VistaHuella", "previsionV2VistaPideConfirmar", "previsionV2VistaBoton"].map(cuerpo).join("\n")}
+    ${["previsionV2VistaHuella", "previsionV2VistaPideConfirmar", "previsionV2PeligroArmado", "previsionV2VistaBoton"].map(cuerpo).join("\n")}
     return { pedir: previsionV2VistaPideConfirmar, boton: () => previsionV2VistaBoton("malo", "x") };`)(() => peligro, runs);
   assert.match(cuerpo("previsionV2VistaPrevia"), /const key = `[^\n]*previsionV2VistaHuella\(\)/);
   assert.equal(pedir("malo"), true);

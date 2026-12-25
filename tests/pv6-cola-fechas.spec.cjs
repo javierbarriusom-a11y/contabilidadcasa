@@ -334,3 +334,30 @@ test("PV-6 · confirmar A, cambiar B y deshacer A: A vuelve a su estado previo y
   expect(await entrada(page, B), "tras recargar, B sigue igual").toEqual(entradaB);
   expect(errores).toEqual([]);
 });
+
+test("PV-6 · si los datos cambian con la confirmación pedida, «Sí, confirmar…» vuelve a «Confirmar…» y no escribe", async ({ page }) => {
+  await abrir(page);
+  // Un cobro del mismo importe el día 5: pagar el 2 deja la cuenta sin él tres días, y eso sí baja del suelo.
+  await page.evaluate(() => {
+    const fecha = addMonths(new Date(), 1);
+    customPlanningRows.push({ id: "e2e-pv6-cobro", custom: true, kind: "income", sectionName: "Ingresos", label: "Cobro ficticio", monthKey: monthKey(fecha), plannedValue: 48000 });
+    saveChargeDays([["income|e2e-pv6-cobro", "5", "declarado"]], "");
+  });
+  await sembrar(page);
+  await alFrente(page);
+  const boton = page.locator('[data-cola-fechas] [data-cola-fechas-accion="confirmar"]');
+  await expect(boton).toHaveText(/^Confirmar .*…$/, { timeout: 15000 });
+  await boton.press("Enter");
+  await expect(boton).toHaveText("Sí, confirmar aunque baje del suelo");
+  await page.evaluate(() => {
+    const fecha = addMonths(new Date(), 1);
+    customPlanningRows.push({ id: "e2e-pv6-otro", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Otro gasto ficticio", monthKey: monthKey(fecha), plannedValue: 700 });
+    refreshAllSectionsAfterDataChange();
+    previsionV2Render();
+  });
+  await alFrente(page);
+  await expect(boton).toHaveText(/^Confirmar .*…$/, { timeout: 5000 });
+  await boton.press("Enter");
+  await expect(boton).toHaveText("Sí, confirmar aunque baje del suelo");
+  await expect(page.locator('[data-cola-fechas] [data-cola-fechas-accion="deshacer"]')).toHaveCount(0);
+});
