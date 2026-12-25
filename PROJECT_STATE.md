@@ -159,6 +159,9 @@ Pruebas en `tests/n170-fijar-dia.spec.cjs`; las dos nuevas fallan con el código
 **24/12 · Al abrir una pantalla por su enlace se ve el título.** El navegador la llevaba al borde superior y en móvil la cabecera fija tapaba el principio de casi todas las
 pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla en `styles.css`; prueba en `tests/titulo-por-enlace.spec.cjs`, que falla con el código anterior.
 
+**25/12 · «Llegará tarde» y «Aún no» avisan como la Agenda.** Al elegir la fecha en Movimientos, Hoy o el Repaso semanal, se dice si el retraso deja el total
+bajo el suelo o la cuenta corriente bajo su mínimo, con la misma función (`agendaFechaBajoSuelo`). El botón sigue siendo «Aplicar»: un retraso es un hecho.
+
 **25/12 · «Mover fecha» mira también la cuenta corriente.** Si el cambio la deja bajo su mínimo (la reserva operativa de Ajustes), la Agenda dice cuánto
 y qué día, con la frase de «Cambiar importe», aunque el total siga sobre el suelo. Sin reserva puesta no hay mínimo y no avisa.
 Los dos avisos miran los días que cambian: comparar el punto más bajo del año callaba un hueco cercano si después había otro peor.

@@ -74,6 +74,12 @@ function llegaraTardeMinimoTexto(item, fecha, today) {
     : `El punto más bajo previsto (12 meses) no cambia: ${cifra(aviso.antes)}.`;
 }
 
+/** El efecto en el punto más bajo y, si el retraso deja el total bajo el suelo o la cuenta corriente bajo su mínimo, el aviso de «Mover fecha» de la Agenda. */
+function llegaraTardeEfectoHtml(item, fecha, today) {
+  const bajo = typeof agendaFechaBajoSuelo === "function" ? agendaFechaBajoSuelo({ serie: item.seriesKey, kind: item.kind, from: item.expectedDate, to: fecha }) : "";
+  return `${escapeHtml(llegaraTardeMinimoTexto(item, fecha, today))}${bajo ? ` <strong class="agenda-fecha-bajo">${escapeHtml(bajo)}</strong>` : ""}`;
+}
+
 /** El selector, en el sitio de los botones de la pregunta (bandeja de Movimientos con v2 y Tabler; bandeja de Hoy con el clásico; Repaso semanal). */
 function llegaraTardeHtml(item) {
   const today = llegaraTardeHoy();
@@ -93,7 +99,7 @@ function llegaraTardeHtml(item) {
         aria-describedby="${base}A ${base}E" aria-invalid="${error ? "true" : "false"}" data-expected-fecha="${escapeHtml(item.id)}" />
       <p class="expected-fecha-ayuda" id="${base}A">Desde mañana hasta el ${escapeHtml(displayShortDate(limite))}. Sigue contando en ${escapeHtml(ledgerMonthLabel(item.month))}.</p>
       <p class="expected-fecha-error" id="${base}E" data-expected-fecha-error${error ? "" : " hidden"}>${escapeHtml(error)}</p>
-      <p class="expected-fecha-minimo" role="status" aria-live="polite" data-expected-fecha-minimo>${escapeHtml(check.ok ? llegaraTardeMinimoTexto(item, fecha, today) : "")}</p>
+      <p class="expected-fecha-minimo" role="status" aria-live="polite" data-expected-fecha-minimo>${check.ok ? llegaraTardeEfectoHtml(item, fecha, today) : ""}</p>
       <span class="cuadro-mandos-controls">
         <button type="button" class="e19-btn e19-btn-primary" data-expected-fecha-accion="aplicar" data-expected-fecha-id="${escapeHtml(item.id)}">Aplicar</button>
         <button type="button" class="e19-btn e19-btn-secondary" data-home-expected="${escapeHtml(item.id)}" data-expected-response="${original}" data-expected-sin-fecha="1">No sé cuándo</button>
@@ -219,7 +225,7 @@ function llegaraTardeActualizar(campo) {
   nodoError.textContent = error;
   nodoError.hidden = !error;
   campo.setAttribute("aria-invalid", error ? "true" : "false");
-  caja.querySelector("[data-expected-fecha-minimo]").textContent = check.ok ? llegaraTardeMinimoTexto(item, campo.value, today) : "";
+  caja.querySelector("[data-expected-fecha-minimo]").innerHTML = check.ok ? llegaraTardeEfectoHtml(item, campo.value, today) : "";
 }
 
 function attachLlegaraTarde(doc) {

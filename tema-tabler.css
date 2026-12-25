@@ -321,7 +321,7 @@
   text-transform: none;
   color: var(--e19-heading);
 }
-/* En ordenador, el título más cerca de su tarjeta: cifra y gráfico caben en 900 px de alto donde el navegador deja la página al abrirla. */
+/* En ordenador, el título más cerca de su tarjeta: a 1440 × 900, cifra y gráfico caben enteros donde el navegador deja la página al abrirla. */
 @media (min-width: 1024px) {
   :root[data-tabler="1"] #planPrevisionV2 .prev-v2-pregunta-titulo {
     margin-bottom: -8px;
