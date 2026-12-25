@@ -110,6 +110,8 @@
   overflow: visible;
 }
 :root[data-tabler="1"][data-variante="marino"] #topbarStatusStrip > .marino-resumen {
+  flex: 1 1 100%;
+  min-width: 0;
   max-width: none;
 }
 :root[data-tabler="1"][data-variante="marino"] .marino-resumen > summary {
@@ -148,5 +150,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 14px 20px;
-  padding: 4px 0 14px;
+  padding: 8px 0 14px;
+}
+/* Al imprimir la página, las cinco cifras salen aunque el resumen esté cerrado (donde el navegador lo permite). */
+@media print {
+  :root[data-tabler="1"][data-variante="marino"] .marino-resumen::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
 }

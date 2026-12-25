@@ -68,3 +68,42 @@ test("donde las cinco cifras no salían, el resumen tampoco: Hoy y Plan", async 
     await expect(page.locator("#topbarStatusStrip")).toBeHidden();
   }
 });
+
+for (const width of [390, 1440]) {
+  test(`en Control y Movimientos el resumen abierto ocupa todo el ancho de su franja, a ${width} px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(ruta("marino", "ajustes"));
+    await lista(page);
+    await page.locator("#topbarStatusStrip summary").click();
+    for (const id of ["control-cuentas", "movements"]) {
+      await page.evaluate((hash) => { location.hash = hash; }, id);
+      await expect(page.locator(`#${id}`)).toBeVisible();
+      await expect(page.locator("#topbarStatusStrip .topbar-status-figure").first()).toBeVisible();
+      const medida = await page.locator("#topbarStatusStrip").evaluate((tira) => {
+        const { paddingLeft, paddingRight } = getComputedStyle(tira);
+        return { libre: tira.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - tira.firstElementChild.getBoundingClientRect().width, desborda: document.documentElement.scrollWidth - innerWidth, alto: tira.offsetHeight };
+      });
+      expect(Math.abs(medida.libre), id).toBeLessThanOrEqual(1);
+      expect(medida.desborda, id).toBeLessThanOrEqual(0);
+      if (width === 1440) expect(medida.alto, id).toBeLessThan(170);
+    }
+  });
+}
+
+test("un repintado en mitad del toque no se come la pulsación", async ({ page }) => {
+  await page.goto(ruta("marino", "ajustes"));
+  await lista(page);
+  const titulo = page.locator("#topbarStatusStrip summary");
+  await titulo.evaluate((el) => { el.click(); renderTopbarStatusStrip("ajustes"); });
+  await expect(page.locator("#topbarStatusStrip details")).toHaveAttribute("open", "");
+  await expect(page.locator("#topbarStatusStrip details")).toHaveCount(1);
+  await lista(page);
+});
+
+test("al imprimir la página, las cifras salen aunque el resumen esté cerrado", async ({ page }) => {
+  await page.goto(ruta("marino", "ajustes"));
+  await lista(page);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#topbarStatusStrip .topbar-status-figure").first()).toBeVisible();
+});
