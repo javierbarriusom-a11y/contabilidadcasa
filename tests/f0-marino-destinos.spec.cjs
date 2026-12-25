@@ -39,13 +39,19 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     });
   }
 
-  test(`marino: «Añadir» conserva sus cuatro opciones a ${width} px`, async ({ page }) => {
+  for (const oscuro of [false, true]) test(`marino: «Añadir» conserva sus cuatro opciones a ${width} px${oscuro ? " en oscuro" : ""}`, async ({ page }) => {
     test.setTimeout(90000);
     await page.setViewportSize({ width, height });
+    if (oscuro) await page.emulateMedia({ colorScheme: "dark" });
     await page.goto(PILOTO);
     await listo(page);
     const boton = page.locator(width < 861 ? "#anadirFabV2" : "#anadirMenuV2");
     const hoja = page.locator("#anadirDialogo");
+    if (width < 861) { // en el menú de escritorio el botón es solo un icono, y axe no mide el contraste de los iconos
+      const delBoton = await new AxeBuilder({ page }).include("#anadirFabV2").withRules(["color-contrast"]).analyze();
+      expect(delBoton.passes.length).toBe(1);
+      expect(delBoton.violations.flatMap((v) => v.nodes.map((n) => n.failureSummary))).toEqual([]);
+    }
     await boton.click();
     await expect(hoja.locator("[data-anadir-opcion]")).toHaveCount(4);
     const { violations } = await new AxeBuilder({ page }).include("#anadirDialogo").analyze();
@@ -63,6 +69,12 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await page.goto("about:blank"); // la misma dirección no recarga: el formulario anterior seguiría abierto
       await page.goto(PILOTO);
       await listo(page);
+      if (opcion === "saldo") { // Saldos es la pestaña de entrada: se deja otra elegida para ver que «Añadir» la cambia
+        await page.evaluate(() => { location.hash = "#datos-importar"; });
+        await expect(page.locator("#registrarTab-import")).toHaveAttribute("aria-selected", "true");
+        await page.evaluate(() => { location.hash = "#home"; });
+        await listo(page);
+      }
       await boton.click();
       await hoja.locator(`[data-anadir-opcion="${opcion}"]`).click();
       await expect(hoja).toBeHidden();
@@ -77,11 +89,12 @@ for (const width of [375, 390, 429, 430]) {
     test.setTimeout(60000);
     await page.setViewportSize({ width, height: 800 });
     const medir = () => page.evaluate(() => [...document.querySelectorAll("#barraDestinosV2 a, #barraDestinosV2 a span, #anadirFabV2")]
-      .map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(" "); }));
+      .map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(" "); })
+      .concat(getComputedStyle(document.body).paddingBottom)); // el hueco que la página reserva bajo la barra
     await page.goto("/index.html?tema=tabler&variante=0&v3=1&agenda=1#home");
     await listo(page);
     const tabler = await medir();
-    expect(tabler).toHaveLength(13);
+    expect(tabler).toHaveLength(14);
     await page.goto(PILOTO);
     await listo(page);
     await expect(page.locator("html")).toHaveAttribute("data-variante", "marino");
