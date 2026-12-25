@@ -145,3 +145,51 @@ test("ni un cálculo ni un contador que no quepan alarman a nadie", async ({ pag
   });
   await expect(aviso(page)).toBeHidden();
 });
+
+test("el libro importado que no cabe también avisa, y se guarda en cuanto cabe", async ({ page }) => {
+  await arrancar(page);
+  await llenar(page, "workbookOverride");
+  await page.evaluate(() => { saveWorkbookOverride(); saveLocalSnapshot(); });
+  await expect(aviso(page)).toBeVisible();
+  await expect(page.locator("#durabilityTime")).toHaveText("último cambio sin guardar");
+  await page.evaluate(() => { globalThis.__vaciar(); saveLocalSnapshot(); });
+  await expect(aviso(page)).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem(WORKBOOK_OVERRIDE_KEY)?.length > 100)).toBe(true);
+});
+
+test("un día que no se guarda no se lleva por delante lo que ya esperaba sitio, y un fallo al pintar no deja la nube sin pedir", async ({ page }) => {
+  await arrancar(page);
+  await llenar(page, "charge-days");
+  const [antes, despues] = await page.evaluate(() => {
+    const clave = storageKey("charge-days");
+    const [a, b] = chargeDayRows();
+    storageSet(clave, JSON.stringify(FinanceCanonicalChargeDays.setDay({ series: {} }, a.key, "4", { source: "declarado" })));
+    const previo = storageGet(clave);
+    saveChargeDays([[b.key, "9", "declarado"]], "Guardado");
+    return [previo, storageGet(clave)];
+  });
+  expect(despues).toBe(antes);
+  await expect(aviso(page)).toBeVisible();
+  expect(await page.evaluate(() => {
+    globalThis.__vaciar();
+    const original = globalThis.renderNavegacionV2;
+    globalThis.renderNavegacionV2 = () => { throw new Error("pintado"); };
+    try { reintentarGuardados(); } catch { /* el fallo provocado */ }
+    globalThis.renderNavegacionV2 = original;
+    return reintentandoGuardados;
+  })).toBe(false);
+});
+
+test("lo que se importa sustituye a lo que esperaba sitio, aunque sea igual a lo que hay en el dispositivo", async ({ page }) => {
+  await arrancar(page);
+  await page.evaluate(() => storageSet(storageKey("deuda-ofertas"), '["D"]'));
+  await llenar(page, "deuda-ofertas");
+  expect(await page.evaluate(() => {
+    const clave = storageKey("deuda-ofertas");
+    storageSet(clave, '["P"]');
+    globalThis.__vaciar();
+    FinanceImportarAparte.importar(() => { storageSet(clave, '["D"]'); return 1; });
+    return storageGet(clave);
+  })).toBe('["D"]');
+  await expect(aviso(page)).toBeHidden();
+});

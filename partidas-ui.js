@@ -32,10 +32,11 @@ function saveChargeDays(changes, status) {
   const store = changes.reduce((current, [key, value, source, now]) => engine.setDay(current, key, value, { source, now: now === undefined ? new Date().toISOString() : now }), loadChargeDays());
   const key = storageKey("charge-days");
   const previous = storageGet(key, "");
+  const pending = guardadoPendiente(key);
   storageSet(key, JSON.stringify(store));
   const saved = !guardadosFallidos.has(key);
   if (!saved) {
-    guardadoFallido(key); // se dice aquí y nada ha cambiado: que no se guarde solo más tarde
+    guardadoFallido(key, pending ?? undefined); // se dice aquí y nada ha cambiado: que no se guarde solo más tarde; lo que ya esperaba, sigue
     memoryStorage[key] = previous;
     globalThis.announceStatus?.(CHARGE_DAY_NOT_SAVED);
   }

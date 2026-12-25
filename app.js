@@ -1486,7 +1486,8 @@ function storageGet(key, fallback = "") {
   }
 }
 
-const datoDelHogar = (key) => isBackupLocalStoreKey(key) || ESTADO_PRINCIPAL.some((name) => storageKey(name) === key);
+// También el libro importado, que se guarda aparte y es de lo más grande, y lo que se aparta de este equipo al llegar algo de la nube.
+const datoDelHogar = (key) => key === WORKBOOK_OVERRIDE_KEY || key.endsWith(LOCAL_STORE_PRE_SYNC_SUFFIX) || isBackupLocalStoreKey(key) || ESTADO_PRINCIPAL.some((name) => storageKey(name) === key);
 function guardadoEnDisco(key) {
   try { return window.localStorage.getItem(key); } catch { return null; }
 }
@@ -1506,18 +1507,21 @@ function guardadoFallido(key, valor) {
   const box = qs("guardadoError");
   if (box) box.hidden = !guardadosFallidos.size;
   if (qs("durabilityTime")) qs("durabilityTime").textContent = horaGuardadoTexto();
-  globalThis.renderNavegacionV2?.(); // el pie del menú repite esa línea
+  try { globalThis.renderNavegacionV2?.(); } catch (error) { console.error(error); } // el pie del menú repite esa línea; pintarlo mal no puede deshacer un guardado
 }
 
 /** En cada guardado, sin pedir otro: con el almacén lleno se repetiría sin fin y la subida a la nube no llegaría nunca. */
 function reintentarGuardados() {
   reintentandoGuardados = true;
-  [...guardadosFallidos.keys()].forEach((key) => {
-    const valor = guardadoPendiente(key);
-    if (valor === null) guardadoFallido(key); // otra pestaña lo ha cambiado: manda lo suyo
-    else storageSet(key, valor);
-  });
-  reintentandoGuardados = false;
+  try {
+    [...guardadosFallidos.keys()].forEach((key) => {
+      const valor = guardadoPendiente(key);
+      if (valor === null) guardadoFallido(key); // otra pestaña lo ha cambiado: manda lo suyo
+      else storageSet(key, valor);
+    });
+  } finally {
+    reintentandoGuardados = false;
+  }
 }
 
 function horaGuardadoTexto() {
