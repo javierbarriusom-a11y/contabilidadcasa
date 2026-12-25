@@ -17477,14 +17477,14 @@ test.describe("N133 · el motor medido y el estado «Calculando…»", () => {
     await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
     await expect(page.locator("#planPrevisionV2 [data-prevision-vista-previa]")).toBeVisible();
     await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-cancelar]").click();
-    await page.evaluate(() => { window.__previsionV2PresupuestoMs = -1; previsionV2VistaCache = { key: "", value: null }; });
+    await page.evaluate(() => { window.__previsionV2PresupuestoMs = -1; previsionV2VistaCache = { key: "", value: null }; previsionV2VistaRecientes = []; });
     await page.locator("#planPrevisionV2 section.prev-v2-variable [data-prevision-v2-variable-pedir]").click();
     // Termina: pasa por «calculando» (puede ser instantáneo) y acaba con la tabla.
     await expect(page.locator("#planPrevisionV2 [data-prevision-vista-previa]")).toHaveAttribute("data-prevision-vista-previa", /^(ok|aviso|malo)$/, { timeout: 10000 });
     await expect(page.locator("#planPrevisionV2 [data-prevision-vista-previa]")).toContainText("Punto más bajo");
     // Con otro cambio (clave distinta) el estado intermedio existe: se comprueba llamando a la función, sin esperar al temporizador.
     const intermedio = await page.evaluate(() => {
-      previsionV2VistaCache = { key: "", value: null };
+      previsionV2VistaCache = { key: "", value: null }; previsionV2VistaRecientes = [];
       const hoy = isoLocalDate(new Date());
       const cambios = previsionV2VariableCambios(previsionV2GastoVariable(hoy), hoy);
       const diferido = previsionV2VistaPrevia(cambios, hoy);

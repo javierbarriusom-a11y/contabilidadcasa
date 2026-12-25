@@ -152,6 +152,10 @@ coincidían al céntimo con la base (p. ej. 0 €). Ahora solo rellena los vací
 **24/12 · «Fechas por confirmar» (`?v3=1`) vuelve a preguntar si los datos cambian.** El botón «Sí, confirmar aunque baje del suelo» seguía armado hasta 10 segundos con cifras ya
 distintas. Usa ahora la misma comprobación que la Agenda (`previsionV2PeligroArmado`). Prueba en `tests/pv6-cola-fechas.spec.cjs`, que falla con el código anterior.
 
+**24/12 · En la Agenda se puede fijar un día de cargo que baja del suelo.** El segundo toque borraba la confirmación recién dada y volvía a pedirla: nunca guardaba. Además, con dos
+cajas «Qué ocurrirá» a la vista en un dispositivo lento, la pantalla se repintaba sin parar, y pedir confirmación en una cambiaba también el botón de la otra. Solo con `?v3=1`.
+Pruebas en `tests/n170-fijar-dia.spec.cjs`; las dos nuevas fallan con el código anterior.
+
 El propietario pasó a Claude Code el control operativo completo el 22/12 ([traspaso](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7969024306)).
 Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las revisiones las hacen agentes que no programaron el cambio, y cada PR lo dice.
 

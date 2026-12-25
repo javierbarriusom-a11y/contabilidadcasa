@@ -73,3 +73,65 @@ test("con ?v3=0 no hay «Fijar el día de cargo»", async ({ page }) => {
   await abrir(page, "/index.html?v3=0&agenda=1#plan");
   await expect(page.locator("[data-agenda-fijar]")).toHaveCount(0);
 });
+
+// 24/12/2026 · Un día que baja del suelo: el cobro llega el 5 y el pago, del mismo importe, pasa al 2.
+async function diaMalo(page) {
+  await abrir(page, "/index.html?v3=1&agenda=1#plan");
+  await page.evaluate(() => {
+    const mes = monthKey(addMonths(new Date(), 1));
+    customPlanningRows.find((fila) => fila.id === "e2e-seguro-coche").plannedValue = 48000;
+    customPlanningRows.push({ id: "e2e-cobro", custom: true, kind: "income", sectionName: "Ingresos", label: "Cobro ficticio", monthKey: mes, plannedValue: 48000 });
+    saveChargeDays([["income|e2e-cobro", "5", "declarado"]], "");
+    saveCustomPlanningRows();
+    refreshAllSectionsAfterDataChange();
+    previsionV2Render();
+  });
+  const pedir = page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).first().locator("[data-agenda-fijar='pedir']");
+  await pedir.locator("[data-agenda-fijar-dia]").fill("2");
+  await pedir.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  return page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]");
+}
+
+test("un día que baja del suelo se guarda al segundo toque, no se queda preguntando", async ({ page }) => {
+  test.setTimeout(150000);
+  const aplicar = await diaMalo(page);
+  await expect(aplicar).toHaveText("Aplicar…", { timeout: 15000 });
+  await aplicar.press("Enter");
+  await expect(aplicar).toHaveText("Sí, aplicar aunque baje del suelo");
+  expect(await guardado(page), "el primer toque no guarda").toBeNull();
+  await aplicar.press("Enter");
+  await expect.poll(() => guardado(page)).toBe(2);
+});
+
+test("con dos cajas a la vista en un dispositivo lento, la pantalla deja de repintarse y solo se arma la pulsada", async ({ page }) => {
+  test.setTimeout(150000);
+  const aplicar = await diaMalo(page);
+  const cola = page.locator('[data-cola-fechas] [data-cola-fechas-accion="confirmar"]');
+  await expect(aplicar).toHaveText("Aplicar…", { timeout: 15000 });
+  for (let i = 0; i < 40 && !(await cola.count()); i += 1) await page.locator('[data-cola-fechas] [data-cola-fechas-accion="saltar"]').click();
+  await expect(cola).toBeVisible();
+  await page.evaluate(() => {
+    globalThis.__previsionV2PresupuestoMs = -1; // todo cálculo cuenta como lento
+    globalThis.__pintados = 0;
+    new MutationObserver(() => { globalThis.__pintados += 1; }).observe(document.getElementById("planPrevisionV2"), { childList: true });
+    customPlanningRows.find((fila) => fila.id === "e2e-seguro-coche").plannedValue = 47900;
+    refreshAllSectionsAfterDataChange();
+    previsionV2Render();
+  });
+  await page.waitForTimeout(2500);
+  const antes = await page.evaluate(() => globalThis.__pintados);
+  expect(antes).toBeGreaterThan(0);
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => globalThis.__pintados), "sin tocar nada, nada se repinta").toBe(antes);
+  await expect(page.locator('[data-prevision-vista-previa="calculando"]')).toHaveCount(0);
+  // Las dos en rojo: si la confirmación fuera compartida, la otra también diría «Sí…».
+  await page.evaluate(() => {
+    const vistaPrevia = globalThis.previsionV2VistaPrevia;
+    globalThis.previsionV2VistaPrevia = (...datos) => ({ ...vistaPrevia(...datos), estado: "malo" });
+    previsionV2Render();
+  });
+  await expect(cola).toHaveText(/…$/);
+  await aplicar.click();
+  await expect(aplicar).toHaveText("Sí, aplicar aunque baje del suelo");
+  await expect(cola).not.toHaveText(/Sí, confirmar/);
+});
