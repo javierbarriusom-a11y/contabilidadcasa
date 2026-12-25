@@ -26,7 +26,8 @@ for (const ancho of [390, 1440]) {
     await expect(semana).toContainText("Viaje ejemplo");
     await semana.getByRole("button", { name: "Ver Huchas" }).click();
     const bloque = page.locator(".plan-huchas");
-    await expect(bloque).toBeInViewport();
+    await expect(bloque.getByRole("heading", { name: "Huchas" })).toBeFocused();
+    await expect(bloque.getByRole("heading", { name: "Huchas" })).toBeInViewport();
     await expect(page.locator('[data-plan-tab="ahorro"]')).toHaveAttribute("aria-selected", "true");
     const filas = bloque.getByRole("listitem");
     await expect(filas).toHaveCount(3);
@@ -75,4 +76,38 @@ test("en la Agenda, «Ver huchas» enseña la meta de la que habla", async ({ pa
   await page.getByRole("button", { name: "Ver huchas", exact: true }).click();
   await expect(page.locator(".plan-huchas")).toBeInViewport();
   expect(errores).toEqual([]);
+});
+
+const aLaVista = (titulo) => titulo.evaluate((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.left + 5, r.top + r.height / 2) === el; });
+
+for (const ancho of [390, 1440]) {
+  test(`con muchas huchas se empieza por su título, sin que nada lo tape, a ${ancho} px`, async ({ page }) => {
+    await abrir(page, { ancho, huchas: Array.from({ length: 25 }, (_, i) => ({ id: `m${i}`, name: `Hucha ${i + 1}`, target: 100 })) });
+    await page.locator("#estadoSemanaRoot").getByRole("button", { name: "Ver Huchas" }).click();
+    const titulo = page.locator(".plan-huchas h3");
+    await expect(titulo).toBeFocused();
+    await expect.poll(() => aLaVista(titulo)).toBe(true);
+  });
+}
+
+test("en un móvil lento, «Gestionar huchas» también llega a las huchas", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page);
+  await page.evaluate(() => planHuchasVer());
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await page.locator(".plan-huchas").getByRole("button", { name: "Gestionar huchas" }).evaluate((el) => el.click());
+  const titulo = page.locator("#p2-goals h3");
+  await expect(titulo).toBeFocused({ timeout: 30000 });
+  await expect.poll(() => aLaVista(titulo), { timeout: 30000 }).toBe(true);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+});
+
+test("una hucha con solo el mes, sin importe o cancelada lo dice", async ({ page }) => {
+  await abrir(page, { huchas: [{ id: "x1", name: "Solo mes", target: 100, targetDate: "2026-12" }, { id: "x2", name: "Sin importe", target: 0 }, { id: "x3", name: "Dejada", target: 50, status: "cancelled" }] });
+  await page.evaluate(() => planHuchasVer());
+  const filas = page.locator(".plan-huchas li");
+  await expect(filas.nth(0)).toContainText("Para diciembre de 2026 · faltan");
+  await expect(filas.nth(1)).toContainText("sin importe");
+  await expect(filas.nth(2)).toContainText("cancelada");
 });
