@@ -3528,7 +3528,12 @@ function agendaFechaClick(boton) {
     if (boton.dataset.revisada !== fecha) {
       aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}${check.otroMes ? ` Sigue contando en ${agendaRegistrarMesTexto(mes)}.` : ""} ${globalThis.FinanceOcultarCifras?.activo?.() ? "" : llegaraTardeMinimoTexto({ seriesKey: serie, kind: item.kind, expectedDate: date }, fecha, isoLocalDate(new Date()))}`;
       const bajo = agendaFechaBajoSuelo({ serie, kind: item.kind, from: date, to: fecha });
-      if (bajo) aviso.append(` ${bajo}`);
+      if (bajo) { // en su propia línea: dentro del párrafo se perdía
+        const linea = document.createElement("strong");
+        linea.className = "agenda-fecha-bajo";
+        linea.textContent = bajo;
+        aviso.append(" ", linea);
+      }
       boton.dataset.revisada = fecha;
       boton.textContent = !bajo ? "Confirmar cambio" : bajo.startsWith("La cuenta") ? "Confirmar aunque baje del mínimo" : "Confirmar aunque baje del suelo";
       return;

@@ -231,3 +231,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* El aviso de «Mover fecha» cuando algo queda bajo su mínimo. */
+.agenda-fecha-bajo { display: block; margin-top: 0.5rem; }
