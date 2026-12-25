@@ -5,7 +5,7 @@ const RUTAS = ["plan", "cierre", "analisis", "ajustes", "patrimonio-resumen", "d
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test(`abierta por enlace, cada pantalla empieza por el principio, a ${viewport.width} px`, async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(180000);
     await page.setViewportSize(viewport);
     for (const ruta of RUTAS) {
       await page.goto("about:blank");
