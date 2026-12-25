@@ -75,13 +75,13 @@ Fuente: el [inventario de 65 rutas](rediseno/propuesta-claude-design-2026-12-19/
 | F6 · D5d, D5e, D5f, D6 · Decidir, Análisis, Alertas, Ajustes, Ayuda, cuenta | #escenario-simular, #escenario-guardados, #analisis, #alerts-center, #ajustes, #faqs-ayuda | #escenario-comparar, #segunda-opinion, #cuadro-mandos, #mapa-calor | #deuda-simulador, #debt-control, #simulator, #new-life-simulation, #new-life-definitive, #escenario-aplicar, #herramientas-analizar, #herramientas-datos, #herramientas-seguros, #herramientas-fiscal, #cambios-pendientes, #operations-manual | Simular sin escritura, confirmar al aplicar, comparar guardados, exportar, acceso a cuenta y manual sin conexión. PR independientes. |
 | F7 · todas las filas | Las 65 rutas | — | — | Recorrer cada enlace antiguo y nuevo con el mismo hogar ficticio. Evidencia antes y después por acción en móvil y escritorio. Una fila sin equivalencia conserva el acceso actual. Sin redirección genérica a la portada. |
 
-**Recorrido del 24/12, a 390 px y con un hogar ficticio.** Las 65 rutas abren sin errores ni desborde de página. `#inversion`, `#income-detail` y `#expense-detail` no tienen pantalla propia y abren Hoy; no se encontró ningún enlace visible que lleve a ellas. No demuestra que las acciones de cada ruta sean equivalentes: ese dictamen sigue pendiente, fila a fila.
+**Recorrido del 24/12, a 390 px y con un hogar ficticio.** Las 65 rutas abren sin errores ni desborde de página. `#inversion`, `#income-detail` y `#expense-detail` no tienen pantalla propia y abren Hoy; tres entradas de «Novedades» del 28/10 enlazan a `#inversion` y acaban en Hoy (se corrige aparte), y no se encontró ningún enlace a las otras dos. No demuestra que las acciones de cada ruta sean equivalentes: ese dictamen sigue pendiente, fila a fila.
 
 **Propuesta pendiente de respuesta del propietario. No se construye sin su sí.**
 
-1. «Ver Huchas», en `#estado-semana`, abriría Plan › Ahorro y objetivos (hoy, `#savings-agent`). «Ir a Cierre», en `#registrar`, abriría `#cierre` (hoy, `#reconciliation`).
+1. «Ver Huchas», en `#estado-semana`, abriría Plan › Ahorro y objetivos (hoy, `#savings-agent`). «Ir a Cierre», en `#registrar`, abriría `#cierre` (hoy, `#reconciliation`). Van a la misma pantalla antigua «Ir a Conciliar y cerrar», también en `#registrar`, y el «Ir a Cierre» de las tareas de Previsión: se incluirían los dos.
 2. Una franja «Versión anterior», con botón a la pantalla actual cuando la haya, en `#savings-agent`, `#executive-advisor`, `#virtual-advisor`, `#debt-control`, `#debt-roadmap`, `#simulator`, `#new-life-simulation`, `#new-life-definitive`, `#visual-detail`, `#cashflow`, `#reconciliation` y `#data-audit`.
-3. No se quita ninguna pantalla ni acción. «Registrar oferta» sigue en `#debt-roadmap`, que conserva el expediente de negociación.
+3. No se quita ninguna pantalla ni acción. «Registrar oferta», en `#asesor-decision`, sigue llevando a `#debt-roadmap`, que conserva el expediente de negociación.
 
 ## Diez propuestas sin numerar para validar
 
