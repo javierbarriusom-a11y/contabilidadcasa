@@ -59,23 +59,89 @@ for (const ancho of [390, 1440]) {
   });
 }
 
-test("lo que se escribe una sola vez se reintenta en el siguiente guardado, sin pisar lo que haya cambiado otra pestaña", async ({ page }) => {
+async function arrancar(page) {
   await page.goto("/index.html#plan");
   await page.waitForFunction(() => typeof saveLocalSnapshot === "function" && canonicalEngineRuns.active?.rows?.length);
-  await page.evaluate(() => { storageSet("e2e-a", "vieja"); storageSet("e2e-b", "vieja"); });
-  await llenar(page, "e2e-");
-  await page.evaluate(() => { storageSet("e2e-a", "nueva"); storageSet("e2e-b", "nueva"); });
-  await expect(page.locator("#guardadoError")).toBeVisible();
-  const leido = await page.evaluate(() => { globalThis.__vaciar(); localStorage.setItem("e2e-b", "otra pestaña"); saveLocalSnapshot(); return [localStorage.getItem("e2e-a"), localStorage.getItem("e2e-b")]; });
-  expect(leido).toEqual(["nueva", "otra pestaña"]);
-  await expect(page.locator("#guardadoError")).toBeHidden();
+  await page.waitForTimeout(1500); // que acaben los guardados del arranque
+}
+const aviso = (page) => page.locator("#guardadoError");
+
+test("un almacén de los que viajan con la copia: se lee, se copia y se sube lo nuevo; un segundo cambio no pierde el primero; al caber, se guarda", async ({ page }) => {
+  await arrancar(page);
+  await page.evaluate(() => { storageSet(storageKey("deuda-ofertas"), '["vieja"]'); });
+  await llenar(page, "deuda-ofertas");
+  const leido = await page.evaluate(() => {
+    const clave = storageKey("deuda-ofertas");
+    storageSet(clave, '["vieja","A"]');
+    storageSet(clave, JSON.stringify([...JSON.parse(storageGet(clave)), "B"])); // leer, añadir y escribir, como hacen las pantallas
+    return [storageGet(clave), localStorage.getItem(clave), backupLocalStoresPayload()["deuda-ofertas"], appStatePayload().localStores?.["deuda-ofertas"]];
+  });
+  expect(leido).toEqual(['["vieja","A","B"]', '["vieja"]', '["vieja","A","B"]', '["vieja","A","B"]']);
+  await expect(aviso(page)).toBeVisible();
+  const descarga = page.waitForEvent("download");
+  await aviso(page).getByRole("button", { name: "Descargar copia completa" }).click();
+  const copia = JSON.stringify(JSON.parse(require("node:fs").readFileSync(await (await descarga).path(), "utf8")));
+  expect(copia).toContain(JSON.stringify('["vieja","A","B"]').slice(1, -1));
+  await page.evaluate(() => { globalThis.__vaciar(); saveLocalSnapshot(); });
+  await expect(aviso(page)).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem(storageKey("deuda-ofertas")))).toBe('["vieja","A","B"]');
 });
 
-test("si solo falla un cálculo, que se rehace al abrir, no se alarma a nadie", async ({ page }) => {
-  await page.goto("/index.html#plan");
-  await page.waitForFunction(() => typeof saveLocalSnapshot === "function" && canonicalEngineRuns.active?.rows?.length);
-  await llenar(page, "canonicalEngineV1");
+test("con el almacén lleno no se repite el guardado: la subida a la nube tiene su espera", async ({ page }) => {
+  await arrancar(page);
+  await page.evaluate(() => {
+    globalThis.__guardados = 0;
+    const original = globalThis.saveLocalSnapshot;
+    globalThis.saveLocalSnapshot = function contado() { globalThis.__guardados += 1; return original.apply(this, arguments); };
+  });
+  await llenar(page, "deuda-ofertas");
+  await page.evaluate(() => storageSet(storageKey("deuda-ofertas"), '["x"]'));
+  await page.waitForTimeout(6000);
+  expect(await page.evaluate(() => globalThis.__guardados), "uno, el que pide el cambio").toBe(1);
+  await expect(aviso(page)).toBeVisible();
+});
+
+test("no pisa lo que cambió otra pestaña ni devuelve lo borrado", async ({ page }) => {
+  await arrancar(page);
+  await page.evaluate(() => { storageSet(storageKey("payslips"), '"vieja"'); });
+  await llenar(page);
+  await page.evaluate(() => { storageSet(storageKey("payslips"), '"nueva"'); storageSet(storageKey("ocurrencia-fechas"), '{"x":1}'); llegaraTardeRestaurar(storageKey("ocurrencia-fechas"), null); });
+  expect(await page.evaluate(() => {
+    globalThis.__vaciar();
+    localStorage.setItem(storageKey("payslips"), '"otra pestaña"');
+    saveLocalSnapshot();
+    return [localStorage.getItem(storageKey("payslips")), localStorage.getItem(storageKey("ocurrencia-fechas"))];
+  })).toEqual(['"otra pestaña"', null]);
+  await expect(aviso(page)).toBeHidden();
+});
+
+test("una importación que falla no retira el aviso de un cambio que sigue sin guardarse; una que sale bien lo incluye", async ({ page }) => {
+  await arrancar(page);
+  await llenar(page, "deuda-ofertas");
+  const importar = () => page.evaluate(() => {
+    const clave = storageKey("deuda-ofertas");
+    try {
+      const r = FinanceImportarAparte.importar(() => { storageSet(clave, JSON.stringify([...JSON.parse(storageGet(clave, "[]")), "importada"])); return 1; });
+      return ["bien", typeof r];
+    } catch (error) { return [error.name]; }
+  });
+  await page.evaluate(() => storageSet(storageKey("deuda-ofertas"), '["pendiente"]'));
+  expect(await importar()).toEqual(["NoGuardado"]);
+  await expect(aviso(page)).toBeVisible();
+  await page.evaluate(() => globalThis.__vaciar());
+  expect((await importar())[0]).toBe("bien");
+  expect(await page.evaluate(() => localStorage.getItem(storageKey("deuda-ofertas")))).toBe('["pendiente","importada"]');
   await page.evaluate(() => saveLocalSnapshot());
-  await expect(page.locator("#guardadoError")).toBeHidden();
-  await page.evaluate(() => { globalThis.__vaciar(); });
+  await expect(aviso(page)).toBeHidden();
+});
+
+test("ni un cálculo ni un contador que no quepan alarman a nadie", async ({ page }) => {
+  await arrancar(page);
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function lleno(k, v) { if (/canonicalEngineV1|visit-counts|dex5|migration/.test(k)) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
+    saveLocalSnapshot();
+    storageSet(storageKey("visit-counts"), "{}");
+  });
+  await expect(aviso(page)).toBeHidden();
 });

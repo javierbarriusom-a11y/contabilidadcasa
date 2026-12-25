@@ -110,6 +110,10 @@ let movementDetailTransaction = null; // M-6: la transacción abierta en el pane
 let movementsSelectedIndexes = new Set();
 let editingProjectId = null;
 let memoryStorage = {};
+// Lo que no ha cabido en este dispositivo (clave → { valor, antes: lo que había en disco }). Se dice en #guardadoError, en todas las pantallas, hasta
+// que quede guardado. Solo datos del hogar: ni cálculos, que se rehacen al abrir, ni contadores ni preferencias.
+const guardadosFallidos = new Map();
+let reintentandoGuardados = false;
 let supabaseClient = null;
 let remoteUser = null;
 let remoteSaveTimer = null;
@@ -1413,11 +1417,19 @@ function isBackupLocalStoreKey(key) {
   return BACKUP_LOCAL_STORES.some((name) => storageKey(name) === key);
 }
 
+// Las claves de saveLocalSnapshot() que son datos del hogar (los cálculos del motor, no). tests/guardado-fallido.test.cjs exige que no falte ninguna.
+const ESTADO_PRINCIPAL = [
+  "projects", "debtLiquidations", "decisionEvents", "incomeActuals", "expenseActuals", "monthClosures", "importBatches", "dataInbox", "updateReceipts",
+  "receiptAttachments", "e11b", "balanceSettings", "scenarioSettings", "customPlanningRows", "deletedPlanningRows", "seriesOverrides", "rowLabelOverrides",
+  "movementMappings", "movementActionTypes", "debtContractOverrides", "debtContractCustomEntries", "debtContractHiddenExampleIds", "debtRoadmapState",
+  "budgets", "budgetPartidaOverrides", "budgetSurplusChoices", CANONICAL_STATE_KEY, CANONICAL_LEDGER_KEY, DECISION_WORKFLOW_KEY,
+];
+
 // Escribir uno de estos almacenes no pasaba por queueRemoteSave(): cada pantalla guarda el suyo por su
 // cuenta (al firmar un cierre, al guardar un escenario...). storageSet() avisa aquí y se agrupa en una
 // sola sincronización. No se dispara mientras se aplican los que llegan de la nube o de una copia.
 function scheduleLocalStoreSync() {
-  if (applyingLocalStores) return; if (globalThis.FinanceImportarAparte?.activa) return;
+  if (applyingLocalStores) return; if (globalThis.FinanceImportarAparte?.activa || reintentandoGuardados) return;
   window.clearTimeout(localStoreSyncTimer);
   localStoreSyncTimer = window.setTimeout(() => { localStoreSyncTimer = null; queueRemoteSave(); }, 900);
 }
@@ -1465,6 +1477,8 @@ function storageKey(name) {
 }
 
 function storageGet(key, fallback = "") {
+  const pendiente = guardadosFallidos.size && !globalThis.FinanceImportarAparte?.activa ? guardadoPendiente(key) : null;
+  if (typeof pendiente === "string") return pendiente;
   try {
     return (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).getItem(key) ?? fallback; // lo que se prepara sobre copias usa su almacén
   } catch {
@@ -1472,13 +1486,22 @@ function storageGet(key, fallback = "") {
   }
 }
 
-// Lo que no ha cabido en este dispositivo: se dice en #guardadoError, en todas las pantallas, hasta que cada cosa quede guardada (se
-// reintenta en cada guardado). Con cada clave, lo que había escrito al fallar. Los cálculos no cuentan: se rehacen solos al abrir.
-const guardadosFallidos = new Map();
-function guardadoFallido(key, fallo) {
+const datoDelHogar = (key) => isBackupLocalStoreKey(key) || ESTADO_PRINCIPAL.some((name) => storageKey(name) === key);
+function guardadoEnDisco(key) {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+
+/** El valor que no cupo, mientras nadie haya escrito otro encima: es lo último que se hizo, y lo que se lee, se copia y se sube. */
+function guardadoPendiente(key) {
+  const pendiente = guardadosFallidos.get(key);
+  return pendiente && guardadoEnDisco(key) === pendiente.antes ? pendiente.valor : null;
+}
+
+/** Con `valor`, no ha cabido; sin él, ya no está pendiente. */
+function guardadoFallido(key, valor) {
   const antes = guardadosFallidos.size;
-  if (!fallo) guardadosFallidos.delete(key);
-  else if (key !== NUBE_SIN_SESION && ![CANONICAL_ENGINE_KEY, CANONICAL_DAILY_ENGINE_KEY, CANONICAL_DECISIONS_KEY].some((name) => key === storageKey(name))) guardadosFallidos.set(key, storageGet(key, null));
+  if (valor === undefined) guardadosFallidos.delete(key);
+  else guardadosFallidos.set(key, { valor: String(valor), antes: guardadoEnDisco(key) });
   if (Boolean(antes) === Boolean(guardadosFallidos.size)) return;
   const box = qs("guardadoError");
   if (box) box.hidden = !guardadosFallidos.size;
@@ -1486,9 +1509,15 @@ function guardadoFallido(key, fallo) {
   globalThis.renderNavegacionV2?.(); // el pie del menú repite esa línea
 }
 
-/** Lo que se escribe una sola vez y no cupo. Si otra pestaña lo ha cambiado mientras tanto, manda lo suyo. */
+/** En cada guardado, sin pedir otro: con el almacén lleno se repetiría sin fin y la subida a la nube no llegaría nunca. */
 function reintentarGuardados() {
-  [...guardadosFallidos].forEach(([key, antes]) => (storageGet(key, null) === antes ? storageSet(key, memoryStorage[key]) : guardadoFallido(key, false)));
+  reintentandoGuardados = true;
+  [...guardadosFallidos.keys()].forEach((key) => {
+    const valor = guardadoPendiente(key);
+    if (valor === null) guardadoFallido(key); // otra pestaña lo ha cambiado: manda lo suyo
+    else storageSet(key, valor);
+  });
+  reintentandoGuardados = false;
 }
 
 function horaGuardadoTexto() {
@@ -1504,11 +1533,11 @@ function storageSet(key, value) {
   } catch (error) {
     if (globalThis.FinanceImportarAparte?.activa) throw error; // al preparar, un fallo se cuenta: no se disimula en memoria
     memoryStorage[key] = value;
-    guardadoFallido(key, true);
+    if (datoDelHogar(key)) guardadoFallido(key, value);
     if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
     return;
   }
-  guardadoFallido(key, false);
+  if (guardadosFallidos.size && !globalThis.FinanceImportarAparte?.activa) guardadoFallido(key); // lo preparado aparte aún no está guardado
   if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
 }
 

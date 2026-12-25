@@ -147,6 +147,8 @@ function llegaraTardeCerrar(id) {
 
 // Lo que había guardado, tal cual (null si la clave no existía), para que «Deshacer» lo deje byte a byte como estaba.
 function llegaraTardeCrudo(key) {
+  const pendiente = guardadoPendiente(key);
+  if (pendiente !== null) return pendiente;
   try { return window.localStorage.getItem(key); } catch { return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null; }
 }
 
@@ -155,6 +157,7 @@ function llegaraTardeRestaurar(key, raw) {
   if (raw !== null) { storageSet(key, raw); return; }
   try { window.localStorage.removeItem(key); } catch { /* sin almacenamiento */ }
   delete memoryStorage[key];
+  guardadoFallido(key); // si no había cabido, que no vuelva en el siguiente guardado
   if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
 }
 

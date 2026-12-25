@@ -380,6 +380,22 @@
     {
       "version": "20261225singuardar2",
       "sha256": "7ea89cc1ebc91c35a4297976bfafa0c35ec9f3b680ab4f00fa07792ad75558f6"
+    },
+    {
+      "version": "20261225singuardar3",
+      "sha256": "325635786f0f3950dde8bb3ea697dd69ed782f9b62c51bd05ba23fcb9e2d2383"
+    },
+    {
+      "version": "20261225singuardar4",
+      "sha256": "05df443a2901dd2f5d832ca05406b0a53688e43062660996f0b6f7c24efc977b"
+    },
+    {
+      "version": "20261225singuardar5",
+      "sha256": "e4341b93889bbb933e47c6b00341fac07924d2c2c7b58d63efeaa262070a9683"
+    },
+    {
+      "version": "20261225singuardar6",
+      "sha256": "260f30cf63f94baf885cb1b58638a01ac3fc2954418adf4493cddccad5ad4a26"
     }
   ]
 }

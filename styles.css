@@ -13355,6 +13355,11 @@ input[data-amount-input][aria-invalid="true"] {
   }
 }
 
+/* Al recorrer con el teclado, lo enfocado queda debajo del aviso y no detrás. */
+html:has(#guardadoError:not([hidden])) {
+  scroll-padding-top: 240px;
+}
+
 .guardado-error .e19-btn {
   min-height: 44px;
   margin-top: 8px;

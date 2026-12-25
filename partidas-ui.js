@@ -30,11 +30,13 @@ const CHARGE_DAY_NOT_SAVED = "No se ha podido guardar el día. No ha cambiado na
 function saveChargeDays(changes, status) {
   const engine = window.FinanceCanonicalChargeDays;
   const store = changes.reduce((current, [key, value, source, now]) => engine.setDay(current, key, value, { source, now: now === undefined ? new Date().toISOString() : now }), loadChargeDays());
-  const text = JSON.stringify(store);
-  storageSet(storageKey("charge-days"), text);
-  const saved = storageGet(storageKey("charge-days"), "") === text;
+  const key = storageKey("charge-days");
+  const previous = storageGet(key, "");
+  storageSet(key, JSON.stringify(store));
+  const saved = !guardadosFallidos.has(key);
   if (!saved) {
-    guardadoFallido(storageKey("charge-days"), false); // se dice aquí y nada ha cambiado: que no se guarde solo más tarde
+    guardadoFallido(key); // se dice aquí y nada ha cambiado: que no se guarde solo más tarde
+    memoryStorage[key] = previous;
     globalThis.announceStatus?.(CHARGE_DAY_NOT_SAVED);
   }
   Object.assign(chargeDaysPending, { status: saved ? status : CHARGE_DAY_NOT_SAVED, html: saved ? chargeDaysPending.html : "", focusKey: changes.length === 1 ? changes[0][0] : "*" });

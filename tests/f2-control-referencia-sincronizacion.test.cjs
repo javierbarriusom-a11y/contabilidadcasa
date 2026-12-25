@@ -36,7 +36,7 @@ function bloqueConst(nombre) {
 }
 
 const ALMACEN = "control-referencia-original";
-const DE_APP = ["storageKey", "storageGet", "guardadoFallido", "storageSet", "isBackupLocalStoreKey", "scheduleLocalStoreSync", "backupLocalStoresPayload", "restoreBackupLocalStores"];
+const DE_APP = ["storageKey", "storageGet", "guardadoEnDisco", "guardadoPendiente", "guardadoFallido", "storageSet", "isBackupLocalStoreKey", "scheduleLocalStoreSync", "backupLocalStoresPayload", "restoreBackupLocalStores"];
 
 /** Un dispositivo: su propio localStorage (o el de una «recarga», si se pasa) y el libro del hogar activo. */
 function dispositivo(hogar = "hogar-sintetico-a", almacen = new Map()) {
@@ -60,6 +60,7 @@ function dispositivo(hogar = "hogar-sintetico-a", almacen = new Map()) {
   vm.createContext(sandbox);
   vm.runInContext(`${bloqueConst("BACKUP_LOCAL_STORES")}
 const LOCAL_STORE_PRE_SYNC_SUFFIX = ":antes-de-sincronizar";
+const reintentandoGuardados = false;
 const guardadosFallidos = new Map(); // nada ha fallado: el aviso de «sin guardar» no entra en juego
 let applyingLocalStores = false;
 let localStoreSyncTimer = null;
