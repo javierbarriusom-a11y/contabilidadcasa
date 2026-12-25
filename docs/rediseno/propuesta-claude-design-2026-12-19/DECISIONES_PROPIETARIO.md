@@ -14,7 +14,7 @@ Se transmitió en [#854](https://github.com/javierbarriusom-a11y/contabilidadcas
 |---|---|
 | D1 | Marino y coral en un **piloto aislado** sobre Tabler/E19. No es un cambio global. |
 | D2 | **Seis destinos** con Control y Decidir directos, más **Añadir independiente**. |
-| D3 | **Resumen plegable** de los cinco indicadores. No es una franja fija en todas las rutas. |
+| D3 | **Resumen plegable** de los cinco indicadores. No es una franja fija en todas las rutas. Construido en #951, solo en el piloto marino; diseño y publicación aprobados con capturas el 25/12. |
 | D4 | **«Disponible hasta cobrar»**, con base, fecha, suelo y reserva diferenciados. |
 | D5a–i | Agrupaciones **como accesos**, conservando las rutas originales:<br>a) asesores en Hoy, con Control separado;<br>b) Previsión con Agenda, horizonte y flujo;<br>c) tres entradas de deuda, tras verificar los contratos;<br>d) catálogo en Decidir, sin unir motores;<br>e) cuadro y mapa accesibles en Análisis;<br>f) preferencias en Ajustes, con las herramientas especializadas accesibles;<br>g) Añadir como lanzador, sin mezclar firma y captura;<br>h) Plan con series, ahorro y presupuesto;<br>i) Patrimonio con enlaces especializados.<br>El manual sin conexión se queda en Ayuda. |
 | D6 | **Cuenta en Ajustes**, con estado y acceso directo visible. |

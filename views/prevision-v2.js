@@ -2972,7 +2972,7 @@ function previsionV2DiaHtml(ctx, date) {
     tramoResumen = `<p class="e19-kpi-note">Desde el ${escapeHtml(previsionV2Fecha(desde, today))}: entran ${escapeHtml(money(entra))} y salen ${escapeHtml(money(sale))}.</p>`;
   }
   const volver = previsionV2Dia.fijado && !esBajo ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-soltar>Volver al punto más bajo</button>` : "";
-  // N145 (14/12/2026, solo con ?v3=1 y ?agenda=1): el puente inverso de «Ver ese día en el gráfico»: de este día a su sitio en la Agenda.
+  // N145 (14/12/2026, solo con ?v3=1): el puente inverso de «Ver ese día en el gráfico»: de este día a su sitio en la Agenda.
   const aAgenda = previsionV2V3() && previsionV2AgendaActiva() ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-agenda="${escapeHtml(date)}">${esBajo ? "Qué lo causa, en la agenda" : "Qué pasa ese día, en la agenda"}</button>` : "";
   return `<aside class="prev-v2-dia" aria-labelledby="prevV2DiaTitulo">
     <p class="e19-eyebrow">${esBajo ? "Día seleccionado · el más bajo" : "Día seleccionado"}</p>
@@ -3267,7 +3267,7 @@ let previsionV2AgendaUltimo = null; // { rows, today, floor } de la última vez 
 
 function previsionV2AgendaActiva() {
   // Siempre a la vista desde el 25/12/2026 (aprobado por el hogar); antes, solo con ?agenda=1. Lo que sigue en prueba dentro de ella pide ?v3=1.
-  return Boolean(globalThis.FinanceCanonicalOcurrencias);
+  return globalThis.document?.documentElement?.dataset?.tema === "v2" && Boolean(globalThis.FinanceCanonicalOcurrencias);
 }
 
 function previsionV2AgendaDatos() {
@@ -3456,6 +3456,14 @@ function agendaFechaLibro() {
     ${filas.length ? `<ul>${filas.join("")}</ul>` : ""}</details>${typeof agendaImporteLibroHtml === "function" ? agendaImporteLibroHtml() : ""}`;
 }
 
+/** Si mover la fecha deja el punto más bajo por debajo del suelo (y más abajo que ahora), cuánto; "" si no. Con las filas y el suelo de la previsión. */
+function agendaFechaBajoSuelo({ serie, kind, from, to }) {
+  const suelo = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
+  const aviso = globalThis.FinanceCanonicalOcurrencias.avisoMinimo({ rows: llegaraTardeFilas(), today: isoLocalDate(new Date()), serie, kind: kind === "income" ? "income" : "outflow", from, to });
+  if (!aviso?.cambia || !(aviso.despues.importe < suelo) || aviso.despues.importe >= aviso.antes.importe) return "";
+  return `Quedaría ${money(suelo - aviso.despues.importe)} por debajo de vuestro suelo de ${money(suelo)}.`;
+}
+
 function agendaFechaReiniciar(caja) {
   const boton = caja.querySelector('[data-fecha-accion="ver"]');
   delete boton.dataset.revisada;
@@ -3498,8 +3506,10 @@ function agendaFechaClick(boton) {
     }
     if (boton.dataset.revisada !== fecha) {
       aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}${check.otroMes ? ` Sigue contando en ${agendaRegistrarMesTexto(mes)}.` : ""} ${globalThis.FinanceOcultarCifras?.activo?.() ? "" : llegaraTardeMinimoTexto({ seriesKey: serie, kind: item.kind, expectedDate: date }, fecha, isoLocalDate(new Date()))}`;
+      const bajo = globalThis.FinanceOcultarCifras?.activo?.() ? "" : agendaFechaBajoSuelo({ serie, kind: item.kind, from: date, to: fecha });
+      if (bajo) aviso.append(` ${bajo}`);
       boton.dataset.revisada = fecha;
-      boton.textContent = "Confirmar cambio";
+      boton.textContent = bajo ? "Confirmar aunque baje del suelo" : "Confirmar cambio";
       return;
     }
   }
@@ -3510,7 +3520,8 @@ function agendaFechaClick(boton) {
     aviso.textContent = `La fecha del plan era el ${displayShortDate(original)} y ya ha pasado. Si vuelves a ella, la previsión puede dejar de contar este movimiento aunque no haya llegado.`;
     return;
   }
-  const resultado = answerOcurrencia({ item, respuesta: volver ? "deshacer" : "mover", fecha, margen });
+  // «Deshacer», en el aviso, devuelve el foco a la línea del movimiento, como en «Registrar».
+  const resultado = answerOcurrencia({ item, respuesta: volver ? "deshacer" : "mover", fecha, margen, alDeshacer: () => agendaRegistrarEnfocar(`${serie}|${mes}`) });
   if (!resultado.ok) {
     aviso.textContent = resultado.motivo === "solo-lectura" ? "Estás en solo lectura desde Laboratorio: no se ha guardado nada." : "No se pudo actualizar la partida. Revisa la fecha y vuelve a intentarlo.";
     return;
@@ -3624,7 +3635,7 @@ function previsionV2AgendaListaHtml() {
 }
 
 /**
- * N96 (15/12/2026, con ?v3=1 y ?agenda=1): las metas con fecha que caen en la ventana de la Agenda, como HITOS aparte. No son salidas
+ * N96 (15/12/2026, con ?v3=1): las metas con fecha que caen en la ventana de la Agenda, como HITOS aparte. No son salidas
  * de caja (el dinero de una meta ya se ahorró o no): no suman en «entra/sale» ni cambian ningún «saldo después». Solo lee.
  */
 /**
@@ -5787,7 +5798,7 @@ function previsionV2Init() {
     qs("prevV2Guardado")?.focus();
   });
   if (typeof attachAgendaRegistrar === "function") attachAgendaRegistrar(box); // PV-3: «Registrar» en la línea de la Agenda
-  box?.addEventListener("input", previsionV2AgendaInput); // N65 fase A: buscar en la Agenda (solo con ?agenda=1)
+  box?.addEventListener("input", previsionV2AgendaInput); // N65 fase A: buscar en la Agenda
   box?.addEventListener("click", (event) => {
     if (previsionV2AgendaClick(event)) return; // N65 fase A
     if (previsionV2ApartarClick(event)) return;

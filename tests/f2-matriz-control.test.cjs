@@ -362,7 +362,7 @@ test("F2 · acciones de Control: saldos, extracto, movimientos y Previsión/Agen
   assert.match(html, /data-prevision-v2-nav="registrar" data-control-saldos>Actualizar saldos</);
   assert.match(html, /data-prevision-v2-nav="datos-importar">Importar extracto</);
   assert.match(html, /data-prevision-v2-nav="movements">Ver movimientos reales</);
-  assert.match(html, /data-control-agenda>Revisar fechas en Agenda</, "la Agenda está siempre a la vista desde el 25/12/2026");
+  assert.match(html, /data-control-agenda>Ver la previsión</, "sin el tema v2 no hay Agenda; con él, «Revisar fechas en Agenda» (tests/c869-control-financiero.spec.cjs)");
 });
 
 test("F2 · H12: el panel ya no es una región viva entera; una línea de estado breve anuncia el mes al cambiarlo o al volver", () => {

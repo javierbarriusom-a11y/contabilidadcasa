@@ -12,7 +12,7 @@
  *  - en Deuda › Ruta, bajo el camino, las cuotas que se liberan en los próximos 12 meses.
  *
  * Me aparto de la propuesta: ninguna opción escribe en el plan (se saltaría el «Qué ocurrirá», decisión 6); llevan a la pantalla donde
- * se decide, con la cifra puesta. Y no va en la Agenda (sigue tras ?agenda=1). Sin préstamos que acaben en 12 meses, no sale nada.
+ * se decide, con la cifra puesta. Y no va en la Agenda. Sin préstamos que acaben en 12 meses, no sale nada.
  */
 (function exposeCuotaLiberada(root, factory) {
   const api = factory(root);

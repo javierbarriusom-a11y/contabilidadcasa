@@ -162,7 +162,8 @@ pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla
 **25/12 · La Agenda se ve siempre en Plan › Previsión.** Aprobado por el propietario construirla; publicarla, con sus capturas. Sin `?agenda=1`, `?v3=1`
 ni Tabler: lista de cobros y pagos con «Mover fecha», «Cambiar importe» y «Registrar». «Lo que viene en 90 días», que con la bandera desaparecía, sigue
 debajo. Siguen en prueba (`?v3=1`): saldos al cierre de cada día, fiabilidad, naturaleza, metas, confianza, fijar el día de toda la serie y el salto desde
-el gráfico. Los estilos de las acciones pasan de `tema-tabler.css` a `agenda.css`. Pruebas en `tests/agenda-visible.spec.cjs`.
+el gráfico. Los estilos de las acciones pasan de `tema-tabler.css` a `agenda.css`. «Mover fecha» dice si dejaría la
+previsión bajo el suelo y lo pide confirmar con ese nombre; «Deshacer» devuelve el foco al movimiento. Pruebas en `tests/agenda-visible.spec.cjs`.
 
 **25/12 · «Actualizar mis datos» abre el Cierre actual.** Aprobado por el propietario: la tarjeta «Conciliar y cerrar el mes» y «Continuar» cuando hay
 diferencias iban a la Conciliación antigua, que sigue en Laboratorio. Dos recorridos nuevos en `tests/version-anterior.spec.cjs`.

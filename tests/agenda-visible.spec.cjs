@@ -67,3 +67,45 @@ test("en el tema clásico la previsión es la de siempre", async ({ page }) => {
   await abrir(page, "?tema=clasico");
   await expect(page.locator(".prev-v2-agenda")).toHaveCount(0);
 });
+
+test("mover una fecha avisa si deja la previsión bajo el suelo; «Deshacer» devuelve el foco al movimiento", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 3, 9, 0, 0) });
+  await abrir(page);
+  // Un cobro y un pago inventados del mismo importe: si el cobro de diciembre se retrasa, el pago de enero cae antes y el punto más bajo baja.
+  const clave = await page.evaluate(() => {
+    customPlanningRows.push({ id: "cobro-suelo", custom: true, kind: "income", sectionName: "Ingresos", label: "Cobro inventado", monthKey: "2026-12", plannedValue: 9000 });
+    customPlanningRows.push({ id: "pago-suelo", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Pago inventado", monthKey: "2027-01", plannedValue: 9000 });
+    saveCustomPlanningRows();
+    refreshAllSectionsAfterDataChange();
+    return "income|cobro-suelo";
+  });
+  const fila = await page.evaluate((c) => { const i = previsionV2AgendaDatos().datos.items.find((x) => x.serie === c); return { id: i.id, date: i.date }; }, clave);
+  const mover = async (to) => {
+    if (await lineaDe(page, fila.id).getAttribute("aria-expanded") !== "true") await lineaDe(page, fila.id).click();
+    const caja = page.locator("[data-agenda-hoja]:visible [data-fecha-item]");
+    if (await caja.getAttribute("open") === null) await caja.locator("summary").click();
+    await caja.locator("input").fill(to);
+    await caja.locator('[data-fecha-accion="ver"]').click();
+    return caja;
+  };
+  const { minimo, to } = await page.evaluate(({ c, from }) => {
+    const O = FinanceCanonicalOcurrencias;
+    const destino = "2027-01-10";
+    const a = O.avisoMinimo({ rows: llegaraTardeFilas(), today: isoLocalDate(new Date()), serie: c, kind: "income", from, to: destino });
+    return { minimo: a, to: destino };
+  }, { c: clave, from: fila.date });
+  expect(minimo.cambia, "retrasarlo mueve el punto más bajo").toBe(true);
+  let caja = await mover(to);
+  await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar cambio");
+  await expect(caja.locator('[role="status"]')).not.toContainText("vuestro suelo");
+  await page.evaluate((m) => { state.liquidityFloor = Math.floor(m) + 100; }, minimo.despues.importe);
+  await caja.locator("input").fill(to);
+  await caja.locator('[data-fecha-accion="cancelar"]').click();
+  caja = await mover(to);
+  await expect(caja.locator('[role="status"]')).toContainText(/Quedaría \d+\s€ por debajo de vuestro suelo de/);
+  await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar aunque baje del suelo");
+  await caja.locator('[data-fecha-accion="ver"]').click();
+  expect(await page.evaluate((c) => previsionV2AgendaDatos().datos.items.find((i) => i.serie === c)?.date ?? "", clave)).not.toBe(fila.date);
+  await page.evaluate(() => handleUndoToastClick());
+  await expect(page.locator("[data-prevision-v2-agenda-item]:focus")).toContainText("Cobro inventado");
+});
