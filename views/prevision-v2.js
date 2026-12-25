@@ -3458,7 +3458,7 @@ function agendaFechaLibro() {
 
 /**
  * Qué avisar al mover la fecha: el total contra el suelo y la cuenta corriente contra su mínimo (la reserva operativa de Ajustes; sin ella no se mira).
- * Solo se miran los días que cambian, entre la fecha de antes y la nueva: comparar el punto más bajo de los 12 meses callaba un hueco cercano si más
+ * Solo se miran los días que cambian, entre la fecha de antes y la nueva (el último cierra igual y no cuenta): comparar el punto más bajo de los 12 meses callaba un hueco cercano si más
  * adelante había otro peor. Avisa si lo más bajo de ese tramo empeora y queda por debajo; menos de 1 € no, porque las cifras van sin céntimos.
  */
 function agendaFechaBajoSuelo({ serie, kind, from, to }) {
@@ -3468,7 +3468,7 @@ function agendaFechaBajoSuelo({ serie, kind, from, to }) {
   const evento = rows.find((row) => row.date === from)?.events?.find((e) => e.serie === serie && e.kind === tipo);
   if (!evento) return "";
   const [desde, hasta] = from < to ? [from, to] : [to, from];
-  const medir = (filas) => previsionV2VistaMedir(filas.filter((row) => row.date >= desde && row.date <= hasta), today);
+  const medir = (filas) => previsionV2VistaMedir(filas.filter((row) => row.date >= desde && row.date < hasta), today);
   const antes = medir(rows);
   const despues = medir(globalThis.FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to, amount: evento.amount, kind: tipo, accountId: evento.accountId }));
   if (!antes || !despues) return "";

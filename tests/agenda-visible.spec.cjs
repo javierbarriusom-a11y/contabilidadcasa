@@ -115,7 +115,7 @@ test("mover una fecha avisa si deja la previsión bajo el suelo; «Deshacer» de
     const rows = llegaraTardeFilas();
     const e = rows.find((r) => r.date === from).events.find((x) => x.serie === c);
     const hoy = isoLocalDate(new Date());
-    const medir = (filas) => previsionV2VistaMedir(filas.filter((r) => r.date >= from && r.date <= destino), hoy).check.low; // los días que cambian
+    const medir = (filas) => previsionV2VistaMedir(filas.filter((r) => r.date >= from && r.date < destino), hoy).check.low; // los días que cambian
     return { antes: medir(rows), despues: medir(FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to: destino, amount: e.amount, kind: "income", accountId: e.accountId })) };
   }, { c: clave, from: fila.date, to });
   expect(cuenta.despues, "retrasarlo baja la cuenta corriente").toBeLessThan(cuenta.antes - 1);
@@ -151,4 +151,27 @@ test("mover una fecha avisa si deja la previsión bajo el suelo; «Deshacer» de
   expect(await page.evaluate((c) => previsionV2AgendaDatos().datos.items.find((i) => i.serie === c)?.date ?? "", clave)).not.toBe(fila.date);
   await page.evaluate(() => handleUndoToastClick());
   await expect(page.locator("[data-prevision-v2-agenda-item]:focus")).toContainText("Cobro inventado");
+});
+
+test("adelantar un pago avisa aunque su día de antes ya cierre más bajo por otro cargo", async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 0, 5, 9, 0, 0) });
+  await abrir(page);
+  const r = await page.evaluate(() => {
+    ["Pago que se adelanta", "Pago grande inventado"].forEach((label, i) => customPlanningRows.push({ id: `adelanto-${i}`, custom: true, kind: "expense", sectionName: "Gastos fijos", label, monthKey: "2027-01", plannedValue: i ? 9000 : 700 }));
+    saveCustomPlanningRows();
+    refreshAllSectionsAfterDataChange();
+    const serie = "expense|adelanto-0";
+    const from = previsionV2AgendaDatos().datos.items.find((x) => x.serie === serie).date;
+    const hoy = isoLocalDate(new Date());
+    const vispera = Math.min(...llegaraTardeFilas().filter((x) => x.date >= hoy && x.date < from).map((x) => x.total));
+    const mover = () => agendaFechaBajoSuelo({ serie, kind: "outflow", from, to: hoy });
+    state.operatingReserve = 0;
+    state.liquidityFloor = Math.floor(vispera) - 300; // hoy se cumple; con el pago de 700 € adelantado, no
+    const justo = mover();
+    state.liquidityFloor = Math.floor(vispera) - 800;
+    return { from, hoy, justo, holgado: mover(), cierre: llegaraTardeFilas().find((x) => x.date === from).total, vispera };
+  });
+  expect(r.from > r.hoy && r.cierre < r.vispera - 700, "el día de antes ya cierra más bajo que el hueco").toBe(true);
+  expect(r.justo).toMatch(/Quedaría (399|400|401)\s€ por debajo de vuestro suelo/);
+  expect(r.holgado).toBe("");
 });
