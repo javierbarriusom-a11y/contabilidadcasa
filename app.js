@@ -1472,13 +1472,43 @@ function storageGet(key, fallback = "") {
   }
 }
 
+// Lo que no ha cabido en este dispositivo: se dice en #guardadoError, en todas las pantallas, hasta que cada cosa quede guardada (se
+// reintenta en cada guardado). Con cada clave, lo que había escrito al fallar. Los cálculos no cuentan: se rehacen solos al abrir.
+const guardadosFallidos = new Map();
+function guardadoFallido(key, fallo) {
+  const antes = guardadosFallidos.size;
+  if (!fallo) guardadosFallidos.delete(key);
+  else if (key !== NUBE_SIN_SESION && ![CANONICAL_ENGINE_KEY, CANONICAL_DAILY_ENGINE_KEY, CANONICAL_DECISIONS_KEY].some((name) => key === storageKey(name))) guardadosFallidos.set(key, storageGet(key, null));
+  if (Boolean(antes) === Boolean(guardadosFallidos.size)) return;
+  const box = qs("guardadoError");
+  if (box) box.hidden = !guardadosFallidos.size;
+  if (qs("durabilityTime")) qs("durabilityTime").textContent = horaGuardadoTexto();
+  globalThis.renderNavegacionV2?.(); // el pie del menú repite esa línea
+}
+
+/** Lo que se escribe una sola vez y no cupo. Si otra pestaña lo ha cambiado mientras tanto, manda lo suyo. */
+function reintentarGuardados() {
+  [...guardadosFallidos].forEach(([key, antes]) => (storageGet(key, null) === antes ? storageSet(key, memoryStorage[key]) : guardadoFallido(key, false)));
+}
+
+function horaGuardadoTexto() {
+  if (guardadosFallidos.size) return "último cambio sin guardar";
+  return lastLocalSaveAt
+    ? `Guardado a las ${new Date(lastLocalSaveAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`
+    : "Sin guardar todavía en esta sesión";
+}
+
 function storageSet(key, value) {
   try {
     (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).setItem(key, value);
   } catch (error) {
     if (globalThis.FinanceImportarAparte?.activa) throw error; // al preparar, un fallo se cuenta: no se disimula en memoria
     memoryStorage[key] = value;
+    guardadoFallido(key, true);
+    if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
+    return;
   }
+  guardadoFallido(key, false);
   if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
 }
 
@@ -2143,6 +2173,7 @@ function applyPersistedPayload(payload = {}) {
 }
 
 function saveLocalSnapshot() {
+  const guardadoAntes = lastLocalSaveAt;
   lastLocalSaveAt = new Date().toISOString();
   storageSet(storageKey("projects"), JSON.stringify(projects));
   storageSet(storageKey("debtLiquidations"), JSON.stringify(debtLiquidations));
@@ -2176,6 +2207,8 @@ function saveLocalSnapshot() {
   if (canonicalDailyEngineRuns) storageSet(storageKey(CANONICAL_DAILY_ENGINE_KEY), JSON.stringify(compactCanonicalDailyRuns()));
   if (canonicalDecisionRun) storageSet(storageKey(CANONICAL_DECISIONS_KEY), JSON.stringify(compactCanonicalDecisionRun(canonicalDecisionRun)));
   if (decisionWorkflow) storageSet(storageKey(DECISION_WORKFLOW_KEY), JSON.stringify(decisionWorkflow));
+  if (guardadosFallidos.size) reintentarGuardados();
+  if (guardadosFallidos.size) lastLocalSaveAt = guardadoAntes; // no se ha guardado todo: la hora sigue siendo la de la última vez que sí
 }
 
 // El puente con el simulador visual de deuda vive en deuda-simulador-puente.js (SVD-1, 17/11/2026).
@@ -3840,11 +3873,7 @@ function updateSyncUi(message, tone = "local") {
   // H-2: hora del último guardado local; al pasar por encima, qué libro y hojas lee (mismo texto
   // que ya calcula updateSourceNote, para no mantener dos frases distintas de lo mismo).
   const durabilityTime = qs("durabilityTime");
-  if (durabilityTime) {
-    durabilityTime.textContent = lastLocalSaveAt
-      ? `Guardado a las ${new Date(lastLocalSaveAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`
-      : "Sin guardar todavía en esta sesión";
-  }
+  if (durabilityTime) durabilityTime.textContent = horaGuardadoTexto();
   durability.title = qs("sourceNote")?.title || qs("sourceNote")?.textContent || "";
   globalThis.FinanceSinConexion?.pintar(); // DEC-39
   globalThis.FinanceMarcoV2?.pintarEstadoPunto(tone); // R1: el punto de estado, del mismo tono que el chip: la frase de «sin conexión» cambia si hay sesión en la nube
@@ -30645,6 +30674,7 @@ async function init() {
   qs("registrarImportBack")?.addEventListener("click", handleDatosImportarBackClick);
   qs("toggleDataInbox")?.addEventListener("click", toggleE11bInbox);
   qs("exportStateBackup")?.addEventListener("click", downloadStateBackup);
+  qs("guardadoErrorCopia")?.addEventListener("click", downloadStateBackup);
   qs("prepareCloudRestore")?.addEventListener("click", prepareCloudSnapshotRestore);
   qs("previewCloudRestore")?.addEventListener("click", previewSelectedCloudSnapshotRestore);
   qs("verifyCloudBackups")?.addEventListener("click", verifyCloudBackups);

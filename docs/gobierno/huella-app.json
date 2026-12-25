@@ -372,6 +372,14 @@
     {
       "version": "20261225datoscierre",
       "sha256": "ba226c7a0d0f82ab257c52b6ffc3b38e25d7d70f842bada6cf3f910c887138bc"
+    },
+    {
+      "version": "20261225singuardar",
+      "sha256": "bc6aee17d38f8f89f1832f8b013fe1f3ec3088259238a42880f6501538ad7b74"
+    },
+    {
+      "version": "20261225singuardar2",
+      "sha256": "7ea89cc1ebc91c35a4297976bfafa0c35ec9f3b680ab4f00fa07792ad75558f6"
     }
   ]
 }

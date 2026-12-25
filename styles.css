@@ -13342,6 +13342,24 @@ input[data-amount-input][aria-invalid="true"] {
   font-size: var(--e19-text-sm);
 }
 
+/* 25/12/2026 · lo que no se ha guardado: acompaña al bajar, porque el cambio se hace casi siempre lejos del principio. */
+.guardado-error {
+  position: sticky;
+  top: 72px;
+  z-index: 5;
+}
+
+@media (min-width: 1024px) {
+  .guardado-error {
+    top: 12px; /* sin cabecera arriba: el menú va a la izquierda */
+  }
+}
+
+.guardado-error .e19-btn {
+  min-height: 44px;
+  margin-top: 8px;
+}
+
 .recalculo-error [data-recalculo-detalle] {
   overflow-wrap: anywhere;
 }

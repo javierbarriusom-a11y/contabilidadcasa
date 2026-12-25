@@ -33,7 +33,10 @@ function saveChargeDays(changes, status) {
   const text = JSON.stringify(store);
   storageSet(storageKey("charge-days"), text);
   const saved = storageGet(storageKey("charge-days"), "") === text;
-  if (!saved) globalThis.announceStatus?.(CHARGE_DAY_NOT_SAVED);
+  if (!saved) {
+    guardadoFallido(storageKey("charge-days"), false); // se dice aquí y nada ha cambiado: que no se guarde solo más tarde
+    globalThis.announceStatus?.(CHARGE_DAY_NOT_SAVED);
+  }
   Object.assign(chargeDaysPending, { status: saved ? status : CHARGE_DAY_NOT_SAVED, html: saved ? chargeDaysPending.html : "", focusKey: changes.length === 1 ? changes[0][0] : "*" });
   render();
   renderChargeDays();

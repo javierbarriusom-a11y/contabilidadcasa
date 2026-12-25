@@ -81,7 +81,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25-elegir2-aviso-colchon-titulo2" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-elegir2-aviso-colchon-titulo2-singuardar" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b-colchon-franja-huchas" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -451,6 +451,11 @@
           <div class="recalculo-error" id="recalculoError" role="alert" hidden>
             <p><strong>No se ha podido recalcular el plan con el último cambio.</strong> Las cifras que ves son las de antes. Deshaz el último cambio o prueba con otro valor: la app lo vuelve a intentar sola.</p>
             <details><summary>Detalle técnico</summary><p data-recalculo-detalle></p></details>
+          </div>
+          <!-- 25/12/2026: un guardado que no cabe en este dispositivo se perdía sin decirlo. Mismo papel y sitio que el de arriba. -->
+          <div class="recalculo-error guardado-error" id="guardadoError" role="alert" hidden>
+            <p><strong>Tu último cambio no se ha guardado en este dispositivo.</strong> Puede que no quede espacio. Si cierras la app, puede perderse: descarga antes una copia completa.</p>
+            <p><button type="button" class="e19-btn e19-btn-secondary" id="guardadoErrorCopia">Descargar copia completa</button></p>
           </div>
           <section class="view-section" id="control-cuentas" hidden>
             <a href="#home">‹ Hoy</a>
@@ -8744,7 +8749,7 @@
     <script defer src="canonical-personal-allowance.js?v=20261004wp24a1"></script>
     <script defer src="canonical-card-cycles.js?v=20261005wp30b1"></script>
     <script defer src="canonical-card-purchases.js?v=20261005wp30c1"></script>
-    <script defer src="partidas-ui.js?v=20261225lleno"></script>
+    <script defer src="partidas-ui.js?v=20261225lleno2"></script>
     <script defer src="captura-ui.js?v=20261005wp30c1"></script>
     <script defer src="canonical-portfolio-valuation.js?v=20261028wp18"></script>
     <script defer src="canonical-portfolio-ledger.js?v=20261010wp48a1"></script>
@@ -8919,7 +8924,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261209saldos"></script>
-    <script defer src="app.js?v=20261225datoscierre"></script>
+    <script defer src="app.js?v=20261225singuardar2"></script>
     <script defer src="p2-ui.js?v=20261223sesion"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
