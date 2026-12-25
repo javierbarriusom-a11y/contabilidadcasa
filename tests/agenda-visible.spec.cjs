@@ -104,6 +104,12 @@ test("mover una fecha avisa si deja la previsión bajo el suelo; «Deshacer» de
   caja = await mover(to);
   await expect(caja.locator('[role="status"]')).toContainText(/Quedaría \d+\s€ por debajo de vuestro suelo de/);
   await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar aunque baje del suelo");
+  await page.evaluate(() => { window.__ojo = FinanceOcultarCifras.activo; FinanceOcultarCifras.activo = () => true; });
+  await caja.locator('[data-fecha-accion="cancelar"]').click();
+  caja = await mover(to);
+  await expect(caja.locator('[role="status"]'), "con el ojo también avisa, sin cifras").toContainText("Quedaría por debajo de vuestro suelo.");
+  await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar aunque baje del suelo");
+  await page.evaluate(() => { FinanceOcultarCifras.activo = window.__ojo; });
   await caja.locator('[data-fecha-accion="ver"]').click();
   expect(await page.evaluate((c) => previsionV2AgendaDatos().datos.items.find((i) => i.serie === c)?.date ?? "", clave)).not.toBe(fila.date);
   await page.evaluate(() => handleUndoToastClick());

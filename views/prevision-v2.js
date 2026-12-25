@@ -3460,7 +3460,8 @@ function agendaFechaLibro() {
 function agendaFechaBajoSuelo({ serie, kind, from, to }) {
   const suelo = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
   const aviso = globalThis.FinanceCanonicalOcurrencias.avisoMinimo({ rows: llegaraTardeFilas(), today: isoLocalDate(new Date()), serie, kind: kind === "income" ? "income" : "outflow", from, to });
-  if (!aviso?.cambia || !(aviso.despues.importe < suelo) || aviso.despues.importe >= aviso.antes.importe) return "";
+  if (!aviso?.cambia || suelo - aviso.despues.importe < 1 || aviso.despues.importe >= aviso.antes.importe) return ""; // menos de 1 € no se avisa: las cifras van sin céntimos
+  if (globalThis.FinanceOcultarCifras?.activo?.()) return "Quedaría por debajo de vuestro suelo."; // con el ojo, sin cifras
   return `Quedaría ${money(suelo - aviso.despues.importe)} por debajo de vuestro suelo de ${money(suelo)}.`;
 }
 
@@ -3506,7 +3507,7 @@ function agendaFechaClick(boton) {
     }
     if (boton.dataset.revisada !== fecha) {
       aviso.textContent = `${item.label} · Del ${displayShortDate(date)} al ${displayShortDate(fecha)}. ${check.adelanto ? "Adelantas un cobro. El dinero podría llegar más tarde de lo previsto." : "Solo cambia esta fecha."}${check.otroMes ? ` Sigue contando en ${agendaRegistrarMesTexto(mes)}.` : ""} ${globalThis.FinanceOcultarCifras?.activo?.() ? "" : llegaraTardeMinimoTexto({ seriesKey: serie, kind: item.kind, expectedDate: date }, fecha, isoLocalDate(new Date()))}`;
-      const bajo = globalThis.FinanceOcultarCifras?.activo?.() ? "" : agendaFechaBajoSuelo({ serie, kind: item.kind, from: date, to: fecha });
+      const bajo = agendaFechaBajoSuelo({ serie, kind: item.kind, from: date, to: fecha });
       if (bajo) aviso.append(` ${bajo}`);
       boton.dataset.revisada = fecha;
       boton.textContent = bajo ? "Confirmar aunque baje del suelo" : "Confirmar cambio";
