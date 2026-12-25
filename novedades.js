@@ -1052,19 +1052,19 @@
       id: "2026-10-28-siguiente-paso",
       fecha: "2026-10-28",
       texto: "En prueba y apagada: arriba de Inversión › Cartera, la cartera en una línea y el siguiente paso que toca, con su motivo.",
-      href: "#inversion",
+      href: "#inversion-cartera",
     },
     {
       id: "2026-10-28-cartera-porcentajes",
       fecha: "2026-10-28",
       texto: "Inversión › Cartera: la XIRR, la plusvalía y el índice de referencia se escriben como el resto de la app («+43,1 % al año»).",
-      href: "#inversion",
+      href: "#inversion-cartera",
     },
     {
       id: "2026-10-28-aportado",
       fecha: "2026-10-28",
       texto: "En prueba y apagada: en Inversión › Cartera, cuánto pusisteis y cuánto el mercado, y la rentabilidad del mercado (TWR) junto a la XIRR.",
-      href: "#inversion",
+      href: "#inversion-cartera",
     },
     {
       id: "2026-10-27-fiscal-vivienda",
