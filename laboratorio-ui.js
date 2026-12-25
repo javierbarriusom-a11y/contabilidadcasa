@@ -373,14 +373,17 @@ function handleLaboratorioViewMode(mode) {
 }
 
 // Pantallas antiguas (25/12/2026, aprobado por el hogar): una franja dice que es una versión anterior y lleva a la actual, que sale del
-// catálogo de Laboratorio. No se retira nada: `nota` dice lo que solo se hace aquí. Las tres que ya avisan o son de solo lectura no la llevan.
+// catálogo de Laboratorio. No se retira nada: `nota` dice qué se sigue haciendo aquí. Las tres que ya avisan o son de solo lectura no la llevan.
 function versionAnteriorNota(viewId) {
   return {
-    "savings-agent": "Las huchas con fecha y sus aportaciones solo están aquí.",
+    "savings-agent": "Las huchas y sus aportaciones se gestionan aquí.",
     simulator: "Los meses de colchón y el ahorro mensual se siguen cambiando aquí.",
-    "debt-roadmap": "Las ofertas de los bancos se siguen registrando aquí.",
-    "executive-advisor": "", "virtual-advisor": "", "debt-control": "", "new-life-simulation": "", "new-life-definitive": "",
-    "visual-detail": "", cashflow: "", reconciliation: "", "data-audit": "",
+    "debt-roadmap": "Aquí sigue el expediente de negociación. Las ofertas nuevas se añaden en Deuda › Ofertas.",
+    "executive-advisor": "", "virtual-advisor": "", "new-life-definitive": "",
+    "debt-control": "Los documentos de acuerdos siguen guardados aquí.",
+    "new-life-simulation": "Aquí se siguen declarando una caída de ingresos o un cambio de vida.",
+    "visual-detail": "", cashflow: "", reconciliation: "",
+    "data-audit": "El inventario se descarga aquí.",
   }[viewId];
 }
 

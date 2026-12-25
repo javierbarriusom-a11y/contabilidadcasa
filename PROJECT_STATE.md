@@ -160,7 +160,7 @@ Pruebas en `tests/n170-fijar-dia.spec.cjs`; las dos nuevas fallan con el código
 pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla en `styles.css`; prueba en `tests/titulo-por-enlace.spec.cjs`, que falla con el código anterior.
 
 **25/12 · Las doce pantallas antiguas dicen que lo son.** Franja «Versión anterior» con botón a la actual (`laboratorio-ui.js`), aprobada por el hogar. No se quita
-nada: Simulador, Plan de deuda y Agente de ahorro dicen además qué se hace solo allí. «Ir a Cierre», «Ir a Conciliar y cerrar» y el de Previsión abren `#cierre`. **«Ver
+nada: seis de ellas dicen además qué se sigue haciendo allí (huchas, colchón, expediente de deuda, documentos, caída de ingresos e inventario). «Ir a Cierre», «Ir a Conciliar y cerrar» y el de Previsión abren `#cierre`. **«Ver
 Huchas» no se ha cambiado:** enseña las huchas con fecha (`p2State().goals`) y Plan › Ahorro y objetivos usa otra lista (`scenarioSettings.savingsGoals`); llevar allí sería
 perderlas de vista. Pendiente de decisión del hogar. Prueba: `tests/version-anterior.spec.cjs`.
 
