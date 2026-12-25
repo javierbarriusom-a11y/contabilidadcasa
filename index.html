@@ -53,7 +53,7 @@
         raiz.dataset.variante = "marino";
         var hoja = document.createElement("link");
         hoja.rel = "stylesheet";
-        hoja.href = "tema-marino.css?v=20261219f0";
+        hoja.href = "tema-marino.css?v=20261225d3";
         document.head.appendChild(hoja);
       })();
     </script>
@@ -83,7 +83,7 @@
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
     <link rel="stylesheet" href="styles.css?v=20261204n25-elegir2-aviso-colchon-titulo2" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
-    <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b-colchon" />
+    <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b-colchon-franja" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
     <link rel="stylesheet" href="chart-kit.css?v=20261109fx12a" />
     <link rel="stylesheet" href="recordatorios.css?v=20261007wp32a1" />
@@ -5545,7 +5545,7 @@
             <fieldset class="tema-app-variante" id="temaAppVarianteCaja">
               <legend class="sr-only">Piloto de color</legend>
               <label><input type="checkbox" id="temaAppVariante" aria-describedby="temaAppVarianteNota" /> Piloto marino/coral (voluntario)</label>
-              <p class="e19-kpi-note" id="temaAppVarianteNota">Prueba de colores sobre Tabler; las cifras no cambian. Desmárcalo para volver.</p>
+              <p class="e19-kpi-note" id="temaAppVarianteNota">Prueba de diseño sobre Tabler: colores y resumen de cifras plegable. Las cifras no cambian. Desmárcalo para volver.</p>
             </fieldset>
             </details>
 
@@ -8729,7 +8729,7 @@
     <script defer src="durable-outbox.js?v=20260731e1-registro"></script>
     <script defer src="remote-save-queue.js?v=20260731e4h"></script>
     <script defer src="ux-settings.js?v=20261119priv4"></script>
-    <script defer src="novedades.js?v=20261204n46"></script>
+    <script defer src="novedades.js?v=20261225-inversion"></script>
     <script defer src="ux-shell.js?v=20261212n135c"></script>
     <script defer src="borrador-gasto.js?v=20261212n136"></script>
     <script defer src="canonical-finding-test.js?v=20261003wp02a1"></script>
@@ -8757,7 +8757,7 @@
     <script defer src="canonical-expected-movements.js?v=20261119dec12"></script>
     <script defer src="canonical-ledger-coverage.js?v=20261116xda04b"></script>
     <script defer src="canonical-statement-lines.js?v=20261031web1"></script>
-    <script defer src="canonical-data-contracts.js?v=20261026xda01"></script>
+    <script defer src="canonical-data-contracts.js?v=20261225cierre"></script>
     <script defer src="canonical-overdraft-fix.js?v=20261027xpr07"></script>
     <script defer src="canonical-decision-freshness.js?v=20261116xda10"></script>
     <script defer src="esperados-ui.js?v=20261224pv1b"></script>
@@ -8831,7 +8831,7 @@
     <script defer src="canonical-calm-coverage.js?v=20261014wp44b2"></script>
     <script defer src="calma-ui.js?v=20261014wp44b2"></script>
     <script defer src="canonical-data-queue.js?v=20261010wp45a1"></script>
-    <script defer src="datos-ui.js?v=20261209saldos"></script>
+    <script defer src="datos-ui.js?v=20261225cierre"></script>
     <!-- 3/11/2026: la ficha de un movimiento (partida, tipo de acción, a cuáles), en su propio fichero; mismo ámbito, se carga antes que la app. -->
     <!-- P3 (28/11/2026): el error de un formulario, en su campo y no en el globo del navegador. -->
     <script defer src="errores-campo.js?v=20261128p3b"></script>
@@ -8848,7 +8848,7 @@
     <script defer src="canonical-importar-repetidos.js?v=20261222repetidos4"></script>
     <script defer src="importar-repetidos-ui.js?v=20261222repetidos5"></script>
     <script defer src="importar-extracto-ui.js?v=20261223todo5"></script>
-    <script defer src="laboratorio-ui.js?v=20261118dec40"></script>
+    <script defer src="laboratorio-ui.js?v=20261225franja"></script>
     <!-- SVD-1 (17/11/2026): el puente con el simulador visual de deuda, en su propio fichero; mismo ámbito, se carga antes que la app. -->
     <script defer src="deuda-simulador-puente.js?v=20261223sesion"></script>
     <script defer src="canonical-net-worth.js?v=20261014wp46b2"></script>
@@ -8876,7 +8876,7 @@
     <script defer src="views/componentes-v2.js?v=20261125tred4"></script>
     <script defer src="views/deuda-contratos-v2.js?v=20261214n158"></script>
     <script defer src="views/deuda-ofertas-v2.js?v=20261125tred5"></script>
-    <script defer src="views/marco-v2.js?v=20261126r1b-cx2"></script>
+    <script defer src="views/marco-v2.js?v=20261225d3"></script>
     <script defer src="views/navegacion-v2.js?v=20261219c869"></script>
     <script defer src="views/anadir-v2.js?v=20261129n23"></script>
     <script defer src="views/patrimonio-resumen.js?v=20261129n3"></script>
@@ -8897,7 +8897,7 @@
     <script defer src="views/control-excel-ajustes.js?v=20261221excel4"></script>
     <script defer src="views/control-excel-historico.js?v=20261221excel5"></script>
     <script defer src="views/agenda-registrar.js?v=20261222pv3"></script>
-    <script defer src="views/prevision-v2.js?v=20261216n170-f4-pv6b-f2sync3-pv5-cm2-cmp2h9excel7-pv3r-acierto3-pv9-pv1d-armado-diacargo"></script>
+    <script defer src="views/prevision-v2.js?v=20261216n170-f4-pv6b-f2sync3-pv5-cm2-cmp2h9excel7-pv3r-acierto3-pv9-pv1d-armado-diacargo-cierre"></script>
     <script defer src="views/control-meses.js?v=20261220cm2-cmp"></script>
     <script defer src="views/control-meses-partidas.js?v=20261220cmp2"></script>
     <script defer src="views/cola-fechas.js?v=20261220pv6b-armado"></script>
@@ -8919,7 +8919,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261209saldos"></script>
-    <script defer src="app.js?v=20261225cierre0"></script>
+    <script defer src="app.js?v=20261225cierre02"></script>
     <script defer src="p2-ui.js?v=20261223sesion"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
