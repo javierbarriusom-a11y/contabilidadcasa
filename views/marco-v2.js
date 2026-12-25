@@ -187,7 +187,7 @@
 
   // --- D3 del rediseño (propietario, 19/12/2026): las cinco cifras, en un resumen plegable. Solo en el piloto marino -------------------
   // app.js reescribe el contenido de la tira en cada repintado: el desplegable es siempre el mismo nodo y solo se cambian sus cifras, así
-  // que sigue abierto o cerrado, y un toque a medias no se pierde. Al recargar, cerrado. El sitio, las cifras y dónde no sale no cambian.
+  // que sigue abierto o cerrado (si se repinta con el botón aún pulsado, hay que volver a tocar). Al recargar, cerrado. El sitio, las cifras y dónde no sale no cambian.
   let resumen = null;
   let resumenConFoco = false;
 

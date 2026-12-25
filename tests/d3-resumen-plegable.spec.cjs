@@ -91,7 +91,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("un repintado en mitad del toque no se come la pulsación", async ({ page }) => {
+test("un repintado justo después de tocar no deshace la apertura", async ({ page }) => {
   await page.goto(ruta("marino", "ajustes"));
   await lista(page);
   const titulo = page.locator("#topbarStatusStrip summary");
