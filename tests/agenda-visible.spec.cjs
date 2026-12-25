@@ -110,6 +110,28 @@ test("mover una fecha avisa si deja la previsión bajo el suelo; «Deshacer» de
   await expect(caja.locator('[role="status"]'), "con el ojo también avisa, sin cifras").toContainText("Quedaría por debajo de vuestro suelo.");
   await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar aunque baje del suelo");
   await page.evaluate(() => { FinanceOcultarCifras.activo = window.__ojo; });
+  // La cuenta corriente, aparte: con el total holgado y el mínimo de la cuenta justo por encima de donde quedaría, avisa ella.
+  const cuenta = await page.evaluate(({ c, from, to: destino }) => {
+    const rows = llegaraTardeFilas();
+    const e = rows.find((r) => r.date === from).events.find((x) => x.serie === c);
+    const hoy = isoLocalDate(new Date());
+    const medir = (filas) => previsionV2VistaMedir(filas, hoy).check.low;
+    return { antes: medir(rows), despues: medir(FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to: destino, amount: e.amount, kind: "income", accountId: e.accountId })) };
+  }, { c: clave, from: fila.date, to });
+  expect(cuenta.despues, "retrasarlo baja la cuenta corriente").toBeLessThan(cuenta.antes - 1);
+  const revisar = async (reserva, suelo) => {
+    await page.evaluate(({ r, s }) => { state.operatingReserve = r; state.liquidityFloor = s; }, { r: reserva, s: suelo });
+    await caja.locator('[data-fecha-accion="cancelar"]').click();
+    caja = await mover(to);
+  };
+  const reserva = Math.max(1, Math.floor(cuenta.despues) + 50);
+  await revisar(reserva, 0);
+  await expect(caja.locator('[role="status"]')).toContainText(/La cuenta corriente quedaría [\d.]+\s€ por debajo de su mínimo de/);
+  await expect(caja.locator('[role="status"]')).not.toContainText("vuestro suelo");
+  await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar aunque baje del mínimo");
+  await revisar(0, 0);
+  await expect(caja.locator('[role="status"]'), "sin reserva operativa no hay mínimo que avisar").not.toContainText("cuenta corriente");
+  await expect(caja.locator('[data-fecha-accion="ver"]')).toHaveText("Confirmar cambio");
   await caja.locator('[data-fecha-accion="ver"]').click();
   expect(await page.evaluate((c) => previsionV2AgendaDatos().datos.items.find((i) => i.serie === c)?.date ?? "", clave)).not.toBe(fila.date);
   await page.evaluate(() => handleUndoToastClick());

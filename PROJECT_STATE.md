@@ -159,6 +159,9 @@ Pruebas en `tests/n170-fijar-dia.spec.cjs`; las dos nuevas fallan con el código
 **24/12 · Al abrir una pantalla por su enlace se ve el título.** El navegador la llevaba al borde superior y en móvil la cabecera fija tapaba el principio de casi todas las
 pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla en `styles.css`; prueba en `tests/titulo-por-enlace.spec.cjs`, que falla con el código anterior.
 
+**25/12 · «Mover fecha» mira también la cuenta corriente.** Si el cambio la deja bajo su mínimo (la reserva operativa de Ajustes), la Agenda dice cuánto
+y qué día, con la regla y la frase de «Cambiar importe», aunque el total siga sobre el suelo. Sin reserva puesta no hay mínimo y no avisa.
+
 **25/12 · La Agenda se ve siempre en Plan › Previsión.** Aprobado por el propietario construirla; publicarla, con sus capturas. Sin `?agenda=1`, `?v3=1`
 ni Tabler: lista de cobros y pagos con «Mover fecha», «Cambiar importe» y «Registrar». «Lo que viene en 90 días», que con la bandera desaparecía, sigue
 debajo. Siguen en prueba (`?v3=1`): saldos al cierre de cada día, fiabilidad, naturaleza, metas, confianza, fijar el día de toda la serie y el salto desde

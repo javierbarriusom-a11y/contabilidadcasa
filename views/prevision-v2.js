@@ -3456,8 +3456,28 @@ function agendaFechaLibro() {
     ${filas.length ? `<ul>${filas.join("")}</ul>` : ""}</details>${typeof agendaImporteLibroHtml === "function" ? agendaImporteLibroHtml() : ""}`;
 }
 
+/** El total y la cuenta corriente, cada uno contra su mínimo: qué avisar al mover la fecha; "" si nada empeora por debajo. */
+function agendaFechaBajoSuelo(movimiento) {
+  return [agendaFechaBajoSueloTotal(movimiento), agendaFechaBajoMinimoCuenta(movimiento)].filter(Boolean).join(" ");
+}
+
+/** La cuenta corriente al mover la fecha, con la regla y la frase de «Cambiar importe» (N128). Sin reserva operativa en Ajustes no hay mínimo que mirar. */
+function agendaFechaBajoMinimoCuenta({ serie, kind, from, to }) {
+  const minimo = previsionV2SueloCuenta();
+  const rows = llegaraTardeFilas();
+  const tipo = kind === "income" ? "income" : "outflow";
+  const evento = rows.find((row) => row.date === from)?.events?.find((e) => e.serie === serie && e.kind === tipo);
+  if (!minimo || !evento) return "";
+  const today = isoLocalDate(new Date());
+  const antes = previsionV2VistaMedir(rows, today);
+  const despues = previsionV2VistaMedir(globalThis.FinanceCanonicalOcurrencias.desplazarSerie(rows, { from, to, amount: evento.amount, kind: tipo, accountId: evento.accountId }), today);
+  if (!antes || !despues || !previsionV2VistaEstado({ antes, despues }, 0, minimo).cuentaMala || minimo - despues.check.low < 1) return "";
+  if (globalThis.FinanceOcultarCifras?.activo?.()) return "La cuenta corriente quedaría por debajo de su mínimo.";
+  return `La cuenta corriente quedaría ${money(minimo - despues.check.low)} por debajo de su mínimo de ${money(minimo)} el ${previsionV2Fecha(despues.check.lowDate, today)}.`;
+}
+
 /** Si mover la fecha deja el punto más bajo por debajo del suelo (y más abajo que ahora), cuánto; "" si no. Con las filas y el suelo de la previsión. */
-function agendaFechaBajoSuelo({ serie, kind, from, to }) {
+function agendaFechaBajoSueloTotal({ serie, kind, from, to }) {
   const suelo = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
   const aviso = globalThis.FinanceCanonicalOcurrencias.avisoMinimo({ rows: llegaraTardeFilas(), today: isoLocalDate(new Date()), serie, kind: kind === "income" ? "income" : "outflow", from, to });
   if (!aviso?.cambia || suelo - aviso.despues.importe < 1 || aviso.despues.importe >= aviso.antes.importe) return ""; // menos de 1 € no se avisa: las cifras van sin céntimos
@@ -3510,7 +3530,7 @@ function agendaFechaClick(boton) {
       const bajo = agendaFechaBajoSuelo({ serie, kind: item.kind, from: date, to: fecha });
       if (bajo) aviso.append(` ${bajo}`);
       boton.dataset.revisada = fecha;
-      boton.textContent = bajo ? "Confirmar aunque baje del suelo" : "Confirmar cambio";
+      boton.textContent = !bajo ? "Confirmar cambio" : bajo.startsWith("La cuenta") ? "Confirmar aunque baje del mínimo" : "Confirmar aunque baje del suelo";
       return;
     }
   }
