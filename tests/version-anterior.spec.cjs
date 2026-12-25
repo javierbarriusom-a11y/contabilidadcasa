@@ -40,7 +40,7 @@ test("la franja dice qué se sigue haciendo en la pantalla antigua, y está", as
   await expect(page.locator("#simulator > .version-anterior")).toContainText("Los meses de colchón");
   await expect(page.locator("#emergencyBufferMonths")).toBeVisible();
   await page.evaluate(() => { location.hash = "debt-roadmap"; });
-  await expect(page.locator("#debt-roadmap > .version-anterior")).toContainText("Las ofertas nuevas se añaden en Deuda › Ofertas.");
+  await expect(page.locator("#debt-roadmap > .version-anterior")).toContainText("las ofertas que usa el Asesor");
   await page.evaluate(() => { location.hash = "debt-control"; });
   await expect(page.locator("#debt-control > .version-anterior")).toContainText("Los documentos de acuerdos siguen guardados aquí.");
   await expect(page.locator("#debt-control")).toContainText("Documentos de acuerdos");
