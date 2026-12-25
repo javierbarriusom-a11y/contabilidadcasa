@@ -144,7 +144,7 @@ La pantalla antigua sigue en Laboratorio: sin casillas, con lo cambiado a mano c
 antiguo de meses guardado en «Plan ahorro 821» ya no los tapa. De paso: los enlaces de ese panel no navegaban, y la ayuda de un campo ya no se corta por la izquierda en el móvil.
 Un gasto puesto a mano en la pantalla antigua sigue contando: la tarjeta lo dice y deja volver a lo detectado, con «Deshacer». La pantalla antigua sale de `app.js`
 (`views/savings-plan.js`) y solo se carga al abrirla: el arranque de Hoy baja a unos 1.408.300 B de 1.411.639. Pruebas: `tests/plan-colchon.test.cjs` y `tests/plan-colchon.spec.cjs`.
-Pendiente la aprobación visual.
+Diseño, textos y publicación aprobados por el propietario el 24/12 (#942).
 
 **24/12 · Al recargar ya no se pisa el gasto variable puesto a mano.** En cada arranque la app pone 1.750 € en los meses sin importe. También lo hacía en los puestos a mano que
 coincidían al céntimo con la base (p. ej. 0 €). Ahora solo rellena los vacíos. No recupera lo ya sobrescrito: no quedó registro. Prueba: `tests/gasto-variable-no-pisar.test.cjs`.
