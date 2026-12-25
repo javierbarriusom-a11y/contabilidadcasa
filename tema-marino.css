@@ -102,3 +102,51 @@
 :root[data-tabler="1"][data-variante="marino"] .hoy-v2-chart-floor-label {
   color: var(--marino-coral-texto);
 }
+
+/* D3 (propietario, 19/12/2026): las cinco cifras, en un resumen plegable en vez de una franja fija (views/marco-v2.js). */
+:root[data-tabler="1"][data-variante="marino"] main #topbarStatusStrip:not([hidden]) {
+  display: block;
+  padding: 0;
+  overflow: visible;
+}
+:root[data-tabler="1"][data-variante="marino"] #topbarStatusStrip > .marino-resumen {
+  max-width: none;
+}
+:root[data-tabler="1"][data-variante="marino"] .marino-resumen > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 44px;
+  color: var(--e19-ink);
+  cursor: pointer;
+  list-style: none;
+}
+:root[data-tabler="1"][data-variante="marino"] .marino-resumen > summary::-webkit-details-marker {
+  display: none;
+}
+:root[data-tabler="1"][data-variante="marino"] .marino-resumen > summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+:root[data-tabler="1"][data-variante="marino"] .marino-resumen[open] > summary::before {
+  transform: rotate(45deg);
+}
+:root[data-tabler="1"][data-variante="marino"] .marino-resumen > summary:focus-visible {
+  outline: 2px solid var(--e19-accent);
+  outline-offset: 2px;
+}
+:root[data-tabler="1"][data-variante="marino"] .marino-resumen > summary > span:not(.e19-badge) {
+  color: var(--e19-muted);
+  font-size: 14px;
+}
+:root[data-tabler="1"][data-variante="marino"] .marino-resumen-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 20px;
+  padding: 4px 0 14px;
+}

@@ -159,6 +159,10 @@ Pruebas en `tests/n170-fijar-dia.spec.cjs`; las dos nuevas fallan con el código
 **24/12 · Al abrir una pantalla por su enlace se ve el título.** El navegador la llevaba al borde superior y en móvil la cabecera fija tapaba el principio de casi todas las
 pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla en `styles.css`; prueba en `tests/titulo-por-enlace.spec.cjs`, que falla con el código anterior.
 
+**25/12 · D3: las cinco cifras, en un resumen plegable. Solo en el piloto marino.** Cerrado ocupa 46 px en vez de 92 (móvil) o 78 (ordenador); abierto
+se ven las cinco sin deslizar. Mismas cifras y mismo sitio (`views/marco-v2.js`, `tema-marino.css`); no se añade donde ya no salían (Hoy, Plan, Cierre y otras). «Plan propuesto
+sin confirmar» queda a la vista con el resumen cerrado. Sin el piloto nada cambia. Prueba: `tests/d3-resumen-plegable.spec.cjs`. Pendiente la aprobación visual.
+
 El propietario pasó a Claude Code el control operativo completo el 22/12 ([traspaso](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7969024306)).
 Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las revisiones las hacen agentes que no programaron el cambio, y cada PR lo dice.
 
