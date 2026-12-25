@@ -374,6 +374,8 @@ test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cur
   await expect(revisarFecha).toHaveText("Revisar cambio");
   await expect(revisarFecha).toBeFocused();
   // En el buscador, el cursor sigue donde estaba.
+  const filtros = page.locator("#planPrevisionV2 [data-agenda-filtros]"); // en el móvil están plegados
+  if (!(await filtros.evaluate((d) => d.open))) await filtros.locator("summary").click();
   await page.locator("[data-prevision-v2-agenda-busca]").focus();
   await page.keyboard.type("Pag");
   await llegaAlgo();

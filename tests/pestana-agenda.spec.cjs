@@ -73,9 +73,36 @@ test("de un movimiento al gráfico y vuelta: cada salto cambia de pestaña", asy
   await expect(tab(page, "agenda")).toHaveAttribute("aria-selected", "true");
 });
 
+test("en el móvil, una búsqueda plegada se anuncia y quitarla no pierde el foco; el resumen lo conserva al repintar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page, "/index.html#plan");
+  await tab(page, "agenda").click();
+  const resumen = agenda(page).locator("[data-agenda-filtros] > summary");
+  await resumen.click();
+  await page.locator("#prevV2AgendaBusca").fill("zzzz");
+  await expect(resumen).toHaveText("Filtrar y buscar · con filtro");
+  await resumen.click();
+  await agenda(page).locator("[data-prevision-v2-agenda-limpiar]").click();
+  await expect(resumen).toHaveText("Filtrar y buscar");
+  await expect(resumen).toBeFocused();
+  await page.evaluate(() => refreshAllSectionsAfterDataChange());
+  await expect(resumen).toBeFocused();
+});
+
+test("con la Agenda en segundo plano, devolver el foco a su línea lo deja en la pestaña abierta", async ({ page }) => {
+  await abrir(page, "/index.html#plan");
+  await tab(page, "agenda").click();
+  await expect(agenda(page).locator(".prev-v2-agenda-linea").first()).toBeVisible();
+  await tab(page, "prevision").click();
+  await page.evaluate(() => agendaRegistrarEnfocar("no-existe"));
+  await expect(tab(page, "prevision")).toBeFocused();
+});
+
 test("sin plan todavía, la Agenda lo dice en vez de quedarse en blanco", async ({ page }) => {
   await abrir(page, "/index.html#plan");
   await tab(page, "agenda").click();
   await page.evaluate(() => { const caja = document.getElementById("planPrevisionV2"); caja.innerHTML = ""; caja.hidden = true; renderPlanTabs(); });
   await expect(page.locator("#planAgendaVacia")).toBeVisible();
+  await page.evaluate(() => planAgendaVer());
+  await expect(page.locator("#planAgendaVacia")).toBeFocused();
 });

@@ -2730,6 +2730,7 @@ function previsionV2ContrasteClick(event) {
         previsionV2DiaPendiente = null;
       } else if (previsionV2DiaPendiente) {
         const p = previsionV2DiaPendiente;
+        const tituloId = p.origen === "agenda" ? "prevV2AgendaTitulo" : "prevV2ContrasteTitulo"; // el aviso y el foco, donde se pidió: están en pestañas distintas
         if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia([], isoLocalDate(new Date()), { sincrono: true, dias: [[p.key, p.dia]] }).estado)) {
           previsionV2Render();
           qs("planPrevisionV2")?.querySelector("[data-prevision-v2-dia-aplicar]")?.focus?.();
@@ -2741,13 +2742,14 @@ function previsionV2ContrasteClick(event) {
         globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
         const guardado = saveChargeDays([[p.key, String(p.dia), "declarado"]], avisoDia);
         if (guardado) globalThis.announceStatus?.(avisoDia);
-        else previsionV2DiaSinGuardar("prevV2ContrasteTitulo");
-        qs("prevV2ContrasteTitulo")?.setAttribute("tabindex", "-1");
-        qs("prevV2ContrasteTitulo")?.focus();
+        else previsionV2DiaSinGuardar(tituloId);
+        qs(tituloId)?.setAttribute("tabindex", "-1");
+        qs(tituloId)?.focus();
         return true;
       }
+      const enAgenda = Boolean(cancelar?.closest("[data-agenda-fijar]"));
       previsionV2Render();
-      const foco = qs("planPrevisionV2")?.querySelector(".prev-v2-dia-cambio button") || qs("prevV2ContrasteTitulo");
+      const foco = qs("planPrevisionV2")?.querySelector(enAgenda ? '[data-prevision-v2-agenda-item][aria-expanded="true"]' : ".prev-v2-dia-cambio button") || (enAgenda && qs("prevV2AgendaTitulo")) || qs("prevV2ContrasteTitulo");
       foco?.setAttribute?.("tabindex", foco.tagName === "BUTTON" ? "0" : "-1");
       foco?.focus?.();
       return true;
@@ -3777,6 +3779,7 @@ function previsionV2AgendaCierres(rows, datos, today) {
 let agendaFiltrosElegido = null; // lo que haya abierto o cerrado el hogar, hasta recargar
 const agendaFiltrosPuestos = () => previsionV2Agenda.tipo !== "todo" || previsionV2Agenda.revisar || previsionV2Agenda.grandes || Boolean(previsionV2Agenda.busca);
 const agendaFiltrosAncho = () => globalThis.matchMedia?.("(min-width: 641px)")?.matches !== false;
+const agendaFiltrosResumen = () => `Filtrar y buscar${agendaFiltrosPuestos() ? " · con filtro" : ""}`;
 const agendaFiltrosAbiertos = () => agendaFiltrosAncho() || (agendaFiltrosElegido ?? agendaFiltrosPuestos());
 
 function previsionV2AgendaHtml({ rows, today, floor }) {
@@ -3802,7 +3805,7 @@ function previsionV2AgendaHtml({ rows, today, floor }) {
     ${previsionV2AnclajeHtml(rows, datos.masJusto?.date || "", today, "el momento más justo")}
     ${previsionV2AgendaCierres(rows, datos, today)}
     ${agendaFechaHabilitada() ? agendaFechaLibro() : ""}
-    <div class="prev-v2-agenda-controles">${ventanas}<details class="prev-v2-agenda-filtros" data-agenda-filtros${agendaFiltrosAbiertos() ? " open" : ""}><summary>Filtrar y buscar${agendaFiltrosPuestos() ? " · con filtro" : ""}</summary><div>${tipos}${filtros}${busca}</div></details></div>
+    <div class="prev-v2-agenda-controles">${ventanas}<details class="prev-v2-agenda-filtros" data-agenda-filtros${agendaFiltrosAbiertos() ? " open" : ""}><summary>${agendaFiltrosResumen()}</summary><div>${tipos}${filtros}${busca}</div></details></div>
     <div class="prev-v2-agenda-lista" aria-live="polite">${previsionV2AgendaListaHtml()}</div>
     ${previsionV2AgendaMetasHtml({ O, datos, today })}
     ${datos.traspasos ? `<p class="e19-kpi-note">${datos.traspasos === 1 ? "No sale un traspaso entre vuestras cuentas: no cambia" : `No salen ${datos.traspasos} traspasos entre vuestras cuentas: no cambian`} el total.</p>` : ""}
@@ -3867,7 +3870,7 @@ function previsionV2AgendaClick(event) {
   }
   if (event.target.closest("[data-prevision-v2-agenda-limpiar]")) {
     previsionV2Agenda = { ...previsionV2Agenda, tipo: "todo", revisar: false, grandes: false, busca: "" };
-    repinta("#prevV2AgendaBusca");
+    repinta(agendaFiltrosAbiertos() ? "#prevV2AgendaBusca" : "[data-agenda-filtros] > summary");
     return true;
   }
   const item = event.target.closest("[data-prevision-v2-agenda-item]");
@@ -3925,6 +3928,8 @@ function previsionV2AgendaInput(event) {
   const campo = event.target.closest?.("[data-prevision-v2-agenda-busca]");
   if (!campo) return;
   previsionV2Agenda = { ...previsionV2Agenda, busca: campo.value, abierta: "" };
+  const resumen = campo.closest("[data-agenda-filtros]")?.querySelector("summary");
+  if (resumen) resumen.textContent = agendaFiltrosResumen();
   previsionV2AgendaRepintaLista();
 }
 
@@ -5274,7 +5279,8 @@ function planAgendaVer() {
     setActiveView("plan");
   }
   setPlanTab("agenda");
-  const titulo = qs("prevV2AgendaTitulo");
+  const titulo = qs("prevV2AgendaTitulo") || qs("planAgendaVacia");
+  titulo?.setAttribute("tabindex", "-1");
   titulo?.focus({ preventScroll: true });
   qs("planTabs")?.scrollIntoView({ block: "nearest" });
 }
@@ -5339,7 +5345,7 @@ function previsionV2AbrirHerramienta(id, reintento = false) {
 // buscador, que conservan lo escrito: en los demás campos se seguiría tecleando sobre otro valor. Nunca un botón: Intro podría aplicar algo que ha cambiado.
 function previsionV2FocoFirma(el) {
   const caja = el.closest("[data-registrar], [data-importe], [data-serie-fecha]");
-  if (el.tagName === "BUTTON" || (!caja && el.type !== "search")) return "";
+  if (el.tagName === "BUTTON" || (!caja && el.type !== "search" && !el.matches("[data-agenda-filtros] > summary"))) return "";
   const de = caja?.dataset || {};
   return JSON.stringify([el.tagName, el.id, el.name || "", el.type === "radio" ? el.value : "", el.dataset, caja?.tagName || "", de.registrar || "", de.importe || "", de.serieFecha || "", de.mesFecha || ""]);
 }
