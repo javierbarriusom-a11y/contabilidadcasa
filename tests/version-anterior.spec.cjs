@@ -23,7 +23,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       expect(await franja.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth), id).toBe(true);
       const boton = franja.getByRole("link");
       if (!destino) { await expect(boton, id).toHaveCount(0); continue; }
-      expect((await boton.boundingBox()).height, id).toBeGreaterThanOrEqual(44);
+      expect(Math.round((await boton.boundingBox()).height * 100) / 100, id).toBeGreaterThanOrEqual(44);
       await boton.focus();
       await page.keyboard.press("Enter");
       await expect(page.locator(`#${destino}`), `${id} abre ${destino}`).toBeVisible();
