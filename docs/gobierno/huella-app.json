@@ -372,6 +372,46 @@
     {
       "version": "20261225datoscierre",
       "sha256": "ba226c7a0d0f82ab257c52b6ffc3b38e25d7d70f842bada6cf3f910c887138bc"
+    },
+    {
+      "version": "20261225singuardar",
+      "sha256": "bc6aee17d38f8f89f1832f8b013fe1f3ec3088259238a42880f6501538ad7b74"
+    },
+    {
+      "version": "20261225singuardar2",
+      "sha256": "7ea89cc1ebc91c35a4297976bfafa0c35ec9f3b680ab4f00fa07792ad75558f6"
+    },
+    {
+      "version": "20261225singuardar3",
+      "sha256": "325635786f0f3950dde8bb3ea697dd69ed782f9b62c51bd05ba23fcb9e2d2383"
+    },
+    {
+      "version": "20261225singuardar4",
+      "sha256": "05df443a2901dd2f5d832ca05406b0a53688e43062660996f0b6f7c24efc977b"
+    },
+    {
+      "version": "20261225singuardar5",
+      "sha256": "e4341b93889bbb933e47c6b00341fac07924d2c2c7b58d63efeaa262070a9683"
+    },
+    {
+      "version": "20261225singuardar6",
+      "sha256": "260f30cf63f94baf885cb1b58638a01ac3fc2954418adf4493cddccad5ad4a26"
+    },
+    {
+      "version": "20261225singuardar7",
+      "sha256": "c69026b4998b9640b4ed13c6f04b26597bc144f3c8ec8363bb76e4dcdf1212e0"
+    },
+    {
+      "version": "20261225singuardar8",
+      "sha256": "8914ad36ae66d98e161df89247efe89b72071cd984626a546bfa082f675f778e"
+    },
+    {
+      "version": "20261225singuardar9",
+      "sha256": "9e6b32093fefc69aa32e9b9ce3668b2a94e818f8e9313b25f658765024104a91"
+    },
+    {
+      "version": "20261225singuardar10",
+      "sha256": "bd5e127027ebfe58e28de0e505d837d441ba1394281d50e32e53256d389d0d26"
     }
   ]
 }

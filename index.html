@@ -81,7 +81,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25-elegir2-aviso-colchon-titulo2" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-elegir2-aviso-colchon-titulo2-singuardar" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b-colchon-franja-huchas" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -451,6 +451,11 @@
           <div class="recalculo-error" id="recalculoError" role="alert" hidden>
             <p><strong>No se ha podido recalcular el plan con el último cambio.</strong> Las cifras que ves son las de antes. Deshaz el último cambio o prueba con otro valor: la app lo vuelve a intentar sola.</p>
             <details><summary>Detalle técnico</summary><p data-recalculo-detalle></p></details>
+          </div>
+          <!-- 25/12/2026: un guardado que no cabe en este dispositivo se perdía sin decirlo. Mismo papel y sitio que el de arriba. -->
+          <div class="recalculo-error guardado-error" id="guardadoError" role="alert" hidden>
+            <p><strong>Tu último cambio no se ha guardado en este dispositivo.</strong> Puede que no quede espacio. Si cierras la app, puede perderse: descarga antes una copia completa.</p>
+            <p><button type="button" class="e19-btn e19-btn-secondary" id="guardadoErrorCopia">Descargar copia completa</button></p>
           </div>
           <section class="view-section" id="control-cuentas" hidden>
             <a href="#home">‹ Hoy</a>
@@ -8744,7 +8749,7 @@
     <script defer src="canonical-personal-allowance.js?v=20261004wp24a1"></script>
     <script defer src="canonical-card-cycles.js?v=20261005wp30b1"></script>
     <script defer src="canonical-card-purchases.js?v=20261005wp30c1"></script>
-    <script defer src="partidas-ui.js?v=20261220f2ref-pv6"></script>
+    <script defer src="partidas-ui.js?v=20261225lleno4"></script>
     <script defer src="captura-ui.js?v=20261005wp30c1"></script>
     <script defer src="canonical-portfolio-valuation.js?v=20261028wp18"></script>
     <script defer src="canonical-portfolio-ledger.js?v=20261010wp48a1"></script>
@@ -8761,7 +8766,7 @@
     <script defer src="canonical-overdraft-fix.js?v=20261027xpr07"></script>
     <script defer src="canonical-decision-freshness.js?v=20261116xda10"></script>
     <script defer src="esperados-ui.js?v=20261224pv1b"></script>
-    <script defer src="views/llegara-tarde.js?v=20261225minimo"></script>
+    <script defer src="views/llegara-tarde.js?v=20261225singuardar"></script>
     <script defer src="canonical-rate-indices.js?v=20261007wp13a1"></script>
     <script defer src="indices-ui.js?v=20261007wp13a1"></script>
     <script defer src="canonical-rate-review.js?v=20261007wp20a1"></script>
@@ -8770,7 +8775,6 @@
     <script defer src="canonical-debt-optimal-plan.js?v=20261125tred3"></script>
     <script defer src="camino-deuda-ui.js?v=20261209copy"></script>
     <script defer src="cuota-liberada.js?v=20261208n105"></script>
-    <script defer src="kit-entidad-ui.js?v=20261124duod6"></script>
     <script defer src="salud-motor.js?v=20261123duo04"></script>
     <script defer src="salud-motor-ui.js?v=20261123duo04"></script>
     <script defer src="seguimiento-plan-deuda.js?v=20261124duod1"></script>
@@ -8844,7 +8848,7 @@
     <script defer src="eventos-ui.js?v=20261130n34"></script>
     <script defer src="ficha-movimiento-ui.js?v=20261203nom"></script>
     <script defer src="gasto-flexible-ui.js?v=20261128p4"></script>
-    <script defer src="importar-aparte.js?v=20261222todo2"></script>
+    <script defer src="importar-aparte.js?v=20261225singuardar3"></script>
     <script defer src="canonical-importar-repetidos.js?v=20261222repetidos4"></script>
     <script defer src="importar-repetidos-ui.js?v=20261222repetidos5"></script>
     <script defer src="importar-extracto-ui.js?v=20261223todo5"></script>
@@ -8897,10 +8901,10 @@
     <script defer src="views/control-excel-ajustes.js?v=20261221excel4"></script>
     <script defer src="views/control-excel-historico.js?v=20261221excel5"></script>
     <script defer src="views/agenda-registrar.js?v=20261222pv3"></script>
-    <script defer src="views/prevision-v2.js?v=20261216n170-f4-pv6b-f2sync3-pv5-cm2-cmp2h9excel7-pv3r-acierto3-pv9-pv1d-armado-diacargo-cierre-huchas-agenda-minimo-cola"></script>
+    <script defer src="views/prevision-v2.js?v=20261216n170-f4-pv6b-f2sync3-pv5-cm2-cmp2h9excel7-pv3r-acierto3-pv9-pv1d-armado-diacargo-cierre-huchas-agenda-minimo-cola-lleno"></script>
     <script defer src="views/control-meses.js?v=20261220cm2-cmp"></script>
     <script defer src="views/control-meses-partidas.js?v=20261220cmp2"></script>
-    <script defer src="views/cola-fechas.js?v=20261225plegada"></script>
+    <script defer src="views/cola-fechas.js?v=20261225lleno"></script>
     <script defer src="views/prevision-sin-inciertos.js?v=20261220pv5"></script>
     <script defer src="views/cierre-v2.js?v=20261128n2"></script>
     <script defer src="buzon-extractos.js?v=20261025xda02"></script>
@@ -8919,7 +8923,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261209saldos"></script>
-    <script defer src="app.js?v=20261225datoscierre"></script>
+    <script defer src="app.js?v=20261225singuardar10"></script>
     <script defer src="p2-ui.js?v=20261223sesion"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {

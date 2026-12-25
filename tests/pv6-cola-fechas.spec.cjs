@@ -430,9 +430,21 @@ test("PV-6 · si la pantalla se rehace, no se pierde lo escrito ni el foco; un b
   await expect(campo).toHaveValue("27");
   // Dispositivo lento: nombra el botón que hay, y al terminar el cálculo el foco va a la partida.
   await page.evaluate(() => { globalThis.__previsionV2PresupuestoMs = -1; });
+  // Un cálculo previo (tarda «mucho») y, al pedir otro día, se lee el texto en el mismo instante: al terminar el cálculo ya sería otro.
   await c.locator('[data-cola-fechas-accion="ver"]').click();
   await expect(c.locator('[data-cola-fechas-accion="confirmar"]')).toHaveText(/Confirmar el día 27/);
-  await expect(c.locator("[data-prevision-vista-previa]")).not.toContainText("Aplicar");
+  await expect(c.locator("[data-prevision-vista-previa] table")).toBeVisible({ timeout: 15000 });
+  await campo.fill("26");
+  const calculando = await page.evaluate(() => { document.querySelector('[data-cola-fechas-accion="ver"]').click(); return document.querySelector("[data-cola-fechas] [data-prevision-vista-previa]").textContent; });
+  expect(calculando).toContain("«Confirmar» funciona ya");
+  expect(calculando).toContain("antes de guardar");
+  await expect(c.locator("[data-prevision-vista-previa] table")).toBeVisible({ timeout: 15000 });
+  // Se escribe otro día sin pedir verlo: ni el efecto ni el botón del anterior siguen delante.
+  await campo.fill("28");
+  await expect(c.locator('[data-cola-fechas-efecto], [data-cola-fechas-accion="confirmar"]')).toHaveCount(0);
+  await expect(campo).toBeFocused();
+  await c.locator('[data-cola-fechas-accion="ver"]').click();
+  await expect(c.locator('[data-cola-fechas-accion="confirmar"]')).toHaveText(/Confirmar el día 28/);
   await page.evaluate(() => { document.querySelector('[data-cola-fechas-accion="confirmar"]').focus(); previsionV2Render(); });
   await expect(c.locator("#colaFechasActual")).toBeFocused();
 });
@@ -455,6 +467,7 @@ test("PV-6 · con el almacén lleno dice que no se ha guardado y conserva el dí
   await expect(c.locator("[data-cola-fechas-aviso]")).toContainText("No se ha podido guardar el día");
   expect(await guardado(page)).toBeNull();
   await expect(c.locator("[data-cola-fechas-dia]")).toHaveValue("20");
+  await expect(page.locator("#cargoDiaEstado"), "Partidas tampoco dice que se guardó").not.toContainText("Hecho");
   await page.evaluate(() => globalThis.__vaciar());
   await c.locator('[data-cola-fechas-accion="confirmar"]').click();
   await expect.poll(() => guardado(page).then((g) => g?.day ?? null)).toBe(20);

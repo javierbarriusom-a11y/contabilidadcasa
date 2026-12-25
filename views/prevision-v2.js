@@ -2739,8 +2739,9 @@ function previsionV2ContrasteClick(event) {
         previsionV2DiaPendiente = null;
         const avisoDia = `Guardado: «${p.label}» se carga el día ${p.dia}. La previsión ya lo usa; se cambia en Plan › Partidas.`;
         globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
-        saveChargeDays([[p.key, String(p.dia), "declarado"]], avisoDia);
-        globalThis.announceStatus?.(avisoDia);
+        const guardado = saveChargeDays([[p.key, String(p.dia), "declarado"]], avisoDia);
+        if (guardado) globalThis.announceStatus?.(avisoDia);
+        else previsionV2DiaSinGuardar("prevV2ContrasteTitulo");
         qs("prevV2ContrasteTitulo")?.setAttribute("tabindex", "-1");
         qs("prevV2ContrasteTitulo")?.focus();
         return true;
@@ -2757,8 +2758,8 @@ function previsionV2ContrasteClick(event) {
   const aviso = `Guardado: «${boton.dataset.label}» se carga el día ${boton.dataset.dia}. La previsión ya lo usa; se cambia en Plan › Partidas.`;
   previsionV2ContrasteAbierto = Boolean(boton.closest("details"));
   globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
-  saveChargeDays([[boton.dataset.previsionV2ContrasteDia, boton.dataset.dia, "declarado"]], aviso);
-  globalThis.announceStatus?.(aviso);
+  if (saveChargeDays([[boton.dataset.previsionV2ContrasteDia, boton.dataset.dia, "declarado"]], aviso)) globalThis.announceStatus?.(aviso);
+  else previsionV2DiaSinGuardar("prevV2ContrasteTitulo");
   qs("prevV2ContrasteTitulo")?.setAttribute("tabindex", "-1");
   qs("prevV2ContrasteTitulo")?.focus();
   return true;
@@ -4347,6 +4348,15 @@ function previsionV2RitmoHtml({ rows, today }) {
 }
 
 /** XPR-11: «Lo he pedido» lo recuerda en este dispositivo; «Ya se carga el día N» guarda el día de cargo (Plan › Partidas) y recalcula. */
+/** El día no se ha guardado (almacén lleno): a la vista bajo el título de su tarjeta, hasta que la pantalla se rehaga. */
+function previsionV2DiaSinGuardar(titulo) {
+  const p = document.createElement("p");
+  p.className = "e19-kpi-note";
+  p.dataset.diaSinGuardar = "";
+  p.textContent = CHARGE_DAY_NOT_SAVED;
+  qs(titulo)?.after(p);
+}
+
 function previsionV2CargosClick(event) {
   const pedido = event.target.closest("[data-prevision-v2-cargo-pedido]");
   if (pedido) {
@@ -4361,12 +4371,17 @@ function previsionV2CargosClick(event) {
   if (hecho && typeof saveChargeDays === "function") {
     globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
     const clave = hecho.dataset.previsionV2CargoHecho;
-    const pedidos = previsionV2CargosPedidos();
+    const antes = previsionV2CargosPedidos();
+    const pedidos = { ...antes };
     delete pedidos[clave];
     previsionV2CargosGuardar(pedidos);
     const aviso = `Guardado: «${hecho.dataset.label}» se carga el día ${hecho.dataset.dia}. La previsión ya lo usa.`;
-    saveChargeDays([[clave, hecho.dataset.dia, "declarado"]], aviso);
-    globalThis.announceStatus?.(aviso);
+    if (saveChargeDays([[clave, hecho.dataset.dia, "declarado"]], aviso)) globalThis.announceStatus?.(aviso);
+    else {
+      previsionV2CargosGuardar(antes); // sin el día guardado, sigue pedido al banco
+      previsionV2Render();
+      previsionV2DiaSinGuardar("prevV2CargosTitulo");
+    }
     // El foco, a la tarjeta si sigue (quedan cambios) o a la cifra de arriba, que es lo que ha cambiado.
     const destino = qs("prevV2CargosTitulo") || qs("planPrevisionV2")?.querySelector(".prev-v2-cifra");
     destino?.setAttribute("tabindex", "-1");

@@ -110,6 +110,10 @@ let movementDetailTransaction = null; // M-6: la transacción abierta en el pane
 let movementsSelectedIndexes = new Set();
 let editingProjectId = null;
 let memoryStorage = {};
+// Lo que no ha cabido en este dispositivo (clave → { valor, antes: lo que había en disco }). Se dice en #guardadoError, en todas las pantallas, hasta
+// que quede guardado. Solo datos del hogar: ni cálculos, que se rehacen al abrir, ni contadores ni preferencias.
+const guardadosFallidos = new Map();
+let reintentandoGuardados = false;
 let supabaseClient = null;
 let remoteUser = null;
 let remoteSaveTimer = null;
@@ -258,7 +262,7 @@ const VIEW_CHUNKS = {
 const loadedViewChunkSrcs = new Set();
 const pendingViewChunkLoads = new Map();
 // Motores que solo usa ese fragmento: se piden antes que él y no pesan al abrir Hoy (N151).
-const VIEW_CHUNK_ENGINES = { "views/deuda.js": ["canonical-loan-offers-compare.js?v=20261128n4", "canonical-loan-payoff-plan.js?v=20261202caja", "canonical-debt-offers.js?v=20261125tred5"], "views/analisis.js": ["canonical-renewal-advisor.js?v=20260831a164b1"] };
+const VIEW_CHUNK_ENGINES = { "views/deuda.js": ["canonical-loan-offers-compare.js?v=20261128n4", "canonical-loan-payoff-plan.js?v=20261202caja", "canonical-debt-offers.js?v=20261125tred5", "kit-entidad-ui.js?v=20261225kit"], "views/analisis.js": ["canonical-renewal-advisor.js?v=20260831a164b1"] };
 
 function viewChunkLoaded(viewId) {
   const chunk = VIEW_CHUNKS[viewId];
@@ -1413,11 +1417,19 @@ function isBackupLocalStoreKey(key) {
   return BACKUP_LOCAL_STORES.some((name) => storageKey(name) === key);
 }
 
+// Las claves de saveLocalSnapshot() que son datos del hogar (los cálculos del motor, no). tests/guardado-fallido.test.cjs exige que no falte ninguna.
+const ESTADO_PRINCIPAL = [
+  "projects", "debtLiquidations", "decisionEvents", "incomeActuals", "expenseActuals", "monthClosures", "importBatches", "dataInbox", "updateReceipts",
+  "receiptAttachments", "e11b", "balanceSettings", "scenarioSettings", "customPlanningRows", "deletedPlanningRows", "seriesOverrides", "rowLabelOverrides",
+  "movementMappings", "movementActionTypes", "debtContractOverrides", "debtContractCustomEntries", "debtContractHiddenExampleIds", "debtRoadmapState",
+  "budgets", "budgetPartidaOverrides", "budgetSurplusChoices", CANONICAL_STATE_KEY, CANONICAL_LEDGER_KEY, DECISION_WORKFLOW_KEY,
+];
+
 // Escribir uno de estos almacenes no pasaba por queueRemoteSave(): cada pantalla guarda el suyo por su
 // cuenta (al firmar un cierre, al guardar un escenario...). storageSet() avisa aquí y se agrupa en una
 // sola sincronización. No se dispara mientras se aplican los que llegan de la nube o de una copia.
 function scheduleLocalStoreSync() {
-  if (applyingLocalStores) return; if (globalThis.FinanceImportarAparte?.activa) return;
+  if (applyingLocalStores) return; if (globalThis.FinanceImportarAparte?.activa || reintentandoGuardados) return;
   window.clearTimeout(localStoreSyncTimer);
   localStoreSyncTimer = window.setTimeout(() => { localStoreSyncTimer = null; queueRemoteSave(); }, 900);
 }
@@ -1465,11 +1477,58 @@ function storageKey(name) {
 }
 
 function storageGet(key, fallback = "") {
+  const pendiente = guardadosFallidos.size && !globalThis.FinanceImportarAparte?.activa ? guardadoPendiente(key) : null;
+  if (typeof pendiente === "string") return pendiente;
   try {
     return (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).getItem(key) ?? fallback; // lo que se prepara sobre copias usa su almacén
   } catch {
     return memoryStorage[key] ?? fallback;
   }
+}
+
+// También el libro importado, que se guarda aparte y es de lo más grande, y lo que se aparta de este equipo al llegar algo de la nube.
+const datoDelHogar = (key) => key === WORKBOOK_OVERRIDE_KEY || key.endsWith(LOCAL_STORE_PRE_SYNC_SUFFIX) || isBackupLocalStoreKey(key) || ESTADO_PRINCIPAL.some((name) => storageKey(name) === key);
+function guardadoEnDisco(key) {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+
+/** El valor que no cupo, mientras nadie haya escrito otro encima: es lo último que se hizo, y lo que se lee, se copia y se sube. */
+function guardadoPendiente(key) {
+  const pendiente = guardadosFallidos.get(key);
+  return pendiente && guardadoEnDisco(key) === pendiente.antes ? pendiente.valor : null;
+}
+
+/** Con `valor`, no ha cabido; sin él, ya no está pendiente. */
+function guardadoFallido(key, valor) {
+  const antes = guardadosFallidos.size;
+  if (valor === undefined) guardadosFallidos.delete(key);
+  else guardadosFallidos.set(key, { valor: String(valor), antes: guardadoEnDisco(key) });
+  if (Boolean(antes) === Boolean(guardadosFallidos.size)) return;
+  const box = qs("guardadoError");
+  if (box) box.hidden = !guardadosFallidos.size;
+  if (qs("durabilityTime")) qs("durabilityTime").textContent = horaGuardadoTexto();
+  try { globalThis.renderNavegacionV2?.(); } catch (error) { console.error(error); } // el pie del menú repite esa línea; pintarlo mal no puede deshacer un guardado
+}
+
+/** En cada guardado, sin pedir otro: con el almacén lleno se repetiría sin fin y la subida a la nube no llegaría nunca. */
+function reintentarGuardados() {
+  reintentandoGuardados = true;
+  try {
+    [...guardadosFallidos.keys()].forEach((key) => {
+      const valor = guardadoPendiente(key);
+      if (valor === null) guardadoFallido(key); // otra pestaña lo ha cambiado: manda lo suyo
+      else storageSet(key, valor);
+    });
+  } finally {
+    reintentandoGuardados = false;
+  }
+}
+
+function horaGuardadoTexto() {
+  if (guardadosFallidos.size) return "último cambio sin guardar";
+  return lastLocalSaveAt
+    ? `Guardado a las ${new Date(lastLocalSaveAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`
+    : "Sin guardar todavía en esta sesión";
 }
 
 function storageSet(key, value) {
@@ -1478,7 +1537,11 @@ function storageSet(key, value) {
   } catch (error) {
     if (globalThis.FinanceImportarAparte?.activa) throw error; // al preparar, un fallo se cuenta: no se disimula en memoria
     memoryStorage[key] = value;
+    if (datoDelHogar(key)) guardadoFallido(key, value);
+    if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
+    return;
   }
+  if (guardadosFallidos.size && !globalThis.FinanceImportarAparte?.activa) guardadoFallido(key); // lo preparado aparte aún no está guardado
   if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
 }
 
@@ -2143,6 +2206,7 @@ function applyPersistedPayload(payload = {}) {
 }
 
 function saveLocalSnapshot() {
+  const guardadoAntes = lastLocalSaveAt;
   lastLocalSaveAt = new Date().toISOString();
   storageSet(storageKey("projects"), JSON.stringify(projects));
   storageSet(storageKey("debtLiquidations"), JSON.stringify(debtLiquidations));
@@ -2176,6 +2240,8 @@ function saveLocalSnapshot() {
   if (canonicalDailyEngineRuns) storageSet(storageKey(CANONICAL_DAILY_ENGINE_KEY), JSON.stringify(compactCanonicalDailyRuns()));
   if (canonicalDecisionRun) storageSet(storageKey(CANONICAL_DECISIONS_KEY), JSON.stringify(compactCanonicalDecisionRun(canonicalDecisionRun)));
   if (decisionWorkflow) storageSet(storageKey(DECISION_WORKFLOW_KEY), JSON.stringify(decisionWorkflow));
+  if (guardadosFallidos.size) reintentarGuardados();
+  if (guardadosFallidos.size) lastLocalSaveAt = guardadoAntes; // no se ha guardado todo: la hora sigue siendo la de la última vez que sí
 }
 
 // El puente con el simulador visual de deuda vive en deuda-simulador-puente.js (SVD-1, 17/11/2026).
@@ -3840,11 +3906,7 @@ function updateSyncUi(message, tone = "local") {
   // H-2: hora del último guardado local; al pasar por encima, qué libro y hojas lee (mismo texto
   // que ya calcula updateSourceNote, para no mantener dos frases distintas de lo mismo).
   const durabilityTime = qs("durabilityTime");
-  if (durabilityTime) {
-    durabilityTime.textContent = lastLocalSaveAt
-      ? `Guardado a las ${new Date(lastLocalSaveAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`
-      : "Sin guardar todavía en esta sesión";
-  }
+  if (durabilityTime) durabilityTime.textContent = horaGuardadoTexto();
   durability.title = qs("sourceNote")?.title || qs("sourceNote")?.textContent || "";
   globalThis.FinanceSinConexion?.pintar(); // DEC-39
   globalThis.FinanceMarcoV2?.pintarEstadoPunto(tone); // R1: el punto de estado, del mismo tono que el chip: la frase de «sin conexión» cambia si hay sesión en la nube
@@ -30645,6 +30707,7 @@ async function init() {
   qs("registrarImportBack")?.addEventListener("click", handleDatosImportarBackClick);
   qs("toggleDataInbox")?.addEventListener("click", toggleE11bInbox);
   qs("exportStateBackup")?.addEventListener("click", downloadStateBackup);
+  qs("guardadoErrorCopia")?.addEventListener("click", downloadStateBackup);
   qs("prepareCloudRestore")?.addEventListener("click", prepareCloudSnapshotRestore);
   qs("previewCloudRestore")?.addEventListener("click", previewSelectedCloudSnapshotRestore);
   qs("verifyCloudBackups")?.addEventListener("click", verifyCloudBackups);

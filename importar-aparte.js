@@ -96,10 +96,11 @@
   /** Lee del almacén de verdad y se guarda aparte lo que se escriba. */
   function borrador(real) {
     const nuevos = new Map();
+    const pendiente = (clave) => (typeof guardadoPendiente === "function" ? guardadoPendiente(clave) : null); // un cambio anterior que no cupo también cuenta
     return {
-      getItem: (clave) => (nuevos.has(clave) ? nuevos.get(clave) : real.getItem(clave)),
+      getItem: (clave) => (nuevos.has(clave) ? nuevos.get(clave) : pendiente(clave) ?? real.getItem(clave)),
       setItem: (clave, valor) => { nuevos.set(clave, String(valor)); },
-      cambios: () => Object.fromEntries([...nuevos].filter(([clave, valor]) => real.getItem(clave) !== valor)),
+      cambios: () => Object.fromEntries([...nuevos].filter(([clave, valor]) => real.getItem(clave) !== valor || pendiente(clave) !== null)),
     };
   }
 
@@ -125,6 +126,7 @@
     try {
       escribir(cambios);
       if (!estan(cambios)) throw new Error("Lo guardado no coincide con lo que se escribió.");
+      if (typeof guardadoFallido === "function") claves.forEach((clave) => guardadoFallido(clave)); // lo importado sustituye a lo que esperaba sitio
     } catch (causa) {
       let revertido = false;
       try { escribir(antes); revertido = estan(antes); } catch { /* se informa como no comprobado */ }
