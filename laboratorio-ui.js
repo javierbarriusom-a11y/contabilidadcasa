@@ -376,7 +376,7 @@ function handleLaboratorioViewMode(mode) {
 // catálogo de Laboratorio. No se retira nada: `nota` dice lo que solo se hace aquí. Las tres que ya avisan o son de solo lectura no la llevan.
 function versionAnteriorNota(viewId) {
   return {
-    "savings-agent": "Las huchas con fecha y sus aportaciones solo están aquí.",
+    "savings-agent": "Las huchas se crean, se cambian y reciben aportaciones aquí.",
     simulator: "Los meses de colchón y el ahorro mensual se siguen cambiando aquí.",
     "debt-roadmap": "Las ofertas de los bancos se siguen registrando aquí.",
     "executive-advisor": "", "virtual-advisor": "", "debt-control": "", "new-life-simulation": "", "new-life-definitive": "",

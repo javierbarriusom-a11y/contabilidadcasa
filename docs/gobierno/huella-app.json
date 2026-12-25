@@ -360,6 +360,10 @@
     {
       "version": "20261225franja",
       "sha256": "4626a31f347ab5d681ed9d3cd3575c4bbdead2c27f5bb89b285743e83e57304a"
+    },
+    {
+      "version": "20261225huchas",
+      "sha256": "1dd109797eaaf27001b99524df70332635dfc1a25a9314b2465ae01744b81bf4"
     }
   ]
 }

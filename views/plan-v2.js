@@ -589,14 +589,64 @@ function planColchonUsarDetectado() {
 }
 
 /** Desde Hoy: Plan › Ahorro y objetivos, con la tarjeta a la vista (en el tema clásico queda bajo la cabecera de Plan). */
-function planColchonVer() {
+function planColchonVer(selector = ".plan-colchon") {
   setPlanTab("ahorro");
   history.pushState(null, "", "#plan");
   setActiveView("plan", { focus: true });
   window.setTimeout(() => {
-    const tarjeta = document.querySelector(".plan-colchon");
+    const tarjeta = document.querySelector(selector);
     if (tarjeta && tarjeta.getBoundingClientRect().top > window.innerHeight / 2) tarjeta.scrollIntoView({ block: "center" });
   }, 60);
+}
+
+/**
+ * Las huchas (p2State().goals) en Plan › Ahorro y objetivos, solo para verlas: se crean y se cambian donde siempre. Son otra lista que los
+ * objetivos de ahorro (scenarioSettings.savingsGoals): no se suman ni se mezclan. Decisión del hogar del 25/12/2026.
+ */
+function planHuchasHtml() {
+  const dominio = globalThis.P2Domain;
+  if (!dominio) return "";
+  const hoy = isoLocalDate(new Date());
+  const huchas = (p2State().goals || []).map((goal) => dominio.goalSnapshot(goal));
+  const euros = (valor) => escapeHtml(money(valor, true));
+  const filas = huchas.map((hucha) => {
+    const fecha = hucha.targetDate ? new Date(`${hucha.targetDate.slice(0, 10)}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "";
+    const notas = [
+      fecha ? `Para el ${fecha}${hucha.remaining > 0 && hucha.targetDate.slice(0, 10) < hoy ? ": la fecha ya pasó" : ""}` : "Sin fecha",
+      hucha.status === "paused" ? "en pausa" : "",
+    ].filter(Boolean).join(" · ");
+    return `<li>
+      <p class="plan-hucha-cabecera"><strong>${escapeHtml(hucha.name)}</strong><span>${euros(hucha.saved)} de ${euros(hucha.target)}</span></p>
+      <progress max="100" value="${hucha.progress}" aria-label="${escapeHtml(hucha.name)}: ahorrado"></progress>
+      <p class="e19-kpi-note">${escapeHtml(notas)} · ${hucha.remaining > 0 ? `faltan ${euros(hucha.remaining)}` : "completa"}</p>
+    </li>`;
+  }).join("");
+  return `<article class="e19-card plan-huchas">
+    <div class="section-title with-action compact">
+      <h3 class="escenario-motor-panel-title" tabindex="-1">Huchas</h3>
+      <button type="button" class="e19-btn e19-btn-secondary" data-plan-huchas-gestionar>${huchas.length ? "Gestionar huchas" : "Crear una hucha"}</button>
+    </div>
+    ${filas ? `<ul>${filas}</ul>` : "<p>Todavía no hay ninguna hucha.</p>"}
+    <p class="e19-kpi-note">Lo ahorrado es la suma de las aportaciones apuntadas en cada hucha. Va aparte de los objetivos de ahorro de arriba.</p>
+  </article>`;
+}
+
+/** Desde Estado de la semana y la Agenda: Plan › Ahorro y objetivos, con las huchas a la vista. */
+function planHuchasVer() {
+  planColchonVer(".plan-huchas");
+}
+
+/** Donde se crean, se cambian y reciben aportaciones: al final de una pantalla larga que termina de pintarse después de abrirse. */
+function planHuchasGestionar() {
+  history.pushState(null, "", "#savings-agent");
+  setActiveView("savings-agent");
+  window.setTimeout(() => {
+    const titulo = document.querySelector("#p2-goals h3");
+    if (!titulo) return;
+    titulo.tabIndex = -1;
+    titulo.focus({ preventScroll: true });
+    titulo.scrollIntoView({ block: "center" });
+  }, 350);
 }
 
 /** Abre Simulador en la casilla de los meses de colchón: está muy abajo en una pantalla larga. */

@@ -34,7 +34,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 
 test("la franja dice lo que solo se hace en la pantalla antigua", async ({ page }) => {
   await page.goto("/index.html#savings-agent");
-  await expect(page.locator("#savings-agent > .version-anterior")).toContainText("Las huchas con fecha y sus aportaciones solo están aquí.");
+  await expect(page.locator("#savings-agent > .version-anterior")).toContainText("Las huchas se crean, se cambian y reciben aportaciones aquí.");
   await expect(page.locator("#p2-goals [data-goal-form]")).toBeAttached();
   await page.evaluate(() => { location.hash = "simulator"; });
   await expect(page.locator("#simulator > .version-anterior")).toContainText("Los meses de colchón");

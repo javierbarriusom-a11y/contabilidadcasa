@@ -225,7 +225,7 @@ const HEAVY_RENDER_VIEWS = new Set([
 // módulos ES. Cada vista de aquí está en HEAVY_RENDER_VIEWS: la espera de red se ve igual que una espera de cómputo.
 const VIEW_CHUNKS = {
   "presupuesto-mes": { src: "views/presupuesto-mes.js?v=20261105pulido1", rootId: "presupuestoMesRoot" },
-  "estado-semana": { src: "views/estado-semana.js?v=20261125tre10", rootId: "estadoSemanaRoot" },
+  "estado-semana": { src: "views/estado-semana.js?v=20261225huchas", rootId: "estadoSemanaRoot" },
   "deuda-comparar": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-comparar" },
   "deuda-ruta": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-ruta" },
   "deuda-prestamo": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-prestamo" },
@@ -29630,7 +29630,7 @@ function renderPlanAhorro() {
   const months = planPrevisionMonths();
   const simRows = planPrevisionSimulationByMonth(months);
   const savingByMonth = simRows.map((row) => Number(row?.saving || 0));
-  container.innerHTML = `${planColchonHtml(planColchonModel())}${planAhorroHtml(planAhorroMonthlyRows(months, savingByMonth))}${savingsGoalsHtml(savingsGoalsList(), savingsGoalsContributions())}`;
+  container.innerHTML = `${planColchonHtml(planColchonModel())}${planAhorroHtml(planAhorroMonthlyRows(months, savingByMonth))}${savingsGoalsHtml(savingsGoalsList(), savingsGoalsContributions())}${planHuchasHtml()}`;
 }
 
 function handlePlanPrevisionHorizon(horizonKey) {
@@ -30816,6 +30816,7 @@ async function init() {
   // TRACK-3: los tres botones "Ver ..." de Estado de la semana son enlaces de navegación normales
   // (mismo patrón data-home-nav que el resto de la app), sin acción propia que registrar aquí.
   qs("estadoSemanaRoot")?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-plan-huchas-ver]")) { planHuchasVer(); return; }
     const navButton = event.target.closest("[data-home-nav]");
     const target = navButton?.dataset.homeNav;
     if (!target || !document.getElementById(target)?.classList.contains("view-section")) return;
@@ -30844,6 +30845,7 @@ async function init() {
     if (event.target.closest("[data-savings-goal-add]")) { addSavingsGoal(); return; }
     if (event.target.closest("[data-plan-colchon-cambiar]")) { planColchonCambiar(); return; }
     if (event.target.closest("[data-plan-colchon-detectado]")) { planColchonUsarDetectado(); return; }
+    if (event.target.closest("[data-plan-huchas-gestionar]")) { planHuchasGestionar(); return; }
     handleSavingsGoalAction(event);
   });
   qs("planAhorroPanel")?.addEventListener("change", (event) => {

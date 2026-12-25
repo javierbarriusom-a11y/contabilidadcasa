@@ -81,7 +81,7 @@ Fuente: el [inventario de 65 rutas](rediseno/propuesta-claude-design-2026-12-19/
 
 1. «Ir a Cierre» e «Ir a Conciliar y cerrar» (`#registrar`), el «Ir a Cierre» de Previsión y «Cierre del mes» en «Lo que la app te pide» abren `#cierre`.
 2. Franja «Versión anterior» en las doce pantallas antiguas, con botón a la actual salvo en `#virtual-advisor`, que no tiene. No se quita ninguna pantalla ni acción. «Registrar oferta» sigue llevando a `#debt-roadmap`.
-3. **«Ver Huchas» no se cambia todavía: discrepancia pendiente de decisión.** Hay dos listas de objetivos independientes: las huchas con fecha y aportaciones (`p2State().goals`, solo en `#savings-agent`; las usan Estado de la semana y las metas de la Agenda) y los objetivos por orden de prioridad (`scenarioSettings.savingsGoals`, en Plan › Ahorro y objetivos; los usan Cierre, Inversión y Análisis). El enlace aprobado llevaría a una pantalla sin las huchas mostradas. En la Agenda en prueba (`?v3=1`), «Ver Ahorro y objetivos» ya tiene ese defecto.
+3. **Huchas en Plan › Ahorro y objetivos (aprobado el 25/12).** Hay dos listas de objetivos independientes: las huchas con fecha y aportaciones (`p2State().goals`; las usan Estado de la semana y las metas de la Agenda) y los objetivos por orden de prioridad (`scenarioSettings.savingsGoals`; los usan Cierre, Inversión y Análisis). Las huchas se ven ahora también en Plan, en su bloque, y allí llevan «Ver Huchas» y «Ver huchas» de la Agenda. Se gestionan en `#savings-agent`. Unir las dos listas exigiría decidir qué dato manda y convertir lo guardado: no está decidido.
 
 ## Diez propuestas sin numerar para validar
 

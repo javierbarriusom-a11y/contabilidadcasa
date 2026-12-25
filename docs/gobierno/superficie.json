@@ -45,6 +45,12 @@
       "mas": 2,
       "que": "Plan › Ahorro y objetivos: «Vuestro colchón» y el título «Ahorro previsto cada mes» de la lista que ya estaba",
       "porque": "El propietario aprobó el 24/12/2026, con capturas, que el aviso de Hoy lleve a esta tarjeta en vez de a «Plan ahorro 821». La lista de meses no tenía título y, con la tarjeta encima, no se sabía qué era. La pantalla antigua no se ve en el menú, así que retirarla no resta aquí."
+    },
+    {
+      "fecha": "2026-12-25",
+      "mas": 1,
+      "que": "Plan › Ahorro y objetivos: «Huchas», solo para verlas",
+      "porque": "El propietario lo aprobó el 25/12/2026: las huchas con fecha y aportaciones solo se veían en una pantalla antigua, y «Ver Huchas» no podía llevar a Plan sin perderlas de vista. No sustituye a nada: se siguen gestionando donde estaban."
     }
   ],
   "rutas": {
@@ -58,7 +64,7 @@
     "#plan": 3,
     "#plan › mes": 3,
     "#plan › prevision": 1,
-    "#plan › ahorro": 4,
+    "#plan › ahorro": 5,
     "#plan › presupuesto-mes": 2,
     "#plan › estado-semana": 5,
     "#plan › planificacion-partidas": 5,

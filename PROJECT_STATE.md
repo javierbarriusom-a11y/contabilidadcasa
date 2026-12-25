@@ -161,8 +161,11 @@ pantallas; en ordenador se cortaban unos 6 px. Con el menú no pasaba. Una regla
 
 **25/12 · Las doce pantallas antiguas dicen que lo son.** Franja «Versión anterior» con botón a la actual (`laboratorio-ui.js`), aprobada por el hogar. No se quita
 nada: Simulador, Plan de deuda y Agente de ahorro dicen además qué se hace solo allí. «Ir a Cierre», «Ir a Conciliar y cerrar» y el de Previsión abren `#cierre`. **«Ver
-Huchas» no se ha cambiado:** enseña las huchas con fecha (`p2State().goals`) y Plan › Ahorro y objetivos usa otra lista (`scenarioSettings.savingsGoals`); llevar allí sería
-perderlas de vista. Pendiente de decisión del hogar. Prueba: `tests/version-anterior.spec.cjs`.
+Huchas»** va en la entrega siguiente. Prueba: `tests/version-anterior.spec.cjs`.
+
+**25/12 · Las huchas se ven en Plan › Ahorro y objetivos.** Aprobado por el hogar. Bloque de solo lectura (`planHuchasHtml`, `views/plan-v2.js`): ahorrado, objetivo, fecha y lo
+que falta. «Ver Huchas» (Estado de la semana) y «Ver huchas» (metas de la Agenda, `?v3=1&agenda=1`) llevan ahí; «Gestionar huchas», donde se crean y reciben aportaciones. Las dos
+listas siguen separadas: huchas en `p2State().goals`, objetivos en `scenarioSettings.savingsGoals`. No cambia nada guardado. Prueba: `tests/plan-huchas.spec.cjs`.
 
 El propietario pasó a Claude Code el control operativo completo el 22/12 ([traspaso](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7969024306)).
 Codex vuelve a comprobar el 26/12 a las 09:27 de Madrid. Mientras tanto, las revisiones las hacen agentes que no programaron el cambio, y cada PR lo dice.
