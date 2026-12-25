@@ -32,15 +32,24 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   });
 }
 
-test("la franja dice lo que solo se hace en la pantalla antigua", async ({ page }) => {
+test("la franja dice qué se sigue haciendo en la pantalla antigua, y está", async ({ page }) => {
   await page.goto("/index.html#savings-agent");
-  await expect(page.locator("#savings-agent > .version-anterior")).toContainText("Las huchas se crean, se cambian y reciben aportaciones aquí.");
+  await expect(page.locator("#savings-agent > .version-anterior")).toContainText("Las huchas y sus aportaciones se gestionan aquí.");
   await expect(page.locator("#p2-goals [data-goal-form]")).toBeAttached();
   await page.evaluate(() => { location.hash = "simulator"; });
   await expect(page.locator("#simulator > .version-anterior")).toContainText("Los meses de colchón");
   await expect(page.locator("#emergencyBufferMonths")).toBeVisible();
   await page.evaluate(() => { location.hash = "debt-roadmap"; });
-  await expect(page.locator("#debt-roadmap > .version-anterior")).toContainText("Las ofertas de los bancos");
+  await expect(page.locator("#debt-roadmap > .version-anterior")).toContainText("Las ofertas nuevas se añaden en Deuda › Ofertas.");
+  await page.evaluate(() => { location.hash = "debt-control"; });
+  await expect(page.locator("#debt-control > .version-anterior")).toContainText("Los documentos de acuerdos siguen guardados aquí.");
+  await expect(page.locator("#debt-control")).toContainText("Documentos de acuerdos");
+  await page.evaluate(() => { location.hash = "new-life-simulation"; });
+  await expect(page.locator("#new-life-simulation > .version-anterior")).toContainText("una caída de ingresos");
+  await expect(page.locator("#new-life-simulation")).toContainText("Declarar caída de ingreso");
+  await page.evaluate(() => { location.hash = "data-audit"; });
+  await expect(page.locator("#data-audit > .version-anterior")).toContainText("El inventario se descarga aquí.");
+  await expect(page.locator("#downloadCanonicalInventory")).toBeVisible();
 });
 
 for (const [nombre, query] of [["claro", ""], ["oscuro", ""], ["clásico", "?tema=clasico"], ["Tabler", "?tema=tabler"]]) {

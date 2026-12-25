@@ -46,7 +46,9 @@ for (const ancho of [390, 1440]) {
     const ficha = page.locator('[data-goal-id="h1"]');
     await ficha.locator('[name="amount"]').fill("99.5");
     await ficha.getByRole("button", { name: "Registrar aportación" }).click();
-    await page.evaluate(() => { location.hash = "#plan"; });
+    await page.evaluate(() => setPlanTab("mes"));
+    await page.locator("#savings-agent > .version-anterior a").click();
+    await expect(bloque).toBeInViewport();
     await expect(filas.nth(0)).toContainText(/400\s€ de 1\.200\s€/);
     expect(errores).toEqual([]);
   });
