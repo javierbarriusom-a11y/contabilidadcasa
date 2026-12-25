@@ -96,7 +96,7 @@ test("el plan fuera del rango se dice: por debajo, los pagos sin día el día 8;
   const rango = ctx.previsionV2Rango(rows, HOY);
   const nota = ctx.previsionV2RangoNotaHtml({ ...rango, quality: "wide", estimatedShare: 0.78 }, rows.slice(0, 92), HOY);
   assert.match(nota, /Área azul: el rango probable \(8 de cada 10 casos\), según qué día caigan los pagos; no recoge cambios de importe\./);
-  assert.match(nota, /Es ancho porque el 78 % de lo que se mueve no tiene día confirmado: <button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas">/);
+  assert.match(nota, /Es ancho porque el 78 % de lo que se mueve no tiene día confirmado: <button type="button" class="hoy-v2-link" data-prevision-v2-nav="planificacion-partidas" data-prevision-v2-cola>/);
   assert.doesNotMatch(nota, /por debajo del rango/, "con el plan dentro del rango, no se dice");
   const lectura = ctx.previsionV2Lectura({ date: "2026-12-10", total: 7000 }, 1500, HOY, rango);
   assert.match(lectura, /· rango probable 7\.000 € – 10\.000 €\.$/);

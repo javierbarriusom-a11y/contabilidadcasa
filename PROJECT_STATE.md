@@ -137,6 +137,11 @@ Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se mov
 
 ## Cierre de sesión — 23 de diciembre de 2026 · Agenda, importación y traspaso temporal de Codex
 
+- **25/12 · «Fechas por confirmar» (PV-6) a la vista en Plan › Previsión, plegada** (sí del propietario). Una línea con el número de pagos; se abre al tocarla o desde
+  «confirmar el día de los pagos grandes». Ya no pide `?v3=1`; la vista previa y el freno en rojo se piden con `siempre`. «Otra fecha» queda encima de su efecto, textos
+  recortados y espacios corregidos. A 390 px la línea mide 74 px. Unitarias 7.999; en Chromium a 390 px, los diez recorridos de PV-6, los seis de N170 y los nueve de la
+  Agenda; a 1.440 px y N75, en la PR. Incluye la medida del botón «Versión anterior» a la centésima (era un fallo de redondeo de la prueba, no de la app).
+
 **24/12 · El colchón, en Plan › Ahorro y objetivos, y «Plan ahorro 821» solo para consulta (decisión del propietario).** El aviso de Hoy «Construir colchón antes de acelerar»
 llevaba a una pantalla antigua donde editar cualquier casilla cambiaba también el ahorro mensual objetivo, sin avisar ni poder deshacerlo. Ahora «Ver ahorro» abre Plan › Ahorro y
 objetivos, con el colchón que hay, el objetivo, lo que falta y el primer mes en que la previsión llega (y si después vuelve a bajar). El aviso ya no recomienda un importe de ahorro.

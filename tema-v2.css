@@ -8429,8 +8429,18 @@
 }
 :root[data-tema="v2"] .hoy-v2-ventana-importe:where(.cifras-ocultas *) { display: none; }
 
-/* PV-6 (20/12/2026, views/cola-fechas.js, solo con ?v3=1): «Fechas por confirmar», de una en una. Dianas de 44 px, letra ≥ 11 px, sin desbordar a 390 px. */
+/* PV-6 (20/12/2026, views/cola-fechas.js; plegada y siempre a la vista desde el 25/12): «Fechas por confirmar», de una en una. Dianas de 44 px, letra ≥ 11 px, sin desbordar a 390 px. */
+:root[data-tema="v2"] .cola-fechas {
+  padding: 14px 20px;
+  scroll-margin-top: 104px; /* bajo la cabecera del móvil */
+}
+:root[data-tema="v2"] .cola-fechas > summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
 :root[data-tema="v2"] .cola-fechas p {
+  margin-block: 8px;
   overflow-wrap: anywhere;
 }
 :root[data-tema="v2"] .cola-fechas-que {

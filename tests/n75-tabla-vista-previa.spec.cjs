@@ -246,6 +246,7 @@ async function abrirCola(page) {
     previsionV2Render();
   }, SERIE);
   const c = page.locator("[data-cola-fechas]");
+  await page.evaluate(() => FinanceColaFechas.abrir());
   await expect(c.locator("[data-cola-fechas-serie]")).toBeVisible({ timeout: 20000 });
   for (let i = 0; i < 40 && !(await c.locator(`[data-cola-fechas-serie="${SERIE}"]`).count()); i += 1) await c.locator('[data-cola-fechas-accion="saltar"]').click();
   return c.locator(`[data-cola-fechas-serie="${SERIE}"]`);

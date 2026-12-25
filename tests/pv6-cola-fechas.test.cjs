@@ -179,7 +179,7 @@ test("PV-6 · confirmar escribe SOLO el día de cargo de la partida (ningún imp
   assert.doesNotMatch(vista, /seriesOverrides|customPlanningRows|storageSet|localStorage/);
 });
 
-test("PV-6 · cableado: tras «Por revisar» en Previsión, solo con ?v3=1, en la caché sin conexión y en la web publicada", () => {
+test("PV-6 · cableado: tras «Por revisar» en Previsión, plegada, en la caché sin conexión y en la web publicada", () => {
   const html = read("index.html");
   assert.ok(html.indexOf('src="views/cola-fechas.js?v=') > html.indexOf('src="views/prevision-v2.js?v='));
   assert.ok(html.indexOf('src="views/cola-fechas.js?v=') < html.indexOf('src="app.js?v='));
@@ -187,8 +187,8 @@ test("PV-6 · cableado: tras «Por revisar» en Previsión, solo con ?v3=1, en l
   assert.match(read("tools/build-public-site.mjs"), /"views\/cola-fechas\.js"/);
   const prev = read("views/prevision-v2.js");
   assert.ok(prev.indexOf("FinanceColaFechas?.html(") > prev.indexOf("${previsionV2PorRevisarHtml({ rows, today, floor })}"));
-  assert.match(read("views/cola-fechas.js"), /d\.v3 === "1" && d\.tema === "v2"/);
-  assert.equal(C.html({ rows: [], today: HOY, floor: 0 }), "", "sin navegador (y sin ?v3=1) no pinta nada");
+  assert.match(prev, /hasAttribute\("data-prevision-v2-cola"\) && globalThis\.FinanceColaFechas\?\.abrir\(\)/, "el enlace de la nota del gráfico la abre");
+  assert.equal(C.html({ rows: [], today: HOY, floor: 0 }), "", "sin navegador no pinta nada");
 });
 
 // Revisión de Codex en #883: «Deshacer» compara lo que quedó guardado con lo que hay ahora; si la serie cambió después, la conserva y avisa.

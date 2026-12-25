@@ -108,6 +108,7 @@ test("con dos cajas a la vista en un dispositivo lento, la pantalla deja de repi
   const aplicar = await diaMalo(page);
   const cola = page.locator('[data-cola-fechas] [data-cola-fechas-accion="confirmar"]');
   await expect(aplicar).toHaveText("Aplicar…", { timeout: 15000 });
+  await page.evaluate(() => FinanceColaFechas.abrir());
   for (let i = 0; i < 40 && !(await cola.count()); i += 1) await page.locator('[data-cola-fechas] [data-cola-fechas-accion="saltar"]').click();
   await expect(cola).toBeVisible();
   await page.evaluate(() => {

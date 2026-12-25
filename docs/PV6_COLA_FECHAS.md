@@ -1,5 +1,11 @@
 # PV-6 · Cola de fechas por confirmar (20/12/2026)
 
+> **Desde el 25/12/2026, a la vista en el diseño nuevo y sin dirección especial** (sí del propietario). Va **plegada**: una línea, «Fechas por confirmar ·
+> N pagos con el día estimado». Se abre tocándola o con «confirmar el día de los pagos grandes», en la nota del gráfico, que lleva el foco a la primera.
+> Plegada no simula nada. Sin pagos por confirmar no ocupa sitio y ese enlace lleva a Plan › Partidas, como antes. La vista previa y el freno
+> en rojo salen también sin `?v3=1`. El tema clásico no la pinta. Donde abajo se lea «solo con `?v3=1`», vale esta nota. «Por revisar», «Lo que más pesa»
+> y los detalles extra de la Agenda siguen en prueba.
+
 > Pieza PV-6 de `docs/PROPUESTA_REFACTOR_PREVISIONES_2026-12-18.md` (§5, §7 fila 6) y del roadmap (`docs/ROADMAP_CONTROL.md`, «Siguiente · PV-6 y PV-5» y
 > Agenda P1). Funcional y con su primera presentación, **solo con `?v3=1`**: sin la bandera no se pinta nada y el diseño por defecto no cambia.
 > Numeración provisional (PV-n): no se asigna N nueva hasta resolver A1–A4 y B1–B10.
