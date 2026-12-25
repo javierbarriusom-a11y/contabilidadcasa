@@ -100,7 +100,7 @@
     return {
       getItem: (clave) => (nuevos.has(clave) ? nuevos.get(clave) : pendiente(clave) ?? real.getItem(clave)),
       setItem: (clave, valor) => { nuevos.set(clave, String(valor)); },
-      cambios: () => Object.fromEntries([...nuevos].filter(([clave, valor]) => (pendiente(clave) ?? real.getItem(clave)) !== valor)),
+      cambios: () => Object.fromEntries([...nuevos].filter(([clave, valor]) => real.getItem(clave) !== valor || pendiente(clave) !== null)),
     };
   }
 

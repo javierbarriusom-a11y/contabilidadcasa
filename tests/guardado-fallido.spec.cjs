@@ -193,3 +193,28 @@ test("lo que se importa sustituye a lo que esperaba sitio, aunque sea igual a lo
   })).toBe('["D"]');
   await expect(aviso(page)).toBeHidden();
 });
+
+test("importar lo mismo que ya esperaba sitio no dice que ha ido bien si sigue sin caber", async ({ page }) => {
+  await arrancar(page);
+  await page.evaluate(() => storageSet(storageKey("deuda-ofertas"), '["D"]'));
+  await llenar(page, "deuda-ofertas");
+  expect(await page.evaluate(() => {
+    const clave = storageKey("deuda-ofertas");
+    storageSet(clave, '["P"]');
+    try { FinanceImportarAparte.importar(() => { storageSet(clave, '["P"]'); return 1; }); return "bien"; } catch (error) { return [error.name, storageGet(clave), localStorage.getItem(clave)]; }
+  })).toEqual(["NoGuardado", '["P"]', '["D"]']);
+  await expect(aviso(page)).toBeVisible();
+});
+
+test("si llega algo de la nube sin sitio, lo que esperaba en este dispositivo se aparta y se avisa; al caber, quedan los dos", async ({ page }) => {
+  await arrancar(page);
+  await page.evaluate(() => storageSet(storageKey("deuda-ofertas"), '["D"]'));
+  await llenar(page, "deuda-ofertas");
+  const leer = () => page.evaluate(() => [storageKey("deuda-ofertas"), `${storageKey("deuda-ofertas")}${LOCAL_STORE_PRE_SYNC_SUFFIX}`].map((k) => storageGet(k)));
+  await page.evaluate(() => { storageSet(storageKey("deuda-ofertas"), '["P"]'); restoreBackupLocalStores({ "deuda-ofertas": '["nube"]' }); });
+  expect(await leer()).toEqual(['["nube"]', '["P"]']);
+  await expect(aviso(page)).toBeVisible();
+  await page.evaluate(() => { globalThis.__vaciar(); saveLocalSnapshot(); });
+  await expect(aviso(page)).toBeHidden();
+  expect(await page.evaluate(() => [localStorage.getItem(storageKey("deuda-ofertas")), localStorage.getItem(`${storageKey("deuda-ofertas")}${LOCAL_STORE_PRE_SYNC_SUFFIX}`)])).toEqual(['["nube"]', '["P"]']);
+});
