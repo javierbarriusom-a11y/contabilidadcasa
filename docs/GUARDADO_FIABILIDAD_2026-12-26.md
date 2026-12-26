@@ -96,6 +96,8 @@ positivas.
 - **Si no se restaura,** los formularios a medio escribir se quedan como están.
 - **Corregido de paso:** con un cambio anterior sin sitio, guardar aparte ponía encima el valor viejo durante un instante. También afectaba a importar.
 
+**Peso (N151).** Para que quepa, `views/deuda-contratos-v2.js` se pide al entrar en Deuda, antes que `views/deuda.js`, su único consumidor. Abrir Hoy baja unos 7,5 KB. Sigue disponible sin red.
+
 Sin resolver:
 
 - **Un cierre forzado** mientras se escriben las claves dejaría la restauración a medias en el dispositivo: el navegador no las escribe todas de una vez.
