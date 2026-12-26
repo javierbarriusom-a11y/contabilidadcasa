@@ -385,9 +385,12 @@ test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cur
   await page.locator('[data-prevision-v2-agenda-dias="30"]').click(); // con 90 días hay dos «Aplicar» iguales
   await abrir(page, PAGO, "details:has(input[type=date])");
   const dia = page.locator("[data-agenda-fijar-dia]:visible").first();
+  const desplegar = () => page.locator("[data-agenda-fijar='pedir'] > summary:visible").first().click();
+  await desplegar();
   await dia.fill("2");
   await llegaAlgo();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await desplegar();
   await dia.fill("28");
   await page.locator("[data-prevision-v2-agenda-dia-pedir]:visible").first().click();
   const aplicarDia = page.locator("#planPrevisionV2 [data-prevision-v2-dia-aplicar]:visible").first();

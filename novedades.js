@@ -11,6 +11,12 @@
 (function exposeFinanceNovedades(root) {
   const NOVEDADES = [
     {
+      id: "2026-12-26-agenda-dia",
+      fecha: "2026-12-26",
+      texto: "Agenda: fija el día de cargo viendo antes su efecto, y mira si cada fecha suele acertar. Desde el gráfico, salta a ese día.",
+      href: "#plan",
+    },
+    {
       id: "2026-12-25-pestana-agenda",
       fecha: "2026-12-25",
       texto: "Plan tiene una pestaña nueva, «Agenda»: cada cobro y cada pago, con su día. Desde Hoy, con «Ver la agenda».",

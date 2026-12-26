@@ -158,6 +158,26 @@
   border-top: 1px solid var(--e19-border);
   padding-top: 10px;
 }
+/* N145: la barra del día señalado (tema-v2.css) no pisa el texto. */
+:root[data-tema="v2"] .prev-v2-agenda-item.is-dia {
+  padding-left: 10px;
+}
+
+/* N170: dentro de «Fijar el día», la tabla de antes y después necesita el ancho para que «−1.222.356 €» no se parta en el móvil. */
+@media (max-width: 480px) {
+  :root[data-tema="v2"] .agenda-fecha[data-agenda-fijar="vista"] {
+    padding-inline: 6px;
+  }
+
+  :root[data-tema="v2"] [data-agenda-fijar="vista"] > summary {
+    padding-inline: 8px;
+  }
+
+  :root[data-tema="v2"] [data-agenda-fijar="vista"] .prev-v2-vista-previa {
+    padding-inline: 5px;
+  }
+}
+
 /* PV-3 «Registrar» en la línea de la Agenda (views/agenda-registrar.js): el mismo marco que «Mover fecha». */
 :root[data-tema="v2"] .agenda-registrar fieldset {
   margin: 0;

@@ -8345,7 +8345,7 @@
   color: var(--e19-danger-ink);
 }
 
-/* N145 · el día que se abrió desde el gráfico (solo con ?v3=1 y ?agenda=1): barra a la izquierda y fondo suave, además del texto «el día del gráfico» */
+/* N145 · el día que se abrió desde el gráfico (para todos desde el 26/12): barra a la izquierda y fondo suave, además del texto «el día del gráfico» */
 :root[data-tema="v2"] .prev-v2-agenda-item.is-dia { box-shadow: inset 3px 0 0 var(--teal); background: var(--surface-soft); }
 
 /* Auditoría Impeccable, P2 (10/12/2026): los botones de 38 px pasan a 44 px en el móvil (≤ 860 px), la diana cómoda para el pulgar.
