@@ -2739,8 +2739,8 @@ function previsionV2ContrasteClick(event) {
         previsionV2Peligro().reiniciar();
         previsionV2DiaPendiente = null;
         const avisoDia = `Guardado: «${p.label}» se carga el día ${p.dia}. La previsión ya lo usa; se cambia en Plan › Partidas.`;
-        globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
         const guardado = saveChargeDays([[p.key, String(p.dia), "declarado"]], avisoDia);
+        if (guardado) globalThis.FinanceMedidor?.anotar(p.origen === "agenda" ? "agenda" : "prevision-v2", "accion");
         if (guardado) globalThis.announceStatus?.(avisoDia);
         else previsionV2DiaSinGuardar(tituloId);
         qs(tituloId)?.setAttribute("tabindex", "-1");
@@ -5273,6 +5273,9 @@ function previsionV2SalirDetalle() {
   previsionV2Render();
 }
 
+/** En qué línea del medidor cuenta lo que se toca: la Agenda y Previsión comparten caja y manejadores. */
+const previsionV2MedidorDe = (el) => (el.closest(".prev-v2-parte-agenda") ? "agenda" : "prevision-v2");
+
 /** Plan › Agenda desde cualquier sitio (Hoy, Previsión, Control), con el foco en su título. */
 function planAgendaVer() {
   if (qs("plan")?.hidden) {
@@ -5422,7 +5425,7 @@ function previsionV2Render() {
 /**
  * XGO-02: la Previsión nueva cuenta como vista solo cuando se ve de verdad: Plan a la vista, la pestaña Previsión abierta y la
  * versión nueva pintada. Antes solo se miraba al pintar, y la vista se pinta con Plan, casi siempre con «Mes» delante: al pulsar
- * «Previsión», setPlanTab (app.js) solo quita el `hidden` del panel y no repinta, así que la visita no se anotaba (medidor de
+ * «Previsión», setPlanTab (app.js) solo cambia el `hidden` y el `data-plan-vista` del panel y no repinta, así que la visita no se anotaba (medidor de
  * noviembre: «aún sin usar», 13/11/2026). El medidor cuenta días distintos, así que anotar de más el mismo día no cambia nada.
  */
 function previsionV2AnotaVista() {
@@ -6023,13 +6026,13 @@ function previsionV2Init() {
       return;
     }
     if (event.target.closest("[data-prevision-v2-agenda-metas-ir]")) {
-      globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+      globalThis.FinanceMedidor?.anotar("agenda", "accion");
       planHuchasVer();
       return;
     }
     const nav = event.target.closest("[data-prevision-v2-nav]");
     if (nav) {
-      globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+      globalThis.FinanceMedidor?.anotar(previsionV2MedidorDe(nav), "accion");
       if (nav.hasAttribute("data-prevision-v2-cola") && globalThis.FinanceColaFechas?.abrir()) return; // sin ninguna que confirmar, a Plan › Partidas como siempre
       if (nav.hasAttribute("data-prevision-v2-euro")) previsionV2PedirEuro(Number(nav.dataset.previsionV2Euro));
       const target = nav.dataset.previsionV2Nav;

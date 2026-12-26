@@ -86,7 +86,7 @@
     { id: "repaso-enlace", nombre: "Repaso desde el calendario", accion: ["repaso empezado desde el aviso", "repasos empezados desde el aviso"], descarte: null, deshecho: null },
     { id: "cierre-v2", nombre: "Cierre nuevo", accion: ["acción o firma", "acciones o firmas"], descarte: ["vez «el cierre paso a paso»", "veces «el cierre paso a paso»"], deshecho: null },
     { id: "prevision-v2", nombre: "Previsión nueva", accion: ["horizonte cambiado o ida a otra pantalla", "horizontes cambiados o idas a otra pantalla"], descarte: ["vez «Ver todo el detalle»", "veces «Ver todo el detalle»"], deshecho: null },
-    // Pestaña propia desde el 25/12/2026: hasta ese día lo suyo contaba en «Previsión nueva».
+    // Pestaña propia desde el 26/12/2026: hasta ese día lo suyo contaba en «Previsión nueva».
     { id: "agenda", nombre: "Agenda (Plan)", accion: ["movimiento abierto, filtrado o cambiado", "movimientos abiertos, filtrados o cambiados"], descarte: null, deshecho: null },
     { id: "deuda-plan-v2", nombre: "Deuda nueva", accion: ["mes marcado o plan guardado", "meses marcados o planes guardados"], descarte: ["vez «Ver todo el detalle»", "veces «Ver todo el detalle»"], deshecho: null },
     // TRE-D2: el panel «Ajustar el plan». Una apertura con algún ajuste tocado es una acción; «Restablecer lo recomendado», un descarte.

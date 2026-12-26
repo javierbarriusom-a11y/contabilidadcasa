@@ -55,6 +55,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     if ((await guardado(page)) === null) await page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]").click();
     await expect.poll(() => guardado(page)).toBe(15);
     await expect(page.locator("#prevV2AgendaTitulo"), "el foco se queda en la Agenda").toBeFocused();
+    expect(await page.evaluate(() => Object.values(FinanceMedidor.leer().meses || {}).map((m) => m["prevision-v2"]?.acciones || 0)[0]), "fijar el día desde la Agenda cuenta en la Agenda").toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
     expect(errores).toEqual([]);
   });
