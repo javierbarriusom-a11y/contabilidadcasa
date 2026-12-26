@@ -13,7 +13,7 @@ function modulo() {
   const nada = () => {};
   const s = { window: { addEventListener: nada, FinanceCanonicalSupabaseStore: store }, document: { addEventListener: nada }, navigator: {}, console };
   vm.createContext(s);
-  vm.runInContext(`${read("pestana-atrasada.js")}\nthis.api = { DATOS: PESTANA_DATOS, ponerEn: pestanaPonerEn, juntar: pestanaJuntarAjustes, juntarLista: pestanaJuntar };`, s);
+  vm.runInContext(`${read("pestana-atrasada.js")}\nthis.api = { DATOS: PESTANA_DATOS, ponerEn: pestanaPonerEn, juntar: pestanaJuntarAjustes, juntarLista: pestanaJuntar, cruce: pestanaCruce, recuperar: pestanaRecuperar };`, s);
   return s.api;
 }
 const plano = (v) => JSON.parse(JSON.stringify(v));
@@ -75,7 +75,7 @@ test("G2 · junta por identidad: altas, bajas y cambios de elementos distintos, 
 
 test("G2 · por clave, conjuntos y registro de decisiones; sin identidad fiable, repetida, reordenada o de otra clase, no se junta", () => {
   const { juntarLista } = modulo();
-  const r = (...x) => plano(juntarLista(...x));
+  const r = (...x) => { const j = juntarLista(...x); return j && { valor: plano(j.valor), choque: j.choque }; };
   assert.deepEqual(r("expenseActuals", { x: 1, y: 2 }, { x: 1, y: 2, z: 0 }, { y: 2.5 }), { valor: { y: 2.5, z: 0 }, choque: false }, "un cero es un dato");
   assert.deepEqual(r("debtContractHiddenExampleIds", ["a"], ["a", "b"], ["c"]), { valor: ["c", "b"], choque: false });
   assert.deepEqual(r("decisionEvents", [{ id: 1 }], [{ id: 2 }, { id: 1 }], [{ id: 3 }, { id: 1 }]).valor.map((x) => x.id), [2, 3, 1], "lo nuevo sigue delante");
@@ -84,6 +84,68 @@ test("G2 · por clave, conjuntos y registro de decisiones; sin identidad fiable,
   assert.equal(r("projects", [{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "a" }], [{ id: "a" }]), null);
   assert.equal(r("projects", {}, [], []), null);
   for (const nombre of ["balanceSettings", "budgets", "monthClosures", "importBatches", "debtLiquidations", "debtContractOverrides", "decisionWorkflow"]) assert.equal(r(nombre, {}, { a: 1 }, { b: 1 }), null, nombre);
+});
+
+test("G2 · la identidad es la del estado canónico: el tipo no separa, sin id no se junta, y nada se pierde al pasar por él", () => {
+  const { juntarLista } = modulo();
+  const canonico = require("../canonical-state.js");
+  const f = (id, monthKey, plannedValue, kind = "expense") => ({ kind, id, monthKey, plannedValue });
+  const [ingreso, gasto] = [f("a", "2027-01", 100, "income"), f("a", "2027-01", 100)];
+  for (const [m, n] of [[ingreso, gasto], [gasto, ingreso], [f("a", "2027-01", 1), f(" A ", "2027-01", 2)]]) {
+    const r = juntarLista("customPlanningRows", [], [m], [n]);
+    assert.deepEqual([plano(r.valor), r.choque], [[m], true]);
+    assert.equal(canonico.canonicalizePayload({ customPlanningRows: r.valor }).customPlanningRows.length, 1);
+  }
+  for (const id of [null, undefined, "", "  "]) for (const nombre of ["projects", "decisionEvents", "customPlanningRows"]) assert.equal(juntarLista(nombre, [], [f(id, "2027-01", 1)], []), null, `${nombre} ${id}`);
+  const juntas = juntarLista("customPlanningRows", [f("x", "2027-01", 0.1)], [f("x", "2027-01", 0.1), f("y", "2027-01", 0.2)], [f("x", "2027-01", 19.99), f("z", "2027-02", 0.3)]).valor;
+  assert.equal(canonico.canonicalizePayload({ customPlanningRows: juntas }).customPlanningRows.reduce((t, x) => t + Math.round(x.plannedValue * 100), 0), 2049);
+});
+
+test("G2 · mover una partida a meses distintos, o moverla frente a cambiarla, ampliarla o quitarla, es un choque de toda la serie; los meses legítimos se juntan", () => {
+  const { juntarLista, recuperar } = modulo();
+  const f = (monthKey, plannedValue = 100, id = "a") => ({ kind: "expense", id, monthKey, plannedValue });
+  const [ene, feb, mar] = ["2027-01", "2027-02", "2027-03"];
+  const ajena = f(ene, 5, "otra");
+  const casos = [[[f(ene)], [f(feb)], [f(mar)]], [[f(ene)], [f(feb)], [f(ene, 120)]], [[f(ene)], [f(feb)], []], [[f(ene)], [f(ene), f(feb)], []], [[f(ene), f(feb)], [], [f(ene), f(feb, 9)]], [[f(ene), f(feb)], [f(ene)], [f(ene), f(feb), f(mar)]]];
+  for (const [antes, una, otra] of casos) for (const [m, n] of [[una, otra], [otra, una]]) {
+    const r = juntarLista("customPlanningRows", antes, m, [...n, ajena]);
+    assert.equal(r.choque, true, JSON.stringify([m, n]));
+    assert.deepEqual(plano(r.valor).filter((x) => x.id === "a"), m, "queda entera la de esta, sin repetir");
+    assert.ok(r.valor.some((x) => x.id === "otra"), "lo independiente se conserva");
+    const vuelta = plano(recuperar("customPlanningRows", n, r.valor, r.claves));
+    assert.deepEqual([vuelta.filter((x) => x.id === "a"), vuelta.some((x) => x.id === "otra")], [n, true], "la otra recupera la suya sin perder lo compatible");
+  }
+  const igual = juntarLista("customPlanningRows", [f(ene)], [f(feb)], [f(feb)]);
+  assert.deepEqual([plano(igual.valor), igual.choque], [[f(feb)], false], "las dos la mueven al mismo mes");
+  const meses = juntarLista("customPlanningRows", [f(ene), f(feb)], [f(ene, 1), f(feb)], [f(ene), f(feb), f(mar)]);
+  assert.deepEqual([plano(meses.valor), meses.choque], [[f(ene, 1), f(feb), f(mar)], false]);
+  const canonicas = juntarLista("customPlanningRows", [f(ene), f(ene, 5, "b")], [f(ene, 7), f(ene, 5, "b")], [f(ene, 5, "b"), f(ene)]);
+  assert.equal(canonicas.choque, false, "en las partidas el orden lo pone el estado canónico: no es un cambio");
+});
+
+test("G2 · en las listas con orden, reordenar en cualquiera de las dos impide juntar", () => {
+  const { juntarLista } = modulo();
+  const l = (ids) => [...ids].map((id) => ({ id }));
+  for (const nombre of ["projects", "decisionEvents"]) for (const [m, n] of [["abc", "ba"], ["ba", "abc"]]) assert.equal(juntarLista(nombre, l("ab"), l(m), l(n)), null);
+  assert.equal(juntarLista("projects", [], l("ab"), l("ba")), null, "las mismas altas en otro orden");
+});
+
+test("G2 · quitar una partida en una y cambiar en la otra algo que apunta a ella es un choque; si no apunta a ella, no", () => {
+  const { cruce } = modulo();
+  const f = (id, monthKey) => ({ kind: "expense", id, monthKey, plannedValue: 1 });
+  const antes = [f("a", "2027-01"), f("a", "2027-02"), f("b", "2027-01")];
+  const casos = [
+    ["expenseActuals", { "a|2027-01": 0 }, true], ["seriesOverrides", { "expense|a|2027-02": { planned: 3 } }, true], ["rowLabelOverrides", { "expense|a": "x" }, true],
+    ["movementMappings", { "súper": { kind: "expense", rowKey: "expense|a" } }, true], ["expenseActuals", { "b|2027-01": 2 }, false], ["expenseActuals", { "aa|2027-01": 2 }, false],
+  ];
+  for (const [nombre, valor, esperado] of casos) {
+    const sin = antes.filter((x) => x.id !== "a");
+    assert.equal(cruce({ customPlanningRows: [antes, sin, antes], [nombre]: [{}, {}, valor] }), esperado, `${nombre} ${JSON.stringify(valor)}`);
+    assert.equal(cruce({ customPlanningRows: [antes, antes, sin], [nombre]: [{}, valor, {}] }), esperado, "en el otro orden");
+  }
+  const mes = { "expense|fija|2027-02": true };
+  assert.equal(cruce({ deletedPlanningRows: [{}, mes, {}], expenseActuals: [{}, {}, { "fija|2027-02": 4 }] }), true);
+  assert.equal(cruce({ deletedPlanningRows: [{}, mes, {}], expenseActuals: [{}, {}, { "fija|2027-03": 4 }] }), false, "otro mes");
 });
 
 test("se carga antes que app.js y va en la copia sin conexión y en el sitio publicado", () => {

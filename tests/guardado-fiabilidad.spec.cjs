@@ -399,16 +399,18 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await cambiar(otra, "comun", { monthKey: "2027-02", label: "Otro nombre" }); // otro campo: tampoco se mezcla
     await anadir(otra, fila("de-otra"));
     await page.waitForTimeout(500);
-    expect(await verFilas(page), "lo que aún no ha subido no lo borra la otra").toEqual([["comun", "2027-02", "Prueba comun", 12.34]]);
+    const suya = [["comun", "2027-02", "Prueba comun", 12.34], ["de-otra", "2027-02", "Prueba de-otra", 40]];
+    expect(await verFilas(page), "lo que aún no ha subido no lo borra la otra, y lo compatible le llega").toEqual(suya);
     await enviar(page);
     await enviar(otra);
-    expect(filasNube(nube)).toEqual([["comun", "2027-02", "Prueba comun", 12.34]]);
+    const enLaNube = filasNube(nube);
+    expect(enLaNube.filter(([id]) => id === "comun")).toEqual([suya[0]]);
     await expect(otra.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes");
     await page.close();
     await reabrir(otra, true);
     await expect(dialogo(otra), "las dos versiones siguen ahí").toBeVisible();
     expect((await pendiente(otra)).payload.customPlanningRows.map(resumen).sort()).toEqual([["comun", "2027-02", "Otro nombre", 40], ["de-otra", "2027-02", "Prueba de-otra", 40]]);
-    expect(filasNube(nube)).toEqual([["comun", "2027-02", "Prueba comun", 12.34]]);
+    expect(filasNube(nube)).toEqual(enLaNube);
   });
 
   for (const primera of ["alta", "baja"]) {
@@ -460,6 +462,93 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await reabrir(page);
     expect(await page.evaluate(() => [Object.fromEntries(Object.entries(expenseActuals).filter(([k]) => /ficticia|lote/.test(k))), importBatches.map((b) => b.id).sort()]))
       .toEqual([{ "ficticia|2026-11": 11.11, "lote-a|2026-12": 22.22, "lote-b|2026-12": 33.33 }, ["lote-a", "lote-b"]]);
+  });
+
+  test("G2 · la otra importa y esta, sin enterarse, anota un real: la importación entra entera y el real también", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await congelable(context);
+    await abrir(page);
+    const otra = await otraPestana(context);
+    await congelar(page);
+    await otra.evaluate(() => FinanceImportarAparte.importar(() => {
+      importBatches.push({ id: "lote-a", importedAt: "2026-12-26T10:00:00.000Z", rows: 2 });
+      Object.assign(expenseActuals, { "lote-a|2026-11": 0.1, "lote-a|2026-12": 22.22 });
+      saveLocalSnapshot();
+    }));
+    await page.waitForFunction(() => localStorage.getItem(storageKey("importBatches")).includes("lote-a"));
+    await page.evaluate(() => { expenseActuals["ficticia|2026-11"] = 11.11; saveExpenseActuals(); });
+    await otra.close();
+    await reabrir(page);
+    expect(await page.evaluate(() => [Object.fromEntries(Object.entries(expenseActuals).filter(([k]) => /ficticia|lote/.test(k))), importBatches.map((b) => b.id)]))
+      .toEqual([{ "ficticia|2026-11": 11.11, "lote-a|2026-11": 0.1, "lote-a|2026-12": 22.22 }, ["lote-a"]]);
+  });
+
+  for (const primero of ["febrero", "marzo"]) {
+    test(`G2 · las dos mueven la misma partida a meses distintos: no sale dos veces, lo demás se junta y se pregunta (primero a ${primero})`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      await congelable(context);
+      const nube = await conNube(page, context);
+      const otra = await otraPestana(context, true);
+      await congelar(page);
+      await congelar(otra);
+      const [m1, m2] = primero === "febrero" ? ["2027-02", "2027-03"] : ["2027-03", "2027-02"];
+      const mover = (p, mes, nueva) => p.evaluate(([a, x]) => { customPlanningRows = customPlanningRows.filter((r) => r.id !== "comun").concat({ ...customPlanningRows.find((r) => r.id === "comun"), monthKey: a, plannedValue: 100 }, x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, [mes === "2027-02" ? "2027-04" : mes, nueva]);
+      await cortarRed(otra);
+      await mover(page, m1, fila("de-una", { plannedValue: 0.1 }));
+      await enviar(page);
+      await mover(otra, m2, fila("de-otra", { plannedValue: 0.2 }));
+      expect((await verFilas(otra)).map(([id, , , v]) => [id, v])).toEqual([["comun", 100], ["de-otra", 0.2], ["de-una", 0.1]]);
+      const antes = filasNube(nube);
+      await otra.evaluate(() => { window.__red = true; });
+      await enviar(otra);
+      expect(filasNube(nube), "la nube no se pisa").toEqual(antes);
+      await page.close();
+      await reabrir(otra, true);
+      await expect(dialogo(otra)).toBeVisible();
+      expect((await pendiente(otra)).payload.customPlanningRows.reduce((t, r) => t + Math.round(r.plannedValue * 100), 0)).toBe(10030);
+    });
+  }
+
+  test("G2 · una quita la partida y la otra le pone un real sin haberse enterado: no se da por bueno y se pregunta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await congelable(context);
+    const nube = await conNube(page, context, ["borrable"]);
+    const otra = await otraPestana(context, true);
+    await congelar(otra);
+    await quitar(page, "borrable");
+    await enviar(page);
+    await otra.evaluate(async () => {
+      expenseActuals["borrable|2027-02"] = 7.77; // aún la ve en pantalla
+      while (localStorage.getItem(storageKey("customPlanningRows")).includes("borrable")) await new Promise((r) => setTimeout(r, 1));
+      saveExpenseActuals();
+    });
+    await enviar(otra);
+    const enCabeza = nube.tablas.finance_state_snapshots.find((s) => s.id === nube.tablas.finance_source_heads[0].snapshot_id).state;
+    expect([vigente(nube), enCabeza.expenseActuals], "la vigente no cambia").toEqual([["comun"], {}]);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    expect((await pendiente(otra)).payload.expenseActuals["borrable|2027-02"]).toBe(7.77);
+  });
+
+  test("G2 · una pone un real y la otra quita esa partida sin haberse enterado: tampoco se da por bueno", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await congelable(context);
+    const nube = await conNube(page, context, ["borrable"]);
+    const otra = await otraPestana(context, true);
+    await congelar(otra);
+    await page.evaluate(() => { expenseActuals["borrable|2027-02"] = 7.77; saveExpenseActuals(); });
+    await enviar(page);
+    await otra.evaluate(async () => {
+      customPlanningRows = customPlanningRows.filter((r) => r.id !== "borrable");
+      while (!(localStorage.getItem(storageKey("expenseActuals")) || "").includes("borrable")) await new Promise((r) => setTimeout(r, 1));
+      saveCustomPlanningRows();
+    });
+    await enviar(otra);
+    expect(vigente(nube)).toEqual(["borrable", "comun"]);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
   });
 
   test("G3 · lo capturado antes de esperar el turno no se publica sobre la revisión de otra: ni pierde lo que ella añadió ni devuelve lo que borró", async ({ page, context }) => {

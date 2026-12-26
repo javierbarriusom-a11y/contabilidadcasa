@@ -99,12 +99,18 @@ positivas.
 - **La revisión compartida no retrocede** cuando un acuse llega después de que otra pestaña haya apuntado una posterior.
 
 - **Si las dos han cambiado la misma lista, se juntan por identidad** a partir de lo que cada una leyó: altas, bajas y cambios de elementos distintos.
-  - *Se junta:* partidas propias (tipo, `id` y mes, porque una partida repite `id` en varios meses), proyectos, registro de decisiones, reales, cambios de partidas, nombres,
+  - *Se junta:* partidas propias (`id` y mes, la misma identidad con la que el estado canónico quita repetidos; el tipo no las distingue), proyectos, registro de decisiones, reales, cambios de partidas, nombres,
     clasificación de movimientos y presupuesto por partida.
   - *No se junta:* saldos (el importe y su fecha van a la par), deuda, cierres, presupuestos y flujo de decisiones. Tampoco una lista reordenada, con elementos repetidos o sin
     identidad. Dos altas de la misma liquidación o del mismo cierre tendrían `id` distintos y contarían doble.
   - *Cada elemento es indivisible:* el importe de una y el mes de la otra darían una partida que nadie ha escrito.
-  - *Una importación es una unidad:* si una de las dos ha importado, sus reales y su clasificación no se juntan por partes. Antes de importar, la pestaña se pone al día.
+  - *Mover una partida* es quitarla de un mes y ponerla en otro. Si la otra pestaña también ha tocado esa serie, la serie entera es un choque: si no, saldría dos veces. Lo mismo si
+    una la quita entera, o le quita un mes, y la otra le pone otro.
+  - *Una lista con orden* (proyectos, decisiones) no se junta si cualquiera de las dos la ha reordenado. En las partidas el orden lo pone el estado canónico.
+  - *Cruces entre listas:* quitar una partida en una y ponerle en la otra un real, un ajuste, un nombre o una clasificación es un choque. Con sesión se pregunta. Sin sesión se conservan
+    las dos cosas y el real queda sin partida, como hasta ahora. No cubre una serie del libro ocultada por su nombre.
+  - *Una importación entra entera.* Si la otra pestaña ha importado, lo de aquí se pone encima; solo un mismo dato cambiado en las dos es un choque. Antes, anotar un real en la pestaña
+    atrasada borraba todos los importados y dejaba el lote como hecho. Con una importación a medias aquí no se junta nada. Antes de importar, la pestaña se pone al día.
 - **Los almacenes que cada pantalla guarda aparte** (saldos de cierre, días de cargo) ya no vuelven al valor de la nube si otra pestaña los cambia durante la carga. Si la nube
   también lo ha cambiado, se pregunta.
 - **Una marca sin contenido no pregunta si los datos ya son los de la nube.** Pasaba al recargar justo cuando empezaba un guardado automático.

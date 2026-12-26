@@ -460,6 +460,10 @@
     {
       "version": "20261226junta",
       "sha256": "6b167d6019279f796fadbb85b94061f8a53c2d76e69fd6947c467386b788e1c1"
+    },
+    {
+      "version": "20261226junta3",
+      "sha256": "6b167d6019279f796fadbb85b94061f8a53c2d76e69fd6947c467386b788e1c1"
     }
   ]
 }
