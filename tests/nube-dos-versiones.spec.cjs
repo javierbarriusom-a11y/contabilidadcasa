@@ -626,8 +626,9 @@ for (const [nombre, vistas] of Object.entries(PASEOS)) {
   test(`equipo nuevo sin sesión que solo mira ${nombre}: al entrar se aplica la nube, sin preguntar`, async ({ page }) => {
     test.setTimeout(240000);
     const nube = await nubeDelOtro(page);
-    await page.goto("/index.html#home");
+    await page.goto("/version.json"); // fuera de la app: si sigue abierta, con sesión, lo que guarde sola después del borrado ya no es un equipo nuevo
     await page.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const q = indexedDB.deleteDatabase("finanzas-casa-durable-outbox"); q.onsuccess = q.onerror = q.onblocked = r; }); });
+    await page.goto("/index.html#home");
     await abrir(page, nube, { sinSesion: true });
     for (const vista of vistas) {
       await page.evaluate((v) => { location.hash = `#${v}`; }, vista);
@@ -685,7 +686,7 @@ test("importar otro libro sin sesión no hace olvidar lo cambiado antes", async 
   expect(await marca(page)).toBe("");
 });
 
-test("dos pestañas sin sesión: la que no cambió nada se recarga con lo de la otra en vez de pisarlo, una sola vez", async ({ page, context }) => {
+test("dos pestañas sin sesión: la que no cambió nada se pone al día con lo de la otra en vez de pisarlo, sin recargarse", async ({ page, context }) => {
   test.setTimeout(240000);
   const nube = await conAlmacenes(page, {});
   await abrir(page, nube, { sinSesion: true });
@@ -695,10 +696,13 @@ test("dos pestañas sin sesión: la que no cambió nada se recarga con lo de la 
   await page.evaluate(() => storageSet(storageKey("charge-days"), JSON.stringify({ x: 9 }))); // un almacén, común a las dos pestañas, y una partida
   await anadir(page, fila("en-la-otra"));
   await page.close();
-  await Promise.all([otra.waitForEvent("load", { timeout: 20000 }), otra.evaluate(() => { void window.__cambiaSesion("SIGNED_IN", window.__sesion); })]);
-  await abrir(otra, nube, { sinSesion: true }); // recargada: ya conoce el cambio, no se recargaría otra vez
-  expect(await otra.evaluate(() => nubeSinSesionOtraPestana())).toBe(false);
-  await abrir(otra, nube);
+  await expect.poll(() => ids(otra)).toEqual(["comun", "en-la-otra"]);
+  expect(await otra.evaluate(() => nubeSinSesionOtraPestana()), "ya conoce el cambio: no hace falta recargar").toBe(false);
+  await otra.evaluate(async () => { window.__sinRecargar = true; await window.__cambiaSesion("SIGNED_IN", window.__sesion); });
+  expect([await otra.evaluate(() => window.__sinRecargar), await ids(otra)]).toEqual([true, ["comun", "en-la-otra"]]);
+  await enviar(otra);
+  expect(vigente(await leerNube(otra)).partidas).toEqual(["comun", "en-la-otra"]);
+  await abrir(otra, await leerNube(otra));
   await expect(dialogo(otra)).toBeHidden();
   expect(await ids(otra)).toEqual(["comun", "en-la-otra"]);
   expect(await otra.evaluate(() => storageGet(storageKey("charge-days"), ""))).toBe(JSON.stringify({ x: 9 }));

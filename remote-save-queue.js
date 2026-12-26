@@ -15,6 +15,7 @@
       ? options.shouldRetry
       : (error) => error?.retryable !== false;
     const retryDelays = Array.isArray(options.retryDelays) ? options.retryDelays : [1500, 4000, 10000];
+    let generacion = 0; // sube al vaciar la cola: lo que estuviera en marcha ya no cuenta
     let requestedRevision = 0;
     let persistedRevision = 0;
     let inFlightRevision = 0;
@@ -55,23 +56,30 @@
       inFlightRevision = requestedRevision;
       const revision = inFlightRevision;
       const payload = capture();
+      const mia = generacion;
+      const vigente = () => mia === generacion;
       notify();
+      let fallo = null;
       try {
-        await options.write(payload, revision);
+        await options.write(payload, revision, vigente);
+      } catch (error) {
+        fallo = error || new Error("La escritura falló.");
+      }
+      if (!vigente()) return snapshot();
+      if (!fallo) {
         persistedRevision = Math.max(persistedRevision, revision);
         retryAttempt = 0;
         retryScheduled = false;
         lastError = null;
         lastPersistedAt = new Date().toISOString();
-      } catch (error) {
-        lastError = error;
+      } else {
+        lastError = fallo;
         retryAttempt += 1;
-        retryScheduled = Boolean(shouldRetry(error, retryAttempt));
-      } finally {
-        running = false;
-        inFlightRevision = 0;
-        notify();
+        retryScheduled = Boolean(shouldRetry(fallo, retryAttempt));
       }
+      running = false;
+      inFlightRevision = 0;
+      notify();
       if (lastError) {
         if (retryScheduled) {
           const delay = retryDelays[Math.min(retryAttempt - 1, retryDelays.length - 1)];
@@ -86,10 +94,11 @@
     function drain() {
       if (running) return activeDrain;
       if (requestedRevision <= persistedRevision) return Promise.resolve(snapshot());
-      activeDrain = runDrain().finally(() => {
-        activeDrain = null;
+      const este = runDrain().finally(() => {
+        if (activeDrain === este) activeDrain = null;
       });
-      return activeDrain;
+      activeDrain = este;
+      return este;
     }
 
     function request(options = {}) {
@@ -107,6 +116,7 @@
     }
 
     function reset() {
+      generacion += 1;
       clearRetry();
       requestedRevision = 0;
       persistedRevision = 0;

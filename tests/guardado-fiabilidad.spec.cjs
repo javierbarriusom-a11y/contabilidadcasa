@@ -125,7 +125,7 @@ test.describe("Se cumple", () => {
     await limpio.close();
   });
 
-  test("la nube responde tarde mientras otra pestaña borra: lo borrado no vuelve a la nube y el conflicto se dice", async ({ page, context }) => {
+  test("la nube responde tarde mientras otra pestaña borra: se descarta la respuesta vieja, lo borrado no vuelve y no hay conflicto", async ({ page, context }) => {
     test.setTimeout(150000);
     const nube = await conNube(page, context, ["borrable"]);
     const otra = await otraPestana(context);
@@ -135,39 +135,652 @@ test.describe("Se cumple", () => {
     await quitar(page, "borrable");
     await enviar(page);
     await otra.evaluate(async () => { window.__soltar(); await window.__cargando; });
-    expect(await ids(otra), "se aplicó una respuesta que ya era vieja").toEqual(["borrable", "comun"]);
+    expect([await ids(otra), await enDisco(otra)]).toEqual([["comun"], ["comun"]]);
     await anadir(otra, fila("de-la-otra"));
     await enviar(otra);
-    expect(vigente(nube), "no vuelve a la nube").toEqual(["comun"]);
-    await expect(otra.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes");
+    expect(vigente(nube)).toEqual(["comun", "de-la-otra"]);
+    await expect(otra.locator("#syncStatus")).not.toContainText("Otra sesión");
     await page.close();
     await reabrir(otra, true);
-    await expect(otra.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
-    expect(vigente(nube)).toEqual(["comun"]);
+    await expect(dialogo(otra)).toBeHidden();
+    expect([await ids(otra), vigente(nube)]).toEqual([["comun", "de-la-otra"], ["comun", "de-la-otra"]]);
   });
 });
 
-test.describe("DEFECTO", () => {
-  test("G1 · sin sesión, otra pestaña que solo abre Hoy deshace lo que se añadió y devuelve lo que se borró", async ({ page, context }) => {
+// Sin que nadie toque nada en ella, Hoy anota la nota de salud del día, y eso guarda el estado entero.
+test.describe("Dos pestañas: la que se quedó atrás", () => {
+  const irAHoy = async (page) => { await page.evaluate(() => { location.hash = "#home"; }); await page.waitForTimeout(2500); };
+
+  test("G1 · sin sesión, abrir Hoy no deshace lo que otra añadió ni devuelve lo que borró, y se ve al día sin recargar", async ({ page, context }) => {
     test.setTimeout(120000);
     await abrir(page);
     await anadir(page, fila("borrable"));
     const otra = await otraPestana(context);
     await quitar(page, "borrable");
     await anadir(page, fila("nueva"));
-    expect(await enDisco(page)).toEqual(["nueva"]);
-    await otra.evaluate(() => { location.hash = "#home"; }); // sin tocar nada: Hoy anota la nota de salud del día y eso guarda el estado entero
-    await expect.poll(() => enDisco(page), { timeout: 15000 }).toEqual(["borrable"]);
-    await expect(aviso(page), "nadie avisa").toBeHidden();
+    await expect.poll(() => ids(otra)).toEqual(["nueva"]);
+    await irAHoy(otra);
+    expect([await enDisco(page), await ids(page), await ids(otra)]).toEqual([["nueva"], ["nueva"], ["nueva"]]);
+    await anadir(otra, fila("de-la-otra"));
+    await expect.poll(() => ids(page)).toEqual(["de-la-otra", "nueva"]);
     await page.close();
     await reabrir(otra);
-    expect(await ids(otra)).toEqual(["borrable"]);
+    expect(await ids(otra)).toEqual(["de-la-otra", "nueva"]);
   });
 
-  test("G2 · sin sesión, dos pestañas que cambian cosas distintas: queda solo lo de la última, sin aviso", async ({ page, context }) => {
+  test("G1 · si el aviso del navegador no llega (pestaña congelada), el propio guardado respeta lo de la otra", async ({ page, context }) => {
+    test.setTimeout(120000);
+    await context.addInitScript(() => { window.addEventListener("storage", (e) => { if (window.__congelada) e.stopImmediatePropagation(); }, true); });
+    await abrir(page);
+    await anadir(page, fila("borrable"));
+    const otra = await otraPestana(context);
+    await otra.evaluate(() => { window.__congelada = true; });
+    await quitar(page, "borrable");
+    await anadir(page, fila("nueva"));
+    expect(await ids(otra), "sigue atrás").toEqual(["borrable"]);
+    await otra.evaluate(() => { saveLocalSnapshot(); });
+    expect([await enDisco(page), await ids(otra)]).toEqual([["nueva"], ["nueva"]]);
+  });
+
+  test("lo que está a medio escribir no se toca: ni el texto, ni el foco, ni la partida que se está cambiando", async ({ page, context }) => {
+    test.setTimeout(120000);
+    await abrir(page);
+    await anadir(page, fila("editada"));
+    const otra = await otraPestana(context);
+    await otra.evaluate(() => {
+      window.__partida = customPlanningRows.find((r) => r.id === "editada");
+      const campo = Object.assign(document.createElement("input"), { id: "campo-de-prueba" });
+      document.querySelector(".view-section:not([hidden])").append(campo);
+    });
+    await otra.locator("#campo-de-prueba").pressSequentially("a medias");
+    await anadir(page, fila("nueva"));
+    await expect.poll(() => ids(otra)).toEqual(["editada", "nueva"]);
+    await otra.waitForTimeout(500);
+    await expect(otra.locator("#campo-de-prueba")).toHaveValue("a medias");
+    await expect(otra.locator("#campo-de-prueba")).toBeFocused();
+    expect(await otra.evaluate(() => pestana.pintar), "se repintará después").toBe(true);
+    await otra.evaluate(() => { window.__partida.label = "Cambiada aquí"; saveCustomPlanningRows(); });
+    await expect.poll(() => page.evaluate(() => customPlanningRows.map((r) => r.label).sort())).toEqual(["Cambiada aquí", "Prueba nueva"]);
+  });
+
+  test("los movimientos que una importa llegan a la otra sin recargarla, y no los pisa al guardar", async ({ page, context }) => {
     test.setTimeout(120000);
     await abrir(page);
     const otra = await otraPestana(context);
+    await otra.evaluate(() => { window.__sinRecargar = true; });
+    await page.evaluate(() => {
+      baseData = { ...baseData, transactions: [...(baseData.transactions || []), { date: "2026-12-01", movement: "FICTICIO", amount: -12.34 }] };
+      saveWorkbookOverride();
+      queueRemoteSave();
+    });
+    const ficticios = (p) => p.evaluate(() => baseData.transactions.filter((t) => t.movement === "FICTICIO").map((t) => t.amount));
+    await expect.poll(() => ficticios(otra)).toEqual([-12.34]);
+    await otra.evaluate(() => { saveWorkbookOverride(); queueRemoteSave(); });
+    await page.waitForTimeout(500);
+    expect([await ficticios(page), await otra.evaluate(() => window.__sinRecargar)]).toEqual([[-12.34], true]);
+    await reabrir(page);
+    expect(await ficticios(page)).toEqual([-12.34]);
+  });
+
+  test("tras importar otro libro, la pestaña vigila las claves del nuevo y no coge nada del anterior", async ({ page, context }) => {
+    test.setTimeout(120000);
+    await abrir(page);
+    const otra = await otraPestana(context);
+    const vieja = await page.evaluate(() => storageKey("customPlanningRows"));
+    await page.evaluate(() => { const d = JSON.parse(JSON.stringify(baseData)); d.metadata.sourceWorkbook = "otro.xlsx"; applyImportedWorkbookData(d, "otro.xlsx"); queueRemoteSave(); });
+    const antes = await ids(page);
+    await listo(otra); // la otra se ha vuelto a abrir con el libro nuevo
+    await otra.evaluate((clave) => { localStorage.setItem(clave, JSON.stringify([{ id: "del-libro-anterior" }])); }, vieja);
+    await page.waitForTimeout(500);
+    expect(await ids(page)).toEqual(antes);
+    expect(await page.evaluate(() => pestana.base.has(storageKey("projects")))).toBe(true);
+  });
+
+  test("un cambio que no cupo en el dispositivo no se da por guardado ni lo borra lo que haga la otra pestaña", async ({ page, context }) => {
+    test.setTimeout(120000);
+    await abrir(page);
+    const otra = await otraPestana(context);
+    await sinSitio(page, "customPlanningRows");
+    await anadir(page, fila("no-cupo"));
+    await otra.evaluate(() => { rowLabelOverrides = { ficticia: "Nombre nuevo" }; saveRowLabelOverrides(); });
+    await expect.poll(() => page.evaluate(() => rowLabelOverrides.ficticia)).toBe("Nombre nuevo");
+    expect(await ids(page)).toEqual(["no-cupo"]);
+    await expect(aviso(page)).toBeVisible();
+  });
+
+  test("G3 · con sesión y sin red, abrir Hoy en la otra no sustituye lo pendiente; al volver la red se publica una sola vez", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context, ["borrable"]);
+    const otra = await otraPestana(context, true);
+    await cortarRed(page);
+    await cortarRed(otra);
+    await anadir(page, fila("pendiente"));
+    await quitar(page, "borrable");
+    await enviar(page);
+    await irAHoy(otra);
+    expect(await enPendiente(otra)).toEqual(["comun", "pendiente"]);
+    await page.close();
+    const copias = nube.tablas.finance_state_snapshots.length;
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    await otra.locator("#recoveryResumeSync").click();
+    await expect.poll(() => pendiente(otra), { timeout: 45000 }).toBeNull();
+    expect([await ids(otra), await enDisco(otra), vigente(nube)]).toEqual([["comun", "pendiente"], ["comun", "pendiente"], ["comun", "pendiente"]]);
+    expect(nube.tablas.finance_state_snapshots.length - copias).toBe(1);
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeHidden();
+  });
+
+  test("G3 · con las dos abiertas y sin red, vuelve la red: las dos publican sin conflicto y no queda nada pendiente", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await cortarRed(page);
+    await cortarRed(otra);
+    await anadir(page, fila("de-una"));
+    await expect.poll(() => ids(otra)).toEqual(["comun", "de-una"]);
+    await anadir(otra, fila("de-otra"));
+    await expect.poll(() => ids(page)).toEqual(["comun", "de-otra", "de-una"]);
+    await Promise.all([enviar(page), enviar(otra)]);
+    for (const p of [page, otra]) await p.evaluate(() => { window.__red = true; });
+    await Promise.all([enviar(page), enviar(otra)]);
+    await expect.poll(() => pendiente(page), { timeout: 45000 }).toBeNull();
+    expect(vigente(nube)).toEqual(["comun", "de-otra", "de-una"]);
+    for (const p of [page, otra]) {
+      await expect(p.locator("#syncStatus")).not.toContainText("Otra sesión");
+      expect(await p.evaluate(() => ensureRemoteSaveQueue().snapshot().pending)).toBe(false);
+    }
+  });
+
+  test("G3 · lo pendiente que solo está en la cola de envío, porque no cupo en el dispositivo, no lo sustituye otra pestaña", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await cortarRed(page);
+    await cortarRed(otra);
+    await sinSitio(page);
+    await anadir(page, fila("solo-en-la-cola"));
+    await enviar(page);
+    await irAHoy(otra);
+    await otra.evaluate(() => { queueRemoteSave(); });
+    await enviar(otra);
+    expect(await enPendiente(otra)).toEqual(["comun", "solo-en-la-cola"]);
+  });
+
+  test("G6 · con sesión y con red, abrir Hoy en la otra no inventa un conflicto, y lo que se haga después en ella se publica", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await anadir(page, fila("publicada"));
+    await enviar(page);
+    await irAHoy(otra);
+    await enviar(otra);
+    await expect(otra.locator("#syncStatus")).not.toContainText("Otra sesión");
+    expect(vigente(nube)).toEqual(["comun", "publicada"]);
+    await anadir(otra, fila("de-la-otra"));
+    await enviar(otra);
+    await expect(otra.locator("#syncStatus")).not.toContainText("Otra sesión");
+    expect(vigente(nube)).toEqual(["comun", "de-la-otra", "publicada"]);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeHidden();
+    expect(await ids(otra)).toEqual(["comun", "de-la-otra", "publicada"]);
+  });
+
+  test("las dos cambian la misma clave sin haberse leído: la nube no se pisa en silencio y el conflicto se pregunta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await context.addInitScript(() => { window.addEventListener("storage", (e) => { if (window.__congelada) e.stopImmediatePropagation(); }, true); });
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await otra.evaluate(() => { window.__congelada = true; });
+    await anadir(page, fila("de-una"));
+    await anadir(otra, fila("de-otra")); // no ha visto «de-una»
+    await page.waitForTimeout(500);
+    expect(await ids(page), "lo que aún no ha subido no lo borra la otra").toEqual(["comun", "de-una"]);
+    await enviar(page);
+    await enviar(otra);
+    expect(vigente(nube)).toEqual(["comun", "de-una"]);
+    await expect(otra.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes");
+  });
+
+  test("G3 · lo capturado antes de esperar el turno no se publica sobre la revisión de otra: ni pierde lo que ella añadió ni devuelve lo que borró", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context, ["borrable"]);
+    const otra = await otraPestana(context, true);
+    // Una tiene el turno y no lo suelta hasta que se le diga; publica dentro de él.
+    await page.evaluate(() => new Promise((dentro) => {
+      window.__turno = navigator.locks.request("finanzas-casa-nube", async () => {
+        dentro();
+        await new Promise((r) => { window.__publicar = r; });
+        await persistRemotePayload(appStatePayload());
+        pestanaCabeceraAnotar();
+        await new Promise((r) => { window.__soltar = r; });
+      });
+    }));
+    await otra.evaluate(() => { rowLabelOverrides = { ficticia: "De la otra" }; saveRowLabelOverrides(); flushQueuedRemoteSave(); }); // captura aquí y se queda esperando
+    await expect.poll(() => otra.evaluate(() => ensureRemoteSaveQueue().snapshot().running)).toBe(true);
+    const antes = await otra.evaluate(() => remoteHeadSnapshotId);
+    await anadir(page, fila("nuevo"));
+    await quitar(page, "borrable");
+    await expect.poll(() => ids(otra)).toEqual(["comun", "nuevo"]);
+    await page.evaluate(() => { window.clearTimeout(remoteSaveTimer); window.__publicar(); });
+    await expect.poll(() => otra.evaluate(() => remoteHeadSnapshotId)).not.toBe(antes); // ya se ha apuntado la revisión nueva, con lo capturado antes en la mano
+    await page.evaluate(() => { window.__soltar(); });
+    await otra.evaluate(() => ensureRemoteSaveQueue().flush());
+    expect(vigente(nube)).toEqual(["comun", "nuevo"]);
+    const id = nube.tablas.finance_source_heads[0].snapshot_id;
+    expect(nube.tablas.finance_state_snapshots.find((s) => s.id === id).state.rowLabelOverrides).toEqual({ ficticia: "De la otra" });
+    await expect(otra.locator("#syncStatus")).not.toContainText("Otra sesión");
+  });
+
+  test("G3 · si otra pestaña no suelta el turno no se compite: sigue pendiente, no se da por sincronizado y sube cuando lo suelta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await page.evaluate(() => new Promise((dentro) => { navigator.locks.request("finanzas-casa-nube", () => { dentro(); return new Promise((r) => { window.__soltar = r; }); }); }));
+    const escrituras = nube.escrituras;
+    await otra.evaluate(() => { pestana.esperaTurno = 300; });
+    await anadir(otra, fila("en-espera"));
+    await enviar(otra);
+    expect(nube.escrituras).toBe(escrituras);
+    expect(await otra.evaluate(() => ensureRemoteSaveQueue().snapshot().pending)).toBe(true);
+    expect(await enPendiente(otra)).toEqual(["comun", "en-espera"]);
+    await expect(otra.locator("#syncStatus")).toContainText("pendiente de sincronizar");
+    await page.evaluate(() => { window.__soltar(); });
+    await expect.poll(() => vigente(nube), { timeout: 30000 }).toEqual(["comun", "en-espera"]);
+    await expect.poll(() => pendiente(otra), { timeout: 30000 }).toBeNull();
+    await expect(otra.locator("#syncStatus")).toContainText("sincronizada");
+  });
+
+  test("G3 · en un navegador sin turnos, dos que publican a la vez acaban con lo de las dos en la nube y sin nada pendiente", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await context.addInitScript(() => { window.__turnos = navigator.locks; Object.defineProperty(navigator, "locks", { value: undefined, configurable: true }); });
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await anadir(page, fila("de-una"));
+    await expect.poll(() => ids(otra)).toEqual(["comun", "de-una"]);
+    await otra.evaluate(() => { rowLabelOverrides = { ficticia: "De la otra" }; saveRowLabelOverrides(); });
+    await Promise.all([enviar(page), enviar(otra)]);
+    await expect.poll(() => Promise.all([page, otra].map((p) => p.evaluate(() => ensureRemoteSaveQueue().snapshot().pending))), { timeout: 45000 }).toEqual([false, false]);
+    expect(vigente(nube)).toEqual(["comun", "de-una"]);
+    const id = nube.tablas.finance_source_heads[0].snapshot_id;
+    expect(nube.tablas.finance_state_snapshots.find((s) => s.id === id).state.rowLabelOverrides).toEqual({ ficticia: "De la otra" });
+    expect(await pendiente(otra)).toBeNull();
+  });
+
+  test("G3 · dos pestañas sin sitio y sin red, cada una con su cambio: se guardan las dos versiones y, al volver, se pregunta por cada una", async ({ page, context }) => {
+    test.setTimeout(180000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    for (const p of [page, otra]) { await cortarRed(p); await sinSitio(p); }
+    await anadir(page, fila("sin-sitio-una"));
+    await enviar(page);
+    await anadir(otra, fila("sin-sitio-otra"));
+    await enviar(otra);
+    expect(await enPendiente(otra), "lo primero no se sustituye").toEqual(["comun", "sin-sitio-una"]);
+    expect((await otra.evaluate(() => stageDurableRemoteSave(9))).persistido).toBe("aparte");
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    await otra.locator("#recoveryResumeSync").click();
+    await expect.poll(() => vigente(nube), { timeout: 45000 }).toEqual(["comun", "sin-sitio-una"]);
+    await expect.poll(() => otra.evaluate(() => ensureRemoteSaveQueue().snapshot().pending)).toBe(false);
+    await reabrir(otra, true);
+    await expect(dialogo(otra), "la segunda versión no se ha perdido, y no se impone sola").toBeVisible();
+    expect(await enPendiente(otra)).toEqual(["comun", "sin-sitio-otra"]);
+    expect(vigente(nube)).toEqual(["comun", "sin-sitio-una"]);
+    await otra.locator("#recoveryUseRemote").click();
+    await expect(dialogo(otra)).toBeHidden();
+    await reabrir(otra, true);
+    await expect(dialogo(otra), "ya decidido, no vuelve a preguntar").toBeHidden();
+    expect(await ids(otra)).toEqual(["comun", "sin-sitio-una"]);
+  });
+
+  test("la bandeja dice qué ha hecho de verdad: en la cola, aparte, solo la marca o nada", async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const caja = FinanceDurableOutbox.createDurableOutbox({ indexedDB, storage: localStorage, dbName: "prueba-bandeja" });
+      const op = (pestana, n, extra = {}) => ({ id: "u:f", revision: n, savedAt: `2026-12-26T10:00:0${n}.000Z`, payload: { n }, pestana, ...extra });
+      const marca = () => JSON.parse(localStorage.getItem(`${FinanceDurableOutbox.MARKER_PREFIX}u:f`) || "null")?.revision ?? null;
+      const s = {};
+      const leido = await caja.put(op("A", 1, { sinDisco: true }));
+      s.primera = [leido.persistido, marca()];
+      s.sinNadaPropio = [(await caja.put(op("B", 2, { propio: false }))).persistido, marca()];
+      s.conAlgo = [(await caja.put(op("B", 3, { sinDisco: true }))).persistido, marca()];
+      await caja.put(op("A", 4, { sinDisco: true }));
+      s.retomaVieja = (await caja.put(op("B", 5, { sinDisco: true, retoma: leido }))).persistido; // A ha seguido escribiendo desde que se leyó
+      s.enCola = (await caja.get("u:f")).payload.n;
+      await caja.remove("u:f", Infinity, await caja.get("u:f"));
+      s.despues = [(await caja.get("u:f")).payload.n, marca()];
+      await caja.remove("u:f", Infinity, await caja.get("u:f"));
+      s.vacia = [await caja.get("u:f"), marca()];
+      await caja.put(op("A", 6));
+      s.choque = (await caja.put(op("B", 7, { choque: true }))).persistido;
+      await caja.remove("u:f", Infinity, await caja.get("u:f"));
+      s.laPisada = (await caja.get("u:f")).payload.n;
+      IDBObjectStore.prototype.put = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+      s.sinBandeja = (await caja.put(op("A", 8))).persistido;
+      s.sinBandejaDeOtra = [(await caja.put(op("B", 9))).persistido, marca()];
+      Storage.prototype.setItem = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+      s.sinNada = (await caja.put(op("A", 9))).persistido;
+      return s;
+    });
+    expect(r).toEqual({ primera: ["cola", 1], sinNadaPropio: ["", 1], conAlgo: ["aparte", 1], retomaVieja: "aparte", enCola: 4, despues: [5, 5], vacia: [null, null], choque: "cola", laPisada: 6, sinBandeja: "marca", sinBandejaDeOtra: ["", 8], sinNada: "" });
+  });
+
+  test("un acuse no repone ni borra lo que haya entrado después de leer la bandeja, aunque la fecha sea la misma", async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const caja = FinanceDurableOutbox.createDurableOutbox({ indexedDB, storage: localStorage, dbName: "prueba-acuse" });
+      const marca = () => JSON.parse(localStorage.getItem(`${FinanceDurableOutbox.MARKER_PREFIX}u:f`) || "null");
+      const s = [];
+      for (const iguales of [true, false]) {
+        const op = (n, pestana = "A") => ({ id: "u:f", revision: n, savedAt: `2026-12-26T10:00:0${iguales ? 0 : n}.000Z`, payload: { n }, pestana, sinDisco: true, baseHeadSnapshotId: "H0" });
+        await caja.put(op(2));
+        const leida = await caja.get("u:f");
+        await caja.put(op(3));
+        const base = await caja.rebase("u:f", leida, "H1");
+        const quitada = await caja.remove("u:f", 5, leida);
+        const marcaTras = marca()?.revision ?? null; // justo después, antes de que otra escritura la reponga
+        const sinIdb = (await FinanceDurableOutbox.createDurableOutbox({ indexedDB: { open: () => { throw new Error("inaccesible"); } }, storage: localStorage }).get("u:f"))?.revision ?? null;
+        const queda = await caja.get("u:f");
+        const retomaVieja = (await caja.put({ ...op(4, "B"), retoma: leida })).persistido; // misma fecha, otra escritura
+        const bien = await caja.rebase("u:f", queda, "H1");
+        s.push([base, quitada, marcaTras, sinIdb, queda.payload.n, marca().revision, retomaVieja, bien.payload.n, bien.baseHeadSnapshotId, marca().baseHeadSnapshotId]);
+        await caja.remove("u:f", 5, bien);
+        await caja.remove("u:f", 5, await caja.get("u:f")); // la de B, que estaba aparte
+        s.push([await caja.get("u:f"), marca()]);
+      }
+      // De una versión anterior, sin identidad: solo es la misma si coincide todo.
+      const vieja = { id: "u:f", revision: 1, savedAt: "x", payload: { n: 1 } };
+      s.push([[{ ...vieja }], [{ ...vieja, payload: { n: 2 } }], [{ ...vieja, escritura: "e" }], [null]].map(([otra]) => FinanceDurableOutbox.same(vieja, otra)));
+      return s;
+    });
+    const vuelta = [[null, "otra", 3, 3, 3, 3, "aparte", 3, "H1", "H1"], [null, null]];
+    expect(r).toEqual([...vuelta, ...vuelta, [true, false, false, false]]);
+  });
+
+  test("si no se puede retirar algo de la bandeja no se da por retirado: siguen el contenido y la marca, y al reintentar sí", async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const crear = (extra = {}) => FinanceDurableOutbox.createDurableOutbox({ indexedDB, storage: localStorage, dbName: "prueba-fallo", ...extra });
+      const marca = () => JSON.parse(localStorage.getItem(`${FinanceDurableOutbox.MARKER_PREFIX}u:f`) || "null")?.revision ?? null;
+      const caja = crear();
+      await caja.put({ id: "u:f", revision: 3, payload: { n: 3 }, pestana: "A", sinDisco: true });
+      const leida = await caja.get("u:f");
+      const borrar = IDBObjectStore.prototype.delete;
+      IDBObjectStore.prototype.delete = function falla(...a) { const p = borrar.apply(this, a); this.transaction.abort(); return p; };
+      const s = [[await caja.remove("u:f", 5, leida), await caja.removeAside("u:f", "A"), marca()]];
+      s.push([await crear().remove("u:f"), (await crear().get("u:f")).payload.n]); // reabierta, y sin decir qué se leyó
+      IDBObjectStore.prototype.delete = borrar;
+      s.push([await crear().remove("u:f", 5, leida), await crear().get("u:f"), marca()]);
+      const poner = IDBObjectStore.prototype.put; // lo último no cabe en la bandeja: vale el dispositivo si allí sí cupo, y lo anterior si tampoco
+      for (const sinDisco of [false, true]) {
+        await caja.put({ id: "u:f", revision: 1, payload: { n: 1 }, pestana: "A" });
+        IDBObjectStore.prototype.put = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+        await caja.put({ id: "u:f", revision: 2, payload: { n: 2 }, pestana: "A", sinDisco });
+        IDBObjectStore.prototype.put = poner;
+        const vale = await crear().get("u:f");
+        s.push([vale.revision, vale.payload?.n ?? null]);
+        await caja.remove("u:f", 2, vale);
+        await caja.remove("u:f");
+      }
+      const sinIdb = crear({ indexedDB: null });
+      await sinIdb.put({ id: "u:f", revision: 1, pestana: "A" });
+      const solo = await sinIdb.get("u:f");
+      await sinIdb.put({ id: "u:f", revision: 2, pestana: "A" });
+      s.push([await sinIdb.remove("u:f", 5, solo), marca(), await sinIdb.remove("u:f", 5, await sinIdb.get("u:f")), marca()]);
+      return s;
+    });
+    expect(r).toEqual([["fallo", true, 3], ["fallo", 3], ["retirada", null, null], [2, null], [1, 1], ["otra", 2, "marca", null]]);
+  });
+
+  test("si no se puede actualizar la base de lo pendiente se dice y queda todo como estaba; al reintentar sí, y si solo hay marca también", async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const crear = (extra = {}) => FinanceDurableOutbox.createDurableOutbox({ indexedDB, storage: localStorage, dbName: "prueba-base", ...extra });
+      const marca = () => JSON.parse(localStorage.getItem(`${FinanceDurableOutbox.MARKER_PREFIX}u:b`) || "null")?.baseHeadSnapshotId ?? null;
+      const leer = async () => { const x = await crear().get("u:b"); return [x.baseHeadSnapshotId, x.payload?.n ?? null, marca()]; };
+      const poner = IDBObjectStore.prototype.put, anotar = Storage.prototype.setItem;
+      const s = [];
+      await crear().put({ id: "u:b", revision: 3, payload: { n: 3 }, pestana: "A", sinDisco: true, baseHeadSnapshotId: "H0" });
+      const leida = await crear().get("u:b");
+      IDBObjectStore.prototype.put = function falla(...x) { const p = poner.apply(this, x); this.transaction.abort(); return p; };
+      s.push([await crear().rebase("u:b", leida, "H1"), await leer()]);
+      IDBObjectStore.prototype.put = poner;
+      s.push([(await crear().rebase("u:b", leida, "H1")).baseHeadSnapshotId, await leer()]);
+      // Lo último solo consta en la marca, con lo anterior todavía en la bandeja o sin nada en ella.
+      for (const vacia of [false, true]) {
+        await crear().remove("u:b");
+        await crear().put({ id: "u:b", revision: 1, payload: { n: 1 }, pestana: "A", baseHeadSnapshotId: "H0" });
+        if (vacia) await crear().remove("u:b");
+        IDBObjectStore.prototype.put = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+        await crear().put({ id: "u:b", revision: 2, payload: { n: 2 }, pestana: "A", baseHeadSnapshotId: "H0" });
+        IDBObjectStore.prototype.put = poner;
+        const sola = await crear().get("u:b");
+        Storage.prototype.setItem = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+        const sinMarca = await crear().rebase("u:b", sola, "H1");
+        Storage.prototype.setItem = anotar;
+        s.push([sinMarca, await leer(), (await crear().rebase("u:b", sola, "H1")).baseHeadSnapshotId, await leer()]);
+      }
+      return s;
+    });
+    const sola = ["fallo", ["H0", null, "H0"], "H1", ["H1", null, "H1"]];
+    expect(r).toEqual([["fallo", ["H0", 3, "H0"]], ["H1", ["H1", 3, "H1"]], sola, sola]);
+  });
+
+  test("si al llegar el acuse no se puede actualizar lo posterior, se avisa, sigue pendiente y acaba subiendo", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await cortarRed(page);
+    await sinSitio(page);
+    await anadir(page, fila("posterior"));
+    await enviar(page);
+    const r = await page.evaluate(async () => {
+      const antes = await ensureDurableOutbox().get(durableOutboxId());
+      const poner = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function falla(...x) { const p = poner.apply(this, x); this.transaction.abort(); return p; };
+      const error = await clearDurableRemoteSave(antes.revision - 1, appStatePayload()).then(() => "", (e) => e.message);
+      IDBObjectStore.prototype.put = poner;
+      const queda = await ensureDurableOutbox().get(durableOutboxId());
+      return [error, queda.escritura === antes.escritura, queda.baseHeadSnapshotId === antes.baseHeadSnapshotId, queda.payload.customPlanningRows.length];
+    });
+    expect(r).toEqual(["No se pudo completar la operación pendiente", true, true, 2]);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
+    await page.locator("#recoveryResumeSync").click();
+    await expect.poll(() => vigente(nube), { timeout: 20000 }).toEqual(["comun", "posterior"]);
+    await expect.poll(() => pendiente(page)).toBeNull();
+  });
+
+  test("elegir la versión de la nube sin que se pueda retirar lo pendiente no lo da por retirado, y al reabrir se vuelve a preguntar", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await cortarRed(page);
+    await sinSitio(page);
+    await anadir(page, fila("pendiente"));
+    await enviar(page);
+    await expect.poll(() => enPendiente(page)).toEqual(["comun", "pendiente"]); // la bandeja tarda un instante: si se cierra antes, no hay nada que recuperar
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    await otra.evaluate(() => { const borrar = IDBObjectStore.prototype.delete; IDBObjectStore.prototype.delete = function falla(...a) { const p = borrar.apply(this, a); this.transaction.abort(); return p; }; });
+    await otra.locator("#recoveryUseRemote").click();
+    await expect(dialogo(otra)).toBeHidden();
+    await expect(otra.locator("#syncStatus")).toContainText("no se pudo limpiar la bandeja local");
+    await expect(otra.locator("#syncStatus")).not.toContainText("se retiró");
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    expect(await enPendiente(otra)).toEqual(["comun", "pendiente"]);
+    await otra.locator("#recoveryUseRemote").click();
+    await expect(otra.locator("#syncStatus")).toContainText("se retiró");
+    expect(await pendiente(otra)).toBeNull();
+    expect([await ids(otra), vigente(nube)]).toEqual([["comun"], ["comun"]]);
+  });
+
+  test("un cambio que no cupo en la bandeja y deja solo su marca no se queda pendiente después de subir", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await cortarRed(page);
+    await anadir(page, fila("uno"));
+    await expect.poll(() => enPendiente(page)).toEqual(["comun", "uno"]);
+    await page.evaluate(() => { window.__put = IDBObjectStore.prototype.put; });
+    await sinBandeja(page);
+    await anadir(page, fila("dos"));
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put; window.__red = true; });
+    await enviar(page);
+    expect(vigente(nube)).toEqual(["comun", "dos", "uno"]);
+    await expect.poll(() => pendiente(page)).toBeNull();
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeHidden();
+  });
+
+  test("volver a una pestaña no retoma lo pendiente de otra: lo que solo está en la bandeja no se sustituye ni se retira", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await cortarRed(page);
+    await cortarRed(otra);
+    await sinSitio(page);
+    await anadir(page, fila("solo-bandeja"));
+    await enviar(page);
+    await otra.evaluate(() => window.__cambiaSesion("SIGNED_IN", window.__sesion)); // el servicio lo avisa cada vez que se vuelve a la pestaña
+    await anadir(otra, fila("de-otra"));
+    await enviar(otra);
+    expect(await enPendiente(page)).toEqual(["comun", "solo-bandeja"]);
+    await page.close();
+    await otra.evaluate(async () => { window.__red = true; await window.__cambiaSesion("SIGNED_IN", window.__sesion); });
+    await enviar(otra);
+    expect(vigente(nube)).toEqual(["comun", "de-otra"]);
+    expect(await enPendiente(otra), "sigue ahí para preguntar").toEqual(["comun", "solo-bandeja"]);
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+  });
+
+  for (const boton of ["#recoveryResumeSync", "#recoveryContinueLocal", "#recoveryUseRemote"]) {
+    test(`con la pregunta abierta, lo que otra pestaña publica después no se pisa al contestar (${boton})`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      const nube = await conNube(page, context);
+      await cortarRed(page);
+      await anadir(page, fila("pendiente"));
+      await enviar(page);
+      const otra = await otraPestana(context, true);
+      await expect(dialogo(otra)).toBeVisible();
+      await page.evaluate(() => { window.__red = true; });
+      await enviar(page);
+      await anadir(page, fila("posterior"));
+      await enviar(page);
+      expect(vigente(nube)).toEqual(["comun", "pendiente", "posterior"]);
+      await otra.locator(boton).click();
+      await expect(dialogo(otra)).toBeHidden();
+      await expect.poll(() => ids(otra)).toEqual(["comun", "pendiente", "posterior"]);
+      await otra.waitForTimeout(1500);
+      await enviar(otra);
+      expect([vigente(nube), await enDisco(otra), await ids(page)]).toEqual(Array(3).fill(["comun", "pendiente", "posterior"]));
+    });
+  }
+
+  test("si lo último no cupo en la bandeja, al reabrir no se ofrece lo anterior: vale lo que hay en el dispositivo", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await cortarRed(page);
+    await anadir(page, fila("uno"));
+    await expect.poll(() => enPendiente(page)).toEqual(["comun", "uno"]);
+    await sinBandeja(page);
+    await anadir(page, fila("dos"));
+    await page.waitForTimeout(500);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
+    await page.locator("#recoveryResumeSync").click();
+    await expect.poll(() => vigente(nube), { timeout: 20000 }).toEqual(["comun", "dos", "uno"]);
+    expect(await ids(page)).toEqual(["comun", "dos", "uno"]);
+    await expect.poll(() => pendiente(page)).toBeNull();
+  });
+
+  test("lo pendiente que la nube ya tiene, sin acuse, no se presenta como dos versiones", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await anadir(page, fila("subida"));
+    const antes = await page.evaluate(() => remoteHeadSnapshotId);
+    await enviar(page);
+    await page.evaluate((base) => stageDurableRemoteSave(9, appStatePayload(), base), antes); // como si se cerrara antes de retirarlo
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeHidden();
+    expect([await pendiente(page), await ids(page), vigente(nube)]).toEqual([null, ["comun", "subida"], ["comun", "subida"]]);
+  });
+
+  test("un acuse lento no devuelve la revisión compartida a una anterior", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await conNube(page, context);
+    const r = await page.evaluate(() => {
+      const posterior = JSON.stringify({ usuario: remoteUser.id, snapshotId: "posterior", asentada: null });
+      localStorage.setItem(PESTANA_CABECERA, posterior); // la ha apuntado otra pestaña
+      pestanaCabeceraAnotar();
+      return [JSON.parse(localStorage.getItem(PESTANA_CABECERA)).snapshotId, remoteHeadSnapshotId];
+    });
+    expect(r).toEqual(["posterior", "posterior"]);
+  });
+
+  test("G3 · sin sitio en el dispositivo, un cambio que entra mientras se procesa el acuse del anterior sigue en la bandeja y se recupera al reabrir", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await sinSitio(page);
+    // Barrera: el acuse de la 1 lee la 2 y, antes de que actúe, entra la 3.
+    await page.evaluate(() => {
+      const caja = ensureDurableOutbox();
+      const leer = caja.get;
+      window.__leida = new Promise((r) => { window.__haLeido = r; });
+      caja.get = async (id) => {
+        const registro = await leer(id);
+        if (window.__parar) { window.__parar = false; window.__haLeido(registro.payload.customPlanningRows.map((x) => x.id)); await new Promise((r) => { window.__seguir = r; }); }
+        return registro;
+      };
+      window.__demora = new Promise((r) => { window.__llegaLaRed = r; });
+    });
+    await anadir(page, fila("uno"));
+    await page.evaluate(() => { window.__parar = true; flushQueuedRemoteSave(); });
+    await expect.poll(() => page.evaluate(() => ensureRemoteSaveQueue().snapshot().running)).toBe(true);
+    await anadir(page, fila("dos"));
+    await page.evaluate(() => { window.clearTimeout(remoteSaveTimer); window.__demora = null; window.__llegaLaRed(); });
+    expect(await page.evaluate(() => window.__leida)).toEqual(expect.arrayContaining(["dos", "uno"]));
+    await anadir(page, fila("tres"));
+    await page.evaluate(() => { window.clearTimeout(remoteSaveTimer); window.__red = false; window.__seguir(); }); // sin red: la 2 y la 3 no pueden subir y solo están en la bandeja
+    await expect.poll(() => page.evaluate(() => ensureRemoteSaveQueue().snapshot().lastError?.message || "")).not.toBe("");
+    expect(vigente(nube)).toEqual(["comun", "uno"]);
+    expect(await enPendiente(otra)).toEqual(["comun", "dos", "tres", "uno"]);
+    expect((await pendiente(otra)).baseHeadSnapshotId, "parte de lo recién publicado").toBe(nube.tablas.finance_source_heads[0].snapshot_id);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    await otra.locator("#recoveryResumeSync").click();
+    await expect.poll(() => vigente(nube), { timeout: 45000 }).toEqual(["comun", "dos", "tres", "uno"]);
+    await expect.poll(() => pendiente(otra), { timeout: 30000 }).toBeNull();
+  });
+
+  test("con dos pestañas a la vista en Hoy, guardar en una no provoca una cadena de guardados entre ellas", async ({ page, context }) => {
+    test.setTimeout(120000);
+    await abrir(page);
+    const otra = await otraPestana(context);
+    await irAHoy(page);
+    await irAHoy(otra);
+    await anadir(page, fila("nueva"));
+    await page.waitForTimeout(2000);
+    const vueltas = () => Promise.all([page, otra].map((p) => p.evaluate(() => [pestana.novedades, pestana.cambios])));
+    const antes = await vueltas();
+    await page.waitForTimeout(3000);
+    expect(await vueltas()).toEqual(antes);
+  });
+});
+
+test.describe("DEFECTO", () => {
+  test("G2 · sin sesión, dos pestañas que cambian la misma lista sin haberse leído: queda solo lo de la última, sin aviso", async ({ page, context }) => {
+    test.setTimeout(120000);
+    await context.addInitScript(() => { window.addEventListener("storage", (e) => { if (window.__congelada) e.stopImmediatePropagation(); }, true); });
+    await abrir(page);
+    const otra = await otraPestana(context);
+    await otra.evaluate(() => { window.__congelada = true; }); // si llega el aviso, la segunda ya ha leído lo de la primera y quedan las dos
     await anadir(page, fila("de-la-primera"));
     await anadir(otra, fila("de-la-segunda"));
     await expect(aviso(page)).toBeHidden();
@@ -175,22 +788,6 @@ test.describe("DEFECTO", () => {
     await page.close();
     await reabrir(otra);
     expect(await ids(otra)).toEqual(["de-la-segunda"]);
-  });
-
-  test("G3 · con sesión y sin red, otra pestaña que solo abre Hoy sustituye lo pendiente de subir: al reabrir, el cambio no está en ningún sitio", async ({ page, context }) => {
-    test.setTimeout(150000);
-    const nube = await conNube(page, context);
-    const otra = await otraPestana(context, true);
-    await cortarRed(page);
-    await cortarRed(otra);
-    await anadir(page, fila("pendiente"));
-    await enviar(page);
-    expect(await enPendiente(page)).toEqual(["comun", "pendiente"]);
-    await otra.evaluate(() => { location.hash = "#home"; });
-    await expect.poll(() => enPendiente(otra), { timeout: 15000 }).toEqual(["comun"]);
-    await page.close();
-    await reabrir(otra, true);
-    expect([await ids(otra), await enDisco(otra), vigente(nube)]).toEqual([["comun"], ["comun"], ["comun"]]);
   });
 
   test("G4 · restaurar una copia sin sitio dice «Restauración completada» y al recargar quedan mezclados los datos de antes y los de la copia", async ({ page }) => {
@@ -229,21 +826,5 @@ test.describe("DEFECTO", () => {
     await expect(page.locator("#syncStatus")).toContainText("La versión local está a salvo.");
     await reabrir(page, true);
     expect([await ids(page), vigente(nube)], "no estaba a salvo").toEqual([["comun"], ["comun"]]);
-  });
-
-  test("G6 · con sesión y con red, otra pestaña que solo abre Hoy inventa un conflicto: pide decidir entre dos versiones sin que nadie haya cambiado nada en ella", async ({ page, context }) => {
-    test.setTimeout(150000);
-    const nube = await conNube(page, context);
-    const otra = await otraPestana(context, true);
-    await anadir(page, fila("publicada"));
-    await enviar(page);
-    expect(vigente(nube)).toEqual(["comun", "publicada"]);
-    await otra.evaluate(() => { location.hash = "#home"; });
-    await expect(otra.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes", { timeout: 20000 });
-    expect(vigente(nube), "la nube no se pisa").toEqual(["comun", "publicada"]);
-    await page.close();
-    await reabrir(otra, true);
-    await expect(otra.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
-    await expect(otra.locator("#startupRecoveryComparison article").nth(0), "la propia app ve que aquí no hay nada").toContainText("Nada identificado solo aquí");
   });
 });

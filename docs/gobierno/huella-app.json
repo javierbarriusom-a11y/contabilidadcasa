@@ -428,6 +428,30 @@
     {
       "version": "20261226uso",
       "sha256": "6a10ce2d9b797b15ea8479cd76de0a0889aebee4183327014ae1a6e1abe18bc5"
+    },
+    {
+      "version": "20261226pestana",
+      "sha256": "8bae0a9c1a0b0624b2cbcfb07021fc6c199fed702f8218dbda20ba10b28371ce"
+    },
+    {
+      "version": "20261226pestana2",
+      "sha256": "755bc597271d15963554640446eb3c3446f1918ab76e7a66285dca5c8086dd09"
+    },
+    {
+      "version": "20261226turno",
+      "sha256": "952a490fb36d349b3a0badb9479e468ba3cfa8ef25e191b6d365970b1a49f581"
+    },
+    {
+      "version": "20261226acuse",
+      "sha256": "c75298b81f2d31aadb3fe41237eb04fcf9c88e79663103c4f4648c9f8c9114a2"
+    },
+    {
+      "version": "20261226retoma",
+      "sha256": "86d92dee1d308872fa54ddb66e885d8fb79c8456be4773bd221271802f8e9526"
+    },
+    {
+      "version": "20261226base",
+      "sha256": "5785c7ff695c06c4185746e607e266ab451369a0d0b4365374c5f8116ff1e72a"
     }
   ]
 }

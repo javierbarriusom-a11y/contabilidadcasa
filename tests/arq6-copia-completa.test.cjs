@@ -22,6 +22,8 @@ const FinanceStateContract = require(path.join(root, "state-contract.js"));
 
 const EXCLUDED = {
   "nube-sin-sesion": "qué había en este equipo antes de cambiar algo sin sesión; se borra al volver a sincronizar y en otro equipo no significa nada",
+  "nube-cabecera": "de qué revisión de la nube parte lo guardado en este dispositivo, para sus pestañas; en otro equipo no significa nada",
+  "pestana-choques": "qué pestaña de este dispositivo escribió encima de otra sin haberla leído; no es un dato",
   // Derivados o copias de algo que ya viaja en la copia.
   "debt-capital-snapshot-at-close":
     "aviso de cuadre derivado del último cierre, no un dato primario (su propio comentario en app.js); se regenera en el siguiente cierre",

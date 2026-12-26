@@ -29,5 +29,5 @@ test("la recuperación busca más allá de una tanda reciente inválida", () => 
 
 test("una restauración remota confirmada retira la cola local que sustituye", () => {
   assert.match(app, /await ensureDurableOutbox\(\)\.remove\(durableOutboxId\(\)\)/);
-  assert.match(app, /durableResumeRecord = null;\s+remoteSaveQueue\?\.reset\(\);/);
+  assert.match(app, /durableResumeRecord = durableResumida = null;\s+remoteSaveQueue\?\.reset\(\);/);
 });
