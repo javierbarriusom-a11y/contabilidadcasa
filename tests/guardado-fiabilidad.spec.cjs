@@ -601,6 +601,7 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await sinSitio(page);
     await anadir(page, fila("pendiente"));
     await enviar(page);
+    await expect.poll(() => enPendiente(page)).toEqual(["comun", "pendiente"]); // la bandeja tarda un instante: si se cierra antes, no hay nada que recuperar
     await page.close();
     await reabrir(otra, true);
     await expect(dialogo(otra)).toBeVisible();

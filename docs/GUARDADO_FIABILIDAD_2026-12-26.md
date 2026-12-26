@@ -123,6 +123,8 @@ En las ocho, una sola copia nueva y la cola en 3 de 3. La prueba espera ahora el
 - No se ha medido con qué frecuencia el hogar tiene dos pestañas abiertas. La app instalada y una pestaña del mismo navegador podrían compartir almacén, según el sistema.
 - Si el sistema congela una pestaña con el turno cogido, las demás esperan con lo suyo pendiente hasta que se cierre. No se ha comprobado si pasa en iPhone.
 - Cerrar un mes y restaurar una versión de la nube publican por su cuenta, sin turno: los protege la comprobación de revisión de la nube.
+- Con el dispositivo lleno, un cambio tarda un instante en llegar a la bandeja. Si la pestaña se cierra justo en ese momento, se pierde. En ese caso ya está a la vista el
+  aviso de que no cabe.
 - Sin ensayar: apagón o cierre forzado a mitad de una escritura, y restaurar una copia con la sesión iniciada.
 
 ## Cómo repetirlo
