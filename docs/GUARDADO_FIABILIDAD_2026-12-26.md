@@ -67,7 +67,8 @@ positivas.
    Si las dos pestañas cambian **la misma** partida de forma incompatible, se conservan las dos versiones y **decide el propietario** cómo se resuelve.
 3. **G4.** Restaurar todo o nada, como ya hace `importar-aparte.js` al importar, sin llevar una mezcla a la nube. Incluye **restaurar una versión de la nube**: `restoreCloudSnapshotTransaction` retira lo pendiente, sea
    de quien sea, antes de que la nube conteste; si la rechaza, se pierde. Probarlo con algo pendiente de otra pestaña que solo esté en la bandeja (Codex, 8096988443). El texto **requiere aprobación del propietario**.
-4. **G5.** Un solo mensaje de estado, acorde con lo guardado de verdad. El texto **requiere aprobación del propietario**.
+4. **G5.** Un solo mensaje de estado, acorde con lo guardado de verdad. Incluye el riesgo de **cerrar la pestaña con el dispositivo lleno antes de que la bandeja confirme**: hasta entonces el
+   mensaje no puede decir que el cambio está a salvo (Codex, 8099389963). El texto **requiere aprobación del propietario**.
 
 **No recomiendo** activar `guardado-atomico.js` para esto: solo protege a quien lo usa, exige esperar antes de leer al arrancar y no resuelve una pestaña atrasada.
 
