@@ -253,7 +253,9 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 
 **Pendiente aparte, sin número (26/12, de la revisión de #963):** «Fijar el día» de la Agenda pierde el día escrito y se pliega si la pantalla se repinta antes de «Ver qué pasaría»; con el efecto a la vista, pierde el foco. No guarda nada por error. «Mover fecha» sí conserva lo escrito: usar el mismo mecanismo.
 
-[Dirección del roadmap, auditoría y propuestas sin numerar](ROADMAP_CONTROL.md)
+**Fiabilidad del guardado, sin número (26/12):** G1 a G6 en [`GUARDADO_FIABILIDAD_2026-12-26.md`](GUARDADO_FIABILIDAD_2026-12-26.md), antes que el borrador de la Agenda por orden de Codex.
+
+[Dirección del roadmap, auditoría y propuestas sin numerar](ROADMAP_CONTROL.md) · [Diez propuestas de Codex del 26/12](ROADMAP_CONTROL.md#diez-propuestas-de-codex-del-2612-sin-numerar)
 
 ## Propuestas sin numerar del 20/12/2026
 
