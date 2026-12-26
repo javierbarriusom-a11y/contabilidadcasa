@@ -177,18 +177,50 @@
     try { return ![PESTANA_ID, ""].includes(turno()); } catch { return false; }
   }
 
-  /** Hace `tarea` (síncrona) sin que las demás pestañas escriban datos a la vez. */
+  /**
+   * Anuncia el turno. Con el almacén lleno hace sitio apartando un cálculo del motor, que se rehace al abrir (nunca un dato del hogar): si no, nunca se podría restaurar una copia más pequeña.
+   * @returns {() => void} devuelve lo apartado, si nadie lo ha vuelto a escribir. Si no se puede anunciar, lanza.
+   */
+  function anunciar(marca) {
+    const real = root.localStorage;
+    try { root.localStorage.setItem(TURNO, marca); return () => {}; } catch (causa) {
+      const clave = Object.keys(real).filter((k) => k.startsWith("canonical") && !datoDelHogar(k)).sort((a, b) => real.getItem(b).length - real.getItem(a).length)[0];
+      const valor = clave && real.getItem(clave);
+      if (!valor || valor.length < 200) throw causa;
+      const devolver = () => { try { if (real.getItem(clave) === null) real.setItem(clave, valor); } catch { /* se rehace al abrir */ } };
+      real.removeItem(clave);
+      try { real.setItem(TURNO, marca); } catch (error) { devolver(); throw error; }
+      return devolver;
+    }
+  }
+
+  let enCurso = false;
+  let veces = 0;
+
+  /**
+   * Hace `tarea` (síncrona) sin otra igual a la vez, en esta pestaña o en otra, y avisando a las demás para que no escriban datos mientras.
+   * Si no consta que el turno es de esta operación, no se hace. Lo que haya cambiado durante la espera lo tiene que mirar `tarea`.
+   */
   async function exclusiva(tarea) {
-    const ocupada = () => new NoGuardado(new Error("Otra pestaña está guardando."), true);
-    if (ocupado()) throw ocupada();
-    let anunciado = true;
-    try { root.localStorage.setItem(TURNO, `${PESTANA_ID}|${Date.now()}`); } catch { anunciado = false; } // sin sitio ni para esto: una copia más pequeña aún puede caber, y guardar comprueba cada clave
-    try {
+    const ocupada = (causa = new Error("Hay otro guardado en curso.")) => new NoGuardado(causa, true);
+    if (enCurso || ocupado()) throw ocupada();
+    enCurso = true;
+    let vez = "", devolver = () => {};
+    const nueva = () => { veces += 1; return `${PESTANA_ID}|${Date.now()}|${veces}`; };
+    const hacer = async () => {
+      vez = nueva();
+      try { devolver = anunciar(vez); } catch (causa) { vez = ""; throw ocupada(causa); }
       await new Promise((sigue) => { root.setTimeout(sigue, 120); });
-      if (anunciado ? turno() !== PESTANA_ID : ocupado()) throw ocupada(); // otra lo ha pedido a la vez, o esta se ha quedado dormida
+      if (root.localStorage.getItem(TURNO) !== vez || turno() !== PESTANA_ID) throw ocupada(); // otra lo ha pedido a la vez, o esta se ha quedado dormida
       return tarea();
+    };
+    try {
+      if (!root.navigator?.locks?.request) return await hacer(); // navegadores de antes de 2022: solo el anuncio
+      return await root.navigator.locks.request("finanzas-casa-dispositivo", { ifAvailable: true }, (cerrojo) => { if (!cerrojo) throw ocupada(); return hacer(); });
     } finally {
-      if (turno() === PESTANA_ID) root.localStorage.removeItem(TURNO);
+      if (vez && root.localStorage.getItem(TURNO) === vez) root.localStorage.removeItem(TURNO);
+      devolver();
+      enCurso = false;
     }
   }
 

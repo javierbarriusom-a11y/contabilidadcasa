@@ -83,8 +83,13 @@ positivas.
   dispositivo, incluidos los almacenes aparte, aunque el aviso del navegador no haya llegado.
 - **Si la respuesta de la nube se pierde,** no se da por rechazada. El identificador de la revisión nueva se anota antes de pedirla (`nube-restauracion:…`) y se mira si es la vigente: si lo es,
   se completa; si no se puede saber, se dice. Repetir la restauración no la pide dos veces, y nada se sube sin comprobarlo antes.
-- **Restaurar e importar piden turno** (`guardado-en-curso`). Quien va a escribirlo todo lo anuncia y espera 120 ms; mientras, las demás pestañas dejan sus datos para después y los juntan
-  al acabar, sin avisar de un fallo que no lo es. Si se cierra a mitad, el turno caduca a los 3 segundos.
+- **Restaurar e importar piden turno.** Entre operaciones completas, el turno lo da el navegador (`navigator.locks`): nunca hay dos a la vez, ni en la misma pestaña ni en dos. A las escrituras
+  sueltas de las demás se les avisa con un anuncio (`guardado-en-curso`) y 120 ms de espera; dejan sus datos para después y los juntan al acabar, sin avisar de un fallo que no lo es. El
+  anuncio caduca a los 3 segundos. Los 120 ms reducen el riesgo, pero no son una garantía.
+- **Sin turno acreditado no se hace nada:** si el anuncio no cabe, ha caducado o hay otra operación en marcha, la copia sigue elegida y se puede reintentar. Con el navegador lleno, el sitio del
+  anuncio sale de apartar un cálculo del motor, nunca un dato del hogar; se devuelve al acabar.
+- **Lo confirmado es lo que se hace.** Tras la espera se vuelve a mirar la cuenta, el origen y la copia elegida, también con un fichero. Si se ha editado algo, no se restaura. Al importar, lo
+  editado se conserva y la importación se suma; si cambian la cuenta o la revisión de las filas, no se importa.
 - **Antes de escribir cada clave se mira que siga igual.** Si otra pestaña la ha cambiado, no se pisa y se vuelve atrás. Al volver atrás solo se deshace lo escrito aquí.
 - **Cada restauración pedida a la nube tiene su propia marca:** el rechazo de una no borra la de otra pestaña.
 - **Lo que no ha cambiado no se vuelve a escribir.** Reescribir lo mismo podía tapar lo que otra pestaña acabara de guardar, también fuera de una restauración.
@@ -94,7 +99,7 @@ positivas.
 Sin resolver:
 
 - **Un cierre forzado** mientras se escriben las claves dejaría la restauración a medias en el dispositivo: el navegador no las escribe todas de una vez.
-- **Una pestaña ocupada más de 120 ms** cuando se anuncia el turno puede no verlo a tiempo. Si escribe en una clave antes que la restauración, se detecta y se vuelve atrás; si lo hace en los
+- **Una pestaña ocupada más de 120 ms** (o un navegador anterior a 2022, sin `navigator.locks`) cuando se anuncia el turno puede no verlo a tiempo. Si escribe en una clave antes que la restauración, se detecta y se vuelve atrás; si lo hace en los
   milisegundos que tarda en verse, queda lo último.
 - **Cerrar la otra pestaña** en el medio segundo que aplaza su cambio lo pierde si no hay sesión.
 

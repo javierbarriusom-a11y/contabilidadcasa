@@ -236,3 +236,28 @@ test("reintentar cuando lo guardado ha cambiado: no importa, y el foco va a la p
   await expect(page.locator("[data-imp-v2-importar]")).toBeDisabled();
   expect((await ver(page)).lotes).toBe(0);
 });
+
+test("lo que pasa mientras espera su turno: si cambia la cuenta o la revisión no importa; si se edita otra cosa, se conserva; pulsar dos veces importa una", async ({ page }) => {
+  await revisar(page);
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(async () => {
+    const session = datosImportarSession;
+    const foto = () => JSON.stringify([Object.entries({ ...localStorage }).filter(([k]) => datoDelHogar(k) && !k.startsWith("canonical")).sort(), importBatches, baseData.transactions.length]);
+    let subidas = 0;
+    queueRemoteSave = () => { subidas += 1; };
+    const probar = async (durante, deshacer) => {
+      const antes = foto();
+      const fin = datosImportarIncorporar(session, "Prueba ficticia");
+      durante(); await fin; deshacer();
+      return [foto() === antes, subidas, datosImportarSession === session, Boolean(session.fallo?.revertido)];
+    };
+    const fila = session.rows[0], decision = fila.decision;
+    const cuenta = await probar(() => { remoteUser = { id: "otra-cuenta" }; }, () => { remoteUser = null; });
+    const revision = await probar(() => { fila.decision = "otra"; }, () => { fila.decision = decision; });
+    const fin = [datosImportarIncorporar(session, "Prueba ficticia"), datosImportarIncorporar(session, "Prueba ficticia")];
+    customPlanningRows.push({ id: "escrita-mientras", section: "expense", monthKey: "2027-02", label: "Ficticia", plannedValue: 1 }); saveCustomPlanningRows();
+    await Promise.all(fin);
+    return { cuenta, revision, lotes: importBatches.length, sesion: datosImportarSession, resultado: datosImportarLastResult.imported, guardada: localStorage.getItem(storageKey("customPlanningRows")).includes("escrita-mientras") };
+  });
+  expect(r).toEqual({ cuenta: [true, 0, true, true], revision: [true, 0, true, true], lotes: 1, sesion: null, resultado: 2, guardada: true });
+});
