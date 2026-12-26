@@ -111,3 +111,25 @@ test("una hucha con solo el mes, sin importe o cancelada lo dice", async ({ page
   await expect(filas.nth(1)).toContainText("sin importe");
   await expect(filas.nth(2)).toContainText("cancelada");
 });
+
+for (const ancho of [390, 1440]) {
+  test(`al llegar a las huchas, si el foco pasa al importe no se le quita, a ${ancho} px`, { tag: ancho === 390 ? ["@safari"] : [] }, async ({ page }) => {
+    // Sin tocar ni teclear: así mueven el foco un lector de pantalla o el relleno automático. Antes volvía al título y lo escrito se perdía.
+    const errores = await abrir(page, { ancho });
+    await page.locator("#estadoSemanaRoot").getByRole("button", { name: "Ver Huchas" }).click();
+    await page.locator(".plan-huchas").getByRole("button", { name: "Gestionar huchas" }).press("Enter");
+    const titulo = page.locator("#p2-goals h3");
+    await expect(titulo).toBeFocused();
+    const importe = page.locator('[data-goal-id="h1"] [name="amount"]');
+    const vueltas = await importe.evaluate(async (campo) => {
+      let n = 0;
+      document.querySelector("#p2-goals h3").addEventListener("focus", () => { n += 1; });
+      campo.focus({ preventScroll: true });
+      await new Promise((listo) => setTimeout(listo, 1500)); // diez pasadas de planHuchasIr
+      return n;
+    });
+    expect(vueltas, "el título no recupera el foco").toBe(0);
+    await expect(importe).toBeFocused();
+    expect(errores).toEqual([]);
+  });
+}
