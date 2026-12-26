@@ -78,6 +78,9 @@ test("T2 · todo enlace de la navegación principal y avanzada tiene su entrada 
 });
 
 test("T2 · las 45 pantallas navegables no tienen ningún target duplicado en TASKS", () => {
-  const targets = E17Experience.TASKS.map((item) => item.target);
+  const targets = E17Experience.TASKS.filter((item) => !item.tab).map((item) => item.target);
   assert.equal(new Set(targets).size, targets.length, "hay un target repetido en TASKS");
+  // Una pestaña (Plan › Agenda, 25/12/2026) comparte pantalla y se distingue por `tab`.
+  assert.deepEqual(E17Experience.TASKS.filter((item) => item.tab).map((item) => [item.target, item.tab]), [["plan", "agenda"]]);
+  assert.equal(E17Experience.findTasks("agenda")[0].tab, "agenda", "al buscar «agenda», lo primero es la Agenda");
 });

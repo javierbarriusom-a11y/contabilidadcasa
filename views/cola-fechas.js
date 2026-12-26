@@ -362,6 +362,7 @@
     const caja = g().document?.querySelector("[data-cola-fechas]");
     if (!activa() || !caja || !estado.ultimo) return false;
     estado.abierta = true;
+    g().setPlanTab?.("agenda"); // está en la pestaña Agenda y el enlace, en Previsión
     repintar();
     g().document.querySelector("[data-cola-fechas]")?.scrollIntoView?.({ block: "start" });
     return true;
@@ -496,6 +497,7 @@
     if (accion === "deshacer") { deshacer(); return; }
     if (accion === "agenda") {
       const agenda = g().document?.querySelector(".prev-v2-agenda");
+      agenda?.querySelector("[data-agenda-filtros]")?.setAttribute("open", "");
       agenda?.scrollIntoView?.({ block: "start" });
       agenda?.querySelector("#prevV2AgendaBusca")?.focus?.();
       return;

@@ -61,6 +61,7 @@ async function abrir(page, url = "/index.html?v3=1#plan", { limpiar = true } = {
   }
   await page.locator('[data-plan-tab="prevision"]').click();
   await abrirHerramientasPrevision(page);
+  await page.locator('[data-plan-tab="agenda"]').click();
 }
 
 const almacen = (page) => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
@@ -223,8 +224,10 @@ test("PV-6 · «Por revisar» (N164) sin accesos nuevos; la cola en su tarjeta c
   test.setTimeout(150000);
   await abrir(page);
   await sembrar(page);
+  await page.locator('[data-plan-tab="prevision"]').click();
   await expect(page.locator("[data-prevision-revisar]")).toBeVisible({ timeout: 20000 });
   await expect(page.locator('[data-prevision-revisar] [data-cola-fechas-accion]'), "N164 sin acceso nuevo a la cola").toHaveCount(0);
+  await page.locator('[data-plan-tab="agenda"]').click();
   const c = cola(page);
   await alFrente(page);
   const item = c.locator(`[data-cola-fechas-serie="${SERIE}"]`);
@@ -275,6 +278,7 @@ async function cambiarEnPartidas(page, serie, valor) {
   await page.evaluate(() => { location.hash = "#plan"; });
   await page.locator('[data-plan-tab="prevision"]').click();
   await abrirHerramientasPrevision(page);
+  await page.locator('[data-plan-tab="agenda"]').click();
   await expect(cola(page)).toBeVisible({ timeout: 20000 });
 }
 
@@ -373,15 +377,17 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width < 861 ? 844 : 900 });
     await abrir(page, "/index.html#plan");
     await sembrar(page);
+    await page.locator('[data-plan-tab="prevision"]').click();
     const enlace = page.getByRole("button", { name: "confirmar el día de los pagos grandes" });
     await expect(enlace).toBeVisible({ timeout: 20000 });
     await enlace.focus();
     await page.keyboard.press("Enter");
     const c = cola(page);
     await expect(c).toHaveAttribute("open", "");
+    await expect(page.locator('[data-plan-tab="agenda"]'), "abre su pestaña").toHaveAttribute("aria-selected", "true");
     await expect(c.locator("#colaFechasActual"), "el foco, en la primera").toBeFocused();
     await expect(c.locator("#colaFechasActual")).toBeInViewport();
-    await expect(page, "no sale de Previsión").toHaveURL(/#plan$/);
+    await expect(page, "no sale de Plan").toHaveURL(/#plan$/);
     const previa = await entrada(page, SERIE);
     await confirmarPropuesta(page);
     await expect(c, "tras guardar sigue abierta").toHaveAttribute("open", "");
@@ -406,6 +412,7 @@ test("PV-6 · sin pagos por confirmar no ocupa sitio y el enlace sigue llevando 
     previsionV2Render();
   });
   await expect(cola(page)).toHaveCount(0);
+  await page.locator('[data-plan-tab="prevision"]').click();
   await page.getByRole("button", { name: "confirmar el día de los pagos grandes" }).click();
   await expect(page.locator("#planificacion-partidas")).toBeVisible();
 });

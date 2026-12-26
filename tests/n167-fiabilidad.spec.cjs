@@ -9,6 +9,7 @@ async function abrir(page, url) {
   await page.reload();
   await page.locator('[data-plan-tab="prevision"]').click();
   await abrirHerramientasPrevision(page);
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.evaluate(() => {
     const hoy = new Date();
     const dia = (meses) => { const d = new Date(hoy.getFullYear(), hoy.getMonth() - meses, 15); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-15`; };

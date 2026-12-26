@@ -2248,6 +2248,10 @@
   ],
   "noSonCapacidad": [
     {
+      "novedad": "2026-12-25-pestana-agenda",
+      "porque": "Mudanza: la Agenda de siempre, de Previsión a su propia pestaña de Plan"
+    },
+    {
       "novedad": "2026-10-07-audit",
       "porque": "Arreglo visual (barras y modo oscuro)"
     },

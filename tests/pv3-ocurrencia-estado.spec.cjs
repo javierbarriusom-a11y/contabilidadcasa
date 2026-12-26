@@ -9,6 +9,7 @@ async function abrir(page) {
   await page.reload();
   await page.locator('[data-plan-tab="prevision"]').click();
   await abrirHerramientasPrevision(page);
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.evaluate(() => {
     const fecha = addMonths(new Date(), 1);
     customPlanningRows.push({ id: "e2e-pv3", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Seguro PV3", monthKey: monthKey(fecha), plannedValue: 640 });

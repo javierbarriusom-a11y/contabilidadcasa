@@ -15,6 +15,7 @@ async function abrir(page, url) {
     saveP2State({ ...estado, goals: [...(estado.goals || []), { id: "e2e-viaje", name: "Viaje de verano", target: 2000, saved: 500, targetDate: iso, status: "active", type: "other" }] });
     refreshAllSectionsAfterDataChange();
   });
+  await page.locator('[data-plan-tab="agenda"]').click();
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {

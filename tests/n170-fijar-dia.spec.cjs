@@ -9,6 +9,7 @@ async function abrir(page, url) {
   await page.reload();
   await page.locator('[data-plan-tab="prevision"]').click();
   await abrirHerramientasPrevision(page);
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.evaluate(() => {
     const fecha = addMonths(new Date(), 1);
     customPlanningRows.push({ id: "e2e-seguro-coche", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Seguro del coche", monthKey: monthKey(fecha), plannedValue: 640 });
@@ -45,6 +46,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     // Cancelar: vuelve a pedir y no guarda.
     await item.locator("[data-prevision-v2-dia-cancelar]").click();
     await expect(page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator("[data-agenda-fijar='pedir']")).toBeVisible();
+    await expect(page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator(".prev-v2-agenda-linea"), "el foco vuelve a su línea").toBeFocused();
     expect(await guardado(page)).toBeNull();
     // Aplicar (si el efecto baja del suelo pide un segundo toque).
     await page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator("[data-prevision-v2-agenda-dia-pedir]").click();
@@ -52,6 +54,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await aplicar.click();
     if ((await guardado(page)) === null) await page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]").click();
     await expect.poll(() => guardado(page)).toBe(15);
+    await expect(page.locator("#prevV2AgendaTitulo"), "el foco se queda en la Agenda").toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sin desbordar").toBe(true);
     expect(errores).toEqual([]);
   });

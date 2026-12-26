@@ -1,11 +1,11 @@
 const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const { AxeBuilder } = require("@axe-core/playwright");
 
-// 25/12/2026 · La Agenda y sus tres acciones, siempre en Plan › Previsión (sin ?v3=1, sin ?agenda=1 y sin Tabler); lo que sigue en prueba, no. Con la demo.
+// 25/12/2026 · La Agenda y sus tres acciones, siempre en Plan › Agenda (sin ?v3=1, sin ?agenda=1 y sin Tabler); lo que sigue en prueba, no. Con la demo.
 async function abrir(page, query = "") {
   await page.goto(`/index.html${query}#plan`);
   await page.waitForFunction(() => typeof monthByKey === "function" && baseData?.monthlyPlanning?.months?.length);
-  await page.locator('[data-plan-tab="prevision"]').click();
+  await page.locator('[data-plan-tab="agenda"]').click();
 }
 const lineaDe = (page, id) => page.locator(`[data-prevision-v2-agenda-item="${id}"]`);
 
@@ -38,7 +38,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await caja.locator('[data-importe-accion="aplicar"]').click();
     expect(await page.evaluate((c) => previsionV2AgendaDatos().datos.items.find((i) => `${i.serie}|${i.mes}` === c).amount, antes.clave)).toBe(Math.round(antes.importe) + 10);
     await page.reload();
-    await page.locator('[data-plan-tab="prevision"]').click();
+    await page.locator('[data-plan-tab="agenda"]').click();
     expect(await page.evaluate(() => previsionV2LibroHtml()), "también en «Ajustes hechos», cuando hay extractos que contrastar").toContain("Ajustes hechos (1)");
     const libro = page.locator("[data-importe-libro]");
     await libro.locator("summary").click();
@@ -64,7 +64,12 @@ for (const [nombre, query] of [["claro", ""], ["oscuro", ""], ["Tabler", "?tema=
 }
 
 test("en el tema clásico la previsión es la de siempre", async ({ page }) => {
-  await abrir(page, "?tema=clasico");
+  await page.goto("/index.html?tema=clasico#plan");
+  await page.waitForFunction(() => typeof monthByKey === "function" && baseData?.monthlyPlanning?.months?.length);
+  await expect(page.locator('[data-plan-tab="agenda"]'), "sin pestaña Agenda").toBeHidden();
+  await page.evaluate(() => setPlanTab("agenda"));
+  await expect(page.locator('[data-plan-tab="prevision"]'), "quien la pida va a Previsión").toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#planPrevisionTable")).toBeVisible();
   await expect(page.locator(".prev-v2-agenda")).toHaveCount(0);
 });
 

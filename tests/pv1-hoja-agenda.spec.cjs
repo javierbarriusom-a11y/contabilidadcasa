@@ -9,7 +9,7 @@ const foto = (locator, nombre) => (process.env.FOTOS ? locator.screenshot({ path
 
 async function abrirAgenda(page) {
   await page.waitForFunction(() => typeof saveCustomPlanningRows === "function" && typeof monthByKey === "function" && monthByKey("2027-01"));
-  await page.locator('[data-plan-tab="prevision"]').click();
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
 }
 
@@ -374,6 +374,8 @@ test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cur
   await expect(revisarFecha).toHaveText("Revisar cambio");
   await expect(revisarFecha).toBeFocused();
   // En el buscador, el cursor sigue donde estaba.
+  const filtros = page.locator("#planPrevisionV2 [data-agenda-filtros]"); // en el móvil están plegados
+  if (!(await filtros.evaluate((d) => d.open))) await filtros.locator("summary").click();
   await page.locator("[data-prevision-v2-agenda-busca]").focus();
   await page.keyboard.type("Pag");
   await llegaAlgo();

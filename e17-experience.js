@@ -16,6 +16,8 @@
     // keywords.
     { target: "planificacion-partidas", label: "Planificación de partidas", group: "analysis", keywords: "planificacion partidas forecast unificado confirmado provisional previsto real usado" },
     { target: "registrar", label: "Registrar", group: "main", keywords: "registrar saldo cuentas reales del mes extracto bancario lote excel puerta escritura datos previsto real usado" },
+    // Agenda no es otra pantalla: es una pestaña de Plan (`tab`, la abre setPlanTab).
+    { target: "plan", tab: "agenda", label: "Agenda: próximos cobros y pagos", group: "main", keywords: "agenda proximos cobros pagos calendario vencimientos recibos fechas por confirmar" },
     { target: "plan", label: "Plan", group: "main", keywords: "plan previsto mes ahorro sobres reserva protegida colchon guardar sesion" },
     { target: "cierre", label: "Cierre", group: "main", keywords: "cierre conciliacion confianza del dato" },
     { target: "update-hub", label: "Actualizar datos", group: "main", keywords: "saldos reales importar excel csv movimientos previsiones" },

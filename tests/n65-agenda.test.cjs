@@ -105,13 +105,13 @@ test("solo lectura: el motor no escribe en las filas que recibe", () => {
   assert.doesNotMatch(read("canonical-ocurrencias.js"), /localStorage|storageSet|document\./, "ni almacenamiento ni pantalla");
 });
 
-test("la Agenda sale siempre y «Lo que viene en 90 días» sigue debajo", () => {
+test("la Agenda sale siempre, en su pestaña de Plan, y «Lo que viene en 90 días» sigue en Previsión", () => {
   const vista = read("views/prevision-v2.js");
   assert.doesNotMatch(vista, /get\("agenda"\)/, "sin dirección especial");
   assert.match(vista, /function agendaFechaHabilitada\(\) \{\s*return globalThis\.document\?\.documentElement\?\.dataset\?\.tema === "v2"/, "las acciones no piden ?v3=1 ni Tabler");
   assert.match(vista, /previsionV2V3\(\) \|\| e\.plan \|\| e\.ocurrencia/, "lo cambiado aquí se deshace también en «Ajustes hechos»");
   assert.match(vista, /const agendaActiva = previsionV2AgendaActiva\(\)/);
-  assert.match(vista, /agendaActiva \? previsionV2AgendaHtml\(\{ rows, today, floor \}\) : ""/);
+  assert.match(vista, /agendaActiva \? `<div class="prev-v2-parte-agenda">[\s\S]{0,160}FinanceColaFechas[\s\S]{0,120}\$\{previsionV2AgendaHtml\(\{ rows, today, floor \}\)\}/);
   assert.match(vista, /\$\{previsionV2LoQueVieneHtml\(\{ hitos, today \}\)\}/);
   const fn = vista.slice(vista.indexOf("function previsionV2AgendaHtml("), vista.indexOf("function previsionV2AgendaRepintaLista("));
   assert.match(fn, /Próximos cobros y pagos/);

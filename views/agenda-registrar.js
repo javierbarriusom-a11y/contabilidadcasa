@@ -180,7 +180,9 @@ function agendaRegistrarEnfocar(clave, puesto = 0) {
   const linea = (item && lineas.find((l) => l.dataset.previsionV2AgendaItem === item.id)) || lineas[Math.min(puesto, lineas.length - 1)];
   const destino = linea || caja.querySelector(".prev-v2-agenda-titulo");
   if (!linea) destino?.setAttribute("tabindex", "-1");
-  destino?.focus();
+  // Con otra pestaña de Plan delante («Deshacer» desde el aviso) la línea no se ve: el foco va a la pestaña abierta, sin cambiar de sitio.
+  if (destino?.getClientRects().length) destino.focus();
+  else document.querySelector('#planTabs [aria-current="true"]')?.focus();
 }
 
 function agendaRegistrarConfirmar(caja) {

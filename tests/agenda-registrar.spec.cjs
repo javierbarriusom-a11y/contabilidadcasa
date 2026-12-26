@@ -8,7 +8,7 @@ const COBRO = "income|reg-cobro";
 
 async function abrirAgenda(page) {
   await page.waitForFunction(() => typeof saveCustomPlanningRows === "function" && typeof monthByKey === "function" && monthByKey("2027-01"));
-  await page.locator('[data-plan-tab="prevision"]').click();
+  await page.locator('[data-plan-tab="agenda"]').click();
   await page.locator('[data-prevision-v2-agenda-dias="90"]').click();
 }
 
