@@ -1913,8 +1913,9 @@ async function useRemoteStartupRecovery() {
   if (!context?.authoritative?.state) return;
   if (!remoteHeadKnown || remoteHeadSnapshotId === context.headAtOpen) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella (salvo que este equipo ya haya guardado encima)
   applyRecoveryPayload(context.authoritative.state);
-  await ensureDurableOutbox().remove(durableOutboxId(), Infinity, context.record.pestana, context.record.savedAt); // la que se ha enseñado, no otra que haya llegado después
-  await ensureDurableOutbox().remove(durableOutboxId(), Infinity, PESTANA_ID);
+  await ensureDurableOutbox().remove(durableOutboxId(), Infinity, context.record); // la que se ha enseñado, no otra que haya llegado después
+  const propia = await ensureDurableOutbox().get(durableOutboxId());
+  if (propia?.pestana === PESTANA_ID) await ensureDurableOutbox().remove(durableOutboxId(), Infinity, propia);
   durableResumeRecord = null;
   e8RemoteHistory = { snapshots: [], syncEvents: [] };
   remoteSaveQueue?.reset();
@@ -3952,19 +3953,19 @@ async function clearDurableRemoteSave(revision, payload) {
   const outbox = ensureDurableOutbox();
   const id = durableOutboxId();
   await outbox.removeAside(id, PESTANA_ID, revision);
-  const current = await outbox.get(id);
-  if (current?.pestana && current.pestana !== PESTANA_ID && current.savedAt !== durableResumeRecord?.savedAt) { // de otra pestaña: solo se retira si es lo mismo que se acaba de publicar
-    const clave = window.FinanceCanonicalSupabaseStore.inputsKey;
-    if (current.payload && clave(current.payload) === clave(payload)) await outbox.remove(id, current.revision, current.pestana, current.savedAt);
-    durableResumeRecord = null;
-    return;
+  for (let vuelta = 0; vuelta < 5; vuelta += 1) { // si entra otra escritura a mitad, se vuelve a mirar qué hay
+    const current = await outbox.get(id);
+    if (!current) break;
+    if (current.pestana && current.pestana !== PESTANA_ID && !window.FinanceDurableOutbox.same(current, durableResumeRecord)) { // de otra pestaña: solo se retira si es lo mismo que se acaba de publicar
+      const clave = window.FinanceCanonicalSupabaseStore.inputsKey;
+      if (current.payload && clave(current.payload) === clave(payload)) await outbox.remove(id, current.revision, current);
+      break;
+    }
+    if (Number(current.revision || 0) > Number(revision)) { // un cambio posterior: sigue pendiente, a partir de lo publicado
+      const puesta = await outbox.rebase(id, current, remoteHeadSnapshotId ?? null);
+      if (puesta) { durableResumeRecord = puesta; return; }
+    } else if (await outbox.remove(id, revision, current)) break;
   }
-  if (current && Number(current.revision || 0) > Number(revision)) {
-    await outbox.put({ ...current, baseHeadSnapshotId: remoteHeadSnapshotId ?? null });
-    durableResumeRecord = current;
-    return;
-  }
-  await outbox.remove(id, revision, current?.pestana, current?.savedAt);
   durableResumeRecord = null;
 }
 

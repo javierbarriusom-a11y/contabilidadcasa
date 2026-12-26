@@ -14,6 +14,17 @@
     return value == null ? value : JSON.parse(JSON.stringify(value));
   }
 
+  /**
+   * Si son la misma escritura. Cada una lleva su identidad: la fecha no basta, dos pueden caer en el mismo milisegundo. Las de versiones anteriores no la llevan:
+   * solo son la misma si coincide todo lo que tienen.
+   */
+  function same(a, b) {
+    if (!a || !b) return false;
+    if (a.escritura || b.escritura) return a.escritura === b.escritura;
+    return ["id", "revision", "savedAt", "pestana", "baseHeadSnapshotId"].every((campo) => (a[campo] ?? null) === (b[campo] ?? null))
+      && (!a.payload || !b.payload || JSON.stringify(a.payload) === JSON.stringify(b.payload));
+  }
+
   function markerKey(id) {
     return `${MARKER_PREFIX}${id}`;
   }
@@ -45,6 +56,7 @@
           savedAt: record.savedAt,
           pending: true,
           ...(record.pestana ? { pestana: record.pestana } : {}),
+          ...(record.escritura ? { escritura: record.escritura } : {}),
         }));
         return true;
       } catch {
@@ -97,7 +109,7 @@
     /** Dónde va lo de una pestaña si en la cola ya hay algo: en la cola, aparte, o en ningún sitio porque no hace falta. */
     function lugar(previo, record, retoma, propio) {
       if (!previo?.pestana || !record.pestana || previo.pestana === record.pestana) return "cola";
-      if (retoma?.pestana === previo.pestana && retoma.savedAt === previo.savedAt) return "cola"; // lo ha leído al abrir y sigue desde ahí
+      if (same(retoma, previo)) return "cola"; // lo ha leído al abrir y sigue desde ahí
       if (previo.sinDisco) return propio ? "aparte" : ""; // lo que otra no pudo guardar en el dispositivo solo está aquí: no se sustituye
       return String(previo.savedAt) <= record.savedAt ? "cola" : ""; // las dos están en el dispositivo: queda la más reciente aunque lleguen cambiadas de orden
     }
@@ -109,7 +121,7 @@
      */
     async function put(input) {
       const { retoma = null, propio = true, choque = false, persistido: _persistido, ...datos } = input;
-      const record = clone({ ...datos, pending: true, savedAt: datos.savedAt || new Date().toISOString() });
+      const record = clone({ ...datos, pending: true, savedAt: datos.savedAt || new Date().toISOString(), escritura: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}` });
       if (!record.id) throw new TypeError("La operación pendiente necesita un identificador.");
       // La marca va antes, por si la página se cierra a mitad; la de otra pestaña no se toca hasta saber qué ha pasado.
       const marca = readFallback(record.id);
@@ -123,7 +135,7 @@
           const previo = lectura.result;
           destino = lugar(previo, record, retoma, propio);
           if (destino === "cola") {
-            if (choque && previo?.pestana && previo.pestana !== record.pestana && previo.savedAt !== retoma?.savedAt) store.put({ ...previo, id: `${record.id}${APARTE}${previo.pestana}` });
+            if (choque && previo?.pestana && previo.pestana !== record.pestana && !same(previo, retoma)) store.put({ ...previo, id: `${record.id}${APARTE}${previo.pestana}` });
             store.put(record);
             if (record.pestana) store.delete(`${record.id}${APARTE}${record.pestana}`);
           } else {
@@ -134,7 +146,7 @@
         return { result: true };
       }).catch(() => null);
       if (!hecho) return { ...record, persistido: marcada ? "marca" : "" };
-      if (destino === "cola") { if (ajena) writeFallback(record); } else if (marcada) writeFallback(ocupa);
+      if (destino === "cola") writeFallback(record); else if (marcada) writeFallback(ocupa);
       return { ...record, persistido: destino };
     }
 
@@ -176,29 +188,51 @@
       }).catch(() => null);
     }
 
-    /** `pestana` y `savedAt`: solo si es eso lo que hay. Otra puede haber escrito lo suyo entre la lectura y la retirada. */
-    async function remove(id, completedRevision = Infinity, pestana = "", savedAt = "") {
-      const terminado = (record) => Number(record.revision || 0) <= Number(completedRevision) && (!pestana || !record.pestana || record.pestana === pestana) && (!savedAt || record.savedAt === savedAt);
-      const database = await openDatabase();
-      if (database) {
-        await new Promise((resolve, reject) => {
-          const transaction = database.transaction(STORE_NAME, "readwrite");
-          const store = transaction.objectStore(STORE_NAME);
-          const request = store.get(id);
-          request.onsuccess = () => {
-            const current = request.result;
-            if (!current || terminado(current)) store.delete(id);
-          };
-          transaction.oncomplete = resolve;
-          transaction.onerror = () => reject(transaction.error || new Error("No se pudo completar la operación pendiente."));
-        }).catch(() => null);
-      }
+    /**
+     * Retira lo que se leyó (`leida`), si sigue siendo eso lo que hay y su revisión ya está hecha. Sin `leida`, lo que haya. Devuelve si la cola ha quedado sin ello:
+     * otra escritura puede haber entrado entre la lectura y la retirada.
+     */
+    async function remove(id, completedRevision = Infinity, leida = null) {
+      const hecha = (record) => Number(record.revision || 0) <= Number(completedRevision);
+      let otra = false;
+      await transact("readwrite", (store) => {
+        const lectura = store.get(id);
+        lectura.onsuccess = () => {
+          const actual = lectura.result;
+          if (!actual) return;
+          if (hecha(actual) && (!leida || same(actual, leida))) store.delete(id); else otra = true;
+        };
+      }).catch(() => null);
       const marker = readFallback(id);
-      if (!marker || terminado(marker)) removeFallback(id);
+      // La marca no lleva datos: la de una revisión anterior de la misma pestaña tampoco hace falta ya.
+      if (!marker || (hecha(marker) && (!leida || same(marker, leida) || (marker.pestana && marker.pestana === leida.pestana)))) removeFallback(id);
+      return !otra;
     }
 
-    return { put, get, remove, removeAside };
+    /** Cambia solo la revisión de la nube de la que parte lo que se leyó. Si ya hay otra cosa en su sitio, no toca nada y devuelve null. */
+    async function rebase(id, leida, baseHeadSnapshotId) {
+      let hecho = null;
+      let otra = false;
+      await transact("readwrite", (store) => {
+        const lectura = store.get(id);
+        lectura.onsuccess = () => {
+          if (!lectura.result) return;
+          if (!same(lectura.result, leida)) { otra = true; return; }
+          hecho = { ...lectura.result, baseHeadSnapshotId };
+          store.put(hecho);
+        };
+      }).catch(() => { hecho = null; otra = true; });
+      if (otra) return null;
+      const marker = readFallback(id);
+      if (same(marker, leida)) {
+        hecho = hecho || { ...marker, baseHeadSnapshotId };
+        writeFallback(hecho);
+      }
+      return hecho && clone(hecho);
+    }
+
+    return { put, get, remove, removeAside, rebase };
   }
 
-  return { createDurableOutbox, MARKER_PREFIX };
+  return { createDurableOutbox, MARKER_PREFIX, same };
 });

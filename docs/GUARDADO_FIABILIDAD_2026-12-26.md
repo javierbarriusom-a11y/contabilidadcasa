@@ -85,6 +85,8 @@ positivas.
   última revisión; la rechazada vuelve a componer si ya tiene lo de la otra, y si no, pregunta.
 - **La bandeja de envío sabe qué pestaña dejó cada cambio y dice qué ha hecho de verdad.** Lo que otra solo tiene ahí no se sustituye: lo de esta se guarda aparte y,
   resuelto lo primero, se ofrece lo segundo. Ninguna de las dos versiones se impone sola.
+- **Cada escritura en la bandeja tiene su propia identidad.** Un acuse solo retira o actualiza la que leyó: un cambio que entre mientras tanto sigue ahí. La fecha no
+  bastaba, porque dos escrituras pueden caer en el mismo milisegundo.
 
 **Al publicarlo:** una pestaña que siga abierta con la versión anterior conserva el defecto hasta que se recargue, y una nueva puede coger lo que ella pise.
 **Sin cubrir:** los almacenes que cada pantalla guarda aparte (fiscal, nombres de movimientos) ya se leían del dispositivo al usarlos; otra pestaña abierta los

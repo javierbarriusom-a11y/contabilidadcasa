@@ -450,13 +450,13 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
       await caja.put(op("A", 4, { sinDisco: true }));
       s.retomaVieja = (await caja.put(op("B", 5, { sinDisco: true, retoma: leido }))).persistido; // A ha seguido escribiendo desde que se leyó
       s.enCola = (await caja.get("u:f")).payload.n;
-      await caja.remove("u:f", Infinity, "A");
+      await caja.remove("u:f", Infinity, await caja.get("u:f"));
       s.despues = [(await caja.get("u:f")).payload.n, marca()];
-      await caja.remove("u:f", Infinity, "B");
+      await caja.remove("u:f", Infinity, await caja.get("u:f"));
       s.vacia = [await caja.get("u:f"), marca()];
       await caja.put(op("A", 6));
       s.choque = (await caja.put(op("B", 7, { choque: true }))).persistido;
-      await caja.remove("u:f", Infinity, "B");
+      await caja.remove("u:f", Infinity, await caja.get("u:f"));
       s.laPisada = (await caja.get("u:f")).payload.n;
       IDBObjectStore.prototype.put = () => { throw new DOMException("lleno", "QuotaExceededError"); };
       s.sinBandeja = (await caja.put(op("A", 8))).persistido;
@@ -466,6 +466,73 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
       return s;
     });
     expect(r).toEqual({ primera: ["cola", 1], sinNadaPropio: ["", 1], conAlgo: ["aparte", 1], retomaVieja: "aparte", enCola: 4, despues: [5, 5], vacia: [null, null], choque: "cola", laPisada: 6, sinBandeja: "marca", sinBandejaDeOtra: ["", 8], sinNada: "" });
+  });
+
+  test("un acuse no repone ni borra lo que haya entrado después de leer la bandeja, aunque la fecha sea la misma", async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const caja = FinanceDurableOutbox.createDurableOutbox({ indexedDB, storage: localStorage, dbName: "prueba-acuse" });
+      const marca = () => JSON.parse(localStorage.getItem(`${FinanceDurableOutbox.MARKER_PREFIX}u:f`) || "null");
+      const s = [];
+      for (const iguales of [true, false]) {
+        const op = (n, pestana = "A") => ({ id: "u:f", revision: n, savedAt: `2026-12-26T10:00:0${iguales ? 0 : n}.000Z`, payload: { n }, pestana, sinDisco: true, baseHeadSnapshotId: "H0" });
+        await caja.put(op(2));
+        const leida = await caja.get("u:f");
+        await caja.put(op(3));
+        const base = await caja.rebase("u:f", leida, "H1");
+        const quitada = await caja.remove("u:f", 5, leida);
+        const queda = await caja.get("u:f");
+        const retomaVieja = (await caja.put({ ...op(4, "B"), retoma: leida })).persistido; // misma fecha, otra escritura
+        const bien = await caja.rebase("u:f", queda, "H1");
+        s.push([base, quitada, queda.payload.n, marca().revision, retomaVieja, bien.payload.n, bien.baseHeadSnapshotId, marca().baseHeadSnapshotId]);
+        await caja.remove("u:f", 5, bien);
+        await caja.remove("u:f", 5, await caja.get("u:f")); // la de B, que estaba aparte
+        s.push([await caja.get("u:f"), marca()]);
+      }
+      // De una versión anterior, sin identidad: solo es la misma si coincide todo.
+      const vieja = { id: "u:f", revision: 1, savedAt: "x", payload: { n: 1 } };
+      s.push([[{ ...vieja }], [{ ...vieja, payload: { n: 2 } }], [{ ...vieja, escritura: "e" }], [null]].map(([otra]) => FinanceDurableOutbox.same(vieja, otra)));
+      return s;
+    });
+    const vuelta = [[null, false, 3, 3, "aparte", 3, "H1", "H1"], [null, null]];
+    expect(r).toEqual([...vuelta, ...vuelta, [true, false, false, false]]);
+  });
+
+  test("G3 · sin sitio en el dispositivo, un cambio que entra mientras se procesa el acuse del anterior sigue en la bandeja y se recupera al reabrir", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await sinSitio(page);
+    // Barrera: el acuse de la 1 lee la 2 y, antes de que actúe, entra la 3.
+    await page.evaluate(() => {
+      const caja = ensureDurableOutbox();
+      const leer = caja.get;
+      window.__leida = new Promise((r) => { window.__haLeido = r; });
+      caja.get = async (id) => {
+        const registro = await leer(id);
+        if (window.__parar) { window.__parar = false; window.__haLeido(registro.payload.customPlanningRows.map((x) => x.id)); await new Promise((r) => { window.__seguir = r; }); }
+        return registro;
+      };
+      window.__demora = new Promise((r) => { window.__llegaLaRed = r; });
+    });
+    await anadir(page, fila("uno"));
+    await page.evaluate(() => { window.__parar = true; flushQueuedRemoteSave(); });
+    await expect.poll(() => page.evaluate(() => ensureRemoteSaveQueue().snapshot().running)).toBe(true);
+    await anadir(page, fila("dos"));
+    await page.evaluate(() => { window.clearTimeout(remoteSaveTimer); window.__demora = null; window.__llegaLaRed(); });
+    expect(await page.evaluate(() => window.__leida)).toEqual(expect.arrayContaining(["dos", "uno"]));
+    await anadir(page, fila("tres"));
+    await page.evaluate(() => { window.clearTimeout(remoteSaveTimer); window.__red = false; window.__seguir(); }); // sin red: la 2 y la 3 no pueden subir y solo están en la bandeja
+    await expect.poll(() => page.evaluate(() => ensureRemoteSaveQueue().snapshot().lastError?.message || "")).not.toBe("");
+    expect(vigente(nube)).toEqual(["comun", "uno"]);
+    expect(await enPendiente(otra)).toEqual(["comun", "dos", "tres", "uno"]);
+    expect((await pendiente(otra)).baseHeadSnapshotId, "parte de lo recién publicado").toBe(nube.tablas.finance_source_heads[0].snapshot_id);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    await otra.locator("#recoveryResumeSync").click();
+    await expect.poll(() => vigente(nube), { timeout: 45000 }).toEqual(["comun", "dos", "tres", "uno"]);
+    await expect.poll(() => pendiente(otra), { timeout: 30000 }).toBeNull();
   });
 
   test("con dos pestañas a la vista en Hoy, guardar en una no provoca una cadena de guardados entre ellas", async ({ page, context }) => {

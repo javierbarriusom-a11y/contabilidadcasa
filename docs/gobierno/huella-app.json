@@ -440,6 +440,10 @@
     {
       "version": "20261226turno",
       "sha256": "952a490fb36d349b3a0badb9479e468ba3cfa8ef25e191b6d365970b1a49f581"
+    },
+    {
+      "version": "20261226acuse",
+      "sha256": "c75298b81f2d31aadb3fe41237eb04fcf9c88e79663103c4f4648c9f8c9114a2"
     }
   ]
 }

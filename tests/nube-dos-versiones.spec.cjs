@@ -626,8 +626,9 @@ for (const [nombre, vistas] of Object.entries(PASEOS)) {
   test(`equipo nuevo sin sesión que solo mira ${nombre}: al entrar se aplica la nube, sin preguntar`, async ({ page }) => {
     test.setTimeout(240000);
     const nube = await nubeDelOtro(page);
-    await page.goto("/index.html#home");
+    await page.goto("/version.json"); // fuera de la app: si sigue abierta, con sesión, lo que guarde sola después del borrado ya no es un equipo nuevo
     await page.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const q = indexedDB.deleteDatabase("finanzas-casa-durable-outbox"); q.onsuccess = q.onerror = q.onblocked = r; }); });
+    await page.goto("/index.html#home");
     await abrir(page, nube, { sinSesion: true });
     for (const vista of vistas) {
       await page.evaluate((v) => { location.hash = `#${v}`; }, vista);
