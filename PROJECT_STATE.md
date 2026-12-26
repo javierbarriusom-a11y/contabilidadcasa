@@ -135,6 +135,19 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se movieron igual, sin resumir, a
 [`docs/historial/PROJECT_STATE_2026-11-27.md`](docs/historial/PROJECT_STATE_2026-11-27.md) el 23 de diciembre de 2026.
 
+## Cierre de sesión — 26 de diciembre de 2026 · fiabilidad del guardado
+
+- **#963 publicada** en `2a5c1184`: N145, N167 y N170 sin `?v3=1`; N164 y N165 siguen en prueba. 290 de 290 recorridos en la web a 390 y a 1440 px
+  ([evidencia](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8095814184)).
+- **#964 publicada** en `3bfa6a0b`: solo pruebas y la matriz de fiabilidad, con seis fallos encontrados (G1 a G6). 367 recursos iguales, otros dos distintos solo en el
+  sello de versión, y 30 de 30 recorridos en la web ([evidencia](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/964#issuecomment-8097115288)).
+- **#965 publicada** en `6e23dee1`: «Ver Huchas» no mueve el foco si ya se ha pasado a otra cosa. 36 de 36 recorridos en la web
+  ([evidencia](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/965#issuecomment-8098257484)).
+- **#966 en revisión** (G1, G3 y G6): una pestaña atrasada ya no pisa lo que hizo otra. Cuatro vueltas de Codex y una lectura adversaria propia; cada defecto, con su prueba.
+- **Siguiente, en el orden de Codex:** G2 (juntar por identidad), G4 (restaurar todo o nada), G5 (mensaje coherente) y el borrador del día en la Agenda. Si dos pestañas cambian
+  la misma partida de forma incompatible se conservan las dos versiones y decide el propietario. Los textos de G4 y G5 necesitan su aprobación.
+- **Sin comprobar:** iPhone real y nube real.
+
 ## Cierre de sesión — 23 de diciembre de 2026 · Agenda, importación y traspaso temporal de Codex
 
 - **25/12 · Un cambio que no cabe en el dispositivo ya no se pierde en silencio** (pendiente de aprobación visual). `storageSet` lo dejaba solo en memoria: unas 170 escrituras, las
