@@ -119,7 +119,8 @@ let remoteUser = null;
 let remoteSaveTimer = null;
 let remoteSaveQueue = null;
 let durableOutbox = null;
-let durableResumeRecord = null;
+let durableResumeRecord = null; // lo pendiente que se ha leído
+let durableResumida = null; // lo pendiente desde lo que se sigue de verdad: leerlo no es retomarlo
 let durableOutboxWarning = "";
 let remoteHeadSnapshotId = null;
 let remoteHeadKnown = false;
@@ -1850,7 +1851,7 @@ function showStartupRecovery(record, authoritative, remoteUpdatedAt = "") {
     remoteFingerprint: authoritative?.snapshot?.fingerprint || recoveryPayloadFingerprint(authoritative?.state),
   });
   if (!assessment.required) return false;
-  startupRecoveryContext = { assessment, record, authoritative, headAtOpen: remoteHeadSnapshotId };
+  startupRecoveryContext = { assessment, record, authoritative, headAtOpen: remoteHeadSnapshotId, ...pestanaPregunta() };
   const nombres = new Map(["income", "expense"].flatMap((kind) => availableSeriesRows(kind).map((row) => [seriesKeyForRow(row), displayLabelForRow(row)])));
   const vista = guide.dialogView(assessment, { local: record.payload, cloud: authoritative?.state, nameFor: (serie) => nombres.get(serie), canKeepLocal: Boolean(authoritative?.cloudHead?.known && authoritative.cloudHead.snapshotId && record.payload) });
   qs("startupRecoveryTitle").textContent = vista.title;
@@ -1878,10 +1879,11 @@ function applyRecoveryPayload(payload) {
 
 async function resumeStartupRecoverySync() {
   const context = startupRecoveryContext;
-  if (!context) return;
+  if (!context || await pestanaPreguntaVieja(context)) return;
+  durableResumida = context.record;
   const elegida = context.assessment.kind === "conflict"; // «Quedarme con la de este dispositivo»: sobre la revisión que se ha enseñado, y con los cierres de mes de la nube
   applyRecoveryPayload(elegida ? window.FinanceRecoveryGuide.withCloudClosures(context.record.payload, context.authoritative.state) : context.record.payload);
-  const revision = Math.max(1, Number(context.record.revision || 1));
+  const revision = Math.max(1, Number(context.record.revision || 1), ensureRemoteSaveQueue().snapshot().requestedRevision); // incluye lo que se haya guardado solo con la pregunta a la vista
   await ensureRemoteSaveQueue().hydrateWhenIdle({ requestedRevision: revision, persistedRevision: 0 });
   if (elegida) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // después de vaciar la cola: un solo guardado
   closeStartupRecovery();
@@ -1889,9 +1891,10 @@ async function resumeStartupRecoverySync() {
   await ensureRemoteSaveQueue().flush();
 }
 
-function continueStartupRecoveryLocal() {
+async function continueStartupRecoveryLocal() {
   const context = startupRecoveryContext;
-  if (!context) return;
+  if (!context || await pestanaPreguntaVieja(context)) return;
+  durableResumida = context.record;
   applyRecoveryPayload(context.record.payload);
   closeStartupRecovery();
   updateSyncUi("Continúas con la copia local. La revisión pendiente sigue protegida y no se publicará hasta resolverla.", "warn");
@@ -1910,16 +1913,17 @@ function downloadStartupRecoveryLocal() {
 
 async function useRemoteStartupRecovery() {
   const context = startupRecoveryContext;
-  if (!context?.authoritative?.state) return;
+  if (!context?.authoritative?.state || await pestanaPreguntaVieja(context)) return;
   if (!remoteHeadKnown || remoteHeadSnapshotId === context.headAtOpen) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella (salvo que este equipo ya haya guardado encima)
   applyRecoveryPayload(context.authoritative.state);
-  await ensureDurableOutbox().remove(durableOutboxId(), Infinity, context.record); // la que se ha enseñado, no otra que haya llegado después
-  const propia = await ensureDurableOutbox().get(durableOutboxId());
-  if (propia?.pestana === PESTANA_ID) await ensureDurableOutbox().remove(durableOutboxId(), Infinity, propia);
-  durableResumeRecord = null;
+  let retirada = await ensureDurableOutbox().remove(durableOutboxId(), Infinity, context.record); // la que se ha enseñado, no otra que haya llegado después
+  const propia = retirada === "fallo" ? null : await ensureDurableOutbox().get(durableOutboxId());
+  if (propia?.pestana === PESTANA_ID) retirada = await ensureDurableOutbox().remove(durableOutboxId(), Infinity, propia);
+  durableResumeRecord = durableResumida = null;
   e8RemoteHistory = { snapshots: [], syncEvents: [] };
   remoteSaveQueue?.reset();
   closeStartupRecovery(); globalThis.fotoMesTomar?.(); // la foto del mes, de lo que se ha elegido
+  if (retirada === "fallo") { durableOutboxWarning = BANDEJA_SIN_RETIRAR; avisarBandejaSinLimpiar(); return; } // sigue pendiente: al reabrir se vuelve a preguntar
   updateSyncUi("Versión de la nube cargada. La cola local anterior se retiró tras tu confirmación.", "cloud");
 }
 
@@ -1976,7 +1980,7 @@ async function restoreCloudSnapshotTransaction(envelope) {
   }
   window.clearTimeout(remoteSaveTimer);
   await ensureDurableOutbox().remove(durableOutboxId());
-  durableResumeRecord = null;
+  durableResumeRecord = durableResumida = null;
   remoteSaveQueue?.reset();
   const newSnapshotId = crypto.randomUUID();
   const newSyncId = crypto.randomUUID();
@@ -3942,31 +3946,37 @@ async function stageDurableRemoteSave(revision, payload = appStatePayload(), bas
     payload,
     pestana: PESTANA_ID,
     sinDisco: guardadosFallidos.size > 0,
-    retoma: startupRecoveryContext ? null : durableResumeRecord, // con la pregunta en pantalla, lo pendiente aún no se ha retomado
+    retoma: durableResumida,
     propio: guardadosFallidos.size > 0 || pestana.propias.size > 0,
     choque: pestana.choque,
   });
+}
+
+const BANDEJA_SIN_RETIRAR = "No se pudo completar la operación pendiente";
+function avisarBandejaSinLimpiar() {
+  updateSyncUi(`La nube está actualizada, pero no se pudo limpiar la bandeja local: ${durableOutboxWarning}. La copia local sigue a salvo.`, "warn");
 }
 
 async function clearDurableRemoteSave(revision, payload) {
   if (!remoteUser) return;
   const outbox = ensureDurableOutbox();
   const id = durableOutboxId();
-  await outbox.removeAside(id, PESTANA_ID, revision);
-  for (let vuelta = 0; vuelta < 5; vuelta += 1) { // si entra otra escritura a mitad, se vuelve a mirar qué hay
+  let limpia = await outbox.removeAside(id, PESTANA_ID, revision);
+  for (let vuelta = 0; vuelta < 5; vuelta += 1) { // hasta que no quede nada publicado: puede entrar otra escritura a mitad, o quedar la marca de una que no cupo
     const current = await outbox.get(id);
     if (!current) break;
-    if (current.pestana && current.pestana !== PESTANA_ID && !window.FinanceDurableOutbox.same(current, durableResumeRecord)) { // de otra pestaña: solo se retira si es lo mismo que se acaba de publicar
+    if (current.pestana && current.pestana !== PESTANA_ID && !window.FinanceDurableOutbox.same(current, durableResumida)) { // de otra pestaña: solo se retira si es lo mismo que se acaba de publicar
       const clave = window.FinanceCanonicalSupabaseStore.inputsKey;
-      if (current.payload && clave(current.payload) === clave(payload)) await outbox.remove(id, current.revision, current);
+      if (current.payload && clave(current.payload) === clave(payload) && await outbox.remove(id, current.revision, current) === "fallo") limpia = false;
       break;
     }
     if (Number(current.revision || 0) > Number(revision)) { // un cambio posterior: sigue pendiente, a partir de lo publicado
       const puesta = await outbox.rebase(id, current, remoteHeadSnapshotId ?? null);
-      if (puesta) { durableResumeRecord = puesta; return; }
-    } else if (await outbox.remove(id, revision, current)) break;
+      if (puesta) { durableResumeRecord = durableResumida = puesta; return; }
+    } else if (await outbox.remove(id, revision, current) === "fallo") throw new Error(BANDEJA_SIN_RETIRAR);
   }
-  durableResumeRecord = null;
+  if (!limpia) throw new Error(BANDEJA_SIN_RETIRAR);
+  durableResumeRecord = durableResumida = null;
 }
 
 async function readDurableRemoteSave() {
@@ -4005,7 +4015,7 @@ function remoteSaveStatusChanged(queueState) {
     return;
   }
   if (durableOutboxWarning) {
-    updateSyncUi(`La nube está actualizada, pero no se pudo limpiar la bandeja local: ${durableOutboxWarning}. La copia local sigue a salvo.`, "warn");
+    avisarBandejaSinLimpiar();
     return;
   }
   if (queueState.lastPersistedAt) {
@@ -4800,8 +4810,11 @@ async function loadRemoteStateOnce(desde = null) {
       ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();
     }
     if (!durableResumeRecord) cabecera.conflict = true;
-    if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) durableResumeRecord = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId);
+    if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) { durableResumida = durableResumeRecord; durableResumeRecord = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId); }
   }
+  // La nube ya tiene justo lo pendiente (se cerró o se abrió otra pestaña antes de llegar el acuse): no son dos versiones.
+  if (durableResumeRecord?.payload && cabecera.conflict && authoritative.state && authoritative.cloudHead.known && normalizedStore.inputsKey(durableResumeRecord.payload) === normalizedStore.inputsKey(authoritative.state)
+    && await ensureDurableOutbox().remove(durableOutboxId(), Infinity, durableResumeRecord) === "retirada" && await readDurableRemoteSave()) return loadRemoteStateOnce(alEmpezar); // había otra detrás
   if (durableResumeRecord) {
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
     if (cabecera.conflict) {
@@ -5270,7 +5283,7 @@ async function handleSyncLogout() {
   remoteHeadKnown = false;
   remoteLoadPromise = null;
   remoteLoadedUserId = null;
-  durableResumeRecord = null;
+  durableResumeRecord = durableResumida = null;
   renderSyncPanel();
 }
 
@@ -5299,12 +5312,12 @@ async function setupSupabaseSync() {
       remoteHeadKnown = false;
       remoteLoadPromise = null;
       remoteLoadedUserId = null;
-      durableResumeRecord = null;
+      durableResumeRecord = durableResumida = null;
       e8RemoteHistory = { snapshots: [], syncEvents: [] };
     }
     renderSyncPanel(); if (!remoteUser) { nubeSinSesionEmpezar(pendiente); nubeSinSesionGuardar(); }
     if (remoteUser) {
-      await readDurableRemoteSave();
+      if (remoteLoadedUserId !== remoteUser.id && !remoteLoadPromise) await readDurableRemoteSave(); // el servicio avisa cada vez que se vuelve a la pestaña: con la nube ya cargada no hay nada que retomar
       await loadRemoteState();
       await acceptRgxHouseholdInvitationFromUrl();
       await refreshRgxHouseholdCard();

@@ -444,6 +444,10 @@
     {
       "version": "20261226acuse",
       "sha256": "c75298b81f2d31aadb3fe41237eb04fcf9c88e79663103c4f4648c9f8c9114a2"
+    },
+    {
+      "version": "20261226retoma",
+      "sha256": "86d92dee1d308872fa54ddb66e885d8fb79c8456be4773bd221271802f8e9526"
     }
   ]
 }

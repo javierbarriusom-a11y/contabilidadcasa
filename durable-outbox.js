@@ -57,6 +57,7 @@
           pending: true,
           ...(record.pestana ? { pestana: record.pestana } : {}),
           ...(record.escritura ? { escritura: record.escritura } : {}),
+          ...(record.sinDisco ? { sinDisco: true } : {}),
         }));
         return true;
       } catch {
@@ -150,10 +151,13 @@
       return { ...record, persistido: destino };
     }
 
+    /** Lo último de esa pestaña no cupo en la bandeja, pero sí en el dispositivo: vale lo de allí (la marca), no lo anterior. */
+    const superada = (stored, marker) => Boolean(marker?.escritura && stored.escritura && !marker.sinDisco && marker.pestana === stored.pestana && Number(marker.revision || 0) > Number(stored.revision || 0));
+
     async function get(id) {
       const stored = await transact("readonly", (store) => store.get(id)).catch(() => null) || await pasarDeAparte(id);
-      if (stored) return clone(stored);
       const marker = readFallback(id);
+      if (stored && !superada(stored, marker)) return clone(stored);
       return marker?.pending ? marker : null;
     }
 
@@ -179,34 +183,42 @@
       return elegido;
     }
 
-    /** Lo que esta pestaña dejó aparte ya está publicado, o se ha descartado. */
+    /** Lo que esta pestaña dejó aparte ya está publicado, o se ha descartado. Devuelve false si no se ha podido retirar. */
     async function removeAside(id, pestana, completedRevision = Infinity) {
       const clave = `${id}${APARTE}${pestana}`;
-      await transact("readwrite", (store) => {
+      return transact("readwrite", (store) => {
         const lectura = store.get(clave);
-        lectura.onsuccess = () => { if (Number(lectura.result?.revision || 0) <= Number(completedRevision)) store.delete(clave); };
-      }).catch(() => null);
+        lectura.onsuccess = () => { if (lectura.result && Number(lectura.result.revision || 0) <= Number(completedRevision)) store.delete(clave); };
+      }).then(() => true, () => false);
     }
 
     /**
-     * Retira lo que se leyó (`leida`), si sigue siendo eso lo que hay y su revisión ya está hecha. Sin `leida`, lo que haya. Devuelve si la cola ha quedado sin ello:
-     * otra escritura puede haber entrado entre la lectura y la retirada.
+     * Retira lo que se leyó (`leida`), si sigue siendo eso lo que hay y su revisión ya está hecha. Sin `leida`, lo que haya. Devuelve qué ha pasado:
+     * «retirada» (o no había nada), «marca» (sin IndexedDB solo había una marca, y se ha quitado), «otra» (hay otra escritura: no se toca) o «fallo» (sigue ahí).
      */
     async function remove(id, completedRevision = Infinity, leida = null) {
-      const hecha = (record) => Number(record.revision || 0) <= Number(completedRevision);
+      const vale = (record) => Number(record.revision || 0) <= Number(completedRevision) && (!leida || same(record, leida));
+      const database = await openDatabase();
+      const marca = readFallback(id);
       let otra = false;
-      await transact("readwrite", (store) => {
-        const lectura = store.get(id);
-        lectura.onsuccess = () => {
-          const actual = lectura.result;
-          if (!actual) return;
-          if (hecha(actual) && (!leida || same(actual, leida))) store.delete(id); else otra = true;
-        };
-      }).catch(() => null);
+      if (database) {
+        try {
+          await transact("readwrite", (store) => {
+            const lectura = store.get(id);
+            lectura.onsuccess = () => {
+              if (!lectura.result) return;
+              if (vale(lectura.result) || (same(marca, leida) && vale(marca) && superada(lectura.result, marca))) store.delete(id); else otra = true;
+            };
+          });
+        } catch {
+          return "fallo"; // la marca también se queda: es la prueba de que hay algo
+        }
+      }
       const marker = readFallback(id);
-      // La marca no lleva datos: la de una revisión anterior de la misma pestaña tampoco hace falta ya.
-      if (!marker || (hecha(marker) && (!leida || same(marker, leida) || (marker.pestana && marker.pestana === leida.pestana)))) removeFallback(id);
-      return !otra;
+      const quitada = Boolean(marker) && vale(marker);
+      if (quitada) removeFallback(id);
+      if (otra || (!database && marker && !quitada)) return "otra";
+      return database ? "retirada" : "marca";
     }
 
     /** Cambia solo la revisión de la nube de la que parte lo que se leyó. Si ya hay otra cosa en su sitio, no toca nada y devuelve null. */
@@ -222,9 +234,10 @@
           store.put(hecho);
         };
       }).catch(() => { hecho = null; otra = true; });
-      if (otra) return null;
       const marker = readFallback(id);
-      if (same(marker, leida)) {
+      const soloMarca = same(marker, leida); // no cupo en la bandeja: solo consta ahí
+      if (otra && !soloMarca) return null;
+      if (soloMarca) {
         hecho = hecho || { ...marker, baseHeadSnapshotId };
         writeFallback(hecho);
       }

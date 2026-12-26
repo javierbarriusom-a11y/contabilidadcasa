@@ -481,10 +481,12 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
         await caja.put(op(3));
         const base = await caja.rebase("u:f", leida, "H1");
         const quitada = await caja.remove("u:f", 5, leida);
+        const marcaTras = marca()?.revision ?? null; // justo después, antes de que otra escritura la reponga
+        const sinIdb = (await FinanceDurableOutbox.createDurableOutbox({ indexedDB: { open: () => { throw new Error("inaccesible"); } }, storage: localStorage }).get("u:f"))?.revision ?? null;
         const queda = await caja.get("u:f");
         const retomaVieja = (await caja.put({ ...op(4, "B"), retoma: leida })).persistido; // misma fecha, otra escritura
         const bien = await caja.rebase("u:f", queda, "H1");
-        s.push([base, quitada, queda.payload.n, marca().revision, retomaVieja, bien.payload.n, bien.baseHeadSnapshotId, marca().baseHeadSnapshotId]);
+        s.push([base, quitada, marcaTras, sinIdb, queda.payload.n, marca().revision, retomaVieja, bien.payload.n, bien.baseHeadSnapshotId, marca().baseHeadSnapshotId]);
         await caja.remove("u:f", 5, bien);
         await caja.remove("u:f", 5, await caja.get("u:f")); // la de B, que estaba aparte
         s.push([await caja.get("u:f"), marca()]);
@@ -494,8 +496,171 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
       s.push([[{ ...vieja }], [{ ...vieja, payload: { n: 2 } }], [{ ...vieja, escritura: "e" }], [null]].map(([otra]) => FinanceDurableOutbox.same(vieja, otra)));
       return s;
     });
-    const vuelta = [[null, false, 3, 3, "aparte", 3, "H1", "H1"], [null, null]];
+    const vuelta = [[null, "otra", 3, 3, 3, 3, "aparte", 3, "H1", "H1"], [null, null]];
     expect(r).toEqual([...vuelta, ...vuelta, [true, false, false, false]]);
+  });
+
+  test("si no se puede retirar algo de la bandeja no se da por retirado: siguen el contenido y la marca, y al reintentar sí", async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const crear = (extra = {}) => FinanceDurableOutbox.createDurableOutbox({ indexedDB, storage: localStorage, dbName: "prueba-fallo", ...extra });
+      const marca = () => JSON.parse(localStorage.getItem(`${FinanceDurableOutbox.MARKER_PREFIX}u:f`) || "null")?.revision ?? null;
+      const caja = crear();
+      await caja.put({ id: "u:f", revision: 3, payload: { n: 3 }, pestana: "A", sinDisco: true });
+      const leida = await caja.get("u:f");
+      const borrar = IDBObjectStore.prototype.delete;
+      IDBObjectStore.prototype.delete = function falla(...a) { const p = borrar.apply(this, a); this.transaction.abort(); return p; };
+      const s = [[await caja.remove("u:f", 5, leida), await caja.removeAside("u:f", "A"), marca()]];
+      s.push([await crear().remove("u:f"), (await crear().get("u:f")).payload.n]); // reabierta, y sin decir qué se leyó
+      IDBObjectStore.prototype.delete = borrar;
+      s.push([await crear().remove("u:f", 5, leida), await crear().get("u:f"), marca()]);
+      const poner = IDBObjectStore.prototype.put; // lo último no cabe en la bandeja: vale el dispositivo si allí sí cupo, y lo anterior si tampoco
+      for (const sinDisco of [false, true]) {
+        await caja.put({ id: "u:f", revision: 1, payload: { n: 1 }, pestana: "A" });
+        IDBObjectStore.prototype.put = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+        await caja.put({ id: "u:f", revision: 2, payload: { n: 2 }, pestana: "A", sinDisco });
+        IDBObjectStore.prototype.put = poner;
+        const vale = await crear().get("u:f");
+        s.push([vale.revision, vale.payload?.n ?? null]);
+        await caja.remove("u:f", 2, vale);
+        await caja.remove("u:f");
+      }
+      const sinIdb = crear({ indexedDB: null });
+      await sinIdb.put({ id: "u:f", revision: 1, pestana: "A" });
+      const solo = await sinIdb.get("u:f");
+      await sinIdb.put({ id: "u:f", revision: 2, pestana: "A" });
+      s.push([await sinIdb.remove("u:f", 5, solo), marca(), await sinIdb.remove("u:f", 5, await sinIdb.get("u:f")), marca()]);
+      return s;
+    });
+    expect(r).toEqual([["fallo", true, 3], ["fallo", 3], ["retirada", null, null], [2, null], [1, 1], ["otra", 2, "marca", null]]);
+  });
+
+  test("elegir la versión de la nube sin que se pueda retirar lo pendiente no lo da por retirado, y al reabrir se vuelve a preguntar", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await cortarRed(page);
+    await sinSitio(page);
+    await anadir(page, fila("pendiente"));
+    await enviar(page);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    await otra.evaluate(() => { const borrar = IDBObjectStore.prototype.delete; IDBObjectStore.prototype.delete = function falla(...a) { const p = borrar.apply(this, a); this.transaction.abort(); return p; }; });
+    await otra.locator("#recoveryUseRemote").click();
+    await expect(dialogo(otra)).toBeHidden();
+    await expect(otra.locator("#syncStatus")).toContainText("no se pudo limpiar la bandeja local");
+    await expect(otra.locator("#syncStatus")).not.toContainText("se retiró");
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    expect(await enPendiente(otra)).toEqual(["comun", "pendiente"]);
+    await otra.locator("#recoveryUseRemote").click();
+    await expect(otra.locator("#syncStatus")).toContainText("se retiró");
+    expect(await pendiente(otra)).toBeNull();
+    expect([await ids(otra), vigente(nube)]).toEqual([["comun"], ["comun"]]);
+  });
+
+  test("un cambio que no cupo en la bandeja y deja solo su marca no se queda pendiente después de subir", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await cortarRed(page);
+    await anadir(page, fila("uno"));
+    await expect.poll(() => enPendiente(page)).toEqual(["comun", "uno"]);
+    await page.evaluate(() => { window.__put = IDBObjectStore.prototype.put; });
+    await sinBandeja(page);
+    await anadir(page, fila("dos"));
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put; window.__red = true; });
+    await enviar(page);
+    expect(vigente(nube)).toEqual(["comun", "dos", "uno"]);
+    await expect.poll(() => pendiente(page)).toBeNull();
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeHidden();
+  });
+
+  test("volver a una pestaña no retoma lo pendiente de otra: lo que solo está en la bandeja no se sustituye ni se retira", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await cortarRed(page);
+    await cortarRed(otra);
+    await sinSitio(page);
+    await anadir(page, fila("solo-bandeja"));
+    await enviar(page);
+    await otra.evaluate(() => window.__cambiaSesion("SIGNED_IN", window.__sesion)); // el servicio lo avisa cada vez que se vuelve a la pestaña
+    await anadir(otra, fila("de-otra"));
+    await enviar(otra);
+    expect(await enPendiente(page)).toEqual(["comun", "solo-bandeja"]);
+    await page.close();
+    await otra.evaluate(async () => { window.__red = true; await window.__cambiaSesion("SIGNED_IN", window.__sesion); });
+    await enviar(otra);
+    expect(vigente(nube)).toEqual(["comun", "de-otra"]);
+    expect(await enPendiente(otra), "sigue ahí para preguntar").toEqual(["comun", "solo-bandeja"]);
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+  });
+
+  for (const boton of ["#recoveryResumeSync", "#recoveryContinueLocal", "#recoveryUseRemote"]) {
+    test(`con la pregunta abierta, lo que otra pestaña publica después no se pisa al contestar (${boton})`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      const nube = await conNube(page, context);
+      await cortarRed(page);
+      await anadir(page, fila("pendiente"));
+      await enviar(page);
+      const otra = await otraPestana(context, true);
+      await expect(dialogo(otra)).toBeVisible();
+      await page.evaluate(() => { window.__red = true; });
+      await enviar(page);
+      await anadir(page, fila("posterior"));
+      await enviar(page);
+      expect(vigente(nube)).toEqual(["comun", "pendiente", "posterior"]);
+      await otra.locator(boton).click();
+      await expect(dialogo(otra)).toBeHidden();
+      await expect.poll(() => ids(otra)).toEqual(["comun", "pendiente", "posterior"]);
+      await otra.waitForTimeout(1500);
+      await enviar(otra);
+      expect([vigente(nube), await enDisco(otra), await ids(page)]).toEqual(Array(3).fill(["comun", "pendiente", "posterior"]));
+    });
+  }
+
+  test("si lo último no cupo en la bandeja, al reabrir no se ofrece lo anterior: vale lo que hay en el dispositivo", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await cortarRed(page);
+    await anadir(page, fila("uno"));
+    await expect.poll(() => enPendiente(page)).toEqual(["comun", "uno"]);
+    await sinBandeja(page);
+    await anadir(page, fila("dos"));
+    await page.waitForTimeout(500);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
+    await page.locator("#recoveryResumeSync").click();
+    await expect.poll(() => vigente(nube), { timeout: 20000 }).toEqual(["comun", "dos", "uno"]);
+    expect(await ids(page)).toEqual(["comun", "dos", "uno"]);
+    await expect.poll(() => pendiente(page)).toBeNull();
+  });
+
+  test("lo pendiente que la nube ya tiene, sin acuse, no se presenta como dos versiones", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await anadir(page, fila("subida"));
+    const antes = await page.evaluate(() => remoteHeadSnapshotId);
+    await enviar(page);
+    await page.evaluate((base) => stageDurableRemoteSave(9, appStatePayload(), base), antes); // como si se cerrara antes de retirarlo
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeHidden();
+    expect([await pendiente(page), await ids(page), vigente(nube)]).toEqual([null, ["comun", "subida"], ["comun", "subida"]]);
+  });
+
+  test("un acuse lento no devuelve la revisión compartida a una anterior", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await conNube(page, context);
+    const r = await page.evaluate(() => {
+      const posterior = JSON.stringify({ usuario: remoteUser.id, snapshotId: "posterior", asentada: null });
+      localStorage.setItem(PESTANA_CABECERA, posterior); // la ha apuntado otra pestaña
+      pestanaCabeceraAnotar();
+      return [JSON.parse(localStorage.getItem(PESTANA_CABECERA)).snapshotId, remoteHeadSnapshotId];
+    });
+    expect(r).toEqual(["posterior", "posterior"]);
   });
 
   test("G3 · sin sitio en el dispositivo, un cambio que entra mientras se procesa el acuse del anterior sigue en la bandeja y se recupera al reabrir", async ({ page, context }) => {

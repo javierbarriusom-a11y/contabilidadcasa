@@ -62,8 +62,11 @@ positivas.
 
 1. **G1, G3 y G6. Corregidos en #966**; se dan por cerrados cuando Codex lo compruebe. Ver abajo.
 2. **G2.** Escribir solo las claves cambiadas **no basta**: dos altas distintas comparten la clave `customPlanningRows`. Hay que juntar por identidad, con borrados.
+   Incluye los **almacenes que cada pantalla guarda aparte** (saldos de cierre, días de cargo): si otra pestaña los cambia mientras esta carga la nube, se pone encima el
+   valor de la nube. Ya pasaba antes; encontrado al leer el código, sin prueba todavía.
    Si las dos pestañas cambian **la misma** partida de forma incompatible, se conservan las dos versiones y **decide el propietario** cómo se resuelve.
-3. **G4.** Restaurar todo o nada, como ya hace `importar-aparte.js` al importar, sin llevar una mezcla a la nube. El texto **requiere aprobación del propietario**.
+3. **G4.** Restaurar todo o nada, como ya hace `importar-aparte.js` al importar, sin llevar una mezcla a la nube. Incluye **restaurar una versión de la nube**: `restoreCloudSnapshotTransaction` retira lo pendiente, sea
+   de quien sea, antes de que la nube conteste; si la rechaza, se pierde. Probarlo con algo pendiente de otra pestaña que solo esté en la bandeja (Codex, 8096988443). El texto **requiere aprobación del propietario**.
 4. **G5.** Un solo mensaje de estado, acorde con lo guardado de verdad. El texto **requiere aprobación del propietario**.
 
 **No recomiendo** activar `guardado-atomico.js` para esto: solo protege a quien lo usa, exige esperar antes de leer al arrancar y no resuelve una pestaña atrasada.
@@ -86,7 +89,14 @@ positivas.
 - **La bandeja de envío sabe qué pestaña dejó cada cambio y dice qué ha hecho de verdad.** Lo que otra solo tiene ahí no se sustituye: lo de esta se guarda aparte y,
   resuelto lo primero, se ofrece lo segundo. Ninguna de las dos versiones se impone sola.
 - **Cada escritura en la bandeja tiene su propia identidad.** Un acuse solo retira o actualiza la que leyó: un cambio que entre mientras tanto sigue ahí. La fecha no
-  bastaba, porque dos escrituras pueden caer en el mismo milisegundo.
+  bastaba, porque dos escrituras pueden caer en el mismo milisegundo. Si no se puede retirar, no se da por retirada: siguen el contenido y su marca.
+- **Leer lo pendiente no es retomarlo.** El servicio de sesión avisa cada vez que se vuelve a una pestaña y la app releía la bandeja: después podía sustituir o retirar
+  lo de otra. Ahora solo se retoma lo que se elige en la pregunta o lo que continúa la carga.
+- **Una pregunta que se ha quedado vieja no se aplica.** Si otra pestaña cambia o publica algo con ella a la vista, al contestar se vuelve a leer todo y, si aún hay
+  algo que decidir, se pregunta de nuevo.
+- **Si lo último no cupo en la bandeja pero sí en el dispositivo, vale lo del dispositivo**, no lo anterior de la bandeja.
+- **Lo pendiente que la nube ya tiene no es otra versión**: se retira sin preguntar.
+- **La revisión compartida no retrocede** cuando un acuse llega después de que otra pestaña haya apuntado una posterior.
 
 **Al publicarlo:** una pestaña que siga abierta con la versión anterior conserva el defecto hasta que se recargue, y una nueva puede coger lo que ella pise.
 **Sin cubrir:** los almacenes que cada pantalla guarda aparte (fiscal, nombres de movimientos) ya se leían del dispositivo al usarlos; otra pestaña abierta los

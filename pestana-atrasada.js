@@ -4,7 +4,7 @@
 // Ahora cada pestaña recuerda qué leyó de cada clave. Si otra la ha cambiado y esta no, coge lo del dispositivo; si solo ha cambiado esta, escribe. Si las dos han
 // cambiado la misma, queda la última, como hasta ahora (G2, pendiente), y con sesión la nube pregunta: esa pestaña no se apunta la revisión de la otra.
 // Sin aviso ni recarga: los datos se ponen al día al momento y la pantalla se repinta cuando no hay nada a medio escribir.
-/* global projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, decisionWorkflow:writable, currentScenario:writable, remoteHeadSnapshotId:writable, remoteHeadSettled:writable, nubeSinSesion:writable, selectorSignature:writable, visualMonthSelectorSignature:writable, visualAddSectionSignature:writable, visualBulkEditorSignature:writable, dataEntryMonthSignature:writable, seriesEditorSignature:writable, simulationSignature:writable */
+/* global projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, decisionWorkflow:writable, currentScenario:writable, remoteHeadSnapshotId:writable, remoteHeadSettled:writable, nubeSinSesion:writable, remoteLoadedUserId:writable, selectorSignature:writable, visualMonthSelectorSignature:writable, visualAddSectionSignature:writable, visualBulkEditorSignature:writable, dataEntryMonthSignature:writable, seriesEditorSignature:writable, simulationSignature:writable */
 
 const PESTANA_CABECERA = "nube-cabecera"; // la revisión de la nube de la que parte lo guardado en este dispositivo
 const PESTANA_CHOQUES = "pestana-choques"; // clave → qué pestaña escribió encima de lo de otra sin haberlo leído
@@ -241,9 +241,11 @@ function pestanaEscrita(clave, valor) {
 /** Con todo lo publicado o leído de la nube ya en el dispositivo, las demás pestañas pueden partir de esa revisión. */
 function pestanaCabeceraAnotar() {
   if (!pestana.base || !remoteUser || !remoteHeadKnown || !remoteHeadSnapshotId || pestana.choque || guardadosFallidos.size) return;
+  if (guardadoEnDisco(PESTANA_CABECERA) !== pestana.cabecera) { pestanaPonerseAlDia(); return; } // otra ha apuntado una posterior mientras esta acababa: no se retrocede
   const texto = JSON.stringify({ usuario: remoteUser.id, snapshotId: remoteHeadSnapshotId, asentada: remoteHeadSettled });
   if (texto !== guardadoEnDisco(PESTANA_CABECERA)) storageSet(PESTANA_CABECERA, texto);
-  pestana.cabecera = texto;
+  pestana.cabecera = guardadoEnDisco(PESTANA_CABECERA);
+  if (startupRecoveryContext) startupRecoveryContext.cabecera = pestana.cabecera; // la ha apuntado esta, no otra
 }
 
 /** Lo que la nube acaba de decir, o lo que se acaba de elegir, manda sobre la revisión compartida que hubiera hasta ahora. */
@@ -259,6 +261,19 @@ function pestanaCabeceraPuesta(texto) {
   remoteHeadSnapshotId = cabecera.snapshotId;
   remoteHeadSettled = cabecera.asentada || null;
   if (remoteSaveQueue?.snapshot().lastError?.code === "REMOTE_WRITE_CONFLICT") window.setTimeout(() => remoteSaveQueue?.flush()); // el choque era con lo que ya se ha cogido
+}
+
+/** Con qué se abrió la pregunta de recuperación. Si otra pestaña cambia o publica algo con ella a la vista, lo que enseña ya no vale. */
+const pestanaPregunta = () => ({ datos: nubeSinSesionClave(), cabecera: guardadoEnDisco(PESTANA_CABECERA) });
+async function pestanaPreguntaVieja(context) {
+  pestanaPonerseAlDia();
+  const ahora = pestanaPregunta();
+  if (ahora.datos === context.datos && ahora.cabecera === context.cabecera) return false;
+  closeStartupRecovery();
+  remoteLoadedUserId = null;
+  await readDurableRemoteSave();
+  await loadRemoteState(); // con lo de ahora: si sigue habiendo algo que decidir, se vuelve a preguntar
+  return true;
 }
 
 /** Un estado puesto a propósito ya está guardado. `nube`: además es el de la nube, así que aquí no queda nada propio por subir. */
