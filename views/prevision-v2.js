@@ -3555,6 +3555,7 @@ function agendaFechaClick(boton) {
     aviso.textContent = resultado.motivo === "solo-lectura" ? "Estás en solo lectura desde Laboratorio: no se ha guardado nada." : "No se pudo actualizar la partida. Revisa la fecha y vuelve a intentarlo.";
     return;
   }
+  globalThis.FinanceMedidor?.anotar("agenda", "accion");
   const libro = qs("planPrevisionV2")?.querySelector(".agenda-fecha-libro");
   if (libro) {
     libro.hidden = false; // al volver a la fecha del plan puede quedar vacía: aquí se ve que ya no hay ninguna
@@ -3575,7 +3576,7 @@ function agendaHojaHtml(item, today) {
 }
 
 function agendaHojaCargar() {
-  loadChunkSrc("views/agenda-hoja.js?v=20261225visible").then(() => attachAgendaHoja(qs("planPrevisionV2"))).catch(() => {}); // sin él, lo demás sigue igual; se reintenta al repintar
+  loadChunkSrc("views/agenda-hoja.js?v=20261226uso").then(() => attachAgendaHoja(qs("planPrevisionV2"))).catch(() => {}); // sin él, lo demás sigue igual; se reintenta al repintar
 }
 
 function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
@@ -3827,7 +3828,7 @@ function previsionV2AgendaClick(event) {
   }
   const box = qs("planPrevisionV2");
   const repinta = (selector) => {
-    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    globalThis.FinanceMedidor?.anotar("agenda", "accion");
     previsionV2Render();
     if (selector) qs("planPrevisionV2")?.querySelector(selector)?.focus();
   };
@@ -3885,7 +3886,7 @@ function previsionV2AgendaClick(event) {
       if (detalle) detalle.hidden = !esta;
     });
     previsionV2Agenda = { ...previsionV2Agenda, abierta: abrir ? id : "" };
-    if (abrir) globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    if (abrir) globalThis.FinanceMedidor?.anotar("agenda", "accion");
     return true;
   }
   const aAgenda = event.target.closest("[data-prevision-v2-dia-agenda]");
@@ -3915,7 +3916,7 @@ function previsionV2AgendaClick(event) {
     const grafico = box?.querySelector(".prev-v2-card");
     grafico?.scrollIntoView({ block: "start" });
     box?.querySelector('[data-ck-id="prevision-v2"] .ck-scrub')?.focus({ preventScroll: true });
-    globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+    globalThis.FinanceMedidor?.anotar("agenda", "accion");
     return true;
   }
   return false;
@@ -5428,6 +5429,10 @@ function previsionV2AnotaVista() {
   const box = qs("planPrevisionV2");
   const panel = box?.closest("[data-plan-panel]");
   if (!box || box.hidden || qs("plan")?.hidden || panel?.hidden) return false;
+  if (panel?.dataset?.planVista === "agenda") { // comparte panel con Previsión desde el 25/12/2026, pero es otra pestaña y se cuenta aparte
+    globalThis.FinanceMedidor?.anotar("agenda", "vista");
+    return true;
+  }
   globalThis.FinanceMedidor?.anotar("prevision-v2", "vista");
   return true;
 }
@@ -5815,7 +5820,7 @@ function previsionV2Init() {
   // venga (la pestaña, el punto de Hoy, «Ver la previsión», «Hasta 2036»).
   if (box && typeof MutationObserver !== "undefined") {
     const vigila = new MutationObserver(() => previsionV2AnotaVista());
-    [qs("plan"), box.closest("[data-plan-panel]"), box].filter(Boolean).forEach((el) => vigila.observe(el, { attributes: true, attributeFilter: ["hidden"] }));
+    [qs("plan"), box.closest("[data-plan-panel]"), box].filter(Boolean).forEach((el) => vigila.observe(el, { attributes: true, attributeFilter: ["hidden", "data-plan-vista"] })); // entre Agenda y Previsión solo cambia data-plan-vista
   }
   // FX-10 PR-2: el panel del día sigue al punto elegido en el gráfico (ChartKit avisa con «ck-select»). Pasar el ratón solo
   // cambia el panel si el día no está fijado; un clic, un toque o una flecha lo fijan.

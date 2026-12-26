@@ -437,7 +437,7 @@
     }
     // Lo que de verdad quedó guardado para ESTA serie (con su hora): «Deshacer» lo compara antes de restaurar.
     estado.hecho.guardado = entradaGuardada(serie);
-    g().FinanceMedidor?.anotar("prevision-v2", "accion");
+    g().FinanceMedidor?.anotar("agenda", "accion");
     repintar("[data-cola-fechas-aviso]");
   }
 
@@ -477,7 +477,7 @@
     }
     estado.hecho = { ...h, deshecho: true };
     estado.aviso = aviso;
-    g().FinanceMedidor?.anotar("prevision-v2", "accion");
+    g().FinanceMedidor?.anotar("agenda", "accion");
     repintar("[data-cola-fechas-aviso]");
   }
 
@@ -485,7 +485,7 @@
     if (event.target?.closest?.("[data-cola-fechas] > summary")) {
       event.preventDefault(); // la abre el repintado: plegada no trae la cola dentro
       estado.abierta = !estado.abierta;
-      if (estado.abierta) g().FinanceMedidor?.anotar("prevision-v2", "accion");
+      if (estado.abierta) g().FinanceMedidor?.anotar("agenda", "accion");
       repintar("summary");
       return;
     }
