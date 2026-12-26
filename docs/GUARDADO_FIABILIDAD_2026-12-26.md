@@ -60,7 +60,7 @@ para los datos del hogar.
 [Respuesta de Codex, 8092281088](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8092281088). En PR separadas; cada una convierte sus pruebas «DEFECTO» en regresiones
 positivas.
 
-1. **G1, G3 y G6. Hecho**; ver abajo.
+1. **G1, G3 y G6. Corregidos en #966**; se dan por cerrados cuando Codex lo compruebe. Ver abajo.
 2. **G2.** Escribir solo las claves cambiadas **no basta**: dos altas distintas comparten la clave `customPlanningRows`. Hay que juntar por identidad, con borrados.
    Si las dos pestañas cambian **la misma** partida de forma incompatible, se conservan las dos versiones y **decide el propietario** cómo se resuelve.
 3. **G4.** Restaurar todo o nada, como ya hace `importar-aparte.js` al importar, sin llevar una mezcla a la nube. El texto **requiere aprobación del propietario**.
@@ -79,7 +79,12 @@ positivas.
 - **Los ajustes se comparan uno a uno**, porque la nota de salud del día se guarda dentro de ellos.
 - **Las pestañas comparten la revisión de la nube** de la que parte lo guardado y publican por turnos. Así no hay conflictos inventados ni copias repetidas.
 - **Si dos cambian lo mismo sin haberse leído**, la segunda no se apunta la revisión de la primera: la nube la rechaza y se pregunta, como antes.
-- **La cola de envío sabe qué pestaña dejó cada cambio.** Una no retira ni sustituye lo de otra cuando solo está ahí.
+- **Lo que se publica se vuelve a componer al tener el turno** si algo ha cambiado desde que se preparó (usuario, revisión, datos). La revisión de partida se fija a la
+  vez que los datos y no se mueve durante la escritura. La primera versión de esta corrección no lo hacía: podía borrar **en la nube** lo que acababa de subir otra.
+- **Si otra pestaña no suelta el turno, no se compite.** El cambio sigue pendiente y se reintenta. En un navegador sin turnos, la nube solo acepta a quien parte de la
+  última revisión; la rechazada vuelve a componer si ya tiene lo de la otra, y si no, pregunta.
+- **La bandeja de envío sabe qué pestaña dejó cada cambio y dice qué ha hecho de verdad.** Lo que otra solo tiene ahí no se sustituye: lo de esta se guarda aparte y,
+  resuelto lo primero, se ofrece lo segundo. Ninguna de las dos versiones se impone sola.
 
 **Al publicarlo:** una pestaña que siga abierta con la versión anterior conserva el defecto hasta que se recargue, y una nueva puede coger lo que ella pise.
 **Sin cubrir:** los almacenes que cada pantalla guarda aparte (fiscal, nombres de movimientos) ya se leían del dispositivo al usarlos; otra pestaña abierta los
@@ -100,10 +105,12 @@ En las ocho, una sola copia nueva y la cola en 3 de 3. La prueba espera ahora el
 
 ## Límites
 
-- El CI la ejecuta solo en Chromium. El grupo de dos pestañas (13 pruebas) también se ha pasado a mano en WebKit. iPhone real, sin comprobar.
+- El CI la ejecuta solo en Chromium. El grupo de dos pestañas también se ha pasado a mano en WebKit. iPhone real, sin comprobar.
 - La nube es simulada: no reproduce permisos, latencia ni límites reales.
 - G4 simula el fallo de un almacén concreto. Cuál falla de verdad depende del navegador y del tamaño de los datos.
 - No se ha medido con qué frecuencia el hogar tiene dos pestañas abiertas. La app instalada y una pestaña del mismo navegador podrían compartir almacén, según el sistema.
+- Si el sistema congela una pestaña con el turno cogido, las demás esperan con lo suyo pendiente hasta que se cierre. No se ha comprobado si pasa en iPhone.
+- Cerrar un mes y restaurar una versión de la nube publican por su cuenta, sin turno: los protege la comprobación de revisión de la nube.
 - Sin ensayar: apagón o cierre forzado a mitad de una escritura, y restaurar una copia con la sesión iniciada.
 
 ## Cómo repetirlo

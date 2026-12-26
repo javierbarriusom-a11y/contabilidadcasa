@@ -343,6 +343,131 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await expect(otra.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes");
   });
 
+  test("G3 · lo capturado antes de esperar el turno no se publica sobre la revisión de otra: ni pierde lo que ella añadió ni devuelve lo que borró", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context, ["borrable"]);
+    const otra = await otraPestana(context, true);
+    // Una tiene el turno y no lo suelta hasta que se le diga; publica dentro de él.
+    await page.evaluate(() => new Promise((dentro) => {
+      window.__turno = navigator.locks.request("finanzas-casa-nube", async () => {
+        dentro();
+        await new Promise((r) => { window.__publicar = r; });
+        await persistRemotePayload(appStatePayload());
+        pestanaCabeceraAnotar();
+        await new Promise((r) => { window.__soltar = r; });
+      });
+    }));
+    await otra.evaluate(() => { rowLabelOverrides = { ficticia: "De la otra" }; saveRowLabelOverrides(); flushQueuedRemoteSave(); }); // captura aquí y se queda esperando
+    await expect.poll(() => otra.evaluate(() => ensureRemoteSaveQueue().snapshot().running)).toBe(true);
+    const antes = await otra.evaluate(() => remoteHeadSnapshotId);
+    await anadir(page, fila("nuevo"));
+    await quitar(page, "borrable");
+    await expect.poll(() => ids(otra)).toEqual(["comun", "nuevo"]);
+    await page.evaluate(() => { window.clearTimeout(remoteSaveTimer); window.__publicar(); });
+    await expect.poll(() => otra.evaluate(() => remoteHeadSnapshotId)).not.toBe(antes); // ya se ha apuntado la revisión nueva, con lo capturado antes en la mano
+    await page.evaluate(() => { window.__soltar(); });
+    await otra.evaluate(() => ensureRemoteSaveQueue().flush());
+    expect(vigente(nube)).toEqual(["comun", "nuevo"]);
+    const id = nube.tablas.finance_source_heads[0].snapshot_id;
+    expect(nube.tablas.finance_state_snapshots.find((s) => s.id === id).state.rowLabelOverrides).toEqual({ ficticia: "De la otra" });
+    await expect(otra.locator("#syncStatus")).not.toContainText("Otra sesión");
+  });
+
+  test("G3 · si otra pestaña no suelta el turno no se compite: sigue pendiente, no se da por sincronizado y sube cuando lo suelta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await page.evaluate(() => new Promise((dentro) => { navigator.locks.request("finanzas-casa-nube", () => { dentro(); return new Promise((r) => { window.__soltar = r; }); }); }));
+    const escrituras = nube.escrituras;
+    await otra.evaluate(() => { pestana.esperaTurno = 300; });
+    await anadir(otra, fila("en-espera"));
+    await enviar(otra);
+    expect(nube.escrituras).toBe(escrituras);
+    expect(await otra.evaluate(() => ensureRemoteSaveQueue().snapshot().pending)).toBe(true);
+    expect(await enPendiente(otra)).toEqual(["comun", "en-espera"]);
+    await expect(otra.locator("#syncStatus")).toContainText("pendiente de sincronizar");
+    await page.evaluate(() => { window.__soltar(); });
+    await expect.poll(() => vigente(nube), { timeout: 30000 }).toEqual(["comun", "en-espera"]);
+    await expect.poll(() => pendiente(otra), { timeout: 30000 }).toBeNull();
+    await expect(otra.locator("#syncStatus")).toContainText("sincronizada");
+  });
+
+  test("G3 · en un navegador sin turnos, dos que publican a la vez acaban con lo de las dos en la nube y sin nada pendiente", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await context.addInitScript(() => { window.__turnos = navigator.locks; Object.defineProperty(navigator, "locks", { value: undefined, configurable: true }); });
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    await anadir(page, fila("de-una"));
+    await expect.poll(() => ids(otra)).toEqual(["comun", "de-una"]);
+    await otra.evaluate(() => { rowLabelOverrides = { ficticia: "De la otra" }; saveRowLabelOverrides(); });
+    await Promise.all([enviar(page), enviar(otra)]);
+    await expect.poll(() => Promise.all([page, otra].map((p) => p.evaluate(() => ensureRemoteSaveQueue().snapshot().pending))), { timeout: 45000 }).toEqual([false, false]);
+    expect(vigente(nube)).toEqual(["comun", "de-una"]);
+    const id = nube.tablas.finance_source_heads[0].snapshot_id;
+    expect(nube.tablas.finance_state_snapshots.find((s) => s.id === id).state.rowLabelOverrides).toEqual({ ficticia: "De la otra" });
+    expect(await pendiente(otra)).toBeNull();
+  });
+
+  test("G3 · dos pestañas sin sitio y sin red, cada una con su cambio: se guardan las dos versiones y, al volver, se pregunta por cada una", async ({ page, context }) => {
+    test.setTimeout(180000);
+    const nube = await conNube(page, context);
+    const otra = await otraPestana(context, true);
+    for (const p of [page, otra]) { await cortarRed(p); await sinSitio(p); }
+    await anadir(page, fila("sin-sitio-una"));
+    await enviar(page);
+    await anadir(otra, fila("sin-sitio-otra"));
+    await enviar(otra);
+    expect(await enPendiente(otra), "lo primero no se sustituye").toEqual(["comun", "sin-sitio-una"]);
+    expect((await otra.evaluate(() => stageDurableRemoteSave(9))).persistido).toBe("aparte");
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    await otra.locator("#recoveryResumeSync").click();
+    await expect.poll(() => vigente(nube), { timeout: 45000 }).toEqual(["comun", "sin-sitio-una"]);
+    await expect.poll(() => otra.evaluate(() => ensureRemoteSaveQueue().snapshot().pending)).toBe(false);
+    await reabrir(otra, true);
+    await expect(dialogo(otra), "la segunda versión no se ha perdido, y no se impone sola").toBeVisible();
+    expect(await enPendiente(otra)).toEqual(["comun", "sin-sitio-otra"]);
+    expect(vigente(nube)).toEqual(["comun", "sin-sitio-una"]);
+    await otra.locator("#recoveryUseRemote").click();
+    await expect(dialogo(otra)).toBeHidden();
+    await reabrir(otra, true);
+    await expect(dialogo(otra), "ya decidido, no vuelve a preguntar").toBeHidden();
+    expect(await ids(otra)).toEqual(["comun", "sin-sitio-una"]);
+  });
+
+  test("la bandeja dice qué ha hecho de verdad: en la cola, aparte, solo la marca o nada", async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const caja = FinanceDurableOutbox.createDurableOutbox({ indexedDB, storage: localStorage, dbName: "prueba-bandeja" });
+      const op = (pestana, n, extra = {}) => ({ id: "u:f", revision: n, savedAt: `2026-12-26T10:00:0${n}.000Z`, payload: { n }, pestana, ...extra });
+      const marca = () => JSON.parse(localStorage.getItem(`${FinanceDurableOutbox.MARKER_PREFIX}u:f`) || "null")?.revision ?? null;
+      const s = {};
+      const leido = await caja.put(op("A", 1, { sinDisco: true }));
+      s.primera = [leido.persistido, marca()];
+      s.sinNadaPropio = [(await caja.put(op("B", 2, { propio: false }))).persistido, marca()];
+      s.conAlgo = [(await caja.put(op("B", 3, { sinDisco: true }))).persistido, marca()];
+      await caja.put(op("A", 4, { sinDisco: true }));
+      s.retomaVieja = (await caja.put(op("B", 5, { sinDisco: true, retoma: leido }))).persistido; // A ha seguido escribiendo desde que se leyó
+      s.enCola = (await caja.get("u:f")).payload.n;
+      await caja.remove("u:f", Infinity, "A");
+      s.despues = [(await caja.get("u:f")).payload.n, marca()];
+      await caja.remove("u:f", Infinity, "B");
+      s.vacia = [await caja.get("u:f"), marca()];
+      await caja.put(op("A", 6));
+      s.choque = (await caja.put(op("B", 7, { choque: true }))).persistido;
+      await caja.remove("u:f", Infinity, "B");
+      s.laPisada = (await caja.get("u:f")).payload.n;
+      IDBObjectStore.prototype.put = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+      s.sinBandeja = (await caja.put(op("A", 8))).persistido;
+      s.sinBandejaDeOtra = [(await caja.put(op("B", 9))).persistido, marca()];
+      Storage.prototype.setItem = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+      s.sinNada = (await caja.put(op("A", 9))).persistido;
+      return s;
+    });
+    expect(r).toEqual({ primera: ["cola", 1], sinNadaPropio: ["", 1], conAlgo: ["aparte", 1], retomaVieja: "aparte", enCola: 4, despues: [5, 5], vacia: [null, null], choque: "cola", laPisada: 6, sinBandeja: "marca", sinBandejaDeOtra: ["", 8], sinNada: "" });
+  });
+
   test("con dos pestañas a la vista en Hoy, guardar en una no provoca una cadena de guardados entre ellas", async ({ page, context }) => {
     test.setTimeout(120000);
     await abrir(page);

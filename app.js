@@ -1913,7 +1913,8 @@ async function useRemoteStartupRecovery() {
   if (!context?.authoritative?.state) return;
   if (!remoteHeadKnown || remoteHeadSnapshotId === context.headAtOpen) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella (salvo que este equipo ya haya guardado encima)
   applyRecoveryPayload(context.authoritative.state);
-  await ensureDurableOutbox().remove(durableOutboxId());
+  await ensureDurableOutbox().remove(durableOutboxId(), Infinity, context.record.pestana, context.record.savedAt); // la que se ha enseñado, no otra que haya llegado después
+  await ensureDurableOutbox().remove(durableOutboxId(), Infinity, PESTANA_ID);
   durableResumeRecord = null;
   e8RemoteHistory = { snapshots: [], syncEvents: [] };
   remoteSaveQueue?.reset();
@@ -3940,7 +3941,9 @@ async function stageDurableRemoteSave(revision, payload = appStatePayload(), bas
     payload,
     pestana: PESTANA_ID,
     sinDisco: guardadosFallidos.size > 0,
-    retoma: durableResumeRecord?.pestana,
+    retoma: startupRecoveryContext ? null : durableResumeRecord, // con la pregunta en pantalla, lo pendiente aún no se ha retomado
+    propio: guardadosFallidos.size > 0 || pestana.propias.size > 0,
+    choque: pestana.choque,
   });
 }
 
@@ -3948,10 +3951,11 @@ async function clearDurableRemoteSave(revision, payload) {
   if (!remoteUser) return;
   const outbox = ensureDurableOutbox();
   const id = durableOutboxId();
+  await outbox.removeAside(id, PESTANA_ID, revision);
   const current = await outbox.get(id);
-  if (current?.pestana && current.pestana !== PESTANA_ID && current.pestana !== durableResumeRecord?.pestana) { // de otra pestaña: solo se retira si es lo mismo que se acaba de publicar
+  if (current?.pestana && current.pestana !== PESTANA_ID && current.savedAt !== durableResumeRecord?.savedAt) { // de otra pestaña: solo se retira si es lo mismo que se acaba de publicar
     const clave = window.FinanceCanonicalSupabaseStore.inputsKey;
-    if (current.payload && clave(current.payload) === clave(payload)) await outbox.remove(id, current.revision, current.pestana);
+    if (current.payload && clave(current.payload) === clave(payload)) await outbox.remove(id, current.revision, current.pestana, current.savedAt);
     durableResumeRecord = null;
     return;
   }
@@ -3960,7 +3964,7 @@ async function clearDurableRemoteSave(revision, payload) {
     durableResumeRecord = current;
     return;
   }
-  await outbox.remove(id, revision, current?.pestana);
+  await outbox.remove(id, revision, current?.pestana, current?.savedAt);
   durableResumeRecord = null;
 }
 
@@ -3977,7 +3981,7 @@ function remoteSaveStatusChanged(queueState) {
     updateSyncUi(`Guardando revisión ${queueState.inFlightRevision} en Supabase...`, "cloud");
     return;
   }
-  if (queueState.lastError) {
+  if (queueState.lastError && queueState.lastError.code !== "TURNO_OCUPADO") {
     E18Health?.recordFailure("remote-save");
     if (queueState.lastError?.code === "REMOTE_WRITE_CONFLICT") {
       updateSyncUi(
@@ -4017,10 +4021,12 @@ function ensureRemoteSaveQueue() {
   const factory = window.FinanceRemoteSaveQueue?.createRemoteSaveQueue;
   if (!factory) throw new Error("No se pudo iniciar la cola segura de sincronización.");
   remoteSaveQueue = factory({
-    capture: () => appStatePayload(),
-    write: (capturado, revision) => pestanaTurno(async () => {
-      const payload = pestanaParaPublicar(capturado);
-      const result = await persistRemotePayload(payload);
+    capture: pestanaCaptura,
+    write: (captura, revision, vigente) => pestanaTurno(async () => {
+      if (!vigente()) return null; // se cambió de usuario o se eligió otra versión mientras esperaba
+      const payload = pestanaParaPublicar(captura);
+      const result = await pestanaPublicando(() => persistRemotePayload(payload));
+      if (!vigente()) return result; // lo que hay en la cola ya no es esto
       pestanaCabeceraAnotar();
       try {
         await clearDurableRemoteSave(revision, payload);
@@ -4881,10 +4887,10 @@ function loadRemoteState() {
 }
 
 async function saveNormalizedRemoteState(payload) {
-  const store = window.FinanceCanonicalSupabaseStore;
+  const store = window.FinanceCanonicalSupabaseStore, usuario = remoteUser.id, partida = remoteHeadSnapshotId; // de quién y de qué revisión salen estos datos
   if (!store) return { mode: "blocked", reason: "adapter-unavailable" };
   const bundle = store.buildNormalizedBundle(payload, {
-    userId: remoteUser.id,
+    userId: usuario,
     sourceKey: sourceStateKey(),
   });
   if (store.canSkipUnchangedSave(remoteHeadSettled, { known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId }, bundle.fingerprint, bundle.changeKey)) return { mode: "normalized", unchanged: true, fingerprint: bundle.fingerprint };
@@ -4901,13 +4907,14 @@ async function saveNormalizedRemoteState(payload) {
     if (snapshotResult.error) throw snapshotResult.error;
 
     let headResult;
-    if (remoteHeadSnapshotId) {
+    if (remoteUser?.id !== usuario) throw Object.assign(new Error("La sesión ha cambiado."), { retryable: false });
+    if (partida) {
       headResult = await supabaseClient
         .from("finance_source_heads")
         .update(bundle.sourceHead)
-        .eq("user_id", remoteUser.id)
+        .eq("user_id", usuario)
         .eq("source_key", sourceStateKey())
-        .eq("snapshot_id", remoteHeadSnapshotId)
+        .eq("snapshot_id", partida)
         .select("snapshot_id")
         .maybeSingle();
       if (!headResult.error && !headResult.data) {
@@ -4926,7 +4933,7 @@ async function saveNormalizedRemoteState(payload) {
       }
     }
     if (headResult.error) throw headResult.error;
-    remoteHeadSnapshotId = bundle.sourceHead.snapshot_id;
+    if (remoteUser?.id === usuario) remoteHeadSnapshotId = bundle.sourceHead.snapshot_id;
 
     for (const [tableName, rows] of Object.entries(bundle.projections)) {
       if (rows.length) {
@@ -4938,7 +4945,7 @@ async function saveNormalizedRemoteState(payload) {
       const deactivateResult = await supabaseClient
         .from(tableName)
         .update({ active: false, sync_id: bundle.syncId })
-        .eq("user_id", remoteUser.id)
+        .eq("user_id", usuario)
         .eq("source_key", sourceStateKey())
         .neq("sync_id", bundle.syncId)
         .eq("active", true);
@@ -4952,7 +4959,7 @@ async function saveNormalizedRemoteState(payload) {
       const ledgerReadResult = await supabaseClient
         .from("finance_ledger_entries")
         .select("entity_id, amount, active")
-        .eq("user_id", remoteUser.id)
+        .eq("user_id", usuario)
         .eq("source_key", sourceStateKey())
         .eq("active", true)
         .order("entity_id", { ascending: true })
@@ -5002,7 +5009,7 @@ async function saveNormalizedRemoteState(payload) {
       .update({ status: "complete", completed_at: new Date().toISOString() })
       .eq("id", bundle.syncId);
     if (completeResult.error) throw completeResult.error;
-    remoteHeadSettled = { snapshotId: bundle.sourceHead.snapshot_id, fingerprint: bundle.fingerprint, changeKey: bundle.changeKey };
+    if (remoteUser?.id === usuario) remoteHeadSettled = { snapshotId: bundle.sourceHead.snapshot_id, fingerprint: bundle.fingerprint, changeKey: bundle.changeKey };
     return { mode: "normalized", fingerprint: bundle.fingerprint, entityCount: bundle.syncRun.entity_count };
   } catch (error) {
     await supabaseClient

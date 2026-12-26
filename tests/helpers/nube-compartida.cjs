@@ -50,7 +50,7 @@ async function iniciarSesion(page, { sinRed = false, esperar = true } = {}) {
       // `__demora`: una promesa que retiene las respuestas de esta pestaña hasta que la prueba la suelta; `__retenidas` dice de qué tablas se ha leído ya.
       const ejecutar = async () => {
         if (!window.__red) return { data: null, error: { message: "Failed to fetch" } };
-        const respuesta = await navigator.locks.request("nube-ficticia", async () => {
+        const respuesta = await (window.__turnos || navigator.locks).request("nube-ficticia", async () => {
           const nube = await window.__nubeLeer();
           const r = operar(nube);
           if (accion.tipo !== "leer") await window.__nubeGuardar(nube);

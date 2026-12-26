@@ -169,7 +169,9 @@ test("una escritura transaccional externa actualiza la revisión sincronizada", 
 });
 
 test("el puntero remoto se mueve solo si conserva la revisión que cargó la sesión", () => {
-  assert.match(appSource, /\.eq\("snapshot_id", remoteHeadSnapshotId\)/);
+  // 26/12/2026: la revisión se fija a la vez que los datos; si otra pestaña publica a mitad, la escritura sigue partiendo de la suya.
+  assert.match(appSource, /async function saveNormalizedRemoteState\(payload\) \{\n[^\n]*partida = remoteHeadSnapshotId;/);
+  assert.match(appSource, /\.eq\("snapshot_id", partida\)/);
   assert.match(appSource, /if \(!headResult\.error && !headResult\.data\)/);
   assert.match(appSource, /error\.code = "REMOTE_WRITE_CONFLICT"/);
   assert.doesNotMatch(appSource, /\.upsert\(bundle\.sourceHead/);
@@ -195,4 +197,26 @@ test("app.js hidrata la cola con hydrateWhenIdle, no con hydrate() directo (bug 
   assert.match(appSource, /await queue\.hydrateWhenIdle\(\{ requestedRevision: pendingRevision, persistedRevision: 0 \}\);/);
   assert.doesNotMatch(appSource, /queue\.hydrate\(\{ requestedRevision: pendingRevision/);
   assert.doesNotMatch(appSource, /ensureRemoteSaveQueue\(\)\.hydrate\(\{ requestedRevision: revision/);
+});
+
+test("al vaciar la cola con una escritura en marcha, esa ya no cuenta: ni confirma ni bloquea lo siguiente", async () => {
+  const primera = deferred();
+  const vistas = [];
+  const queue = createRemoteSaveQueue({
+    capture: () => "datos",
+    write: async (payload, revision, vigente) => {
+      if (!vistas.length) { vistas.push("primera"); await primera.promise; vistas.push(vigente()); return; }
+      vistas.push(`segunda ${vigente()}`);
+    },
+  });
+  for (let i = 0; i < 3; i += 1) queue.request();
+  const vieja = queue.flush();
+  queue.reset();
+  queue.request();
+  const nueva = queue.flush();
+  primera.resolve();
+  await Promise.all([vieja, nueva]);
+  assert.deepEqual(vistas, ["primera", "segunda true", false]);
+  assert.equal(queue.snapshot().persistedRevision, 1);
+  assert.equal(queue.snapshot().pending, false);
 });

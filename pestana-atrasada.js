@@ -50,6 +50,8 @@ const pestana = {
   propias: new Set(), // lo que ha cambiado esta y aún no está en la nube
   cambios: 0, // cuántas veces ha cambiado algo esta pestaña
   novedades: 0, // cuántas veces se ha puesto al día
+  publicando: false, // hay una escritura en la nube ya preparada: la revisión de la que parte no se mueve
+  esperaTurno: 15000,
   pintar: false,
   recargar: false,
 };
@@ -250,12 +252,13 @@ function pestanaCabeceraVista() {
 }
 
 function pestanaCabeceraPuesta(texto) {
-  if (texto === pestana.cabecera || pestana.choque || !remoteHeadKnown) return;
+  if (texto === pestana.cabecera || pestana.choque || pestana.publicando || !remoteHeadKnown) return;
   pestana.cabecera = texto;
   const cabecera = pestanaJson(texto, "null");
   if (!cabecera?.snapshotId || cabecera.usuario !== remoteUser?.id || cabecera.snapshotId === remoteHeadSnapshotId) return;
   remoteHeadSnapshotId = cabecera.snapshotId;
   remoteHeadSettled = cabecera.asentada || null;
+  if (remoteSaveQueue?.snapshot().lastError?.code === "REMOTE_WRITE_CONFLICT") window.setTimeout(() => remoteSaveQueue?.flush()); // el choque era con lo que ya se ha cogido
 }
 
 /** Un estado puesto a propósito ya está guardado. `nube`: además es el de la nube, así que aquí no queda nada propio por subir. */
@@ -267,26 +270,51 @@ function pestanaSustituida(nube = false) {
   if (nube) { pestana.propias.clear(); pestanaCabeceraAnotar(); }
 }
 
-/** Las pestañas publican de una en una: cada una parte de lo que ha dejado la anterior. Si otra no suelta el turno, se sigue sin él: la nube rechaza dos a la vez. */
+/** Las pestañas publican de una en una: cada una parte de lo que ha dejado la anterior. Si otra no suelta el turno no se compite: lo pendiente se queda y se reintenta. */
 async function pestanaTurno(tarea) {
-  if (!navigator.locks?.request) return tarea();
+  if (!navigator.locks?.request) return tarea(); // sin turnos en este navegador: la nube solo acepta a quien parte de la última revisión
   const espera = new AbortController();
-  const limite = window.setTimeout(() => espera.abort(), 15000);
+  const limite = window.setTimeout(() => espera.abort(), pestana.esperaTurno);
   let dentro = false;
   try {
     return await navigator.locks.request("finanzas-casa-nube", { signal: espera.signal }, () => { dentro = true; window.clearTimeout(limite); return tarea(); });
   } catch (error) {
+    window.clearTimeout(limite);
     if (dentro) throw error;
-    return tarea();
+    if (espera.signal.aborted) throw Object.assign(new Error("Otra pestaña está sincronizando."), { code: "TURNO_OCUPADO", retryable: true });
+    return tarea(); // el navegador no permite usar turnos aquí
   }
 }
 
-/** Lo que hay que publicar ahora mismo, con lo de las demás pestañas. */
-function pestanaParaPublicar(payload) {
-  if (!pestanaPonerseAlDia()) return payload;
+/** De qué usuario, revisión y datos sale lo que se va a publicar. Si al tener el turno ya no es lo mismo, no vale. */
+const pestanaMarca = () => [remoteUser?.id, sourceStateKey(), remoteHeadSnapshotId, pestana.novedades, pestana.cambios].join("|");
+const pestanaCaptura = () => ({ payload: appStatePayload(), marca: pestanaMarca() });
+
+/** Lo que hay que publicar ahora mismo, con lo de las demás pestañas. Entre esto y la revisión de la que parte la escritura no puede pasar nada: va todo seguido. */
+function pestanaParaPublicar(captura) {
+  pestanaPonerseAlDia();
+  if (pestanaMarca() === captura.marca) return captura.payload;
   refreshCanonicalSnapshot("state-change");
   refreshCanonicalLedger("state-change");
   return appStatePayload();
+}
+
+/** Mientras se escribe en la nube, la revisión de partida no cambia. Si la rechaza porque otra pestaña publicó antes y aquí ya está lo suyo, se vuelve a componer. */
+async function pestanaPublicando(tarea) {
+  const partida = remoteHeadSnapshotId;
+  pestana.publicando = true;
+  try {
+    return await tarea();
+  } catch (error) {
+    pestana.publicando = false;
+    if (error?.code === "REMOTE_WRITE_CONFLICT") {
+      pestanaPonerseAlDia();
+      if (remoteHeadKnown && remoteHeadSnapshotId !== partida) error.retryable = true;
+    }
+    throw error;
+  } finally {
+    pestana.publicando = false;
+  }
 }
 
 function pestanaAMedias() {

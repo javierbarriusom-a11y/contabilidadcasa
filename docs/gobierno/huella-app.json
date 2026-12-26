@@ -436,6 +436,10 @@
     {
       "version": "20261226pestana2",
       "sha256": "755bc597271d15963554640446eb3c3446f1918ab76e7a66285dca5c8086dd09"
+    },
+    {
+      "version": "20261226turno",
+      "sha256": "952a490fb36d349b3a0badb9479e468ba3cfa8ef25e191b6d365970b1a49f581"
     }
   ]
 }
