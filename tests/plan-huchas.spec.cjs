@@ -90,6 +90,30 @@ for (const ancho of [390, 1440]) {
   });
 }
 
+for (const ancho of [390, 1440]) {
+  test(`si el foco pasa a otro campo antes de llegar a las huchas, tampoco se le quita, a ${ancho} px`, { tag: ancho === 390 ? ["@safari"] : [] }, async ({ page }) => {
+    const errores = await abrir(page, { ancho });
+    await page.evaluate(() => planHuchasVer());
+    await expect(page.locator(".plan-huchas h3")).toBeFocused();
+    const vueltas = await page.evaluate(async () => {
+      const campo = Object.assign(document.createElement("input"), { id: "elegido" });
+      document.body.append(campo);
+      let n = 0;
+      document.addEventListener("focusin", (e) => { if (e.target !== campo) n += 1; });
+      document.querySelector("[data-plan-huchas-gestionar]").focus();
+      n = 0;
+      planHuchasGestionar();
+      campo.focus({ preventScroll: true }); // en el mismo instante: la primera pasada es a los 60 ms
+      await new Promise((listo) => setTimeout(listo, 1500));
+      return n;
+    });
+    expect(vueltas, "nadie más toma el foco").toBe(0);
+    await expect(page.locator("#p2-goals h3")).toBeVisible();
+    await expect(page.locator("#elegido")).toBeFocused();
+    expect(errores).toEqual([]);
+  });
+}
+
 test("en un móvil lento, «Gestionar huchas» también llega a las huchas", async ({ page }) => {
   test.setTimeout(120000);
   await abrir(page);
@@ -111,3 +135,25 @@ test("una hucha con solo el mes, sin importe o cancelada lo dice", async ({ page
   await expect(filas.nth(1)).toContainText("sin importe");
   await expect(filas.nth(2)).toContainText("cancelada");
 });
+
+for (const ancho of [390, 1440]) {
+  test(`al llegar a las huchas, si el foco pasa al importe no se le quita, a ${ancho} px`, { tag: ancho === 390 ? ["@safari"] : [] }, async ({ page }) => {
+    // Sin tocar ni teclear: así mueven el foco un lector de pantalla o el relleno automático. Antes volvía al título y lo escrito se perdía.
+    const errores = await abrir(page, { ancho });
+    await page.locator("#estadoSemanaRoot").getByRole("button", { name: "Ver Huchas" }).click();
+    await page.locator(".plan-huchas").getByRole("button", { name: "Gestionar huchas" }).press("Enter");
+    const titulo = page.locator("#p2-goals h3");
+    await expect(titulo).toBeFocused();
+    const importe = page.locator('[data-goal-id="h1"] [name="amount"]');
+    const vueltas = await importe.evaluate(async (campo) => {
+      let n = 0;
+      document.querySelector("#p2-goals h3").addEventListener("focus", () => { n += 1; });
+      campo.focus({ preventScroll: true });
+      await new Promise((listo) => setTimeout(listo, 1500)); // diez pasadas de planHuchasIr
+      return n;
+    });
+    expect(vueltas, "el título no recupera el foco").toBe(0);
+    await expect(importe).toBeFocused();
+    expect(errores).toEqual([]);
+  });
+}

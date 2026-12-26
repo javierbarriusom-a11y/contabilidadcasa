@@ -650,7 +650,9 @@ function planHuchasGestionar() {
 
 /**
  * Lleva la vista y el foco al título de las huchas en cuanto esté pintado: en un móvil lento la pantalla tarda. Lo de encima puede crecer
- * después, así que se vuelve a colocar mientras el foco siga ahí y nadie haya tocado nada. Se rinde a los 15 segundos.
+ * después, así que se vuelve a colocar mientras el foco siga ahí y nadie haya tocado nada. Se rinde a los 15 segundos. Si el foco pasa a otro
+ * sitio sin tocar (lector de pantalla, relleno automático), tampoco se le quita, ni siquiera antes de llegar: solo se mueve desde el botón que
+ * lo ha pedido. Si un repintado se lleva el título, el foco cae en el documento y sí se recoloca.
  */
 function planHuchasIr(selector) {
   const vista = activeViewId;
@@ -658,6 +660,7 @@ function planHuchasIr(selector) {
   let quieto = 0;
   let arriba = null;
   let tocado = false;
+  const origen = document.activeElement;
   const alTocar = () => { tocado = true; };
   const gestos = ["pointerdown", "keydown", "wheel", "touchstart"];
   const acabar = () => gestos.forEach((gesto) => window.removeEventListener(gesto, alTocar, true));
@@ -665,6 +668,8 @@ function planHuchasIr(selector) {
   const paso = () => {
     if (tocado || activeViewId !== vista || Date.now() > limite) { acabar(); return; }
     const titulo = document.querySelector(selector);
+    const foco = document.activeElement;
+    if (foco && foco !== document.body && foco !== origen && foco !== titulo) { acabar(); return; }
     if (titulo?.getClientRects().length) {
       const ahora = Math.round(titulo.getBoundingClientRect().top + window.scrollY);
       quieto = ahora === arriba && document.activeElement === titulo ? quieto + 1 : 0;
