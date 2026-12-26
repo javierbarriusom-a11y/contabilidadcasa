@@ -125,6 +125,61 @@ test.describe("Se cumple", () => {
     await limpio.close();
   });
 
+  test("un almacén aparte que otra pestaña cambia mientras esta carga la nube no vuelve al valor de la nube", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const ponerDia = (p, dia) => p.evaluate((d) => storageSet(storageKey("charge-days"), JSON.stringify({ series: { "expense|ficticia": { day: d } } })), dia);
+    const dia = (texto) => JSON.parse(texto || "{}").series?.["expense|ficticia"]?.day ?? null;
+    const enEste = async (p) => dia(await p.evaluate(() => localStorage.getItem(storageKey("charge-days"))));
+    const enNube = () => dia(nube.tablas.finance_state_snapshots.find((s) => s.id === nube.tablas.finance_source_heads[0].snapshot_id).state.localStores["charge-days"]);
+    await ponerDia(page, 5);
+    await page.waitForTimeout(1200); // el guardado de los almacenes aparte espera 0,9 s
+    await enviar(page);
+    expect(enNube()).toBe(5);
+    const otra = await otraPestana(context);
+    await otra.evaluate(() => { window.__demora = new Promise((ok) => { window.__soltar = () => { window.__demora = null; ok(); }; }); });
+    await iniciarSesion(otra, { esperar: false });
+    await otra.waitForFunction(() => window.__retenidas?.includes("finance_source_heads"));
+    await ponerDia(page, 12);
+    await otra.evaluate(async () => { window.__soltar(); await window.__cargando; });
+    const trasCargar = await enEste(page);
+    await page.waitForTimeout(1200);
+    await enviar(page);
+    expect([trasCargar, await enEste(page), enNube()]).toEqual([12, 12, 12]);
+    await enviar(otra);
+    expect([await enEste(otra), enNube()]).toEqual([12, 12]);
+    await expect(dialogo(otra)).toBeHidden();
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeHidden();
+    expect([await enEste(otra), enNube(), await pendiente(otra)]).toEqual([12, 12, null]);
+  });
+
+  test("si además otro equipo ha cambiado ese almacén en la nube, no se elige solo: se pregunta y las dos versiones siguen ahí", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const guardarDia = (d) => storageSet(storageKey("charge-days"), JSON.stringify({ series: { "expense|ficticia": { day: d } } }));
+    const dia = (texto) => JSON.parse(texto || "{}").series?.["expense|ficticia"]?.day ?? null;
+    const enNube = () => dia(nube.tablas.finance_state_snapshots.find((s) => s.id === nube.tablas.finance_source_heads[0].snapshot_id).state.localStores["charge-days"]);
+    await page.evaluate(guardarDia, 20); // lo que publica el otro equipo
+    await page.waitForTimeout(1200);
+    await enviar(page);
+    await page.evaluate(() => localStorage.setItem(storageKey("charge-days"), JSON.stringify({ series: { "expense|ficticia": { day: 5 } } }))); // en este, lo de antes
+    const otra = await otraPestana(context);
+    await otra.evaluate(() => { window.__demora = new Promise((ok) => { window.__soltar = () => { window.__demora = null; ok(); }; }); });
+    await iniciarSesion(otra, { esperar: false });
+    await otra.waitForFunction(() => window.__retenidas?.includes("finance_source_heads"));
+    await page.evaluate(() => { window.clearTimeout(localStoreSyncTimer); localStorage.setItem(storageKey("charge-days"), JSON.stringify({ series: { "expense|ficticia": { day: 12 } } })); });
+    await otra.evaluate(async () => { window.__soltar(); await window.__cargando; });
+    await expect(dialogo(otra)).toBeVisible();
+    const local = () => otra.evaluate(() => localStorage.getItem(storageKey("charge-days")));
+    expect([dia(await local()), enNube()]).toEqual([12, 20]);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra), "al recargar se vuelve a preguntar").toBeVisible();
+    expect([dia(await local()), dia((await pendiente(otra)).payload.localStores["charge-days"]), enNube()]).toEqual([12, 12, 20]);
+  });
+
   test("la nube responde tarde mientras otra pestaña borra: se descarta la respuesta vieja, lo borrado no vuelve y no hay conflicto", async ({ page, context }) => {
     test.setTimeout(150000);
     const nube = await conNube(page, context, ["borrable"]);
@@ -424,7 +479,8 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await expect(dialogo(otra)).toBeVisible();
     await otra.locator("#recoveryResumeSync").click();
     await expect.poll(() => vigente(nube), { timeout: 45000 }).toEqual(["comun", "sin-sitio-una"]);
-    await expect.poll(() => otra.evaluate(() => ensureRemoteSaveQueue().snapshot().pending)).toBe(false);
+    // El acuse llega después de la cabecera, cuando acaban las tablas auxiliares: 4-5 s con la máquina cargada, siempre a la primera.
+    await expect.poll(() => otra.evaluate(() => { const q = ensureRemoteSaveQueue().snapshot(); return [q.pending, q.lastError]; }), { timeout: 20000 }).toEqual([false, null]);
     await reabrir(otra, true);
     await expect(dialogo(otra), "la segunda versión no se ha perdido, y no se impone sola").toBeVisible();
     expect(await enPendiente(otra)).toEqual(["comun", "sin-sitio-otra"]);

@@ -4723,13 +4723,17 @@ function refreshFromPersistedState() {
   E18Health?.recordDuration("state-refresh", performance.now() - started);
 }
 
+const almacenesClave = () => window.FinanceCanonicalSupabaseStore?.inputsKey({ localStores: backupLocalStoresPayload() });
+/** ¿Se ha pedido guardar algo aquí, o ha cambiado otra pestaña un almacén aparte, mientras llegaba la nube? */
+const cambiadoDuranteLaCarga = (alEmpezar, revisionAhora) => revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios) || alEmpezar.almacenes !== almacenesClave();
+
 async function loadRemoteStateOnce(desde = null) {
   if (!supabaseClient || !remoteUser) return;
   pestanaPonerseAlDia(); pestanaCabeceraVista();
   updateSyncUi("Cargando datos guardados en Supabase...", "cloud");
   const normalizedStore = window.FinanceCanonicalSupabaseStore;
   const pestanaAntes = { novedades: pestana.novedades, cambios: pestana.cambios };
-  const alEmpezar = desde || { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: nubeSinSesion?.datos || normalizedStore?.inputsKey(appStatePayload()) }; // sin sesión: desde lo que había antes del primer cambio (nube-sin-sesion.js)
+  const alEmpezar = desde || { almacenes: almacenesClave(), revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: nubeSinSesion?.datos || normalizedStore?.inputsKey(appStatePayload()) }; // sin sesión: desde lo que había antes del primer cambio (nube-sin-sesion.js)
   const [legacyResult, headResult, closuresResult] = await Promise.all([
     supabaseClient
       .from("finance_dashboard_states")
@@ -4806,7 +4810,7 @@ async function loadRemoteStateOnce(desde = null) {
 
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
-  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios); if (authoritative.state) nubeSinSesionResuelta(); // casi todo lo que la app anota sola al pintar no pide guardarse; lo que sí (nota diaria), fuera de inputsKey
+  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = cambiadoDuranteLaCarga(alEmpezar, revisionAhora); if (authoritative.state) nubeSinSesionResuelta(); // casi todo lo que la app anota sola al pintar no pide guardarse; lo que sí (nota diaria), fuera de inputsKey
   if (pedido && authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
     if (!durableResumeRecord && authoritative.cloudHead.known && alEmpezar.datos === normalizedStore?.inputsKey(authoritative.state)) {
       ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();

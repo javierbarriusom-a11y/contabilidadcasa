@@ -62,8 +62,8 @@ positivas.
 
 1. **G1, G3 y G6. Corregidos en #966**; se dan por cerrados cuando Codex lo compruebe. Ver abajo.
 2. **G2.** Escribir solo las claves cambiadas **no basta**: dos altas distintas comparten la clave `customPlanningRows`. Hay que juntar por identidad, con borrados.
-   Incluye los **almacenes que cada pantalla guarda aparte** (saldos de cierre, días de cargo): si otra pestaña los cambia mientras esta carga la nube, se pone encima el
-   valor de la nube. Ya pasaba antes; encontrado al leer el código, sin prueba todavía.
+   Los **almacenes que cada pantalla guarda aparte** (saldos de cierre, días de cargo), corregido durante la carga: si otra pestaña los cambiaba mientras llegaba la nube, volvía
+   el valor de la nube y se publicaba. Ahora cuenta como cambio hecho aquí; si la nube también lo ha cambiado, se pregunta.
    Si las dos pestañas cambian **la misma** partida de forma incompatible, se conservan las dos versiones y **decide el propietario** cómo se resuelve.
 3. **G4.** Restaurar todo o nada, como ya hace `importar-aparte.js` al importar, sin llevar una mezcla a la nube. Incluye **restaurar una versión de la nube**: `restoreCloudSnapshotTransaction` retira lo pendiente, sea
    de quien sea, antes de que la nube conteste; si la rechaza, se pierde. Probarlo con algo pendiente de otra pestaña que solo esté en la bandeja (Codex, 8096988443). El texto **requiere aprobación del propietario**.
