@@ -1430,7 +1430,7 @@ const ESTADO_PRINCIPAL = [
 // cuenta (al firmar un cierre, al guardar un escenario...). storageSet() avisa aquí y se agrupa en una
 // sola sincronización. No se dispara mientras se aplican los que llegan de la nube o de una copia.
 function scheduleLocalStoreSync() {
-  if (applyingLocalStores) return; if (globalThis.FinanceImportarAparte?.activa || reintentandoGuardados) return;
+  if (applyingLocalStores) return; if (globalThis.FinanceImportarAparte?.activa) { globalThis.FinanceImportarAparte.activa.subir = true; return; } if (reintentandoGuardados) return;
   window.clearTimeout(localStoreSyncTimer);
   localStoreSyncTimer = window.setTimeout(() => { localStoreSyncTimer = null; queueRemoteSave(); }, 900);
 }
@@ -1970,70 +1970,171 @@ function cloudRestoreErrorMessage(error) {
   return message;
 }
 
-async function restoreCloudSnapshotTransaction(envelope) {
-  const source = envelope.cloudRestore;
+// La restauración pedida a la nube, desde antes de pedirla hasta que también está aquí: si se pierde la respuesta, con esto se averigua si la aceptó.
+const restauracionClave = (id = durableOutboxId()) => `nube-restauracion:${id}`;
+const restauracionPedida = () => pestanaJson(guardadoEnDisco(restauracionClave()), "null") || null;
+
+async function cabezaDeLaNube() {
+  const { data, error } = await supabaseClient.from("finance_source_heads").select("snapshot_id").eq("source_key", sourceStateKey()).maybeSingle();
+  if (error) throw error;
+  return data?.snapshot_id || null;
+}
+
+/** Antes de subir nada: si la nube aceptó una restauración cuya respuesta se perdió, lo de aquí no se pone encima sin preguntar. Si no contesta, falla y se reintenta. */
+async function restauracionAclarada() {
+  const pedida = restauracionPedida();
+  if (!pedida) return;
+  const clave = restauracionClave(), cabeza = await cabezaDeLaNube();
+  if (cabeza === pedida.nueva && remoteHeadSnapshotId !== pedida.nueva) throw Object.assign(new Error("La nube ya tiene la versión restaurada."), { code: "REMOTE_WRITE_CONFLICT", retryable: false });
+  if (cabeza !== pedida.partida) window.localStorage.removeItem(clave);
+}
+
+/** Pide la restauración y devuelve la revisión nueva, solo si consta que la nube la aceptó. `sigue` lanza si ya no es lo que se confirmó; `alPedir`, justo antes de que ya no se pueda parar. */
+async function restoreCloudSnapshotTransaction(source, { sigue, mismaSesion, alPedir }) {
   if (!source || !supabaseClient || !remoteUser) throw new Error("La sesión remota ya no está disponible.");
   if (!remoteHeadKnown || remoteHeadSnapshotId !== source.expectedHeadSnapshotId) {
     const error = new Error("La revisión remota cambió desde la vista previa.");
     error.code = "40001";
     throw error;
   }
-  window.clearTimeout(remoteSaveTimer);
-  await ensureDurableOutbox().remove(durableOutboxId());
-  durableResumeRecord = durableResumida = null;
-  remoteSaveQueue?.reset();
-  const newSnapshotId = crypto.randomUUID();
-  const newSyncId = crypto.randomUUID();
-  const result = await supabaseClient.rpc("restore_finance_snapshot", {
+  const incierta = (causa) => new Error("No se ha podido confirmar si la nube ha restaurado la versión. Aquí no ha cambiado nada.", { cause: causa });
+  const clave = restauracionClave(), anterior = restauracionPedida();
+  if (anterior?.version === source.snapshotId && anterior.partida === source.expectedHeadSnapshotId) { // se repite la que quedó sin confirmar
+    const cabeza = await cabezaDeLaNube().catch((error) => { throw incierta(error); });
+    sigue();
+    if (cabeza === anterior.nueva) return anterior.nueva;
+  }
+  const pedida = { nueva: crypto.randomUUID(), version: source.snapshotId, partida: source.expectedHeadSnapshotId };
+  try { window.localStorage.setItem(clave, JSON.stringify(pedida)); } catch (error) { throw new globalThis.FinanceImportarAparte.NoGuardado(error, true); }
+  window.clearTimeout(remoteSaveTimer); // lo pendiente no se toca hasta que la nube conteste: si la rechaza, sigue su camino
+  alPedir();
+  const { error } = await supabaseClient.rpc("restore_finance_snapshot", {
     p_source_key: sourceStateKey(),
-    p_target_snapshot_id: source.snapshotId,
-    p_expected_head_snapshot_id: source.expectedHeadSnapshotId,
-    p_new_snapshot_id: newSnapshotId,
-    p_new_sync_id: newSyncId,
-  });
-  if (result.error) throw result.error;
+    p_target_snapshot_id: pedida.version,
+    p_expected_head_snapshot_id: pedida.partida,
+    p_new_snapshot_id: pedida.nueva,
+    p_new_sync_id: crypto.randomUUID(),
+  }).then((result) => result, (fallo) => ({ error: fallo }));
+  if (!error) return pedida.nueva;
+  if (/^(PGRST[1-9]\d\d|(?!08|57P)[0-9A-Z]{5})$/.test(error.code || "")) { window.localStorage.removeItem(clave); throw error; } // la base de datos ha dicho que no
+  if (mismaSesion() && await cabezaDeLaNube().catch(() => null) === pedida.nueva) return pedida.nueva;
+  throw incierta(error);
+}
+
+/** Lo que cambia al poner un estado entero, además de los datos que ya copia importar-aparte.js. */
+const RESTAURAR_TAMBIEN = {
+  canonicalSnapshot: [() => canonicalSnapshot, (v) => { canonicalSnapshot = v; }],
+  canonicalLedgerSnapshot: [() => canonicalLedgerSnapshot, (v) => { canonicalLedgerSnapshot = v; }],
+  canonicalEngineRuns: [() => canonicalEngineRuns, (v) => { canonicalEngineRuns = v; }],
+  canonicalScenarioResults: [() => canonicalScenarioResults, (v) => { canonicalScenarioResults = v; }],
+  canonicalDailyEngineRuns: [() => canonicalDailyEngineRuns, (v) => { canonicalDailyEngineRuns = v; }],
+  canonicalDecisionRun: [() => canonicalDecisionRun, (v) => { canonicalDecisionRun = v; }],
+  decisionWorkflow: [() => decisionWorkflow, (v) => { decisionWorkflow = v; }],
+  currentScenario: [() => currentScenario, (v) => { currentScenario = v; }],
+  sustituye: [() => pestana.sustituye, (v) => { pestana.sustituye = v; }],
+  firmas: [ // vaciarlas repinta los formularios: si no se restaura nada, lo que hay a medio escribir se queda
+    () => [selectorSignature, visualMonthSelectorSignature, visualAddSectionSignature, visualBulkEditorSignature, dataEntryMonthSignature, seriesEditorSignature, simulationSignature],
+    (v) => { [selectorSignature, visualMonthSelectorSignature, visualAddSectionSignature, visualBulkEditorSignature, dataEntryMonthSignature, seriesEditorSignature, simulationSignature] = v; },
+  ],
+};
+
+/** Pone un estado entero en la app y en el dispositivo. Se ejecuta sobre copias: o cabe todo o no cambia nada. */
+function restaurarEstado(payload) {
+  applyPersistedPayload(structuredClone(payload));
+  ensureCompleteFinancingSection();
+  repairFinancingSectionFromReference();
+  ensureVariableOperationalSection();
+  saveLocalSnapshot();
+  saveWorkbookOverride();
+}
+
+/** Los datos de aquí, con los almacenes aparte y lo que otra pestaña acabe de escribir en el dispositivo. Sin lo que la app recalcula sola. */
+function restaurarBase() {
+  pestanaPonerseAlDia();
+  const enDisco = [...(pestana.base || [])].map(([clave, { nombre }]) => pestanaNorma(nombre, pestanaJson(guardadoEnDisco(clave), "null")));
+  return JSON.stringify([nubeSinSesionClave(), enDisco, pestanaNorma("workbookData", pestanaJson(guardadoEnDisco(WORKBOOK_OVERRIDE_KEY), "null"))]);
+}
+
+/**
+ * La nube ya tiene la versión elegida y este dispositivo también: se parte de ella y se retira lo que esta pestaña tuviera pendiente. Lo de otra se queda, para que
+ * se pregunte. Devuelve si queda algo pendiente, sea de otra o porque no se ha podido retirar.
+ */
+async function restauradaDesdeLaNube(newSnapshotId, pendiente, id) {
+  const usuario = remoteUser.id;
   remoteHeadSnapshotId = newSnapshotId;
   remoteHeadKnown = true;
   remoteSaveQueue?.reset();
-  return { newSnapshotId, newSyncId };
+  window.localStorage.removeItem(restauracionClave(id));
+  const retomada = pendiente && durableResumida?.escritura && durableResumida.escritura === pendiente.escritura;
+  if (pendiente?.pestana === PESTANA_ID || retomada) await ensureDurableOutbox().remove(id, Infinity, pendiente);
+  const queda = await ensureDurableOutbox().get(id);
+  if (remoteUser?.id === usuario) durableResumeRecord = durableResumida = null;
+  return Boolean(queda);
 }
 
+let restaurando = false;
 async function confirmStateRestore() {
-  if (!pendingStateRestore) return;
-  const validation = window.FinanceStateContract?.validateBackupEnvelope(pendingStateRestore);
+  if (!pendingStateRestore || restaurando) return;
+  const elegida = pendingStateRestore; // lo confirmado: si después se elige otra copia, se cancela o cambia la sesión, esto no pasa a ser otra cosa
+  const validation = window.FinanceStateContract?.validateBackupEnvelope(elegida);
   if (!validation?.valid) {
     setStateBackupStatus("Copia rechazada", validation?.errors?.join(" ") || "La copia ya no es válida.", "danger");
     return;
   }
-  const cloudRestore = Boolean(pendingStateRestore.cloudRestore);
+  const { payload, cloudRestore } = elegida;
+  const usuario = remoteUser?.id, id = durableOutboxId();
+  const mismaSesion = () => remoteUser?.id === usuario && durableOutboxId() === id;
+  const restaurar = () => restaurarEstado(payload);
+  const aparte = globalThis.FinanceImportarAparte;
+  let enLaNube = null, queda = false, base = "";
+  const mandos = ["cancelStateRestore", "prepareCloudRestore", "previewCloudRestore", "stateBackupFile"].map(qs);
   const confirmButton = qs("confirmStateRestore");
-  confirmButton.disabled = true;
+  const sigue = () => {
+    if (pendingStateRestore !== elegida) throw Object.assign(new Error("Se ha cancelado o elegido otra."), { name: "Sustituida" });
+    if (!mismaSesion()) throw new Error("La sesión remota ya no está disponible.");
+  };
+  restaurando = confirmButton.disabled = true;
   try {
+    let pendiente = null;
     if (cloudRestore) {
       setStateBackupStatus("Restaurando en Supabase", "Creando una versión nueva y moviendo el puntero activo de forma transaccional...");
-      await restoreCloudSnapshotTransaction(pendingStateRestore);
+      pendiente = await ensureDurableOutbox().get(id);
+      sigue();
+      aparte.ensayar(restaurar, { tambien: RESTAURAR_TAMBIEN }); // si aquí no cabe, a la nube no se le pide nada
+      base = restaurarBase();
+      enLaNube = await restoreCloudSnapshotTransaction(cloudRestore, { sigue, mismaSesion, alPedir: () => mandos.forEach((mando) => { if (mando) mando.disabled = true; }) });
     }
-    applyPersistedPayload(pendingStateRestore.payload);
-    ensureCompleteFinancingSection();
-    repairFinancingSectionFromReference();
-    ensureVariableOperationalSection();
-    saveLocalSnapshot();
-    saveWorkbookOverride();
-    if (!cloudRestore) queueRemoteSave();
+    const comprobar = () => {
+      if (!mismaSesion()) throw new Error("La versión ya es la vigente en la nube, pero la sesión ha cambiado. Aquí no se ha tocado nada.");
+      if (restaurarBase() !== base) throw new Error("Tus datos han cambiado mientras la nube restauraba la versión. En la nube ya es la vigente; aquí siguen los tuyos.");
+    };
+    aparte.importar(restaurar, { tambien: RESTAURAR_TAMBIEN, subir: !cloudRestore, comprobar: cloudRestore ? comprobar : null });
+    saveLocalSnapshot(); // lo mismo que ya está guardado: las demás pestañas y esta parten de aquí
+    if (cloudRestore) queda = await restauradaDesdeLaNube(enLaNube, pendiente, id); else queueRemoteSave();
     refreshFromPersistedState();
+    if (pendingStateRestore !== elegida) return; // hay otra vista previa a la vista: es suya
     setStateBackupStatus(
-      "Restauración completada",
-      `${cloudRestore ? "Supabase conserva la versión elegida como una revisión nueva; el historial anterior sigue intacto. " : ""}El estado validado ya está activo y todas las secciones se han recalculado.${stateBackupSummaryMarkup(validation.summary)}`,
-      "success",
+      queda ? "Versión restaurada, con un cambio pendiente" : "Restauración completada",
+      `${cloudRestore ? "Supabase conserva la versión elegida como una revisión nueva; el historial anterior sigue intacto. " : ""}${queda ? "Queda un cambio anterior sin subir: se te preguntará por él al volver a abrir la app. " : ""}El estado validado ya está activo y todas las secciones se han recalculado.${stateBackupSummaryMarkup(validation.summary)}`,
+      queda ? "warning" : "success",
     );
     pendingStateRestore = null;
     qs("stateBackupFile").value = "";
     qs("confirmStateRestore").hidden = true;
     qs("cancelStateRestore").hidden = true;
   } catch (error) {
-    setStateBackupStatus("No se completó la restauración", cloudRestoreErrorMessage(error), "danger");
+    if (error.name !== "Sustituida") { // cancelada a tiempo, o con otra a la vista: no hay nada que contar
+      if (error.cause) console.error(error.cause);
+      const noCabe = !enLaNube && error.name === "NoGuardado" && error.revertido && /quota/i.test(error.cause?.name || ""); // solo si consta que es el sitio y que todo sigue como estaba
+      const mensaje = noCabe ? "No cabe en este dispositivo. Sigues con los datos anteriores. Libera espacio y vuelve a intentarlo."
+        : !enLaNube || error.name !== "NoGuardado" ? cloudRestoreErrorMessage(error)
+        : `La versión ya es la vigente en la nube, pero no se pudo guardar en este dispositivo${error.revertido ? ": aquí siguen los datos de antes" : " ni comprobar cómo ha quedado"}.`;
+      setStateBackupStatus(noCabe ? "No se ha restaurado la copia" : "No se completó la restauración", mensaje, "danger");
+    }
+    if (cloudRestore && mismaSesion() && remoteSaveQueue?.snapshot().pending) remoteSaveTimer = window.setTimeout(flushQueuedRemoteSave, 4000); // lo que esperaba sigue su camino
   } finally {
-    confirmButton.disabled = false;
+    restaurando = confirmButton.disabled = false;
+    mandos.forEach((mando) => { if (mando) mando.disabled = false; });
   }
 }
 
@@ -2250,7 +2351,7 @@ function saveLocalSnapshot() {
   if (canonicalDailyEngineRuns) storageSet(storageKey(CANONICAL_DAILY_ENGINE_KEY), JSON.stringify(compactCanonicalDailyRuns()));
   if (canonicalDecisionRun) storageSet(storageKey(CANONICAL_DECISIONS_KEY), JSON.stringify(compactCanonicalDecisionRun(canonicalDecisionRun)));
   if (decisionWorkflow) storageSet(storageKey(DECISION_WORKFLOW_KEY), JSON.stringify(decisionWorkflow));
-  if (guardadosFallidos.size) reintentarGuardados();
+  if (guardadosFallidos.size && !globalThis.FinanceImportarAparte?.activa) reintentarGuardados(); // lo preparado aparte ya incluye lo que no cupo: reintentarlo pondría encima lo viejo
   if (guardadosFallidos.size) lastLocalSaveAt = guardadoAntes; // no se ha guardado todo: la hora sigue siendo la de la última vez que sí
   pestanaSustituida();
 }
@@ -4036,6 +4137,7 @@ function ensureRemoteSaveQueue() {
   remoteSaveQueue = factory({
     capture: pestanaCaptura,
     write: (captura, revision, vigente) => pestanaTurno(async () => {
+      await restauracionAclarada();
       if (!vigente()) return null; // se cambió de usuario o se eligió otra versión mientras esperaba
       const payload = pestanaParaPublicar(captura);
       const result = await pestanaPublicando(() => persistRemotePayload(payload));

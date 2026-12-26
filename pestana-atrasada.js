@@ -448,7 +448,7 @@ async function pestanaPreguntaVieja(context) {
 
 /** Un estado puesto a propósito ya está guardado. `nube`: además es el de la nube, así que aquí no queda nada propio por subir. */
 function pestanaSustituida(nube = false) {
-  if (!pestana.sustituye && !nube) return;
+  if ((!pestana.sustituye && !nube) || globalThis.FinanceImportarAparte?.activa) return; // preparado aparte: aún no se ha guardado nada
   pestana.sustituye = false;
   pestana.choque = false;
   pestanaCabeceraVista();
