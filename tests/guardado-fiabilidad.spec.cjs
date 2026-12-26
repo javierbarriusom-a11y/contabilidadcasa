@@ -1200,6 +1200,22 @@ test.describe("Restaurar: todo o nada", () => {
     expect(await ids(page)).toEqual(["comun"]);
   });
 
+  test("G4 · si el sitio se acaba después de que la nube acepte, aquí no se mezcla nada, se dice y se pregunta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    const sobre = await sobreNube(page, primera);
+    await conRestaurar(page);
+    await page.evaluate(() => { window.__antesDeResponder = async () => { const original = Storage.prototype.setItem; Storage.prototype.setItem = function lleno(k, v) { if (k === storageKey("customPlanningRows") && !v.includes("segunda")) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); }; }; });
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("ya es la vigente en la nube, pero no se pudo guardar en este dispositivo: aquí siguen los datos de antes");
+    expect([await ids(page), await enDisco(page), vigente(nube)]).toEqual([["comun", "segunda"], ["comun", "segunda"], ["comun"]]);
+    await anadir(page, fila("despues"));
+    await enviar(page);
+    expect(vigente(nube), "lo de aquí no se pone encima sin preguntar").toEqual(["comun"]);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
+  });
+
   test("G4 · un cambio hecho mientras la nube restaura no se pisa: queda aquí y se pregunta", async ({ page, context }) => {
     test.setTimeout(150000);
     const { nube, primera } = await conDosRevisiones(page, context);

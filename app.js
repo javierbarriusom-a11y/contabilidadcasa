@@ -2064,8 +2064,9 @@ async function confirmStateRestore() {
     qs("cancelStateRestore").hidden = true;
   } catch (error) {
     if (error.cause) console.error(error.cause);
-    const enNube = enLaNube && error.name === "NoGuardado" ? " En la nube ya es la vigente." : "";
-    setStateBackupStatus("No se completó la restauración", `${cloudRestoreErrorMessage(error)}${enNube}`, "danger");
+    const mensaje = !enLaNube || error.name !== "NoGuardado" ? cloudRestoreErrorMessage(error)
+      : `La versión ya es la vigente en la nube, pero no se pudo guardar en este dispositivo${error.revertido ? ": aquí siguen los datos de antes" : " ni comprobar cómo ha quedado"}.`;
+    setStateBackupStatus("No se completó la restauración", mensaje, "danger");
     if (cloudRestore && remoteSaveQueue?.snapshot().pending) remoteSaveTimer = window.setTimeout(flushQueuedRemoteSave, 4000); // lo que esperaba sigue su camino
   } finally {
     confirmButton.disabled = false;
