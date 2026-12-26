@@ -4723,13 +4723,24 @@ function refreshFromPersistedState() {
   E18Health?.recordDuration("state-refresh", performance.now() - started);
 }
 
+const almacenesClave = () => window.FinanceCanonicalSupabaseStore?.inputsKey({ localStores: backupLocalStoresPayload() });
+/** ¿Se ha pedido guardar algo aquí, o ha cambiado otra pestaña un almacén aparte, mientras llegaba la nube? */
+const cambiadoDuranteLaCarga = (alEmpezar, revisionAhora) => revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios) || alEmpezar.almacenes !== almacenesClave();
+
+/** Si la nube ya tiene justo lo pendiente (se cerró antes de llegar el acuse), no hay nada que preguntar: se retira. Con solo la marca, lo pendiente es lo del dispositivo. */
+async function pendienteYaEnLaNube({ state: enLaNube, cloudHead }) {
+  const record = durableResumeRecord, clave = window.FinanceCanonicalSupabaseStore?.inputsKey;
+  if (!record || !enLaNube || !cloudHead.known || (!record.payload && record.sinDisco) || clave(record.payload || appStatePayload()) !== clave(enLaNube)) return false;
+  return ["retirada", "marca"].includes(await ensureDurableOutbox().remove(durableOutboxId(), Infinity, record));
+}
+
 async function loadRemoteStateOnce(desde = null) {
   if (!supabaseClient || !remoteUser) return;
   pestanaPonerseAlDia(); pestanaCabeceraVista();
   updateSyncUi("Cargando datos guardados en Supabase...", "cloud");
   const normalizedStore = window.FinanceCanonicalSupabaseStore;
   const pestanaAntes = { novedades: pestana.novedades, cambios: pestana.cambios };
-  const alEmpezar = desde || { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: nubeSinSesion?.datos || normalizedStore?.inputsKey(appStatePayload()) }; // sin sesión: desde lo que había antes del primer cambio (nube-sin-sesion.js)
+  const alEmpezar = desde || { almacenes: almacenesClave(), revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: nubeSinSesion?.datos || normalizedStore?.inputsKey(appStatePayload()) }; // sin sesión: desde lo que había antes del primer cambio (nube-sin-sesion.js)
   const [legacyResult, headResult, closuresResult] = await Promise.all([
     supabaseClient
       .from("finance_dashboard_states")
@@ -4806,7 +4817,7 @@ async function loadRemoteStateOnce(desde = null) {
 
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
-  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios); if (authoritative.state) nubeSinSesionResuelta(); // casi todo lo que la app anota sola al pintar no pide guardarse; lo que sí (nota diaria), fuera de inputsKey
+  const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = cambiadoDuranteLaCarga(alEmpezar, revisionAhora); if (authoritative.state) nubeSinSesionResuelta(); // casi todo lo que la app anota sola al pintar no pide guardarse; lo que sí (nota diaria), fuera de inputsKey
   if (pedido && authoritative.state && alEmpezar.datos !== normalizedStore?.inputsKey(appStatePayload())) {
     if (!durableResumeRecord && authoritative.cloudHead.known && alEmpezar.datos === normalizedStore?.inputsKey(authoritative.state)) {
       ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();
@@ -4814,9 +4825,7 @@ async function loadRemoteStateOnce(desde = null) {
     if (!durableResumeRecord) cabecera.conflict = true;
     if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) { durableResumida = durableResumeRecord; durableResumeRecord = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId); }
   }
-  // La nube ya tiene justo lo pendiente (se cerró o se abrió otra pestaña antes de llegar el acuse): no son dos versiones.
-  if (durableResumeRecord?.payload && cabecera.conflict && authoritative.state && authoritative.cloudHead.known && normalizedStore.inputsKey(durableResumeRecord.payload) === normalizedStore.inputsKey(authoritative.state)
-    && await ensureDurableOutbox().remove(durableOutboxId(), Infinity, durableResumeRecord) === "retirada" && await readDurableRemoteSave()) return loadRemoteStateOnce(alEmpezar); // había otra detrás
+  if (await pendienteYaEnLaNube(authoritative) && await readDurableRemoteSave()) return loadRemoteStateOnce(alEmpezar); // había otra detrás
   if (durableResumeRecord) {
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
     if (cabecera.conflict) {

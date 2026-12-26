@@ -1,13 +1,13 @@
 # Fiabilidad del guardado · matriz de cobertura (26/12/2026)
 
 P1 de Codex ([#854, 8091641477](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8091641477)). Base: `main` `bdaa7e756cf3569f63efa88daea65e40d90dc98f`.
-Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasada.js`; G2, G4 y G5 siguen abiertos.
+Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasada.js`; G2, corregido en parte; G4 y G5 siguen abiertos.
 
 ## Respuesta corta
 
 - **Lo que añadió #960 funciona.** Un cambio que no cabe se avisa, se copia y se reintenta, y tras recargar no se pierde ni se duplica lo guardado.
 - **El riesgo más grave era otro: dos pestañas abiertas a la vez.** La que se quedaba atrás guardaba el estado entero al abrir Hoy, sin que nadie tocara nada, y
-  pisaba lo que había hecho la otra. Ya no: se pone al día sola. Queda un caso, G2: que las dos cambien la misma lista antes de leerse.
+  pisaba lo que había hecho la otra. Ya no: se pone al día sola. Queda un caso, G2-b: que las dos cambien el mismo elemento antes de leerse.
 - **Dos mensajes afirman lo contrario de lo que ha pasado:** «Restauración completada» y «guardados en este equipo» o «a salvo», sin haber guardado.
 
 `guardado-atomico.js` sigue siendo un prototipo que la app no carga. Sus pruebas no protegen nada en producción.
@@ -42,14 +42,14 @@ Ninguna pestaña escuchaba los cambios de las demás. La cola de envío guarda u
 | Falla una escritura al importar | `importar-todo-o-nada.spec`, `importar-aparte.spec` | Todo o nada. Ya existía |
 | Falla una escritura al **restaurar** | `guardado-fiabilidad.spec` | **G4**. No había prueba |
 | Mensajes de estado cuando no se ha guardado | `guardado-fiabilidad.spec` | **G5**. No había prueba |
-| Reintento sin pisar otra pestaña | `guardado-fallido.spec` | Se cumple en los almacenes propios; en el estado principal queda **G2** |
+| Reintento sin pisar otra pestaña | `guardado-fallido.spec` | Se cumple en los almacenes propios; en el estado principal queda **G2-b** |
 | Con sesión, sin sitio y sin red, y reabrir | `guardado-fiabilidad.spec` | La cola lo conserva y lo publica una vez. **Nueva** |
 | Falla la cola de envío (IndexedDB) | `guardado-fiabilidad.spec` | Se recupera del dispositivo, se publica una vez y no se vuelve a ofrecer. **Nueva** |
 | Fallan los dos a la vez | `guardado-fiabilidad.spec` | Se pierde, como es inevitable, pero el estado dice «a salvo»: **G5** |
 | Copia con el aviso puesto, restaurada sin red en un perfil limpio, al céntimo | `guardado-fiabilidad.spec` | Se cumple. **Nueva** |
 | Nube: dos equipos, sesión caducada, copias dañadas | `nube-dos-versiones.spec` | Se cumple. Ya existía |
 | Nube lenta mientras otra pestaña borra | `guardado-fiabilidad.spec` | Se cumple: la respuesta vieja se descarta y se vuelve a pedir. **Nueva** |
-| Dos pestañas abiertas a la vez | `guardado-fiabilidad.spec` | Se cumple, con y sin sesión, sin red y al volver la red. Queda **G2**. **Nuevas** |
+| Dos pestañas abiertas a la vez | `guardado-fiabilidad.spec` | Se cumple, con y sin sesión, sin red y al volver la red. Queda **G2-b**. **Nuevas** |
 | Algo a medio escribir cuando otra pestaña guarda | `guardado-fiabilidad.spec` | Se conservan el texto, el foco y la partida que se está cambiando. **Nueva** |
 
 `docs/ALMACENAMIENTO_LLENO_DIAGNOSTICO.md` es anterior a #960: su propuesta 1 está hecha en parte (hay aviso, pero el mensaje de estado no cambió: G5) y la 3 está hecha
@@ -61,13 +61,13 @@ para los datos del hogar.
 positivas.
 
 1. **G1, G3 y G6. Corregidos en #966**; se dan por cerrados cuando Codex lo compruebe. Ver abajo.
-2. **G2.** Escribir solo las claves cambiadas **no basta**: dos altas distintas comparten la clave `customPlanningRows`. Hay que juntar por identidad, con borrados.
-   Incluye los **almacenes que cada pantalla guarda aparte** (saldos de cierre, días de cargo): si otra pestaña los cambia mientras esta carga la nube, se pone encima el
-   valor de la nube. Ya pasaba antes; encontrado al leer el código, sin prueba todavía.
-   Si las dos pestañas cambian **la misma** partida de forma incompatible, se conservan las dos versiones y **decide el propietario** cómo se resuelve.
+2. **G2, parte a. Corregida**, pendiente de Codex. Si dos pestañas cambian elementos **distintos** de la misma lista, quedan todos. Ver abajo.
+   **G2, parte b. Abierta.** Si cambian **el mismo** elemento, no se mezclan ni se elige por el propietario: hace falta una pantalla para comparar las dos versiones, con su aprobación.
+   Hasta entonces, como antes: sin sesión queda la última; con sesión, la nube no se pisa y se pregunta.
 3. **G4.** Restaurar todo o nada, como ya hace `importar-aparte.js` al importar, sin llevar una mezcla a la nube. Incluye **restaurar una versión de la nube**: `restoreCloudSnapshotTransaction` retira lo pendiente, sea
    de quien sea, antes de que la nube conteste; si la rechaza, se pierde. Probarlo con algo pendiente de otra pestaña que solo esté en la bandeja (Codex, 8096988443). El texto **requiere aprobación del propietario**.
-4. **G5.** Un solo mensaje de estado, acorde con lo guardado de verdad. El texto **requiere aprobación del propietario**.
+4. **G5.** Un solo mensaje de estado, acorde con lo guardado de verdad. Incluye el riesgo de **cerrar la pestaña con el dispositivo lleno antes de que la bandeja confirme**: hasta entonces el
+   mensaje no puede decir que el cambio está a salvo (Codex, 8099389963). El texto **requiere aprobación del propietario**.
 
 **No recomiendo** activar `guardado-atomico.js` para esto: solo protege a quien lo usa, exige esperar antes de leer al arrancar y no resuelve una pestaña atrasada.
 
@@ -98,6 +98,23 @@ positivas.
 - **Lo pendiente que la nube ya tiene no es otra versión**: se retira sin preguntar.
 - **La revisión compartida no retrocede** cuando un acuse llega después de que otra pestaña haya apuntado una posterior.
 
+- **Si las dos han cambiado la misma lista, se juntan por identidad** a partir de lo que cada una leyó: altas, bajas y cambios de elementos distintos.
+  - *Se junta:* partidas propias (`id` y mes, la misma identidad con la que el estado canónico quita repetidos; el tipo no las distingue), proyectos, registro de decisiones, reales, cambios de partidas, nombres,
+    clasificación de movimientos y presupuesto por partida.
+  - *No se junta:* saldos (el importe y su fecha van a la par), deuda, cierres, presupuestos y flujo de decisiones. Tampoco una lista reordenada, con elementos repetidos o sin
+    identidad. Dos altas de la misma liquidación o del mismo cierre tendrían `id` distintos y contarían doble.
+  - *Cada elemento es indivisible:* el importe de una y el mes de la otra darían una partida que nadie ha escrito.
+  - *Mover una partida* es quitarla de un mes y ponerla en otro. Si la otra pestaña también ha tocado esa serie, la serie entera es un choque: si no, saldría dos veces. Lo mismo si
+    una la quita entera, o le quita un mes, y la otra le pone otro.
+  - *Una lista con orden* (proyectos, decisiones) no se junta si cualquiera de las dos la ha reordenado. En las partidas el orden lo pone el estado canónico.
+  - *Cruces entre listas:* quitar una partida en una y ponerle en la otra un real, un ajuste, un nombre o una clasificación es un choque. Con sesión se pregunta. Sin sesión se conservan
+    las dos cosas y el real queda sin partida, como hasta ahora. No cubre una serie del libro ocultada por su nombre.
+  - *Una importación entra entera.* Si la otra pestaña ha importado, lo de aquí se pone encima; solo un mismo dato cambiado en las dos es un choque. Antes, anotar un real en la pestaña
+    atrasada borraba todos los importados y dejaba el lote como hecho. Con una importación a medias aquí no se junta nada. Antes de importar, la pestaña se pone al día.
+- **Los almacenes que cada pantalla guarda aparte** (saldos de cierre, días de cargo) ya no vuelven al valor de la nube si otra pestaña los cambia durante la carga. Si la nube
+  también lo ha cambiado, se pregunta.
+- **Una marca sin contenido no pregunta si los datos ya son los de la nube.** Pasaba al recargar justo cuando empezaba un guardado automático.
+
 **Al publicarlo:** una pestaña que siga abierta con la versión anterior conserva el defecto hasta que se recargue, y una nueva puede coger lo que ella pise.
 **Sin cubrir:** los almacenes que cada pantalla guarda aparte (fiscal, nombres de movimientos) ya se leían del dispositivo al usarlos; otra pestaña abierta los
 enseña al repintar, no al momento.
@@ -125,6 +142,7 @@ En las ocho, una sola copia nueva y la cola en 3 de 3. La prueba espera ahora el
 - Cerrar un mes y restaurar una versión de la nube publican por su cuenta, sin turno: los protege la comprobación de revisión de la nube.
 - Con el dispositivo lleno, un cambio tarda un instante en llegar a la bandeja. Si la pestaña se cierra justo en ese momento, se pierde. En ese caso ya está a la vista el
   aviso de que no cabe.
+- Lo que escribe una pestaña tarda unos milisegundos en verse en otra (medido: hasta 3). Si las dos guardan dentro de ese hueco, queda la última.
 - Sin ensayar: apagón o cierre forzado a mitad de una escritura, y restaurar una copia con la sesión iniciada.
 
 ## Cómo repetirlo
