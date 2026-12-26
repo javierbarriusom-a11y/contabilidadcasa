@@ -57,3 +57,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     expect(errores).toEqual([]);
   });
 }
+
+test("un día a más de 12 meses no ofrece el salto: la Agenda no llega", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page, "/index.html#plan");
+  await page.getByRole("button", { name: /Hasta 20/ }).first().click();
+  await page.evaluate(() => { const p = previsionV2Ultimo.puntos; previsionV2Dia = { date: p[p.length - 1].date, fijado: true }; previsionV2PintaDia(); });
+  await expect(page.locator("#planPrevisionV2 .prev-v2-dia")).toBeVisible();
+  await expect(page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]")).toHaveCount(0);
+});

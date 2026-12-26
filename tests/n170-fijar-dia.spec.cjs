@@ -165,3 +165,21 @@ test("con dos cajas a la vista en un dispositivo lento, la pantalla deja de repi
   await expect(aplicar).toHaveText("Sí, aplicar aunque baje del suelo");
   await expect(cola).not.toHaveText(/Sí, confirmar/);
 });
+
+test("en una partida que se repite, el foco va a la línea abierta también al confirmar en rojo", async ({ page }) => {
+  test.setTimeout(150000);
+  await page.goto("/index.html#plan");
+  await page.locator('[data-plan-tab="agenda"]').click();
+  await page.locator('[data-prevision-v2-agenda-dias="365"]').click();
+  const item = page.locator(".prev-v2-agenda-item", { hasText: "Vivienda" }).nth(2);
+  await item.locator(".prev-v2-agenda-linea").click();
+  await item.locator("[data-agenda-fijar] > summary").click();
+  await item.locator("[data-agenda-fijar-dia]").fill("9");
+  await item.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  const aplicar = item.locator("[data-prevision-v2-dia-aplicar]");
+  await expect(aplicar).toBeFocused();
+  await page.evaluate(() => { const v = globalThis.previsionV2VistaPrevia; globalThis.previsionV2VistaPrevia = (...d) => ({ ...v(...d), estado: "malo" }); });
+  await aplicar.press("Enter");
+  await expect(aplicar).toHaveText("Sí, aplicar aunque baje del suelo");
+  await expect(aplicar).toBeFocused();
+});

@@ -232,14 +232,20 @@
    * del día que la previsión usa hoy (el día del mes, con la vuelta de fin de mes). Es una LECTURA APROXIMADA de la fiabilidad de la
    * fecha, no el acierto histórico de la previsión: no se guardan las fechas que la previsión dio en el pasado, así que se compara con
    * la fecha de ahora. Con menos de dos reales no se dice nada (nunca un porcentaje con tres datos). Pura.
+   * Compara el día del MES: solo juzga lo que cae una vez al mes en meses seguidos (26/12/2026); en un semestral o con varios cargos en un
+   * mes engañaría. Un real del 31 vale como último día si el mes previsto es más corto.
    */
   function fiabilidad(item, reales, options) {
     const tolerancia = Math.max(0, Number((options || {}).tolerancia ?? 2));
     const lista = Array.isArray(reales) ? reales : [];
-    const previsto = Number(text(item && item.date).slice(8, 10));
-    if (lista.length < 2 || !previsto) return { juzga: false, n: lista.length, cerca: 0, texto: "", nivel: "sin" };
+    const fecha = text(item && item.date);
+    const previsto = Number(fecha.slice(8, 10));
+    const meses = lista.map((r) => Number(text(r.date).slice(0, 4)) * 12 + Number(text(r.date).slice(5, 7))).sort((a, b) => a - b);
+    const mensual = meses.every((mes, i) => i === 0 || mes - meses[i - 1] === 1);
+    if (lista.length < 2 || !previsto || !mensual) return { juzga: false, n: lista.length, cerca: 0, texto: "", nivel: "sin" };
     const distancia = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 30 - d); };
-    const cerca = lista.filter((r) => distancia(Number(text(r.date).slice(8, 10)), previsto) <= tolerancia).length;
+    const ultimo = new Date(Date.UTC(Number(fecha.slice(0, 4)), Number(fecha.slice(5, 7)), 0)).getUTCDate();
+    const cerca = lista.filter((r) => distancia(Math.min(ultimo, Number(text(r.date).slice(8, 10))), previsto) <= tolerancia).length;
     const nivel = cerca === lista.length ? "alta" : cerca * 2 >= lista.length ? "media" : "baja";
     return { juzga: true, n: lista.length, cerca, texto: `${cerca} de ${lista.length}`, nivel };
   }

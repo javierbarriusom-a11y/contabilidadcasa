@@ -2703,6 +2703,9 @@ function previsionV2ContrasteTabla(rows, caption, refLabel) {
 /** N55: «Usar el día N» de un cargo que la previsión cuenta tarde. Es el día de cargo de siempre (WP-08): se cambia en Plan › Partidas. */
 let previsionV2DiaPendiente = null; // N128: { key, dia, antes, label, origen }; en ¿Me fío?, solo con ?v3=1; desde la Agenda, siempre
 
+// Una partida se repite cada mes en la Agenda y su caja se pinta en cada línea: el foco va siempre a la que está abierta.
+const PREVISION_V2_AGENDA_ABIERTA = '[data-prevision-v2-agenda-item][aria-expanded="true"] ~ div';
+
 function previsionV2CargoDiaVistaHtml(origen = "contraste") {
   const p = previsionV2DiaPendiente;
   if (!p || !(previsionV2V3() || p.origen === "agenda")) return "";
@@ -2733,7 +2736,7 @@ function previsionV2ContrasteClick(event) {
         const tituloId = p.origen === "agenda" ? "prevV2AgendaTitulo" : "prevV2ContrasteTitulo"; // el aviso y el foco, donde se pidió: están en pestañas distintas
         if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia([], isoLocalDate(new Date()), { sincrono: true, dias: [[p.key, p.dia]], siempre: p.origen === "agenda" }).estado, p.origen === "agenda")) {
           previsionV2Render();
-          qs("planPrevisionV2")?.querySelector("[data-prevision-v2-dia-aplicar]")?.focus?.();
+          qs("planPrevisionV2")?.querySelector(`${p.origen === "agenda" ? PREVISION_V2_AGENDA_ABIERTA : ""} [data-prevision-v2-dia-aplicar]`)?.focus?.();
           return true;
         }
         previsionV2Peligro().reiniciar();
@@ -2749,7 +2752,7 @@ function previsionV2ContrasteClick(event) {
       }
       const enAgenda = Boolean(cancelar?.closest("[data-agenda-fijar]"));
       previsionV2Render();
-      const foco = qs("planPrevisionV2")?.querySelector(enAgenda ? '[data-prevision-v2-agenda-item][aria-expanded="true"] ~ div [data-agenda-fijar] > summary' : ".prev-v2-dia-cambio button") || (enAgenda && qs("prevV2AgendaTitulo")) || qs("prevV2ContrasteTitulo");
+      const foco = qs("planPrevisionV2")?.querySelector(enAgenda ? `${PREVISION_V2_AGENDA_ABIERTA} [data-agenda-fijar] > summary` : ".prev-v2-dia-cambio button") || (enAgenda && qs("prevV2AgendaTitulo")) || qs("prevV2ContrasteTitulo");
       foco?.setAttribute?.("tabindex", ["BUTTON", "SUMMARY"].includes(foco.tagName) ? "0" : "-1");
       foco?.focus?.();
       return true;
@@ -2977,7 +2980,9 @@ function previsionV2DiaHtml(ctx, date) {
   }
   const volver = previsionV2Dia.fijado && !esBajo ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-soltar>Volver al punto más bajo</button>` : "";
   // N145 (14/12/2026; para todos desde el 26/12, con el «sí» del hogar): el puente inverso de «Ver ese día en el gráfico»: de este día a su sitio en la Agenda.
-  const aAgenda = previsionV2AgendaActiva() ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-agenda="${escapeHtml(date)}">${esBajo ? "Qué lo causa, en la Agenda" : "Qué pasa ese día, en la Agenda"}</button>` : "";
+  // Más allá de 12 meses no se ofrece: la Agenda no llega y diría que ese día no se mueve nada.
+  const enAgenda = previsionV2AgendaActiva() && globalThis.FinanceCanonicalForecastContract?.daysBetween?.(today, date) <= Math.max(...globalThis.FinanceCanonicalOcurrencias.VENTANAS);
+  const aAgenda = enAgenda ? `<button type="button" class="hoy-v2-link" data-prevision-v2-dia-agenda="${escapeHtml(date)}">${esBajo ? "Qué lo causa, en la Agenda" : "Qué pasa ese día, en la Agenda"}</button>` : "";
   return `<aside class="prev-v2-dia" aria-labelledby="prevV2DiaTitulo">
     <p class="e19-eyebrow">${esBajo ? "Día seleccionado · el más bajo" : "Día seleccionado"}</p>
     <div class="prev-v2-dia-cabecera"><p class="prev-v2-dia-fecha" id="prevV2DiaTitulo">${escapeHtml(previsionV2FechaLarga(date, today))}</p><strong class="prev-v2-dia-saldo">${escapeHtml(previsionV2Saldo(Number(row.total), date, today))}</strong></div>
@@ -3360,11 +3365,12 @@ function previsionV2AgendaHistoria(item, today) {
     const todos = (typeof baseData !== "undefined" ? baseData?.transactions || [] : []).map((tx) => String(tx.date || "").slice(0, 10)).filter(Boolean).sort();
     naturaleza = O.naturaleza(previsionV2AgendaRealesMapa().get(serie) || [], { today, desde: todos[0] || "" });
   }
-  return { serie, reales, contraste: O.contraste(item, reales), naturaleza };
+  return { serie, reales, contraste: O.contraste(item, reales), fiable: O.fiabilidad(item, reales), naturaleza };
 }
 
 function previsionV2AgendaRevisar(historia) {
-  return historia.contraste.juzga && (historia.contraste.lectura === "optimista" || historia.contraste.fuera);
+  // Si todos los últimos cayeron a dos días o menos, la fecha acierta: no se pide revisarla (diría «3 de 3 cerca» y «conviene revisarlo» a la vez).
+  return historia.contraste.juzga && ((historia.contraste.lectura === "optimista" && historia.fiable.nivel !== "alta") || historia.contraste.fuera);
 }
 
 function previsionV2AgendaNaturalezaHtml(naturaleza) {
@@ -3374,7 +3380,7 @@ function previsionV2AgendaNaturalezaHtml(naturaleza) {
 }
 
 function previsionV2AgendaHistoriaHtml(item, historia, today) {
-  const { serie, reales, contraste } = historia;
+  const { serie, reales, contraste, fiable } = historia;
   if (!serie) return `<p class="e19-kpi-note">Sin historial: esta línea no se ha podido unir a una sola partida del plan.</p>`;
   if (!reales.length) return `<p class="e19-kpi-note">Sin movimientos de esta partida en los extractos. Si los hay, puede que falte clasificarlos.</p>`;
   const ingreso = item.kind === "income";
@@ -3383,7 +3389,8 @@ function previsionV2AgendaHistoriaHtml(item, historia, today) {
   if (contraste.juzga) {
     const dias = `días ${contraste.dias.join(", ")}`;
     const verbo = ingreso ? "suele llegar" : "se suele cargar";
-    const frase = contraste.lectura === "prudente"
+    const frase = fiable.nivel === "alta" && contraste.lectura !== "en línea" ? `El día previsto cae a dos días o menos de lo habitual (${dias}).`
+      : contraste.lectura === "prudente"
       ? `El día previsto es prudente: lo cuenta ${ingreso ? "más tarde" : "antes"} de lo que ${verbo} (${dias}).`
       : contraste.lectura === "optimista"
         ? `Conviene revisarlo: la previsión lo cuenta ${ingreso ? "antes" : "más tarde"} de lo que ${verbo} (${dias}).`
@@ -3395,6 +3402,11 @@ function previsionV2AgendaHistoriaHtml(item, historia, today) {
     }
   }
   return lineas.join("");
+}
+
+function previsionV2AgendaPropuestoTexto(dias, propuesto) {
+  if (!propuesto) return dias.length ? "Con un solo movimiento no se propone día: pon el que sepas." : "Sin movimientos de esta partida con los que proponer un día: pon el que sepas.";
+  return `Propuesto el ${propuesto}, ${dias[0] === dias[dias.length - 1] ? "el día" : "el del medio"} de sus últimos movimientos.`;
 }
 
 /**
@@ -3417,7 +3429,7 @@ function previsionV2AgendaFijarDiaHtml(item, historia) {
       <label for="${campo}">Día del mes, del 1 al 31</label>
       <input type="number" id="${campo}" min="1" max="31" inputmode="numeric" value="${propuesto || ""}" aria-describedby="${campo}Nota" data-agenda-fijar-dia />
       <button type="button" class="e19-btn e19-btn-secondary" data-prevision-v2-agenda-dia-pedir="${escapeHtml(historia.serie)}" data-label="${escapeHtml(item.label)}" data-antes="${antes}">Ver qué pasaría</button>
-      <p class="e19-kpi-note" id="${campo}Nota">${propuesto ? `Propuesto el ${propuesto}, el día de sus últimos movimientos.` : "Sin movimientos de esta partida con los que proponer un día: pon el que sepas."} Verás el efecto en el suelo antes de guardar.</p>`);
+      <p class="e19-kpi-note" id="${campo}Nota">${previsionV2AgendaPropuestoTexto(dias, propuesto)} Verás el efecto en el suelo antes de guardar.</p>`);
 }
 
 function agendaFechaHabilitada() {
@@ -3586,7 +3598,7 @@ function previsionV2AgendaItemHtml(item, index, { today, floor, mismoDia }) {
   const detalleId = `prevV2AgendaDetalle${index}`;
   const certeza = item.certeza === "cierto" ? "● día conocido" : "◐ día estimado";
   // N167 (para todos desde el 26/12/2026): cuántos de los últimos reales cayeron cerca del día previsto. Es una lectura aproximada, no el acierto histórico.
-  const fiable = globalThis.FinanceCanonicalOcurrencias.fiabilidad(item, historia.reales);
+  const { fiable } = historia;
   const fijarDia = previsionV2AgendaFijarDiaHtml(item, historia);
   const fiabilidadTexto = fiable?.juzga ? ` · ${fiable.texto} últimos cerca de ese día` : "";
   const aviso = `${previsionV2AgendaDiaDestino && item.date === previsionV2AgendaDiaDestino ? " · el día del gráfico" : ""}${item.cruzaSuelo ? " · queda por debajo del suelo" : ""}${previsionV2AgendaRevisar(historia) ? " · conviene revisarlo" : ""}`;
@@ -3844,7 +3856,7 @@ function previsionV2AgendaClick(event) {
     previsionV2Peligro().reiniciar();
     previsionV2ContrasteCache = { key: "", value: null };
     previsionV2DiaPendiente = { key: pedirDia.dataset.previsionV2AgendaDiaPedir, dia, antes: pedirDia.dataset.antes, label: pedirDia.dataset.label, origen: "agenda" };
-    repinta("[data-agenda-fijar] [data-prevision-v2-dia-aplicar]");
+    repinta(`${PREVISION_V2_AGENDA_ABIERTA} [data-prevision-v2-dia-aplicar]`);
     return true;
   }
   const dias = event.target.closest("[data-prevision-v2-agenda-dias]");
