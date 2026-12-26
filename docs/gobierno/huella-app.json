@@ -456,6 +456,10 @@
     {
       "version": "20261226almacen",
       "sha256": "bc81d0c03173926a5689454b03b3de7594684ddbc20ec5612a24f56083c55618"
+    },
+    {
+      "version": "20261226junta",
+      "sha256": "6b167d6019279f796fadbb85b94061f8a53c2d76e69fd6947c467386b788e1c1"
     }
   ]
 }

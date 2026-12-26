@@ -4727,6 +4727,13 @@ const almacenesClave = () => window.FinanceCanonicalSupabaseStore?.inputsKey({ l
 /** ¿Se ha pedido guardar algo aquí, o ha cambiado otra pestaña un almacén aparte, mientras llegaba la nube? */
 const cambiadoDuranteLaCarga = (alEmpezar, revisionAhora) => revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios) || alEmpezar.almacenes !== almacenesClave();
 
+/** Si la nube ya tiene justo lo pendiente (se cerró antes de llegar el acuse), no hay nada que preguntar: se retira. Con solo la marca, lo pendiente es lo del dispositivo. */
+async function pendienteYaEnLaNube({ state: enLaNube, cloudHead }) {
+  const record = durableResumeRecord, clave = window.FinanceCanonicalSupabaseStore?.inputsKey;
+  if (!record || !enLaNube || !cloudHead.known || (!record.payload && record.sinDisco) || clave(record.payload || appStatePayload()) !== clave(enLaNube)) return false;
+  return ["retirada", "marca"].includes(await ensureDurableOutbox().remove(durableOutboxId(), Infinity, record));
+}
+
 async function loadRemoteStateOnce(desde = null) {
   if (!supabaseClient || !remoteUser) return;
   pestanaPonerseAlDia(); pestanaCabeceraVista();
@@ -4818,9 +4825,7 @@ async function loadRemoteStateOnce(desde = null) {
     if (!durableResumeRecord) cabecera.conflict = true;
     if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) { durableResumida = durableResumeRecord; durableResumeRecord = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId); }
   }
-  // La nube ya tiene justo lo pendiente (se cerró o se abrió otra pestaña antes de llegar el acuse): no son dos versiones.
-  if (durableResumeRecord?.payload && cabecera.conflict && authoritative.state && authoritative.cloudHead.known && normalizedStore.inputsKey(durableResumeRecord.payload) === normalizedStore.inputsKey(authoritative.state)
-    && await ensureDurableOutbox().remove(durableOutboxId(), Infinity, durableResumeRecord) === "retirada" && await readDurableRemoteSave()) return loadRemoteStateOnce(alEmpezar); // había otra detrás
+  if (await pendienteYaEnLaNube(authoritative) && await readDurableRemoteSave()) return loadRemoteStateOnce(alEmpezar); // había otra detrás
   if (durableResumeRecord) {
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
     if (cabecera.conflict) {

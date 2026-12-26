@@ -143,6 +143,7 @@
   function importar(tarea) {
     let preparado;
     let cambios;
+    if (typeof pestanaPonerseAlDia === "function") pestanaPonerseAlDia(); // escribe muchas claves enteras: se parte de lo último de las demás pestañas
     try {
       const storage = borrador(root.localStorage);
       preparado = preparar(tarea, { storage });
