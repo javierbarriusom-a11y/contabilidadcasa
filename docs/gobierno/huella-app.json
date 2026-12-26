@@ -432,6 +432,10 @@
     {
       "version": "20261226pestana",
       "sha256": "8bae0a9c1a0b0624b2cbcfb07021fc6c199fed702f8218dbda20ba10b28371ce"
+    },
+    {
+      "version": "20261226pestana2",
+      "sha256": "755bc597271d15963554640446eb3c3446f1918ab76e7a66285dca5c8086dd09"
     }
   ]
 }

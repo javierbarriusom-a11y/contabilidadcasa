@@ -89,7 +89,7 @@ test("UND-13 · enchufado: botón en cada fila de Contratos, diálogo, script, i
   const html = read("index.html");
   assert.match(html, /<dialog class="action-review-dialog kit-entidad" id="kitEntidad" aria-labelledby="kitEntidadTitulo">/);
   assert.doesNotMatch(html, /src="kit-entidad-ui\.js/, "no pesa al abrir Hoy (N151): llega con Deuda");
-  assert.match(read("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"kit-entidad-ui\.js\?v=20261226kit"\]/);
+  assert.match(read("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"kit-entidad-ui\.js\?v=20261226kit"[,\]]/);
   assert.match(read("tools/build-public-site.mjs"), /^ {2}"kit-entidad-ui\.js",$/m);
   assert.match(read("service-worker.js"), /^ {2}"\.\/kit-entidad-ui\.js",$/m);
   assert.match(read("app.js"), /"deuda-contratos": \{ src: "views\/deuda\.js\?v=(?:2026112(?:5(?:dn40|tred4|tred5)|6tred5c|9n10)|20261209audit)"/);

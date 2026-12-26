@@ -67,6 +67,18 @@ test("Deuda pide sus motores al entrar, no al abrir Hoy; si uno falla se dice y 
   await expect(page.locator("#prestamoResultado")).not.toContainText("No se ha podido cargar");
 });
 
+test("la bandeja de Ofertas no se pide al abrir Hoy y sale entera al entrar en Comparar", async ({ page }) => {
+  let pedidos = 0;
+  page.on("request", (r) => { if (r.url().includes("deuda-ofertas-v2.js")) pedidos += 1; });
+  await page.goto("/index.html#home");
+  await page.waitForFunction(() => typeof lastSimulation !== "undefined" && lastSimulation.length > 0);
+  expect(pedidos).toBe(0);
+  await page.evaluate(() => { location.hash = "#deuda-comparar"; });
+  await page.locator('#deudaOfertasV2 [data-dov2="anadir"]').first().click({ timeout: 20000 });
+  await expect(page.locator("dialog[open] [name=dov2Tipo]").first()).toBeAttached();
+  expect(pedidos).toBe(1);
+});
+
 test("el asesor de renovación no se pide al abrir Hoy y está listo al abrir Análisis", async ({ page }) => {
   const pedidos = [];
   page.on("request", (r) => { if (r.url().includes("canonical-renewal-advisor.js")) pedidos.push(r.url()); });

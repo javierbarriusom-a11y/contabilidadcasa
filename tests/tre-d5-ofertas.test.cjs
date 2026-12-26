@@ -96,7 +96,9 @@ test("TRE-D5a · cableado: la bandeja, el diálogo, el almacén en la copia, el 
   // 24/12/2026: el motor llega con la pantalla de Deuda, antes de pintarla (N151); solo lo usa ella.
   assert.ok(!html.includes('src="canonical-debt-offers.js'));
   assert.match(leer("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"canonical-debt-offers\.js\?v=20261125tred5"/);
-  assert.match(html, /<script defer src="views\/deuda-ofertas-v2\.js\?v=20261125tred5"><\/script>/);
+  // 26/12/2026: la bandeja también llega con Deuda; solo la pinta views/deuda.js.
+  assert.ok(!html.includes('src="views/deuda-ofertas-v2.js'));
+  assert.match(leer("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"views\/deuda-ofertas-v2\.js\?v=20261125tred5"/);
   for (const f of ["tools/build-public-site.mjs", "service-worker.js"]) {
     assert.match(leer(f), /canonical-debt-offers\.js/, f);
     assert.match(leer(f), /views\/deuda-ofertas-v2\.js/, f);
