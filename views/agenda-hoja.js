@@ -154,7 +154,7 @@ function agendaImporteEscribir({ clave, key, despues, libro, texto }) {
   };
   agendaImporte = null; // antes de escribir: un segundo toque ya no encuentra nada visto
   poner(despues, libro);
-  globalThis.FinanceMedidor?.anotar("prevision-v2", "accion");
+  globalThis.FinanceMedidor?.anotar("agenda", "accion");
   announceStatus(texto);
   const guardado = JSON.stringify(previsionV2LibroLeer());
   showUndoToast(texto, () => {

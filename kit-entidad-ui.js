@@ -8,7 +8,8 @@
 // su fecha, en este navegador; el medidor los cuenta (la métrica de UND-13: certificados pedidos y recibidos).
 //
 // Script de pantalla: comparte el ámbito global de app.js (qs, money, escapeHtml, isoLocalDate, storageGet/storageSet/storageKey,
-// debtContractSourceRows). Sin escuchas al cargarse: se enganchan la primera vez que se pinta Contratos.
+// debtContractSourceRows). Se descarga con Deuda (VIEW_CHUNK_ENGINES) y se engancha al llegar. Si no se descarga,
+// Deuda enseña «Reintentar»: es a propósito, porque sin él sus botones no harían nada y nadie lo diría.
 
 const KIT_ENTIDAD_KEY = "kit-entidad";
 const KIT_ESTADOS = Object.freeze({ active: "al día", suspended: "suspendida", default: "en impago", impago: "en impago" });

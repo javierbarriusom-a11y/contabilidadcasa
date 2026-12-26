@@ -208,6 +208,7 @@ function agendaRegistrarConfirmar(caja) {
     agendaRegistrarInvalidar(caja, resultado.motivo === "ya-respondida" ? "Este movimiento ya tenía respuesta y no se ha cambiado." : "No se ha podido registrar y no se ha guardado nada. Vuelve a intentarlo.");
     return;
   }
+  globalThis.FinanceMedidor?.anotar("agenda", "accion");
   agendaRegistrarEnfocar(clave, puesto);
 }
 

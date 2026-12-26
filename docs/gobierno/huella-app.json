@@ -424,6 +424,10 @@
     {
       "version": "20261225agtab3",
       "sha256": "6a59306335f10d29937bc22275bc12b06279c26da5ac42caa3e53ad548777be1"
+    },
+    {
+      "version": "20261226uso",
+      "sha256": "6a10ce2d9b797b15ea8479cd76de0a0889aebee4183327014ae1a6e1abe18bc5"
     }
   ]
 }

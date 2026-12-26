@@ -98,6 +98,32 @@ test("con la Agenda en segundo plano, devolver el foco a su línea lo deja en la
   await expect(tab(page, "prevision")).toBeFocused();
 });
 
+test("el medidor cuenta la Agenda y Previsión por separado, también al pasar de una a otra", async ({ page }) => {
+  await abrir(page, "/index.html#plan");
+  const cuentas = () => page.evaluate(() => {
+    const meses = Object.values(FinanceMedidor.leer().meses || {});
+    const de = (id) => meses.map((m) => m[id]).filter(Boolean)[0] || {};
+    return [de("agenda").vistas || 0, de("agenda").acciones || 0, de("prevision-v2").vistas || 0];
+  });
+  await expect(page.locator('[data-plan-panel="mes"]')).toBeVisible();
+  expect(await cuentas()).toEqual([0, 0, 0]);
+  await tab(page, "agenda").click();
+  await expect.poll(cuentas).toEqual([1, 0, 0]);
+  await agenda(page).locator(".prev-v2-agenda-linea").first().click();
+  await expect.poll(cuentas).toEqual([1, 1, 0]);
+  await tab(page, "prevision").click();
+  await expect.poll(cuentas, { message: "la visita a Previsión no se pierde aunque se venga de la Agenda" }).toEqual([1, 1, 1]);
+  // Un enlace de dentro de la Agenda es de la Agenda, aunque lo atienda el mismo código que los de Previsión.
+  await tab(page, "agenda").click();
+  await page.locator("[data-cola-fechas] > summary").click();
+  await expect.poll(cuentas).toEqual([1, 2, 1]);
+  const enPrevision = () => page.evaluate(() => Object.values(FinanceMedidor.leer().meses || {}).map((m) => m["prevision-v2"]?.acciones || 0)[0]);
+  await page.locator("[data-cola-fechas]").getByRole("button", { name: "Ver todos los días en Plan › Partidas" }).click();
+  await expect(page).toHaveURL(/#planificacion-partidas$/);
+  await expect.poll(cuentas).toEqual([1, 3, 1]);
+  expect(await enPrevision()).toBe(0);
+});
+
 test("sin plan todavía, la Agenda lo dice en vez de quedarse en blanco", async ({ page }) => {
   await abrir(page, "/index.html#plan");
   await tab(page, "agenda").click();
