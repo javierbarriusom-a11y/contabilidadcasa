@@ -17651,7 +17651,10 @@ test("N137 · Funciones en prueba lista lo que está tras ?v3=1, una ficha por f
   await page.evaluate(() => globalThis.FinanceAjustesAreas?.mostrar?.("funcionesEnPruebaCard"));
   const lista = page.locator("#funcionesEnPruebaLista");
   await expect(lista).toContainText("Detrás de «?v3=1»");
-  await expect(lista.locator('[data-fep-id^="v3-"]')).toHaveCount(27);
+  await expect(lista.locator('[data-fep-id^="v3-"]')).toHaveCount(24);
+  // N145, N167 y N170 salieron de prueba el 26/12/2026 (#963); «Por revisar» (N164) y «Cómo la ve la app» (N165) siguen.
+  for (const id of ["n145", "n167", "n170"]) await expect(lista.locator(`[data-fep-id="v3-${id}"]`)).toHaveCount(0);
+  for (const id of ["n164", "n165"]) await expect(lista.locator(`[data-fep-id="v3-${id}"]`)).toHaveCount(1);
   await expect(lista.locator('[data-fep-id="v3-n98"]')).toContainText("Qué hemos cambiado");
 });
 
