@@ -472,6 +472,10 @@
     {
       "version": "20261226restaurar5",
       "sha256": "b1b26a27c4819b346956cf46c61d32d4a39882260a09e136b1961ce3ad46cd97"
+    },
+    {
+      "version": "20261226avisos",
+      "sha256": "ad0174be7d01c041250bbbd5a3009cd9bd14c0c2f52f917d18c7eec8b0c2555c"
     }
   ]
 }

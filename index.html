@@ -81,7 +81,7 @@
     <!-- N35: iOS no usa el SVG para la pantalla de inicio; necesita un PNG opaco (tools/build-icons.mjs lo genera de icon.svg). -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
-    <link rel="stylesheet" href="styles.css?v=20261204n25-elegir2-aviso-colchon-titulo2-singuardar" />
+    <link rel="stylesheet" href="styles.css?v=20261204n25-elegir2-aviso-colchon-titulo2-singuardar-avisos" />
     <link rel="stylesheet" href="p2.css?v=20260918t7a1" />
     <link rel="stylesheet" href="design-tokens.css?v=20261120dec38b-colchon-franja-huchas" />
     <link rel="stylesheet" href="fiscal-campana.css?v=20261120dec38b" />
@@ -453,8 +453,11 @@
             <details><summary>Detalle técnico</summary><p data-recalculo-detalle></p></details>
           </div>
           <!-- 25/12/2026: un guardado que no cabe en este dispositivo se perdía sin decirlo. Mismo papel y sitio que el de arriba. -->
+          <!-- 26/12/2026 (G5): dice dónde está el cambio de verdad. En ningún sitio, esperando a la nube, o solo en la nube. «No cabe», solo si el fallo es de espacio. -->
           <div class="recalculo-error guardado-error" id="guardadoError" role="alert" hidden>
-            <p><strong>Tu último cambio no se ha guardado en este dispositivo.</strong> Puede que no quede espacio. Si cierras la app, puede perderse: descarga antes una copia completa.</p>
+            <p data-donde="perdido"><strong>Tu último cambio no está guardado.</strong> <span data-sitio>No cabe en este dispositivo.</span> Si cierras la app, se pierde: descarga antes una copia completa.</p>
+            <p data-donde="pendiente"><strong>Tu último cambio no se ha guardado en este dispositivo.</strong> <span data-sitio>Puede que no quede espacio.</span> Si cierras la app, puede perderse: descarga antes una copia completa.</p>
+            <p data-donde="nube"><strong>Tu último cambio está en la nube, pero no en este dispositivo.</strong> <span data-sitio>Aquí no queda espacio.</span> Si te quedas sin conexión, no lo verás.</p>
             <p><button type="button" class="e19-btn e19-btn-secondary" id="guardadoErrorCopia">Descargar copia completa</button></p>
           </div>
           <section class="view-section" id="control-cuentas" hidden>
@@ -8796,7 +8799,7 @@
     <script defer src="canonical-payroll.js?v=20261008wp31a1"></script>
     <script defer src="nominas-ui.js?v=20261008wp31a1"></script>
     <script defer src="estados-ui.js?v=20261223deshacer"></script>
-    <script defer src="sin-conexion-ui.js?v=20261120dec39"></script>
+    <script defer src="sin-conexion-ui.js?v=20261226avisos"></script>
     <script defer src="canonical-statement-anomalies.js?v=20261222repetidos4"></script>
     <script defer src="anomalias-ui.js?v=20261116xda04b-pv9"></script>
     <script defer src="canonical-contingency-plan.js?v=20261013wp38a2"></script>
@@ -8870,7 +8873,7 @@
     <script defer src="liquidity-backtest-ui.js?v=20261005wp12a1-pv7b"></script>
     <script defer src="foto-mes.js?v=20261223pv7c"></script>
     <script defer src="nube-sin-sesion.js?v=20261223sesion3"></script>
-    <script defer src="pestana-atrasada.js?v=20261226restaurar2"></script>
+    <script defer src="pestana-atrasada.js?v=20261226avisos"></script>
     <script defer src="acierto-mes-ui.js?v=20261223acierto4"></script>
     <script defer src="p2-domain.js?v=20261119priv4"></script>
     <script defer src="p2-private-store.js?v=20260717a"></script>
@@ -8925,7 +8928,7 @@
     <script defer src="siguiente-paso-ui.js?v=20261028wp17"></script>
     <script defer src="cierre-guia-ui.js?v=20261104cierreC3"></script>
     <script defer src="antes-de-decidir-ui.js?v=20261209saldos"></script>
-    <script defer src="app.js?v=20261226restaurar5"></script>
+    <script defer src="app.js?v=20261226avisos"></script>
     <script defer src="p2-ui.js?v=20261223sesion"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {

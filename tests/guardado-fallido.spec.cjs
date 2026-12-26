@@ -29,7 +29,7 @@ for (const ancho of [390, 1440]) {
       saveLocalSnapshot();
     });
     await expect(aviso).toBeVisible();
-    await expect(aviso).toContainText("Tu último cambio no se ha guardado en este dispositivo.");
+    await expect(aviso).toHaveText(/^Tu último cambio no está guardado\. No cabe en este dispositivo\. Si cierras la app, se pierde: descarga antes una copia completa\./, { useInnerText: true });
     await expect(page.locator("#durabilityTime"), "sin decir que se guardó").toHaveText("último cambio sin guardar");
     expect(await page.evaluate(() => lastLocalSaveAt), "la hora es la de la última vez que sí").toBe(hora);
     if (ancho > 1023) await expect(page.locator("#navPieV2")).toContainText("último cambio sin guardar");

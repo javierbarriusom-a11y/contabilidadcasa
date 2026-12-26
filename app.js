@@ -114,6 +114,9 @@ let memoryStorage = {};
 // que quede guardado. Solo datos del hogar: ni cálculos, que se rehacen al abrir, ni contadores ni preferencias.
 const guardadosFallidos = new Map();
 let reintentandoGuardados = false;
+// Qué versión de lo que no ha cabido consta en la nube y cuál no ha podido ni esperar en la bandeja. Cada cambio nuevo que no cabe es otra versión.
+const sinSitio = { version: 0, nube: -1, sinBandeja: -1, dicho: "" };
+let ultimoEstado = ["", "local"];
 let supabaseClient = null;
 let remoteUser = null;
 let remoteSaveTimer = null;
@@ -1500,15 +1503,40 @@ function guardadoPendiente(key) {
 }
 
 /** Con `valor`, no ha cabido; sin él, ya no está pendiente. */
-function guardadoFallido(key, valor) {
-  const antes = guardadosFallidos.size;
+function guardadoFallido(key, valor, lleno = false) {
+  const previo = guardadosFallidos.get(key);
   if (valor === undefined) guardadosFallidos.delete(key);
-  else guardadosFallidos.set(key, { valor: String(valor), antes: guardadoEnDisco(key) });
-  if (Boolean(antes) === Boolean(guardadosFallidos.size)) return;
+  else {
+    const antes = guardadoEnDisco(key);
+    if (!key.startsWith("canonical") && String(valor) !== (previo?.valor ?? antes)) sinSitio.version += 1; // los cálculos se rehacen al abrir
+    guardadosFallidos.set(key, { valor: String(valor), antes, lleno });
+  }
+  guardadoDecir();
+}
+
+/** Dónde está lo que no ha cabido aquí: `perdido` (en ningún sitio), `pendiente` (esperando a la nube) o `nube` (la nube ya lo tiene). Solo se dice «nube» con su acuse. */
+function guardadoDonde() {
+  if (!guardadosFallidos.size) return "";
+  const sube = [...guardadosFallidos.keys()].every((key) => !key.endsWith(LOCAL_STORE_PRE_SYNC_SUFFIX) && (key !== WORKBOOK_OVERRIDE_KEY || baseData?.metadata?.sourceWorkbookStatus === "Leído desde la app"));
+  if (sube && sinSitio.nube === sinSitio.version) return "nube";
+  return sube && remoteUser && sinSitio.sinBandeja !== sinSitio.version ? "pendiente" : "perdido";
+}
+
+/** El aviso, la hora, el pie del menú y el estado dicen lo mismo. Devuelve si ha cambiado. */
+function guardadoDecir() {
+  const donde = guardadoDonde(), lleno = [...guardadosFallidos.values()].every((fallo) => fallo.lleno);
+  if (sinSitio.dicho === donde + lleno) return false;
+  sinSitio.dicho = donde + lleno;
   const box = qs("guardadoError");
-  if (box) box.hidden = !guardadosFallidos.size;
+  if (box) {
+    box.dataset.estado = donde;
+    box.toggleAttribute("data-lleno", lleno);
+    box.hidden = !donde;
+  }
+  updateSyncUi(...ultimoEstado);
   if (qs("durabilityTime")) qs("durabilityTime").textContent = horaGuardadoTexto();
   try { globalThis.renderNavegacionV2?.(); } catch (error) { console.error(error); } // el pie del menú repite esa línea; pintarlo mal no puede deshacer un guardado
+  return true;
 }
 
 /** En cada guardado, sin pedir otro: con el almacén lleno se repetiría sin fin y la subida a la nube no llegaría nunca. */
@@ -1526,7 +1554,7 @@ function reintentarGuardados() {
 }
 
 function horaGuardadoTexto() {
-  if (guardadosFallidos.size) return "último cambio sin guardar";
+  if (guardadosFallidos.size) return guardadoDonde() === "nube" ? "último cambio solo en la nube" : "último cambio sin guardar";
   return lastLocalSaveAt
     ? `Guardado a las ${new Date(lastLocalSaveAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`
     : "Sin guardar todavía en esta sesión";
@@ -1539,7 +1567,7 @@ function storageSet(key, value) {
   } catch (error) {
     if (globalThis.FinanceImportarAparte?.activa) throw error; // al preparar, un fallo se cuenta: no se disimula en memoria
     memoryStorage[key] = value;
-    if (datoDelHogar(key)) guardadoFallido(key, value);
+    if (datoDelHogar(key)) guardadoFallido(key, value, /quota/i.test(error?.name || ""));
     if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
     return;
   }
@@ -3999,6 +4027,14 @@ function isSupabaseConfigured() {
 }
 
 function updateSyncUi(message, tone = "local") {
+  ultimoEstado = [message, tone];
+  if (guardadoDecir()) return; // ya lo ha pintado, con lo que toca ahora
+  const donde = guardadoDonde();
+  if (donde) { // sin sitio aquí: ni «guardado en este equipo» ni «a salvo»; el problema que hubiera se sigue diciendo
+    const frase = document.querySelector(`#guardadoError [data-donde="${donde}"] strong`)?.textContent || "";
+    message = tone === "warn" ? `${message.replace(/[;.]? (la|tu) (versión|copia) local (está|sigue) a salvo\.?$/i, ".")} ${frase}` : message.endsWith("...") ? message : frase;
+    tone = "warn";
+  }
   const badge = qs("syncBadge");
   const status = qs("syncStatus");
   if (!badge || !status) return;
@@ -4038,7 +4074,8 @@ function ensureDurableOutbox() {
 
 async function stageDurableRemoteSave(revision, payload = appStatePayload(), baseHeadSnapshotId = remoteHeadSnapshotId) {
   if (!remoteUser) return null;
-  return ensureDurableOutbox().put({
+  const { version } = sinSitio;
+  const puesta = await ensureDurableOutbox().put({
     id: durableOutboxId(),
     userId: remoteUser.id,
     sourceKey: sourceStateKey(),
@@ -4051,6 +4088,8 @@ async function stageDurableRemoteSave(revision, payload = appStatePayload(), bas
     propio: guardadosFallidos.size > 0 || pestana.propias.size > 0,
     choque: pestana.choque,
   });
+  if (version === sinSitio.version) { sinSitio.sinBandeja = ["cola", "aparte"].includes(puesta.persistido) ? -1 : version; guardadoDecir(); }
+  return puesta;
 }
 
 const BANDEJA_SIN_RETIRAR = "No se pudo completar la operación pendiente";
@@ -4139,8 +4178,9 @@ function ensureRemoteSaveQueue() {
     write: (captura, revision, vigente) => pestanaTurno(async () => {
       await restauracionAclarada();
       if (!vigente()) return null; // se cambió de usuario o se eligió otra versión mientras esperaba
-      const payload = pestanaParaPublicar(captura);
+      const payload = pestanaParaPublicar(captura), { version } = sinSitio;
       const result = await pestanaPublicando(() => persistRemotePayload(payload));
+      sinSitio.nube = version;
       if (!vigente()) return result; // lo que hay en la cola ya no es esto
       pestanaCabeceraAnotar();
       try {

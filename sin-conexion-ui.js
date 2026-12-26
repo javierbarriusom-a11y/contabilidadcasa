@@ -49,7 +49,8 @@
     const aviso = doc.getElementById("conexionAviso");
     if (aviso) {
       aviso.hidden = !offline;
-      aviso.textContent = offline ? texto(nube) : "";
+      const sinGuardar = typeof guardadosFallidos !== "undefined" && guardadosFallidos.size; // «se guarda aquí» no sería verdad
+      aviso.textContent = !offline ? "" : sinGuardar ? texto(nube).split(" Lo que")[0] : texto(nube);
     }
     BOTONES_NUBE.forEach((id) => {
       const boton = doc.getElementById(id);

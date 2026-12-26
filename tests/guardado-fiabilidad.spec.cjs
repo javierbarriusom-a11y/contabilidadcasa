@@ -1023,26 +1023,111 @@ test.describe("DEFECTO", () => {
     expect((await verFilas(otra)).map(([id, , , importe]) => [id, importe])).toEqual([["de-la-primera", 40], ["la-misma", 2]]); // lo compatible, sí
   });
 
-  test("G5 · con el aviso de «no se ha guardado» puesto, el estado dice lo contrario: sin sesión y con ella", async ({ page, context }) => {
+  const dice = (page, texto) => expect(aviso(page)).toHaveText(texto, { useInnerText: true });
+  const estado = (page) => page.locator("#syncStatus");
+  const hora = (page) => page.locator("#durabilityTime");
+  const PERDIDO = /^Tu último cambio no está guardado\. No cabe en este dispositivo\. Si cierras la app, se pierde: descarga antes una copia completa\./;
+  const PENDIENTE = /^Tu último cambio no se ha guardado en este dispositivo\. Puede que no quede espacio\. Si cierras la app, puede perderse/;
+  const EN_LA_NUBE = /^Tu último cambio está en la nube, pero no en este dispositivo\. Aquí no queda espacio\. Si te quedas sin conexión, no lo verás\./;
+  const conRed = (page) => page.evaluate(() => { window.__red = true; });
+
+  test("G5 · sin sesión y sin sitio: el aviso, el estado, la hora y la línea de sin conexión dicen que no está guardado; al caber, todo vuelve", async ({ page, context }) => {
     test.setTimeout(120000);
     await abrir(page);
+    await page.evaluate(() => { window.__original = Storage.prototype.setItem; });
     await sinSitio(page);
     await anadir(page, fila("no-cabe"));
-    await expect(aviso(page)).toBeVisible();
-    await expect(page.locator("#syncStatus")).toHaveText("Cambios guardados en este equipo. Inicia sesión para sincronizarlos.");
+    await dice(page, PERDIDO);
+    await expect(estado(page)).toHaveText("Tu último cambio no está guardado.");
+    await expect(hora(page)).toHaveText("último cambio sin guardar");
+    await context.setOffline(true);
+    await expect(page.locator("#conexionAviso")).toHaveText("Sin conexión · los datos son los de este dispositivo.");
+    await context.setOffline(false);
+    await page.evaluate(() => { Storage.prototype.setItem = window.__original; queueRemoteSave(); });
+    await expect(aviso(page)).toBeHidden();
+    await expect(estado(page)).toHaveText("Cambios guardados en este equipo. Inicia sesión para sincronizarlos.");
+    await expect(hora(page)).toHaveText(/^Guardado a las/);
+  });
 
-    await reabrir(page);
+  test("G5 · un fallo que no es de espacio no dice que no cabe", async ({ page }) => {
+    await abrir(page);
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("no se permite", "SecurityError"); }; });
+    await anadir(page, fila("no-se-deja"));
+    await dice(page, /^Tu último cambio no está guardado\. Si cierras la app, se pierde/);
+  });
+
+  test("G5 · con sesión y sin sitio: espera a la nube, y solo con su acuse dice que está en la nube; otro cambio vuelve a empezar", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await sinSitio(page);
+    await cortarRed(page);
+    await anadir(page, fila("no-cabe"));
+    await dice(page, PENDIENTE);
+    await enviar(page);
+    await dice(page, PENDIENTE);
+    await expect(estado(page), "el problema se sigue diciendo").toContainText("Failed to fetch");
+    await expect(estado(page)).toContainText("Tu último cambio no se ha guardado en este dispositivo.");
+    await expect(estado(page)).not.toContainText("a salvo");
+    await conRed(page);
+    await enviar(page);
+    await dice(page, EN_LA_NUBE);
+    await expect(estado(page)).toHaveText("Tu último cambio está en la nube, pero no en este dispositivo.");
+    await expect(hora(page)).toHaveText("último cambio solo en la nube");
+    expect(await aviso(page).getAttribute("data-estado")).toBe("nube");
+    expect(vigente(nube)).toContain("no-cabe");
+    await cortarRed(page);
+    await anadir(page, fila("otro"));
+    await dice(page, PENDIENTE);
+    expect(vigente(nube)).not.toContain("otro");
+  });
+
+  test("G5 · sin sitio ni en el dispositivo ni en la bandeja: no está guardado, y la copia que se ofrece lleva el último cambio", async ({ page, context }) => {
+    test.setTimeout(150000);
     const nube = await conNube(page, context);
     await sinSitio(page);
     await sinBandeja(page);
     await cortarRed(page);
     await anadir(page, fila("en-ningun-sitio"));
+    await dice(page, PERDIDO);
     await enviar(page);
-    await expect(aviso(page)).toBeVisible();
-    await expect(page.locator("#syncStatus")).toContainText("La versión local está a salvo.");
+    await dice(page, PERDIDO);
+    await expect(estado(page)).toContainText("Tu último cambio no está guardado.");
+    await expect(estado(page)).not.toContainText("a salvo");
+    const descarga = page.waitForEvent("download");
+    await aviso(page).getByRole("button", { name: "Descargar copia completa" }).click();
+    expect(require("node:fs").readFileSync(await (await descarga).path(), "utf8")).toContain("en-ningun-sitio");
     await reabrir(page, true);
-    expect([await ids(page), vigente(nube)], "no estaba a salvo").toEqual([["comun"], ["comun"]]);
+    expect([await ids(page), vigente(nube)], "no estaba guardado").toEqual([["comun"], ["comun"]]);
   });
+
+  test("G5 · la bandeja tarda: hasta que confirma no se da por guardado, y cerrar la sesión con ello pendiente tampoco", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await conNube(page, context);
+    await sinSitio(page);
+    await cortarRed(page);
+    await page.evaluate(() => { const poner = ensureDurableOutbox().put; ensureDurableOutbox().put = async (x) => { await new Promise((r) => { window.__soltar = r; }); return poner(x); }; });
+    await anadir(page, fila("lento"));
+    await dice(page, PENDIENTE);
+    await expect(estado(page)).not.toContainText("guardada en este equipo");
+    await page.evaluate(() => { window.__soltar(); remoteUser = null; renderSyncPanel(); });
+    await dice(page, PERDIDO);
+  });
+
+  for (const ancho of [390, 1440]) {
+    test(`G5 · los tres avisos caben y se leen a ${ancho} px`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: 844 });
+      await abrir(page);
+      await sinSitio(page);
+      await anadir(page, fila("no-cabe"));
+      for (const donde of ["perdido", "pendiente", "nube"]) {
+        await page.evaluate((d) => { qs("guardadoError").dataset.estado = d; }, donde);
+        await expect(aviso(page).locator("p[data-donde]:visible")).toHaveCount(1);
+        expect((await new (require("@axe-core/playwright").AxeBuilder)({ page }).include("#guardadoError").analyze()).violations.map((v) => v.id)).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/g5-${donde}-${ancho}.png` });
+      }
+    });
+  }
 });
 
 const restaurar = (page, sobre) => page.evaluate(async (x) => { pendingStateRestore = x; await confirmStateRestore(); }, sobre);

@@ -1,14 +1,14 @@
 # Fiabilidad del guardado · matriz de cobertura (26/12/2026)
 
 P1 de Codex ([#854, 8091641477](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8091641477)). Base: `main` `bdaa7e756cf3569f63efa88daea65e40d90dc98f`.
-Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasada.js`; G2, corregido en parte; G4, corregida y pendiente de revisión; G5 sigue abierta.
+Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasada.js`; G2, corregido en parte; G4 y G5, corregidas y pendientes de revisión.
 
 ## Respuesta corta
 
 - **Lo que añadió #960 funciona.** Un cambio que no cabe se avisa, se copia y se reintenta, y tras recargar no se pierde ni se duplica lo guardado.
 - **El riesgo más grave era otro: dos pestañas abiertas a la vez.** La que se quedaba atrás guardaba el estado entero al abrir Hoy, sin que nadie tocara nada, y
   pisaba lo que había hecho la otra. Ya no: se pone al día sola. Queda un caso, G2-b: que las dos cambien el mismo elemento antes de leerse.
-- **Dos mensajes afirman lo contrario de lo que ha pasado:** «Restauración completada» y «guardados en este equipo» o «a salvo», sin haber guardado.
+- **Dos mensajes afirmaban lo contrario de lo que había pasado:** «Restauración completada» y «guardados en este equipo» o «a salvo», sin haber guardado.
 
 `guardado-atomico.js` sigue siendo un prototipo que la app no carga. Sus pruebas no protegen nada en producción.
 
@@ -65,8 +65,23 @@ positivas.
    **G2, parte b. Abierta.** Si cambian **el mismo** elemento, no se mezclan ni se elige por el propietario: hace falta una pantalla para comparar las dos versiones, con su aprobación.
    Hasta entonces, como antes: sin sesión queda la última; con sesión, la nube no se pisa y se pregunta.
 3. **G4. Corregida**, pendiente de Codex. Textos aprobados por el propietario el 26/12/2026. Ver abajo.
-4. **G5.** Un solo mensaje de estado, acorde con lo guardado de verdad. Incluye el riesgo de **cerrar la pestaña con el dispositivo lleno antes de que la bandeja confirme**: hasta entonces el
-   mensaje no puede decir que el cambio está a salvo (Codex, 8099389963). El texto **requiere aprobación del propietario**.
+4. **G5. Corregida**, pendiente de Codex. Textos y colores aprobados por el propietario el 26/12/2026. Ver abajo.
+
+### G5: el aviso dice dónde está el cambio
+
+Cuando algo no se puede guardar en el dispositivo, el aviso, el estado, la hora, el pie del menú y la línea de «Sin conexión» salen de la misma comprobación (`guardadoDonde`):
+
+| Dónde está | Aviso | Color |
+|---|---|---|
+| En ningún sitio: sin sesión, o tampoco ha cabido en la bandeja de envío | «Tu último cambio no está guardado… se pierde» | Rojo |
+| Esperando a la nube, confirmado o no por la bandeja | El texto que ya había: «…puede perderse» | Rojo |
+| La nube ha confirmado justo ese cambio | «Tu último cambio está en la nube, pero no en este dispositivo» | Ámbar |
+
+- **«No cabe» solo se dice si el navegador ha dado un error de espacio.** Con otro fallo, esa frase no sale.
+- **Cada cambio nuevo que no cabe vuelve a empezar:** el acuse de uno anterior no vale para él. Lo que la app recalcula sola no cuenta como cambio.
+- **Lo que no viaja a la nube nunca se da por subido:** lo apartado al llegar otra versión, o el libro si no es importado.
+- **Cerrar antes de que la bandeja confirme:** hasta ese momento dice «puede perderse»; si la bandeja falla, «se pierde».
+- **Los errores de la nube se siguen diciendo**, sin añadir «la versión local está a salvo».
 
 ### G4: restaurar es todo o nada
 

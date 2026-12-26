@@ -452,7 +452,7 @@ function pestanaSustituida(nube = false) {
   pestana.sustituye = false;
   pestana.choque = false;
   pestanaCabeceraVista();
-  if (nube) { pestana.propias.clear(); pestanaCabeceraAnotar(); }
+  if (nube) { sinSitio.nube = sinSitio.version; pestana.propias.clear(); pestanaCabeceraAnotar(); }
 }
 
 /** Las pestañas publican de una en una: cada una parte de lo que ha dejado la anterior. Si otra no suelta el turno no se compite: lo pendiente se queda y se reintenta. */
