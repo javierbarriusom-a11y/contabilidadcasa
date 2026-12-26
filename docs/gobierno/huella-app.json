@@ -428,6 +428,10 @@
     {
       "version": "20261226uso",
       "sha256": "6a10ce2d9b797b15ea8479cd76de0a0889aebee4183327014ae1a6e1abe18bc5"
+    },
+    {
+      "version": "20261226pestana",
+      "sha256": "8bae0a9c1a0b0624b2cbcfb07021fc6c199fed702f8218dbda20ba10b28371ce"
     }
   ]
 }

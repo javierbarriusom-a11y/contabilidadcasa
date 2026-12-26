@@ -42,6 +42,7 @@
           baseHeadSnapshotId: record.baseHeadSnapshotId ?? null,
           savedAt: record.savedAt,
           pending: true,
+          ...(record.pestana ? { pestana: record.pestana } : {}),
         }));
       } catch {
         // IndexedDB remains the primary durable store.
@@ -91,10 +92,19 @@
     }
 
     async function put(input) {
-      const record = clone({ ...input, pending: true, savedAt: input.savedAt || new Date().toISOString() });
+      const { retoma = "", ...datos } = input;
+      const record = clone({ ...datos, pending: true, savedAt: datos.savedAt || new Date().toISOString() });
       if (!record.id) throw new TypeError("La operación pendiente necesita un identificador.");
       writeFallback(record);
-      await transact("readwrite", (store) => store.put(record)).catch(() => null); // devuelve la clave, no el registro
+      await transact("readwrite", (store) => { // devuelve la clave, no el registro
+        // Dos pestañas a la vez: queda la más reciente aunque lleguen cambiadas de orden. Lo que otra no pudo guardar en el dispositivo (`sinDisco`) solo está
+        // aquí: no se sustituye, salvo quien lo ha leído al abrir y lo retoma.
+        const previo = store.get(record.id);
+        previo.onsuccess = () => {
+          const otra = previo.result?.pestana && record.pestana && previo.result.pestana !== record.pestana;
+          if (!otra || previo.result.pestana === retoma || (!previo.result.sinDisco && String(previo.result.savedAt) <= record.savedAt)) store.put(record);
+        };
+      }).catch(() => null);
       return record;
     }
 
@@ -105,7 +115,9 @@
       return marker?.pending ? marker : null;
     }
 
-    async function remove(id, completedRevision = Infinity) {
+    /** `pestana`: solo si lo dejó ella. Otra puede haber escrito lo suyo entre la lectura y la retirada. */
+    async function remove(id, completedRevision = Infinity, pestana = "") {
+      const terminado = (record) => Number(record.revision || 0) <= Number(completedRevision) && (!pestana || !record.pestana || record.pestana === pestana);
       const database = await openDatabase();
       if (database) {
         await new Promise((resolve, reject) => {
@@ -114,14 +126,14 @@
           const request = store.get(id);
           request.onsuccess = () => {
             const current = request.result;
-            if (!current || Number(current.revision || 0) <= Number(completedRevision)) store.delete(id);
+            if (!current || terminado(current)) store.delete(id);
           };
           transaction.oncomplete = resolve;
           transaction.onerror = () => reject(transaction.error || new Error("No se pudo completar la operación pendiente."));
         }).catch(() => null);
       }
       const marker = readFallback(id);
-      if (!marker || Number(marker.revision || 0) <= Number(completedRevision)) removeFallback(id);
+      if (!marker || terminado(marker)) removeFallback(id);
     }
 
     return { put, get, remove };

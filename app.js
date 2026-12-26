@@ -1532,6 +1532,7 @@ function horaGuardadoTexto() {
 }
 
 function storageSet(key, value) {
+  if (!globalThis.FinanceImportarAparte?.activa) value = globalThis.pestanaAntesDeEscribir?.(key, value) ?? value; // otra pestaña puede haberla cambiado (pestana-atrasada.js)
   try {
     (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).setItem(key, value);
   } catch (error) {
@@ -1542,6 +1543,7 @@ function storageSet(key, value) {
     return;
   }
   if (guardadosFallidos.size && !globalThis.FinanceImportarAparte?.activa) guardadoFallido(key); // lo preparado aparte aún no está guardado
+  if (!globalThis.FinanceImportarAparte?.activa) globalThis.pestanaEscrita?.(key, value);
   if (isBackupLocalStoreKey(key)) scheduleLocalStoreSync();
 }
 
@@ -2108,6 +2110,7 @@ function previewSelectedCloudSnapshotRestore() {
 }
 
 function applyPersistedPayload(payload = {}) {
+  pestana.sustituye = true; // un estado entero puesto a propósito: el guardado que sigue lo escribe tal cual
   payload = window.FinanceStateContract?.migratePayload
     ? window.FinanceStateContract.migratePayload(payload)
     : payload;
@@ -2206,6 +2209,7 @@ function applyPersistedPayload(payload = {}) {
 }
 
 function saveLocalSnapshot() {
+  pestanaPonerseAlDia();
   const guardadoAntes = lastLocalSaveAt;
   lastLocalSaveAt = new Date().toISOString();
   storageSet(storageKey("projects"), JSON.stringify(projects));
@@ -2242,6 +2246,7 @@ function saveLocalSnapshot() {
   if (decisionWorkflow) storageSet(storageKey(DECISION_WORKFLOW_KEY), JSON.stringify(decisionWorkflow));
   if (guardadosFallidos.size) reintentarGuardados();
   if (guardadosFallidos.size) lastLocalSaveAt = guardadoAntes; // no se ha guardado todo: la hora sigue siendo la de la última vez que sí
+  pestanaSustituida();
 }
 
 // El puente con el simulador visual de deuda vive en deuda-simulador-puente.js (SVD-1, 17/11/2026).
@@ -3933,20 +3938,29 @@ async function stageDurableRemoteSave(revision, payload = appStatePayload(), bas
     revision,
     baseHeadSnapshotId: baseHeadSnapshotId ?? null,
     payload,
+    pestana: PESTANA_ID,
+    sinDisco: guardadosFallidos.size > 0,
+    retoma: durableResumeRecord?.pestana,
   });
 }
 
-async function clearDurableRemoteSave(revision) {
+async function clearDurableRemoteSave(revision, payload) {
   if (!remoteUser) return;
   const outbox = ensureDurableOutbox();
   const id = durableOutboxId();
   const current = await outbox.get(id);
+  if (current?.pestana && current.pestana !== PESTANA_ID && current.pestana !== durableResumeRecord?.pestana) { // de otra pestaña: solo se retira si es lo mismo que se acaba de publicar
+    const clave = window.FinanceCanonicalSupabaseStore.inputsKey;
+    if (current.payload && clave(current.payload) === clave(payload)) await outbox.remove(id, current.revision, current.pestana);
+    durableResumeRecord = null;
+    return;
+  }
   if (current && Number(current.revision || 0) > Number(revision)) {
     await outbox.put({ ...current, baseHeadSnapshotId: remoteHeadSnapshotId ?? null });
     durableResumeRecord = current;
     return;
   }
-  await outbox.remove(id, revision);
+  await outbox.remove(id, revision, current?.pestana);
   durableResumeRecord = null;
 }
 
@@ -3990,6 +4004,7 @@ function remoteSaveStatusChanged(queueState) {
     return;
   }
   if (queueState.lastPersistedAt) {
+    pestana.propias.clear(); pestanaCabeceraAnotar();
     updateSyncUi(
       `Revisión ${queueState.persistedRevision} sincronizada. Último guardado: ${new Date(queueState.lastPersistedAt).toLocaleString("es-ES")}.`,
       "cloud",
@@ -4003,16 +4018,18 @@ function ensureRemoteSaveQueue() {
   if (!factory) throw new Error("No se pudo iniciar la cola segura de sincronización.");
   remoteSaveQueue = factory({
     capture: () => appStatePayload(),
-    write: async (payload, revision) => {
+    write: (capturado, revision) => pestanaTurno(async () => {
+      const payload = pestanaParaPublicar(capturado);
       const result = await persistRemotePayload(payload);
+      pestanaCabeceraAnotar();
       try {
-        await clearDurableRemoteSave(revision);
+        await clearDurableRemoteSave(revision, payload);
         durableOutboxWarning = "";
       } catch (error) {
         durableOutboxWarning = error?.message || "error de almacenamiento";
       }
       return result;
-    },
+    }),
     onChange: remoteSaveStatusChanged,
   });
   return remoteSaveQueue;
@@ -4687,11 +4704,13 @@ function refreshFromPersistedState() {
   E18Health?.recordDuration("state-refresh", performance.now() - started);
 }
 
-async function loadRemoteStateOnce() {
+async function loadRemoteStateOnce(desde = null) {
   if (!supabaseClient || !remoteUser) return;
+  pestanaPonerseAlDia(); pestanaCabeceraVista();
   updateSyncUi("Cargando datos guardados en Supabase...", "cloud");
   const normalizedStore = window.FinanceCanonicalSupabaseStore;
-  const alEmpezar = { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: nubeSinSesion?.datos || normalizedStore?.inputsKey(appStatePayload()) }; // sin sesión: desde lo que había antes del primer cambio (nube-sin-sesion.js)
+  const pestanaAntes = { novedades: pestana.novedades, cambios: pestana.cambios };
+  const alEmpezar = desde || { revision: ensureRemoteSaveQueue().snapshot().requestedRevision, datos: nubeSinSesion?.datos || normalizedStore?.inputsKey(appStatePayload()) }; // sin sesión: desde lo que había antes del primer cambio (nube-sin-sesion.js)
   const [legacyResult, headResult, closuresResult] = await Promise.all([
     supabaseClient
       .from("finance_dashboard_states")
@@ -4763,6 +4782,9 @@ async function loadRemoteStateOnce() {
     };
   }
 
+  // Otra pestaña ha cambiado algo mientras llegaba la nube: esta respuesta puede ser vieja. Se vuelve a pedir, sin olvidar lo que se haya cambiado aquí.
+  if (pestanaPonerseAlDia() || pestana.novedades !== pestanaAntes.novedades) { await readDurableRemoteSave(); return loadRemoteStateOnce(pestana.cambios === pestanaAntes.cambios ? null : alEmpezar); }
+
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
   const queue = ensureRemoteSaveQueue(), revisionAhora = queue.snapshot().requestedRevision, pedido = revisionAhora > alEmpezar.revision || Boolean(localStoreSyncTimer) || Boolean(nubeSinSesion?.cambios); if (authoritative.state) nubeSinSesionResuelta(); // casi todo lo que la app anota sola al pintar no pide guardarse; lo que sí (nota diaria), fuera de inputsKey
@@ -4794,7 +4816,7 @@ async function loadRemoteStateOnce() {
     repairFinancingSectionFromReference();
     ensureVariableOperationalSection();
     applyVariableOperationalMigration();
-    saveLocalSnapshot();
+    saveLocalSnapshot(); pestanaSustituida(true);
     refreshFromPersistedState(); if (pedido) queueRemoteSave(); // se pidió guardar sin cambiar nada: que lo pendiente sea lo de la nube
     const integrityNote = authoritative.source === "normalized-snapshot-recovery"
       ? " Recuperado desde la última copia normalizada verificada."
@@ -30559,6 +30581,7 @@ async function init() {
     packagedFinanceData = cloneFinanceData(baseData);
   }
   loadWorkbookOverride();
+  pestanaLeida();
   loadLocalState();
   renderDex5OnboardingBanner();
   ensureCompleteFinancingSection();
@@ -30570,6 +30593,7 @@ async function init() {
   refreshCanonicalSnapshot(canonicalSnapshot ? "startup-validation" : "initial-migration");
   refreshCanonicalLedger(canonicalLedgerSnapshot ? "startup-validation" : "initial-migration");
   writeControls({ ...baseData.assumptions, autoCapSavings: true });
+  pestanaLista(); // lo que hay en memoria tras las correcciones del arranque es de donde se parte
   populateSelectors(true);
   updateSourceNote();
   qs("scenarioName").textContent = currentScenario;

@@ -73,7 +73,8 @@ test("no basta con el borrador: si la memoria no se devuelve, el siguiente guard
   expect((await preparar(page, false)).intacto).toBe(true);
   await page.evaluate(() => { saveWorkbookOverride(); saveLocalSnapshot(); });
   await abrirApp(page);
-  expect(await estado(page), "movimientos y lote, sin la huella: una mezcla").toEqual({ ...TODO, huella: false });
+  // Desde el 26/12/2026 (pestana-atrasada.js) la app toma lo que no está en el dispositivo por algo que otra pestaña ha cambiado: el lote tampoco queda. Sigue siendo una mezcla.
+  expect(await estado(page), "movimientos sin el lote ni la huella: una mezcla").toEqual({ ...TODO, lotes: 0, huella: false });
 });
 
 test("con el navegador lleno de verdad se rechaza sin cambiar un solo valor; al hacer sitio, el reintento entra una vez", async ({ page }) => {
