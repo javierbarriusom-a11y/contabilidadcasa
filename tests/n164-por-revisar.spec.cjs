@@ -2,7 +2,10 @@ const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const { abrirHerramientasPrevision } = require("./helpers/herramientas-prevision.cjs");
 
 // N164 (16/12/2026; solo con ?v3=1) · «Por revisar» en Plan › Previsión: lo que la previsión no sabe del todo, 5 filas como máximo. Datos FICTICIOS.
-async function abrir(page, url, sembrar) {
+async function abrir(page, url, sembrar, dia = 17) {
+  // El 17 el seguro ocupa el quinto puesto. El 18 entran dos ingresos atrasados
+  // de la demo y lo desplazan fuera de las cinco filas que se muestran.
+  await page.clock.setFixedTime(new Date(2026, 11, dia, 12));
   await page.goto(url);
   await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
   await page.reload();
@@ -35,6 +38,15 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     expect(errores).toEqual([]);
   });
 }
+
+test("con ?v3=1 los dos ingresos atrasados desplazan el seguro fuera de las cinco primeras filas", async ({ page }) => {
+  test.setTimeout(120000);
+  await abrir(page, "/index.html?v3=1#plan", true, 18);
+  const caja = page.locator("[data-prevision-revisar]");
+  await expect(caja.locator("li")).toHaveCount(5);
+  await expect(caja.locator('[data-revisar-tipo="retrasada"]')).toHaveCount(2);
+  await expect(caja.locator("li", { hasText: "Seguro del coche" })).toHaveCount(0);
+});
 
 test("sin ?v3=1 no hay «Por revisar»", async ({ page }) => {
   test.setTimeout(120000);
