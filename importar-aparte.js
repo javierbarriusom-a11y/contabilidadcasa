@@ -52,28 +52,34 @@
 
   /**
    * @param {() => any} tarea la importación. Tiene que ser síncrona: con esperas, la app vería las copias.
-   * @param {{ storage: { getItem: (clave: string) => string | null, setItem: (clave: string, valor: string) => void } }} opciones donde lee y escribe.
-   * @returns {{ vigente: () => boolean, aplicar: () => any }} si `tarea` falla, lanza su error con todo devuelto.
+   * @param {{ storage: { getItem: (clave: string) => string | null, setItem: (clave: string, valor: string) => void }, tambien?: Record<string, [() => any, (valor: any) => void]> }} opciones donde lee y escribe.
+   *   `tambien`: más variables que la tarea cambia, como DATOS; solo se sustituyen enteras, así que no se copian.
+   * @returns {{ vigente: () => boolean, aplicar: (opciones?: { subir?: boolean }) => any }} si `tarea` falla, lanza su error con todo devuelto.
    */
-  function preparar(tarea, { storage }) {
+  function preparar(tarea, { storage, tambien = {} }) {
     if (api.activa) throw new Error("Ya hay una importación preparándose.");
     if (typeof storage?.getItem !== "function" || typeof storage?.setItem !== "function") throw new Error("Falta el almacén de la preparación.");
     const antes = fotografiar(DATOS);
     const caches = fotografiar(CACHES);
+    const otras = fotografiar(tambien);
+    let otrasPreparadas;
     const huella = JSON.stringify(antes);
     const copias = structuredClone(antes); // de una vez: lo que dos variables comparten lo siguen compartiendo las copias
     const despues = [];
     let salida;
     let preparado;
-    api.activa = { storage, despues };
+    const activa = { storage, despues, subir: false };
+    api.activa = activa;
     try {
       poner(DATOS, copias);
       salida = tarea();
       if (typeof salida?.then === "function") throw new Error("La importación no puede tener esperas.");
       preparado = fotografiar(DATOS);
+      otrasPreparadas = fotografiar(tambien);
     } finally {
       poner(DATOS, antes);
       poner(CACHES, caches);
+      poner(tambien, otras);
       api.activa = null;
     }
     let usado = false;
@@ -82,12 +88,13 @@
     return {
       vigente,
       /** Pone lo preparado en la app y hace lo aplazado. No escribe en el almacén: eso lo hace antes quien confirma el guardado. */
-      aplicar() {
+      aplicar({ subir = true } = {}) {
         if (!vigente()) throw new Error("Los datos han cambiado desde que se preparó la importación.");
         usado = true;
         poner(DATOS, preparado);
+        poner(tambien, otrasPreparadas);
         despues.forEach((hacer) => hacer());
-        scheduleLocalStoreSync(); // al importar de verdad lo pide el propio guardado: recoge en disco y en la nube la previsión ya recalculada
+        if (subir || activa.subir) scheduleLocalStoreSync(); // al importar de verdad lo pide el propio guardado: recoge en disco y en la nube la previsión ya recalculada
         return salida?.terminar ? salida.terminar() : salida;
       },
     };
@@ -114,8 +121,11 @@
     }
   }
 
-  /** Escribe todos los cambios y comprueba leyendo, o deja lo que había. Sin esperas: ninguna otra acción de esta pestaña puede colarse a mitad. */
-  function guardar(cambios, real) {
+  /**
+   * Escribe todos los cambios y comprueba leyendo, o deja lo que había. Sin esperas: ninguna otra acción de esta pestaña puede colarse a mitad.
+   * Con `ensayo`, lo deja todo como estaba también si ha cabido.
+   */
+  function guardar(cambios, real, { ensayo = false } = {}) {
     const claves = Object.keys(cambios);
     const antes = Object.fromEntries(claves.map((clave) => [clave, real.getItem(clave)]));
     const largo = (valor) => (valor ?? "").length;
@@ -126,6 +136,7 @@
     try {
       escribir(cambios);
       if (!estan(cambios)) throw new Error("Lo guardado no coincide con lo que se escribió.");
+      if (ensayo) { escribir(antes); if (!estan(antes)) throw new Error("No se ha podido deshacer el ensayo."); return; }
       if (typeof guardadoFallido === "function") claves.forEach((clave) => guardadoFallido(clave)); // lo importado sustituye a lo que esperaba sitio
     } catch (causa) {
       let revertido = false;
@@ -139,22 +150,32 @@
     try { root.localStorage.getItem("prueba-de-lectura"); return true; } catch { return false; }
   }
 
-  /** Prepara, guarda y solo entonces lo pone en la app. Si lanza `NoGuardado`, los datos de la app no han cambiado. */
-  function importar(tarea) {
-    let preparado;
-    let cambios;
+  /** @returns {{ preparado: ReturnType<typeof preparar>, cambios: Record<string, string> }} */
+  function prepararGuardado(tarea, tambien) {
     try {
       const storage = borrador(root.localStorage);
-      preparado = preparar(tarea, { storage });
-      cambios = storage.cambios();
+      const preparado = preparar(tarea, { storage, tambien });
+      return { preparado, cambios: storage.cambios() };
     } catch (error) {
       throw new NoGuardado(error, true, true); // no se había escrito nada
     }
-    const escribir = () => guardar(cambios, root.localStorage);
-    if (root.FinanceHistorial?.juntar) root.FinanceHistorial.juntar(root.localStorage, escribir); else escribir();
-    return preparado.aplicar();
   }
 
-  const api = { activa: null, preparar, borrador, guardar, disponible, importar, NoGuardado };
+  /** Prepara, guarda y solo entonces lo pone en la app. Si lanza `NoGuardado`, los datos de la app no han cambiado. */
+  function importar(tarea, { tambien = {}, subir = true } = {}) {
+    const { preparado, cambios } = prepararGuardado(tarea, tambien);
+    const escribir = () => guardar(cambios, root.localStorage);
+    if (root.FinanceHistorial?.juntar) root.FinanceHistorial.juntar(root.localStorage, escribir); else escribir();
+    return preparado.aplicar({ subir });
+  }
+
+  /** ¿Cabría? Lo escribe, lo comprueba y lo deja como estaba, para no pedirle a la nube un cambio que aquí no se pueda guardar. Si no, lanza `NoGuardado`. */
+  function ensayar(tarea, { tambien = {} } = {}) {
+    const { cambios } = prepararGuardado(tarea, tambien);
+    const escribir = () => guardar(cambios, root.localStorage, { ensayo: true });
+    if (root.FinanceHistorial?.juntar) root.FinanceHistorial.juntar({ getItem: () => null, setItem: () => {} }, escribir); else escribir();
+  }
+
+  const api = { activa: null, preparar, borrador, guardar, disponible, importar, ensayar, NoGuardado };
   root.FinanceImportarAparte = api;
 })(globalThis);

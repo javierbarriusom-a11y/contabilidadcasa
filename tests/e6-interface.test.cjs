@@ -27,7 +27,8 @@ test("la recuperación busca más allá de una tanda reciente inválida", () => 
   assert.equal((app.match(/\.limit\(20\)/g) || []).length, 2);
 });
 
-test("una restauración remota confirmada retira la cola local que sustituye", () => {
-  assert.match(app, /await ensureDurableOutbox\(\)\.remove\(durableOutboxId\(\)\)/);
-  assert.match(app, /durableResumeRecord = durableResumida = null;\s+remoteSaveQueue\?\.reset\(\);/);
+test("una restauración remota retira lo pendiente de esta pestaña cuando la nube ya ha contestado, no antes (lo recorre guardado-fiabilidad.spec)", () => {
+  const cuerpo = (nombre) => app.slice(app.indexOf(`async function ${nombre}(`), app.indexOf("\n}\n", app.indexOf(`async function ${nombre}(`)));
+  assert.doesNotMatch(cuerpo("restoreCloudSnapshotTransaction"), /\.remove\(|\.reset\(/);
+  assert.match(cuerpo("restauradaDesdeLaNube"), /remove\(durableOutboxId\(\), Infinity, pendiente\);\s+durableResumeRecord = durableResumida = null;/);
 });

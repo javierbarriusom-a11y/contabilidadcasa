@@ -1,7 +1,7 @@
 # Fiabilidad del guardado · matriz de cobertura (26/12/2026)
 
 P1 de Codex ([#854, 8091641477](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8091641477)). Base: `main` `bdaa7e756cf3569f63efa88daea65e40d90dc98f`.
-Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasada.js`; G2, G4 y G5 siguen abiertos.
+Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasada.js`; G4, corregida y pendiente de revisión; G2 va en la PR #968 y G5 sigue abierta.
 
 ## Respuesta corta
 
@@ -65,9 +65,21 @@ positivas.
    Incluye los **almacenes que cada pantalla guarda aparte** (saldos de cierre, días de cargo): si otra pestaña los cambia mientras esta carga la nube, se pone encima el
    valor de la nube. Ya pasaba antes; encontrado al leer el código, sin prueba todavía.
    Si las dos pestañas cambian **la misma** partida de forma incompatible, se conservan las dos versiones y **decide el propietario** cómo se resuelve.
-3. **G4.** Restaurar todo o nada, como ya hace `importar-aparte.js` al importar, sin llevar una mezcla a la nube. Incluye **restaurar una versión de la nube**: `restoreCloudSnapshotTransaction` retira lo pendiente, sea
-   de quien sea, antes de que la nube conteste; si la rechaza, se pierde. Probarlo con algo pendiente de otra pestaña que solo esté en la bandeja (Codex, 8096988443). El texto **requiere aprobación del propietario**.
+3. **G4. Corregida**, pendiente de Codex y del texto. Ver abajo.
 4. **G5.** Un solo mensaje de estado, acorde con lo guardado de verdad. El texto **requiere aprobación del propietario**.
+
+### G4: restaurar es todo o nada
+
+`confirmStateRestore` prepara la restauración sobre copias y la guarda como una importación (`importar-aparte.js`): o entra entera o no cambia nada, ni en pantalla, ni en el dispositivo, ni en la nube.
+
+- **Una copia de un fichero:** si no cabe, se dice «No se completó la restauración» y la copia sigue lista para repetir.
+- **Una versión de la nube:** antes de pedirla se ensaya si cabe aquí (se escribe, se comprueba y se deshace en el mismo instante). Si no cabe, a la nube no se le pide nada.
+- **Lo pendiente** se retira cuando la nube ha aceptado y el dispositivo ha guardado, y solo si es de esta pestaña. Lo de otra se queda y se pregunta al volver a abrir. Antes se
+  borraba, fuera de quien fuera, sin esperar la respuesta.
+- **Si se cambia algo mientras la nube contesta,** no se pisa: la nube queda en la versión elegida, aquí siguen los datos con el cambio y se pregunta.
+- **Corregido de paso:** con un cambio anterior sin sitio, guardar aparte ponía encima el valor viejo durante un instante. También afectaba a importar.
+
+Sin resolver: si la respuesta de la nube se pierde por el camino, no se sabe si aceptó. Aquí no cambia nada y el siguiente guardado pregunta, pero el mensaje es el genérico de red.
 
 **No recomiendo** activar `guardado-atomico.js` para esto: solo protege a quien lo usa, exige esperar antes de leer al arrancar y no resuelve una pestaña atrasada.
 
