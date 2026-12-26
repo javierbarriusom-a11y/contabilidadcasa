@@ -3962,7 +3962,8 @@ async function clearDurableRemoteSave(revision, payload) {
   const outbox = ensureDurableOutbox();
   const id = durableOutboxId();
   let limpia = await outbox.removeAside(id, PESTANA_ID, revision);
-  for (let vuelta = 0; vuelta < 5; vuelta += 1) { // hasta que no quede nada publicado: puede entrar otra escritura a mitad, o quedar la marca de una que no cupo
+  let vuelta = 0;
+  for (; vuelta < 5; vuelta += 1) { // hasta que no quede nada publicado: puede entrar otra escritura a mitad, o quedar la marca de una que no cupo
     const current = await outbox.get(id);
     if (!current) break;
     if (current.pestana && current.pestana !== PESTANA_ID && !window.FinanceDurableOutbox.same(current, durableResumida)) { // de otra pestaña: solo se retira si es lo mismo que se acaba de publicar
@@ -3972,10 +3973,11 @@ async function clearDurableRemoteSave(revision, payload) {
     }
     if (Number(current.revision || 0) > Number(revision)) { // un cambio posterior: sigue pendiente, a partir de lo publicado
       const puesta = await outbox.rebase(id, current, remoteHeadSnapshotId ?? null);
+      if (puesta === "fallo") throw new Error(BANDEJA_SIN_RETIRAR);
       if (puesta) { durableResumeRecord = durableResumida = puesta; return; }
     } else if (await outbox.remove(id, revision, current) === "fallo") throw new Error(BANDEJA_SIN_RETIRAR);
   }
-  if (!limpia) throw new Error(BANDEJA_SIN_RETIRAR);
+  if (!limpia || vuelta === 5) throw new Error(BANDEJA_SIN_RETIRAR);
   durableResumeRecord = durableResumida = null;
 }
 

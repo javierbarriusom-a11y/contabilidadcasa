@@ -535,6 +535,64 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     expect(r).toEqual([["fallo", true, 3], ["fallo", 3], ["retirada", null, null], [2, null], [1, 1], ["otra", 2, "marca", null]]);
   });
 
+  test("si no se puede actualizar la base de lo pendiente se dice y queda todo como estaba; al reintentar sí, y si solo hay marca también", async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const crear = (extra = {}) => FinanceDurableOutbox.createDurableOutbox({ indexedDB, storage: localStorage, dbName: "prueba-base", ...extra });
+      const marca = () => JSON.parse(localStorage.getItem(`${FinanceDurableOutbox.MARKER_PREFIX}u:b`) || "null")?.baseHeadSnapshotId ?? null;
+      const leer = async () => { const x = await crear().get("u:b"); return [x.baseHeadSnapshotId, x.payload?.n ?? null, marca()]; };
+      const poner = IDBObjectStore.prototype.put, anotar = Storage.prototype.setItem;
+      const s = [];
+      await crear().put({ id: "u:b", revision: 3, payload: { n: 3 }, pestana: "A", sinDisco: true, baseHeadSnapshotId: "H0" });
+      const leida = await crear().get("u:b");
+      IDBObjectStore.prototype.put = function falla(...x) { const p = poner.apply(this, x); this.transaction.abort(); return p; };
+      s.push([await crear().rebase("u:b", leida, "H1"), await leer()]);
+      IDBObjectStore.prototype.put = poner;
+      s.push([(await crear().rebase("u:b", leida, "H1")).baseHeadSnapshotId, await leer()]);
+      // Lo último solo consta en la marca, con lo anterior todavía en la bandeja o sin nada en ella.
+      for (const vacia of [false, true]) {
+        await crear().remove("u:b");
+        await crear().put({ id: "u:b", revision: 1, payload: { n: 1 }, pestana: "A", baseHeadSnapshotId: "H0" });
+        if (vacia) await crear().remove("u:b");
+        IDBObjectStore.prototype.put = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+        await crear().put({ id: "u:b", revision: 2, payload: { n: 2 }, pestana: "A", baseHeadSnapshotId: "H0" });
+        IDBObjectStore.prototype.put = poner;
+        const sola = await crear().get("u:b");
+        Storage.prototype.setItem = () => { throw new DOMException("lleno", "QuotaExceededError"); };
+        const sinMarca = await crear().rebase("u:b", sola, "H1");
+        Storage.prototype.setItem = anotar;
+        s.push([sinMarca, await leer(), (await crear().rebase("u:b", sola, "H1")).baseHeadSnapshotId, await leer()]);
+      }
+      return s;
+    });
+    const sola = ["fallo", ["H0", null, "H0"], "H1", ["H1", null, "H1"]];
+    expect(r).toEqual([["fallo", ["H0", 3, "H0"]], ["H1", ["H1", 3, "H1"]], sola, sola]);
+  });
+
+  test("si al llegar el acuse no se puede actualizar lo posterior, se avisa, sigue pendiente y acaba subiendo", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    await cortarRed(page);
+    await sinSitio(page);
+    await anadir(page, fila("posterior"));
+    await enviar(page);
+    const r = await page.evaluate(async () => {
+      const antes = await ensureDurableOutbox().get(durableOutboxId());
+      const poner = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function falla(...x) { const p = poner.apply(this, x); this.transaction.abort(); return p; };
+      const error = await clearDurableRemoteSave(antes.revision - 1, appStatePayload()).then(() => "", (e) => e.message);
+      IDBObjectStore.prototype.put = poner;
+      const queda = await ensureDurableOutbox().get(durableOutboxId());
+      return [error, queda.escritura === antes.escritura, queda.baseHeadSnapshotId === antes.baseHeadSnapshotId, queda.payload.customPlanningRows.length];
+    });
+    expect(r).toEqual(["No se pudo completar la operación pendiente", true, true, 2]);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
+    await page.locator("#recoveryResumeSync").click();
+    await expect.poll(() => vigente(nube), { timeout: 20000 }).toEqual(["comun", "posterior"]);
+    await expect.poll(() => pendiente(page)).toBeNull();
+  });
+
   test("elegir la versión de la nube sin que se pueda retirar lo pendiente no lo da por retirado, y al reabrir se vuelve a preguntar", async ({ page, context }) => {
     test.setTimeout(150000);
     const nube = await conNube(page, context);

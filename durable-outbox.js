@@ -221,27 +221,35 @@
       return database ? "retirada" : "marca";
     }
 
-    /** Cambia solo la revisión de la nube de la que parte lo que se leyó. Si ya hay otra cosa en su sitio, no toca nada y devuelve null. */
+    /**
+     * Cambia solo la revisión de la nube de la que parte lo que se leyó. Devuelve cómo queda, null si ya hay otra cosa en su sitio (no toca nada), o «fallo» si no se ha
+     * podido escribir: entonces siguen la base y la marca anteriores.
+     */
     async function rebase(id, leida, baseHeadSnapshotId) {
+      const marca = readFallback(id);
+      const soloMarca = same(marca, leida);
       let hecho = null;
       let otra = false;
-      await transact("readwrite", (store) => {
-        const lectura = store.get(id);
-        lectura.onsuccess = () => {
-          if (!lectura.result) return;
-          if (!same(lectura.result, leida)) { otra = true; return; }
-          hecho = { ...lectura.result, baseHeadSnapshotId };
-          store.put(hecho);
-        };
-      }).catch(() => { hecho = null; otra = true; });
-      const marker = readFallback(id);
-      const soloMarca = same(marker, leida); // no cupo en la bandeja: solo consta ahí
-      if (otra && !soloMarca) return null;
-      if (soloMarca) {
-        hecho = hecho || { ...marker, baseHeadSnapshotId };
-        writeFallback(hecho);
+      try {
+        await transact("readwrite", (store) => {
+          const lectura = store.get(id);
+          lectura.onsuccess = () => {
+            const actual = lectura.result;
+            if (!actual || (soloMarca && superada(actual, marca))) return; // lo leído no cupo en la bandeja: solo consta en la marca
+            if (!same(actual, leida)) { otra = true; return; }
+            hecho = { ...actual, baseHeadSnapshotId };
+            store.put(hecho);
+          };
+        });
+      } catch {
+        return "fallo";
       }
-      return hecho && clone(hecho);
+      if (hecho) {
+        if (same(readFallback(id), leida)) writeFallback(hecho);
+        return clone(hecho);
+      }
+      if (otra || !same(readFallback(id), leida)) return null;
+      return writeFallback({ ...marca, baseHeadSnapshotId }) ? { ...marca, baseHeadSnapshotId } : "fallo";
     }
 
     return { put, get, remove, removeAside, rebase };
