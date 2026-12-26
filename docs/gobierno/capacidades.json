@@ -2248,6 +2248,10 @@
   ],
   "noSonCapacidad": [
     {
+      "novedad": "2026-12-26-agenda-dia",
+      "porque": "Tres funciones que ya existían tras ?v3=1 (N145, N167 y N170) salen de la prueba"
+    },
+    {
       "novedad": "2026-12-25-pestana-agenda",
       "porque": "Mudanza: la Agenda de siempre, de Previsión a su propia pestaña de Plan"
     },

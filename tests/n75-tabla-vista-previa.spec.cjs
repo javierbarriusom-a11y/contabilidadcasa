@@ -135,6 +135,7 @@ async function abrirAgenda(page) {
   const linea = page.locator(".prev-v2-agenda-item", { hasText: "Obra ficticia" }).locator(".prev-v2-agenda-linea");
   await expect(linea).toBeVisible({ timeout: 15000 });
   await linea.click();
+  await page.locator(".prev-v2-agenda-item", { hasText: "Obra ficticia" }).locator("[data-agenda-fijar] > summary").click(); // plegado, como las otras acciones
   return page.locator(".prev-v2-agenda-item", { hasText: "Obra ficticia" });
 }
 
