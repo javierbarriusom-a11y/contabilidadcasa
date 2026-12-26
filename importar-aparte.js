@@ -121,26 +121,42 @@
     }
   }
 
+  const PRUEBA_DE_SITIO = "prueba-de-sitio"; // no es un dato: ninguna pestaña la lee
+
+  /** ¿Hay sitio para lo que crecen estos cambios? Reserva ese tamaño en una clave aparte y la quita: ningún dato pasa por un valor provisional que otra pestaña pueda leer. */
+  function comprobarSitio(cambios, antes, real) {
+    const ocupa = (clave, valor) => (valor === null ? 0 : clave.length + valor.length);
+    const crece = Object.keys(cambios).reduce((suma, clave) => suma + ocupa(clave, cambios[clave]) - ocupa(clave, antes[clave]), 0) - PRUEBA_DE_SITIO.length;
+    if (crece <= 0) return;
+    try { real.setItem(PRUEBA_DE_SITIO, "x".repeat(crece)); } finally { real.removeItem(PRUEBA_DE_SITIO); }
+  }
+
   /**
    * Escribe todos los cambios y comprueba leyendo, o deja lo que había. Sin esperas: ninguna otra acción de esta pestaña puede colarse a mitad.
-   * Con `ensayo`, lo deja todo como estaba también si ha cabido.
+   * `leido`: el almacén del que se partió. Si otra pestaña ha escrito después en alguna de estas claves, no se empieza; y al volver atrás no se toca lo que no es de aquí.
    */
-  function guardar(cambios, real, { ensayo = false } = {}) {
+  function guardar(cambios, real, { leido = null, ensayo = false } = {}) {
     const claves = Object.keys(cambios);
-    const antes = Object.fromEntries(claves.map((clave) => [clave, real.getItem(clave)]));
+    const antes = Object.fromEntries(claves.map((clave) => [clave, leido ? leido[clave] ?? null : real.getItem(clave)]));
     const largo = (valor) => (valor ?? "").length;
     // Primero lo que encoge: así, si el resultado cabe, ningún paso intermedio se queda sin sitio. Al volver atrás, lo mismo.
-    const escribir = (valores) => [...claves].sort((a, b) => (largo(valores[a]) - largo(real.getItem(a))) - (largo(valores[b]) - largo(real.getItem(b))))
+    const escribir = (valores, cuales = claves) => [...cuales].sort((a, b) => (largo(valores[a]) - largo(real.getItem(a))) - (largo(valores[b]) - largo(real.getItem(b))))
       .forEach((clave) => { if (real.getItem(clave) === valores[clave]) return; if (valores[clave] === null) real.removeItem(clave); else real.setItem(clave, valores[clave]); });
     const estan = (valores) => claves.every((clave) => real.getItem(clave) === valores[clave]);
     try {
+      if (!estan(antes)) throw new Error("Otra pestaña ha escrito mientras se preparaba.");
+      comprobarSitio(cambios, antes, real);
+    } catch (causa) {
+      throw new NoGuardado(causa, true); // aún no se ha escrito nada
+    }
+    if (ensayo) return;
+    try {
       escribir(cambios);
       if (!estan(cambios)) throw new Error("Lo guardado no coincide con lo que se escribió.");
-      if (ensayo) { escribir(antes); if (!estan(antes)) throw new Error("No se ha podido deshacer el ensayo."); return; }
       if (typeof guardadoFallido === "function") claves.forEach((clave) => guardadoFallido(clave)); // lo importado sustituye a lo que esperaba sitio
     } catch (causa) {
       let revertido = false;
-      try { escribir(antes); revertido = estan(antes); } catch { /* se informa como no comprobado */ }
+      try { escribir(antes, claves.filter((clave) => real.getItem(clave) === cambios[clave])); revertido = estan(antes); } catch { /* se informa como no comprobado */ }
       throw new NoGuardado(causa, revertido);
     }
   }
@@ -150,31 +166,35 @@
     try { root.localStorage.getItem("prueba-de-lectura"); return true; } catch { return false; }
   }
 
-  /** @returns {{ preparado: ReturnType<typeof preparar>, cambios: Record<string, string> }} */
-  function prepararGuardado(tarea, tambien) {
+  /** @returns {{ preparado: ReturnType<typeof preparar>, cambios: Record<string, string>, leido: Record<string, string> }} */
+  function prepararGuardado(tarea, { tambien = {}, comprobar = null }) {
+    const leido = { ...root.localStorage };
     if (typeof pestanaPonerseAlDia === "function") pestanaPonerseAlDia(); // escribe muchas claves enteras: se parte de lo último de las demás pestañas
+    comprobar?.();
     try {
       const storage = borrador(root.localStorage);
       const preparado = preparar(tarea, { storage, tambien });
-      return { preparado, cambios: storage.cambios() };
+      return { preparado, cambios: storage.cambios(), leido };
     } catch (error) {
       throw new NoGuardado(error, true, true); // no se había escrito nada
     }
   }
 
-  /** Prepara, guarda y solo entonces lo pone en la app. Si lanza `NoGuardado`, los datos de la app no han cambiado. */
-  function importar(tarea, { tambien = {}, subir = true } = {}) {
-    const { preparado, cambios } = prepararGuardado(tarea, tambien);
-    const escribir = () => guardar(cambios, root.localStorage);
+  /**
+   * Prepara, guarda y solo entonces lo pone en la app. Si lanza `NoGuardado`, los datos de la app no han cambiado.
+   * `comprobar`: se llama con lo de las demás pestañas ya puesto y antes de preparar nada; si lanza, no se hace.
+   */
+  function importar(tarea, { tambien = {}, subir = true, comprobar = null } = {}) {
+    const { preparado, cambios, leido } = prepararGuardado(tarea, { tambien, comprobar });
+    const escribir = () => guardar(cambios, root.localStorage, { leido });
     if (root.FinanceHistorial?.juntar) root.FinanceHistorial.juntar(root.localStorage, escribir); else escribir();
     return preparado.aplicar({ subir });
   }
 
-  /** ¿Cabría? Lo escribe, lo comprueba y lo deja como estaba, para no pedirle a la nube un cambio que aquí no se pueda guardar. Si no, lanza `NoGuardado`. */
+  /** ¿Se puede preparar y cabría? No escribe ningún dato. Sirve para no pedirle a la nube un cambio que aquí no se pueda guardar. Si no, lanza `NoGuardado`. */
   function ensayar(tarea, { tambien = {} } = {}) {
-    const { cambios } = prepararGuardado(tarea, tambien);
-    const escribir = () => guardar(cambios, root.localStorage, { ensayo: true });
-    if (root.FinanceHistorial?.juntar) root.FinanceHistorial.juntar({ getItem: () => null, setItem: () => {} }, escribir); else escribir();
+    const { cambios, leido } = prepararGuardado(tarea, { tambien });
+    guardar(cambios, root.localStorage, { leido, ensayo: true });
   }
 
   const api = { activa: null, preparar, borrador, guardar, disponible, importar, ensayar, NoGuardado };

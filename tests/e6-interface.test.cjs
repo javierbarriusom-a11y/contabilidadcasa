@@ -30,5 +30,5 @@ test("la recuperación busca más allá de una tanda reciente inválida", () => 
 test("una restauración remota retira lo pendiente de esta pestaña cuando la nube ya ha contestado, no antes (lo recorre guardado-fiabilidad.spec)", () => {
   const cuerpo = (nombre) => app.slice(app.indexOf(`async function ${nombre}(`), app.indexOf("\n}\n", app.indexOf(`async function ${nombre}(`)));
   assert.doesNotMatch(cuerpo("restoreCloudSnapshotTransaction"), /\.remove\(|\.reset\(/);
-  assert.match(cuerpo("restauradaDesdeLaNube"), /remove\(durableOutboxId\(\), Infinity, pendiente\);\s+durableResumeRecord = durableResumida = null;/);
+  assert.match(cuerpo("restauradaDesdeLaNube"), /remove\(id, Infinity, pendiente\);[\s\S]+durableResumeRecord = durableResumida = null;/);
 });

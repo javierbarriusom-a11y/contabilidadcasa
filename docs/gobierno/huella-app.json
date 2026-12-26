@@ -468,6 +468,10 @@
     {
       "version": "20261226restaurar3",
       "sha256": "ce3837b00ff6a7fc8f7d9f18fe1c14016169fcb81c9ab4604aea9b72d82fc24d"
+    },
+    {
+      "version": "20261226restaurar5",
+      "sha256": "b1b26a27c4819b346956cf46c61d32d4a39882260a09e136b1961ce3ad46cd97"
     }
   ]
 }
