@@ -534,3 +534,28 @@ window.addEventListener("focus", pestanaRevisar);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pestanaRevisar(); });
 document.addEventListener("input", (event) => { if (event.target?.matches?.("input, textarea, select")) pestanaBorradores.add(event.target); }, true);
 document.addEventListener("focusout", () => { if (pestana.pintar || pestana.recargar) pestanaRevisar(); });
+
+/** Dónde está lo que no ha cabido aquí: `perdido` (en ningún sitio), `pendiente` (esperando a la nube) o `nube` (la nube ya lo tiene). Solo se dice «nube» con su acuse. */
+function guardadoDonde() {
+  if (!guardadosFallidos.size || guardadoAplazado) return "";
+  const sube = [...guardadosFallidos.keys()].every((key) => !key.endsWith(LOCAL_STORE_PRE_SYNC_SUFFIX) && (key !== WORKBOOK_OVERRIDE_KEY || baseData?.metadata?.sourceWorkbookStatus === "Leído desde la app"));
+  if (sube && sinSitio.nube === sinSitio.version) return "nube";
+  return sube && remoteUser && sinSitio.sinBandeja !== sinSitio.version ? "pendiente" : "perdido";
+}
+
+/** El aviso, la hora, el pie del menú y el estado dicen lo mismo. Devuelve si ha cambiado. */
+function guardadoDecir() {
+  const donde = guardadoDonde(), lleno = [...guardadosFallidos.values()].every((fallo) => fallo.lleno);
+  if (sinSitio.dicho === donde + lleno) return false;
+  sinSitio.dicho = donde + lleno;
+  const box = qs("guardadoError");
+  if (box) {
+    box.dataset.estado = donde;
+    box.toggleAttribute("data-lleno", lleno);
+    box.hidden = !donde;
+  }
+  updateSyncUi(...ultimoEstado);
+  if (qs("durabilityTime")) qs("durabilityTime").textContent = horaGuardadoTexto();
+  try { globalThis.renderNavegacionV2?.(); } catch (error) { console.error(error); } // el pie del menú repite esa línea; pintarlo mal no puede deshacer un guardado
+  return true;
+}

@@ -133,31 +133,62 @@
 
   /**
    * Escribe todos los cambios y comprueba leyendo, o deja lo que había. Sin esperas: ninguna otra acción de esta pestaña puede colarse a mitad.
-   * `leido`: el almacén del que se partió. Si otra pestaña ha escrito después en alguna de estas claves, no se empieza; y al volver atrás no se toca lo que no es de aquí.
+   * `leido`: el almacén del que se partió. Antes de cada escritura se mira que esa clave siga igual: si otra pestaña la ha cambiado, no se pisa y se vuelve atrás.
+   * Al volver atrás solo se tocan las claves escritas aquí: que una tenga el mismo valor no demuestra que lo haya puesto esta.
    */
   function guardar(cambios, real, { leido = null, ensayo = false } = {}) {
     const claves = Object.keys(cambios);
     const antes = Object.fromEntries(claves.map((clave) => [clave, leido ? leido[clave] ?? null : real.getItem(clave)]));
+    const escritas = new Set();
     const largo = (valor) => (valor ?? "").length;
     // Primero lo que encoge: así, si el resultado cabe, ningún paso intermedio se queda sin sitio. Al volver atrás, lo mismo.
-    const escribir = (valores, cuales = claves) => [...cuales].sort((a, b) => (largo(valores[a]) - largo(real.getItem(a))) - (largo(valores[b]) - largo(real.getItem(b))))
-      .forEach((clave) => { if (real.getItem(clave) === valores[clave]) return; if (valores[clave] === null) real.removeItem(clave); else real.setItem(clave, valores[clave]); });
-    const estan = (valores) => claves.every((clave) => real.getItem(clave) === valores[clave]);
+    const escribir = (cuales, de, a) => [...cuales].sort((x, y) => (largo(a[x]) - largo(de[x])) - (largo(a[y]) - largo(de[y]))).forEach((clave) => {
+      if (real.getItem(clave) !== de[clave]) throw new Error("Otra pestaña ha escrito mientras se guardaba.");
+      if (de[clave] === a[clave]) return;
+      if (a[clave] === null) real.removeItem(clave); else real.setItem(clave, a[clave]);
+      escritas.add(clave);
+    });
+    const estan = (cuales, valores) => [...cuales].every((clave) => real.getItem(clave) === valores[clave]);
     try {
-      if (!estan(antes)) throw new Error("Otra pestaña ha escrito mientras se preparaba.");
+      if (!estan(claves, antes)) throw new Error("Otra pestaña ha escrito mientras se preparaba.");
       comprobarSitio(cambios, antes, real);
     } catch (causa) {
       throw new NoGuardado(causa, true); // aún no se ha escrito nada
     }
     if (ensayo) return;
     try {
-      escribir(cambios);
-      if (!estan(cambios)) throw new Error("Lo guardado no coincide con lo que se escribió.");
+      escribir(claves, antes, cambios);
+      if (!estan(claves, cambios)) throw new Error("Lo guardado no coincide con lo que se escribió.");
       if (typeof guardadoFallido === "function") claves.forEach((clave) => guardadoFallido(clave)); // lo importado sustituye a lo que esperaba sitio
     } catch (causa) {
-      let revertido = false;
-      try { escribir(antes, claves.filter((clave) => real.getItem(clave) === cambios[clave])); revertido = estan(antes); } catch { /* se informa como no comprobado */ }
-      throw new NoGuardado(causa, revertido);
+      const propias = [...escritas];
+      try { escribir(propias.filter((clave) => real.getItem(clave) === cambios[clave]), cambios, antes); } catch { /* se informa como no comprobado */ }
+      throw new NoGuardado(causa, estan(propias, antes));
+    }
+  }
+
+  // El navegador no deja escribir varias claves de una vez ni esperar turno en una escritura normal. Quien va a escribirlas todas lo anuncia y espera a que lo vean las demás
+  // pestañas (tardan unos milisegundos); mientras, ellas dejan lo suyo para después (storageSet). Si se cierra a mitad, el anuncio caduca.
+  const TURNO = "guardado-en-curso";
+  const CADUCA = 3000;
+  const turno = () => { const [quien, desde] = String(root.localStorage.getItem(TURNO) || "").split("|"); return Date.now() - Number(desde) < CADUCA ? quien : ""; };
+  /** ¿Está otra pestaña escribiéndolo todo? */
+  function ocupado() {
+    try { return ![PESTANA_ID, ""].includes(turno()); } catch { return false; }
+  }
+
+  /** Hace `tarea` (síncrona) sin que las demás pestañas escriban datos a la vez. */
+  async function exclusiva(tarea) {
+    const ocupada = () => new NoGuardado(new Error("Otra pestaña está guardando."), true);
+    if (ocupado()) throw ocupada();
+    let anunciado = true;
+    try { root.localStorage.setItem(TURNO, `${PESTANA_ID}|${Date.now()}`); } catch { anunciado = false; } // sin sitio ni para esto: una copia más pequeña aún puede caber, y guardar comprueba cada clave
+    try {
+      await new Promise((sigue) => { root.setTimeout(sigue, 120); });
+      if (anunciado ? turno() !== PESTANA_ID : ocupado()) throw ocupada(); // otra lo ha pedido a la vez, o esta se ha quedado dormida
+      return tarea();
+    } finally {
+      if (turno() === PESTANA_ID) root.localStorage.removeItem(TURNO);
     }
   }
 
@@ -197,6 +228,6 @@
     guardar(cambios, root.localStorage, { leido, ensayo: true });
   }
 
-  const api = { activa: null, preparar, borrador, guardar, disponible, importar, ensayar, NoGuardado };
+  const api = { activa: null, preparar, borrador, guardar, disponible, importar, ensayar, exclusiva, ocupado, NoGuardado };
   root.FinanceImportarAparte = api;
 })(globalThis);

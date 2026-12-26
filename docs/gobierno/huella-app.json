@@ -474,8 +474,12 @@
       "sha256": "b1b26a27c4819b346956cf46c61d32d4a39882260a09e136b1961ce3ad46cd97"
     },
     {
-      "version": "20261226avisos",
-      "sha256": "ad0174be7d01c041250bbbd5a3009cd9bd14c0c2f52f917d18c7eec8b0c2555c"
+      "version": "20261226restaurar8",
+      "sha256": "3f6a55888cac9df418e4f63160afb188ea1f683bc9cc9f66d26bd1b269d3154f"
+    },
+    {
+      "version": "20261226avisos5",
+      "sha256": "03a183902b738eaeb5bedeeba52f7e9de9507b2b38b27d0912046cf209b9964f"
     }
   ]
 }
