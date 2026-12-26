@@ -1421,6 +1421,96 @@ test.describe("Restaurar: todo o nada", () => {
     });
   }
 
+  // Una copia de fichero también espera su turno: lo que pase mientras no puede acabar en otra cuenta ni pisar lo que se acaba de escribir.
+  for (const [nombre, antes, despues] of [["de una cuenta a otra", "cuenta-a", "cuenta-b"], ["al cerrar la sesión", "cuenta-a", null], ["al iniciarla", null, "cuenta-a"], ["al editar un dato", null, null]]) {
+    for (const cuando of ["al pedir el turno", "con el turno ya anunciado"]) {
+      test(`G4 · copia de fichero, ${nombre}, ${cuando}: no escribe, no sube y no dice que haya acabado`, async ({ page }) => {
+        await abrir(page);
+        await anadir(page, fila("comun"));
+        const visto = await page.evaluate(async ([de, a, anunciado, nueva]) => {
+          const copia = FinanceStateContract.buildBackupEnvelope({ ...appStatePayload(), customPlanningRows: [] }, { appVersion: "prueba" });
+          const foto = () => Object.fromEntries(Object.entries({ ...localStorage }).filter(([k]) => datoDelHogar(k) && !k.startsWith("canonical"))); // los canónicos los rehace la app sola medio segundo después de guardar
+          const quien = (id) => { remoteUser = id ? { id } : null; };
+          let subidas = 0;
+          queueRemoteSave = () => { subidas += 1; };
+          quien(de);
+          pendingStateRestore = copia;
+          const fin = confirmStateRestore();
+          while (anunciado && !localStorage.getItem("guardado-en-curso")) await new Promise((r) => { setTimeout(r, 5); });
+          if (de === a) { customPlanningRows.push(nueva); saveCustomPlanningRows(); } else quien(a);
+          subidas = 0;
+          const justo = foto();
+          await fin;
+          const luego = foto(), salida = { cambiadas: Object.keys({ ...justo, ...luego }).filter((k) => justo[k] !== luego[k]), subidas, filas: customPlanningRows.map((r) => r.id).sort(), dicho: qs("stateBackupStatus").textContent, turno: localStorage.getItem("guardado-en-curso"), sigue: pendingStateRestore === copia && !qs("confirmStateRestore").disabled };
+          quien(null);
+          return salida;
+        }, [antes, despues, cuando !== "al pedir el turno", fila("escrita-mientras")]);
+        const edita = antes === despues;
+        expect(visto).toMatchObject({ cambiadas: [], subidas: 0, filas: edita ? ["comun", "escrita-mientras"] : ["comun"], turno: null, sigue: true });
+        expect(visto.dicho).toContain(edita ? "No se pudo guardar y no ha cambiado nada." : "La sesión remota ya no está disponible.");
+        expect(visto.dicho).not.toContain("completada");
+        if (edita) { // reintentar, ya con todo quieto, funciona
+          await page.evaluate(() => confirmStateRestore());
+          await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+          expect(await enDisco(page)).toEqual([]);
+        }
+      });
+    }
+  }
+
+  test("G4 · sin turno acreditado no se hace nada: anuncio que no cabe, turno caducado y dos operaciones a la vez, en una pestaña o en dos", async ({ page, context }) => {
+    await abrir(page);
+    await anadir(page, fila("comun"));
+    const visto = await page.evaluate(async () => {
+      const aparte = FinanceImportarAparte, poner = Storage.prototype.setItem, ahora = Date.now;
+      const foto = () => JSON.stringify(Object.entries({ ...localStorage }).filter(([k]) => datoDelHogar(k) && !k.startsWith("canonical")).sort());
+      const calculos = () => Object.keys(localStorage).filter((k) => k.startsWith("canonical")).sort().join();
+      const probar = async (...tareas) => { let hechas = 0; const r = await Promise.allSettled(tareas.map(() => aparte.exclusiva(() => { hechas += 1; return "hecha"; }))); return [hechas, r.map((x) => x.value || [x.reason.name, x.reason.revertido, x.reason.cause.name])]; };
+      const antes = foto() + calculos(), salida = {}, quitar = Storage.prototype.removeItem;
+      salida.apartadas = [];
+      Storage.prototype.removeItem = function (k) { salida.apartadas.push([k.startsWith("canonical"), datoDelHogar(k)]); return quitar.call(this, k); };
+      Storage.prototype.setItem = function lleno(k, v) { if (k === "guardado-en-curso") throw new DOMException("lleno", "QuotaExceededError"); return poner.call(this, k, v); };
+      salida.sinAnuncio = await probar(1);
+      salida.igual = foto() + calculos() === antes; // el cálculo que se apartó para hacer sitio ha vuelto
+      Storage.prototype.setItem = poner; Storage.prototype.removeItem = quitar;
+      const dormida = probar(1);
+      while (!localStorage.getItem("guardado-en-curso")) await new Promise((r) => { setTimeout(r, 5); });
+      Date.now = () => ahora() + 5000;
+      salida.caducado = await dormida;
+      Date.now = ahora;
+      salida.dosAqui = await probar(1, 2);
+      const locks = navigator.locks;
+      Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+      salida.dosAquiSinCerrojo = await probar(1, 2);
+      Object.defineProperty(navigator, "locks", { value: locks, configurable: true });
+      salida.despues = await probar(1);
+      salida.turno = localStorage.getItem("guardado-en-curso");
+      return salida;
+    });
+    const no = ["NoGuardado", true, "Error"];
+    expect(visto).toEqual({ apartadas: [[true, false]], sinAnuncio: [0, [["NoGuardado", true, "QuotaExceededError"]]], igual: true, caducado: [0, [no]], dosAqui: [1, ["hecha", no]], dosAquiSinCerrojo: [1, ["hecha", no]], despues: [1, ["hecha"]], turno: null });
+    const otra = await otraPestana(context);
+    // La otra se duerme con su operación a medias y su anuncio caduca: el cerrojo del navegador sigue siendo suyo.
+    await otra.evaluate(() => { navigator.locks.request("finanzas-casa-dispositivo", () => new Promise((r) => { window.__soltar = r; })); });
+    const pedir = () => page.evaluate(() => FinanceImportarAparte.exclusiva(() => "hecha").catch((e) => e.name));
+    await expect.poll(pedir).toBe("NoGuardado");
+    await otra.evaluate(() => window.__soltar());
+    await expect.poll(pedir).toBe("hecha");
+  });
+
+  test("G4 · con el navegador lleno hasta el último carácter, una copia más pequeña se puede restaurar", async ({ page }) => {
+    test.setTimeout(90000);
+    await abrir(page);
+    await anadir(page, fila("comun"));
+    const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
+    await anadir(page, fila("grande", { label: "x".repeat(20000) }));
+    await page.evaluate(() => { for (let n = 1 << 20, i = 0; n >= 1;) { try { localStorage.setItem(`relleno${i}`, "x".repeat(n)); i += 1; } catch { n = Math.floor(n / 2); } } });
+    await restaurar(page, copia);
+    await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+    await reabrir(page);
+    expect(await ids(page)).toEqual(["comun"]);
+  });
+
   test("G4 · volver a guardar lo que no ha cambiado no escribe nada: no puede tapar lo que otra pestaña acaba de guardar", async ({ page }) => {
     await abrir(page);
     await anadir(page, fila("comun"));

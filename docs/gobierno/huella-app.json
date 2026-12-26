@@ -478,8 +478,16 @@
       "sha256": "3f6a55888cac9df418e4f63160afb188ea1f683bc9cc9f66d26bd1b269d3154f"
     },
     {
-      "version": "20261226avisos5",
-      "sha256": "03a183902b738eaeb5bedeeba52f7e9de9507b2b38b27d0912046cf209b9964f"
+      "version": "20261226restaurar9",
+      "sha256": "5d7d03ebd6b54d4f3b5a78ef1c0d177ad092dd244b683ef9c487704096be5e0f"
+    },
+    {
+      "version": "20261226restaurar12",
+      "sha256": "1fed4267eecca7845bdf4ed7d3255001fe490c8e518e3850438f66af428915a9"
+    },
+    {
+      "version": "20261227avisos6",
+      "sha256": "198e2f0d37d5fc25f3e15f459a1b1cd1aa9d4efaadf1dc2db4d9b7ccba1b1fd4"
     }
   ]
 }

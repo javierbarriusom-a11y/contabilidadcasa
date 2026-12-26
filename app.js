@@ -2118,16 +2118,23 @@ async function confirmStateRestore() {
       enLaNube = await restoreCloudSnapshotTransaction(cloudRestore, { sigue, mismaSesion, alPedir: parar });
     }
     const comprobar = () => {
-      if (!cloudRestore) { if (pendingStateRestore !== elegida) sigue(); return; }
+      if (!cloudRestore) {
+        sigue();
+        if (restaurarBase() !== base) throw new aparte.NoGuardado(new Error("Los datos han cambiado desde que se confirmó."), true);
+        return;
+      }
       if (!mismaSesion()) throw new Error("La versión ya es la vigente en la nube, pero la sesión ha cambiado. Aquí no se ha tocado nada.");
       if (restaurarBase() !== base) throw new Error("Tus datos han cambiado mientras la nube restauraba la versión. En la nube ya es la vigente; aquí siguen los tuyos.");
     };
     parar();
+    if (!cloudRestore) base = restaurarBase();
     await aparte.exclusiva(() => {
       aparte.importar(restaurar, { tambien: RESTAURAR_TAMBIEN, subir: !cloudRestore, comprobar });
       saveLocalSnapshot(); // lo mismo que ya está guardado: las demás pestañas y esta parten de aquí
+      if (!cloudRestore) queueRemoteSave(); // aquí dentro: después de una espera la sesión podría ser otra
     });
-    if (cloudRestore) queda = await restauradaDesdeLaNube(enLaNube, pendiente, id); else queueRemoteSave();
+    if (cloudRestore) queda = await restauradaDesdeLaNube(enLaNube, pendiente, id);
+    if (!mismaSesion()) throw new Error("La sesión remota ya no está disponible."); // lo que haya ahora en pantalla no es lo restaurado
     refreshFromPersistedState();
     if (pendingStateRestore !== elegida) return; // hay otra vista previa a la vista: es suya
     setStateBackupStatus(

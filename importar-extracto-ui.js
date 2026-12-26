@@ -841,10 +841,19 @@ async function datosImportarIncorporar(session, motivo) {
   if (session.guardando) return; // pulsado dos veces
   session.guardando = true;
   if (session.fallo) { delete session.fallo; renderDatosImportar(); } // al reintentar, el aviso de antes ya no vale
+  const contexto = () => JSON.stringify([durableOutboxId(), datosImportarDecisiones(session)]); // de quién son los datos y qué se ha confirmado
+  const confirmado = contexto(), aparte = globalThis.FinanceImportarAparte;
   let result = null;
   try {
-    result = await globalThis.FinanceImportarAparte.exclusiva(() => (datosImportarSession !== session || datosImportarRepetidosPendientes(session) ? null
-      : globalThis.FinanceImportarAparte.importar(() => datosImportarApply(session, { motivo }))));
+    await aparte.exclusiva(() => {
+      if (datosImportarSession !== session) return;
+      if (contexto() !== confirmado) throw new aparte.NoGuardado(new Error("La sesión o la revisión han cambiado desde que se confirmó."), true);
+      if (datosImportarRepetidosPendientes(session)) return;
+      result = aparte.importar(() => datosImportarApply(session, { motivo })); // parte de lo que haya ahora: lo guardado durante la espera sigue
+      if (!result) return;
+      datosImportarSession = null; // ya está: nada que pase después puede ofrecer importarlo otra vez
+      datosImportarLastResult = { ...result, fileName: session.fileMeta.fileName };
+    });
   } catch (error) {
     if (error?.name !== "NoGuardado") throw error;
     console.error(error.cause || error);
@@ -856,7 +865,7 @@ async function datosImportarIncorporar(session, motivo) {
   } finally {
     session.guardando = false;
   }
-  if (datosImportarSession !== session) return; // se ha descartado mientras esperaba su turno
+  if (!result && datosImportarSession !== session) return; // se ha descartado mientras esperaba su turno
   if (!result) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
     session.step = 3;
     renderDatosImportar();
@@ -864,8 +873,6 @@ async function datosImportarIncorporar(session, motivo) {
     return;
   }
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
-  datosImportarSession = null;
-  datosImportarLastResult = { ...result, fileName: session.fileMeta.fileName };
   renderDatosImportar();
   announceStatus(`Importación confirmada: ${result.imported} ${result.imported === 1 ? "movimiento incorporado" : "movimientos incorporados"}.`);
 }
