@@ -152,6 +152,7 @@
 
   /** @returns {{ preparado: ReturnType<typeof preparar>, cambios: Record<string, string> }} */
   function prepararGuardado(tarea, tambien) {
+    if (typeof pestanaPonerseAlDia === "function") pestanaPonerseAlDia(); // escribe muchas claves enteras: se parte de lo último de las demás pestañas
     try {
       const storage = borrador(root.localStorage);
       const preparado = preparar(tarea, { storage, tambien });

@@ -2,7 +2,8 @@
 // Varias pestañas abiertas a la vez (26/12/2026; G1, G3 y G6 de docs/GUARDADO_FIABILIDAD_2026-12-26.md). Cada guardado reescribe el estado entero con lo que la
 // pestaña tiene en memoria: una que se quedó atrás, solo con abrir Hoy, borraba lo hecho en otra, aquí y en lo pendiente de subir, o pedía elegir entre «dos versiones».
 // Ahora cada pestaña recuerda qué leyó de cada clave. Si otra la ha cambiado y esta no, coge lo del dispositivo; si solo ha cambiado esta, escribe. Si las dos han
-// cambiado la misma, queda la última, como hasta ahora (G2, pendiente), y con sesión la nube pregunta: esa pestaña no se apunta la revisión de la otra.
+// cambiado la misma, se juntan los elementos distintos (G2, `pestanaJuntar`). Si han cambiado el mismo, queda el último, y con sesión la nube pregunta: esa pestaña no se
+// apunta la revisión de la otra.
 // Sin aviso ni recarga: los datos se ponen al día al momento y la pantalla se repinta cuando no hay nada a medio escribir.
 /* global projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, decisionWorkflow:writable, currentScenario:writable, remoteHeadSnapshotId:writable, remoteHeadSettled:writable, nubeSinSesion:writable, remoteLoadedUserId:writable, selectorSignature:writable, visualMonthSelectorSignature:writable, visualAddSectionSignature:writable, visualBulkEditorSignature:writable, dataEntryMonthSignature:writable, seriesEditorSignature:writable, simulationSignature:writable */
 
@@ -114,8 +115,163 @@ function pestanaJuntarAjustes(antes, mios, nuevos) {
   return { valor, choque };
 }
 
+// G2: lo que se puede juntar elemento a elemento si las dos pestañas lo han cambiado, y cómo se reconoce cada uno. Cada elemento es indivisible: el importe de una y el mes
+// de la otra darían una partida que nadie ha escrito. Lo que no está aquí no se junta: saldos (importe y fecha van a la par), deuda, cierres, presupuestos e importaciones.
+// La misma identidad con la que el estado canónico quita repetidos (canonical-state.js): si aquí fueran dos y allí una, al recargar se perdería la otra.
+const pestanaTexto = (valor) => String(valor ?? "").trim().toLocaleLowerCase("es");
+const pestanaClave = (item) => pestanaTexto(item?.id);
+/** Una partida repite el id en varios meses. El tipo no la distingue. */
+function pestanaClaveFila(item) {
+  const [id, mes] = [item?.rowId || item?.id, item?.monthKey || item?.startMonthKey].map(pestanaTexto);
+  return id && mes && `${id}|${mes}`;
+}
+const pestanaSerie = (clave) => clave.slice(0, clave.lastIndexOf("|"));
+const PESTANA_JUNTABLES = {
+  customPlanningRows: pestanaClaveFila,
+  projects: pestanaClave,
+  decisionEvents: pestanaClave,
+  debtContractHiddenExampleIds: (item) => (typeof item === "string" ? item : undefined),
+  deletedPlanningRows: null, seriesOverrides: null, rowLabelOverrides: null, budgetPartidaOverrides: null, budgetSurplusChoices: null, // por clave
+  incomeActuals: null, expenseActuals: null, movementMappings: null, movementActionTypes: null, receiptAttachments: null,
+};
+// Una importación escribe todo esto a la vez. La de otra pestaña entra entera, con lo de aquí encima; una a medias aquí no se junta por partes.
+const PESTANA_IMPORTACION = ["importBatches", "dataInbox", "updateReceipts"];
+const PESTANA_CON_IMPORTACION = new Set(["incomeActuals", "expenseActuals", "movementMappings", "movementActionTypes", "receiptAttachments"]);
+
+/** Los elementos por su identidad. Null si alguno no la tiene o se repite: entonces no se sabe qué es de quién. */
+function pestanaElementos(valor, identidad) {
+  if (!identidad) return valor && typeof valor === "object" && !Array.isArray(valor) ? new Map(Object.entries(valor)) : null;
+  if (!Array.isArray(valor)) return null;
+  const mapa = new Map(valor.map((item) => [identidad(item), item]));
+  return mapa.size === valor.length && ![undefined, null, ""].some((nada) => mapa.has(nada)) ? mapa : null;
+}
+
+/**
+ * Las series de partidas que no se pueden juntar mes a mes. Mover una partida es quitarla de un mes y ponerla en otro: si la otra pestaña también ha tocado esa serie, saldría
+ * dos veces. Lo mismo si una la ha quitado entera o si una le quita un mes y la otra le pone otro.
+ */
+function pestanaSeriesEnChoque(a, m, n) {
+  const series = new Map();
+  [a, m, n].forEach((mapa, lado) => mapa.forEach((item, clave) => {
+    const serie = pestanaSerie(clave);
+    if (!series.has(serie)) series.set(serie, [new Map(), new Map(), new Map()]);
+    series.get(serie)[lado].set(clave, pestanaNorma("elemento", { valor: item }));
+  }));
+  const difiere = (x, y) => x.size !== y.size || [...x].some(([clave, valor]) => y.get(clave) !== valor);
+  const faltan = (x, y) => [...x.keys()].some((clave) => !y.has(clave)); // algo de x que no está en y
+  return new Set([...series].filter(([, [antes, mio, nuevo]]) => {
+    if (!difiere(antes, mio) || !difiere(antes, nuevo) || !difiere(mio, nuevo)) return false;
+    const quita = faltan(antes, mio) || faltan(antes, nuevo), pone = faltan(mio, antes) || faltan(nuevo, antes);
+    return (quita && pone) || (antes.size > 0 && (!mio.size || !nuevo.size));
+  }).map(([serie]) => serie));
+}
+
+/**
+ * Junta lo que han cambiado las dos a partir de lo que leyeron: altas de una y de otra, bajas y cambios de elementos distintos. Si han cambiado el mismo (o una lo ha
+ * cambiado y la otra lo ha quitado) queda el de esta, como hasta ahora, y se dice cuál (`claves`). Null si no se puede juntar.
+ */
+function pestanaJuntar(nombre, antes, mios, nuevos) {
+  if (!Object.hasOwn(PESTANA_JUNTABLES, nombre)) return null;
+  const identidad = PESTANA_JUNTABLES[nombre];
+  const [a, m, n] = [antes, mios, nuevos].map((valor) => pestanaElementos(valor, identidad));
+  if (!a || !m || !n) return null;
+  const filas = nombre === "customPlanningRows";
+  const orden = (mapa, otro) => [...mapa.keys()].filter((clave) => otro.has(clave)).join("\n");
+  // Si cualquiera las ha cambiado de orden, no se sabe cuál vale. En las partidas el orden no dice nada: el estado canónico las ordena por su cuenta al recargar.
+  if (identidad && !filas && [[m, a], [n, a], [m, n]].some(([x, y]) => orden(x, y) !== orden(y, x))) return null;
+  const series = filas ? pestanaSeriesEnChoque(a, m, n) : new Set();
+  const norma = (mapa, clave) => (mapa.has(clave) ? pestanaNorma("elemento", { valor: mapa.get(clave) }) : null);
+  const claves = [];
+  /** ¿Vale el de esta pestaña? Si no, el de la otra. */
+  const vale = (clave) => {
+    if (series.has(pestanaSerie(clave))) { claves.push(clave); return true; }
+    const [antesDe, mio, nuevo] = [a, m, n].map((mapa) => norma(mapa, clave));
+    if (mio === antesDe || mio === nuevo) return false;
+    if (nuevo !== antesDe) claves.push(clave);
+    return true;
+  };
+  const juntos = [];
+  n.forEach((item, clave) => {
+    const deAqui = vale(clave);
+    if (!deAqui) juntos.push([clave, item]); else if (m.has(clave)) juntos.push([clave, m.get(clave)]);
+  });
+  // Lo que solo está aquí: altas, que van delante si aquí se pusieron delante (el registro de decisiones), y lo cambiado aquí que la otra ha quitado.
+  const delante = [];
+  let vistoComun = false;
+  m.forEach((item, clave) => {
+    if (n.has(clave) || a.has(clave)) vistoComun = true;
+    if (n.has(clave)) return;
+    if (vale(clave)) (vistoComun || !a.size ? juntos : delante).push([clave, item]);
+  });
+  return { valor: pestanaDeElementos(identidad, [...delante, ...juntos]), choque: claves.length > 0, claves };
+}
+
+const pestanaDeElementos = (identidad, pares) => JSON.parse(JSON.stringify(identidad ? pares.map(([, item]) => item) : Object.fromEntries(pares)));
+
+/** Otra ha escrito encima de unos elementos de aquí sin haberlos leído, pero con lo demás bien juntado: vale lo suyo salvo esos. */
+function pestanaRecuperar(nombre, mios, nuevos, claves) {
+  const identidad = PESTANA_JUNTABLES[nombre];
+  const [m, n] = [mios, nuevos].map((valor) => pestanaElementos(valor, identidad));
+  if (!m || !n) return null;
+  claves.forEach((clave) => { if (m.has(clave)) n.set(clave, m.get(clave)); else n.delete(clave); });
+  return pestanaDeElementos(identidad, [...n]);
+}
+
+/**
+ * ¿Ha quitado una pestaña una partida (o uno de sus meses) y la otra ha cambiado algo que apunta a ella: un real, un ajuste del mes, un nombre, una clasificación? Cada cosa
+ * va en su propia clave, así que por separado no se vería. `versiones`: nombre → [lo que se leyó, lo de aquí, lo de la otra].
+ */
+function pestanaCruce(versiones) {
+  const mapas = new Map(Object.entries(versiones).map(([nombre, trio]) => [nombre, trio.map((valor) => pestanaElementos(valor, PESTANA_JUNTABLES[nombre]))]).filter(([, trio]) => trio.every(Boolean)));
+  const quitadas = (lado) => {
+    const [antes] = mapas.get("customPlanningRows") || [];
+    const ahora = mapas.get("customPlanningRows")?.[lado];
+    const series = new Set([...(ahora?.keys() || [])].map(pestanaSerie));
+    const deFilas = [...(antes?.keys() || [])].filter((clave) => !ahora.has(clave)).map((clave) => (series.has(pestanaSerie(clave)) ? clave : pestanaSerie(clave)));
+    const [borradasAntes] = mapas.get("deletedPlanningRows") || [];
+    const deBorradas = [...(mapas.get("deletedPlanningRows")?.[lado] || [])].filter(([clave, valor]) => valor && !borradasAntes.get(clave) && /^(income|expense)\|/.test(clave))
+      .map(([clave]) => pestanaTexto(clave.slice(clave.indexOf("|") + 1)));
+    return [...deFilas, ...deBorradas];
+  };
+  const tocado = (lado) => [...mapas].filter(([nombre]) => nombre !== "deletedPlanningRows").flatMap(([, trio]) => [...trio[lado]]
+    .filter(([clave, valor]) => JSON.stringify(trio[0].get(clave)) !== JSON.stringify(valor))
+    .map(([clave, valor]) => `|${clave}|${JSON.stringify(valor)}|`.replace(/["\\]+/g, "|").toLocaleLowerCase("es")));
+  return [[1, 2], [2, 1]].some(([uno, otro]) => {
+    const refs = quitadas(uno);
+    return refs.length > 0 && tocado(otro).some((texto) => refs.some((ref) => texto.includes(`|${ref}|`)));
+  });
+}
+
+/** Lo mismo, con lo que hay ahora en esta pestaña y en el dispositivo. */
+function pestanaHayCruce() {
+  const versiones = {};
+  let quizas = false;
+  pestana.base.forEach((base, clave) => {
+    if (base.mia === null || !Object.hasOwn(PESTANA_JUNTABLES, base.nombre)) return;
+    const [leer, , vacio] = PESTANA_DATOS[base.nombre];
+    const disco = guardadoEnDisco(clave);
+    const mio = leer();
+    if (disco === base.disco && JSON.stringify(mio) === base.mia) return;
+    if (["customPlanningRows", "deletedPlanningRows"].includes(base.nombre)) quizas = true;
+    const antes = pestanaJson(base.mia, vacio);
+    versiones[base.nombre] = [antes, mio, disco === base.disco ? antes : pestanaJson(disco, vacio)];
+  });
+  return quizas && pestanaCruce(versiones);
+}
+
+/** ¿Hay algo en el dispositivo que esta pestaña no ha leído, entre lo que se junta? */
+const pestanaOtraHaEscrito = () => [...pestana.base].some(([clave, base]) => base.mia !== null && Object.hasOwn(PESTANA_JUNTABLES, base.nombre) && guardadoEnDisco(clave) !== base.disco);
+
+/** ¿Hay aquí una importación que aún no se ha guardado? */
+function pestanaHayImportacion() {
+  return PESTANA_IMPORTACION.some((nombre) => JSON.stringify(PESTANA_DATOS[nombre][0]()) !== pestana.base.get(pestanaClaveDe(nombre)).mia);
+}
+
+/** En `pestana-choques`, quién escribió encima de lo de otra: su id, o su id y en qué elementos. */
+const pestanaChoqueDe = (choque) => (Array.isArray(choque) ? choque[0] : choque);
+
 /** Una clave que otra pestaña ha escrito. Devuelve si lo que se ve ha cambiado. */
-function pestanaClavePuesta(base, disco, choques) {
+function pestanaClavePuesta(base, disco, choques, importacion = false) {
   const [leer, poner, vacio] = PESTANA_DATOS[base.nombre];
   const nuevo = pestanaJson(disco, vacio);
   if (nuevo === undefined) return false; // ilegible: se queda lo de aquí
@@ -133,14 +289,24 @@ function pestanaClavePuesta(base, disco, choques) {
     pestanaAnotarPropia(base.nombre);
     return false;
   }
-  if (cambiada && base.nombre === "scenarioSettings") {
-    const junto = pestanaJuntarAjustes(antes, mio, nuevo);
-    if (junto.choque) pestana.choque = true;
+  const junto = !cambiada || (importacion && PESTANA_CON_IMPORTACION.has(base.nombre)) ? null
+    : base.nombre === "scenarioSettings" ? pestanaJuntarAjustes(antes, mio, nuevo) : pestanaJuntar(base.nombre, antes, mio, nuevo);
+  if (junto) {
+    if (junto.choque) { pestana.choque = true; choques[base.nombre] = junto.claves ? [PESTANA_ID, ...junto.claves] : PESTANA_ID; } // la otra tiene que saber que lo suyo no se ha leído
     poner(pestanaPonerEn(mio, junto.valor));
     Object.assign(base, { disco, mia: JSON.stringify(nuevo) }); // lo que esta ha cambiado sigue sin guardar
     return true;
   }
-  const pisada = !cambiada && pestana.propias.has(base.nombre) && choques[base.nombre] && choques[base.nombre] !== PESTANA_ID;
+  const porElementos = Array.isArray(choques[base.nombre]);
+  // Sin sesión no hay nube con la que comparar: en esos elementos vale lo último que se ha escrito.
+  const pisada = !cambiada && pestana.propias.has(base.nombre) && choques[base.nombre] && pestanaChoqueDe(choques[base.nombre]) !== PESTANA_ID && (!porElementos || remoteUser);
+  const recuperado = pisada && porElementos ? pestanaRecuperar(base.nombre, mio, nuevo, choques[base.nombre].slice(1)) : null;
+  if (recuperado) {
+    pestana.choque = true;
+    poner(pestanaPonerEn(mio, recuperado));
+    Object.assign(base, { disco, mia: JSON.stringify(nuevo) });
+    return false; // sin repintar: repintar guarda, y no debe imponerse sola a la otra
+  }
   if (cambiada || pisada) {
     pestana.choque = true;
     if (cambiada) choques[base.nombre] = PESTANA_ID;
@@ -177,12 +343,14 @@ function pestanaPonerseAlDia() {
   const choques = pestanaJson(guardadoEnDisco(PESTANA_CHOQUES), "{}") || {};
   const choquesAntes = JSON.stringify(choques);
   const puestas = [];
+  const importacion = pestanaHayImportacion(); // antes de tocar nada
+  if (pestanaHayCruce()) { pestana.choque = true; choques.customPlanningRows ||= [PESTANA_ID]; }
   let vistos = false;
   pestana.base.forEach((base, clave) => {
     const disco = guardadoEnDisco(clave);
     if (base.mia === null || disco === base.disco) return;
     const propias = pestana.cambios;
-    if (pestanaClavePuesta(base, disco, choques)) vistos = true;
+    if (pestanaClavePuesta(base, disco, choques, importacion)) vistos = true;
     if (pestana.cambios === propias) puestas.push(base.nombre); // lo que escribió esta misma (importar guarda por su cuenta) no es de otra
   });
   if (pestanaLibroPuesto()) { puestas.push("libro"); vistos = true; }
@@ -220,7 +388,9 @@ function pestanaSinSesionAlDia() {
 /** Antes de escribir una clave del estado: si otra pestaña la ha cambiado, primero se pone al día. Devuelve lo que hay que escribir. */
 function pestanaAntesDeEscribir(clave, valor) {
   const base = pestana.base?.get(clave);
-  if (!base || base.mia === null || pestana.sustituye || guardadoEnDisco(clave) === base.disco) return valor;
+  if (!base || base.mia === null || pestana.sustituye) return valor;
+  const relacionadas = valor !== base.mia && Object.hasOwn(PESTANA_JUNTABLES, base.nombre); // un real apunta a una partida, que va en otra clave
+  if (guardadoEnDisco(clave) === base.disco && !(relacionadas && pestanaOtraHaEscrito())) return valor;
   pestanaPonerseAlDia();
   return JSON.stringify(PESTANA_DATOS[base.nombre][0]());
 }
@@ -233,7 +403,7 @@ function pestanaEscrita(clave, valor) {
   if (base.mia !== null && valor !== base.mia && pestanaNorma(base.nombre, pestanaJson(valor, "null")) !== pestanaNorma(base.nombre, pestanaJson(base.mia, "null"))) {
     pestanaAnotarPropia(base.nombre);
     const choques = pestanaJson(guardadoEnDisco(PESTANA_CHOQUES), "{}") || {};
-    if (choques[base.nombre] && choques[base.nombre] !== PESTANA_ID) { delete choques[base.nombre]; storageSet(PESTANA_CHOQUES, JSON.stringify(choques)); } // se ha escrito sabiendo lo que había
+    if (choques[base.nombre] && pestanaChoqueDe(choques[base.nombre]) !== PESTANA_ID) { delete choques[base.nombre]; storageSet(PESTANA_CHOQUES, JSON.stringify(choques)); } // se ha escrito sabiendo lo que había
   }
   Object.assign(base, { disco: valor, mia: valor });
 }

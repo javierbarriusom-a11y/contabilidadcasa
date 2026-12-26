@@ -16,6 +16,13 @@ const dialogo = (page) => page.locator("#startupRecoveryDialog");
 const aviso = (page) => page.locator("#guardadoError");
 const enPendiente = async (page) => ((await pendiente(page))?.payload?.customPlanningRows || []).map((r) => r.id).sort();
 
+const congelable = (context) => context.addInitScript(() => { window.addEventListener("storage", (e) => { if (window.__congelada) e.stopImmediatePropagation(); }, true); });
+const congelar = (page) => page.evaluate(() => { window.__congelada = true; }); // no se entera de lo que hacen las demás hasta que va a guardar
+const cambiar = (page, id, cambio, mes = "2027-02") => page.evaluate(([x, c, m]) => { Object.assign(customPlanningRows.find((r) => r.id === x && r.monthKey === m), c); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, [id, cambio, mes]);
+const resumen = (r) => [r.id, r.monthKey, r.label, r.plannedValue];
+const verFilas = async (page) => (await page.evaluate(() => customPlanningRows)).map(resumen).sort();
+const filasNube = (nube) => nube.tablas.finance_state_snapshots.find((s) => s.id === nube.tablas.finance_source_heads[0].snapshot_id).state.customPlanningRows.map(resumen).sort();
+
 /** Una nube con la partida «comun» y, si se pide, «borrable», y la pestaña con la sesión iniciada. */
 async function conNube(page, context, otras = []) {
   const nube = crearNube();
@@ -123,6 +130,61 @@ test.describe("Se cumple", () => {
     expect(ajustes(queda.scenarioSettings), "abrir Ajustes añade valores vacíos; lo de la copia sigue igual").toMatchObject(ajustes(copia.scenarioSettings));
     expect(queda.customPlanningRows.map((r) => [r.id, r.plannedValue])).toEqual([["cabe", 1234.56], ["no-cupo", 0.07]]);
     await limpio.close();
+  });
+
+  test("un almacén aparte que otra pestaña cambia mientras esta carga la nube no vuelve al valor de la nube", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const ponerDia = (p, dia) => p.evaluate((d) => storageSet(storageKey("charge-days"), JSON.stringify({ series: { "expense|ficticia": { day: d } } })), dia);
+    const dia = (texto) => JSON.parse(texto || "{}").series?.["expense|ficticia"]?.day ?? null;
+    const enEste = async (p) => dia(await p.evaluate(() => localStorage.getItem(storageKey("charge-days"))));
+    const enNube = () => dia(nube.tablas.finance_state_snapshots.find((s) => s.id === nube.tablas.finance_source_heads[0].snapshot_id).state.localStores["charge-days"]);
+    await ponerDia(page, 5);
+    await page.waitForTimeout(1200); // el guardado de los almacenes aparte espera 0,9 s
+    await enviar(page);
+    expect(enNube()).toBe(5);
+    const otra = await otraPestana(context);
+    await otra.evaluate(() => { window.__demora = new Promise((ok) => { window.__soltar = () => { window.__demora = null; ok(); }; }); });
+    await iniciarSesion(otra, { esperar: false });
+    await otra.waitForFunction(() => window.__retenidas?.includes("finance_source_heads"));
+    await ponerDia(page, 12);
+    await otra.evaluate(async () => { window.__soltar(); await window.__cargando; });
+    const trasCargar = await enEste(page);
+    await page.waitForTimeout(1200);
+    await enviar(page);
+    expect([trasCargar, await enEste(page), enNube()]).toEqual([12, 12, 12]);
+    await enviar(otra);
+    expect([await enEste(otra), enNube()]).toEqual([12, 12]);
+    await expect(dialogo(otra)).toBeHidden();
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeHidden();
+    expect([await enEste(otra), enNube(), await pendiente(otra)]).toEqual([12, 12, null]);
+  });
+
+  test("si además otro equipo ha cambiado ese almacén en la nube, no se elige solo: se pregunta y las dos versiones siguen ahí", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const guardarDia = (d) => storageSet(storageKey("charge-days"), JSON.stringify({ series: { "expense|ficticia": { day: d } } }));
+    const dia = (texto) => JSON.parse(texto || "{}").series?.["expense|ficticia"]?.day ?? null;
+    const enNube = () => dia(nube.tablas.finance_state_snapshots.find((s) => s.id === nube.tablas.finance_source_heads[0].snapshot_id).state.localStores["charge-days"]);
+    await page.evaluate(guardarDia, 20); // lo que publica el otro equipo
+    await page.waitForTimeout(1200);
+    await enviar(page);
+    await page.evaluate(() => localStorage.setItem(storageKey("charge-days"), JSON.stringify({ series: { "expense|ficticia": { day: 5 } } }))); // en este, lo de antes
+    const otra = await otraPestana(context);
+    await otra.evaluate(() => { window.__demora = new Promise((ok) => { window.__soltar = () => { window.__demora = null; ok(); }; }); });
+    await iniciarSesion(otra, { esperar: false });
+    await otra.waitForFunction(() => window.__retenidas?.includes("finance_source_heads"));
+    await page.evaluate(() => { window.clearTimeout(localStoreSyncTimer); localStorage.setItem(storageKey("charge-days"), JSON.stringify({ series: { "expense|ficticia": { day: 12 } } })); });
+    await otra.evaluate(async () => { window.__soltar(); await window.__cargando; });
+    await expect(dialogo(otra)).toBeVisible();
+    const local = () => otra.evaluate(() => localStorage.getItem(storageKey("charge-days")));
+    expect([dia(await local()), enNube()]).toEqual([12, 20]);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra), "al recargar se vuelve a preguntar").toBeVisible();
+    expect([dia(await local()), dia((await pendiente(otra)).payload.localStores["charge-days"]), enNube()]).toEqual([12, 12, 20]);
   });
 
   test("la nube responde tarde mientras otra pestaña borra: se descarta la respuesta vieja, lo borrado no vuelve y no hay conflicto", async ({ page, context }) => {
@@ -327,20 +389,166 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     expect(await ids(otra)).toEqual(["comun", "de-la-otra", "publicada"]);
   });
 
-  test("las dos cambian la misma clave sin haberse leído: la nube no se pisa en silencio y el conflicto se pregunta", async ({ page, context }) => {
+  test("G2 · las dos cambian la misma partida sin haberse leído: no se mezclan, la nube no se pisa en silencio y el conflicto se pregunta", async ({ page, context }) => {
     test.setTimeout(150000);
-    await context.addInitScript(() => { window.addEventListener("storage", (e) => { if (window.__congelada) e.stopImmediatePropagation(); }, true); });
+    await congelable(context);
     const nube = await conNube(page, context);
     const otra = await otraPestana(context, true);
-    await otra.evaluate(() => { window.__congelada = true; });
-    await anadir(page, fila("de-una"));
-    await anadir(otra, fila("de-otra")); // no ha visto «de-una»
+    await congelar(otra);
+    await cambiar(page, "comun", { plannedValue: 12.34 });
+    await cambiar(otra, "comun", { monthKey: "2027-02", label: "Otro nombre" }); // otro campo: tampoco se mezcla
+    await anadir(otra, fila("de-otra"));
     await page.waitForTimeout(500);
-    expect(await ids(page), "lo que aún no ha subido no lo borra la otra").toEqual(["comun", "de-una"]);
+    const suya = [["comun", "2027-02", "Prueba comun", 12.34], ["de-otra", "2027-02", "Prueba de-otra", 40]];
+    expect(await verFilas(page), "lo que aún no ha subido no lo borra la otra, y lo compatible le llega").toEqual(suya);
     await enviar(page);
     await enviar(otra);
-    expect(vigente(nube)).toEqual(["comun", "de-una"]);
+    const enLaNube = filasNube(nube);
+    expect(enLaNube.filter(([id]) => id === "comun")).toEqual([suya[0]]);
     await expect(otra.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes");
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra), "las dos versiones siguen ahí").toBeVisible();
+    expect((await pendiente(otra)).payload.customPlanningRows.map(resumen).sort()).toEqual([["comun", "2027-02", "Otro nombre", 40], ["de-otra", "2027-02", "Prueba de-otra", 40]]);
+    expect(filasNube(nube)).toEqual(enLaNube);
+  });
+
+  for (const primera of ["alta", "baja"]) {
+    test(`G2 · cambios distintos en la misma lista sin haberse leído: quedan todos, una vez y al céntimo, también en la nube (primero la ${primera})`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      await congelable(context);
+      const nube = await conNube(page, context, ["borrable"]);
+      await anadir(page, fila("comun", { monthKey: "2027-03", plannedValue: 50.05 })); // la misma partida, otro mes
+      await enviar(page);
+      const otra = await otraPestana(context, true);
+      await congelar(page);
+      await congelar(otra);
+      const [una, dos] = primera === "alta" ? [page, otra] : [otra, page];
+      await cortarRed(page);
+      await cortarRed(otra);
+      const alta = async (p) => { await anadir(p, fila("nueva", { plannedValue: 0.1 })); await cambiar(p, "comun", { plannedValue: 19.99 }, "2027-03"); };
+      const baja = async (p) => { await quitar(p, "borrable"); await anadir(p, fila("otra-nueva", { plannedValue: 0.2 })); };
+      await (primera === "alta" ? alta : baja)(una);
+      await (primera === "alta" ? baja : alta)(dos);
+      const juntas = [["comun", "2027-02", "Prueba comun", 40], ["comun", "2027-03", "Prueba comun", 19.99], ["nueva", "2027-02", "Prueba nueva", 0.1], ["otra-nueva", "2027-02", "Prueba otra-nueva", 0.2]];
+      expect(await verFilas(dos)).toEqual(juntas);
+      for (const p of [dos, una]) { await p.evaluate(() => { window.__red = true; window.__congelada = false; }); await enviar(p); }
+      expect(filasNube(nube)).toEqual(juntas);
+      await una.close();
+      await reabrir(dos, true);
+      await expect(dialogo(dos)).toBeHidden();
+      expect([await verFilas(dos), filasNube(nube), await pendiente(dos)]).toEqual([juntas, juntas, null]);
+    });
+  }
+
+  test("G2 · una importación y un real anotado a mano en otra pestaña que no se ha enterado: entran los dos y el lote no se parte", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await congelable(context);
+    await abrir(page);
+    const otra = await otraPestana(context);
+    await congelar(page);
+    await congelar(otra);
+    await page.evaluate(() => { expenseActuals["ficticia|2026-11"] = 11.11; saveExpenseActuals(); });
+    const importar = (p, id, importe) => p.evaluate(([lote, valor]) => FinanceImportarAparte.importar(() => {
+      importBatches.push({ id: lote, importedAt: "2026-12-26T10:00:00.000Z", rows: 1 });
+      expenseActuals[`${lote}|2026-12`] = valor;
+      saveLocalSnapshot();
+    }), [id, importe]);
+    await importar(otra, "lote-a", 22.22);
+    // El navegador tarda unos milisegundos en enseñar a una pestaña lo que ha escrito otra: aquí se espera a que esté, sin que la página se dé por avisada.
+    await page.waitForFunction(() => localStorage.getItem(storageKey("importBatches")).includes("lote-a"));
+    await importar(page, "lote-b", 33.33); // la primera tampoco ha visto la importación de la otra
+    await otra.close();
+    await reabrir(page);
+    expect(await page.evaluate(() => [Object.fromEntries(Object.entries(expenseActuals).filter(([k]) => /ficticia|lote/.test(k))), importBatches.map((b) => b.id).sort()]))
+      .toEqual([{ "ficticia|2026-11": 11.11, "lote-a|2026-12": 22.22, "lote-b|2026-12": 33.33 }, ["lote-a", "lote-b"]]);
+  });
+
+  test("G2 · la otra importa y esta, sin enterarse, anota un real: la importación entra entera y el real también", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await congelable(context);
+    await abrir(page);
+    const otra = await otraPestana(context);
+    await congelar(page);
+    await otra.evaluate(() => FinanceImportarAparte.importar(() => {
+      importBatches.push({ id: "lote-a", importedAt: "2026-12-26T10:00:00.000Z", rows: 2 });
+      Object.assign(expenseActuals, { "lote-a|2026-11": 0.1, "lote-a|2026-12": 22.22 });
+      saveLocalSnapshot();
+    }));
+    await page.waitForFunction(() => localStorage.getItem(storageKey("importBatches")).includes("lote-a"));
+    await page.evaluate(() => { expenseActuals["ficticia|2026-11"] = 11.11; saveExpenseActuals(); });
+    await otra.close();
+    await reabrir(page);
+    expect(await page.evaluate(() => [Object.fromEntries(Object.entries(expenseActuals).filter(([k]) => /ficticia|lote/.test(k))), importBatches.map((b) => b.id)]))
+      .toEqual([{ "ficticia|2026-11": 11.11, "lote-a|2026-11": 0.1, "lote-a|2026-12": 22.22 }, ["lote-a"]]);
+  });
+
+  for (const primero of ["febrero", "marzo"]) {
+    test(`G2 · las dos mueven la misma partida a meses distintos: no sale dos veces, lo demás se junta y se pregunta (primero a ${primero})`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      await congelable(context);
+      const nube = await conNube(page, context);
+      const otra = await otraPestana(context, true);
+      await congelar(page);
+      await congelar(otra);
+      const [m1, m2] = primero === "febrero" ? ["2027-02", "2027-03"] : ["2027-03", "2027-02"];
+      const mover = (p, mes, nueva) => p.evaluate(([a, x]) => { customPlanningRows = customPlanningRows.filter((r) => r.id !== "comun").concat({ ...customPlanningRows.find((r) => r.id === "comun"), monthKey: a, plannedValue: 100 }, x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, [mes === "2027-02" ? "2027-04" : mes, nueva]);
+      await cortarRed(otra);
+      await mover(page, m1, fila("de-una", { plannedValue: 0.1 }));
+      await enviar(page);
+      await mover(otra, m2, fila("de-otra", { plannedValue: 0.2 }));
+      expect((await verFilas(otra)).map(([id, , , v]) => [id, v])).toEqual([["comun", 100], ["de-otra", 0.2], ["de-una", 0.1]]);
+      const antes = filasNube(nube);
+      await otra.evaluate(() => { window.__red = true; });
+      await enviar(otra);
+      expect(filasNube(nube), "la nube no se pisa").toEqual(antes);
+      await page.close();
+      await reabrir(otra, true);
+      await expect(dialogo(otra)).toBeVisible();
+      expect((await pendiente(otra)).payload.customPlanningRows.reduce((t, r) => t + Math.round(r.plannedValue * 100), 0)).toBe(10030);
+    });
+  }
+
+  test("G2 · una quita la partida y la otra le pone un real sin haberse enterado: no se da por bueno y se pregunta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await congelable(context);
+    const nube = await conNube(page, context, ["borrable"]);
+    const otra = await otraPestana(context, true);
+    await congelar(otra);
+    await quitar(page, "borrable");
+    await enviar(page);
+    await otra.evaluate(async () => {
+      expenseActuals["borrable|2027-02"] = 7.77; // aún la ve en pantalla
+      while (localStorage.getItem(storageKey("customPlanningRows")).includes("borrable")) await new Promise((r) => setTimeout(r, 1));
+      saveExpenseActuals();
+    });
+    await enviar(otra);
+    const enCabeza = nube.tablas.finance_state_snapshots.find((s) => s.id === nube.tablas.finance_source_heads[0].snapshot_id).state;
+    expect([vigente(nube), enCabeza.expenseActuals], "la vigente no cambia").toEqual([["comun"], {}]);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
+    expect((await pendiente(otra)).payload.expenseActuals["borrable|2027-02"]).toBe(7.77);
+  });
+
+  test("G2 · una pone un real y la otra quita esa partida sin haberse enterado: tampoco se da por bueno", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await congelable(context);
+    const nube = await conNube(page, context, ["borrable"]);
+    const otra = await otraPestana(context, true);
+    await congelar(otra);
+    await page.evaluate(() => { expenseActuals["borrable|2027-02"] = 7.77; saveExpenseActuals(); });
+    await enviar(page);
+    await otra.evaluate(async () => {
+      customPlanningRows = customPlanningRows.filter((r) => r.id !== "borrable");
+      while (!(localStorage.getItem(storageKey("expenseActuals")) || "").includes("borrable")) await new Promise((r) => setTimeout(r, 1));
+      saveCustomPlanningRows();
+    });
+    await enviar(otra);
+    expect(vigente(nube)).toEqual(["borrable", "comun"]);
+    await page.close();
+    await reabrir(otra, true);
+    await expect(dialogo(otra)).toBeVisible();
   });
 
   test("G3 · lo capturado antes de esperar el turno no se publica sobre la revisión de otra: ni pierde lo que ella añadió ni devuelve lo que borró", async ({ page, context }) => {
@@ -424,7 +632,8 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await expect(dialogo(otra)).toBeVisible();
     await otra.locator("#recoveryResumeSync").click();
     await expect.poll(() => vigente(nube), { timeout: 45000 }).toEqual(["comun", "sin-sitio-una"]);
-    await expect.poll(() => otra.evaluate(() => ensureRemoteSaveQueue().snapshot().pending)).toBe(false);
+    // El acuse llega después de la cabecera, cuando acaban las tablas auxiliares: 4-5 s con la máquina cargada, siempre a la primera.
+    await expect.poll(() => otra.evaluate(() => { const q = ensureRemoteSaveQueue().snapshot(); return [q.pending, q.lastError]; }), { timeout: 20000 }).toEqual([false, null]);
     await reabrir(otra, true);
     await expect(dialogo(otra), "la segunda versión no se ha perdido, y no se impone sola").toBeVisible();
     expect(await enPendiente(otra)).toEqual(["comun", "sin-sitio-otra"]);
@@ -710,6 +919,30 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     expect([await pendiente(page), await ids(page), vigente(nube)]).toEqual([null, ["comun", "subida"], ["comun", "subida"]]);
   });
 
+  test("si al recargar solo queda la marca y los datos son los de la nube, no se pregunta; si no lo son, sí", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const nube = await conNube(page, context);
+    const marcar = () => page.evaluate(async () => {
+      const poner = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = () => { throw new DOMException("cortado", "AbortError"); }; // la página se va antes de acabar de escribir
+      await stageDurableRemoteSave(9);
+      IDBObjectStore.prototype.put = poner;
+    });
+    await marcar();
+    expect((await pendiente(page)).payload).toBeUndefined();
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeHidden();
+    expect([await pendiente(page), await ids(page)]).toEqual([null, ["comun"]]);
+    await cortarRed(page);
+    await anadir(page, fila("sin-subir"));
+    await enviar(page);
+    await page.evaluate(() => ensureDurableOutbox().remove(durableOutboxId()));
+    await marcar();
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
+    expect([await ids(page), vigente(nube)]).toEqual([["comun", "sin-subir"], ["comun"]]);
+  });
+
   test("un acuse lento no devuelve la revisión compartida a una anterior", async ({ page, context }) => {
     test.setTimeout(150000);
     await conNube(page, context);
@@ -775,19 +1008,19 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
 });
 
 test.describe("DEFECTO", () => {
-  test("G2 · sin sesión, dos pestañas que cambian la misma lista sin haberse leído: queda solo lo de la última, sin aviso", async ({ page, context }) => {
+  test("G2 (parte b) · sin sesión, dos pestañas que cambian la misma partida sin haberse leído: queda la de la última, sin aviso", async ({ page, context }) => {
     test.setTimeout(120000);
-    await context.addInitScript(() => { window.addEventListener("storage", (e) => { if (window.__congelada) e.stopImmediatePropagation(); }, true); });
+    await congelable(context);
     await abrir(page);
+    await anadir(page, fila("la-misma"));
     const otra = await otraPestana(context);
-    await otra.evaluate(() => { window.__congelada = true; }); // si llega el aviso, la segunda ya ha leído lo de la primera y quedan las dos
+    await congelar(otra); // si llega el aviso, la segunda ya ha leído lo de la primera
+    await cambiar(page, "la-misma", { plannedValue: 1 });
     await anadir(page, fila("de-la-primera"));
-    await anadir(otra, fila("de-la-segunda"));
-    await expect(aviso(page)).toBeHidden();
-    await expect(aviso(otra)).toBeHidden();
+    await cambiar(otra, "la-misma", { plannedValue: 2 });
     await page.close();
     await reabrir(otra);
-    expect(await ids(otra)).toEqual(["de-la-segunda"]);
+    expect((await verFilas(otra)).map(([id, , , importe]) => [id, importe])).toEqual([["de-la-primera", 40], ["la-misma", 2]]); // lo compatible, sí
   });
 
   test("G5 · con el aviso de «no se ha guardado» puesto, el estado dice lo contrario: sin sesión y con ella", async ({ page, context }) => {

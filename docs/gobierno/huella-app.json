@@ -454,8 +454,20 @@
       "sha256": "5785c7ff695c06c4185746e607e266ab451369a0d0b4365374c5f8116ff1e72a"
     },
     {
-      "version": "20261226restaurar",
-      "sha256": "88515768941e7be302642610bcc8107be525fef5a87e0da393e907e2e193fae2"
+      "version": "20261226almacen",
+      "sha256": "bc81d0c03173926a5689454b03b3de7594684ddbc20ec5612a24f56083c55618"
+    },
+    {
+      "version": "20261226junta",
+      "sha256": "6b167d6019279f796fadbb85b94061f8a53c2d76e69fd6947c467386b788e1c1"
+    },
+    {
+      "version": "20261226junta3",
+      "sha256": "6b167d6019279f796fadbb85b94061f8a53c2d76e69fd6947c467386b788e1c1"
+    },
+    {
+      "version": "20261226restaurar2",
+      "sha256": "aa4a17e6bd762c01f42fbd9af0172e356e0d95d2b7518ffd6660d27a8ad8a30e"
     }
   ]
 }
