@@ -83,12 +83,20 @@ positivas.
   dispositivo, incluidos los almacenes aparte, aunque el aviso del navegador no haya llegado.
 - **Si la respuesta de la nube se pierde,** no se da por rechazada. El identificador de la revisión nueva se anota antes de pedirla (`nube-restauracion:…`) y se mira si es la vigente: si lo es,
   se completa; si no se puede saber, se dice. Repetir la restauración no la pide dos veces, y nada se sube sin comprobarlo antes.
-- **Todo guardado de este tipo, también importar:** si otra pestaña escribe en esas claves mientras se prepara, no se empieza; y al volver atrás no se toca lo que haya escrito otra.
+- **Restaurar e importar piden turno** (`guardado-en-curso`). Quien va a escribirlo todo lo anuncia y espera 120 ms; mientras, las demás pestañas dejan sus datos para después y los juntan
+  al acabar, sin avisar de un fallo que no lo es. Si se cierra a mitad, el turno caduca a los 3 segundos.
+- **Antes de escribir cada clave se mira que siga igual.** Si otra pestaña la ha cambiado, no se pisa y se vuelve atrás. Al volver atrás solo se deshace lo escrito aquí.
+- **Cada restauración pedida a la nube tiene su propia marca:** el rechazo de una no borra la de otra pestaña.
+- **Lo que no ha cambiado no se vuelve a escribir.** Reescribir lo mismo podía tapar lo que otra pestaña acabara de guardar, también fuera de una restauración.
 - **Si no se restaura,** los formularios a medio escribir se quedan como están.
 - **Corregido de paso:** con un cambio anterior sin sitio, guardar aparte ponía encima el valor viejo durante un instante. También afectaba a importar.
 
-Sin resolver: el navegador no permite escribir varias claves a la vez. Mientras se escribe la restauración de verdad, otra pestaña podría leer unas claves nuevas y otras no; espera
-60 ms desde el último aviso antes de coger nada. Un cierre forzado en ese instante dejaría la restauración a medias en el dispositivo.
+Sin resolver:
+
+- **Un cierre forzado** mientras se escriben las claves dejaría la restauración a medias en el dispositivo: el navegador no las escribe todas de una vez.
+- **Una pestaña ocupada más de 120 ms** cuando se anuncia el turno puede no verlo a tiempo. Si escribe en una clave antes que la restauración, se detecta y se vuelve atrás; si lo hace en los
+  milisegundos que tarda en verse, queda lo último.
+- **Cerrar la otra pestaña** en el medio segundo que aplaza su cambio lo pierde si no hay sesión.
 
 **Aprobado por el propietario el 26/12/2026, en la conversación de trabajo:** los cinco mensajes nuevos de G4 y las cuatro pantallas de la maqueta de G2-b y G5, con tres ajustes: al no poder
 restaurar no se afirma nada de la nube; «no cabe» solo si el fallo es de espacio; y el aviso de que algo solo está en la nube va en ámbar, no en rojo.

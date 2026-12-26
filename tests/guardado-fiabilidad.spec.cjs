@@ -1295,6 +1295,98 @@ test.describe("Restaurar: todo o nada", () => {
     expect(visto).toEqual([["NoGuardado", revertido], true, 1, 0]);
   });
 
+  test("G4 · escritura ajena entre dos claves: no se pisa, y al volver atrás solo se deshace lo escrito aquí", async ({ page }) => {
+    await abrir(page);
+    const visto = await page.evaluate(() => {
+      const probar = (alEscribirA, fallaB) => {
+        const datos = { a: "0", b: "0", c: "0" }, propias = [];
+        const real = { getItem: (k) => datos[k] ?? null, removeItem: (k) => { delete datos[k]; }, setItem: (k, v) => { if (k === "b" && fallaB) throw new DOMException("lleno", "QuotaExceededError"); propias.push(k); datos[k] = v; if (k === "a" && v === "1") datos.c = alEscribirA; } };
+        try { FinanceImportarAparte.guardar({ a: "1", b: "1", c: "1" }, real); return ["guardado", datos, propias]; } catch (e) { return [e.name, e.revertido, datos, propias]; }
+      };
+      return [probar("9", false), probar("1", true)];
+    });
+    expect(visto).toEqual([["NoGuardado", true, { a: "0", b: "0", c: "9" }, ["a", "b", "a", "b"]], ["NoGuardado", true, { a: "0", b: "0", c: "1" }, ["a", "a"]]]);
+  });
+
+  for (const sesion of [false, true]) {
+    test(`G4 · mientras una pestaña restaura una copia, la otra deja lo suyo para después: ni se pisa, ni se avisa, ni se sube una mezcla (${sesion ? "con" : "sin"} sesión)`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      let nube = null;
+      if (sesion) nube = await conNube(page, context); else { await abrir(page); await anadir(page, fila("comun")); }
+      const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
+      await anadir(page, fila("de-antes"));
+      if (sesion) await enviar(page);
+      const otra = await otraPestana(context, sesion);
+      const fin = restaurar(page, copia);
+      await otra.waitForFunction(() => FinanceImportarAparte.ocupado(), null, { polling: 5 });
+      const [antes, avisado] = await otra.evaluate((f) => { const k = storageKey("customPlanningRows"), a = localStorage.getItem(k); customPlanningRows.push(f); saveCustomPlanningRows(); return [localStorage.getItem(k) === a, !qs("guardadoError").hidden]; }, fila("de-la-otra"));
+      expect([antes, avisado], "no escribe todavía, y no es un fallo").toEqual([true, false]);
+      await fin;
+      await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+      await expect.poll(() => enDisco(page), { timeout: 10000 }).toContain("de-la-otra");
+      await expect(aviso(otra)).toBeHidden();
+      await expect.poll(async () => JSON.stringify(await ids(page)) === JSON.stringify(await enDisco(page)), { timeout: 10000 }).toBe(true);
+      const quedan = await enDisco(page);
+      expect(quedan).toContain("comun");
+      expect(await page.evaluate(() => localStorage.getItem("guardado-en-curso"))).toBe(null);
+      if (sesion) { for (const p of [page, otra]) await enviar(p); await expect.poll(() => vigente(nube), { timeout: 20000 }).toEqual(quedan); }
+      await otra.close();
+      await reabrir(page, sesion);
+      expect(await ids(page)).toEqual(quedan);
+    });
+  }
+
+  test("G4 · volver a guardar lo que no ha cambiado no escribe nada: no puede tapar lo que otra pestaña acaba de guardar", async ({ page }) => {
+    await abrir(page);
+    await anadir(page, fila("comun"));
+    const escritas = await page.evaluate(() => {
+      saveLocalSnapshot();
+      const original = Storage.prototype.setItem, claves = [];
+      Storage.prototype.setItem = function mirar(k, v) { claves.push(k); return original.call(this, k, v); };
+      saveLocalSnapshot();
+      Storage.prototype.setItem = original;
+      return claves;
+    });
+    expect(escritas).toEqual([]);
+  });
+
+  test("G4 · dos pestañas restauran a la vez: solo lo hace una y la otra no cambia nada; un turno abandonado caduca", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await abrir(page);
+    const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
+    await anadir(page, fila("de-antes"));
+    const otra = await otraPestana(context);
+    await Promise.all([restaurar(page, copia), restaurar(otra, copia)]);
+    const dicho = await Promise.all([page, otra].map((p) => estadoRestaurar(p).innerText()));
+    expect(dicho.filter((t) => t.includes("Restauración completada")).length).toBeLessThanOrEqual(2);
+    expect(dicho.every((t) => /Restauración completada|No se completó la restauración/.test(t))).toBe(true);
+    await page.evaluate(() => localStorage.setItem("guardado-en-curso", `otra-que-se-cerro|${Date.now()}`));
+    await anadir(page, fila("tras-el-cierre"));
+    expect(await enDisco(page)).not.toContain("tras-el-cierre");
+    await expect.poll(() => enDisco(page), { timeout: 10000 }).toContain("tras-el-cierre");
+  });
+
+  test("G4 · dos pestañas piden la misma restauración: una se queda sin respuesta y la nube rechaza la otra; la marca de la primera sigue y al reabrir manda la que ganó", async ({ page, context }) => {
+    test.setTimeout(180000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    const otra = await otraPestana(context, true);
+    for (const p of [page, otra]) await conRestaurar(p);
+    const [sobre, suyo] = [await sobreNube(page, primera), await sobreNube(otra, primera)];
+    await page.evaluate(() => { window.__perder = true; });
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("No se ha podido confirmar");
+    const [suMarca] = await page.evaluate(() => restauracionesPedidas());
+    await otra.evaluate(() => { restauracionesPedidas = () => []; }); // la suya sale a la vez: no ha visto la otra
+    await restaurar(otra, suyo);
+    await expect(estadoRestaurar(otra)).toContainText("Otra sesión publicó cambios");
+    expect(await page.evaluate(() => restauracionesPedidas())).toEqual([suMarca]);
+    expect(nube.tablas.finance_source_heads[0].snapshot_id).toBe(suMarca.nueva);
+    await otra.close();
+    await reabrir(page, true);
+    await expect.poll(() => ids(page)).toEqual(["comun"]);
+    await expect(dialogo(page)).toBeHidden();
+  });
+
   for (const final of ["repetir", "subir algo", "reabrir", "reabrir con algo pendiente"]) {
     test(`G4 · la nube restaura pero la respuesta se pierde: no se da por rechazada (${final})`, async ({ page, context }) => {
       test.setTimeout(180000);
@@ -1305,7 +1397,7 @@ test.describe("Restaurar: todo o nada", () => {
       await restaurar(page, sobre);
       await expect(estadoRestaurar(page)).toContainText("No se ha podido confirmar si la nube ha restaurado la versión. Aquí no ha cambiado nada.");
       expect([await ids(page), vigente(nube)]).toEqual([["comun", "segunda"], ["comun"]]);
-      const pedida = await page.evaluate(() => restauracionPedida());
+      const [pedida] = await page.evaluate(() => restauracionesPedidas());
       expect(pedida.nueva).toBe(nube.tablas.finance_source_heads[0].snapshot_id);
       const revisiones = nube.tablas.finance_state_snapshots.length;
       if (final === "repetir") {
@@ -1314,7 +1406,7 @@ test.describe("Restaurar: todo o nada", () => {
         await page.evaluate(() => { window.__red = true; window.__perder = false; });
         await page.evaluate(() => confirmStateRestore());
         await expect(estadoRestaurar(page)).toContainText("Restauración completada");
-        expect([await ids(page), await page.evaluate(() => [window.__rpc, restauracionPedida()]), nube.tablas.finance_state_snapshots.length], "sin pedirla dos veces").toEqual([["comun"], [1, null], revisiones]);
+        expect([await ids(page), await page.evaluate(() => [window.__rpc, restauracionesPedidas()]), nube.tablas.finance_state_snapshots.length], "sin pedirla dos veces").toEqual([["comun"], [1, []], revisiones]);
         await anadir(page, fila("despues"));
         await enviar(page);
         expect(vigente(nube)).toEqual(["comun", "despues"]);

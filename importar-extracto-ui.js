@@ -837,23 +837,30 @@ function datosImportarEnfocar(...selectores) {
 }
 
 // Todo o nada (22/12/2026, importar-aparte.js): si no se puede guardar, no cambia nada, la revisión sigue abierta y se dice junto al botón.
-function datosImportarIncorporar(session, motivo) {
-  let result;
-  delete session.fallo;
-  if (datosImportarRepetidosPendientes(session)) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
-    session.step = 3;
-    renderDatosImportar();
-    datosImportarEnfocar("[data-imp-rep-tarjeta] input");
-    return;
-  }
+async function datosImportarIncorporar(session, motivo) {
+  if (session.guardando) return; // pulsado dos veces
+  session.guardando = true;
+  if (session.fallo) { delete session.fallo; renderDatosImportar(); } // al reintentar, el aviso de antes ya no vale
+  let result = null;
   try {
-    result = globalThis.FinanceImportarAparte.importar(() => datosImportarApply(session, { motivo }));
+    result = await globalThis.FinanceImportarAparte.exclusiva(() => (datosImportarSession !== session || datosImportarRepetidosPendientes(session) ? null
+      : globalThis.FinanceImportarAparte.importar(() => datosImportarApply(session, { motivo }))));
   } catch (error) {
     if (error?.name !== "NoGuardado") throw error;
     console.error(error.cause || error);
     session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
+    if (datosImportarSession !== session) return;
     renderDatosImportar();
     datosImportarEnfocar("[data-importar-fallo] button", "[data-importar-fallo]");
+    return;
+  } finally {
+    session.guardando = false;
+  }
+  if (datosImportarSession !== session) return; // se ha descartado mientras esperaba su turno
+  if (!result) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
+    session.step = 3;
+    renderDatosImportar();
+    datosImportarEnfocar("[data-imp-rep-tarjeta] input");
     return;
   }
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141

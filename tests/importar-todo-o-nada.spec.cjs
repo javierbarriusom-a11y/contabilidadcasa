@@ -52,6 +52,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await expect(page.locator("#importarV2Cuenta")).not.toHaveValue("");
 
     await importar.click();
+    await expect(aviso).toContainText(NO_GUARDADO);
     await page.evaluate(() => localStorage.removeItem("relleno"));
     await aviso.getByRole("button", { name: "Reintentar" }).click();
     await expect(page.locator("#importarV2")).toContainText("2 movimientos importados");

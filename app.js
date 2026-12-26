@@ -114,6 +114,7 @@ let memoryStorage = {};
 // que quede guardado. Solo datos del hogar: ni cálculos, que se rehacen al abrir, ni contadores ni preferencias.
 const guardadosFallidos = new Map();
 let reintentandoGuardados = false;
+let guardadoAplazado = 0;
 let supabaseClient = null;
 let remoteUser = null;
 let remoteSaveTimer = null;
@@ -1504,8 +1505,13 @@ function guardadoFallido(key, valor) {
   const antes = guardadosFallidos.size;
   if (valor === undefined) guardadosFallidos.delete(key);
   else guardadosFallidos.set(key, { valor: String(valor), antes: guardadoEnDisco(key) });
-  if (Boolean(antes) === Boolean(guardadosFallidos.size)) return;
+  if (globalThis.FinanceImportarAparte?.ocupado()) { // no es que no quepa: se escribe en cuanto acabe la otra pestaña
+    window.clearTimeout(guardadoAplazado);
+    guardadoAplazado = window.setTimeout(saveLocalSnapshot, 400);
+    return;
+  }
   const box = qs("guardadoError");
+  if (Boolean(antes) === Boolean(guardadosFallidos.size) && box?.hidden === !guardadosFallidos.size) return;
   if (box) box.hidden = !guardadosFallidos.size;
   if (qs("durabilityTime")) qs("durabilityTime").textContent = horaGuardadoTexto();
   try { globalThis.renderNavegacionV2?.(); } catch (error) { console.error(error); } // el pie del menú repite esa línea; pintarlo mal no puede deshacer un guardado
@@ -1535,7 +1541,12 @@ function horaGuardadoTexto() {
 function storageSet(key, value) {
   if (!globalThis.FinanceImportarAparte?.activa) value = globalThis.pestanaAntesDeEscribir?.(key, value) ?? value; // otra pestaña puede haberla cambiado (pestana-atrasada.js)
   try {
-    (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).setItem(key, value);
+    const aparte = globalThis.FinanceImportarAparte;
+    if (aparte?.activa) aparte.activa.storage.setItem(key, value);
+    else if (guardadoEnDisco(key) !== String(value)) { // reescribir lo mismo podría tapar lo que otra pestaña acabe de guardar: tarda unos milisegundos en verse aquí
+      if (aparte?.ocupado() && datoDelHogar(key)) throw new Error("Otra pestaña está guardando.");
+      window.localStorage.setItem(key, value);
+    }
   } catch (error) {
     if (globalThis.FinanceImportarAparte?.activa) throw error; // al preparar, un fallo se cuenta: no se disimula en memoria
     memoryStorage[key] = value;
@@ -1970,9 +1981,10 @@ function cloudRestoreErrorMessage(error) {
   return message;
 }
 
-// La restauración pedida a la nube, desde antes de pedirla hasta que también está aquí: si se pierde la respuesta, con esto se averigua si la aceptó.
-const restauracionClave = (id = durableOutboxId()) => `nube-restauracion:${id}`;
-const restauracionPedida = () => pestanaJson(guardadoEnDisco(restauracionClave()), "null") || null;
+// Cada restauración pedida a la nube, desde antes de pedirla hasta que también está aquí: si se pierde la respuesta, con esto se averigua si la aceptó. Una clave por petición:
+// el rechazo de una no borra la de otra pestaña.
+const restauracionClave = (nueva, id = durableOutboxId()) => `nube-restauracion:${id}:${nueva}`;
+function restauracionesPedidas() { return Object.keys(window.localStorage).filter((clave) => clave.startsWith(restauracionClave(""))).map((clave) => pestanaJson(guardadoEnDisco(clave), "null")).filter(Boolean); }
 
 async function cabezaDeLaNube() {
   const { data, error } = await supabaseClient.from("finance_source_heads").select("snapshot_id").eq("source_key", sourceStateKey()).maybeSingle();
@@ -1982,11 +1994,10 @@ async function cabezaDeLaNube() {
 
 /** Antes de subir nada: si la nube aceptó una restauración cuya respuesta se perdió, lo de aquí no se pone encima sin preguntar. Si no contesta, falla y se reintenta. */
 async function restauracionAclarada() {
-  const pedida = restauracionPedida();
-  if (!pedida) return;
-  const clave = restauracionClave(), cabeza = await cabezaDeLaNube();
-  if (cabeza === pedida.nueva && remoteHeadSnapshotId !== pedida.nueva) throw Object.assign(new Error("La nube ya tiene la versión restaurada."), { code: "REMOTE_WRITE_CONFLICT", retryable: false });
-  if (cabeza !== pedida.partida) window.localStorage.removeItem(clave);
+  if (!restauracionesPedidas().length) return;
+  const cabeza = await cabezaDeLaNube(), pedidas = restauracionesPedidas();
+  if (cabeza !== remoteHeadSnapshotId && pedidas.some((pedida) => pedida.nueva === cabeza)) throw Object.assign(new Error("La nube ya tiene la versión restaurada."), { code: "REMOTE_WRITE_CONFLICT", retryable: false });
+  pedidas.forEach((pedida) => { if (cabeza !== pedida.partida) window.localStorage.removeItem(restauracionClave(pedida.nueva)); });
 }
 
 /** Pide la restauración y devuelve la revisión nueva, solo si consta que la nube la aceptó. `sigue` lanza si ya no es lo que se confirmó; `alPedir`, justo antes de que ya no se pueda parar. */
@@ -1998,13 +2009,13 @@ async function restoreCloudSnapshotTransaction(source, { sigue, mismaSesion, alP
     throw error;
   }
   const incierta = (causa) => new Error("No se ha podido confirmar si la nube ha restaurado la versión. Aquí no ha cambiado nada.", { cause: causa });
-  const clave = restauracionClave(), anterior = restauracionPedida();
-  if (anterior?.version === source.snapshotId && anterior.partida === source.expectedHeadSnapshotId) { // se repite la que quedó sin confirmar
+  const repetida = () => restauracionesPedidas().filter((una) => una.version === source.snapshotId && una.partida === source.expectedHeadSnapshotId);
+  if (repetida().length) { // se repite la que quedó sin confirmar
     const cabeza = await cabezaDeLaNube().catch((error) => { throw incierta(error); });
     sigue();
-    if (cabeza === anterior.nueva) return anterior.nueva;
+    if (repetida().some((una) => una.nueva === cabeza)) return cabeza;
   }
-  const pedida = { nueva: crypto.randomUUID(), version: source.snapshotId, partida: source.expectedHeadSnapshotId };
+  const pedida = { nueva: crypto.randomUUID(), version: source.snapshotId, partida: source.expectedHeadSnapshotId }, clave = restauracionClave(pedida.nueva);
   try { window.localStorage.setItem(clave, JSON.stringify(pedida)); } catch (error) { throw new globalThis.FinanceImportarAparte.NoGuardado(error, true); }
   window.clearTimeout(remoteSaveTimer); // lo pendiente no se toca hasta que la nube conteste: si la rechaza, sigue su camino
   alPedir();
@@ -2064,7 +2075,7 @@ async function restauradaDesdeLaNube(newSnapshotId, pendiente, id) {
   remoteHeadSnapshotId = newSnapshotId;
   remoteHeadKnown = true;
   remoteSaveQueue?.reset();
-  window.localStorage.removeItem(restauracionClave(id));
+  window.localStorage.removeItem(restauracionClave(newSnapshotId, id));
   const retomada = pendiente && durableResumida?.escritura && durableResumida.escritura === pendiente.escritura;
   if (pendiente?.pestana === PESTANA_ID || retomada) await ensureDurableOutbox().remove(id, Infinity, pendiente);
   const queda = await ensureDurableOutbox().get(id);
@@ -2089,6 +2100,7 @@ async function confirmStateRestore() {
   let enLaNube = null, queda = false, base = "";
   const mandos = ["cancelStateRestore", "prepareCloudRestore", "previewCloudRestore", "stateBackupFile"].map(qs);
   const confirmButton = qs("confirmStateRestore");
+  const parar = () => mandos.forEach((mando) => { if (mando) mando.disabled = true; }); // ya no se puede cancelar ni elegir otra
   const sigue = () => {
     if (pendingStateRestore !== elegida) throw Object.assign(new Error("Se ha cancelado o elegido otra."), { name: "Sustituida" });
     if (!mismaSesion()) throw new Error("La sesión remota ya no está disponible.");
@@ -2102,14 +2114,18 @@ async function confirmStateRestore() {
       sigue();
       aparte.ensayar(restaurar, { tambien: RESTAURAR_TAMBIEN }); // si aquí no cabe, a la nube no se le pide nada
       base = restaurarBase();
-      enLaNube = await restoreCloudSnapshotTransaction(cloudRestore, { sigue, mismaSesion, alPedir: () => mandos.forEach((mando) => { if (mando) mando.disabled = true; }) });
+      enLaNube = await restoreCloudSnapshotTransaction(cloudRestore, { sigue, mismaSesion, alPedir: parar });
     }
     const comprobar = () => {
+      if (!cloudRestore) { if (pendingStateRestore !== elegida) sigue(); return; }
       if (!mismaSesion()) throw new Error("La versión ya es la vigente en la nube, pero la sesión ha cambiado. Aquí no se ha tocado nada.");
       if (restaurarBase() !== base) throw new Error("Tus datos han cambiado mientras la nube restauraba la versión. En la nube ya es la vigente; aquí siguen los tuyos.");
     };
-    aparte.importar(restaurar, { tambien: RESTAURAR_TAMBIEN, subir: !cloudRestore, comprobar: cloudRestore ? comprobar : null });
-    saveLocalSnapshot(); // lo mismo que ya está guardado: las demás pestañas y esta parten de aquí
+    parar();
+    await aparte.exclusiva(() => {
+      aparte.importar(restaurar, { tambien: RESTAURAR_TAMBIEN, subir: !cloudRestore, comprobar });
+      saveLocalSnapshot(); // lo mismo que ya está guardado: las demás pestañas y esta parten de aquí
+    });
     if (cloudRestore) queda = await restauradaDesdeLaNube(enLaNube, pendiente, id); else queueRemoteSave();
     refreshFromPersistedState();
     if (pendingStateRestore !== elegida) return; // hay otra vista previa a la vista: es suya
