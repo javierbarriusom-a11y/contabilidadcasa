@@ -22,6 +22,7 @@ async function abrir(page, url) {
   const linea = page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator(".prev-v2-agenda-linea");
   await expect(linea).toBeVisible({ timeout: 15000 });
   await linea.click();
+  await page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator("[data-agenda-fijar] > summary").click(); // plegado, como las otras acciones
   return page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" });
 }
 
@@ -33,7 +34,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await page.setViewportSize(viewport);
     const errores = [];
     page.on("pageerror", (e) => errores.push(String(e)));
-    const item = await abrir(page, "/index.html?v3=1&agenda=1#plan");
+    const item = await abrir(page, "/index.html#plan");
     const bloque = item.locator("[data-agenda-fijar='pedir']");
     await expect(bloque).toBeVisible();
     await expect(bloque.locator("[data-agenda-fijar-dia]")).toHaveValue("15");
@@ -45,9 +46,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     expect(await guardado(page), "ver el efecto no guarda nada").toBeNull();
     // Cancelar: vuelve a pedir y no guarda.
     await item.locator("[data-prevision-v2-dia-cancelar]").click();
-    await expect(page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator("[data-agenda-fijar='pedir']")).toBeVisible();
-    await expect(page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator(".prev-v2-agenda-linea"), "el foco vuelve a su línea").toBeFocused();
+    const plegado = page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator("[data-agenda-fijar='pedir'] > summary");
+    await expect(plegado, "al cancelar, el foco vuelve a la acción").toBeFocused();
     expect(await guardado(page)).toBeNull();
+    await page.keyboard.press("Enter");
     // Aplicar (si el efecto baja del suelo pide un segundo toque).
     await page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).locator("[data-prevision-v2-agenda-dia-pedir]").click();
     const aplicar = page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]");
@@ -63,7 +65,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
 test("un día fuera de 1-31 no abre la vista previa ni guarda", async ({ page }) => {
   test.setTimeout(150000);
-  const item = await abrir(page, "/index.html?v3=1&agenda=1#plan");
+  const item = await abrir(page, "/index.html#plan");
   const bloque = item.locator("[data-agenda-fijar='pedir']");
   await bloque.locator("[data-agenda-fijar-dia]").fill("40");
   await bloque.locator("[data-prevision-v2-agenda-dia-pedir]").click();
@@ -72,15 +74,37 @@ test("un día fuera de 1-31 no abre la vista previa ni guarda", async ({ page })
   expect(await guardado(page)).toBeNull();
 });
 
-test("con ?v3=0 no hay «Fijar el día de cargo»", async ({ page }) => {
+test("donde se puede fijar el día no se manda a la partida a ponerlo, pero Partidas sigue a un toque", async ({ page }) => {
   test.setTimeout(150000);
-  await abrir(page, "/index.html?v3=0&agenda=1#plan");
-  await expect(page.locator("[data-agenda-fijar]")).toHaveCount(0);
+  const item = await abrir(page, "/index.html#plan");
+  await expect(item.getByRole("button", { name: /¿Sabes el día/ })).toHaveCount(0);
+  await expect(item).toContainText("Para cambiar el importe de todos los meses, abre su partida.");
+  await item.getByRole("button", { name: "Abrir Plan › Partidas" }).click();
+  await expect(page).toHaveURL(/#planificacion-partidas$/);
+});
+
+test("ver el día desde la Agenda no abre el contraste de Previsión, y con el almacén lleno ni guarda ni cuenta", async ({ page }) => {
+  test.setTimeout(150000);
+  const item = await abrir(page, "/index.html#plan");
+  await item.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  await item.locator("[data-prevision-v2-dia-cancelar]").click();
+  expect(await page.evaluate(() => previsionV2ContrasteAbierto)).toBe(false);
+  const acciones = () => page.evaluate(() => Object.values(FinanceMedidor.leer().meses || {}).map((m) => m.agenda?.acciones || 0)[0]);
+  await page.keyboard.press("Enter");
+  await item.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  const antes = await acciones();
+  await page.evaluate(() => { globalThis.saveChargeDays = () => false; });
+  const aplicar = page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]");
+  await aplicar.click();
+  if (await aplicar.count()) await aplicar.click();
+  await expect(aplicar).toHaveCount(0);
+  expect(await guardado(page)).toBeNull();
+  expect(await acciones()).toBe(antes);
 });
 
 // 24/12/2026 · Un día que baja del suelo: el cobro llega el 5 y el pago, del mismo importe, pasa al 2.
 async function diaMalo(page) {
-  await abrir(page, "/index.html?v3=1&agenda=1#plan");
+  await abrir(page, "/index.html#plan");
   await page.evaluate(() => {
     const mes = monthKey(addMonths(new Date(), 1));
     customPlanningRows.find((fila) => fila.id === "e2e-seguro-coche").plannedValue = 48000;
@@ -91,6 +115,7 @@ async function diaMalo(page) {
     previsionV2Render();
   });
   const pedir = page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).first().locator("[data-agenda-fijar='pedir']");
+  await pedir.locator("summary").click(); // repintar la pliega
   await pedir.locator("[data-agenda-fijar-dia]").fill("2");
   await pedir.locator("[data-prevision-v2-agenda-dia-pedir]").click();
   return page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]");
@@ -139,4 +164,22 @@ test("con dos cajas a la vista en un dispositivo lento, la pantalla deja de repi
   await aplicar.click();
   await expect(aplicar).toHaveText("Sí, aplicar aunque baje del suelo");
   await expect(cola).not.toHaveText(/Sí, confirmar/);
+});
+
+test("en una partida que se repite, el foco va a la línea abierta también al confirmar en rojo", async ({ page }) => {
+  test.setTimeout(150000);
+  await page.goto("/index.html#plan");
+  await page.locator('[data-plan-tab="agenda"]').click();
+  await page.locator('[data-prevision-v2-agenda-dias="365"]').click();
+  const item = page.locator(".prev-v2-agenda-item", { hasText: "Vivienda" }).nth(2);
+  await item.locator(".prev-v2-agenda-linea").click();
+  await item.locator("[data-agenda-fijar] > summary").click();
+  await item.locator("[data-agenda-fijar-dia]").fill("9");
+  await item.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  const aplicar = item.locator("[data-prevision-v2-dia-aplicar]");
+  await expect(aplicar).toBeFocused();
+  await page.evaluate(() => { const v = globalThis.previsionV2VistaPrevia; globalThis.previsionV2VistaPrevia = (...d) => ({ ...v(...d), estado: "malo" }); });
+  await aplicar.press("Enter");
+  await expect(aplicar).toHaveText("Sí, aplicar aunque baje del suelo");
+  await expect(aplicar).toBeFocused();
 });

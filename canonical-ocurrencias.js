@@ -232,14 +232,26 @@
    * del día que la previsión usa hoy (el día del mes, con la vuelta de fin de mes). Es una LECTURA APROXIMADA de la fiabilidad de la
    * fecha, no el acierto histórico de la previsión: no se guardan las fechas que la previsión dio en el pasado, así que se compara con
    * la fecha de ahora. Con menos de dos reales no se dice nada (nunca un porcentaje con tres datos). Pura.
+   * Compara el día del MES: solo juzga lo que cae una vez al mes en meses seguidos (26/12/2026); en un semestral o con varios cargos en un
+   * mes engañaría. Mide días de calendario
+   * hasta la fecha prevista más cercana, con la longitud real de cada mes; si lo previsto es fin de mes, vale el último día de cualquiera.
    */
   function fiabilidad(item, reales, options) {
     const tolerancia = Math.max(0, Number((options || {}).tolerancia ?? 2));
     const lista = Array.isArray(reales) ? reales : [];
-    const previsto = Number(text(item && item.date).slice(8, 10));
-    if (lista.length < 2 || !previsto) return { juzga: false, n: lista.length, cerca: 0, texto: "", nivel: "sin" };
-    const distancia = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 30 - d); };
-    const cerca = lista.filter((r) => distancia(Number(text(r.date).slice(8, 10)), previsto) <= tolerancia).length;
+    const fecha = text(item && item.date);
+    const previsto = Number(fecha.slice(8, 10));
+    const meses = lista.map((r) => Number(text(r.date).slice(0, 4)) * 12 + Number(text(r.date).slice(5, 7))).sort((a, b) => a - b);
+    const mensual = meses.every((mes, i) => i === 0 || mes - meses[i - 1] === 1);
+    if (lista.length < 2 || !previsto || !mensual) return { juzga: false, n: lista.length, cerca: 0, texto: "", nivel: "sin" };
+    const largo = (anyo, mes) => new Date(Date.UTC(anyo, mes, 0)).getUTCDate(); // mes de 1 a 12; 0 y 13 caen en el año de al lado
+    const objetivos = previsto === largo(Number(fecha.slice(0, 4)), Number(fecha.slice(5, 7))) ? [previsto, 31] : [previsto];
+    const distancia = (iso) => {
+      const [anyo, mes, dia] = iso.slice(0, 10).split("-").map(Number);
+      const real = Date.UTC(anyo, mes - 1, dia);
+      return Math.min(...[mes - 1, mes, mes + 1].flatMap((m) => objetivos.map((d) => Math.abs(Date.UTC(anyo, m - 1, Math.min(d, largo(anyo, m))) - real) / 86400000)));
+    };
+    const cerca = lista.filter((r) => distancia(text(r.date)) <= tolerancia).length;
     const nivel = cerca === lista.length ? "alta" : cerca * 2 >= lista.length ? "media" : "baja";
     return { juzga: true, n: lista.length, cerca, texto: `${cerca} de ${lista.length}`, nivel };
   }

@@ -1,7 +1,7 @@
 const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 
-// N145 (14/12/2026; solo con ?v3=1) · del día elegido en el gráfico de Previsión a ese día en la Agenda. Con la demo.
-// Sin alguna de las dos banderas no hay enlace; con ambas, abre la Agenda en ese día (con los filtros quitados) y deja el foco en él.
+// N145 (14/12/2026; para todos desde el 26/12) · del día elegido en el gráfico de Previsión a ese día en la Agenda. Con la demo.
+// Abre la Agenda en ese día (con los filtros quitados) y deja el foco en él.
 async function abrir(page, url) {
   await page.goto(url);
   await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });
@@ -17,10 +17,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await page.setViewportSize(viewport);
     const errores = [];
     page.on("pageerror", (e) => errores.push(String(e)));
-    await abrir(page, "/index.html?v3=1&agenda=1#plan");
+    await abrir(page, "/index.html#plan");
     const enlace = page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]");
     await expect(enlace).toBeVisible();
-    await expect(enlace).toHaveText("Qué lo causa, en la agenda"); // el día elegido de salida es el punto más bajo
+    await expect(enlace).toHaveText("Qué lo causa, en la Agenda"); // el día elegido de salida es el punto más bajo
 
     // Con filtros puestos que lo esconderían: el enlace los quita.
     await page.locator('[data-plan-tab="agenda"]').click();
@@ -58,11 +58,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   });
 }
 
-test("sin ?v3=1 no hay enlace del gráfico a la agenda", async ({ page }) => {
+test("un día a más de 12 meses no ofrece el salto: la Agenda no llega", async ({ page }) => {
   test.setTimeout(120000);
-  await page.setViewportSize({ width: 1280, height: 900 });
   await abrir(page, "/index.html#plan");
+  await page.getByRole("button", { name: /Hasta 20/ }).first().click();
+  await page.evaluate(() => { const p = previsionV2Ultimo.puntos; previsionV2Dia = { date: p[p.length - 1].date, fijado: true }; previsionV2PintaDia(); });
+  await expect(page.locator("#planPrevisionV2 .prev-v2-dia")).toBeVisible();
   await expect(page.locator("#planPrevisionV2 [data-prevision-v2-dia-agenda]")).toHaveCount(0);
-  await page.locator('[data-plan-tab="agenda"]').click();
-  await expect(page.locator("#planPrevisionV2 .prev-v2-agenda")).toBeVisible();
 });

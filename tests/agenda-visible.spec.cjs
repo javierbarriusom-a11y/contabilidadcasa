@@ -20,7 +20,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect(agenda).toBeVisible();
     await expect(page.locator("#planPrevisionV2 .prev-v2-viene"), "«Lo que viene» sigue").toHaveCount(1);
     await expect(page.locator(".agenda-fecha-libro"), "sin fechas movidas, la lista no ocupa sitio").toBeHidden();
-    await expect(page.locator(".agenda-cierres, [data-agenda-naturaleza], [data-agenda-fijar], [data-fiabilidad]"), "lo que sigue en prueba no sale").toHaveCount(0);
+    await expect(page.locator(".agenda-cierres, [data-agenda-naturaleza]"), "lo que sigue en prueba no sale").toHaveCount(0);
     const antes = await page.evaluate(() => {
       const item = previsionV2AgendaDatos().datos.items.find((i) => i.kind === "outflow" && i.serie);
       return { id: item.id, clave: `${item.serie}|${item.mes}`, importe: item.amount, bruto: JSON.stringify([seriesOverrides, previsionV2LibroLeer()]) };

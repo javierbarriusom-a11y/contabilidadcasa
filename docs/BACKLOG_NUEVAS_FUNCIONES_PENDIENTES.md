@@ -155,7 +155,7 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 | N142 | Archivar partidas sin uso sin perder el histórico | ⏳ ✂ | P2; ayuda a N38 |
 | N143 | Efectivo: «retiradas de cajero» como sobre estimado | ✅ cifra hecha 15/12 (`calidad.efectivo` en el informe N26); decidir con el informe: < 5 % descartar | Aparcada: el 5 % no se puede medir hoy; pide una cifra nueva en el informe N26 (espera el «sí») |
 | N144 | «Mes raro»: marcar un periodo como excepcional | ✅ 14/12 (`?v3=1`) | Reutiliza el «mes excepcional» de PVC16 (no hay segunda lista); excluye de base, estacionalidad y «Usar lo medido»; tope de 3 de los últimos 12. «¿Me fío?» no se toca a propósito |
-| N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ✅ 14/12 (`?v3=1` + `?agenda=1`, recortada) | El panel del día y «Qué lo mueve» ya existían (FX-10); se añadió solo el puente inverso al ya existente «Ver ese día en el gráfico». Sin etiqueta flotante nueva ni atajos de teclado nuevos |
+| N145 | Del gráfico de Previsión a la Agenda (tocar un día) | ✅ 14/12 (`?v3=1` + `?agenda=1`, recortada) · sin `?v3=1` desde el 26/12 (#963, aprobado por el propietario) | El panel del día y «Qué lo mueve» ya existían (FX-10); se añadió solo el puente inverso al ya existente «Ver ese día en el gráfico». Sin etiqueta flotante nueva ni atajos de teclado nuevos |
 | N146 | Bolsa de gastos anuales (trozo de la reserva protegida) | ✅ 14/12 (`?v3=1`, recortada) | **No es una tarjeta nueva**: ~80 % ya existía (mapa WP-49, «De verdad libre» XPR-08, huchas). Se añadió una línea «Debería llevarse apartado» al mapa; no cambia cifras ni compara con la cuenta de ahorro |
 | N158 | Contratos: entrar en el plan con una liquidación directa, sin cuota ni TAE | ✅ 14/12 (`?v3=1`; petición del hogar) | Solo vista; el motor ya lo admitía. Lo suspendido o con salida no pide TAE ni cuota; «Liquidación directa» abre Plan › Decisiones |
 | N147 | Retomar donde estabas tras reiniciarse la PWA | ⏳ | P2; solo si el contador de N136 sale alto |
@@ -187,10 +187,10 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N164 | «Por revisar»: lo que la previsión no sabe (une N73 y la tarjeta «no cuenta X €») | ✅ **hecha 16/12 (`?v3=1`), muy recortada** | **P1**, L; tope de 5 filas, contador de uso |
 | N165 | Naturaleza de la partida sugerida (N78) | ✅ **hecha 16/12 (`?v3=1`), muy recortada** | P2, tras N164 |
 | N166 | La previsión parte del último saldo real (N90 resto) | ⏳ | **Cambia cifras: consultar con la tabla de diferencias** **→ PV-4** (propuesta 18/12) |
-| N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ✅ **hecha 16/12 (`?v3=1`), recortada** | P2, S |
+| N167 | Fiabilidad por partida «llegó en fecha 3 de 3» (N69) | ✅ **hecha 16/12 (`?v3=1`), recortada** · sin `?v3=1` desde el 26/12 (#963, aprobado por el propietario) | P2, S |
 | N168 | Una frase de veredicto con confianza, igual en Hoy y Previsión | ✅ **hecha 16/12 (`?v3=1`), recortada** | **P1**, S-M; depende de N161 |
 | N169 | Tarjetas por titular (N80) | ❌ descartada | Hogar 18/12: «Sí» (B3) |
-| N170 | Hoja de una ocurrencia (N65-B recortada) | ✅ 16/12, recortada: «Fijar este día» desde la línea de la Agenda (`?v3=1`), sin hoja ni CSS nuevo | |
+| N170 | Hoja de una ocurrencia (N65-B recortada) | ✅ 16/12, recortada: «Fijar este día» desde la línea de la Agenda (`?v3=1`), sin hoja ni CSS nuevo · sin `?v3=1` desde el 26/12 (#963, aprobado por el propietario) | |
 
 ### 2.14 Tanda del 16/12 (N171-N180, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-16_N171-N180.md`) — **recorta primero**
 
@@ -250,6 +250,8 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 | PV-8 | Vencimientos con fecha como ocurrencias | N93, N48, N92 | ◐ Seguros hechos el 23/12 (#932, #933); quedan objetivos y pagos periódicos · Diagnóstico del 22/12 ([detalle](PV8_DIAGNOSTICO_VENCIMIENTOS.md)): seguros, objetivos con fecha y cargos periódicos no entran en la previsión de caja, y la Renta figura sin importe: sin doble descuento en esas fuentes. Deuda y documentos, sin ensayar. Los emparejadores actuales no sirven como identidad. Clasificador puro de solo lectura construido (`canonical-vencimientos.js`), sin pantalla ni almacén. El vínculo y la vista de los seguros se hicieron el 23/12. Trazado de datos hecho: falta una fuente de cuenta (en los seguros la confirma el hogar; todo está en euros, 23/12), y quedan dos defectos por decidir (cargos iguales de dos bancos sin saldo que se unen al importar; cuenta supuesta en el libro). |
 | PV-9 | Lo que se repite y el plan no cuenta | N73, N51 | ✅ #935 (24/12) · [Diagnóstico](PV9_DIAGNOSTICO_RECURRENTES.md): la mayor parte ya existía; se completó «¿Me fío de la previsión?» |
 | PV-10 | Hoy lee el libro: «Próximos 7 días» | N70, N84, N52 | ⏳ P3; solo si PV-1 sale bien en uso |
+
+**Pendiente aparte, sin número (26/12, de la revisión de #963):** «Fijar el día» de la Agenda pierde el día escrito y se pliega si la pantalla se repinta antes de «Ver qué pasaría»; con el efecto a la vista, pierde el foco. No guarda nada por error. «Mover fecha» sí conserva lo escrito: usar el mismo mecanismo.
 
 [Dirección del roadmap, auditoría y propuestas sin numerar](ROADMAP_CONTROL.md)
 

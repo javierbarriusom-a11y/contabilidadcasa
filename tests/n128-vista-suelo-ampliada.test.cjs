@@ -29,9 +29,9 @@ test("N128 · los días de cargo se simulan sustituyendo la lectura un instante 
 
 test("N128 · «Usar el día N» con vista previa solo con ?v3=1, y «Aplicar» pide el cálculo inmediato", () => {
   const clic = cuerpo("previsionV2ContrasteClick");
-  assert.match(clic, /if \(previsionV2V3\(\) && typeof saveChargeDays === "function"\)/, "solo con la bandera");
+  assert.match(clic, /if \(\(previsionV2V3\(\) \|\| event\.target\.closest\("\[data-agenda-fijar\]"\)\) && typeof saveChargeDays === "function"\)/, "con la bandera o desde la Agenda (26/12/2026)");
   assert.match(clic, /previsionV2VistaPrevia\(\[\], isoLocalDate\(new Date\(\)\), \{ sincrono: true, dias:/, "el cálculo al aplicar es inmediato");
-  assert.match(cuerpo("previsionV2CargoDiaVistaHtml"), /if \(!p \|\| !previsionV2V3\(\)\) return ""/, "sin bandera no se pinta");
+  assert.match(cuerpo("previsionV2CargoDiaVistaHtml"), /if \(!p \|\| !\(previsionV2V3\(\) \|\| p\.origen === "agenda"\)\) return ""/, "sin bandera solo se pinta en la Agenda");
 });
 
 test("N128 · la cuenta corriente se mide aparte y el rojo exige que el cambio la empeore", () => {
