@@ -34,6 +34,13 @@ test("la línea dice «N de 3 últimos cerca de ese día» y no cambia las cifra
     const h = previsionV2AgendaHistoria(item, "2026-12-26");
     return [h.fiable.texto, previsionV2AgendaRevisar(h), previsionV2AgendaHistoriaHtml(item, h, "2026-12-26").includes("revisarlo")];
   })).toEqual(["3 de 3", false, false]);
+  // Un cobro previsto el 1 que llega el 29 (a tres días) sigue pidiendo revisión; a dos días, no.
+  expect(await page.evaluate(() => [29, 30].map((dia) => {
+    const item = { kind: "income", amount: 100, date: "2026-10-01", label: "Cobro", id: "c", serie: "x" };
+    globalThis.previsionV2AgendaRealesMapa = () => ({ get: () => [{ date: `2026-08-${dia}`, amount: 100 }, { date: `2026-07-${dia}`, amount: 100 }] });
+    const h = previsionV2AgendaHistoria(item, "2026-09-15");
+    return [h.fiable.texto, previsionV2AgendaRevisar(h), previsionV2AgendaHistoriaHtml(item, h, "2026-09-15").includes("revisarlo")];
+  }))).toEqual([["0 de 2", true, true], ["2 de 2", false, false]]);
   expect(errores).toEqual([]);
 });
 

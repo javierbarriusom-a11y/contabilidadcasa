@@ -251,6 +251,8 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 | PV-9 | Lo que se repite y el plan no cuenta | N73, N51 | ✅ #935 (24/12) · [Diagnóstico](PV9_DIAGNOSTICO_RECURRENTES.md): la mayor parte ya existía; se completó «¿Me fío de la previsión?» |
 | PV-10 | Hoy lee el libro: «Próximos 7 días» | N70, N84, N52 | ⏳ P3; solo si PV-1 sale bien en uso |
 
+**Pendiente aparte, sin número (26/12, de la revisión de #963):** «Fijar el día» de la Agenda pierde el día escrito y se pliega si la pantalla se repinta antes de «Ver qué pasaría»; con el efecto a la vista, pierde el foco. No guarda nada por error. «Mover fecha» sí conserva lo escrito: usar el mismo mecanismo.
+
 [Dirección del roadmap, auditoría y propuestas sin numerar](ROADMAP_CONTROL.md)
 
 ## Propuestas sin numerar del 20/12/2026
