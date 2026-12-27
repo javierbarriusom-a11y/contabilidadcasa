@@ -109,9 +109,10 @@ y rutas conservadas. El estado es el del 27/12.
 |---|---|---|
 | Guardado · P1 · #960 | Agotar el espacio, editar, reintentar y recargar. Solo lo releído se da por guardado, y una sola vez. | Cubierto con pruebas en #964. G5, publicado en #970 |
 | Recuperación · P1 · #960 | Con un guardado fallido, exportar y restaurar en un perfil limpio sin red, al céntimo. Una copia válida no implica nube sincronizada. | Copia, cubierta en #964. Restauración (G4), publicada en #969 |
-| Concurrencia · P1 · #960 | Nube lenta mientras otra pestaña borra: no reaparece lo borrado ni se oculta un conflicto. | #966 y #968 (G2-a), publicadas. #971 (G2-b), en revisión. G2-c, pendiente |
-| Agenda · P1 · PV-2, #963 | Repintar con un día escrito conserva valor y foco solo en la misma ocurrencia. Cancelar limpia. | Pendiente, tras #971 |
-| Agenda · P1 · PV-6, #963 | Si cambia la base con la vista previa abierta, se recalcula. Sin base, no se puede confirmar. Nada se escribe antes de Aplicar. | Pendiente, tras #971 |
+| Concurrencia · P1 · #960 | Nube lenta mientras otra pestaña borra: no reaparece lo borrado ni se oculta un conflicto. | #966 y #968 (G2-a), publicadas. #971 (G2-b), publicada. G2-c, pendiente |
+| Privacidad · P0 · #854 | A→B→A en un dispositivo: nada de una cuenta se ve, se exporta ni se sube como de la otra. | [Diagnóstico](CUENTAS_AISLADAS_DIAGNOSTICO_2026-12-27.md) hecho. Corrección, a la espera de decisión |
+| Agenda · P1 · PV-2, #963 | Repintar con un día escrito conserva valor y foco solo en la misma ocurrencia. Cancelar limpia. | Lista en #972 |
+| Agenda · P1 · PV-6, #963 | Si cambia la base con la vista previa abierta, se recalcula. Sin base, no se puede confirmar. Nada se escribe antes de Aplicar. | Lista en #972 |
 | WebKit · P1 · #958 | Medir Hoy y Huchas en frío y separar espera de acción incorrecta, sin subir límites. | Foco en Huchas, corregido en #965. iPhone real, sin comprobar |
 | Control · P2 · propuesta 22/12 | Desglosar guardado, borrador y real parcial de un resultado, al céntimo o señalando lo que no se explica. Sin cambiar fórmulas. | Propuesta |
 | Año natural · P2 · bloque 6 | Desde «Sin arrastre», ir al primer hueco y volver. Un cero no corta la serie y ningún hueco se rellena. | Propuesta |

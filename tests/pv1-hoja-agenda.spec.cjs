@@ -416,16 +416,20 @@ test("en solo lectura desde Laboratorio tampoco se mueve la fecha", async ({ pag
   expect(await guardado(page)).toBe(bruto);
 });
 
-test("si no se puede descargar, mover y registrar siguen; al repintar se reintenta", async ({ page, context }) => {
-  await context.route("**/views/agenda-hoja.js*", (route) => route.abort());
-  const errores = await preparar(page);
-  const caja = await abrir(page, PAGO, "[data-registrar]");
-  await expect(caja.getByText("Se pagó el importe previsto")).toBeVisible();
-  await expect(page.locator("[data-importe]")).toHaveCount(0);
-  await context.unroute("**/views/agenda-hoja.js*");
-  await page.locator('[data-prevision-v2-agenda-dias="30"]').click();
-  await expect(page.locator("[data-importe]").first()).toBeAttached();
-  expect(errores).toEqual([]);
+test.describe("sin el service worker", () => {
+  // En WebKit, con él activo, el fichero llega de su copia y el corte de la prueba no se produce (medido el 27/12/2026): no había nada que reintentar.
+  test.use({ serviceWorkers: "block" });
+  test("si no se puede descargar, mover y registrar siguen; al repintar se reintenta", { tag: "@safari" }, async ({ page, context }) => {
+    await context.route("**/views/agenda-hoja.js*", (route) => route.abort());
+    const errores = await preparar(page);
+    const caja = await abrir(page, PAGO, "[data-registrar]");
+    await expect(caja.getByText("Se pagó el importe previsto")).toBeVisible();
+    await expect(page.locator("[data-importe]")).toHaveCount(0);
+    await context.unroute("**/views/agenda-hoja.js*");
+    await page.locator('[data-prevision-v2-agenda-dias="30"]').click();
+    await expect(page.locator("[data-importe]").first()).toBeAttached();
+    expect(errores).toEqual([]);
+  });
 });
 
 for (const ancho of [390, 1440]) {
