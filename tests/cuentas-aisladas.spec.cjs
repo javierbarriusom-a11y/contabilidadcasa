@@ -126,6 +126,8 @@ test("de A a B y vuelta a A: lo que B anotó llega a la nube de A (defecto abier
 
 // ---- Barreras: por dónde sale lo de A sin que B haga nada ----------------------------------------------------------------------------
 const conRef = { "control-referencia-original": ref("2027-06", 222) };
+/** Entrar deja una subida propia en marcha (la fusión, defecto abierto): hasta que acabe no se mide nada, ni se sale (si no, después se ofrecería lo suyo). */
+const enCalma = (page) => expect.poll(async () => { await enviar(page); return page.evaluate(async () => Boolean(await ensureDurableOutbox().get(durableOutboxId())) || Boolean(localStoreSyncTimer) || Boolean(remoteSaveTimer)); }, { timeout: 30000 }).toBe(false);
 /** Las respuestas que se pidan desde ahora esperan a `soltar`. */
 const retener = (page) => page.evaluate(() => { window.__retenidas = []; window.__demora = new Promise((ok) => { window.__soltar = ok; }); });
 /** La partida de A, a la vista en la Agenda a 90 días. */
@@ -243,8 +245,7 @@ test("barrera de respuesta tardía: lo que A dejó sin subir, si se lee tarde, n
   await page.reload();
   await listo(page);
   await iniciarSesion(page, { usuario: "u-b" });
-  // Su entrada deja una subida suya en marcha (la fusión, defecto abierto): si sale antes de que acabe, después se le ofrece lo suyo, y no es lo que se mide.
-  await expect.poll(async () => { await enviar(page); return page.evaluate(async () => Boolean(await ensureDurableOutbox().get(durableOutboxId())) || Boolean(localStoreSyncTimer) || Boolean(remoteSaveTimer)); }, { timeout: 30000 }).toBe(false);
+  await enCalma(page);
   await cuenta(page, null);
   await page.evaluate(() => {
     const bandeja = ensureDurableOutbox(), leer = bandeja.get;
@@ -259,6 +260,145 @@ test("barrera de respuesta tardía: lo que A dejó sin subir, si se lee tarde, n
   await deAquella;
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => [remoteUser.id, durableResumeRecord?.payload?.customPlanningRows?.map((r) => r.id) ?? null, Boolean(qs("startupRecoveryDialog")?.open), customPlanningRows.map((r) => r.id)])).toEqual(["u-b", null, false, ["de-b"]]);
+});
+
+/**
+ * A ha cambiado lo mismo en otro dispositivo (de-a 45) y aquí lo cambia mientras llega su nube. La carga se queda esperando: a que su cambio quede en la bandeja («bandeja») o a que acabe un guardado en marcha («cola»).
+ * Devuelve cómo soltarla. Lo pendiente de A (de-a 41) ya consta en su bandeja.
+ */
+async function cargaDeAEsperando(page, context, browser, donde) {
+  const nube = crearNube();
+  await sembrarB(browser, nube, { "month-letters": '{"de":"B"}' });
+  await entraA(page, context, nube);
+  await page.reload(); // sin sesión: lo de este dispositivo sigue en 40
+  await listo(page);
+  const otro = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  await compartir(otro, nube);
+  const movil = await otro.newPage();
+  await abrir(movil);
+  await iniciarSesion(movil);
+  await editar(movil, 45);
+  await enviar(movil);
+  await otro.close();
+  expect(partidas(estado(nube))).toEqual(["de-a 45"]);
+  await iniciarSesion(page, { sinRed: true }); // la app empieza a escuchar los cambios de sesión al acabar la primera carga
+  await cuenta(page, null);
+  await page.evaluate(() => { window.__red = true; });
+  await retener(page);
+  void cuenta(page, "u-ficticio").catch(() => {});
+  await page.waitForFunction(() => window.__retenidas.includes("finance_month_closures"));
+  await page.evaluate((x) => {
+    const espera = new Promise((ok) => { window.__seguir = ok; });
+    const bandeja = ensureDurableOutbox(), poner = bandeja.put, cola = ensureRemoteSaveQueue(), hidratar = cola.hydrateWhenIdle;
+    bandeja.put = async (r) => { if (window.__retenerPut) { window.__esperando = true; await espera; } return poner(r); };
+    cola.hydrateWhenIdle = (e) => { window.__esperando = x === "cola"; return hidratar(e); };
+    if (x === "cola") window.restauracionAclarada = () => espera;
+  }, donde);
+  await editar(page, 41);
+  await expect.poll(() => bandejaDe(page, "u-ficticio")).toEqual(["de-a 41"]);
+  await page.evaluate((x) => { if (x === "cola") flushQueuedRemoteSave(); else window.__retenerPut = true; window.__soltar(); window.__demora = null; }, donde);
+  await page.waitForFunction(() => window.__esperando);
+  return { nube, seguir: async () => { await page.evaluate(() => window.__seguir()); await page.waitForTimeout(1500); } };
+}
+const bandejaDe = (page, usuario) => page.evaluate(async (u) => (await ensureDurableOutbox().get(durableOutboxId(u)))?.payload?.customPlanningRows.map((r) => `${r.id} ${r.plannedValue}`) ?? null, usuario);
+const enMemoria = (page) => page.evaluate(() => ({
+  registro: durableResumeRecord?.userId ?? null, cabecera: remoteHeadSnapshotId, conocida: remoteHeadKnown, cola: remoteSaveQueue?.snapshot().lastError?.message ?? "", pendiente: remoteSaveQueue?.snapshot().pending ?? false,
+  aviso: qs("syncStatus").textContent, pregunta: Boolean(qs("startupRecoveryDialog")?.open), filas: customPlanningRows.map((r) => `${r.id} ${r.plannedValue}`),
+}));
+const cabeceraDe = (nube, quien = "") => nube.tablas[`${quien}finance_source_heads`][0].snapshot_id;
+
+const PREGUNTADO = { registro: "u-ficticio", conocida: false, pendiente: true, cola: "Otra sesión publicó cambios desde la última copia local.", pregunta: true, filas: ["de-a 41"] };
+async function suCambioLlega(page, nube) {
+  await page.locator("#recoveryKeepLocal").click();
+  await expect.poll(() => partidas(estado(nube)), { timeout: 20000 }).toEqual(["de-a 41"]);
+  await expect.poll(() => bandejaDe(page, "u-ficticio"), { timeout: 20000 }).toBeNull();
+  await expect(page.locator("#startupRecoveryDialog")).toBeHidden();
+}
+
+for (const donde of ["bandeja", "cola"]) {
+  test(`barrera de la carga (${donde}): A espera, entra B y después sigue lo de A: B no cambia y A conserva lo suyo`, async ({ page, context, browser }) => {
+    test.setTimeout(150000);
+    const { nube, seguir } = await cargaDeAEsperando(page, context, browser, donde);
+    await page.evaluate(() => { window.__retenerPut = false; window.restauracionAclarada = async () => {}; }); // lo que ya espera, sigue esperando
+    await cuenta(page, null);
+    await cuenta(page, "u-b");
+    const deB = () => ({ registro: null, cabecera: cabeceraDe(nube, "u-b/"), conocida: true, cola: "", pregunta: false, filas: ["de-b 99"] });
+    if (donde === "bandeja") await enCalma(page); // en la cola, lo de A tiene el turno y la subida de B espera a que lo suelte
+    expect(await enMemoria(page)).toMatchObject(deB());
+    await page.evaluate(() => { window.__avisos = []; new MutationObserver(() => window.__avisos.push(qs("syncStatus").textContent)).observe(qs("syncStatus"), { childList: true, characterData: true, subtree: true }); });
+    await seguir();
+    expect(await enMemoria(page)).toMatchObject(deB());
+    await enCalma(page);
+    expect(await enMemoria(page)).toMatchObject({ ...deB(), pendiente: false });
+    expect((await page.evaluate(() => window.__avisos)).filter((x) => /otra revisión|Otra sesión|sesión anterior/i.test(x)), "ningún aviso de lo de A").toEqual([]);
+    await editar(page, 98);
+    await enviar(page);
+    expect([partidas(estado(nube, "u-b/")), partidas(estado(nube)), await bandejaDe(page, "u-ficticio")]).toEqual([["de-b 98"], ["de-a 45"], ["de-a 41"]]);
+    await expect(page.locator("#syncStatus")).not.toContainText("Otra sesión");
+  });
+
+  test(`barrera de la carga (${donde}): A espera, sale y vuelve a entrar, y después sigue lo de antes: se le pregunta una vez y su cambio llega`, async ({ page, context, browser }) => {
+    test.setTimeout(150000);
+    const { nube, seguir } = await cargaDeAEsperando(page, context, browser, donde);
+    await page.evaluate(() => { window.__retenerPut = false; window.restauracionAclarada = async () => {}; }); // lo que ya espera, sigue esperando
+    await cuenta(page, null);
+    await cuenta(page, "u-ficticio");
+    const antes = await enMemoria(page);
+    expect(antes).toMatchObject(PREGUNTADO);
+    await seguir();
+    expect(await enMemoria(page)).toEqual(antes);
+    await suCambioLlega(page, nube);
+  });
+
+  test(`barrera de la carga (${donde}): control, sin cambiar de sesión se pregunta y su cambio llega`, async ({ page, context, browser }) => {
+    test.setTimeout(150000);
+    const { nube, seguir } = await cargaDeAEsperando(page, context, browser, donde);
+    await seguir();
+    expect(await enMemoria(page)).toMatchObject(PREGUNTADO);
+    await suCambioLlega(page, nube);
+  });
+}
+
+test("acuse tardío: la limpieza de lo que A publicó no olvida lo pendiente de B", async ({ page, context, browser }) => {
+  test.setTimeout(120000);
+  const nube = crearNube();
+  await sembrarB(browser, nube);
+  await entraA(page, context, nube);
+  await page.evaluate(() => {
+    const bandeja = ensureDurableOutbox(), aparte = bandeja.removeAside, espera = new Promise((ok) => { window.__seguir = ok; });
+    bandeja.removeAside = async (id, ...resto) => { if (id.startsWith("u-ficticio")) { window.__esperando = true; await espera; } return aparte(id, ...resto); };
+  });
+  await editar(page, 41);
+  await page.evaluate(() => { flushQueuedRemoteSave(); });
+  await page.waitForFunction(() => window.__esperando);
+  await cuenta(page, null);
+  await cuenta(page, "u-b");
+  await editar(page, 98);
+  await expect.poll(() => bandejaDe(page, "u-b")).toEqual(["de-b 98"]);
+  await page.evaluate(() => readDurableRemoteSave());
+  await page.evaluate(() => window.__seguir());
+  await page.waitForTimeout(1000);
+  expect([(await enMemoria(page)).registro, await bandejaDe(page, "u-ficticio"), partidas(estado(nube))]).toEqual(["u-b", null, ["de-a 41"]]);
+});
+
+test("la pregunta de recuperación de A, abierta al entrar B, no sirve para B", async ({ page, context, browser }) => {
+  test.setTimeout(150000);
+  const { nube, seguir } = await cargaDeAEsperando(page, context, browser, "bandeja");
+  await seguir();
+  await expect(page.locator("#startupRecoveryDialog")).toBeVisible();
+  await page.evaluate(() => { window.__retenerPut = false; });
+  await cuenta(page, null);
+  await retener(page);
+  const entrando = cuenta(page, "u-b");
+  await page.waitForFunction(() => window.__retenidas.includes("finance_month_closures"));
+  await page.evaluate(() => { void resumeStartupRecoverySync(); });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { window.__soltar(); window.__demora = null; });
+  await entrando;
+  await page.waitForTimeout(1500);
+  await enviar(page);
+  expect([(await enMemoria(page)).filas, partidas(estado(nube, "u-b/")), partidas(estado(nube))]).toEqual([["de-b 99"], ["de-b 99"], ["de-a 45"]]);
+  await expect(page.locator("#startupRecoveryDialog")).toBeHidden();
 });
 
 // ---- Lo que la corrección tiene que conservar (hoy se cumple) ------------------------------------------------------------------------

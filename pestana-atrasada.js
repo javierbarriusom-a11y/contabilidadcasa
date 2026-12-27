@@ -441,11 +441,11 @@ function pestanaCabeceraPuesta(texto) {
 }
 
 /** Con qué se abrió la pregunta de recuperación. Si otra pestaña cambia o publica algo con ella a la vista, lo que enseña ya no vale. */
-const pestanaPregunta = () => ({ datos: nubeSinSesionClave(), cabecera: guardadoEnDisco(PESTANA_CABECERA) });
+const pestanaPregunta = () => ({ datos: nubeSinSesionClave(), cabecera: guardadoEnDisco(PESTANA_CABECERA), sesion: decidirContexto() });
 async function pestanaPreguntaVieja(context) {
   pestanaPonerseAlDia();
   const ahora = pestanaPregunta();
-  if (ahora.datos === context.datos && ahora.cabecera === context.cabecera) return false;
+  if (ahora.datos === context.datos && ahora.cabecera === context.cabecera && ahora.sesion === context.sesion) return false;
   closeStartupRecovery();
   remoteLoadedUserId = null;
   await readDurableRemoteSave();

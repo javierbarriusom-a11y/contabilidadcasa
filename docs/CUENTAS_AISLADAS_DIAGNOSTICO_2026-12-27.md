@@ -39,7 +39,7 @@ La fila de los que se fusionan se suma a todas las demás: la referencia de Cont
 Si la nube de A respondía tarde, cuando B ya había entrado, **la copia de A sustituía a la de B en pantalla y quedaba marcada como suya**; al reabrir, la app se la ofrecía como un cambio pendiente. Con solo la
 cabecera tardía, los datos eran los de B, pero sus cambios no subían y el aviso culpaba a otra sesión. Lo que A dejó sin subir también podía ofrecerse a B.
 
-Ahora, lo que pidió una sesión que ya no es la de ahora se descarta: carga de la nube y lectura de la bandeja. Vale también si es la misma cuenta que sale y vuelve a entrar. No cambia textos ni datos
+Ahora, lo que pidió una sesión que ya no es la de ahora se descarta después de cada espera: carga de la nube, lectura y escritura de la bandeja, cola de guardado y acuse de lo publicado. Lo de A sigue en su bandeja y se le ofrece a A. Vale también si es la misma cuenta que sale y vuelve a entrar. No cambia textos ni datos
 guardados. **No cierra el P0:** el resto de la matriz sigue igual.
 
 Otras tres barreras medidas, que siguen abiertas: la app sube sola lo que ha fusionado sin que B toque nada; la copia que B descarga lleva lo de A; y mientras llega su nube, B ve lo de A en la Agenda.
