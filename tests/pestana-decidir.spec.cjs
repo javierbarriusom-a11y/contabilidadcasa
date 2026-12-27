@@ -491,6 +491,38 @@ test("una copia que se quedó a medias no se da por entera ni escribe encima si 
   expect([await marca(page), await enDisco(page), nubeDe(remota), nubeDe(remota, "u-otra/")]).toEqual([puesta, { luz: 40 }, { luz: 40 }, { luz: 99 }]);
 });
 
+test("al cambiar de cuenta, lo que la app anota al pintar no deja los datos de la primera en la bandeja de la segunda; un cambio suyo, sí", async ({ page, context, browser }) => {
+  test.setTimeout(150000);
+  const remota = crearNube();
+  await compartir(context, remota);
+  await sembrarOtra(browser, remota, [fila("luz", { plannedValue: 99 })]);
+  await abrir(page);
+  await iniciarSesion(page);
+  await anadir(page, fila("luz"));
+  await enviar(page);
+  const bandeja = () => page.evaluate(async () => (await ensureDurableOutbox().get(durableOutboxId()))?.payload.customPlanningRows.map((r) => r.plannedValue) ?? null);
+  await cuenta(page, null);
+  // La segunda entra y, antes de pedir su nube, la pantalla se repinta y pide guardar.
+  const entrar = () => page.evaluate(() => {
+    window.__demora = new Promise((ok) => { window.__soltar = () => { window.__demora = null; ok(); }; });
+    window.__sesion = { user: { id: "u-otra", email: "u-otra@example.com" } };
+    window.__entrando = window.__cambiaSesion("", window.__sesion);
+    queueRemoteSave();
+  });
+  await entrar();
+  await page.waitForTimeout(500);
+  expect(await bandeja()).toBeNull();
+  await page.evaluate(async () => { window.__soltar(); await window.__entrando; });
+  expect([await enDisco(page), await page.evaluate(() => qs("startupRecoveryDialog").open), nubeDe(remota, "u-otra/")]).toEqual([{ luz: 99 }, false, { luz: 99 }]);
+  await enviar(page);
+  await cuenta(page, null);
+  await entrar();
+  await cambiar(page, "luz", { plannedValue: 98 });
+  await page.waitForTimeout(500);
+  expect(await bandeja(), "lo que cambia ella no se pierde").toEqual([98]);
+  await page.evaluate(async () => { window.__soltar(); await window.__entrando; });
+});
+
 test("sin nada por elegir, no poder anotar de quién es la copia no impide cargar la nube", async ({ page, context }) => {
   test.setTimeout(150000);
   const { otra } = await dos(page, context, { nube: true });

@@ -4,7 +4,7 @@
 // Mientras quede algo sin decidir no se sube nada a la nube, tampoco con otra cuenta en el mismo dispositivo. Solo lo que se junta elemento a elemento (PESTANA_JUNTABLES): saldos, deuda, cierres y presupuestos son G2-c.
 
 const DECIDIR = "pestana-decidir:"; // + dueño + operación. Una clave por operación: dos pestañas no pueden pisarse el registro
-const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir7";
+const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir8";
 const decidir = {
   veces: 0,
   sinSitio: [], // { donde, texto, libro, copia }: registros que no han cabido, ya cerrados con su cuenta, origen y versiones; mientras, esa clave tampoco se escribe
@@ -12,7 +12,7 @@ const decidir = {
   abierta: false,
   copiaNueva: "", // la copia entera que se está poniendo, hasta que conste escrita
   sinCargar: "", // la cuenta cuya nube no se ha podido poner: «Sincronizar» lo vuelve a intentar
-  datosSinCargar: "", // lo que había entonces
+  datosAlEntrar: "", // lo que había al entrar la cuenta de ahora
 };
 
 // De quién es la copia de los datos que hay puesta: `id|cuenta|si`. Cambia cada vez que se pone otra entera (la de la nube, la recuperada o una restaurada), no al editarla. `no`: a medio escribir.
@@ -46,18 +46,15 @@ function decidirCopiaNueva() {
   return true;
 }
 const decidirDatosClave = () => window.FinanceCanonicalSupabaseStore?.inputsKey(appStatePayload()) || "";
-/** La nube de esta cuenta no se ha podido poner: los datos siguen siendo los de antes. Lo que la app haya anotado sola durante la carga sale de su bandeja; si alguien hubiera cambiado algo, ya se habría preguntado. */
-async function decidirSinCargar() {
+/** La nube de esta cuenta no se ha podido poner: los datos siguen siendo los de antes. */
+function decidirSinCargar() {
   decidir.sinCargar = remoteUser.id;
-  decidir.datosSinCargar = decidirDatosClave();
   window.clearTimeout(remoteSaveTimer);
   remoteSaveTimer = null;
   remoteSaveQueue?.reset();
-  const id = durableOutboxId(), anotada = await ensureDurableOutbox().get(id);
-  if (anotada?.pestana === PESTANA_ID) await ensureDurableOutbox().remove(id, Infinity, anotada);
 }
-/** Lo que la app anota sola mientras tanto no es un cambio de esta cuenta: si se dejara en su bandeja, después se le ofrecerían como suyos los datos de la otra. */
-const decidirNadaSuyo = () => decidir.sinCargar === remoteUser?.id && decidir.datosSinCargar === decidirDatosClave();
+/** Hasta poner la nube de quien acaba de entrar, lo que la app anota sola al pintar no es un cambio suyo: en su bandeja, después se le ofrecerían como suyos los datos de la cuenta anterior. */
+const decidirNadaSuyo = () => remoteLoadedUserId !== remoteUser?.id && decidir.datosAlEntrar === decidirDatosClave();
 /** La que esta pestaña no ha acabado de escribir, si otra ha puesto después la suya: ya no es la que hay. `usuario`, solo si es de otra cuenta. */
 function decidirRelevada(usuario = false) {
   if (!decidir.copiaNueva) return false;
@@ -146,6 +143,7 @@ function decidirContexto() {
 }
 /** Ha cambiado la cuenta o el origen: lo que se estuviera preguntando se quita de la pantalla en el momento. */
 function decidirOtroContexto() {
+  decidir.datosAlEntrar = remoteUser ? decidirDatosClave() : "";
   globalThis.decidirOcultar?.();
   window.setTimeout(decidirRevisar, 300);
 }

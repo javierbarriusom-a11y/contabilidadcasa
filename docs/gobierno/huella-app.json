@@ -512,6 +512,10 @@
     {
       "version": "20261227decidir7",
       "sha256": "50b39fabd86f3b867a210e3abc6ce0359337784b4ff9dc0784a23b9bfd813326"
+    },
+    {
+      "version": "20261227decidir8",
+      "sha256": "91353cbf0e12eb9b54c157aadd734eed8dfa69c9730048a2153d30a2b875145e"
     }
   ]
 }

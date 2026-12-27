@@ -2817,7 +2817,7 @@ function queueRemoteSave() {
     return;
   }
   const revision = ensureRemoteSaveQueue().request();
-  void stageDurableRemoteSave(revision);
+  if (!decidirNadaSuyo()) void stageDurableRemoteSave(revision);
   window.clearTimeout(remoteSaveTimer);
   remoteSaveTimer = window.setTimeout(flushQueuedRemoteSave, 4000); // DISK-IO: una ráfaga de cambios, un guardado (antes 650 ms)
 }
@@ -4070,7 +4070,7 @@ function ensureDurableOutbox() {
 }
 
 async function stageDurableRemoteSave(revision, payload = appStatePayload(), baseHeadSnapshotId = remoteHeadSnapshotId) {
-  if (!remoteUser || decidirNadaSuyo()) return null;
+  if (!remoteUser) return null;
   const marca = guardadoMarca();
   const puesta = await ensureDurableOutbox().put({
     id: durableOutboxId(),
