@@ -138,10 +138,11 @@ Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se mov
 ## Cierre de sesión — 27 de diciembre de 2026 · guardado: restaurar, avisos y dos versiones
 
 - **#968 (G2-a), #969 (G4) y #970 (G5) publicadas**, con dictamen favorable de Codex, CI en verde y textos aprobados por el propietario. Comprobadas en la web con datos ficticios: 135, 99 y 101 recorridos, sin fallos.
-- **#971 (G2-b), en revisión:** si dos pestañas cambian lo mismo, quedan las dos versiones y se pregunta. Codex encontró en dos vueltas cruces entre cuentas del mismo dispositivo (subir, reetiquetar u ofrecer lo de otra);
-  corregidos con pruebas que cargan completas las dos cuentas. Sus textos nuevos esperan la aprobación del propietario.
+- **#971 (G2-b), publicada y comprobada en la web** (`b472d1ca`, 187 recorridos y 4 del menú, sin fallos)**:** si dos pestañas cambian lo mismo, quedan las dos versiones y se pregunta. Codex encontró en dos vueltas cruces entre cuentas del mismo dispositivo (subir, reetiquetar u ofrecer lo de otra);
+  corregidos con pruebas que cargan completas las dos cuentas. Textos aprobados por el propietario.
 - **Aprendido:** la batería local previa a un dictamen incluye todas las pruebas que tocan el guardado, no solo las de la entrega: #970 perdió una vuelta por un diagnóstico que fijaba el defecto corregido.
-- **Sin comprobar:** iPhone y nube reales. **Pendiente:** G2-c, el lote sin movimientos y el borrador de la Agenda (backlog, «Pendientes del guardado»).
+- **P0 abierto, diagnóstico hecho:** al cambiar de cuenta en un dispositivo se mezclan datos ([matriz y propuesta](docs/CUENTAS_AISLADAS_DIAGNOSTICO_2026-12-27.md)). La corrección espera decisión del propietario.
+- **Sin comprobar:** iPhone y nube reales. **Pendiente:** #972, el borrador de la Agenda (falta el visto bueno al aviso), G2-c y el lote sin movimientos (backlog, «Pendientes del guardado»).
 
 ## Cierre de sesión — 26 de diciembre de 2026 · fiabilidad del guardado
 

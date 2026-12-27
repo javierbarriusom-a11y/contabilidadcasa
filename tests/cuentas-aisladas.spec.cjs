@@ -1,0 +1,125 @@
+const { test, expect } = require("./helpers/navegador-resiliente.cjs");
+const { crearNube, compartir, iniciarSesion, listo, fila, anadir, enviar } = require("./helpers/nube-compartida.cjs");
+
+// P0 de privacidad (27/12/2026, docs/CUENTAS_AISLADAS_DIAGNOSTICO_2026-12-27.md): en una sola pestaña sale una cuenta (A), entra otra (B) y vuelve la primera.
+// Datos FICTICIOS y nube simulada. DEFECTO ABIERTO: `hoy` es lo que se mezcla en `main` b472d1ca, no lo que debe pasar. Lo correcto es siempre `[]`; quien lo corrija pone `[]` en todos los casos.
+const ref = (mes, n) => JSON.stringify({ esquema: "control-referencia-original/v1", meses: { [mes]: { resultado: n, maximo: n, minimo: n, capturadoEl: "2026-12-01" } } });
+const DE_A = { "month-letters": '{"de":"A"}', "fiscal-data": '{"de":"A"}', "control-referencia-original": ref("2027-05", 111) };
+const TODO = ["control-referencia-original", "fiscal-data", "month-letters"];
+const CASOS = [
+  { caso: "B no los tiene", hoy: TODO },
+  { caso: "B no los tiene, tras recargar", via: "recarga", hoy: TODO },
+  { caso: "B no los tiene y su nube tarda", via: "tardia", hoy: TODO },
+  { caso: "B los tiene vacíos", deB: { "month-letters": "{}", "fiscal-data": "[]" }, hoy: ["control-referencia-original"] },
+  { caso: "B tiene los suyos", deB: { "month-letters": '{"de":"B"}', "fiscal-data": '{"de":"B"}' }, hoy: ["control-referencia-original"] },
+  { caso: "B tiene los suyos y uno se fusiona", deB: { "month-letters": '{"de":"B"}', "fiscal-data": '{"de":"B"}', "control-referencia-original": ref("2027-06", 222) }, hoy: ["control-referencia-original"] },
+];
+
+const abrir = async (page) => { await page.goto("/index.html#plan"); await listo(page); await page.waitForTimeout(1500); };
+const cuenta = (page, id) => page.evaluate(async (x) => { window.__sesion = x ? { user: { id: x, email: `${x}@example.com` } } : null; await window.__cambiaSesion("", window.__sesion); }, id);
+const poner = (page, stores) => page.evaluate((x) => { Object.entries(x).forEach(([k, v]) => storageSet(storageKey(k), v)); queueRemoteSave(); }, stores);
+const editar = (page, valor) => page.evaluate((v) => { customPlanningRows[0].plannedValue = v; saveCustomPlanningRows(); }, valor);
+const estado = (nube, quien = "") => {
+  const cabeza = nube.tablas[`${quien}finance_source_heads`]?.[0]?.snapshot_id;
+  return cabeza ? nube.tablas[`${quien}finance_state_snapshots`].find((x) => x.id === cabeza).state : null;
+};
+const partidas = (s) => s?.customPlanningRows.map((r) => `${r.id} ${r.plannedValue}`) ?? null;
+/** Los almacenes de A que aparecen en un estado: por su texto, o por su mes en el que se fusiona. */
+const deA = (stores = {}) => TODO.filter((k) => (k.startsWith("control") ? JSON.parse(stores[k] || "{}").meses?.["2027-05"]?.resultado === 111 : stores[k] === DE_A[k]));
+const exporta = (page) => page.evaluate(() => appStatePayload().localStores);
+
+async function entraA(page, context, nube) {
+  await compartir(context, nube);
+  await abrir(page);
+  await iniciarSesion(page);
+  await anadir(page, fila("de-a"));
+  await poner(page, DE_A);
+  await enviar(page);
+  expect([deA(estado(nube).localStores), partidas(estado(nube))]).toEqual([TODO, ["de-a 40"]]);
+}
+/** La nube de B, publicada desde otro navegador. */
+async function sembrarB(browser, nube, stores = {}) {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  await compartir(context, nube);
+  const page = await context.newPage();
+  await abrir(page);
+  await iniciarSesion(page, { usuario: "u-b" });
+  await anadir(page, fila("de-b", { plannedValue: 99 }));
+  await poner(page, stores);
+  await enviar(page);
+  await context.close();
+  expect([deA(estado(nube, "u-b/").localStores), partidas(estado(nube, "u-b/"))]).toEqual([[], ["de-b 99"]]);
+}
+
+for (const { caso, deB, via, hoy } of CASOS) {
+  test(`de A a B, ${caso}: lo de A que B lee y sube (defecto abierto)`, async ({ page, context, browser }) => {
+    test.setTimeout(120000);
+    const nube = crearNube();
+    await sembrarB(browser, nube, deB);
+    await entraA(page, context, nube);
+    await cuenta(page, null);
+    if (via === "recarga") {
+      await page.reload();
+      await listo(page);
+      await iniciarSesion(page, { usuario: "u-b" });
+    } else if (via === "tardia") {
+      await page.evaluate(() => { window.__demora = new Promise((ok) => { window.__soltar = ok; }); });
+      const entrando = cuenta(page, "u-b");
+      await page.waitForFunction(() => window.__retenidas?.length);
+      await page.evaluate(() => { window.__soltar(); window.__demora = null; });
+      await entrando;
+    } else await cuenta(page, "u-b");
+    // Sus partidas sí son las suyas; los almacenes aparte, no.
+    expect([await page.evaluate(() => customPlanningRows.map((r) => r.id)), deA(await exporta(page))]).toEqual([["de-b"], hoy]);
+    await editar(page, 98);
+    await enviar(page);
+    expect([partidas(estado(nube, "u-b/")), deA(estado(nube, "u-b/").localStores)]).toEqual([["de-b 98"], hoy]);
+    expect([partidas(estado(nube)), deA(estado(nube).localStores)], "la nube de A no cambia").toEqual([["de-a 40"], TODO]);
+  });
+}
+
+test("de A a B con la nube de B vacía: se crea con todo lo de A, sin tocar nada (defecto abierto)", async ({ page, context }) => {
+  test.setTimeout(90000);
+  const nube = crearNube();
+  await entraA(page, context, nube);
+  await cuenta(page, null);
+  await cuenta(page, "u-b");
+  await enviar(page);
+  // Lo correcto: que la nube de B no reciba nada de A.
+  expect([partidas(estado(nube, "u-b/")), deA(estado(nube, "u-b/").localStores)]).toEqual([["de-a 40"], TODO]);
+});
+
+test("de A a B sin red: B ve lo de A y, si edita, queda como suyo en su bandeja; no llega a subir (defecto abierto)", async ({ page, context, browser }) => {
+  test.setTimeout(120000);
+  const nube = crearNube();
+  await sembrarB(browser, nube);
+  await entraA(page, context, nube);
+  await cuenta(page, null);
+  await page.evaluate(() => { window.__red = false; });
+  await cuenta(page, "u-b");
+  // Lo correcto: ni sus partidas ni sus almacenes, ni en pantalla ni en la bandeja.
+  expect([await page.evaluate(() => customPlanningRows.map((r) => r.id)), deA(await exporta(page))]).toEqual([["de-a"], TODO]);
+  await editar(page, 77);
+  await expect.poll(() => page.evaluate(async () => (await ensureDurableOutbox().get(durableOutboxId()))?.payload?.customPlanningRows.map((r) => `${r.id} ${r.plannedValue}`))).toEqual(["de-a 77"]);
+  await page.evaluate(async () => { window.__red = true; await loadRemoteState(); });
+  await enviar(page).catch(() => {});
+  expect([partidas(estado(nube, "u-b/")), deA(estado(nube, "u-b/").localStores)], "la revisión de la nube lo frena").toEqual([["de-b 99"], []]);
+});
+
+test("de A a B y vuelta a A: lo que B anotó llega a la nube de A (defecto abierto)", async ({ page, context, browser }) => {
+  test.setTimeout(120000);
+  const nube = crearNube();
+  await sembrarB(browser, nube, { "month-letters": '{"de":"B"}' });
+  await entraA(page, context, nube);
+  await cuenta(page, null);
+  await cuenta(page, "u-b");
+  await poner(page, { "charge-days": '{"de":"B"}' });
+  await enviar(page);
+  await cuenta(page, null);
+  await cuenta(page, "u-ficticio");
+  await editar(page, 41);
+  await enviar(page);
+  const { localStores, ...a } = estado(nube);
+  expect([partidas(a), localStores["month-letters"], localStores["fiscal-data"]], "lo que A tenía, sí vuelve").toEqual([["de-a 41"], '{"de":"A"}', '{"de":"A"}']);
+  expect(localStores["charge-days"], "lo correcto: undefined").toBe('{"de":"B"}');
+});
