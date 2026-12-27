@@ -389,7 +389,7 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     expect(await ids(otra)).toEqual(["comun", "de-la-otra", "publicada"]);
   });
 
-  test("G2 · las dos cambian la misma partida sin haberse leído: no se mezclan, la nube no se pisa en silencio y el conflicto se pregunta", async ({ page, context }) => {
+  test("G2 · las dos cambian la misma partida sin haberse leído: no se mezclan, no se sube nada hasta elegir y quedan las dos versiones", async ({ page, context }) => {
     test.setTimeout(150000);
     await congelable(context);
     const nube = await conNube(page, context);
@@ -399,16 +399,18 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await cambiar(otra, "comun", { monthKey: "2027-02", label: "Otro nombre" }); // otro campo: tampoco se mezcla
     await anadir(otra, fila("de-otra"));
     await page.waitForTimeout(500);
-    const suya = [["comun", "2027-02", "Prueba comun", 12.34], ["de-otra", "2027-02", "Prueba de-otra", 40]];
-    expect(await verFilas(page), "lo que aún no ha subido no lo borra la otra, y lo compatible le llega").toEqual(suya);
+    const provisional = [["comun", "2027-02", "Otro nombre", 40], ["de-otra", "2027-02", "Prueba de-otra", 40]];
+    expect(await verFilas(page), "las dos enseñan lo mismo: la última, provisional, y lo compatible").toEqual(provisional);
+    expect(await page.evaluate(() => decidirPreguntas()[0].versiones.map((v) => Object.values(v.valores)[0].plannedValue).sort()), "lo suyo consta").toEqual([12.34, 40]);
     await enviar(page);
     await enviar(otra);
     const enLaNube = filasNube(nube);
-    expect(enLaNube.filter(([id]) => id === "comun")).toEqual([suya[0]]);
-    await expect(otra.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes");
+    expect(enLaNube, "ni una versión ni la otra, ni lo compatible, hasta elegir").toEqual([["comun", "2027-02", "Prueba comun", 40]]);
+    await expect(otra.locator("#syncStatus")).toContainText("Has cambiado lo mismo en dos pestañas");
     await page.close();
     await reabrir(otra, true);
-    await expect(dialogo(otra), "las dos versiones siguen ahí").toBeVisible();
+    await expect(dialogo(otra), "lo pendiente sigue en la cola").toBeVisible();
+    expect(await otra.evaluate(() => decidirPreguntas().map((p) => p.versiones.map((v) => Object.values(v.valores).map((r) => r.plannedValue)).sort())), "las dos versiones siguen ahí").toEqual([[[12.34], [40]]]);
     expect((await pendiente(otra)).payload.customPlanningRows.map(resumen).sort()).toEqual([["comun", "2027-02", "Otro nombre", 40], ["de-otra", "2027-02", "Prueba de-otra", 40]]);
     expect(filasNube(nube)).toEqual(enLaNube);
   });
@@ -799,7 +801,7 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await expect(dialogo(page)).toBeVisible();
     await page.locator("#recoveryResumeSync").click();
     await expect.poll(() => vigente(nube), { timeout: 20000 }).toEqual(["comun", "posterior"]);
-    await expect.poll(() => pendiente(page)).toBeNull();
+    await expect.poll(() => pendiente(page), { timeout: 45000 }).toBeNull(); // se retira con el acuse de todo el guardado, posterior a la cabecera
   });
 
   test("elegir la versión de la nube sin que se pueda retirar lo pendiente no lo da por retirado, y al reabrir se vuelve a preguntar", async ({ page, context }) => {
@@ -1008,7 +1010,7 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
 });
 
 test.describe("DEFECTO", () => {
-  test("G2 (parte b) · sin sesión, dos pestañas que cambian la misma partida sin haberse leído: queda la de la última, sin aviso", async ({ page, context }) => {
+  test("G2 (parte b) · corregido: sin sesión, dos pestañas que cambian la misma partida sin haberse leído: queda la de la última, provisional, y se pregunta", async ({ page, context }) => {
     test.setTimeout(120000);
     await congelable(context);
     await abrir(page);
@@ -1021,6 +1023,7 @@ test.describe("DEFECTO", () => {
     await page.close();
     await reabrir(otra);
     expect((await verFilas(otra)).map(([id, , , importe]) => [id, importe])).toEqual([["de-la-primera", 40], ["la-misma", 2]]); // lo compatible, sí
+    await expect(otra.locator("#decidirDialogo")).toBeVisible(); // la elección, en pestana-decidir.spec.cjs
   });
 
   const dice = (page, texto) => expect(aviso(page)).toHaveText(texto, { useInnerText: true });

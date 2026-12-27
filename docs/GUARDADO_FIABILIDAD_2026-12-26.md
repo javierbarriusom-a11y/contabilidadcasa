@@ -7,7 +7,7 @@ Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasad
 
 - **Lo que añadió #960 funciona.** Un cambio que no cabe se avisa, se copia y se reintenta, y tras recargar no se pierde ni se duplica lo guardado.
 - **El riesgo más grave era otro: dos pestañas abiertas a la vez.** La que se quedaba atrás guardaba el estado entero al abrir Hoy, sin que nadie tocara nada, y
-  pisaba lo que había hecho la otra. Ya no: se pone al día sola. Queda un caso, G2-b: que las dos cambien el mismo elemento antes de leerse.
+  pisaba lo que había hecho la otra. Ya no: se pone al día sola. Si las dos cambian el mismo elemento antes de leerse, quedan las dos versiones y se pregunta (G2-b). Queda G2-c: saldos, deuda, cierres y presupuestos.
 - **Dos mensajes afirmaban lo contrario de lo que había pasado:** «Restauración completada» y «guardados en este equipo» o «a salvo», sin haber guardado.
 
 `guardado-atomico.js` sigue siendo un prototipo que la app no carga. Sus pruebas no protegen nada en producción.
@@ -42,14 +42,14 @@ Ninguna pestaña escuchaba los cambios de las demás. La cola de envío guarda u
 | Falla una escritura al importar | `importar-todo-o-nada.spec`, `importar-aparte.spec` | Todo o nada. Ya existía |
 | Falla una escritura al **restaurar** | `guardado-fiabilidad.spec` | **G4**. No había prueba |
 | Mensajes de estado cuando no se ha guardado | `guardado-fiabilidad.spec` | **G5**. No había prueba |
-| Reintento sin pisar otra pestaña | `guardado-fallido.spec` | Se cumple en los almacenes propios; en el estado principal queda **G2-b** |
+| Reintento sin pisar otra pestaña | `guardado-fallido.spec` | Se cumple en los almacenes propios; en el estado principal queda **G2-c** |
 | Con sesión, sin sitio y sin red, y reabrir | `guardado-fiabilidad.spec` | La cola lo conserva y lo publica una vez. **Nueva** |
 | Falla la cola de envío (IndexedDB) | `guardado-fiabilidad.spec` | Se recupera del dispositivo, se publica una vez y no se vuelve a ofrecer. **Nueva** |
 | Fallan los dos a la vez | `guardado-fiabilidad.spec` | Se pierde, como es inevitable, pero el estado dice «a salvo»: **G5** |
 | Copia con el aviso puesto, restaurada sin red en un perfil limpio, al céntimo | `guardado-fiabilidad.spec` | Se cumple. **Nueva** |
 | Nube: dos equipos, sesión caducada, copias dañadas | `nube-dos-versiones.spec` | Se cumple. Ya existía |
 | Nube lenta mientras otra pestaña borra | `guardado-fiabilidad.spec` | Se cumple: la respuesta vieja se descarta y se vuelve a pedir. **Nueva** |
-| Dos pestañas abiertas a la vez | `guardado-fiabilidad.spec` | Se cumple, con y sin sesión, sin red y al volver la red. Queda **G2-b**. **Nuevas** |
+| Dos pestañas abiertas a la vez | `guardado-fiabilidad.spec` | Se cumple, con y sin sesión, sin red y al volver la red. Queda **G2-c**. **Nuevas** |
 | Algo a medio escribir cuando otra pestaña guarda | `guardado-fiabilidad.spec` | Se conservan el texto, el foco y la partida que se está cambiando. **Nueva** |
 
 `docs/ALMACENAMIENTO_LLENO_DIAGNOSTICO.md` es anterior a #960: su propuesta 1 está hecha en parte (hay aviso, pero el mensaje de estado no cambió: G5) y la 3 está hecha
@@ -62,7 +62,8 @@ positivas.
 
 1. **G1, G3 y G6. Corregidos en #966**; se dan por cerrados cuando Codex lo compruebe. Ver abajo.
 2. **G2, parte a. Corregida en #968.** Si dos pestañas cambian elementos **distintos** de la misma lista, quedan todos. Ver abajo.
-   **G2, parte b. Abierta.** Si cambian **el mismo** elemento, no se mezclan ni se elige por el propietario: hace falta una pantalla para comparar las dos versiones, con su aprobación.
+   **G2, parte b. Corregida en su propia entrega** (ver «G2-b» más abajo). **G2-c, abierta:** saldos, deuda, cierres, presupuestos y conjuntos que no se pueden partir siguen con «vale lo último que se escribió»
+   sin sesión; con sesión, la nube pregunta por todo a la vez.
    Hasta entonces, como antes: sin sesión queda la última; con sesión, la nube no se pisa y se pregunta.
 3. **G4. Corregida**, pendiente de Codex. Textos aprobados por el propietario el 26/12/2026. Ver abajo.
 4. **G5. Corregida**, pendiente de Codex. Textos y colores aprobados por el propietario el 26/12/2026. Ver abajo.
@@ -82,6 +83,36 @@ Cuando algo no se puede guardar en el dispositivo, el aviso, el estado, la hora,
 - **Lo que no viaja a la nube nunca se da por subido:** lo apartado al llegar otra versión, o el libro si no es importado.
 - **Cerrar antes de que la bandeja confirme:** hasta ese momento dice «puede perderse»; si la bandeja falla, «se pierde».
 - **Los errores de la nube se siguen diciendo**, sin añadir «la versión local está a salvo».
+
+### G2-b: dos versiones de lo mismo
+
+Dos pestañas cambian el mismo elemento sin haberse leído. Reglas fijadas por Codex (#854, 27/12/2026) y pantalla aprobada por el propietario el 26/12/2026.
+
+- **Registro** (`pestana-decidir.js`). Antes de que la segunda escriba encima, las dos versiones quedan en una clave propia de esa operación: usuario, origen, pestaña y número. Lleva el almacén, la identidad y los
+  valores; quitar es una versión más. Si el registro no cabe, lo de aquí tampoco se escribe: queda sin guardar y se dice.
+- **Provisional.** La app sigue con la última versión y lo que se junta sin conflicto queda guardado.
+- **Nube.** Mientras quede algo sin decidir no sube nada, desde ninguna pestaña. La cola conserva lo pendiente. Al decidir lo último se sube comparando con la revisión de la nube, como siempre.
+- **Decidir.** Con el turno del dispositivo, se vuelven a leer registro y datos. Si algo ha cambiado, no se aplica y se pregunta otra vez. Un cambio posterior se enseña como una versión más. El registro se retira después de comprobar
+  leyendo que lo elegido está escrito.
+- **«Decidir más tarde»** (o Escape) no borra nada: se vuelve a preguntar al abrir la app o al pulsar «Sincronizar».
+- **Cuentas.** El registro se cierra con su cuenta, su origen y sus dos versiones en el momento del conflicto, y así se guarda aunque el sitio llegue con otra cuenta abierta. Otra cuenta en el mismo dispositivo no ve ni
+  el contenido ni los botones, pero tampoco sube nada mientras el valor provisional siga en los datos compartidos. Deja de estar retenida al cargar su propia copia entera. Al salir o cambiar de cuenta, la pregunta se
+  quita de la pantalla; una elección empezada antes no se escribe, aunque se vuelva a entrar con la misma.
+- **De quién es la copia puesta** (`pestana-copia`). Cada vez que se pone otra copia entera (la de la nube, la recuperada o una restaurada) se anota su cuenta; editarla no la cambia. Un registro solo se pregunta si la copia es
+  la misma en la que se hizo u otra de su cuenta. Si no, queda en suspenso: no se pregunta, no se compara con lo que hay puesto y su cuenta no sube nada hasta recuperar su copia. Volver a entrar no basta. Mientras una
+  copia está a medio escribir, todo queda en suspenso.
+- **Nunca se sustituye sin marca.** Si no cabe, se hace sitio con los cálculos guardados, que la app rehace; si ni así, no se toca nada: siguen los datos anteriores, se dice («No cabe en este dispositivo…», texto ya
+  aprobado en #969) y «Sincronizar» vuelve a intentar la carga. Por eso no tener marca solo puede querer decir que nadie ha sustituido lo que hay. Solo se da por entera la copia que esta pestaña empezó.
+- **Una pestaña con datos de una cuenta no toca la copia de otra.** Cuenta de quién es la memoria **y** de quién es la sesión: entrar con la otra cuenta no levanta la protección, solo la levanta poner su copia o
+  recargar. Mientras, sigue con lo suyo: no lo mezcla, no escribe encima y sube solo a su nube, también los almacenes que cada pantalla guarda aparte (se recuerdan los últimos leídos de su copia). Lo que esperaba
+  sitio se descarta al poner la copia de otra cuenta; en la bandeja de su dueña sigue. Sus registros se guardan, para cuando la recupere.
+- **El aviso no culpa al espacio si el bloqueo es de cuenta.** Dice que no está guardado, que puede perderse y ofrece la descarga; «No cabe» queda para cuando de verdad falta sitio.
+- **Al cambiar de cuenta se olvida el punto de partida de la anterior.** Si había abierto sin red, sus cambios se ofrecían a la que entraba como propios.
+- **La bandeja de quien acaba de entrar.** Al cambiar de cuenta, un repintado podía guardar en la bandeja de la segunda los datos de la primera antes de cargar su nube, y luego se le ofrecían como «la versión de este
+  dispositivo». Pasaba también en `main` y con espacio. Ahora, hasta poner la nube de una cuenta, solo entra en su bandeja un cambio hecho después de entrar.
+- **Límites.** Si no cabe la marca ni quitando los cálculos, la nube no se enseña hasta liberar espacio. Si con la nube sin poner alguien cambia algo, al entrar de nuevo se le pregunta
+  entre lo de este dispositivo y su nube, como cuando se entra sin red.
+- **Límites.** Un conflicto hecho sin sesión se enseña a quien use el dispositivo. La hora solo se conoce para la pestaña que detecta el conflicto; la de la otra no se inventa.
 
 ### G4: restaurar es todo o nada
 

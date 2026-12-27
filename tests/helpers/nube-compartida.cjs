@@ -13,15 +13,16 @@ async function compartir(context, nube) {
 }
 
 /** Inicia una sesión ficticia en la pestaña y espera a la carga. `sinRed`: como si no hubiera conexión (`__red = true` la devuelve). `esperar: false`: no aguarda a que acabe. */
-async function iniciarSesion(page, { sinRed = false, esperar = true } = {}) {
-  await page.evaluate(async ({ sinRed, esperar }) => {
+async function iniciarSesion(page, { sinRed = false, esperar = true, usuario = "u-ficticio" } = {}) {
+  await page.evaluate(async ({ sinRed, esperar, usuario }) => {
     window.__red = !sinRed;
     const copia = (v) => JSON.parse(JSON.stringify(v));
     const consulta = (nombre) => {
       const filtros = [];
       let accion = { tipo: "leer" }, unica = false, orden = null, tramo = null;
       const operar = (nube) => {
-        const filas = (nube.tablas[nombre] ||= []);
+        const quien = window.__sesion?.user.id || usuario;
+        const filas = (nube.tablas[quien === "u-ficticio" ? nombre : `${quien}/${nombre}`] ||= []); // cada cuenta tiene su nube
         const cumple = (f) => filtros.every((x) => x(f));
         if (accion.tipo !== "leer") nube.escrituras += 1;
         if (accion.tipo === "insertar") {
@@ -69,14 +70,14 @@ async function iniciarSesion(page, { sinRed = false, esperar = true } = {}) {
       };
       return q;
     };
-    window.__sesion = { user: { id: "u-ficticio", email: "ficticio@example.com" } };
+    window.__sesion = { user: { id: usuario, email: "ficticio@example.com" } };
     supabaseClient = {
       from: consulta, rpc: async () => ({ data: null, error: { message: "sin rpc en la prueba" } }),
       auth: { getSession: async () => ({ data: { session: window.__sesion } }), onAuthStateChange: (f) => { window.__cambiaSesion = f; return { data: {} }; } },
     };
     window.__cargando = setupSupabaseSync();
     if (esperar) await window.__cargando;
-  }, { sinRed, esperar });
+  }, { sinRed, esperar, usuario });
 }
 
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);

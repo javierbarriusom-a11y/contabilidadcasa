@@ -103,15 +103,15 @@ Mejoras candidatas sobre capacidades existentes. Antes de construir, contrastar 
 ## Diez propuestas de Codex del 26/12, sin numerar
 
 Procedencia: [#854, 8091641477](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8091641477). No cierran ni sustituyen pendientes. En todas: táctil y teclado, estado en texto anunciado, retorno del foco, error recuperable
-y rutas conservadas. El estado es el del 26/12.
+y rutas conservadas. El estado es el del 27/12.
 
 | Área y procedencia | Recorrido y aceptación | Estado |
 |---|---|---|
-| Guardado · P1 · #960 | Agotar el espacio, editar, reintentar y recargar. Solo lo releído se da por guardado, y una sola vez. | Cubierto con pruebas en #964. G5, abierto |
-| Recuperación · P1 · #960 | Con un guardado fallido, exportar y restaurar en un perfil limpio sin red, al céntimo. Una copia válida no implica nube sincronizada. | Copia, cubierta en #964. Restauración a medias (G4), abierta |
-| Concurrencia · P1 · #960 | Nube lenta mientras otra pestaña borra: no reaparece lo borrado ni se oculta un conflicto. | #966, en revisión. G2, después |
-| Agenda · P1 · PV-2, #963 | Repintar con un día escrito conserva valor y foco solo en la misma ocurrencia. Cancelar limpia. | Pendiente, tras G5 |
-| Agenda · P1 · PV-6, #963 | Si cambia la base con la vista previa abierta, se recalcula. Sin base, no se puede confirmar. Nada se escribe antes de Aplicar. | Pendiente, tras G5 |
+| Guardado · P1 · #960 | Agotar el espacio, editar, reintentar y recargar. Solo lo releído se da por guardado, y una sola vez. | Cubierto con pruebas en #964. G5, publicado en #970 |
+| Recuperación · P1 · #960 | Con un guardado fallido, exportar y restaurar en un perfil limpio sin red, al céntimo. Una copia válida no implica nube sincronizada. | Copia, cubierta en #964. Restauración (G4), publicada en #969 |
+| Concurrencia · P1 · #960 | Nube lenta mientras otra pestaña borra: no reaparece lo borrado ni se oculta un conflicto. | #966 y #968 (G2-a), publicadas. #971 (G2-b), en revisión. G2-c, pendiente |
+| Agenda · P1 · PV-2, #963 | Repintar con un día escrito conserva valor y foco solo en la misma ocurrencia. Cancelar limpia. | Pendiente, tras #971 |
+| Agenda · P1 · PV-6, #963 | Si cambia la base con la vista previa abierta, se recalcula. Sin base, no se puede confirmar. Nada se escribe antes de Aplicar. | Pendiente, tras #971 |
 | WebKit · P1 · #958 | Medir Hoy y Huchas en frío y separar espera de acción incorrecta, sin subir límites. | Foco en Huchas, corregido en #965. iPhone real, sin comprobar |
 | Control · P2 · propuesta 22/12 | Desglosar guardado, borrador y real parcial de un resultado, al céntimo o señalando lo que no se explica. Sin cambiar fórmulas. | Propuesta |
 | Año natural · P2 · bloque 6 | Desde «Sin arrastre», ir al primer hueco y volver. Un cero no corta la serie y ningún hueco se rellena. | Propuesta |

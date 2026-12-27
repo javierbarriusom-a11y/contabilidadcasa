@@ -1485,7 +1485,7 @@ function storageGet(key, fallback = "") {
   const pendiente = guardadosFallidos.size && !globalThis.FinanceImportarAparte?.activa ? guardadoPendiente(key) : null;
   if (typeof pendiente === "string") return pendiente;
   try {
-    return (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).getItem(key) ?? fallback; // lo que se prepara sobre copias usa su almacén
+    const leido = (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).getItem(key); return (globalThis.decidirAlmacen ? decidirAlmacen(key, leido) : leido) ?? fallback; // lo que se prepara sobre copias usa su almacén
   } catch {
     return memoryStorage[key] ?? fallback;
   }
@@ -1500,7 +1500,7 @@ function guardadoEnDisco(key) {
 /** El valor que no cupo, mientras nadie haya escrito otro encima: es lo último que se hizo, y lo que se lee, se copia y se sube. */
 function guardadoPendiente(key) {
   const pendiente = guardadosFallidos.get(key);
-  return pendiente && guardadoEnDisco(key) === pendiente.antes ? pendiente.valor : null;
+  return pendiente && (guardadoEnDisco(key) === pendiente.antes || globalThis.decidirOtraCopia?.()) ? pendiente.valor : null;
 }
 
 /** Con `valor`, no ha cabido; sin él, ya no está pendiente. */
@@ -1543,9 +1543,11 @@ function storageSet(key, value) {
   if (!globalThis.FinanceImportarAparte?.activa) value = globalThis.pestanaAntesDeEscribir?.(key, value) ?? value; // otra pestaña puede haberla cambiado (pestana-atrasada.js)
   try {
     const aparte = globalThis.FinanceImportarAparte;
+    if (aparte?.activa && globalThis.decidirOtraCopia?.()) throw new Error("Los datos guardados son de otra cuenta."); // lo preparado sale de los de esta pestaña
     if (aparte?.activa) aparte.activa.storage.setItem(key, value);
     else if (guardadoEnDisco(key) !== String(value)) { // reescribir lo mismo podría tapar lo que otra pestaña acabe de guardar: tarda unos milisegundos en verse aquí
       if (aparte?.ocupado() && datoDelHogar(key)) throw new Error("Otra pestaña está guardando.");
+      if (globalThis.decidirPuedeEscribir?.(key) === false) throw decidirMotivo(key); // antes que perder la otra versión o pisar la de otra cuenta, esto se queda sin guardar y se dice
       window.localStorage.setItem(key, value);
     }
   } catch (error) {
@@ -1891,7 +1893,7 @@ function applyRecoveryPayload(payload) {
 
 async function resumeStartupRecoverySync() {
   const context = startupRecoveryContext;
-  if (!context || await pestanaPreguntaVieja(context)) return;
+  if (!context || await pestanaPreguntaVieja(context) || !decidirCopiaNueva()) return;
   durableResumida = context.record;
   const elegida = context.assessment.kind === "conflict"; // «Quedarme con la de este dispositivo»: sobre la revisión que se ha enseñado, y con los cierres de mes de la nube
   applyRecoveryPayload(elegida ? window.FinanceRecoveryGuide.withCloudClosures(context.record.payload, context.authoritative.state) : context.record.payload);
@@ -1905,7 +1907,7 @@ async function resumeStartupRecoverySync() {
 
 async function continueStartupRecoveryLocal() {
   const context = startupRecoveryContext;
-  if (!context || await pestanaPreguntaVieja(context)) return;
+  if (!context || await pestanaPreguntaVieja(context) || !decidirCopiaNueva()) return;
   durableResumida = context.record;
   applyRecoveryPayload(context.record.payload);
   closeStartupRecovery();
@@ -1925,7 +1927,7 @@ function downloadStartupRecoveryLocal() {
 
 async function useRemoteStartupRecovery() {
   const context = startupRecoveryContext;
-  if (!context?.authoritative?.state || await pestanaPreguntaVieja(context)) return;
+  if (!context?.authoritative?.state || await pestanaPreguntaVieja(context) || !decidirCopiaNueva()) return;
   if (!remoteHeadKnown || remoteHeadSnapshotId === context.headAtOpen) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella (salvo que este equipo ya haya guardado encima)
   applyRecoveryPayload(context.authoritative.state);
   let retirada = await ensureDurableOutbox().remove(durableOutboxId(), Infinity, context.record); // la que se ha enseñado, no otra que haya llegado después
@@ -2052,7 +2054,7 @@ const RESTAURAR_TAMBIEN = {
 
 /** Pone un estado entero en la app y en el dispositivo. Se ejecuta sobre copias: o cabe todo o no cambia nada. */
 function restaurarEstado(payload) {
-  applyPersistedPayload(structuredClone(payload));
+  decidirCopiaNueva(); applyPersistedPayload(structuredClone(payload));
   ensureCompleteFinancingSection();
   repairFinancingSectionFromReference();
   ensureVariableOperationalSection();
@@ -2816,7 +2818,7 @@ function queueRemoteSave() {
     return;
   }
   const revision = ensureRemoteSaveQueue().request();
-  void stageDurableRemoteSave(revision);
+  if (!decidirNadaSuyo()) void stageDurableRemoteSave(revision);
   window.clearTimeout(remoteSaveTimer);
   remoteSaveTimer = window.setTimeout(flushQueuedRemoteSave, 4000); // DISK-IO: una ráfaga de cambios, un guardado (antes 650 ms)
 }
@@ -4130,6 +4132,7 @@ function remoteSaveStatusChanged(queueState) {
     updateSyncUi(`Guardando revisión ${queueState.inFlightRevision} en Supabase...`, "cloud");
     return;
   }
+  if (queueState.lastError?.code === "DECISION_PENDIENTE") { updateSyncUi(queueState.lastError.message, "warn"); return; }
   if (queueState.lastError && queueState.lastError.code !== "TURNO_OCUPADO") {
     E18Health?.recordFailure("remote-save");
     if (queueState.lastError?.code === "REMOTE_WRITE_CONFLICT") {
@@ -4981,6 +4984,7 @@ async function loadRemoteStateOnce(desde = null) {
   }
 
   if (authoritative.state) {
+    if (!decidirCopiaNueva()) return decidirSinCargar();
     applyPersistedPayload(authoritative.state); ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead);
     ensureCompleteFinancingSection();
     repairFinancingSectionFromReference();
@@ -5024,6 +5028,7 @@ async function migrateLegacyRemoteState() {
     confirmLabel: "Crear versión normalizada",
   });
   if (!reason) return;
+  if (!decidirCopiaNueva()) return;
   applyPersistedPayload(pendingLegacyMigrationState);
   refreshCanonicalSnapshot("explicit-legacy-migration");
   refreshCanonicalLedger("explicit-legacy-migration");
@@ -5038,10 +5043,10 @@ function loadRemoteState() {
   if (!supabaseClient || !remoteUser) return Promise.resolve();
   if (remoteLoadedUserId === remoteUser.id) return Promise.resolve();
   if (remoteLoadPromise) return remoteLoadPromise;
-  const loadingUserId = remoteUser.id;
+  const loadingUserId = remoteUser.id; decidir.sinCargar = "";
   remoteLoadPromise = loadRemoteStateOnce()
     .then((result) => {
-      if (remoteUser?.id === loadingUserId) remoteLoadedUserId = loadingUserId;
+      if (remoteUser?.id === loadingUserId && !decidir.sinCargar) remoteLoadedUserId = loadingUserId;
       return result;
     })
     .finally(() => {
@@ -5367,6 +5372,7 @@ async function persistRemotePayload(payload) {
 
 async function saveRemoteState(force = false) {
   if (!supabaseClient || !remoteUser) return;
+  if (decidir.sinCargar === remoteUser.id) { await readDurableRemoteSave(); return loadRemoteState(); } // antes de guardar nada, la nube que no cupo
   const queue = ensureRemoteSaveQueue();
   const revision = queue.request();
   await stageDurableRemoteSave(revision);
@@ -5454,7 +5460,7 @@ async function setupSupabaseSync() {
 
   supabaseClient.auth.onAuthStateChange(async (_event, session) => {
     const previousUserId = remoteUser?.id || null, pendiente = Boolean(previousUserId && (durableResumeRecord || remoteSaveQueue?.snapshot().pending));
-    remoteUser = session?.user || null; if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
+    decidirSesionAnterior(previousUserId); remoteUser = session?.user || null; if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
     if (!remoteUser || (previousUserId && previousUserId !== remoteUser.id)) {
       remoteSaveQueue?.reset();
       remoteSaveQueue = null;
@@ -5463,7 +5469,7 @@ async function setupSupabaseSync() {
       remoteLoadPromise = null;
       remoteLoadedUserId = null;
       durableResumeRecord = durableResumida = null;
-      e8RemoteHistory = { snapshots: [], syncEvents: [] };
+      e8RemoteHistory = { snapshots: [], syncEvents: [] }; if (remoteUser) nubeSinSesion = null; // de qué partía la otra cuenta: con él, sus cambios parecerían de esta
     }
     renderSyncPanel(); if (!remoteUser) { nubeSinSesionEmpezar(pendiente); nubeSinSesionGuardar(); }
     if (remoteUser) {

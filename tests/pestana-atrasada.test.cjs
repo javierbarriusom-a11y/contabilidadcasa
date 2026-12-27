@@ -13,7 +13,7 @@ function modulo() {
   const nada = () => {};
   const s = { window: { addEventListener: nada, FinanceCanonicalSupabaseStore: store }, document: { addEventListener: nada }, navigator: {}, console };
   vm.createContext(s);
-  vm.runInContext(`${read("pestana-atrasada.js")}\nthis.api = { DATOS: PESTANA_DATOS, ponerEn: pestanaPonerEn, juntar: pestanaJuntarAjustes, juntarLista: pestanaJuntar, cruce: pestanaCruce, recuperar: pestanaRecuperar };`, s);
+  vm.runInContext(`${read("pestana-atrasada.js")}\n${read("pestana-decidir.js")}\nthis.api = { DATOS: PESTANA_DATOS, ponerEn: pestanaPonerEn, juntar: pestanaJuntarAjustes, juntarLista: pestanaJuntar, cruce: pestanaCruce, recuperar: pestanaRecuperar, grupos: decidirGruposDe };`, s);
   return s.api;
 }
 const plano = (v) => JSON.parse(JSON.stringify(v));
@@ -153,4 +153,21 @@ test("se carga antes que app.js y va en la copia sin conexión y en el sitio pub
   assert.ok(html.indexOf('src="pestana-atrasada.js?v=') > 0 && html.indexOf('src="pestana-atrasada.js?v=') < html.indexOf('src="app.js?v='));
   assert.match(read("service-worker.js"), /"\.\/pestana-atrasada\.js"/);
   assert.match(read("tools/build-public-site.mjs"), /"pestana-atrasada\.js"/);
+  const decidir = read("pestana-decidir.js");
+  assert.ok(html.indexOf('src="pestana-decidir.js?v=') > html.indexOf('src="pestana-atrasada.js?v='), "la detección va después");
+  assert.match(decidir, /pestana-decidir-ui\.js\?v=/);
+  assert.doesNotMatch(html, /pestana-decidir-ui/, "la pantalla se carga al preguntar");
+  for (const f of ["pestana-decidir", "pestana-decidir-ui"]) { assert.ok(read("service-worker.js").includes(`"./${f}.js"`)); assert.ok(read("tools/build-public-site.mjs").includes(`"${f}.js"`)); }
+});
+
+test("G2-b · cada elemento en choque es una pregunta con sus dos versiones; mover una serie a meses distintos es una sola", () => {
+  const { juntarLista, grupos } = modulo();
+  const f = (id, monthKey, plannedValue = 100) => ({ kind: "expense", id, monthKey, plannedValue });
+  const preguntas = (nombre, a, m, n) => plano(grupos(nombre, a, m, n, juntarLista(nombre, a, m, n).claves));
+  const [ene, feb, mar] = ["2027-01", "2027-02", "2027-03"];
+  const dos = preguntas("customPlanningRows", [f("a", ene), f("b", ene)], [f("a", ene, 1), f("b", ene, 2)], [f("a", ene, 3)]);
+  assert.deepEqual(dos.map((g) => [g.clave, g.valores.map((v) => Object.values(v).map((x) => x.plannedValue))]), [[undefined, [[2], []]], ["a|2027-01", [[1], [3]]]], "la que una ha quitado entera, como serie");
+  const serie = preguntas("customPlanningRows", [f("a", ene)], [f("a", feb)], [f("a", mar)]);
+  assert.deepEqual(serie.map((g) => [g.serie, g.valores.map((v) => Object.values(v).map((x) => x.monthKey))]), [["a", [[feb], [mar]]]]);
+  assert.deepEqual(preguntas("expenseActuals", { "x|2027-01": 1 }, { "x|2027-01": 0 }, { "x|2027-01": 2.05 }), [{ clave: "x|2027-01", valores: [{ "x|2027-01": 0 }, { "x|2027-01": 2.05 }] }], "un cero es un dato");
 });

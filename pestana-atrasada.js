@@ -2,8 +2,8 @@
 // Varias pestañas abiertas a la vez (26/12/2026; G1, G3 y G6 de docs/GUARDADO_FIABILIDAD_2026-12-26.md). Cada guardado reescribe el estado entero con lo que la
 // pestaña tiene en memoria: una que se quedó atrás, solo con abrir Hoy, borraba lo hecho en otra, aquí y en lo pendiente de subir, o pedía elegir entre «dos versiones».
 // Ahora cada pestaña recuerda qué leyó de cada clave. Si otra la ha cambiado y esta no, coge lo del dispositivo; si solo ha cambiado esta, escribe. Si las dos han
-// cambiado la misma, se juntan los elementos distintos (G2, `pestanaJuntar`). Si han cambiado el mismo, queda el último, y con sesión la nube pregunta: esa pestaña no se
-// apunta la revisión de la otra.
+// cambiado la misma, se juntan los elementos distintos (G2, `pestanaJuntar`). Si han cambiado el mismo, quedan las dos versiones y se pregunta (pestana-decidir.js).
+// En lo que no se junta queda el último, y con sesión la nube pregunta: esa pestaña no se apunta la revisión de la otra.
 // Sin aviso ni recarga: los datos se ponen al día al momento y la pantalla se repinta cuando no hay nada a medio escribir.
 /* global projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, decisionWorkflow:writable, currentScenario:writable, remoteHeadSnapshotId:writable, remoteHeadSettled:writable, nubeSinSesion:writable, remoteLoadedUserId:writable, selectorSignature:writable, visualMonthSelectorSignature:writable, visualAddSectionSignature:writable, visualBulkEditorSignature:writable, dataEntryMonthSignature:writable, seriesEditorSignature:writable, simulationSignature:writable */
 
@@ -67,14 +67,17 @@ function pestanaJson(texto, vacio) {
 
 /** Recién leído el dispositivo. Lo que hay en memoria se anota después, en `pestanaLista`, con las correcciones del arranque hechas. */
 function pestanaLeida() {
+  decidir.leida ??= decidirCopia();
   pestana.base = new Map(Object.keys(PESTANA_DATOS).map((nombre) => [pestanaClaveDe(nombre), { nombre, disco: guardadoEnDisco(pestanaClaveDe(nombre)), mia: null }]));
   pestana.libro = guardadoEnDisco(WORKBOOK_OVERRIDE_KEY);
+  backupLocalStoresPayload(); // y los almacenes de cada pantalla (decidirAlmacen)
   pestanaCabeceraVista();
 }
 
 function pestanaLista() {
   pestana.sustituye = false;
   pestana.base?.forEach((base) => { base.mia = JSON.stringify(PESTANA_DATOS[base.nombre][0]()); });
+  window.setTimeout(decidirRevisar, 1000); // lo que se dejó para más tarde
 }
 
 /** Pone `nuevo` dentro de `viejo` y conserva los objetos de siempre: un formulario abierto sigue apuntando a la partida que está cambiando. */
@@ -292,7 +295,10 @@ function pestanaClavePuesta(base, disco, choques, importacion = false) {
   const junto = !cambiada || (importacion && PESTANA_CON_IMPORTACION.has(base.nombre)) ? null
     : base.nombre === "scenarioSettings" ? pestanaJuntarAjustes(antes, mio, nuevo) : pestanaJuntar(base.nombre, antes, mio, nuevo);
   if (junto) {
-    if (junto.choque) { pestana.choque = true; choques[base.nombre] = junto.claves ? [PESTANA_ID, ...junto.claves] : PESTANA_ID; } // la otra tiene que saber que lo suyo no se ha leído
+    // Las dos versiones, a su registro antes de escribir la de aquí (pestana-decidir.js): se pregunta y, mientras, no se sube nada. Si no cabe o no se sabe describir, lo de siempre.
+    const registrado = junto.claves?.length > 0;
+    if (registrado) decidirRegistrar(base.nombre, antes, mio, nuevo, junto.claves);
+    if (junto.choque && !registrado) { pestana.choque = true; choques[base.nombre] = junto.claves ? [PESTANA_ID, ...junto.claves] : PESTANA_ID; } // la otra tiene que saber que lo suyo no se ha leído
     poner(pestanaPonerEn(mio, junto.valor));
     Object.assign(base, { disco, mia: JSON.stringify(nuevo) }); // lo que esta ha cambiado sigue sin guardar
     return true;
@@ -337,7 +343,7 @@ function pestanaAnotarPropia(nombre) {
 
 /** Coge del dispositivo lo que otra pestaña haya cambiado y esta no. No repinta: eso, cuando se pueda (`pestanaPintar`). Devuelve si había algo nuevo. */
 function pestanaPonerseAlDia() {
-  if (!pestana.base || pestana.sustituye || globalThis.FinanceImportarAparte?.activa) return false;
+  if (!pestana.base || pestana.sustituye || globalThis.FinanceImportarAparte?.activa || decidirOtraCopia()) return false;
   if (!pestana.base.has(pestanaClaveDe("projects"))) { pestanaLeida(); pestanaLista(); return false; } // aquí se ha importado otro libro: sus claves llevan otro nombre
   const cabecera = guardadoEnDisco(PESTANA_CABECERA); // antes que los datos: así lo que se lee ya incluye lo publicado
   const choques = pestanaJson(guardadoEnDisco(PESTANA_CHOQUES), "{}") || {};
@@ -353,6 +359,7 @@ function pestanaPonerseAlDia() {
     if (pestanaClavePuesta(base, disco, choques, importacion)) vistos = true;
     if (pestana.cambios === propias) puestas.push(base.nombre); // lo que escribió esta misma (importar guarda por su cuenta) no es de otra
   });
+  decidirAdoptada();
   if (pestanaLibroPuesto()) { puestas.push("libro"); vistos = true; }
   if (JSON.stringify(choques) !== choquesAntes) storageSet(PESTANA_CHOQUES, JSON.stringify(choques));
   pestanaCabeceraPuesta(cabecera);
@@ -388,7 +395,7 @@ function pestanaSinSesionAlDia() {
 /** Antes de escribir una clave del estado: si otra pestaña la ha cambiado, primero se pone al día. Devuelve lo que hay que escribir. */
 function pestanaAntesDeEscribir(clave, valor) {
   const base = pestana.base?.get(clave);
-  if (!base || base.mia === null || pestana.sustituye) return valor;
+  if (!base || base.mia === null || pestana.sustituye || decidirOtraCopia()) return valor;
   const relacionadas = valor !== base.mia && Object.hasOwn(PESTANA_JUNTABLES, base.nombre); // un real apunta a una partida, que va en otra clave
   if (guardadoEnDisco(clave) === base.disco && !(relacionadas && pestanaOtraHaEscrito())) return valor;
   pestanaPonerseAlDia();
@@ -410,7 +417,7 @@ function pestanaEscrita(clave, valor) {
 
 /** Con todo lo publicado o leído de la nube ya en el dispositivo, las demás pestañas pueden partir de esa revisión. */
 function pestanaCabeceraAnotar() {
-  if (!pestana.base || !remoteUser || !remoteHeadKnown || !remoteHeadSnapshotId || pestana.choque || guardadosFallidos.size) return;
+  if (!pestana.base || !remoteUser || !remoteHeadKnown || !remoteHeadSnapshotId || pestana.choque || guardadosFallidos.size || decidirOtraCopia()) return;
   if (guardadoEnDisco(PESTANA_CABECERA) !== pestana.cabecera) { pestanaPonerseAlDia(); return; } // otra ha apuntado una posterior mientras esta acababa: no se retrocede
   const texto = JSON.stringify({ usuario: remoteUser.id, snapshotId: remoteHeadSnapshotId, asentada: remoteHeadSettled });
   if (texto !== guardadoEnDisco(PESTANA_CABECERA)) storageSet(PESTANA_CABECERA, texto);
@@ -448,6 +455,7 @@ async function pestanaPreguntaVieja(context) {
 
 /** Un estado puesto a propósito ya está guardado. `nube`: además es el de la nube, así que aquí no queda nada propio por subir. */
 function pestanaSustituida(nube = false) {
+  decidirCopiaPuesta();
   if ((!pestana.sustituye && !nube) || globalThis.FinanceImportarAparte?.activa) return; // preparado aparte: aún no se ha guardado nada
   pestana.sustituye = false;
   pestana.choque = false;
@@ -478,6 +486,8 @@ const pestanaCaptura = () => ({ payload: appStatePayload(), marca: pestanaMarca(
 /** Lo que hay que publicar ahora mismo, con lo de las demás pestañas. Entre esto y la revisión de la que parte la escritura no puede pasar nada: va todo seguido. */
 function pestanaParaPublicar(captura) {
   pestanaPonerseAlDia();
+  const bloqueo = decidirBloqueo();
+  if (bloqueo) throw Object.assign(new Error(decidir.sinCargar === remoteUser?.id ? DECIDIR_NO_CABE : DECIDIR_MENSAJES[bloqueo]), { code: "DECISION_PENDIENTE", retryable: false });
   if (pestanaMarca() === captura.marca) return captura.payload;
   refreshCanonicalSnapshot("state-change");
   refreshCanonicalLedger("state-change");
@@ -539,7 +549,10 @@ const guardadoSesion = { id: "", vez: 0 };
 /** De qué cuenta, origen y sesión es la versión de ahora. Un acuse solo vale para la marca con la que salió: ni para otra cuenta ni para la misma tras volver a entrar. */
 function guardadoMarca() {
   const id = durableOutboxId();
-  if (id !== guardadoSesion.id) Object.assign(guardadoSesion, { id, vez: guardadoSesion.vez + 1 });
+  if (id !== guardadoSesion.id) {
+    Object.assign(guardadoSesion, { id, vez: guardadoSesion.vez + 1 });
+    decidirOtroContexto();
+  }
   return [id, guardadoSesion.vez, sinSitio.version].join("|");
 }
 

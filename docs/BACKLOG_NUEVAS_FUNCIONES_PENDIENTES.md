@@ -253,7 +253,14 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 
 **Pendiente aparte, sin número (26/12, de la revisión de #963):** «Fijar el día» de la Agenda pierde el día escrito y se pliega si la pantalla se repinta antes de «Ver qué pasaría»; con el efecto a la vista, pierde el foco. No guarda nada por error. «Mover fecha» sí conserva lo escrito: usar el mismo mecanismo.
 
-**Fiabilidad del guardado, sin número (26/12):** G1 a G6 en [`GUARDADO_FIABILIDAD_2026-12-26.md`](GUARDADO_FIABILIDAD_2026-12-26.md), antes que el borrador de la Agenda por orden de Codex.
+**Fiabilidad del guardado, sin número (26/12):** G1 a G6 en [`GUARDADO_FIABILIDAD_2026-12-26.md`](GUARDADO_FIABILIDAD_2026-12-26.md), antes que el borrador de la Agenda por orden de Codex. Publicados G1, G3, G4, G5, G6 y G2-a (#966 a #970, 27/12). G2-b, en revisión (#971).
+
+**Pendientes del guardado, sin número (27/12):**
+- **G2-c** (#854, 8107856414): dos pestañas que cambian a la vez saldos, deuda, cierres, presupuestos u otros conjuntos que no se pueden partir. Sin sesión vale lo último que se escribió; con sesión, la nube pregunta por todo a la vez.
+- **Lote sin movimientos** (#970, 8116216336; `almacenamiento-lleno-diagnostico.spec.cjs`): si solo falla la escritura de los movimientos, la app avisa, pero al recargar no están y el extracto consta como importado.
+- **WebKit sin conexión** (#969): «la copia descargada con el aviso puesto se restaura sin red en un perfil limpio» falla también en `main` en ese motor.
+- **Lo que cada pantalla guarda aparte, al cambiar de cuenta** (#971, medido en `884fe811`): al salir una cuenta y entrar otra en el mismo dispositivo, los almacenes que la segunda no tiene en su nube (notas de cierre, datos fiscales…) siguen siendo los de la primera y se suben a la nube de la segunda. Arreglarlo retira datos del dispositivo: pide decisión del propietario.
+- **QA1 «guarda el escenario, abre la Previsión comparando…» a 390 px** (#971): cayó una vez en 495 recorridos porque el contrato recién añadido no aparecía. No reproducido en 27 repeticiones; causa desconocida.
 
 [Dirección del roadmap, auditoría y propuestas sin numerar](ROADMAP_CONTROL.md) · [Diez propuestas de Codex del 26/12](ROADMAP_CONTROL.md#diez-propuestas-de-codex-del-2612-sin-numerar)
 
