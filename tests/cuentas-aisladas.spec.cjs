@@ -243,6 +243,8 @@ test("barrera de respuesta tardía: lo que A dejó sin subir, si se lee tarde, n
   await page.reload();
   await listo(page);
   await iniciarSesion(page, { usuario: "u-b" });
+  // Su entrada deja una subida suya en marcha (la fusión, defecto abierto): si sale antes de que acabe, después se le ofrece lo suyo, y no es lo que se mide.
+  await expect.poll(async () => { await enviar(page); return page.evaluate(async () => Boolean(await ensureDurableOutbox().get(durableOutboxId())) || Boolean(localStoreSyncTimer) || Boolean(remoteSaveTimer)); }, { timeout: 30000 }).toBe(false);
   await cuenta(page, null);
   await page.evaluate(() => {
     const bandeja = ensureDurableOutbox(), leer = bandeja.get;
