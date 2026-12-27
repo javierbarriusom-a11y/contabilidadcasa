@@ -399,12 +399,13 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await cambiar(otra, "comun", { monthKey: "2027-02", label: "Otro nombre" }); // otro campo: tampoco se mezcla
     await anadir(otra, fila("de-otra"));
     await page.waitForTimeout(500);
-    const suya = [["comun", "2027-02", "Prueba comun", 12.34], ["de-otra", "2027-02", "Prueba de-otra", 40]];
-    expect(await verFilas(page), "lo que aún no ha subido no lo borra la otra, y lo compatible le llega").toEqual(suya);
+    const provisional = [["comun", "2027-02", "Otro nombre", 40], ["de-otra", "2027-02", "Prueba de-otra", 40]];
+    expect(await verFilas(page), "las dos enseñan lo mismo: la última, provisional, y lo compatible").toEqual(provisional);
+    expect(await page.evaluate(() => decidirPreguntas()[0].versiones.map((v) => Object.values(v.valores)[0].plannedValue).sort()), "lo suyo consta").toEqual([12.34, 40]);
     await enviar(page);
     await enviar(otra);
     const enLaNube = filasNube(nube);
-    expect(enLaNube.filter(([id]) => id === "comun")).toEqual([suya[0]]);
+    expect(enLaNube, "ni una versión ni la otra, ni lo compatible, hasta elegir").toEqual([["comun", "2027-02", "Prueba comun", 40]]);
     await expect(otra.locator("#syncStatus")).toContainText("Has cambiado lo mismo en dos pestañas");
     await page.close();
     await reabrir(otra, true);
@@ -800,7 +801,7 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await expect(dialogo(page)).toBeVisible();
     await page.locator("#recoveryResumeSync").click();
     await expect.poll(() => vigente(nube), { timeout: 20000 }).toEqual(["comun", "posterior"]);
-    await expect.poll(() => pendiente(page)).toBeNull();
+    await expect.poll(() => pendiente(page), { timeout: 45000 }).toBeNull(); // se retira con el acuse de todo el guardado, posterior a la cabecera
   });
 
   test("elegir la versión de la nube sin que se pueda retirar lo pendiente no lo da por retirado, y al reabrir se vuelve a preguntar", async ({ page, context }) => {
