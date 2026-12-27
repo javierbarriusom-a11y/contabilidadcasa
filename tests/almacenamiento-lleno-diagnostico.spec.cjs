@@ -21,7 +21,7 @@ const importar = (page, cuantos, desde) => page.evaluate(([n, d]) => {
 }, [cuantos, desde]);
 const leer = (page) => page.evaluate(() => ({ movimientos: baseData.transactions.length, lotes: importBatches.length, yaImportado: Boolean(datosImportarFindAppliedHash("huella-0")) }));
 
-test("si falla solo la escritura de los movimientos, la app anuncia que ha guardado y al recargar no están, aunque el extracto conste como importado", async ({ page }) => {
+test("si falla solo la escritura de los movimientos, la app dice que el cambio no está guardado (G5); al recargar no están, aunque el extracto conste como importado", async ({ page }) => {
   test.setTimeout(120000);
   await abrir(page);
   await page.evaluate(() => {
@@ -32,8 +32,7 @@ test("si falla solo la escritura de los movimientos, la app anuncia que ha guard
     };
   });
   const dicho = await importar(page, 3, 0);
-  expect(dicho.estado).toContain("Cambios guardados en este equipo");
-  expect(dicho.aviso, "ni siquiera cambia a «Aviso»").toBe("Local");
+  expect(dicho, "hasta G5 decía «Cambios guardados en este equipo»").toEqual({ estado: "Tu último cambio no está guardado.", aviso: "Aviso" });
   expect(await leer(page)).toEqual({ movimientos: 3, lotes: 1, yaImportado: true });
   await page.reload();
   await listo(page);
