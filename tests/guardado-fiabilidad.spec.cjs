@@ -114,30 +114,33 @@ test.describe("Se cumple", () => {
     // Un corte de verdad: esta copia de la app la sirve un servidor propio que se apaga. `setOffline` no vale en WebKit: allí falla hasta leer un texto en memoria (NotReadableError).
     const servidor = await servidorQueSeApaga(test.info().project.use.baseURL);
     const limpio = await browser.newContext({ baseURL: servidor.url });
-    const otra = await limpio.newPage();
-    await abrir(otra);
-    const simulado = test.info().project.use.browserName === "webkit" ? null : limpio; // en Chromium, además, la app se sabe sin conexión (`navigator.onLine`)
-    await servidor.apagar();
-    await simulado?.setOffline(true);
-    expect(await otra.evaluate(() => fetch("version.json", { cache: "no-store" }).then(() => "hay red", () => "sin red"))).toBe("sin red");
-    await otra.evaluate(() => { location.hash = "#ajustes"; });
-    await otra.setInputFiles("#stateBackupFile", ruta);
-    await otra.waitForFunction(() => !qs("confirmStateRestore").hidden);
-    await otra.evaluate(() => confirmStateRestore());
-    await expect(otra.locator("#syncBadge"), "una copia válida no es estar en la nube").toHaveText("Local");
-    await servidor.encender();
-    await simulado?.setOffline(false);
-    await reabrir(otra);
-    const queda = await otra.evaluate(() => appStatePayload());
-    // Lo que se recalcula al abrir lleva su hora; las hipótesis de la previsión y la foto del mes también se rehacen.
-    const seRehace = new Set(["updatedAt", "canonicalSnapshot", "canonicalLedgerSnapshot", "canonicalEngineRuns", "canonicalDailyEngineRuns", "canonicalDecisionRun", "decisionWorkflow", "scenarioSettings", "localStores"]);
-    for (const clave of Object.keys(copia).filter((k) => !seRehace.has(k))) expect(queda[clave], clave).toEqual(copia[clave]);
-    for (const clave of Object.keys(copia.localStores).filter((k) => k !== "foto-mes")) expect(queda.localStores[clave], clave).toBe(copia.localStores[clave]);
-    const ajustes = ({ forecastAssumptions: _f, healthScoreHistory: _h, lastEmergencyBackupAt: _c, ...resto }) => resto;
-    expect(ajustes(queda.scenarioSettings), "abrir Ajustes añade valores vacíos; lo de la copia sigue igual").toMatchObject(ajustes(copia.scenarioSettings));
-    expect(queda.customPlanningRows.map((r) => [r.id, r.plannedValue])).toEqual([["cabe", 1234.56], ["no-cupo", 0.07]]);
-    await limpio.close();
-    await servidor.apagar();
+    try {
+      const otra = await limpio.newPage();
+      await abrir(otra);
+      const simulado = test.info().project.use.browserName === "webkit" ? null : limpio; // en Chromium, además, la app se sabe sin conexión (`navigator.onLine`)
+      await servidor.apagar();
+      await simulado?.setOffline(true);
+      expect(await otra.evaluate(() => fetch("version.json", { cache: "no-store" }).then(() => "hay red", () => "sin red"))).toBe("sin red");
+      await otra.evaluate(() => { location.hash = "#ajustes"; });
+      await otra.setInputFiles("#stateBackupFile", ruta);
+      await otra.waitForFunction(() => !qs("confirmStateRestore").hidden);
+      await otra.evaluate(() => confirmStateRestore());
+      await expect(otra.locator("#syncBadge"), "una copia válida no es estar en la nube").toHaveText("Local");
+      await servidor.encender();
+      await simulado?.setOffline(false);
+      await reabrir(otra);
+      const queda = await otra.evaluate(() => appStatePayload());
+      // Lo que se recalcula al abrir lleva su hora; las hipótesis de la previsión y la foto del mes también se rehacen.
+      const seRehace = new Set(["updatedAt", "canonicalSnapshot", "canonicalLedgerSnapshot", "canonicalEngineRuns", "canonicalDailyEngineRuns", "canonicalDecisionRun", "decisionWorkflow", "scenarioSettings", "localStores"]);
+      for (const clave of Object.keys(copia).filter((k) => !seRehace.has(k))) expect(queda[clave], clave).toEqual(copia[clave]);
+      for (const clave of Object.keys(copia.localStores).filter((k) => k !== "foto-mes")) expect(queda.localStores[clave], clave).toBe(copia.localStores[clave]);
+      const ajustes = ({ forecastAssumptions: _f, healthScoreHistory: _h, lastEmergencyBackupAt: _c, ...resto }) => resto;
+      expect(ajustes(queda.scenarioSettings), "abrir Ajustes añade valores vacíos; lo de la copia sigue igual").toMatchObject(ajustes(copia.scenarioSettings));
+      expect(queda.customPlanningRows.map((r) => [r.id, r.plannedValue])).toEqual([["cabe", 1234.56], ["no-cupo", 0.07]]);
+    } finally {
+      await limpio.close();
+      await servidor.apagar();
+    }
   });
 
   test("un almacén aparte que otra pestaña cambia mientras esta carga la nube no vuelve al valor de la nube", async ({ page, context }) => {
