@@ -2,8 +2,8 @@
 // Varias pestañas abiertas a la vez (26/12/2026; G1, G3 y G6 de docs/GUARDADO_FIABILIDAD_2026-12-26.md). Cada guardado reescribe el estado entero con lo que la
 // pestaña tiene en memoria: una que se quedó atrás, solo con abrir Hoy, borraba lo hecho en otra, aquí y en lo pendiente de subir, o pedía elegir entre «dos versiones».
 // Ahora cada pestaña recuerda qué leyó de cada clave. Si otra la ha cambiado y esta no, coge lo del dispositivo; si solo ha cambiado esta, escribe. Si las dos han
-// cambiado la misma, se juntan los elementos distintos (G2, `pestanaJuntar`). Si han cambiado el mismo, queda el último, y con sesión la nube pregunta: esa pestaña no se
-// apunta la revisión de la otra.
+// cambiado la misma, se juntan los elementos distintos (G2, `pestanaJuntar`). Si han cambiado el mismo, quedan las dos versiones y se pregunta (pestana-decidir.js).
+// En lo que no se junta queda el último, y con sesión la nube pregunta: esa pestaña no se apunta la revisión de la otra.
 // Sin aviso ni recarga: los datos se ponen al día al momento y la pantalla se repinta cuando no hay nada a medio escribir.
 /* global projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, decisionWorkflow:writable, currentScenario:writable, remoteHeadSnapshotId:writable, remoteHeadSettled:writable, nubeSinSesion:writable, remoteLoadedUserId:writable, selectorSignature:writable, visualMonthSelectorSignature:writable, visualAddSectionSignature:writable, visualBulkEditorSignature:writable, dataEntryMonthSignature:writable, seriesEditorSignature:writable, simulationSignature:writable */
 
@@ -75,6 +75,7 @@ function pestanaLeida() {
 function pestanaLista() {
   pestana.sustituye = false;
   pestana.base?.forEach((base) => { base.mia = JSON.stringify(PESTANA_DATOS[base.nombre][0]()); });
+  window.setTimeout(decidirRevisar, 1000); // lo que se dejó para más tarde
 }
 
 /** Pone `nuevo` dentro de `viejo` y conserva los objetos de siempre: un formulario abierto sigue apuntando a la partida que está cambiando. */
@@ -292,7 +293,9 @@ function pestanaClavePuesta(base, disco, choques, importacion = false) {
   const junto = !cambiada || (importacion && PESTANA_CON_IMPORTACION.has(base.nombre)) ? null
     : base.nombre === "scenarioSettings" ? pestanaJuntarAjustes(antes, mio, nuevo) : pestanaJuntar(base.nombre, antes, mio, nuevo);
   if (junto) {
-    if (junto.choque) { pestana.choque = true; choques[base.nombre] = junto.claves ? [PESTANA_ID, ...junto.claves] : PESTANA_ID; } // la otra tiene que saber que lo suyo no se ha leído
+    // Las dos versiones, a su registro antes de escribir la de aquí (pestana-decidir.js): se pregunta y, mientras, no se sube nada. Si no cabe o no se sabe describir, lo de siempre.
+    const registrado = junto.claves?.length > 0 && decidirRegistrar(base.nombre, antes, mio, nuevo, junto.claves);
+    if (junto.choque && !registrado) { pestana.choque = true; choques[base.nombre] = junto.claves ? [PESTANA_ID, ...junto.claves] : PESTANA_ID; } // la otra tiene que saber que lo suyo no se ha leído
     poner(pestanaPonerEn(mio, junto.valor));
     Object.assign(base, { disco, mia: JSON.stringify(nuevo) }); // lo que esta ha cambiado sigue sin guardar
     return true;
@@ -478,6 +481,7 @@ const pestanaCaptura = () => ({ payload: appStatePayload(), marca: pestanaMarca(
 /** Lo que hay que publicar ahora mismo, con lo de las demás pestañas. Entre esto y la revisión de la que parte la escritura no puede pasar nada: va todo seguido. */
 function pestanaParaPublicar(captura) {
   pestanaPonerseAlDia();
+  if (decidirFalta()) throw Object.assign(new Error("Has cambiado lo mismo en dos pestañas. Hasta que elijas una versión no se guarda nada en la nube: pulsa «Sincronizar» para elegir. Tu versión local está a salvo."), { code: "DECISION_PENDIENTE", retryable: false });
   if (pestanaMarca() === captura.marca) return captura.payload;
   refreshCanonicalSnapshot("state-change");
   refreshCanonicalLedger("state-change");

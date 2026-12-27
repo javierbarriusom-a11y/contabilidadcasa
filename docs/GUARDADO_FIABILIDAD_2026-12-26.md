@@ -7,7 +7,7 @@ Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasad
 
 - **Lo que añadió #960 funciona.** Un cambio que no cabe se avisa, se copia y se reintenta, y tras recargar no se pierde ni se duplica lo guardado.
 - **El riesgo más grave era otro: dos pestañas abiertas a la vez.** La que se quedaba atrás guardaba el estado entero al abrir Hoy, sin que nadie tocara nada, y
-  pisaba lo que había hecho la otra. Ya no: se pone al día sola. Queda un caso, G2-b: que las dos cambien el mismo elemento antes de leerse.
+  pisaba lo que había hecho la otra. Ya no: se pone al día sola. Si las dos cambian el mismo elemento antes de leerse, quedan las dos versiones y se pregunta (G2-b). Queda G2-c: saldos, deuda, cierres y presupuestos.
 - **Dos mensajes afirmaban lo contrario de lo que había pasado:** «Restauración completada» y «guardados en este equipo» o «a salvo», sin haber guardado.
 
 `guardado-atomico.js` sigue siendo un prototipo que la app no carga. Sus pruebas no protegen nada en producción.
@@ -42,14 +42,14 @@ Ninguna pestaña escuchaba los cambios de las demás. La cola de envío guarda u
 | Falla una escritura al importar | `importar-todo-o-nada.spec`, `importar-aparte.spec` | Todo o nada. Ya existía |
 | Falla una escritura al **restaurar** | `guardado-fiabilidad.spec` | **G4**. No había prueba |
 | Mensajes de estado cuando no se ha guardado | `guardado-fiabilidad.spec` | **G5**. No había prueba |
-| Reintento sin pisar otra pestaña | `guardado-fallido.spec` | Se cumple en los almacenes propios; en el estado principal queda **G2-b** |
+| Reintento sin pisar otra pestaña | `guardado-fallido.spec` | Se cumple en los almacenes propios; en el estado principal queda **G2-c** |
 | Con sesión, sin sitio y sin red, y reabrir | `guardado-fiabilidad.spec` | La cola lo conserva y lo publica una vez. **Nueva** |
 | Falla la cola de envío (IndexedDB) | `guardado-fiabilidad.spec` | Se recupera del dispositivo, se publica una vez y no se vuelve a ofrecer. **Nueva** |
 | Fallan los dos a la vez | `guardado-fiabilidad.spec` | Se pierde, como es inevitable, pero el estado dice «a salvo»: **G5** |
 | Copia con el aviso puesto, restaurada sin red en un perfil limpio, al céntimo | `guardado-fiabilidad.spec` | Se cumple. **Nueva** |
 | Nube: dos equipos, sesión caducada, copias dañadas | `nube-dos-versiones.spec` | Se cumple. Ya existía |
 | Nube lenta mientras otra pestaña borra | `guardado-fiabilidad.spec` | Se cumple: la respuesta vieja se descarta y se vuelve a pedir. **Nueva** |
-| Dos pestañas abiertas a la vez | `guardado-fiabilidad.spec` | Se cumple, con y sin sesión, sin red y al volver la red. Queda **G2-b**. **Nuevas** |
+| Dos pestañas abiertas a la vez | `guardado-fiabilidad.spec` | Se cumple, con y sin sesión, sin red y al volver la red. Queda **G2-c**. **Nuevas** |
 | Algo a medio escribir cuando otra pestaña guarda | `guardado-fiabilidad.spec` | Se conservan el texto, el foco y la partida que se está cambiando. **Nueva** |
 
 `docs/ALMACENAMIENTO_LLENO_DIAGNOSTICO.md` es anterior a #960: su propuesta 1 está hecha en parte (hay aviso, pero el mensaje de estado no cambió: G5) y la 3 está hecha
@@ -62,7 +62,8 @@ positivas.
 
 1. **G1, G3 y G6. Corregidos en #966**; se dan por cerrados cuando Codex lo compruebe. Ver abajo.
 2. **G2, parte a. Corregida en #968.** Si dos pestañas cambian elementos **distintos** de la misma lista, quedan todos. Ver abajo.
-   **G2, parte b. Abierta.** Si cambian **el mismo** elemento, no se mezclan ni se elige por el propietario: hace falta una pantalla para comparar las dos versiones, con su aprobación.
+   **G2, parte b. Corregida en su propia entrega** (ver «G2-b» más abajo). **G2-c, abierta:** saldos, deuda, cierres, presupuestos y conjuntos que no se pueden partir siguen con «vale lo último que se escribió»
+   sin sesión; con sesión, la nube pregunta por todo a la vez.
    Hasta entonces, como antes: sin sesión queda la última; con sesión, la nube no se pisa y se pregunta.
 3. **G4. Corregida**, pendiente de Codex. Textos aprobados por el propietario el 26/12/2026. Ver abajo.
 4. **G5. Corregida**, pendiente de Codex. Textos y colores aprobados por el propietario el 26/12/2026. Ver abajo.
@@ -82,6 +83,20 @@ Cuando algo no se puede guardar en el dispositivo, el aviso, el estado, la hora,
 - **Lo que no viaja a la nube nunca se da por subido:** lo apartado al llegar otra versión, o el libro si no es importado.
 - **Cerrar antes de que la bandeja confirme:** hasta ese momento dice «puede perderse»; si la bandeja falla, «se pierde».
 - **Los errores de la nube se siguen diciendo**, sin añadir «la versión local está a salvo».
+
+### G2-b: dos versiones de lo mismo
+
+Dos pestañas cambian el mismo elemento sin haberse leído. Reglas fijadas por Codex (#854, 27/12/2026) y pantalla aprobada por el propietario el 26/12/2026.
+
+- **Registro** (`pestana-decidir.js`). Antes de que la segunda escriba encima, las dos versiones quedan en una clave propia de esa operación: usuario, origen, pestaña y número. Lleva el almacén, la identidad y los
+  valores; quitar es una versión más. Si el registro no cabe, lo de aquí tampoco se escribe: queda sin guardar y se dice.
+- **Provisional.** La app sigue con la última versión y lo que se junta sin conflicto queda guardado.
+- **Nube.** Mientras quede algo sin decidir no sube nada, desde ninguna pestaña. La cola conserva lo pendiente. Al decidir lo último se sube comparando con la revisión de la nube, como siempre.
+- **Decidir.** Con el turno del dispositivo, se vuelven a leer registro y datos. Si algo ha cambiado, no se aplica y se pregunta otra vez. Un cambio posterior se enseña como una versión más. El registro se retira después de comprobar
+  leyendo que lo elegido está escrito.
+- **«Decidir más tarde»** (o Escape) no borra nada: se vuelve a preguntar al abrir la app o al pulsar «Sincronizar».
+- **Límites.** Un conflicto registrado con una cuenta no se enseña con otra. Uno hecho sin sesión se enseña a quien use el dispositivo. La hora solo se conoce para la pestaña que detecta el conflicto. Las horas de
+  la otra no se inventan.
 
 ### G4: restaurar es todo o nada
 

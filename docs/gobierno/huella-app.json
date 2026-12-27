@@ -492,6 +492,14 @@
     {
       "version": "20261227avisos7",
       "sha256": "5bdbd615c2cdc49d92dac776dd71cff3a395b59449ad15d9b9b17aef6abea477"
+    },
+    {
+      "version": "20261227decidir",
+      "sha256": "f9c6c9329bdbbd4aaf0543dcafc4fd8bb701630ee7f0a9f2d1e5ffa870695164"
+    },
+    {
+      "version": "20261227decidir2",
+      "sha256": "ccfd06a063e8e3302fd8302666f13436add5cccec96d1d42532a46025bd53b3d"
     }
   ]
 }

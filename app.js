@@ -1546,6 +1546,7 @@ function storageSet(key, value) {
     if (aparte?.activa) aparte.activa.storage.setItem(key, value);
     else if (guardadoEnDisco(key) !== String(value)) { // reescribir lo mismo podría tapar lo que otra pestaña acabe de guardar: tarda unos milisegundos en verse aquí
       if (aparte?.ocupado() && datoDelHogar(key)) throw new Error("Otra pestaña está guardando.");
+      if (globalThis.decidirPuedeEscribir?.(key) === false) throw new DOMException("No cabe el registro de la otra versión.", "QuotaExceededError"); // antes que perderla, esto se queda sin guardar y se dice
       window.localStorage.setItem(key, value);
     }
   } catch (error) {
@@ -4130,6 +4131,7 @@ function remoteSaveStatusChanged(queueState) {
     updateSyncUi(`Guardando revisión ${queueState.inFlightRevision} en Supabase...`, "cloud");
     return;
   }
+  if (queueState.lastError?.code === "DECISION_PENDIENTE") { updateSyncUi(queueState.lastError.message, "warn"); return; }
   if (queueState.lastError && queueState.lastError.code !== "TURNO_OCUPADO") {
     E18Health?.recordFailure("remote-save");
     if (queueState.lastError?.code === "REMOTE_WRITE_CONFLICT") {

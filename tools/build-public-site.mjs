@@ -308,6 +308,8 @@ const files = [
   "foto-mes.js",
   "nube-sin-sesion.js",
   "pestana-atrasada.js",
+  "pestana-decidir.js",
+  "pestana-decidir-ui.js",
   "acierto-mes-ui.js",
   "p2-domain.js",
   "p2-private-store.js",

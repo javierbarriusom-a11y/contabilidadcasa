@@ -389,7 +389,7 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     expect(await ids(otra)).toEqual(["comun", "de-la-otra", "publicada"]);
   });
 
-  test("G2 · las dos cambian la misma partida sin haberse leído: no se mezclan, la nube no se pisa en silencio y el conflicto se pregunta", async ({ page, context }) => {
+  test("G2 · las dos cambian la misma partida sin haberse leído: no se mezclan, no se sube nada hasta elegir y quedan las dos versiones", async ({ page, context }) => {
     test.setTimeout(150000);
     await congelable(context);
     const nube = await conNube(page, context);
@@ -405,10 +405,11 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
     await enviar(otra);
     const enLaNube = filasNube(nube);
     expect(enLaNube.filter(([id]) => id === "comun")).toEqual([suya[0]]);
-    await expect(otra.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes");
+    await expect(otra.locator("#syncStatus")).toContainText("Has cambiado lo mismo en dos pestañas");
     await page.close();
     await reabrir(otra, true);
-    await expect(dialogo(otra), "las dos versiones siguen ahí").toBeVisible();
+    await expect(dialogo(otra), "lo pendiente sigue en la cola").toBeVisible();
+    expect(await otra.evaluate(() => decidirPreguntas().map((p) => p.versiones.map((v) => Object.values(v.valores).map((r) => r.plannedValue)).sort())), "las dos versiones siguen ahí").toEqual([[[12.34], [40]]]);
     expect((await pendiente(otra)).payload.customPlanningRows.map(resumen).sort()).toEqual([["comun", "2027-02", "Otro nombre", 40], ["de-otra", "2027-02", "Prueba de-otra", 40]]);
     expect(filasNube(nube)).toEqual(enLaNube);
   });
@@ -1008,7 +1009,7 @@ test.describe("Dos pestañas: la que se quedó atrás", () => {
 });
 
 test.describe("DEFECTO", () => {
-  test("G2 (parte b) · sin sesión, dos pestañas que cambian la misma partida sin haberse leído: queda la de la última, sin aviso", async ({ page, context }) => {
+  test("G2 (parte b) · corregido: sin sesión, dos pestañas que cambian la misma partida sin haberse leído: queda la de la última, provisional, y se pregunta", async ({ page, context }) => {
     test.setTimeout(120000);
     await congelable(context);
     await abrir(page);
@@ -1021,6 +1022,7 @@ test.describe("DEFECTO", () => {
     await page.close();
     await reabrir(otra);
     expect((await verFilas(otra)).map(([id, , , importe]) => [id, importe])).toEqual([["de-la-primera", 40], ["la-misma", 2]]); // lo compatible, sí
+    await expect(otra.locator("#decidirDialogo")).toBeVisible(); // la elección, en pestana-decidir.spec.cjs
   });
 
   const dice = (page, texto) => expect(aviso(page)).toHaveText(texto, { useInnerText: true });
