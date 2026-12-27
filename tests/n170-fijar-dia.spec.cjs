@@ -292,3 +292,74 @@ test("si no se puede calcular el efecto, desde la Agenda no se puede aplicar; al
   await expect(vista.locator("[data-prevision-v2-dia-aplicar]")).toBeVisible();
   expect(await guardado(page)).toBeNull();
 });
+
+/** Dispositivo lento, sin nada calculado y con el cálculo retenido hasta `soltar`. */
+const lentoYRetenido = (page) => page.evaluate(() => {
+  globalThis.__previsionV2PresupuestoMs = -1;
+  if (!previsionV2MotorMedidas()) previsionV2MotorAnotar(5);
+  previsionV2VistaRecientes = []; previsionV2VistaCache = { key: "", value: null };
+  const original = window.setTimeout;
+  globalThis.__retenidos = [];
+  window.setTimeout = (f, ms, ...resto) => (ms === 30 ? globalThis.__retenidos.push(f) : original(f, ms, ...resto));
+});
+const soltar = (page) => page.evaluate(() => { globalThis.__retenidos.splice(0).forEach((f) => f()); });
+
+for (const resultado of ["seguro", "fallido"]) {
+  test(`en un dispositivo lento no se puede aplicar antes de ver el efecto; resultado ${resultado}`, { tag: resultado === "seguro" ? ["@safari"] : [] }, async ({ page }) => {
+    test.setTimeout(150000);
+    const item = await abrir(page, "/index.html#plan");
+    await lentoYRetenido(page);
+    if (resultado === "fallido") await page.evaluate(() => { globalThis.previsionV2VistaSimular = () => null; });
+    await item.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+    const vista = item.locator("[data-agenda-fijar='vista']"), aplicar = vista.locator("[data-prevision-v2-dia-aplicar]"), titulo = vista.locator("summary");
+    await expect(vista.locator('[data-prevision-vista-previa="calculando"]')).toHaveText("Calculando qué pasará con el suelo…");
+    await expect(aplicar).toHaveCount(0);
+    await expect(vista.locator("[data-prevision-v2-dia-cancelar]")).toBeVisible();
+    await expect(titulo).toBeFocused();
+    // Intro, dos veces (pliega y despliega), y un clic en un «Aplicar» de otro momento: nada de eso guarda.
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.evaluate(() => {
+      const viejo = Object.assign(document.createElement("button"), { type: "button" });
+      viejo.dataset.previsionV2DiaAplicar = "";
+      document.querySelector('[data-agenda-fijar="vista"] .prev-v2-dia-cambio').append(viejo);
+      globalThis.__guardar = globalThis.saveChargeDays; globalThis.__guardados = 0;
+      globalThis.saveChargeDays = (...datos) => { globalThis.__guardados += 1; return globalThis.__guardar(...datos); };
+      viejo.click();
+    });
+    expect([await guardado(page), await page.evaluate(() => globalThis.__guardados)]).toEqual([null, 0]);
+    await soltar(page);
+    await expect(titulo, "al llegar el resultado, el foco no va a «Aplicar»").toBeFocused();
+    expect(await guardado(page), "enseñar el resultado no guarda").toBeNull();
+    if (resultado === "fallido") {
+      await expect(vista).toContainText("Hasta que se pueda, este cambio no se puede aplicar.");
+      await expect(aplicar).toHaveCount(0);
+    } else {
+      await expect(vista.locator("[data-prevision-vista-previa] table")).toBeVisible();
+      await aplicar.click();
+      if ((await guardado(page)) === null) await aplicar.click(); // si baja del suelo, pide confirmarlo
+    }
+    await page.reload();
+    await page.waitForFunction(() => typeof loadChargeDays === "function");
+    expect(await guardado(page)).toBe(resultado === "seguro" ? 15 : null);
+  });
+}
+
+test("en un dispositivo lento, al llegar el cálculo se enseña solo, sin guardar", async ({ page }) => {
+  test.setTimeout(150000);
+  const item = await abrir(page, "/index.html#plan");
+  await lentoYRetenido(page);
+  await item.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  const vista = item.locator("[data-agenda-fijar='vista']");
+  await expect(vista.locator('[data-prevision-vista-previa="calculando"]')).toBeVisible();
+  await repintar(page);
+  await expect(vista.locator('[data-prevision-vista-previa="calculando"]'), "repintar no lo da por visto").toBeVisible();
+  await expect(vista.locator("[data-prevision-v2-dia-aplicar]")).toHaveCount(0);
+  await soltar(page);
+  await expect(vista.locator("[data-prevision-vista-previa] table")).toBeVisible();
+  await expect(vista.locator("[data-prevision-v2-dia-aplicar]")).toBeVisible();
+  await expect(vista.locator("summary")).toBeFocused();
+  expect(await guardado(page)).toBeNull();
+  // Fuera de la Agenda, el aviso de mientras se calcula es el de siempre.
+  expect(await page.evaluate(() => { previsionV2VistaRecientes = []; previsionV2VistaCache = { key: "", value: null }; return previsionV2VistaPrevia([], isoLocalDate(new Date()), { dias: [["expense|e2e-seguro-coche", 9]], siempre: true }).html; })).toContain("«Aplicar» funciona ya");
+});

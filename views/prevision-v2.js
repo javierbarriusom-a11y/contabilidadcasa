@@ -1921,7 +1921,7 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
           previsionV2Render();
         }, 30);
       }
-      return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="calculando" role="status">Calculando qué pasará con el suelo… «Aplicar» funciona ya; si el cambio bajara del suelo, os lo dirá antes de aplicar.</p>`, estado: null, key };
+      return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="calculando" role="status">Calculando qué pasará con el suelo… «Aplicar» funciona ya; si el cambio bajara del suelo, os lo dirá antes de aplicar.</p>`, estado: null, key, calculando: true };
     }
     previsionV2VistaAnotar(key, previsionV2VistaSimular(cambios, today, dias, filas));
   }
@@ -2712,12 +2712,13 @@ function previsionV2CargoDiaVistaHtml(origen = "contraste", antes = previsionV2D
   if (!p || !(previsionV2V3() || p.origen === "agenda")) return "";
   if ((p.origen || "contraste") !== origen) return ""; // N170: se pinta solo donde se pidió (¿Me fío? o la Agenda), no en los dos
   const vistaPrevia = previsionV2VistaPrevia([], isoLocalDate(new Date()), { dias: [[p.key, p.dia]], siempre: origen === "agenda" });
-  p.visto = vistaPrevia.key; // lo que se está enseñando: si al aplicar ya es otra cosa, se enseña antes
+  const calculando = origen === "agenda" && vistaPrevia.calculando; // en un dispositivo lento aún no se ha enseñado nada: ni se da por visto ni se puede aplicar
+  p.visto = calculando ? "" : vistaPrevia.key; // lo que se está enseñando: si al aplicar ya es otra cosa, se enseña antes
   const sinVista = origen === "agenda" && vistaPrevia.sinVista; // desde la Agenda no se guarda lo que no se ha podido enseñar
   return `<div class="prev-v2-ajuste prev-v2-dia-cambio" role="status">
       <p><strong>Qué ocurrirá:</strong> «${escapeHtml(p.label)}» se cargará el día ${escapeHtml(String(p.dia))}${antes ? ` (hoy la previsión lo cuenta el ${escapeHtml(String(antes))})` : ""}, todos los meses. Se guarda como día de cargo y se cambia en Plan › Partidas.</p>
-      ${sinVista ? '<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">Ahora no se puede calcular el efecto sobre el suelo. Hasta que se pueda, este cambio no se puede aplicar.</p>' : vistaPrevia.html}
-      <p>${sinVista ? "" : vistaPrevia.estado ? previsionV2VistaBoton(vistaPrevia.estado, "data-prevision-v2-dia-aplicar") : `<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-dia-aplicar>Aplicar</button>`} <button type="button" class="hoy-v2-link" data-prevision-v2-dia-cancelar>Cancelar</button></p>
+      ${sinVista ? '<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">Ahora no se puede calcular el efecto sobre el suelo. Hasta que se pueda, este cambio no se puede aplicar.</p>' : calculando ? '<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="calculando" role="status">Calculando qué pasará con el suelo…</p>' : vistaPrevia.html}
+      <p>${sinVista || calculando ? "" : vistaPrevia.estado ? previsionV2VistaBoton(vistaPrevia.estado, "data-prevision-v2-dia-aplicar") : `<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-dia-aplicar>Aplicar</button>`} <button type="button" class="hoy-v2-link" data-prevision-v2-dia-cancelar>Cancelar</button></p>
     </div>`;
 }
 
@@ -3867,6 +3868,8 @@ function previsionV2AgendaClick(event) {
     previsionV2ContrasteCache = { key: "", value: null };
     previsionV2DiaPendiente = { key: pedirDia.dataset.previsionV2AgendaDiaPedir, dia, antes: pedirDia.dataset.antes, label: pedirDia.dataset.label, origen: "agenda" };
     repinta(`${PREVISION_V2_AGENDA_ABIERTA} [data-prevision-v2-dia-aplicar]`);
+    const vista = qs("planPrevisionV2")?.querySelector(`${PREVISION_V2_AGENDA_ABIERTA} [data-agenda-fijar="vista"]`);
+    if (vista && !vista.querySelector("[data-prevision-v2-dia-aplicar]")) vista.querySelector("summary")?.focus(); // aún calculando, o sin cálculo: al título de la acción
     return true;
   }
   const dias = event.target.closest("[data-prevision-v2-agenda-dias]");
