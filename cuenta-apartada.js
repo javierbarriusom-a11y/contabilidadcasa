@@ -54,7 +54,23 @@
     return ka.length === kb.length && ka.every((clave) => Object.hasOwn(b, clave) && a[clave] === b[clave]);
   };
 
-  /** Por qué no se ha podido: `marca`, `apartar`, `comprobar`, `cambiado` (otra pestaña no para de escribir), `reponer` o `anotar`. `aSalvo`: lo anterior ya está apartado y comprobado. */
+  /** Qué libros y qué claves sin libro lleva una copia. Se guarda con ella y se vuelve a calcular antes de reponerla: tiene que salir lo mismo. */
+  function inventario(datos) {
+    const libros = {}, globales = [];
+    Object.keys(datos).sort().forEach((clave) => {
+      const corte = clave.indexOf(":");
+      if (corte < 1 || !CON_LIBRO.has(clave.slice(0, corte))) { globales.push(clave); return; }
+      const libro = clave.slice(corte + 1).replace(/:antes-de-sincronizar$/, "");
+      libros[libro] = [...(libros[libro] || []), clave];
+    });
+    return { libros: Object.entries(libros).sort(([x], [y]) => (x < y ? -1 : 1)), globales };
+  }
+  const mismoInventario = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /** Una copia que se puede usar: de quien se espera, comprobada, solo con claves nuestras y con el inventario que se anotó. */
+  const copiaValida = (copia, id, titular) => Boolean(copia && copia.id === id && copia.titular === titular && copia.comprobado === true && copia.datos && Array.isArray(copia.tardias)
+    && Object.entries(copia.datos).every(([clave, valor]) => clase(clave) === "propia" && typeof valor === "string") && mismoInventario(copia.inventario, inventario(copia.datos)));
+
+  /** Por qué no se ha podido: `dueno` (quien llama dice una dueña que no es la que consta), `incoherente` (las anotaciones no cuadran: no se toca ni se enseña nada), `marca`, `apartar`, `comprobar`, `cambiado` (otra pestaña no para de escribir), `reponer` o `anotar`. `aSalvo`: lo anterior ya está apartado y comprobado. */
   class NoCambiado extends Error {
     constructor(motivo, aSalvo, cause) {
       super(`No se ha podido cambiar de cuenta (${motivo}).`, { cause });
@@ -76,6 +92,11 @@
       try { const { op, de, a } = JSON.parse(texto); if (op && a) return { op, de: de || DESCONOCIDO, a }; } catch { /* ilegible: consta que hay un cambio a medias, no cuál */ }
       return { op: "", de: DESCONOCIDO, a: "" };
     };
+    /** De quién es la copia puesta según #971. Solo se mira si aún no consta la dueña: es lo único que puede confirmar lo que diga quien llama. */
+    const duenoAnterior = () => {
+      const [, usuario = "", entera = ""] = (storage.getItem("pestana-copia") || "").split("|");
+      return entera === "si" ? usuario.trim() : DESCONOCIDO;
+    };
     const dueno = () => storage.getItem(DUENO_DEL_DISPOSITIVO) || DESCONOCIDO;
     /** Escribe y lo comprueba: «Solo mirar» descarta las escrituras sin dar error. */
     const poner = (clave, valor) => {
@@ -88,15 +109,16 @@
       for (let vez = 0; vez < 4; vez += 1) {
         const datos = propias();
         try {
-          await almacen.escribir({ poner: [["diario", { ...cambio, id: cambio.op, fase: "apartando" }], ["apartados", { id: cambio.op, titular: cambio.de, creado: ahora(), comprobado: false, datos, tardias: [] }]] });
+          await almacen.escribir({ poner: [["diario", { ...cambio, id: cambio.op, fase: "apartando" }], ["apartados", { id: cambio.op, titular: cambio.de, creado: ahora(), comprobado: false, datos, inventario: inventario(datos), tardias: [] }]] });
         } catch (causa) { throw new NoCambiado("apartar", false, causa); }
         let copia;
         try { copia = await almacen.leer("apartados", cambio.op); } catch (causa) { throw new NoCambiado("comprobar", false, causa); }
-        if (!copia || !iguales(copia.datos, datos)) throw new NoCambiado("comprobar", false);
+        if (!copia || !iguales(copia.datos, datos) || !mismoInventario(copia.inventario, inventario(datos))) throw new NoCambiado("comprobar", false);
         if (!iguales(datos, propias())) continue;
         const destino = (await almacen.listar("apartados").catch((causa) => { throw new NoCambiado("comprobar", false, causa); }))
-          .filter((apartado) => apartado.comprobado && apartado.titular === cambio.a && cambio.a !== DESCONOCIDO).sort((x, y) => y.creado.localeCompare(x.creado))[0];
-        const diario = { ...cambio, id: cambio.op, fase: "apartado", reponer: destino?.id || "" };
+          .filter((apartado) => apartado.comprobado && apartado.titular === cambio.a).sort((x, y) => y.creado.localeCompare(x.creado))[0];
+        if (destino && !copiaValida(destino, destino.id, cambio.a)) throw new NoCambiado("incoherente", false); // hay algo suyo, pero no es de fiar: mejor parar que empezar sin ello
+        const diario = { ...cambio, id: cambio.op, fase: "apartado", inventario: copia.inventario, reponer: destino?.id || "", inventarioReponer: destino?.inventario || null };
         try { await almacen.escribir({ poner: [["apartados", { ...copia, comprobado: true }], ["diario", diario]] }); } catch (causa) { throw new NoCambiado("anotar", false, causa); }
         return diario;
       }
@@ -116,11 +138,28 @@
       throw new Error("Otra pestaña no deja de escribir.");
     }
 
+    /** Antes de tocar nada: la operación, la marca, la dueña, lo apartado y lo que se va a reponer tienen que contar lo mismo. Si no, se para. Devuelve lo que hay que reponer. */
+    async function comprobarDiario(diario) {
+      const no = (que) => { throw new NoCambiado("incoherente", false, new Error(que)); };
+      const puesta = marca();
+      if (diario.fase !== "apartado" || !diario.op || diario.id !== diario.op || !diario.a || diario.a === diario.de) no("La operación no es válida.");
+      if (!puesta || (puesta.op && (puesta.op !== diario.op || puesta.de !== diario.de || puesta.a !== diario.a))) no("La marca es de otra operación.");
+      if (![diario.de, diario.a].includes(dueno())) no("La dueña que consta es otra.");
+      const apartado = await almacen.leer("apartados", diario.op);
+      if (!copiaValida(apartado, diario.op, diario.de) || !mismoInventario(apartado.inventario, diario.inventario)) no("Lo apartado no es de esta operación.");
+      if (!diario.reponer) {
+        if ((await almacen.listar("apartados")).some((copia) => copia.titular === diario.a && copia.comprobado)) no("Quien entra tiene algo apartado y no consta.");
+        return null;
+      }
+      const repuesto = await almacen.leer("apartados", diario.reponer);
+      if (diario.reponer === diario.op || !copiaValida(repuesto, diario.reponer, diario.a) || !mismoInventario(repuesto.inventario, diario.inventarioReponer)) no("Lo que se iba a reponer no es de quien entra.");
+      return repuesto;
+    }
+
     /** Desde aquí lo anterior está a salvo. Deja el dispositivo exactamente con lo de quien entra. Repetirlo da lo mismo. */
     async function completar(diario) {
       try {
-        const repuesto = diario.reponer ? await almacen.leer("apartados", diario.reponer) : null;
-        if (diario.reponer && !repuesto) throw new Error("Falta lo que había que reponer.");
+        const repuesto = await comprobarDiario(diario);
         const destino = repuesto?.datos || {};
         const consta = await guardarTardias(diario, destino);
         const sobran = claves().filter((clave) => storage.getItem(clave) !== destino[clave]);
@@ -147,14 +186,17 @@
 
     /**
      * De la cuenta dueña a `a`. Devuelve el dueño y `otraSesion`: mientras tanto ha entrado otra (o nadie), y no se puede destapar sin volver a mirar.
-     * `de`: la dueña de lo que hay; `DESCONOCIDO` si no consta, y entonces se aparta sin asignarlo a nadie. Con un cambio a medias, primero lo termina.
+     * La dueña es la que consta en el dispositivo. `segun`, lo que cree quien llama, no puede cambiarla: si no coincide, no se hace nada. Si no consta ninguna, `segun` solo vale cuando lo
+     * confirma la marca de #971; sin confirmar, lo que hay se aparta sin asignarlo a nadie. Con un cambio a medias, primero lo termina. Hay que llamarla con el turno exclusivo.
      */
-    async function cambiar({ de = dueno(), a }) {
+    async function cambiar({ a, segun = "" }) {
       if (!a) throw new TypeError("Falta la cuenta que entra.");
       if (marca()) return reanudar(a);
+      const de = dueno() || (segun && segun === duenoAnterior() ? segun : DESCONOCIDO);
+      if (segun && segun !== de) throw new NoCambiado("dueno", false);
       if (de === a) { try { poner(DUENO_DEL_DISPOSITIVO, a); } catch (causa) { throw new NoCambiado("marca", false, causa); } return { dueno: a, otraSesion: sesion() !== a }; }
       const cambio = { op: nuevaId(), de, a };
-      try { poner(CAMBIO_EN_CURSO, JSON.stringify(cambio)); } catch (causa) { throw new NoCambiado("marca", false, causa); }
+      try { poner(CAMBIO_EN_CURSO, JSON.stringify(cambio)); if (de && !dueno()) poner(DUENO_DEL_DISPOSITIVO, de); } catch (causa) { throw new NoCambiado("marca", false, causa); }
       return completar(await apartar(cambio));
     }
 
@@ -162,12 +204,16 @@
     async function reanudar(a = sesion()) {
       const pendiente = marca();
       if (!pendiente) return { dueno: dueno(), otraSesion: sesion() !== dueno() };
-      let diario;
-      try { diario = pendiente.op ? await almacen.leer("diario", pendiente.op) : (await almacen.listar("diario"))[0]; } catch (causa) { throw new NoCambiado("comprobar", false, causa); }
+      let diarios;
+      try { diarios = await almacen.listar("diario"); } catch (causa) { throw new NoCambiado("comprobar", false, causa); }
+      const [diario] = diarios;
+      if (diarios.length > 1 || (diario && pendiente.op && diario.op !== pendiente.op)) throw new NoCambiado("incoherente", false);
       if (diario?.fase === "apartado") return completar(diario);
+      if (diario && diario.fase !== "apartando") throw new NoCambiado("incoherente", false);
       if (!diario && pendiente.a && dueno() === pendiente.a) return terminar(pendiente.a); // solo faltaba quitar la marca
       // Lo de antes sigue en su sitio, sin tocar.
-      const de = pendiente.op ? pendiente.de : diario?.de || dueno();
+      const de = diario ? diario.de : pendiente.op ? pendiente.de : dueno();
+      if (dueno() !== de && !(dueno() === DESCONOCIDO && de === duenoAnterior())) throw new NoCambiado("incoherente", false);
       if (!a) throw new NoCambiado("comprobar", false); // sin nadie dentro no se sabe para quién: sigue a medias
       if (a === de) {
         try {
@@ -177,12 +223,12 @@
         return terminar(de);
       }
       const cambio = { op: diario?.op || pendiente.op || nuevaId(), de, a };
-      try { poner(CAMBIO_EN_CURSO, JSON.stringify(cambio)); } catch (causa) { throw new NoCambiado("marca", false, causa); }
+      try { poner(CAMBIO_EN_CURSO, JSON.stringify(cambio)); if (de && !dueno()) poner(DUENO_DEL_DISPOSITIVO, de); } catch (causa) { throw new NoCambiado("marca", false, causa); }
       return completar(await apartar(cambio));
     }
 
     /** Qué hay apartado, sin los datos: ni valores ni nombres de clave. */
-    const resumen = async () => (await almacen.listar("apartados")).map(({ id, titular, creado, comprobado, datos, tardias, repuesto = "" }) => ({ id, titular, creado, comprobado, repuesto, claves: Object.keys(datos).length, tardias: tardias.length }));
+    const resumen = async () => (await almacen.listar("apartados")).map(({ id, titular, creado, comprobado, datos, tardias, repuesto = "" }) => ({ id, titular, creado, comprobado, repuesto, claves: Object.keys(datos).length, libros: inventario(datos).libros.length, tardias: tardias.length }));
 
     return { cambiar, reanudar, resumen, dueno, pendiente: () => storage.getItem(CAMBIO_EN_CURSO) !== null };
   }
@@ -217,5 +263,5 @@
     };
   }
 
-  return { crear, almacenIndexedDb, clase, NoCambiado, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO, DESCONOCIDO, CON_LIBRO, SIN_LIBRO, PREFIJOS, DEL_DISPOSITIVO };
+  return { crear, almacenIndexedDb, clase, inventario, NoCambiado, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO, DESCONOCIDO, CON_LIBRO, SIN_LIBRO, PREFIJOS, DEL_DISPOSITIVO };
 });

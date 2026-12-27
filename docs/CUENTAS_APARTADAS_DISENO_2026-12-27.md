@@ -47,6 +47,8 @@ Bajo el mismo turno exclusivo entre pestañas que usa la restauración de copias
 | 5. Quitar la anotación y recargar | Se quita al abrir |
 
 - **No cabe o falla IndexedDB:** no se pasa del paso 2. Lo de A sigue intacto y **tapado**: B no lo ve, no se carga ni se sube nada. Puede reintentar o salir.
+- **El dueño es el que consta en el dispositivo.** Quien llama no puede cambiarlo: si dice otro, no se hace nada. Si aún no consta, solo vale lo que confirme `pestana-copia`.
+- **Antes de quitar o poner nada** tienen que cuadrar la marca, el diario, el dueño, lo apartado y lo que se va a reponer, con el inventario de libros y claves de cada copia. Si algo no cuadra, se para sin enseñar ni tocar nada.
 - **Lo apartado no caduca.** Al volver A se pone en su sitio, se comprueba, y solo entonces deja de estar apartado: se mueve, no se borra.
 - **Una pestaña atrasada que escriba después del paso 3** no pierde lo suyo: se guarda aparte, con lo de A, y B no lo ve. No se repone solo.
 - **Si entretanto entra C**, el cambio a B se termina y se avisa de que no se puede destapar: después se hace el de B a C.

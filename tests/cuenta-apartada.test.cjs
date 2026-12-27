@@ -83,7 +83,7 @@ test("A → B → A → B: cada una recupera lo suyo byte a byte, y lo repuesto 
 
 test("la misma cuenta no aparta nada; solo deja constancia de su dueña", async () => {
   const disco = { ...AJENAS, ...APARATO, ...DE_A }, bd = vacia();
-  await aparato(disco, bd, { sesion: () => "cuenta-a" }).c.cambiar({ de: "cuenta-a", a: "cuenta-a" });
+  await aparato(disco, bd, { sesion: () => "cuenta-a" }).c.cambiar({ segun: "cuenta-a", a: "cuenta-a" });
   assert.deepEqual([propias(disco), disco[C.DUENO_DEL_DISPOSITIVO], bd], [DE_A, "cuenta-a", vacia()]);
 });
 
@@ -102,7 +102,7 @@ for (const conLoSuyo of [false, true]) {
     test(`corte en cada escritura (B ${conLoSuyo ? "con" : "sin"} lo suyo apartado) y al abrir está ${vuelve}: nadie ve lo ajeno y no se pierde nada`, async () => {
       const preparar = () => {
         const bd = vacia();
-        if (conLoSuyo) bd.apartados.previo = { id: "previo", titular: "cuenta-b", creado: "2026-12-01", comprobado: true, datos: { ...DE_B }, tardias: [] };
+        if (conLoSuyo) bd.apartados.previo = { id: "previo", titular: "cuenta-b", creado: "2026-12-01", comprobado: true, datos: { ...DE_B }, inventario: C.inventario(DE_B), tardias: [] };
         return { disco: inicio(), bd };
       };
       const entero = preparar(), total = aparato(entero.disco, entero.bd);
@@ -130,7 +130,7 @@ for (const conLoSuyo of [false, true]) {
 test("un segundo corte al reanudar tampoco pierde nada", async () => {
   for (let primera = 1; primera < 16; primera += 1) for (let segunda = 0; segunda < 16; segunda += 1) {
     const disco = inicio(), bd = vacia();
-    bd.apartados.previo = { id: "previo", titular: "cuenta-b", creado: "2026-12-01", comprobado: true, datos: { ...DE_B }, tardias: [] };
+    bd.apartados.previo = { id: "previo", titular: "cuenta-b", creado: "2026-12-01", comprobado: true, datos: { ...DE_B }, inventario: C.inventario(DE_B), tardias: [] };
     await aparato(disco, bd, { vida: primera }).c.cambiar({ a: "cuenta-b" }).catch(() => {});
     await aparato(disco, bd, { vida: segunda }).c.reanudar().catch(() => {});
     await aparato(disco, bd).c.reanudar();
@@ -157,7 +157,7 @@ test("si no se puede apartar, no se ha tocado nada de A y se dice que no está a
 
 test("si no cabe lo de B, lo de A está a salvo, sigue a medias y se puede reintentar", async () => {
   const disco = inicio(), bd = vacia(), grande = { "projects:demo": "x".repeat(5000) };
-  bd.apartados.previo = { id: "previo", titular: "cuenta-b", creado: "2026-12-01", comprobado: true, datos: grande, tardias: [] };
+  bd.apartados.previo = { id: "previo", titular: "cuenta-b", creado: "2026-12-01", comprobado: true, datos: grande, inventario: C.inventario(grande), tardias: [] };
   const error = await aparato(disco, bd, { limite: 1500 }).c.cambiar({ a: "cuenta-b" }).catch((e) => e);
   assert.deepEqual([error.motivo, error.aSalvo, Boolean(disco[C.CAMBIO_EN_CURSO])], ["reponer", true, true]);
   await aparato(disco, bd).c.reanudar();
@@ -224,11 +224,93 @@ test("una marca ilegible cuenta como cambio a medias", async () => {
   }
 });
 
+test("quien llama no puede cambiar de quién son los datos: si dice otra dueña, no se hace nada", async () => {
+  for (const segun of ["cuenta-b", "cuenta-c"]) for (const a of ["cuenta-b", "cuenta-a"]) {
+    const disco = inicio(), bd = vacia();
+    const error = await aparato(disco, bd, { sesion: () => a }).c.cambiar({ segun, a }).catch((e) => e);
+    assert.deepEqual([error.motivo, disco, bd], ["dueno", inicio(), vacia()], `${segun} → ${a}`);
+  }
+  // Sin dueña anotada, solo vale lo que confirme la marca de la copia puesta (#971), y si está entera.
+  const sin = (copia) => ({ ...AJENAS, ...APARATO, ...DE_A, "pestana-copia": copia });
+  for (const copia of ["1|cuenta-c|si", "1|cuenta-b|no", "1||si", "rota"]) {
+    const disco = sin(copia), bd = vacia();
+    assert.equal((await aparato(disco, bd).c.cambiar({ segun: "cuenta-b", a: "cuenta-b" }).catch((e) => e)).motivo, "dueno", copia);
+    assert.deepEqual([disco, bd], [sin(copia), vacia()]);
+  }
+  const disco = sin("1|cuenta-a                            |si"), bd = vacia();
+  await aparato(disco, bd).c.cambiar({ segun: "cuenta-a", a: "cuenta-b" });
+  assert.deepEqual([propias(disco), titularDe(bd, "cuenta-a").length], [{}, 1]);
+  for (let vida = 1; vida < 12; vida += 1) { // y un corte en cualquier punto no hace dudar de quién era
+    const d = sin("1|cuenta-a|si"), b = vacia();
+    await aparato(d, b, { vida }).c.cambiar({ segun: "cuenta-a", a: "cuenta-b" }).catch(() => {});
+    if (d[C.CAMBIO_EN_CURSO]) await aparato(d, b).c.reanudar();
+    assert.deepEqual([propias(d), titularDe(b, "cuenta-a").length], [{}, 1], `corte ${vida}`);
+  }
+});
+
+test("si las anotaciones no cuadran, se para sin enseñar, quitar ni cambiar nada", async () => {
+  const DE_C = { "projects:demo": "[de C]" }, copiaDe = (id, titular, datos, mas = {}) => ({ id, titular, creado: "2026-12-01", comprobado: true, datos, inventario: C.inventario(datos), tardias: [], ...mas });
+  const casos = {
+    "el destino es de C": (bd, diario) => { bd.apartados.deC = copiaDe("deC", "cuenta-c", DE_C); Object.assign(diario, { reponer: "deC", inventarioReponer: C.inventario(DE_C) }); },
+    "el destino no está comprobado": (bd) => { bd.apartados.previo.comprobado = false; },
+    "el destino no existe": (bd, diario) => { diario.reponer = "ninguno"; },
+    "el destino es lo recién apartado": (bd, diario) => { diario.reponer = diario.op; },
+    "no consta que hay algo que reponer": (bd, diario) => { diario.reponer = ""; },
+    "falta un libro en el destino": (bd) => { delete bd.apartados.previo.datos["projects:demo"]; },
+    "el destino trae una clave ajena": (bd) => { bd.apartados.previo.datos["otra-web"] = "x"; bd.apartados.previo.inventario = C.inventario(bd.apartados.previo.datos); },
+    "lo apartado no está comprobado": (bd, diario) => { bd.apartados[diario.op].comprobado = false; },
+    "lo apartado es de otra": (bd, diario) => { bd.apartados[diario.op].titular = "cuenta-c"; },
+    "falta algo en lo apartado": (bd, diario) => { delete bd.apartados[diario.op].datos["projects:Libro A.xlsx"]; },
+    "falta lo apartado": (bd, diario) => { delete bd.apartados[diario.op]; },
+    "la marca es de otra operación": (bd, diario, disco) => { disco[C.CAMBIO_EN_CURSO] = JSON.stringify({ op: "otra", de: "cuenta-a", a: "cuenta-b" }); },
+    "la marca es para otra cuenta": (bd, diario, disco) => { disco[C.CAMBIO_EN_CURSO] = JSON.stringify({ op: diario.op, de: "cuenta-a", a: "cuenta-c" }); },
+    "el diario es para otra cuenta": (bd, diario) => { diario.a = "cuenta-c"; },
+    "la dueña que consta es otra": (bd, diario, disco) => { disco[C.DUENO_DEL_DISPOSITIVO] = "cuenta-c"; },
+    "fase desconocida": (bd, diario) => { diario.fase = "otra"; },
+    "hay dos diarios": (bd, diario) => { bd.diario.otro = { ...diario, id: "otro", op: "otro" }; },
+  };
+  for (const [caso, estropear] of Object.entries(casos)) {
+    const disco = inicio(), bd = vacia();
+    bd.apartados.previo = copiaDe("previo", "cuenta-b", { ...DE_B });
+    await aparato(disco, bd, { vida: 3 }).c.cambiar({ a: "cuenta-b" }).catch(() => {});
+    const [diario] = Object.values(bd.diario);
+    assert.equal(diario.fase, "apartado");
+    estropear(bd, diario, disco);
+    const antes = clon([disco, bd]);
+    const error = await aparato(disco, bd).c.reanudar().catch((e) => e);
+    assert.deepEqual([error.motivo, error.aSalvo], ["incoherente", false], caso);
+    assert.deepEqual([disco, bd], antes, `${caso}: nada cambia`);
+  }
+});
+
+test("a medias antes de apartar, y la dueña que consta ya no es la de la marca: se para", async () => {
+  const disco = inicio(), bd = vacia();
+  await aparato(disco, bd, { vida: 1 }).c.cambiar({ a: "cuenta-b" }).catch(() => {});
+  disco[C.DUENO_DEL_DISPOSITIVO] = "cuenta-c";
+  const antes = clon([disco, bd]);
+  assert.equal((await aparato(disco, bd).c.reanudar().catch((e) => e)).motivo, "incoherente");
+  assert.deepEqual([disco, bd], antes);
+});
+
+test("lo apartado de quien entra está dañado: se para antes de tocar lo de A, no empieza sin ello", async () => {
+  const disco = inicio(), bd = vacia();
+  bd.apartados.previo = { id: "previo", titular: "cuenta-b", creado: "2026-12-01", comprobado: true, datos: { "projects:demo": "[2]" }, inventario: C.inventario(DE_B), tardias: [] };
+  const error = await aparato(disco, bd).c.cambiar({ a: "cuenta-b" }).catch((e) => e);
+  assert.deepEqual([error.motivo, propias(disco), Boolean(bd.apartados.previo)], ["incoherente", DE_A, true]);
+});
+
+test("el inventario separa los libros de lo que no lleva libro", () => {
+  assert.deepEqual(C.inventario(DE_A), {
+    libros: [["Libro A.xlsx", ["projects:Libro A.xlsx"]], ["demo", ["month-letters:demo:antes-de-sincronizar", "seriesOverrides:demo"]]],
+    globales: ["financeDashboard:durableOutbox:v1:cuenta-a:x", "financeDashboard:workbookOverride:v1", "historial-cambios", "migration:variable-operational-may-2026-zero-v1:demo", "pestana-copia"],
+  });
+});
+
 test("el resumen de lo apartado no enseña datos ni nombres de clave", async () => {
   const disco = inicio(), bd = vacia(), { c } = aparato(disco, bd);
   await c.cambiar({ a: "cuenta-b" });
   const [uno] = await c.resumen();
-  assert.deepEqual(Object.keys(uno).sort(), ["claves", "comprobado", "creado", "id", "repuesto", "tardias", "titular"]);
+  assert.deepEqual(Object.keys(uno).sort(), ["claves", "comprobado", "creado", "id", "libros", "repuesto", "tardias", "titular"]);
   assert.equal(uno.claves, Object.keys(DE_A).length);
 });
 
