@@ -115,7 +115,6 @@ async function diaMalo(page) {
     previsionV2Render();
   });
   const pedir = page.locator(".prev-v2-agenda-item", { hasText: "Seguro del coche" }).first().locator("[data-agenda-fijar='pedir']");
-  await pedir.locator("summary").click(); // repintar la pliega
   await pedir.locator("[data-agenda-fijar-dia]").fill("2");
   await pedir.locator("[data-prevision-v2-agenda-dia-pedir]").click();
   return page.locator("[data-agenda-fijar='vista'] [data-prevision-v2-dia-aplicar]");
@@ -182,4 +181,114 @@ test("en una partida que se repite, el foco va a la línea abierta también al c
   await aplicar.press("Enter");
   await expect(aplicar).toHaveText("Sí, aplicar aunque baje del suelo");
   await expect(aplicar).toBeFocused();
+});
+
+// 27/12/2026 · Un repintado (llega la nube, un cálculo) no se lleva lo escrito, y lo que se aplica es lo que se ha enseñado.
+const repintar = (page) => page.evaluate(() => { previsionV2Render(); });
+const abiertaDe = (page, texto) => page.locator(".prev-v2-agenda-item", { hasText: texto });
+
+for (const ancho of [390, 1440]) {
+  test(`un repintado conserva el día escrito y el foco, y cancelar lo limpia, a ${ancho} px`, { tag: ancho === 390 ? ["@safari"] : [] }, async ({ page }) => {
+    test.setTimeout(150000);
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const item = await abrir(page, "/index.html#plan");
+    const campo = item.locator("[data-agenda-fijar-dia]");
+    await campo.fill("22");
+    await repintar(page);
+    await expect(campo).toBeVisible();
+    await expect(campo).toHaveValue("22");
+    await expect(campo).toBeFocused();
+    const ver = item.locator("[data-prevision-v2-agenda-dia-pedir]");
+    await ver.focus();
+    await repintar(page);
+    await expect(ver).toBeFocused();
+    await expect(campo).toHaveValue("22");
+    expect(await guardado(page)).toBeNull();
+    // Con el efecto a la vista, el foco sigue en la acción, pero nunca en «Aplicar».
+    await ver.click();
+    await expect(item.locator("[data-prevision-v2-dia-aplicar]")).toBeFocused();
+    await repintar(page);
+    await expect(item.locator("[data-agenda-fijar='vista'] > summary")).toBeFocused();
+    await item.locator("[data-prevision-v2-dia-cancelar]").click();
+    await page.keyboard.press("Enter");
+    await expect(campo, "cancelar limpia lo escrito").toHaveValue("15");
+    await repintar(page);
+    await expect(campo).toHaveValue("15");
+    expect(await guardado(page)).toBeNull();
+  });
+}
+
+test("el día escrito no pasa a otra línea ni a otra partida, y no vuelve al abrir la primera de nuevo", async ({ page }) => {
+  test.setTimeout(150000);
+  await abrir(page, "/index.html#plan");
+  await page.evaluate(() => {
+    customPlanningRows.push({ id: "e2e-seguro-moto", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Seguro de la moto", monthKey: monthKey(addMonths(new Date(), 1)), plannedValue: 90 });
+    refreshAllSectionsAfterDataChange();
+  });
+  const coche = abiertaDe(page, "Seguro del coche"), moto = abiertaDe(page, "Seguro de la moto");
+  await expect(moto).toBeVisible({ timeout: 15000 });
+  if (!(await coche.locator("[data-agenda-fijar-dia]").isVisible())) {
+    await coche.locator(".prev-v2-agenda-linea").click();
+    await coche.locator("[data-agenda-fijar] > summary").click();
+  }
+  await coche.locator("[data-agenda-fijar-dia]").fill("22");
+  await moto.locator(".prev-v2-agenda-linea").click();
+  await repintar(page);
+  await moto.locator("[data-agenda-fijar] > summary").click();
+  await expect(moto.locator("[data-agenda-fijar-dia]")).toHaveValue("15");
+  await coche.locator(".prev-v2-agenda-linea").click();
+  await repintar(page);
+  await coche.locator("[data-agenda-fijar] > summary").click();
+  await expect(coche.locator("[data-agenda-fijar-dia]")).toHaveValue("15");
+  expect(await guardado(page)).toBeNull();
+});
+
+test("si la previsión cambia con el efecto a la vista, se recalcula y no se guarda nada que no se haya enseñado", async ({ page }) => {
+  test.setTimeout(150000);
+  const item = await abrir(page, "/index.html#plan");
+  await item.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  const vista = item.locator("[data-agenda-fijar='vista']");
+  const tabla = vista.locator("[data-prevision-vista-previa] table");
+  const antes = await tabla.innerText();
+  // Cambia el importe sin que la Agenda se haya repintado todavía, y se pulsa «Aplicar» en ese momento.
+  await page.evaluate(() => {
+    globalThis.__pintar = globalThis.previsionV2Render;
+    globalThis.previsionV2Render = () => true;
+    customPlanningRows.push({ id: "e2e-otro", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Otro gasto", monthKey: monthKey(addMonths(new Date(), 1)), plannedValue: 900 });
+    refreshAllSectionsAfterDataChange();
+  });
+  const huella = await page.evaluate(() => previsionV2VistaHuella());
+  await page.waitForFunction((h) => previsionV2VistaHuella() !== h || customPlanningRows.length, huella);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { globalThis.previsionV2Render = globalThis.__pintar; });
+  await vista.locator("[data-prevision-v2-dia-aplicar]").click();
+  expect(await guardado(page), "el primer toque enseña lo nuevo, no guarda").toBeNull();
+  await expect(vista.locator("summary")).toBeFocused();
+  expect(await tabla.innerText()).not.toBe(antes);
+  await vista.locator("[data-prevision-v2-dia-aplicar]").click();
+  if ((await guardado(page)) === null) await vista.locator("[data-prevision-v2-dia-aplicar]").click(); // si baja del suelo, pide confirmarlo
+  await expect.poll(() => guardado(page)).toBe(15);
+});
+
+test("si no se puede calcular el efecto, desde la Agenda no se puede aplicar; al volver, sí", async ({ page }) => {
+  test.setTimeout(150000);
+  const item = await abrir(page, "/index.html#plan");
+  await item.locator("[data-prevision-v2-agenda-dia-pedir]").click();
+  const vista = item.locator("[data-agenda-fijar='vista']");
+  await expect(vista.locator("[data-prevision-v2-dia-aplicar]")).toBeVisible();
+  const sinMotor = (si) => page.evaluate((v) => {
+    globalThis.__simular ||= globalThis.previsionV2VistaSimular;
+    globalThis.previsionV2VistaSimular = v ? () => null : globalThis.__simular;
+    previsionV2VistaRecientes = []; previsionV2VistaCache = { key: "", value: null };
+  }, si);
+  await sinMotor(true);
+  await vista.locator("[data-prevision-v2-dia-aplicar]").click();
+  await expect(vista).toContainText("Hasta que se pueda, este cambio no se puede aplicar.");
+  await expect(vista.locator("[data-prevision-v2-dia-aplicar]")).toHaveCount(0);
+  await expect(vista.locator("[data-prevision-v2-dia-cancelar]")).toBeVisible();
+  expect(await guardado(page)).toBeNull();
+  await sinMotor(false);
+  await repintar(page);
+  await expect(vista.locator("[data-prevision-v2-dia-aplicar]")).toBeVisible();
+  expect(await guardado(page)).toBeNull();
 });

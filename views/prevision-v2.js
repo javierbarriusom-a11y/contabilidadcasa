@@ -1921,12 +1921,12 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
           previsionV2Render();
         }, 30);
       }
-      return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="calculando" role="status">Calculando qué pasará con el suelo… «Aplicar» funciona ya; si el cambio bajara del suelo, os lo dirá antes de aplicar.</p>`, estado: null };
+      return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="calculando" role="status">Calculando qué pasará con el suelo… «Aplicar» funciona ya; si el cambio bajara del suelo, os lo dirá antes de aplicar.</p>`, estado: null, key };
     }
     previsionV2VistaAnotar(key, previsionV2VistaSimular(cambios, today, dias, filas));
   }
   const vista = previsionV2VistaCache.value;
-  if (!vista) return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">No he podido simular el efecto sobre el suelo. «Aplicar» funciona como siempre y ${dias.length ? "se cambia en Plan › Partidas" : "se deshace hasta recargar"}.</p>`, estado: null };
+  if (!vista) return { html: `<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">No he podido simular el efecto sobre el suelo. «Aplicar» funciona como siempre y ${dias.length ? "se cambia en Plan › Partidas" : "se deshace hasta recargar"}.</p>`, estado: null, key, sinVista: true };
   const { estado, diferencia, bajoSuelo, cuentaMala, bajoSueloCuenta } = previsionV2VistaEstado(vista, floor, floorCuenta);
   const f = (iso) => previsionV2Fecha(iso, today);
   const titulo = estado === "malo" && cuentaMala && !(vista.despues.low < floor && vista.despues.low - vista.antes.low < -1)
@@ -1944,6 +1944,7 @@ function previsionV2VistaPrevia(cambios, today, { sincrono = false, dias = [], f
   };
   return {
     estado,
+    key,
     html: `<div class="prev-v2-vista-previa is-${estado}" data-prevision-vista-previa="${estado}" role="status">
       <p class="prev-v2-vista-titulo"><span aria-hidden="true">${marca}</span> <strong>${escapeHtml(titulo)}.</strong>${escapeHtml(nota + notaCuenta)}</p>
       <table class="prev-v2-vista-tabla"><caption class="sr-only">Antes y después de aplicar, próximos 12 meses</caption>
@@ -2706,15 +2707,17 @@ let previsionV2DiaPendiente = null; // N128: { key, dia, antes, label, origen };
 // Una partida se repite cada mes en la Agenda y su caja se pinta en cada línea: el foco va siempre a la que está abierta.
 const PREVISION_V2_AGENDA_ABIERTA = '[data-prevision-v2-agenda-item][aria-expanded="true"] ~ div';
 
-function previsionV2CargoDiaVistaHtml(origen = "contraste") {
+function previsionV2CargoDiaVistaHtml(origen = "contraste", antes = previsionV2DiaPendiente?.antes) {
   const p = previsionV2DiaPendiente;
   if (!p || !(previsionV2V3() || p.origen === "agenda")) return "";
   if ((p.origen || "contraste") !== origen) return ""; // N170: se pinta solo donde se pidió (¿Me fío? o la Agenda), no en los dos
   const vistaPrevia = previsionV2VistaPrevia([], isoLocalDate(new Date()), { dias: [[p.key, p.dia]], siempre: origen === "agenda" });
+  p.visto = vistaPrevia.key; // lo que se está enseñando: si al aplicar ya es otra cosa, se enseña antes
+  const sinVista = origen === "agenda" && vistaPrevia.sinVista; // desde la Agenda no se guarda lo que no se ha podido enseñar
   return `<div class="prev-v2-ajuste prev-v2-dia-cambio" role="status">
-      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(p.label)}» se cargará el día ${escapeHtml(String(p.dia))}${p.antes ? ` (hoy la previsión lo cuenta el ${escapeHtml(String(p.antes))})` : ""}, todos los meses. Se guarda como día de cargo y se cambia en Plan › Partidas.</p>
-      ${vistaPrevia.html}
-      <p>${vistaPrevia.estado ? previsionV2VistaBoton(vistaPrevia.estado, "data-prevision-v2-dia-aplicar") : `<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-dia-aplicar>Aplicar</button>`} <button type="button" class="hoy-v2-link" data-prevision-v2-dia-cancelar>Cancelar</button></p>
+      <p><strong>Qué ocurrirá:</strong> «${escapeHtml(p.label)}» se cargará el día ${escapeHtml(String(p.dia))}${antes ? ` (hoy la previsión lo cuenta el ${escapeHtml(String(antes))})` : ""}, todos los meses. Se guarda como día de cargo y se cambia en Plan › Partidas.</p>
+      ${sinVista ? '<p class="e19-kpi-note prev-v2-vista-previa" data-prevision-vista-previa="sin-datos">Ahora no se puede calcular el efecto sobre el suelo. Hasta que se pueda, este cambio no se puede aplicar.</p>' : vistaPrevia.html}
+      <p>${sinVista ? "" : vistaPrevia.estado ? previsionV2VistaBoton(vistaPrevia.estado, "data-prevision-v2-dia-aplicar") : `<button type="button" class="e19-btn e19-btn-primary" data-prevision-v2-dia-aplicar>Aplicar</button>`} <button type="button" class="hoy-v2-link" data-prevision-v2-dia-cancelar>Cancelar</button></p>
     </div>`;
 }
 
@@ -2734,7 +2737,14 @@ function previsionV2ContrasteClick(event) {
       } else if (previsionV2DiaPendiente) {
         const p = previsionV2DiaPendiente;
         const tituloId = p.origen === "agenda" ? "prevV2AgendaTitulo" : "prevV2ContrasteTitulo"; // el aviso y el foco, donde se pidió: están en pestañas distintas
-        if (previsionV2VistaPideConfirmar(previsionV2VistaPrevia([], isoLocalDate(new Date()), { sincrono: true, dias: [[p.key, p.dia]], siempre: p.origen === "agenda" }).estado, p.origen === "agenda")) {
+        const ahora = previsionV2VistaPrevia([], isoLocalDate(new Date()), { sincrono: true, dias: [[p.key, p.dia]], siempre: p.origen === "agenda" });
+        if (p.origen === "agenda" && (ahora.sinVista || ahora.key !== p.visto)) { // la previsión ha cambiado desde lo que se leyó, o ya no se puede calcular: se enseña lo de ahora y no se guarda
+          previsionV2Peligro().reiniciar();
+          previsionV2Render();
+          qs("planPrevisionV2")?.querySelector(`${PREVISION_V2_AGENDA_ABIERTA} [data-agenda-fijar="vista"] > summary`)?.focus();
+          return true;
+        }
+        if (previsionV2VistaPideConfirmar(ahora.estado, p.origen === "agenda")) {
           previsionV2Render();
           qs("planPrevisionV2")?.querySelector(`${p.origen === "agenda" ? PREVISION_V2_AGENDA_ABIERTA : ""} [data-prevision-v2-dia-aplicar]`)?.focus?.();
           return true;
@@ -3421,7 +3431,7 @@ function previsionV2AgendaFijarDiaHtml(item, historia) {
   const pendiente = previsionV2DiaPendiente;
   const caja = (estado, html) => `${globalThis.document?.documentElement?.dataset?.tabler === "1" ? '<p class="e19-eyebrow">Toda la serie en Plan</p>' : ""}
         <details class="agenda-fecha" data-agenda-fijar="${estado}"${estado === "vista" ? " open" : ""}><summary>Fijar el día · Todos los meses</summary>${html}</details>`;
-  if (pendiente && pendiente.origen === "agenda" && pendiente.key === historia.serie) return caja("vista", previsionV2CargoDiaVistaHtml("agenda"));
+  if (pendiente && pendiente.origen === "agenda" && pendiente.key === historia.serie) return caja("vista", previsionV2CargoDiaVistaHtml("agenda", antes));
   const dias = historia.reales.map((r) => Number(r.date.slice(8, 10))).sort((a, b) => a - b);
   const propuesto = dias.length >= 2 ? dias[Math.floor(dias.length / 2)] : 0;
   const campo = `prevV2AgendaDia${escapeHtml(item.id).replace(/[^A-Za-z0-9_-]/g, "")}`;
@@ -5360,7 +5370,7 @@ function previsionV2AbrirHerramienta(id, reintento = false) {
 // Cómo se llama un campo para reconocerlo después de repintar: su id o sus datos, y la acción de la Agenda en la que está. Solo la hoja de la Agenda y su
 // buscador, que conservan lo escrito: en los demás campos se seguiría tecleando sobre otro valor. Nunca un botón: Intro podría aplicar algo que ha cambiado.
 function previsionV2FocoFirma(el) {
-  const caja = el.closest("[data-registrar], [data-importe], [data-serie-fecha]");
+  const caja = el.closest("[data-registrar], [data-importe], [data-serie-fecha], [data-agenda-fijar]");
   if (el.tagName === "BUTTON" || (!caja && el.type !== "search" && !el.matches("[data-agenda-filtros] > summary"))) return "";
   const de = caja?.dataset || {};
   return JSON.stringify([el.tagName, el.id, el.name || "", el.type === "radio" ? el.value : "", el.dataset, caja?.tagName || "", de.registrar || "", de.importe || "", de.serieFecha || "", de.mesFecha || ""]);
@@ -5380,8 +5390,29 @@ function previsionV2FechaAbierta(box) {
   };
 }
 
+/** «Fijar el día» abierto, con el día escrito. Solo se repone en la misma línea, si sigue abierta y el movimiento cae el mismo día. */
+function previsionV2FijarAbierto(box) {
+  const campoDe = () => box.querySelector(`${PREVISION_V2_AGENDA_ABIERTA} [data-agenda-fijar="pedir"]`);
+  const cual = (caja) => { const pedir = caja.querySelector("[data-prevision-v2-agenda-dia-pedir]").dataset; return [pedir.previsionV2AgendaDiaPedir, pedir.antes, caja.querySelector("input").id].join("|"); };
+  const editor = campoDe();
+  if (!editor?.open) return () => {};
+  const [linea, escrito] = [cual(editor), editor.querySelector("input").value];
+  return () => {
+    const nuevo = campoDe();
+    if (!nuevo || cual(nuevo) !== linea) return;
+    nuevo.open = true;
+    nuevo.querySelector("input").value = escrito;
+  };
+}
+
 /** Estaba en lo revisado o en un botón de la hoja: lo revisado se borra al repintar y el foco va al botón para volver a verlo, en la misma acción. */
 function previsionV2FocoRevisar(box, antes) {
+  const fijar = antes.closest("[data-agenda-fijar]");
+  if (fijar) { // en la vista previa, al título: Intro no puede aplicar algo que ha cambiado
+    const ahora = box.querySelector(`${PREVISION_V2_AGENDA_ABIERTA} [data-agenda-fijar][open]`);
+    if (ahora?.dataset.agendaFijar === fijar.dataset.agendaFijar) ahora.querySelector(fijar.dataset.agendaFijar === "pedir" ? "[data-prevision-v2-agenda-dia-pedir]" : "summary").focus({ preventScroll: true });
+    return;
+  }
   const deLaHoja = "[data-registrar], [data-importe], details[data-fecha-item]";
   const de = antes.closest(deLaHoja)?.dataset;
   if (!de) return;
@@ -5397,9 +5428,10 @@ function previsionV2PintarConFoco(box, html) {
   const antes = box.contains(document.activeElement) ? document.activeElement : null;
   const firma = antes ? previsionV2FocoFirma(antes) : "";
   const cursor = antes?.matches('input[type="text"], input[type="search"]') ? [antes.selectionStart, antes.selectionEnd] : null;
-  const reponerFecha = previsionV2FechaAbierta(box);
+  const reponerFecha = previsionV2FechaAbierta(box), reponerDia = previsionV2FijarAbierto(box);
   box.innerHTML = html;
   reponerFecha();
+  reponerDia();
   if (!antes) return;
   if (antes.closest("[data-cola-fechas]")) return globalThis.FinanceColaFechas.reponerFoco(antes);
   if (!firma) return previsionV2FocoRevisar(box, antes);
