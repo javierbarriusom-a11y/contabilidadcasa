@@ -80,5 +80,5 @@ test("sin IndexedDB no se cambia nada @safari", async ({ context }) => {
     const almacen = FinanceCuentaApartada.almacenIndexedDb({ open() { throw new Error("no disponible"); } });
     return nucleo("b", almacen).cambiar({ a: "b" }).then(() => null, (e) => [e.motivo, e.aSalvo]);
   });
-  expect([error, await propias(page)]).toEqual([["apartar", false], DE_A]);
+  expect([error, await propias(page)]).toEqual([["comprobar", false], DE_A]);
 });

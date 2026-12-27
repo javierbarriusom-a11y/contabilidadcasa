@@ -150,7 +150,8 @@ test("si no se puede apartar, no se ha tocado nada de A y se dice que no está a
   assert.equal(await motivo({ almacen: { escribir: falla } }), "apartar");
   assert.equal(await motivo({ almacen: { leer: falla } }), "comprobar");
   assert.equal(await motivo({ almacen: { leer: async () => undefined } }), "comprobar");
-  assert.equal(await motivo({ almacen: { leer: async () => ({ datos: { ...DE_A, "projects:Libro A.xlsx": "[otra cosa]" } }) } }), "comprobar");
+  assert.equal(await motivo({ almacen: { listar: falla } }), "comprobar");
+  assert.equal(await motivo({ almacen: { leer: (() => { let v = 0; return async () => { v += 1; return v === 1 ? undefined : { datos: { ...DE_A, "projects:Libro A.xlsx": "[otra cosa]" } }; }; })() } }), "comprobar");
   assert.equal(await motivo({ limite: 10 }), "marca");
   assert.equal(await motivo({ muda: true }), "marca", "«Solo mirar» descarta las escrituras sin avisar");
 });
@@ -307,6 +308,17 @@ test("a medias antes de apartar: si lo guardado con ese identificador no es de l
     const error = await aparato(disco, bd, { sesion: () => vuelve }).c.reanudar().catch((e) => e);
     assert.equal(error.motivo, "incoherente", `${caso}, vuelve ${vuelve}`);
     assert.deepEqual([disco, bd], antes, `${caso}, vuelve ${vuelve}: nada cambia`);
+  }
+});
+
+test("quedó un cambio a medias y su marca ha desaparecido: no se empieza otro encima", async () => {
+  for (const vida of [2, 3, 5]) {
+    const disco = inicio(), bd = vacia();
+    await aparato(disco, bd, { vida }).c.cambiar({ a: "cuenta-b" }).catch(() => {});
+    delete disco[C.CAMBIO_EN_CURSO];
+    const antes = clon([disco, bd]);
+    assert.equal((await aparato(disco, bd).c.cambiar({ a: "cuenta-b" }).catch((e) => e)).motivo, "incoherente");
+    assert.deepEqual([disco, bd], antes);
   }
 });
 

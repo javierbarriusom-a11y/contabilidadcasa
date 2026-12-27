@@ -196,6 +196,9 @@
       if (segun && segun !== de) throw new NoCambiado("dueno", false);
       if (de === a) { try { poner(DUENO_DEL_DISPOSITIVO, a); } catch (causa) { throw new NoCambiado("marca", false, causa); } return { dueno: a, otraSesion: sesion() !== a }; }
       const cambio = { op: nuevaId(), de, a };
+      let previos;
+      try { previos = [await almacen.leer("apartados", cambio.op), ...await almacen.listar("diario")].filter(Boolean); } catch (causa) { throw new NoCambiado("comprobar", false, causa); }
+      if (previos.length) throw new NoCambiado("incoherente", false); // hay un cambio a medias sin su marca, o ese identificador ya está usado
       try { poner(CAMBIO_EN_CURSO, JSON.stringify(cambio)); if (de && !dueno()) poner(DUENO_DEL_DISPOSITIVO, de); } catch (causa) { throw new NoCambiado("marca", false, causa); }
       return completar(await apartar(cambio));
     }
