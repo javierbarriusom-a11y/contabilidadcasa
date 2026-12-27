@@ -58,7 +58,7 @@ test("DEC-39 · cableado: la línea bajo el chip, sin titular; en el sitio públ
   const finHoja = html.indexOf("</div>", html.indexOf('id="sourceNote"'));
   assert.ok(chip > 0 && chip > html.indexOf('id="estadoHoja"') && at > finHoja && html.slice(finHoja, at).replace(/<\/div>|<!--[\s\S]*?-->|\s/g, "") === "", "justo después del chip de la nube (y de la hoja que lo guarda)");
   assert.match(read("styles.css"), /\.topbar-status \.source-note \{\s*order: 1;/);
-  const script = html.indexOf('<script defer src="sin-conexion-ui.js?v=20261120dec39"></script>');
+  const script = html.indexOf('<script defer src="sin-conexion-ui.js?v=20261226avisos"></script>');
   assert.ok(script > 0 && script < html.indexOf('<script defer src="app.js'), "antes de app.js");
   assert.ok(read("service-worker.js").includes('"./sin-conexion-ui.js"'));
   assert.ok(read("tools/build-public-site.mjs").includes('"sin-conexion-ui.js"'));

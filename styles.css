@@ -13360,6 +13360,19 @@ html:has(#guardadoError:not([hidden])) {
   scroll-padding-top: 240px;
 }
 
+.guardado-error:not([data-estado="perdido"]) [data-donde="perdido"],
+.guardado-error:not([data-estado="pendiente"]) [data-donde="pendiente"],
+.guardado-error:not([data-estado="nube"]) [data-donde="nube"],
+.guardado-error:not([data-lleno]) [data-sitio] {
+  display: none;
+}
+
+.guardado-error[data-estado="nube"] {
+  border-color: var(--e19-warning-soft-border, #ebd7a8);
+  border-left-color: var(--e19-warning, #8f5a00);
+  background: var(--e19-warning-soft, #fbf1dc);
+}
+
 .guardado-error .e19-btn {
   min-height: 44px;
   margin-top: 8px;

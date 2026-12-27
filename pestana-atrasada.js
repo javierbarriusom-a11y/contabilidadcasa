@@ -452,7 +452,7 @@ function pestanaSustituida(nube = false) {
   pestana.sustituye = false;
   pestana.choque = false;
   pestanaCabeceraVista();
-  if (nube) { pestana.propias.clear(); pestanaCabeceraAnotar(); }
+  if (nube) { sinSitio.nube = guardadoMarca(); pestana.propias.clear(); pestanaCabeceraAnotar(); }
 }
 
 /** Las pestañas publican de una en una: cada una parte de lo que ha dejado la anterior. Si otra no suelta el turno no se compite: lo pendiente se queda y se reintenta. */
@@ -534,3 +534,36 @@ window.addEventListener("focus", pestanaRevisar);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pestanaRevisar(); });
 document.addEventListener("input", (event) => { if (event.target?.matches?.("input, textarea, select")) pestanaBorradores.add(event.target); }, true);
 document.addEventListener("focusout", () => { if (pestana.pintar || pestana.recargar) pestanaRevisar(); });
+
+const guardadoSesion = { id: "", vez: 0 };
+/** De qué cuenta, origen y sesión es la versión de ahora. Un acuse solo vale para la marca con la que salió: ni para otra cuenta ni para la misma tras volver a entrar. */
+function guardadoMarca() {
+  const id = durableOutboxId();
+  if (id !== guardadoSesion.id) Object.assign(guardadoSesion, { id, vez: guardadoSesion.vez + 1 });
+  return [id, guardadoSesion.vez, sinSitio.version].join("|");
+}
+
+/** Dónde está lo que no ha cabido aquí: `perdido` (en ningún sitio), `pendiente` (esperando a la nube) o `nube` (la nube ya lo tiene). Solo se dice «nube» con su acuse. */
+function guardadoDonde() {
+  if (!guardadosFallidos.size || guardadoAplazado) return "";
+  const sube = [...guardadosFallidos.keys()].every((key) => !key.endsWith(LOCAL_STORE_PRE_SYNC_SUFFIX) && (key !== WORKBOOK_OVERRIDE_KEY || baseData?.metadata?.sourceWorkbookStatus === "Leído desde la app"));
+  if (sube && remoteUser && sinSitio.nube === guardadoMarca()) return "nube";
+  return sube && remoteUser && sinSitio.sinBandeja !== guardadoMarca() ? "pendiente" : "perdido";
+}
+
+/** El aviso, la hora, el pie del menú y el estado dicen lo mismo. Devuelve si ha cambiado. */
+function guardadoDecir() {
+  const donde = guardadoDonde(), lleno = [...guardadosFallidos.values()].every((fallo) => fallo.lleno);
+  if (sinSitio.dicho === donde + lleno) return false;
+  sinSitio.dicho = donde + lleno;
+  const box = qs("guardadoError");
+  if (box) {
+    box.dataset.estado = donde;
+    box.toggleAttribute("data-lleno", lleno);
+    box.hidden = !donde;
+  }
+  updateSyncUi(...ultimoEstado);
+  if (qs("durabilityTime")) qs("durabilityTime").textContent = horaGuardadoTexto();
+  try { globalThis.renderNavegacionV2?.(); } catch (error) { console.error(error); } // el pie del menú repite esa línea; pintarlo mal no puede deshacer un guardado
+  return true;
+}
