@@ -28,7 +28,7 @@ Una marca nueva, `dueno-del-dispositivo`, con la cuenta. Si falta (versiones ant
 | A | B, sin nada apartado | Se aparta lo de A. B empieza como en un dispositivo nuevo y carga su nube |
 | A | B, con lo suyo apartado | Se aparta lo de A y se repone lo de B. Su nube y sus pendientes se resuelven como al reabrir la app |
 | A | Nadie (sesión cerrada) | Sigue lo de A, como hoy: se puede trabajar sin sesión |
-| Ninguno | Cualquiera | Como hoy: lo hecho sin cuenta pasa a la primera que entra. **Por confirmar, ver abajo** |
+| Ninguno | Cualquiera | Como hoy: lo hecho sin cuenta pasa a la primera que entra |
 
 Al volver A no hace falta una pantalla nueva para sus cambios sin subir: vuelve a tener su copia y su bandeja, y la recuperación que ya existe pregunta.
 
@@ -70,11 +70,14 @@ Una pestaña abierta con A ve el cambio de dueño por el evento de `localStorage
 El segundo texto confunde: quien lo lee es B, y los datos que se conservan son de A. Propongo «No se ha podido abrir tu cuenta en este dispositivo. No se ha perdido ni cambiado nada.»
 El cuarto estado propuesto («Hay cambios guardados en este dispositivo») sobra: lo cubre la recuperación actual.
 
+## Decidido por el propietario (27/12/2026)
+
+1. **Lo hecho sin cuenta se conserva:** pasa a la primera cuenta que entra, como hoy. «Empieza vacía» se aplica cuando los datos son de otra cuenta.
+2. **«Vacía» es como un dispositivo nuevo:** con el libro de ejemplo de la app, no en blanco.
+
 ## Por decidir
 
-1. **Datos hechos sin cuenta** (propietario). Hoy se puede usar la app sin sesión y, al crear la cuenta, todo sube. Propongo conservarlo: «empieza vacía» se aplicaría cuando los datos son de otra cuenta. Si no, quien empieza sin cuenta perdería su trabajo de vista.
-2. **Qué es «vacía»** (propietario). Un dispositivo nuevo no está en blanco: enseña el libro de ejemplo de la app. Propongo lo mismo que en un dispositivo nuevo.
-3. **Dueño desconocido** (Codex). Dispositivo anterior a #971, sin marca y con la sesión cerrada: no se sabe de quién son los datos. Propongo tratarlo como «ninguno» y buscar antes otra cuenta en la bandeja; si la hay y no coincide, apartar como procedencia desconocida.
+**Dueño desconocido** (Codex). Dispositivo anterior a #971, sin marca y con la sesión cerrada: no se sabe de quién son los datos. Propongo tratarlo como «ninguno» y buscar antes otra cuenta en la bandeja; si la hay y no coincide, apartar como procedencia desconocida.
 
 ## Entregas
 
