@@ -1485,7 +1485,7 @@ function storageGet(key, fallback = "") {
   const pendiente = guardadosFallidos.size && !globalThis.FinanceImportarAparte?.activa ? guardadoPendiente(key) : null;
   if (typeof pendiente === "string") return pendiente;
   try {
-    return (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).getItem(key) ?? fallback; // lo que se prepara sobre copias usa su almacén
+    const leido = (globalThis.FinanceImportarAparte?.activa?.storage || window.localStorage).getItem(key); return (globalThis.decidirAlmacen ? decidirAlmacen(key, leido) : leido) ?? fallback; // lo que se prepara sobre copias usa su almacén
   } catch {
     return memoryStorage[key] ?? fallback;
   }
@@ -1500,7 +1500,7 @@ function guardadoEnDisco(key) {
 /** El valor que no cupo, mientras nadie haya escrito otro encima: es lo último que se hizo, y lo que se lee, se copia y se sube. */
 function guardadoPendiente(key) {
   const pendiente = guardadosFallidos.get(key);
-  return pendiente && guardadoEnDisco(key) === pendiente.antes ? pendiente.valor : null;
+  return pendiente && (guardadoEnDisco(key) === pendiente.antes || globalThis.decidirOtraCopia?.()) ? pendiente.valor : null;
 }
 
 /** Con `valor`, no ha cabido; sin él, ya no está pendiente. */
@@ -1547,7 +1547,7 @@ function storageSet(key, value) {
     if (aparte?.activa) aparte.activa.storage.setItem(key, value);
     else if (guardadoEnDisco(key) !== String(value)) { // reescribir lo mismo podría tapar lo que otra pestaña acabe de guardar: tarda unos milisegundos en verse aquí
       if (aparte?.ocupado() && datoDelHogar(key)) throw new Error("Otra pestaña está guardando.");
-      if (globalThis.decidirPuedeEscribir?.(key) === false) throw new DOMException("No cabe el registro de la otra versión.", "QuotaExceededError"); // antes que perderla, esto se queda sin guardar y se dice
+      if (globalThis.decidirPuedeEscribir?.(key) === false) throw decidirMotivo(key); // antes que perder la otra versión o pisar la de otra cuenta, esto se queda sin guardar y se dice
       window.localStorage.setItem(key, value);
     }
   } catch (error) {
@@ -5460,7 +5460,7 @@ async function setupSupabaseSync() {
 
   supabaseClient.auth.onAuthStateChange(async (_event, session) => {
     const previousUserId = remoteUser?.id || null, pendiente = Boolean(previousUserId && (durableResumeRecord || remoteSaveQueue?.snapshot().pending));
-    remoteUser = session?.user || null; if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
+    decidirSesionAnterior(previousUserId); remoteUser = session?.user || null; if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
     if (!remoteUser || (previousUserId && previousUserId !== remoteUser.id)) {
       remoteSaveQueue?.reset();
       remoteSaveQueue = null;
@@ -5469,7 +5469,7 @@ async function setupSupabaseSync() {
       remoteLoadPromise = null;
       remoteLoadedUserId = null;
       durableResumeRecord = durableResumida = null;
-      e8RemoteHistory = { snapshots: [], syncEvents: [] };
+      e8RemoteHistory = { snapshots: [], syncEvents: [] }; if (remoteUser) nubeSinSesion = null; // de qué partía la otra cuenta: con él, sus cambios parecerían de esta
     }
     renderSyncPanel(); if (!remoteUser) { nubeSinSesionEmpezar(pendiente); nubeSinSesionGuardar(); }
     if (remoteUser) {

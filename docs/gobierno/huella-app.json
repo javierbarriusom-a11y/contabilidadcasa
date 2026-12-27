@@ -520,6 +520,18 @@
     {
       "version": "20261227decidir9",
       "sha256": "9728e53d1a75ca6504668104a7e760f7e1d0519469b1eed3dee40a2d4534239c"
+    },
+    {
+      "version": "20261227decidir10",
+      "sha256": "4fd61eca0e69c6289a186e0c2dc2f252a36a79b4d2d8f04b31918728c4cba586"
+    },
+    {
+      "version": "20261227decidir11",
+      "sha256": "202fa53b3ddc0b804de40f9f132ca6c64ce78a7f97e09338aa94ef2c7cbfe6ec"
+    },
+    {
+      "version": "20261227decidir12",
+      "sha256": "b413e0f77b371ff9641e967a084bde6f03447719b2d116375b93909beeb0a8aa"
     }
   ]
 }

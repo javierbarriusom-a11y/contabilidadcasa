@@ -4,13 +4,14 @@
 // Mientras quede algo sin decidir no se sube nada a la nube, tampoco con otra cuenta en el mismo dispositivo. Solo lo que se junta elemento a elemento (PESTANA_JUNTABLES): saldos, deuda, cierres y presupuestos son G2-c.
 
 const DECIDIR = "pestana-decidir:"; // + dueño + operación. Una clave por operación: dos pestañas no pueden pisarse el registro
-const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir9";
+const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir12";
 const decidir = {
   veces: 0,
   sinSitio: [], // { donde, texto, libro, copia }: registros que no han cabido, ya cerrados con su cuenta, origen y versiones; mientras, esa clave tampoco se escribe
   despues: new Set(), // «Decidir más tarde», hasta que se vuelva a abrir la app o cambie lo que hay que decidir
   abierta: false,
   leida: null, // la copia de la que sale lo que esta pestaña tiene en memoria
+  almacenes: new Map(), // clave → lo último que esta pestaña leyó de la suya
   copiaNueva: "", // la copia entera que se está poniendo, hasta que conste escrita
   sinCargar: "", // la cuenta cuya nube no se ha podido poner: «Sincronizar» lo vuelve a intentar
   datosAlEntrar: "", // lo que había al entrar la cuenta de ahora
@@ -52,19 +53,40 @@ function decidirCopiaNueva() {
     if (qs("startupRecoveryDialog")?.open) qs("startupRecoverySummary").textContent = DECIDIR_NO_CABE;
     return false;
   }
+  if (!aparte && decidir.leida?.usuario && decidir.leida.usuario !== remoteUser?.id) [...guardadosFallidos.keys()].forEach((clave) => guardadoFallido(clave)); // lo que esperaba sitio era de la otra cuenta
   decidir.leida = decidirCopiaDe(nueva);
   return true;
 }
-/** ¿Lo guardado es ahora de otra cuenta que lo que tiene esta pestaña en memoria? Entonces ni lo lee ni escribe encima: sigue con lo suyo, sin guardar aquí, hasta que cargue su nube o se recargue. */
+/**
+ * ¿Hay puesta la copia de una cuenta que no es la de esta memoria o no es la de la sesión? Entonces ni se lee ni se escribe encima: esta pestaña sigue con lo suyo, sin guardar aquí. Solo
+ * mira: entrar con la otra cuenta no cambia de quién es la memoria. Se levanta al poner aquí la copia de quien ha entrado (`decidirCopiaNueva`) o al recargar.
+ */
 function decidirOtraCopia() {
   const aparte = globalThis.FinanceImportarAparte?.activa;
   const puesta = aparte ? decidirCopiaDe(aparte.storage.getItem(DECIDIR_COPIA)) : decidirCopia();
-  if (!decidir.leida || puesta.id === decidir.leida.id) return false;
-  const mia = remoteUser?.id || decidir.leida.usuario;
-  if (puesta.usuario && mia && puesta.usuario !== mia) return true;
-  if (!aparte) decidir.leida = puesta; // de la misma cuenta, o sin cuenta: se pone al día como siempre
-  return false;
+  if (!decidir.leida || puesta.id === decidir.leida.id || !puesta.usuario) return false;
+  return [decidir.leida.usuario, remoteUser?.id].some((usuario) => usuario && usuario !== puesta.usuario);
 }
+/** Los almacenes propios de cada pantalla se leen siempre del dispositivo y viajan en lo que se sube. Con la copia de otra cuenta puesta, valen los últimos que esta pestaña leyó de la suya. */
+function decidirAlmacen(clave, leido) {
+  if (globalThis.FinanceImportarAparte?.activa || !decidir.leida || !isBackupLocalStoreKey(clave)) return leido;
+  if (decidirOtraCopia()) return decidir.almacenes.get(clave) ?? null;
+  decidir.almacenes.set(clave, leido);
+  return leido;
+}
+/** Lo de la copia puesta ya está en la memoria (pestanaPonerseAlDia). */
+function decidirAdoptada() {
+  const puesta = decidirCopia();
+  if (decidir.leida) decidir.leida = { ...puesta, usuario: puesta.usuario || decidir.leida.usuario };
+}
+/** Cambia la sesión: si no constaba de quién era la memoria, es de la cuenta que la ha estado usando. */
+function decidirSesionAnterior(usuario) {
+  if (usuario && decidir.leida && !decidir.leida.usuario) decidir.leida.usuario = usuario;
+}
+/** Por qué no se escribe: solo es el sitio si falta por guardar el registro de la otra versión. Si es la cuenta, no se dice que no quepa. */
+const decidirMotivo = (clave) => (decidir.sinSitio.some(({ libro }) => libro === clave)
+  ? new DOMException("No cabe el registro de la otra versión.", "QuotaExceededError")
+  : new Error("Los datos guardados son de otra cuenta."));
 const decidirDatosClave = () => window.FinanceCanonicalSupabaseStore?.inputsKey(appStatePayload()) || "";
 /** La nube de esta cuenta no se ha podido poner: los datos siguen siendo los de antes. */
 function decidirSinCargar() {

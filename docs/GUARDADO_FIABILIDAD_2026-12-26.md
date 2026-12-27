@@ -103,8 +103,11 @@ Dos pestañas cambian el mismo elemento sin haberse leído. Reglas fijadas por C
   copia está a medio escribir, todo queda en suspenso.
 - **Nunca se sustituye sin marca.** Si no cabe, se hace sitio con los cálculos guardados, que la app rehace; si ni así, no se toca nada: siguen los datos anteriores, se dice («No cabe en este dispositivo…», texto ya
   aprobado en #969) y «Sincronizar» vuelve a intentar la carga. Por eso no tener marca solo puede querer decir que nadie ha sustituido lo que hay. Solo se da por entera la copia que esta pestaña empezó.
-- **Una pestaña con datos de una cuenta no toca la copia de otra.** Si otra pestaña ha puesto la de otra cuenta, esta sigue con lo suyo en memoria: no lo mezcla, no escribe encima, lo dice como no guardado y sube solo
-  a su nube. Sus registros sí se guardan, para cuando recupere su copia. Vale también sin nada por elegir y con sitio.
+- **Una pestaña con datos de una cuenta no toca la copia de otra.** Cuenta de quién es la memoria **y** de quién es la sesión: entrar con la otra cuenta no levanta la protección, solo la levanta poner su copia o
+  recargar. Mientras, sigue con lo suyo: no lo mezcla, no escribe encima y sube solo a su nube, también los almacenes que cada pantalla guarda aparte (se recuerdan los últimos leídos de su copia). Lo que esperaba
+  sitio se descarta al poner la copia de otra cuenta; en la bandeja de su dueña sigue. Sus registros se guardan, para cuando la recupere.
+- **El aviso no culpa al espacio si el bloqueo es de cuenta.** Dice que no está guardado, que puede perderse y ofrece la descarga; «No cabe» queda para cuando de verdad falta sitio.
+- **Al cambiar de cuenta se olvida el punto de partida de la anterior.** Si había abierto sin red, sus cambios se ofrecían a la que entraba como propios.
 - **La bandeja de quien acaba de entrar.** Al cambiar de cuenta, un repintado podía guardar en la bandeja de la segunda los datos de la primera antes de cargar su nube, y luego se le ofrecían como «la versión de este
   dispositivo». Pasaba también en `main` y con espacio. Ahora, hasta poner la nube de una cuenta, solo entra en su bandeja un cambio hecho después de entrar.
 - **Límites.** Si no cabe la marca ni quitando los cálculos, la nube no se enseña hasta liberar espacio. Si con la nube sin poner alguien cambia algo, al entrar de nuevo se le pregunta

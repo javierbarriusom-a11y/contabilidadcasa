@@ -70,6 +70,7 @@ function pestanaLeida() {
   decidir.leida ??= decidirCopia();
   pestana.base = new Map(Object.keys(PESTANA_DATOS).map((nombre) => [pestanaClaveDe(nombre), { nombre, disco: guardadoEnDisco(pestanaClaveDe(nombre)), mia: null }]));
   pestana.libro = guardadoEnDisco(WORKBOOK_OVERRIDE_KEY);
+  backupLocalStoresPayload(); // y los almacenes de cada pantalla (decidirAlmacen)
   pestanaCabeceraVista();
 }
 
@@ -358,6 +359,7 @@ function pestanaPonerseAlDia() {
     if (pestanaClavePuesta(base, disco, choques, importacion)) vistos = true;
     if (pestana.cambios === propias) puestas.push(base.nombre); // lo que escribió esta misma (importar guarda por su cuenta) no es de otra
   });
+  decidirAdoptada();
   if (pestanaLibroPuesto()) { puestas.push("libro"); vistos = true; }
   if (JSON.stringify(choques) !== choquesAntes) storageSet(PESTANA_CHOQUES, JSON.stringify(choques));
   pestanaCabeceraPuesta(cabecera);

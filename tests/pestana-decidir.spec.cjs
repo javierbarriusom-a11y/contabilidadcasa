@@ -657,3 +657,127 @@ for (const ancho of [390, 1440]) {
     await expect(pregunta(otra)).toBeHidden();
   });
 }
+
+/** Lo que dicen el aviso y el estado. */
+const avisos = (page) => page.evaluate(() => { const box = qs("guardadoError"); return { visible: !box.hidden, lleno: box.hasAttribute("data-lleno"), dice: box.innerText, copia: Boolean(qs("guardadoErrorCopia").getClientRects().length), estado: qs("syncStatus").textContent }; });
+const nota = (page) => page.evaluate(() => localStorage.getItem(storageKey("month-letters")));
+const ponerNota = (page, texto) => page.evaluate((v) => { storageSet(storageKey("month-letters"), v); queueRemoteSave(); }, texto);
+const notaEnNube = (nube, quien = "") => {
+  const cabeza = nube.tablas[`${quien}finance_source_heads`][0].snapshot_id;
+  return nube.tablas[`${quien}finance_state_snapshots`].find((x) => x.id === cabeza).state.localStores?.["month-letters"] ?? null;
+};
+const bandejaDe = (page, usuario) => page.evaluate(async (u) => (await ensureDurableOutbox().get(durableOutboxId().replace(remoteUser.id, u)))?.payload.customPlanningRows.map((r) => r.plannedValue) ?? null, usuario);
+
+for (const conMarca of [true, false]) {
+  test(`entrar con la segunda cuenta en la pestaña de la primera no levanta la protección hasta poner su copia (memoria ${conMarca ? "con" : "sin"} marca)`, async ({ page, context, browser }) => {
+    test.setTimeout(240000);
+    const { otra, remota } = await dos(page, context, { nube: true });
+    await sembrarOtra(browser, remota, [fila("luz", { plannedValue: 99 })]);
+    if (!conMarca) { // la primera, abierta sin red en un dispositivo de antes de haber marcas: nada dice de quién es su memoria
+      await page.evaluate(() => localStorage.removeItem("pestana-copia"));
+      await otra.reload();
+      await listo(otra);
+      await iniciarSesion(otra, { sinRed: true });
+      await congelar(otra);
+      expect(await otra.evaluate(() => decidir.leida.usuario)).toBe("");
+    }
+    // La segunda pone su copia en la otra pestaña.
+    await cuenta(page, null);
+    await cuenta(page, "u-otra");
+    await expect.poll(() => enDisco(page)).toEqual({ luz: 99 });
+    await page.waitForTimeout(1500); // lo que la app anota sola al pintar también pide un envío
+    await enviar(page);
+    await expect.poll(() => page.evaluate(() => { const { requestedRevision, pending } = remoteSaveQueue.snapshot(); return requestedRevision > 0 && !pending; }), { message: "lo suyo, ya subido", timeout: 20000 }).toBe(true);
+    expect(await bandejaDe(page, "u-otra")).toBeNull();
+    const deLaSegunda = await marca(page);
+    // La primera cambia algo, que no cabe en la copia ajena, y sin red se queda en su bandeja.
+    await otra.evaluate(() => { window.__red = false; });
+    await cambiar(otra, "luz", { plannedValue: 41 });
+    await otra.evaluate(async () => { queueRemoteSave(); await new Promise((r) => { setTimeout(r, 400); }); });
+    expect([await enDisco(otra), await bandejaDe(otra, "u-ficticio")]).toEqual([{ luz: 99 }, [41]]);
+
+    // Entra la segunda en esa misma pestaña, con su nube retenida: repintar y reintentar no escriben nada encima.
+    await otra.evaluate(() => {
+      window.__red = true;
+      window.__demora = new Promise((r) => { window.__soltar = r; });
+      window.__sesion = { user: { id: "u-otra", email: "u-otra@example.com" } };
+      window.__entrando = window.__cambiaSesion("", window.__sesion);
+    });
+    await expect.poll(() => otra.evaluate(() => (window.__retenidas || []).length)).toBeGreaterThan(0);
+    await otra.evaluate(() => { refreshAllSectionsAfterDataChange(); saveLocalSnapshot(); queueRemoteSave(); pestanaPonerseAlDia(); });
+    await otra.waitForTimeout(600);
+    expect(await otra.evaluate(() => [remoteUser.id, remoteLoadedUserId === remoteUser.id, decidirOtraCopia(), decidirPuedeEscribir(storageKey("customPlanningRows")), customPlanningRows.map((r) => r.plannedValue)])).toEqual(["u-otra", false, true, false, [41]]);
+    expect([await enDisco(otra), await marca(otra), await bandejaDe(otra, "u-otra"), await bandejaDe(otra, "u-ficticio")]).toEqual([{ luz: 99 }, deLaSegunda, null, [41]]);
+    expect([nubeDe(remota), nubeDe(remota, "u-otra/")]).toEqual([{ luz: 40 }, { luz: 99 }]);
+
+    // Llega su nube: se pone su copia y desde ahí se guarda con normalidad.
+    await otra.evaluate(async () => { window.__soltar(); window.__demora = null; await window.__entrando; });
+    expect(await otra.evaluate(() => startupRecoveryContext), "no se le ofrece lo de la primera").toBeNull();
+    expect(await otra.evaluate(() => [customPlanningRows.map((r) => r.plannedValue), decidirOtraCopia(), guardadosFallidos.size])).toEqual([[99], false, 0]);
+    await cambiar(otra, "luz", { plannedValue: 98 });
+    await enviar(otra);
+    expect([await enDisco(otra), nubeDe(remota, "u-otra/"), nubeDe(remota), await bandejaDe(otra, "u-ficticio")]).toEqual([{ luz: 98 }, { luz: 98 }, { luz: 40 }, [41]]);
+  });
+}
+
+test("con sitio de sobra y la copia de otra cuenta: se avisa de que no está guardado, sin decir que no cabe; con el dispositivo lleno, sí", async ({ page, context, browser }) => {
+  test.setTimeout(180000);
+  const { otra, remota } = await dos(page, context, { nube: true });
+  await sembrarOtra(browser, remota, [fila("luz", { plannedValue: 99 })]);
+  await cuenta(page, null);
+  await cuenta(page, "u-otra");
+  await expect.poll(() => enDisco(page)).toEqual({ luz: 99 });
+  await otra.bringToFront();
+  await otra.evaluate(() => { window.__red = false; });
+  await cambiar(otra, "luz", { plannedValue: 41 });
+  await expect.poll(async () => (await avisos(otra)).visible).toBe(true);
+  const ajena = await avisos(otra);
+  expect(ajena).toMatchObject({ lleno: false, copia: true });
+  expect(ajena.dice).toContain("Tu último cambio no se ha guardado en este dispositivo.");
+  expect(ajena.dice).toContain("descarga antes una copia completa");
+  expect(`${ajena.dice} ${ajena.estado}`).not.toMatch(/cabe|espacio|guardado en este equipo|a salvo/i);
+  // La nube lo tiene: deja de avisar de la pérdida y tampoco habla de espacio.
+  await otra.evaluate(() => { window.__red = true; });
+  await enviar(otra);
+  await expect.poll(async () => (await avisos(otra)).dice).toContain("está en la nube, pero no en este dispositivo");
+  expect((await avisos(otra)).dice).not.toMatch(/cabe|espacio/i);
+  expect([nubeDe(remota), nubeDe(remota, "u-otra/"), await enDisco(otra)]).toEqual([{ luz: 41 }, { luz: 99 }, { luz: 99 }]);
+  // Control: si de verdad falta sitio, se dice.
+  await conCuota(page);
+  await page.reload();
+  await listo(page);
+  await llenar(page, "customPlanningRows");
+  await cambiar(page, "luz", { plannedValue: 3 });
+  await expect.poll(async () => (await avisos(page)).lleno).toBe(true);
+  expect((await avisos(page)).dice).toMatch(/cabe|espacio/i);
+});
+
+test("lo que cada pantalla guarda aparte tampoco se mezcla: ni se sube a la nube de una cuenta lo de la otra, ni pasa a su copia", async ({ page, context, browser }) => {
+  test.setTimeout(240000);
+  const { otra, remota } = await dos(page, context, { nube: true });
+  await sembrarOtra(browser, remota, [fila("luz", { plannedValue: 99 })]);
+  await ponerNota(page, '{"de":"primera"}');
+  await enviar(page);
+  await otra.reload();
+  await listo(otra);
+  await iniciarSesion(otra);
+  await congelar(otra);
+  await cuenta(page, null);
+  await cuenta(page, "u-otra");
+  await ponerNota(page, '{"de":"segunda"}');
+  await enviar(page);
+  expect([notaEnNube(remota), notaEnNube(remota, "u-otra/")]).toEqual(['{"de":"primera"}', '{"de":"segunda"}']);
+  // La primera sigue en su pestaña: lee y sube lo suyo.
+  expect(await otra.evaluate(() => storageGet(storageKey("month-letters")))).toBe('{"de":"primera"}');
+  await cambiar(otra, "luz", { plannedValue: 41 });
+  await enviar(otra);
+  expect([nubeDe(remota), notaEnNube(remota), notaEnNube(remota, "u-otra/"), await nota(otra)]).toEqual([{ luz: 41 }, '{"de":"primera"}', '{"de":"segunda"}', '{"de":"segunda"}']);
+  await ponerNota(otra, '{"de":"primera","v":2}');
+  await enviar(otra);
+  expect([notaEnNube(remota), await nota(otra)]).toEqual(['{"de":"primera","v":2}', '{"de":"segunda"}']);
+  // Entra la segunda en esa pestaña: lo que la primera tenía sin guardar no pasa a su copia ni a su nube.
+  await cuenta(otra, "u-otra");
+  await cambiar(otra, "luz", { plannedValue: 98 });
+  await enviar(otra);
+  expect([await nota(otra), notaEnNube(remota, "u-otra/"), notaEnNube(remota)]).toEqual(['{"de":"segunda"}', '{"de":"segunda"}', '{"de":"primera","v":2}']);
+});
