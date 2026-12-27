@@ -4,12 +4,13 @@
 // Mientras quede algo sin decidir no se sube nada a la nube, tampoco con otra cuenta en el mismo dispositivo. Solo lo que se junta elemento a elemento (PESTANA_JUNTABLES): saldos, deuda, cierres y presupuestos son G2-c.
 
 const DECIDIR = "pestana-decidir:"; // + dueño + operación. Una clave por operación: dos pestañas no pueden pisarse el registro
-const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir8";
+const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir9";
 const decidir = {
   veces: 0,
   sinSitio: [], // { donde, texto, libro, copia }: registros que no han cabido, ya cerrados con su cuenta, origen y versiones; mientras, esa clave tampoco se escribe
   despues: new Set(), // «Decidir más tarde», hasta que se vuelva a abrir la app o cambie lo que hay que decidir
   abierta: false,
+  leida: null, // la copia de la que sale lo que esta pestaña tiene en memoria
   copiaNueva: "", // la copia entera que se está poniendo, hasta que conste escrita
   sinCargar: "", // la cuenta cuya nube no se ha podido poner: «Sincronizar» lo vuelve a intentar
   datosAlEntrar: "", // lo que había al entrar la cuenta de ahora
@@ -17,33 +18,52 @@ const decidir = {
 
 // De quién es la copia de los datos que hay puesta: `id|cuenta|si`. Cambia cada vez que se pone otra entera (la de la nube, la recuperada o una restaurada), no al editarla. `no`: a medio escribir.
 const DECIDIR_COPIA = "pestana-copia";
-function decidirCopia() {
-  const [id = "", usuario = "", entera = "si"] = (guardadoEnDisco(DECIDIR_COPIA) || "").split("|");
+const decidirCopiaDe = (texto) => {
+  const [id = "", usuario = "", entera = "si"] = (texto || "").split("|");
   return { id, usuario: usuario.trim(), entera: entera === "si" };
-}
+};
+const decidirCopia = () => decidirCopiaDe(guardadoEnDisco(DECIDIR_COPIA));
 const DECIDIR_NO_CABE = "No cabe en este dispositivo. Sigues con los datos anteriores. Libera espacio y vuelve a intentarlo.";
+
+/** Escribe la marca. Si no cabe, hace sitio con los cálculos guardados, que la app rehace sola; si ni así, los deja como estaban. */
+function decidirCopiaMarcar(texto) {
+  const poner = (clave, valor) => { try { window.localStorage.setItem(clave, valor); return true; } catch (error) { console.error(error); return false; } };
+  if (poner(DECIDIR_COPIA, texto)) return true;
+  const quitados = [];
+  for (const clave of Object.keys(window.localStorage).filter((k) => k.startsWith("canonical"))) {
+    quitados.push([clave, guardadoEnDisco(clave)]);
+    window.localStorage.removeItem(clave);
+    if (poner(DECIDIR_COPIA, texto)) return true;
+  }
+  quitados.forEach(([clave, valor]) => poner(clave, valor));
+  return false;
+}
 /**
- * Se va a poner otra copia entera, de la cuenta de ahora. Preparada aparte se escribe junto con sus datos; si no, primero se anota que está a medias. Si ni eso cabe y hay algo por elegir,
- * devuelve `false` y no se toca nada: después no se sabría de quién son los datos. Sin nada por elegir no hay qué mezclar: se quita la marca anterior y se sigue. Mide siempre lo mismo.
+ * Se va a poner otra copia entera, de la cuenta de ahora. Preparada aparte, la marca se escribe junto con sus datos; si no, antes se anota que está a medias. Si no cabe, devuelve `false` y no se
+ * toca nada: nunca se sustituye sin marca. Por eso no tenerla solo puede querer decir que nadie ha sustituido lo que hay. Mide siempre lo mismo.
  */
 function decidirCopiaNueva() {
   const nueva = `${Date.now()}-${Math.random().toString().slice(2, 8).padEnd(6, "0")}|${(remoteUser?.id || "").padEnd(36)}`;
   const aparte = globalThis.FinanceImportarAparte?.activa;
-  if (aparte) { aparte.storage.setItem(DECIDIR_COPIA, `${nueva}|si`); return true; }
-  try {
-    window.localStorage.setItem(DECIDIR_COPIA, `${nueva}|no`);
-    decidir.copiaNueva = nueva;
-  } catch (error) {
-    console.error(error);
-    if (decidir.sinSitio.length || Object.keys(window.localStorage).some((clave) => clave.startsWith(DECIDIR))) {
-      updateSyncUi(DECIDIR_NO_CABE, "warn");
-      if (qs("startupRecoveryDialog")?.open) qs("startupRecoverySummary").textContent = DECIDIR_NO_CABE;
-      return false;
-    }
-    window.localStorage.removeItem(DECIDIR_COPIA);
-    decidir.copiaNueva = "";
+  if (aparte) aparte.storage.setItem(DECIDIR_COPIA, `${nueva}|si`);
+  else if (decidirCopiaMarcar(`${nueva}|no`)) decidir.copiaNueva = nueva;
+  else {
+    updateSyncUi(DECIDIR_NO_CABE, "warn");
+    if (qs("startupRecoveryDialog")?.open) qs("startupRecoverySummary").textContent = DECIDIR_NO_CABE;
+    return false;
   }
+  decidir.leida = decidirCopiaDe(nueva);
   return true;
+}
+/** ¿Lo guardado es ahora de otra cuenta que lo que tiene esta pestaña en memoria? Entonces ni lo lee ni escribe encima: sigue con lo suyo, sin guardar aquí, hasta que cargue su nube o se recargue. */
+function decidirOtraCopia() {
+  const aparte = globalThis.FinanceImportarAparte?.activa;
+  const puesta = aparte ? decidirCopiaDe(aparte.storage.getItem(DECIDIR_COPIA)) : decidirCopia();
+  if (!decidir.leida || puesta.id === decidir.leida.id) return false;
+  const mia = remoteUser?.id || decidir.leida.usuario;
+  if (puesta.usuario && mia && puesta.usuario !== mia) return true;
+  if (!aparte) decidir.leida = puesta; // de la misma cuenta, o sin cuenta: se pone al día como siempre
+  return false;
 }
 const decidirDatosClave = () => window.FinanceCanonicalSupabaseStore?.inputsKey(appStatePayload()) || "";
 /** La nube de esta cuenta no se ha podido poner: los datos siguen siendo los de antes. */
@@ -55,16 +75,10 @@ function decidirSinCargar() {
 }
 /** Hasta poner la nube de quien acaba de entrar, lo que la app anota sola al pintar no es un cambio suyo: en su bandeja, después se le ofrecerían como suyos los datos de la cuenta anterior. */
 const decidirNadaSuyo = () => remoteLoadedUserId !== remoteUser?.id && decidir.datosAlEntrar === decidirDatosClave();
-/** La que esta pestaña no ha acabado de escribir, si otra ha puesto después la suya: ya no es la que hay. `usuario`, solo si es de otra cuenta. */
-function decidirRelevada(usuario = false) {
-  if (!decidir.copiaNueva) return false;
-  const [id, mio] = decidir.copiaNueva.split("|"), puesta = decidirCopia();
-  return puesta.id !== id && (!usuario || puesta.usuario !== mio.trim());
-}
-/** ¿Consta ya escrita entera? Si algo no ha cabido, sigue a medias y se mira en el siguiente guardado. Solo se cierra la propia. */
+/** ¿Consta ya escrita entera? Si algo no ha cabido, sigue a medias y se mira en el siguiente guardado. Solo se cierra la propia: si otra pestaña ha puesto después la suya, ya no es esta. */
 function decidirCopiaPuesta() {
-  if (!decidir.copiaNueva || globalThis.FinanceImportarAparte?.activa || guardadosFallidos.size) return;
-  if (!decidirRelevada()) {
+  if (!decidir.copiaNueva || globalThis.FinanceImportarAparte?.activa || [...guardadosFallidos.keys()].some((clave) => !clave.startsWith("canonical"))) return;
+  if (decidirCopia().id === decidirCopiaDe(decidir.copiaNueva).id) {
     try { window.localStorage.setItem(DECIDIR_COPIA, `${decidir.copiaNueva}|si`); } catch (error) { console.error(error); return; }
   }
   decidir.copiaNueva = "";
@@ -97,13 +111,12 @@ function decidirRegistrar(nombre, antes, mio, nuevo, claves) {
 
 /** ¿Se puede escribir esta clave? No, mientras lo que pisaría de otra pestaña no conste en ningún sitio. Cada guardado lo vuelve a intentar, tal como se cerró: ni otra cuenta ni otro valor. */
 function decidirPuedeEscribir(clave) {
-  if (decidirRelevada(true)) return false; // lo que quedaba por escribir era de otra cuenta que la que hay puesta
-  if (!decidir.sinSitio.length) return true;
+  if (!decidir.sinSitio.length) return !datoDelHogar(clave) || !decidirOtraCopia();
   decidir.sinSitio = decidir.sinSitio.filter(({ donde, texto }) => {
     try { window.localStorage.setItem(donde, texto); return false; } catch (error) { console.error(error); return true; }
   });
   window.setTimeout(decidirRevisar, 300);
-  return !decidir.sinSitio.some(({ libro }) => libro === clave);
+  return (!datoDelHogar(clave) || !decidirOtraCopia()) && !decidir.sinSitio.some(({ libro }) => libro === clave);
 }
 
 /** Los registros de este dispositivo que hablan de los datos que hay puestos, sean de quien sean. */

@@ -101,11 +101,13 @@ Dos pestañas cambian el mismo elemento sin haberse leído. Reglas fijadas por C
 - **De quién es la copia puesta** (`pestana-copia`). Cada vez que se pone otra copia entera (la de la nube, la recuperada o una restaurada) se anota su cuenta; editarla no la cambia. Un registro solo se pregunta si la copia es
   la misma en la que se hizo u otra de su cuenta. Si no, queda en suspenso: no se pregunta, no se compara con lo que hay puesto y su cuenta no sube nada hasta recuperar su copia. Volver a entrar no basta. Mientras una
   copia está a medio escribir, todo queda en suspenso.
-- **Si no cabe esa marca** y hay algo por elegir, no se sustituye nada: siguen los datos anteriores, se dice («No cabe en este dispositivo…», texto ya aprobado en #969) y «Sincronizar» vuelve a intentar la carga. Sin nada por elegir se sigue sin marca, para no dejar sin su nube a quien tenga el dispositivo lleno. Solo se da por entera la copia que esta pestaña
-  empezó: si otra ha puesto después la de otra cuenta, lo que quedaba por escribir no se escribe.
+- **Nunca se sustituye sin marca.** Si no cabe, se hace sitio con los cálculos guardados, que la app rehace; si ni así, no se toca nada: siguen los datos anteriores, se dice («No cabe en este dispositivo…», texto ya
+  aprobado en #969) y «Sincronizar» vuelve a intentar la carga. Por eso no tener marca solo puede querer decir que nadie ha sustituido lo que hay. Solo se da por entera la copia que esta pestaña empezó.
+- **Una pestaña con datos de una cuenta no toca la copia de otra.** Si otra pestaña ha puesto la de otra cuenta, esta sigue con lo suyo en memoria: no lo mezcla, no escribe encima, lo dice como no guardado y sube solo
+  a su nube. Sus registros sí se guardan, para cuando recupere su copia. Vale también sin nada por elegir y con sitio.
 - **La bandeja de quien acaba de entrar.** Al cambiar de cuenta, un repintado podía guardar en la bandeja de la segunda los datos de la primera antes de cargar su nube, y luego se le ofrecían como «la versión de este
   dispositivo». Pasaba también en `main` y con espacio. Ahora, hasta poner la nube de una cuenta, solo entra en su bandeja un cambio hecho después de entrar.
-- **Límite.** Dos pestañas con cuentas distintas y el dispositivo lleno en las dos: un registro que solo está en la memoria de una no lo ve la otra. Si con la nube sin poner alguien cambia algo, al entrar de nuevo se le pregunta
+- **Límites.** Si no cabe la marca ni quitando los cálculos, la nube no se enseña hasta liberar espacio. Si con la nube sin poner alguien cambia algo, al entrar de nuevo se le pregunta
   entre lo de este dispositivo y su nube, como cuando se entra sin red.
 - **Límites.** Un conflicto hecho sin sesión se enseña a quien use el dispositivo. La hora solo se conoce para la pestaña que detecta el conflicto; la de la otra no se inventa.
 

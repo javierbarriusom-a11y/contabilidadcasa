@@ -1543,6 +1543,7 @@ function storageSet(key, value) {
   if (!globalThis.FinanceImportarAparte?.activa) value = globalThis.pestanaAntesDeEscribir?.(key, value) ?? value; // otra pestaña puede haberla cambiado (pestana-atrasada.js)
   try {
     const aparte = globalThis.FinanceImportarAparte;
+    if (aparte?.activa && globalThis.decidirOtraCopia?.()) throw new Error("Los datos guardados son de otra cuenta."); // lo preparado sale de los de esta pestaña
     if (aparte?.activa) aparte.activa.storage.setItem(key, value);
     else if (guardadoEnDisco(key) !== String(value)) { // reescribir lo mismo podría tapar lo que otra pestaña acabe de guardar: tarda unos milisegundos en verse aquí
       if (aparte?.ocupado() && datoDelHogar(key)) throw new Error("Otra pestaña está guardando.");

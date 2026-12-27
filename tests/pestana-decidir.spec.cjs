@@ -523,17 +523,120 @@ test("al cambiar de cuenta, lo que la app anota al pintar no deja los datos de l
   await page.evaluate(async () => { window.__soltar(); await window.__entrando; });
 });
 
-test("sin nada por elegir, no poder anotar de quién es la copia no impide cargar la nube", async ({ page, context }) => {
+test("con el dispositivo lleno, la nube se carga igual: la marca se hace sitio con los cálculos, que la app rehace", async ({ page, context }) => {
   test.setTimeout(150000);
   const { otra } = await dos(page, context, { nube: true });
-  await conCuota(otra);
   await cambiar(page, "luz", { plannedValue: 7 });
   await enviar(page);
+  await page.close();
+  await otra.evaluate(() => localStorage.removeItem("pestana-copia"));
   await otra.reload();
   await listo(otra);
-  await llenar(otra, "pestana-copia");
+  await otra.evaluate(() => { // lleno del todo: ni un carácter más de lo que ya hay
+    const ocupa = () => Object.entries({ ...localStorage }).reduce((n, [k, v]) => n + k.length + v.length, 0);
+    const tope = ocupa(), original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function lleno(k, v) {
+      const habia = this.getItem(k);
+      if (this === window.localStorage && ocupa() - (habia === null ? 0 : k.length + habia.length) + k.length + String(v).length > tope) throw new DOMException("lleno", "QuotaExceededError");
+      return original.call(this, k, v);
+    };
+  });
   await iniciarSesion(otra);
-  expect([await marca(otra), await enDisco(otra), await otra.evaluate(() => decidirBloqueo())]).toEqual([null, { luz: 7 }, ""]);
+  expect(await otra.evaluate(() => customPlanningRows.map((r) => r.plannedValue))).toEqual([7]);
+  expect([await enDisco(otra), await otra.evaluate(() => decidirBloqueo())]).toEqual([{ luz: 7 }, ""]);
+  expect(await marca(otra)).toMatch(/\|u-ficticio\s*\|/);
+});
+
+for (const conMarca of [false, true]) {
+  test(`dos pestañas, ${conMarca ? "con" : "sin"} marca previa: lo que no cupo de la primera cuenta no se mezcla con la copia que pone la segunda en la otra`, async ({ page, context, browser }) => {
+    test.setTimeout(240000);
+    const { otra, remota } = await dos(page, context, { nube: true });
+    await sembrarOtra(browser, remota, [fila("luz", { plannedValue: 99 })]);
+    await conCuota(otra);
+    await otra.reload();
+    await listo(otra);
+    await iniciarSesion(otra);
+    await congelar(otra);
+    for (const p of [page, otra]) await p.evaluate(() => { window.__red = false; });
+    if (!conMarca) await otra.evaluate(() => localStorage.removeItem("pestana-copia"));
+    await cambiar(page, "luz", { plannedValue: 1 });
+    await llenar(otra, "pestana-decidir");
+    await cambiar(otra, "luz", { plannedValue: 2 });
+    expect([await otra.evaluate(() => decidir.sinSitio.length), await registros(otra), await enDisco(otra)], "las dos versiones, solo en memoria").toEqual([1, 0, { luz: 1 }]);
+
+    // En la otra pestaña entra la segunda. Sin sitio para la marca, no se toca nada; con él, pone la suya.
+    await conCuota(page);
+    await page.reload();
+    await listo(page);
+    await llenar(page, "pestana-copia");
+    await iniciarSesion(page, { usuario: "u-otra" });
+    expect([await enDisco(page), nubeDe(remota), nubeDe(remota, "u-otra/")]).toEqual([{ luz: 1 }, { luz: 40 }, { luz: 99 }]);
+    await llenar(page, "");
+    await page.evaluate(() => saveRemoteState(true));
+    await expect.poll(() => enDisco(page)).toEqual({ luz: 99 });
+    const deLaSegunda = await marca(page);
+
+    // Se libera el sitio y la primera reintenta: sus dos versiones quedan guardadas, y ni pregunta, ni escribe encima, ni sube nada.
+    await llenar(otra, "");
+    await otra.evaluate(() => { window.__red = true; saveLocalSnapshot(); });
+    await enviar(otra);
+    await otra.waitForTimeout(800);
+    const bandejas = (p) => p.evaluate(async () => (await ensureDurableOutbox().get(durableOutboxId()))?.payload.customPlanningRows.map((r) => r.plannedValue) ?? null);
+    expect([await registros(otra), await ofrece(otra), await otra.evaluate(() => decidirBloqueo()), await enDisco(otra), await marca(otra)]).toEqual([1, [], "suspendida", { luz: 99 }, deLaSegunda]);
+    expect([await otra.evaluate(() => customPlanningRows.map((r) => r.plannedValue)), await bandejas(otra), nubeDe(remota), nubeDe(remota, "u-otra/")]).toEqual([[2], [2], { luz: 40 }, { luz: 99 }]);
+    expect(await otra.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith("pestana-decidir:")).map(([, v]) => JSON.parse(v).versiones.map((x) => Object.values(x.valores)[0].plannedValue)))).toEqual([[2, 1]]);
+    await expect(pregunta(otra)).toBeHidden();
+
+    await expect.poll(() => bandejas(page), { message: "la segunda, solo lo suyo hasta que se sube", timeout: 15000 }).toBeNull();
+
+    // Al recargar y recuperar su copia, elige entre las suyas.
+    await otra.reload();
+    await listo(otra);
+    await iniciarSesion(otra);
+    await otra.locator("#recoveryResumeSync").click();
+    await expect(pregunta(otra)).toBeVisible();
+    expect(await ofrece(otra)).toEqual([[1, 2]]);
+    await pregunta(otra).getByRole("button", { name: /Quedarme con 1\D/ }).click();
+    await expect(pregunta(otra)).toBeHidden();
+    await enviar(otra);
+    expect([nubeDe(remota), nubeDe(remota, "u-otra/")]).toEqual([{ luz: 1 }, { luz: 99 }]);
+  });
+}
+
+test("control: si nadie cambia la copia, lo que no cupo se pregunta al liberar espacio, con o sin sesión", async ({ page, context }) => {
+  test.setTimeout(150000);
+  const { otra } = await dos(page, context);
+  await conCuota(otra);
+  await otra.reload();
+  await listo(otra);
+  await congelar(otra);
+  await otra.evaluate(() => localStorage.removeItem("pestana-copia"));
+  await cambiar(page, "luz", { plannedValue: 1 });
+  await llenar(otra, "pestana-decidir");
+  await cambiar(otra, "luz", { plannedValue: 2 });
+  expect(await registros(otra)).toBe(0);
+  await llenar(otra, "");
+  await otra.evaluate(() => { saveLocalSnapshot(); });
+  await expect(pregunta(otra)).toBeVisible();
+  expect([await ofrece(otra), await marca(otra), await enDisco(otra)]).toEqual([[[1, 2]], null, { luz: 2 }]);
+});
+
+test("dos pestañas con cuentas distintas y sitio de sobra: ninguna escribe ni sube lo de la otra", async ({ page, context, browser }) => {
+  test.setTimeout(150000);
+  const { otra, remota } = await dos(page, context, { nube: true });
+  await sembrarOtra(browser, remota, [fila("luz", { plannedValue: 99 })]);
+  await cuenta(page, null);
+  await cuenta(page, "u-otra");
+  await expect.poll(() => enDisco(page)).toEqual({ luz: 99 });
+  await congelar(otra, false);
+  await otra.evaluate(() => { pestanaPonerseAlDia(); });
+  await cambiar(otra, "luz", { plannedValue: 41 });
+  await enviar(otra);
+  await expect.poll(() => nubeDe(remota)).toEqual({ luz: 41 });
+  expect([await enDisco(otra), await registros(otra), nubeDe(remota, "u-otra/")]).toEqual([{ luz: 99 }, 0, { luz: 99 }]);
+  await anadir(page, fila("suya", { plannedValue: 5 }));
+  await enviar(page);
+  expect([await enDisco(page), nubeDe(remota, "u-otra/"), nubeDe(remota)]).toEqual([{ luz: 99, suya: 5 }, { luz: 99, suya: 5 }, { luz: 41 }]);
 });
 
 for (const ancho of [390, 1440]) {

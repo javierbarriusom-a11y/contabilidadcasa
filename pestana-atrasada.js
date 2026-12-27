@@ -67,6 +67,7 @@ function pestanaJson(texto, vacio) {
 
 /** Recién leído el dispositivo. Lo que hay en memoria se anota después, en `pestanaLista`, con las correcciones del arranque hechas. */
 function pestanaLeida() {
+  decidir.leida ??= decidirCopia();
   pestana.base = new Map(Object.keys(PESTANA_DATOS).map((nombre) => [pestanaClaveDe(nombre), { nombre, disco: guardadoEnDisco(pestanaClaveDe(nombre)), mia: null }]));
   pestana.libro = guardadoEnDisco(WORKBOOK_OVERRIDE_KEY);
   pestanaCabeceraVista();
@@ -341,7 +342,7 @@ function pestanaAnotarPropia(nombre) {
 
 /** Coge del dispositivo lo que otra pestaña haya cambiado y esta no. No repinta: eso, cuando se pueda (`pestanaPintar`). Devuelve si había algo nuevo. */
 function pestanaPonerseAlDia() {
-  if (!pestana.base || pestana.sustituye || globalThis.FinanceImportarAparte?.activa) return false;
+  if (!pestana.base || pestana.sustituye || globalThis.FinanceImportarAparte?.activa || decidirOtraCopia()) return false;
   if (!pestana.base.has(pestanaClaveDe("projects"))) { pestanaLeida(); pestanaLista(); return false; } // aquí se ha importado otro libro: sus claves llevan otro nombre
   const cabecera = guardadoEnDisco(PESTANA_CABECERA); // antes que los datos: así lo que se lee ya incluye lo publicado
   const choques = pestanaJson(guardadoEnDisco(PESTANA_CHOQUES), "{}") || {};
@@ -392,7 +393,7 @@ function pestanaSinSesionAlDia() {
 /** Antes de escribir una clave del estado: si otra pestaña la ha cambiado, primero se pone al día. Devuelve lo que hay que escribir. */
 function pestanaAntesDeEscribir(clave, valor) {
   const base = pestana.base?.get(clave);
-  if (!base || base.mia === null || pestana.sustituye) return valor;
+  if (!base || base.mia === null || pestana.sustituye || decidirOtraCopia()) return valor;
   const relacionadas = valor !== base.mia && Object.hasOwn(PESTANA_JUNTABLES, base.nombre); // un real apunta a una partida, que va en otra clave
   if (guardadoEnDisco(clave) === base.disco && !(relacionadas && pestanaOtraHaEscrito())) return valor;
   pestanaPonerseAlDia();
@@ -414,7 +415,7 @@ function pestanaEscrita(clave, valor) {
 
 /** Con todo lo publicado o leído de la nube ya en el dispositivo, las demás pestañas pueden partir de esa revisión. */
 function pestanaCabeceraAnotar() {
-  if (!pestana.base || !remoteUser || !remoteHeadKnown || !remoteHeadSnapshotId || pestana.choque || guardadosFallidos.size) return;
+  if (!pestana.base || !remoteUser || !remoteHeadKnown || !remoteHeadSnapshotId || pestana.choque || guardadosFallidos.size || decidirOtraCopia()) return;
   if (guardadoEnDisco(PESTANA_CABECERA) !== pestana.cabecera) { pestanaPonerseAlDia(); return; } // otra ha apuntado una posterior mientras esta acababa: no se retrocede
   const texto = JSON.stringify({ usuario: remoteUser.id, snapshotId: remoteHeadSnapshotId, asentada: remoteHeadSettled });
   if (texto !== guardadoEnDisco(PESTANA_CABECERA)) storageSet(PESTANA_CABECERA, texto);
