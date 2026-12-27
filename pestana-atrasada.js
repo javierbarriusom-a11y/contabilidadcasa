@@ -453,6 +453,21 @@ async function pestanaPreguntaVieja(context) {
   return true;
 }
 
+/**
+ * Elegida la nube, ya puesta: retira de la bandeja lo que se ha enseñado y lo que la propia recuperación haya anotado. Un cambio posterior se queda, aunque sea de esta pestaña: se reconoce
+ * por sus datos, no por quién lo escribió. `vigente: false`: la sesión ha cambiado mientras tanto y no se sigue. `editado`: hay un cambio posterior, que sube como cualquier otro.
+ */
+async function pestanaRetirarDescartado(context) {
+  const bandeja = ensureDurableOutbox(), id = durableOutboxId(), sesion = decidirContexto(), clave = window.FinanceCanonicalSupabaseStore.inputsKey, puesta = clave(appStatePayload());
+  const vigente = () => decidirContexto() === sesion;
+  let retirada = await bandeja.remove(id, Infinity, context.record);
+  if (!vigente()) return { vigente: false };
+  const queda = retirada === "fallo" ? null : await bandeja.get(id);
+  if (!vigente()) return { vigente: false };
+  if (queda?.pestana === PESTANA_ID && [context.datos, puesta].includes(clave(queda.payload || appStatePayload()))) retirada = await bandeja.remove(id, Infinity, queda);
+  return { vigente: vigente(), retirada, editado: clave(appStatePayload()) !== puesta };
+}
+
 /** Un estado puesto a propósito ya está guardado. `nube`: además es el de la nube, así que aquí no queda nada propio por subir. */
 function pestanaSustituida(nube = false) {
   decidirCopiaPuesta();

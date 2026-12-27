@@ -1930,15 +1930,14 @@ async function useRemoteStartupRecovery() {
   if (!context?.authoritative?.state || await pestanaPreguntaVieja(context) || !decidirCopiaNueva()) return;
   if (!remoteHeadKnown || remoteHeadSnapshotId === context.headAtOpen) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella (salvo que este equipo ya haya guardado encima)
   applyRecoveryPayload(context.authoritative.state);
-  const id = durableOutboxId(), sesion = decidirContexto(); let retirada = await ensureDurableOutbox().remove(id, Infinity, context.record); // la que se ha enseñado, no otra que haya llegado después
-  const propia = retirada === "fallo" ? null : await ensureDurableOutbox().get(id);
-  if (propia?.pestana === PESTANA_ID) retirada = await ensureDurableOutbox().remove(id, Infinity, propia); if (decidirContexto() !== sesion) return;
+  const { vigente, retirada, editado } = await pestanaRetirarDescartado(context); // la que se ha enseñado, no otra que haya llegado después
+  if (!vigente) return;
   durableResumeRecord = durableResumida = null;
   e8RemoteHistory = { snapshots: [], syncEvents: [] };
-  remoteSaveQueue?.reset();
+  if (!editado) remoteSaveQueue?.reset();
   closeStartupRecovery(); globalThis.fotoMesTomar?.(); // la foto del mes, de lo que se ha elegido
   if (retirada === "fallo") { durableOutboxWarning = BANDEJA_SIN_RETIRAR; avisarBandejaSinLimpiar(); return; } // sigue pendiente: al reabrir se vuelve a preguntar
-  updateSyncUi("Versión de la nube cargada. La cola local anterior se retiró tras tu confirmación.", "cloud");
+  if (!editado) updateSyncUi("Versión de la nube cargada. La cola local anterior se retiró tras tu confirmación.", "cloud");
 }
 
 async function handleStateBackupSelection(event) {

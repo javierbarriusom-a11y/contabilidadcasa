@@ -359,6 +359,78 @@ for (const donde of ["bandeja", "cola"]) {
   });
 }
 
+/** A elige la copia de la nube y la bandeja se queda esperando: antes de retirar lo descartado («remove») o al mirar después qué queda («get»). */
+async function eligeLaNubeEsperando(page, context, browser, paso) {
+  const { nube, seguir } = await cargaDeAEsperando(page, context, browser, "bandeja");
+  await seguir();
+  await page.evaluate((x) => {
+    window.__retenerPut = false;
+    const bandeja = ensureDurableOutbox(), { remove, get } = bandeja, espera = new Promise((ok) => { window.__seguir2 = ok; });
+    window.__esperando = false;
+    const parar = async () => { window.__esperando = true; await espera; };
+    bandeja.remove = async (...todo) => { // solo la primera; el «get» que para es el que viene detrás, no el de comprobar la pregunta
+      bandeja.remove = remove;
+      if (x === "remove") { await parar(); return remove(...todo); }
+      const hecho = await remove(...todo);
+      bandeja.get = async (...cual) => { bandeja.get = get; await parar(); return get(...cual); };
+      return hecho;
+    };
+  }, paso);
+  await page.locator("#recoveryUseRemote").click();
+  await page.waitForFunction(() => window.__esperando);
+  return { nube, seguir: async () => { await page.evaluate(() => window.__seguir2()); await page.waitForTimeout(1000); } };
+}
+
+for (const paso of ["remove", "get"]) {
+  test(`elegir la nube (${paso}): A sale, vuelve a entrar y cambia algo; lo de antes no retira ese cambio, que se recupera al recargar`, async ({ page, context, browser }) => {
+    test.setTimeout(180000);
+    const { nube, seguir } = await eligeLaNubeEsperando(page, context, browser, paso);
+    await cuenta(page, null);
+    await cuenta(page, "u-ficticio");
+    await editar(page, 46);
+    await expect.poll(() => bandejaDe(page, "u-ficticio")).toEqual(["de-a 46"]);
+    const cola = () => page.evaluate(() => remoteSaveQueue.snapshot().requestedRevision);
+    const pedida = await cola();
+    await page.evaluate(() => { // qué se manda retirar desde aquí: un guardado pendiente puede volver a escribirlo enseguida y esconderlo
+      const bandeja = ensureDurableOutbox(), remove = bandeja.remove;
+      window.__retiradas = [];
+      bandeja.remove = (id, hasta, leida) => { window.__retiradas.push(leida?.payload?.customPlanningRows.map((x) => x.plannedValue) ?? "todo"); return remove(id, hasta, leida); };
+    });
+    await seguir();
+    expect(await page.evaluate(() => window.__retiradas), "nada que retirar tras volver a entrar").toEqual([]);
+    expect([await bandejaDe(page, "u-ficticio"), await cola() >= pedida, (await enMemoria(page)).pendiente]).toEqual([["de-a 46"], true, true]);
+    await page.evaluate(() => { window.__red = false; }); // que no suba al cerrar
+    await page.reload();
+    await listo(page);
+    await iniciarSesion(page);
+    expect([await enMemoria(page), partidas(estado(nube))]).toMatchObject([{ registro: "u-ficticio", filas: ["de-a 46"], pregunta: true }, ["de-a 45"]]);
+  });
+
+  test(`elegir la nube (${paso}): un cambio hecho mientras se retira lo descartado se queda y sube`, async ({ page, context, browser }) => {
+    test.setTimeout(180000);
+    const { nube, seguir } = await eligeLaNubeEsperando(page, context, browser, paso);
+    await editar(page, 46);
+    await expect.poll(() => bandejaDe(page, "u-ficticio")).toEqual(["de-a 46"]);
+    await seguir();
+    expect([await bandejaDe(page, "u-ficticio"), (await enMemoria(page)).pregunta]).toEqual([["de-a 46"], false]);
+    await enCalma(page);
+    expect([partidas(estado(nube)), (await enMemoria(page)).filas]).toEqual([["de-a 46"], ["de-a 46"]]);
+  });
+
+  test(`elegir la nube (${paso}): control, sin cambios se retira lo descartado y no se vuelve a preguntar`, async ({ page, context, browser }) => {
+    test.setTimeout(180000);
+    const { nube, seguir } = await eligeLaNubeEsperando(page, context, browser, paso);
+    await seguir();
+    expect(await enMemoria(page)).toMatchObject({ registro: null, pregunta: false, filas: ["de-a 45"] });
+    await enCalma(page); // elegirla programa una subida propia, igual que antes de esta corrección
+    expect([await bandejaDe(page, "u-ficticio"), partidas(estado(nube))]).toEqual([null, ["de-a 45"]]);
+    await page.reload();
+    await listo(page);
+    await iniciarSesion(page);
+    expect(await enMemoria(page)).toMatchObject({ registro: null, pregunta: false, filas: ["de-a 45"] });
+  });
+}
+
 test("acuse tardío: la limpieza de lo que A publicó no olvida lo pendiente de B", async ({ page, context, browser }) => {
   test.setTimeout(120000);
   const nube = crearNube();
