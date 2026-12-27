@@ -4072,7 +4072,7 @@ function ensureDurableOutbox() {
 async function stageDurableRemoteSave(revision, payload = appStatePayload(), baseHeadSnapshotId = remoteHeadSnapshotId) {
   if (!remoteUser) return null;
   const marca = guardadoMarca();
-  const puesta = await ensureDurableOutbox().put({
+  const puesta = await (pestana.anotada = ensureDurableOutbox().put({
     id: durableOutboxId(),
     userId: remoteUser.id,
     sourceKey: sourceStateKey(),
@@ -4084,7 +4084,7 @@ async function stageDurableRemoteSave(revision, payload = appStatePayload(), bas
     retoma: durableResumida,
     propio: guardadosFallidos.size > 0 || pestana.propias.size > 0,
     choque: pestana.choque,
-  });
+  }));
   if (marca === guardadoMarca()) { sinSitio.sinBandeja = ["cola", "aparte"].includes(puesta.persistido) ? "" : marca; guardadoDecir(); }
   return puesta;
 }

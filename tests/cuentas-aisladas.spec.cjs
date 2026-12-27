@@ -381,6 +381,13 @@ async function eligeLaNubeEsperando(page, context, browser, paso) {
   return { nube, seguir: async () => { await page.evaluate(() => window.__seguir2()); await page.waitForTimeout(1000); } };
 }
 
+/** Qué se manda retirar desde aquí: un guardado pendiente puede volver a escribirlo enseguida y esconderlo. */
+const apuntarRetiradas = (page) => page.evaluate(() => {
+  const bandeja = ensureDurableOutbox(), remove = bandeja.remove;
+  window.__retiradas = [];
+  bandeja.remove = (id, hasta, leida) => { window.__retiradas.push({ escritura: leida?.escritura ?? "todo", filas: leida?.payload?.customPlanningRows.map((x) => x.plannedValue) }); return remove(id, hasta, leida); };
+});
+
 for (const paso of ["remove", "get"]) {
   test(`elegir la nube (${paso}): A sale, vuelve a entrar y cambia algo; lo de antes no retira ese cambio, que se recupera al recargar`, async ({ page, context, browser }) => {
     test.setTimeout(180000);
@@ -391,11 +398,7 @@ for (const paso of ["remove", "get"]) {
     await expect.poll(() => bandejaDe(page, "u-ficticio")).toEqual(["de-a 46"]);
     const cola = () => page.evaluate(() => remoteSaveQueue.snapshot().requestedRevision);
     const pedida = await cola();
-    await page.evaluate(() => { // qué se manda retirar desde aquí: un guardado pendiente puede volver a escribirlo enseguida y esconderlo
-      const bandeja = ensureDurableOutbox(), remove = bandeja.remove;
-      window.__retiradas = [];
-      bandeja.remove = (id, hasta, leida) => { window.__retiradas.push(leida?.payload?.customPlanningRows.map((x) => x.plannedValue) ?? "todo"); return remove(id, hasta, leida); };
-    });
+    await apuntarRetiradas(page);
     await seguir();
     expect(await page.evaluate(() => window.__retiradas), "nada que retirar tras volver a entrar").toEqual([]);
     expect([await bandejaDe(page, "u-ficticio"), await cola() >= pedida, (await enMemoria(page)).pendiente]).toEqual([["de-a 46"], true, true]);
@@ -415,6 +418,24 @@ for (const paso of ["remove", "get"]) {
     expect([await bandejaDe(page, "u-ficticio"), (await enMemoria(page)).pregunta]).toEqual([["de-a 46"], false]);
     await enCalma(page);
     expect([partidas(estado(nube)), (await enMemoria(page)).filas]).toEqual([["de-a 46"], ["de-a 46"]]);
+  });
+
+  test(`elegir la nube (${paso}): si el cambio posterior vuelve justo al valor descartado, tampoco se retira y sobrevive a una recarga sin red`, async ({ page, context, browser }) => {
+    test.setTimeout(180000);
+    const { nube, seguir } = await eligeLaNubeEsperando(page, context, browser, paso);
+    await editar(page, 41);
+    await expect.poll(() => bandejaDe(page, "u-ficticio")).toEqual(["de-a 41"]);
+    await page.evaluate(() => { window.__red = false; });
+    const escritura = () => page.evaluate(async () => (await ensureDurableOutbox().get(durableOutboxId("u-ficticio")))?.escritura);
+    const suya = await escritura();
+    await apuntarRetiradas(page);
+    await seguir();
+    expect(await page.evaluate((x) => window.__retiradas.filter((r) => r.escritura === x || r.escritura === "todo"), suya), "no se manda retirar la edición nueva").toEqual([]);
+    expect([await bandejaDe(page, "u-ficticio"), (await enMemoria(page)).pendiente]).toEqual([["de-a 41"], true]);
+    await page.reload();
+    await listo(page);
+    await iniciarSesion(page, { sinRed: true });
+    expect([await bandejaDe(page, "u-ficticio"), (await enMemoria(page)).filas, partidas(estado(nube))]).toEqual([["de-a 41"], ["de-a 41"], ["de-a 45"]]);
   });
 
   test(`elegir la nube (${paso}): control, sin cambios se retira lo descartado y no se vuelve a preguntar`, async ({ page, context, browser }) => {

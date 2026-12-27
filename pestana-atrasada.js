@@ -50,6 +50,7 @@ const pestana = {
   choque: false, // esta pestaña ha pisado algo que no había leído: no puede dar por suya la revisión de la otra
   propias: new Set(), // lo que ha cambiado esta y aún no está en la nube
   cambios: 0, // cuántas veces ha cambiado algo esta pestaña
+  anotada: null, // lo último que esta pestaña ha mandado a la bandeja (la promesa de su escritura)
   novedades: 0, // cuántas veces se ha puesto al día
   publicando: false, // hay una escritura en la nube ya preparada: la revisión de la que parte no se mueve
   esperaTurno: 15000,
@@ -454,18 +455,20 @@ async function pestanaPreguntaVieja(context) {
 }
 
 /**
- * Elegida la nube, ya puesta: retira de la bandeja lo que se ha enseñado y lo que la propia recuperación haya anotado. Un cambio posterior se queda, aunque sea de esta pestaña: se reconoce
- * por sus datos, no por quién lo escribió. `vigente: false`: la sesión ha cambiado mientras tanto y no se sigue. `editado`: hay un cambio posterior, que sube como cualquier otro.
+ * Elegida la nube, ya puesta: retira de la bandeja lo que se ha enseñado y lo último que esta pestaña haya anotado hasta ahora, cada uno por el identificador de su escritura. Lo que se anote
+ * después se queda, aunque sea de esta pestaña y vuelva al mismo valor. `vigente: false`: la sesión ha cambiado mientras tanto y no se sigue. `editado`: hay algo posterior, que sube como cualquier otro cambio.
  */
 async function pestanaRetirarDescartado(context) {
-  const bandeja = ensureDurableOutbox(), id = durableOutboxId(), sesion = decidirContexto(), clave = window.FinanceCanonicalSupabaseStore.inputsKey, puesta = clave(appStatePayload());
+  const bandeja = ensureDurableOutbox(), id = durableOutboxId(), sesion = decidirContexto(), puesta = nubeSinSesionClave(), anotada = pestana.anotada;
   const vigente = () => decidirContexto() === sesion;
   let retirada = await bandeja.remove(id, Infinity, context.record);
   if (!vigente()) return { vigente: false };
+  const mia = await Promise.resolve(anotada).catch(() => null);
+  if (!vigente()) return { vigente: false };
   const queda = retirada === "fallo" ? null : await bandeja.get(id);
   if (!vigente()) return { vigente: false };
-  if (queda?.pestana === PESTANA_ID && [context.datos, puesta].includes(clave(queda.payload || appStatePayload()))) retirada = await bandeja.remove(id, Infinity, queda);
-  return { vigente: vigente(), retirada, editado: clave(appStatePayload()) !== puesta };
+  if (queda && mia && window.FinanceDurableOutbox.same(queda, mia)) retirada = await bandeja.remove(id, Infinity, mia);
+  return { vigente: vigente(), retirada, editado: pestana.anotada !== anotada || nubeSinSesionClave() !== puesta };
 }
 
 /** Un estado puesto a propósito ya está guardado. `nube`: además es el de la nube, así que aquí no queda nada propio por subir. */
