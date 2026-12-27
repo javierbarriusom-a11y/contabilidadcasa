@@ -504,6 +504,14 @@
     {
       "version": "20261227decidir5",
       "sha256": "63938bc0dc91f2bc3ec64345066ee3f887b246aca2ced4d7b77c30b103de48bb"
+    },
+    {
+      "version": "20261227decidir6",
+      "sha256": "f6b33f9987d17d75ddba0c97adfefca414a1254a7c107c7ec4b0b483b47bc0ec"
+    },
+    {
+      "version": "20261227decidir7",
+      "sha256": "50b39fabd86f3b867a210e3abc6ce0359337784b4ff9dc0784a23b9bfd813326"
     }
   ]
 }

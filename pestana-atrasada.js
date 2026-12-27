@@ -484,7 +484,7 @@ const pestanaCaptura = () => ({ payload: appStatePayload(), marca: pestanaMarca(
 function pestanaParaPublicar(captura) {
   pestanaPonerseAlDia();
   const bloqueo = decidirBloqueo();
-  if (bloqueo) throw Object.assign(new Error(DECIDIR_MENSAJES[bloqueo]), { code: "DECISION_PENDIENTE", retryable: false });
+  if (bloqueo) throw Object.assign(new Error(decidir.sinCargar === remoteUser?.id ? DECIDIR_NO_CABE : DECIDIR_MENSAJES[bloqueo]), { code: "DECISION_PENDIENTE", retryable: false });
   if (pestanaMarca() === captura.marca) return captura.payload;
   refreshCanonicalSnapshot("state-change");
   refreshCanonicalLedger("state-change");

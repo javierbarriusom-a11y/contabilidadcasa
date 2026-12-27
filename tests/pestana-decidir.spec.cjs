@@ -376,6 +376,134 @@ test("con la pregunta a la vista, si la copia pasa a ser de otra cuenta se quita
   expect([await otra.evaluate(() => decidirBloqueo()), await ofrece(otra)], "a medio escribir, tampoco").toEqual(["suspendida", []]);
 });
 
+/** Lo que no cabe, también tras recargar: las claves que contengan `sessionStorage.lleno`. */
+const conCuota = (page) => page.addInitScript(() => {
+  const original = Storage.prototype.setItem;
+  Storage.prototype.setItem = function cuota(k, v) {
+    const lleno = this === window.localStorage && sessionStorage.getItem("lleno");
+    if (lleno && String(k).includes(lleno)) throw new DOMException("lleno", "QuotaExceededError");
+    return original.call(this, k, v);
+  };
+});
+const llenar = (page, que) => page.evaluate((v) => { if (v) sessionStorage.setItem("lleno", v); else sessionStorage.removeItem("lleno"); }, que);
+const marca = (page) => page.evaluate(() => localStorage.getItem("pestana-copia"));
+
+for (const conMarca of [false, true]) {
+  test(`si no cabe anotar de quién es la copia, no se sustituye nada (${conMarca ? "con la marca de la primera cuenta" : "sin marca previa"}); con sitio, se reintenta`, async ({ page, context, browser }) => {
+    test.setTimeout(240000);
+    const { otra, remota } = await dos(page, context, { nube: true });
+    await sembrarOtra(browser, remota, [fila("luz", { plannedValue: 99 })]);
+    await conCuota(otra);
+    await otra.reload();
+    await listo(otra);
+    await iniciarSesion(otra);
+    await congelar(otra);
+    await page.evaluate(() => { window.__red = false; });
+    if (!conMarca) await otra.evaluate(() => localStorage.removeItem("pestana-copia"));
+    await cambiar(page, "luz", { plannedValue: 1 });
+    await cambiar(otra, "luz", { plannedValue: 2 });
+    await expect(pregunta(otra)).toBeVisible();
+    await llenar(otra, "pestana-copia");
+    const antes = await marca(otra);
+    expect(Boolean(antes)).toBe(conMarca);
+    const intacto = async (quien) => {
+      expect([await marca(otra), await enDisco(otra), await registros(otra), nubeDe(remota), nubeDe(remota, "u-otra/")], quien).toEqual([antes, { luz: 2 }, 1, { luz: 40 }, { luz: 99 }]);
+      expect(await otra.evaluate(() => customPlanningRows.map((r) => r.plannedValue)), quien).toEqual([2]);
+    };
+
+    await cuenta(otra, null);
+    await cuenta(otra, "u-otra");
+    await expect(otra.locator("#syncStatus")).toContainText("No cabe en este dispositivo. Sigues con los datos anteriores.");
+    expect([await otra.evaluate(() => decidirBloqueo()), await ofrece(otra)]).toEqual(["ajena", []]);
+    expect(await otra.evaluate(async () => (await ensureDurableOutbox().get(durableOutboxId())) ?? null), "la bandeja de la segunda no lleva los datos de la primera").toBeNull();
+    await intacto("al entrar la segunda");
+    await otra.reload();
+    await listo(otra);
+    await iniciarSesion(otra, { usuario: "u-otra" });
+    await intacto("al recargar");
+
+    // Vuelve la primera, aquí y en otra pestaña: solo ve lo suyo.
+    await cuenta(otra, null);
+    await cuenta(otra, "u-ficticio");
+    const tercera = await context.newPage();
+    await abrir(tercera);
+    await iniciarSesion(tercera);
+    for (const p of [otra, tercera]) expect([await p.evaluate(() => decidirBloqueo()), await ofrece(p)]).toEqual(["propia", [[1, 2]]]);
+    await tercera.close();
+    await intacto("con la primera de vuelta");
+
+    // Con sitio, «Sincronizar» carga la nube de la segunda en vez de guardar encima.
+    await otra.evaluate(() => closeStartupRecovery());
+    await cuenta(otra, null);
+    await cuenta(otra, "u-otra");
+    await intacto("la segunda, todavía sin sitio");
+    await llenar(otra, "");
+    await otra.evaluate(() => saveRemoteState(true));
+    await expect.poll(() => enDisco(otra)).toEqual({ luz: 99 });
+    expect([await otra.evaluate(() => decidirBloqueo()), await ofrece(otra), await registros(otra), nubeDe(remota), nubeDe(remota, "u-otra/")]).toEqual(["", [], 1, { luz: 40 }, { luz: 99 }]);
+    expect(await marca(otra)).toMatch(/\|u-otra\s*\|si$/);
+  });
+}
+
+test("la pregunta de recuperación, sin sitio para la marca: lo dice, no cambia nada y sigue abierta para reintentar", async ({ page, context }) => {
+  test.setTimeout(150000);
+  const { otra, remota } = await dos(page, context, { nube: true });
+  await conCuota(otra);
+  await page.evaluate(() => { window.__red = false; });
+  await cambiar(page, "luz", { plannedValue: 1 });
+  await cambiar(otra, "luz", { plannedValue: 2 });
+  await expect(pregunta(otra)).toBeVisible();
+  await page.close();
+  await otra.reload();
+  await listo(otra);
+  await iniciarSesion(otra);
+  await expect(otra.locator("#startupRecoveryDialog")).toBeVisible();
+  await llenar(otra, "pestana-copia");
+  const antes = await marca(otra);
+  for (const cual of ["#recoveryUseRemote", "#recoveryResumeSync", "#recoveryContinueLocal"]) {
+    await otra.locator(cual).click();
+    await expect(otra.locator("#startupRecoverySummary")).toHaveText("No cabe en este dispositivo. Sigues con los datos anteriores. Libera espacio y vuelve a intentarlo.");
+    await expect(otra.locator("#startupRecoveryDialog")).toBeVisible();
+    expect([await marca(otra), await enDisco(otra), nubeDe(remota)], cual).toEqual([antes, { luz: 2 }, { luz: 40 }]);
+  }
+  await llenar(otra, "");
+  await otra.locator("#recoveryUseRemote").click();
+  await expect(otra.locator("#startupRecoveryDialog")).toBeHidden();
+  await expect.poll(() => ofrece(otra)).toEqual([[1, 2, 40]]);
+});
+
+test("una copia que se quedó a medias no se da por entera ni escribe encima si otra pestaña ha puesto después la de otra cuenta", async ({ page, context, browser }) => {
+  test.setTimeout(200000);
+  const { otra, remota } = await dos(page, context, { nube: true });
+  await sembrarOtra(browser, remota, [fila("luz", { plannedValue: 99 })]);
+  await conCuota(otra);
+  await otra.reload();
+  await listo(otra);
+  await llenar(otra, "customPlanningRows:");
+  await iniciarSesion(otra, { usuario: "u-otra" });
+  expect(await marca(otra)).toMatch(/\|u-otra\s*\|no$/);
+  await congelar(otra);
+  await page.evaluate(() => applyRecoveryPayload((decidirCopiaNueva(), appStatePayload()))); // la primera cuenta vuelve a poner la suya
+  const puesta = await marca(page);
+  expect(puesta).toMatch(/\|u-ficticio\s*\|si$/);
+  await llenar(otra, "");
+  await otra.evaluate(() => { saveLocalSnapshot(); });
+  expect([await marca(page), await enDisco(page), nubeDe(remota), nubeDe(remota, "u-otra/")]).toEqual([puesta, { luz: 40 }, { luz: 40 }, { luz: 99 }]);
+});
+
+test("sin nada por elegir, no poder anotar de quién es la copia no impide cargar la nube", async ({ page, context }) => {
+  test.setTimeout(150000);
+  const { otra } = await dos(page, context, { nube: true });
+  await conCuota(otra);
+  await cambiar(page, "luz", { plannedValue: 7 });
+  await enviar(page);
+  await otra.reload();
+  await listo(otra);
+  await llenar(otra, "pestana-copia");
+  await iniciarSesion(otra);
+  expect([await marca(otra), await enDisco(otra), await otra.evaluate(() => decidirBloqueo())]).toEqual([null, { luz: 7 }, ""]);
+});
+
 for (const ancho of [390, 1440]) {
   test(`la pregunta cabe y se maneja con el teclado a ${ancho}`, async ({ page, context }) => {
     test.setTimeout(120000);

@@ -4,36 +4,72 @@
 // Mientras quede algo sin decidir no se sube nada a la nube, tampoco con otra cuenta en el mismo dispositivo. Solo lo que se junta elemento a elemento (PESTANA_JUNTABLES): saldos, deuda, cierres y presupuestos son G2-c.
 
 const DECIDIR = "pestana-decidir:"; // + dueño + operación. Una clave por operación: dos pestañas no pueden pisarse el registro
-const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir5";
+const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir7";
 const decidir = {
   veces: 0,
   sinSitio: [], // { donde, texto, libro, copia }: registros que no han cabido, ya cerrados con su cuenta, origen y versiones; mientras, esa clave tampoco se escribe
   despues: new Set(), // «Decidir más tarde», hasta que se vuelva a abrir la app o cambie lo que hay que decidir
   abierta: false,
   copiaNueva: "", // la copia entera que se está poniendo, hasta que conste escrita
+  sinCargar: "", // la cuenta cuya nube no se ha podido poner: «Sincronizar» lo vuelve a intentar
+  datosSinCargar: "", // lo que había entonces
 };
 
 // De quién es la copia de los datos que hay puesta: `id|cuenta|si`. Cambia cada vez que se pone otra entera (la de la nube, la recuperada o una restaurada), no al editarla. `no`: a medio escribir.
 const DECIDIR_COPIA = "pestana-copia";
 function decidirCopia() {
   const [id = "", usuario = "", entera = "si"] = (guardadoEnDisco(DECIDIR_COPIA) || "").split("|");
-  return { id, usuario, entera: entera === "si" };
+  return { id, usuario: usuario.trim(), entera: entera === "si" };
 }
-/** Se va a poner otra copia entera, de la cuenta de ahora. Preparada aparte se escribe junto con sus datos; si no, primero se anota que está a medias. */
+const DECIDIR_NO_CABE = "No cabe en este dispositivo. Sigues con los datos anteriores. Libera espacio y vuelve a intentarlo.";
+/**
+ * Se va a poner otra copia entera, de la cuenta de ahora. Preparada aparte se escribe junto con sus datos; si no, primero se anota que está a medias. Si ni eso cabe y hay algo por elegir,
+ * devuelve `false` y no se toca nada: después no se sabría de quién son los datos. Sin nada por elegir no hay qué mezclar: se quita la marca anterior y se sigue. Mide siempre lo mismo.
+ */
 function decidirCopiaNueva() {
-  const nueva = `${Date.now()}-${Math.random().toString().slice(2, 8)}|${remoteUser?.id || ""}`;
+  const nueva = `${Date.now()}-${Math.random().toString().slice(2, 8).padEnd(6, "0")}|${(remoteUser?.id || "").padEnd(36)}`;
   const aparte = globalThis.FinanceImportarAparte?.activa;
-  if (aparte) { aparte.storage.setItem(DECIDIR_COPIA, `${nueva}|si`); return; }
-  decidir.copiaNueva = nueva;
-  try { window.localStorage.setItem(DECIDIR_COPIA, `${nueva}|no`); } catch (error) {
+  if (aparte) { aparte.storage.setItem(DECIDIR_COPIA, `${nueva}|si`); return true; }
+  try {
+    window.localStorage.setItem(DECIDIR_COPIA, `${nueva}|no`);
+    decidir.copiaNueva = nueva;
+  } catch (error) {
     console.error(error);
-    try { window.localStorage.setItem(DECIDIR_COPIA, "||no"); } catch { /* no había ninguna anotada y no cabe */ }
+    if (decidir.sinSitio.length || Object.keys(window.localStorage).some((clave) => clave.startsWith(DECIDIR))) {
+      updateSyncUi(DECIDIR_NO_CABE, "warn");
+      if (qs("startupRecoveryDialog")?.open) qs("startupRecoverySummary").textContent = DECIDIR_NO_CABE;
+      return false;
+    }
+    window.localStorage.removeItem(DECIDIR_COPIA);
+    decidir.copiaNueva = "";
   }
+  return true;
 }
-/** ¿Consta ya escrita entera? Si algo no ha cabido, sigue a medias y se mira en el siguiente guardado. */
+const decidirDatosClave = () => window.FinanceCanonicalSupabaseStore?.inputsKey(appStatePayload()) || "";
+/** La nube de esta cuenta no se ha podido poner: los datos siguen siendo los de antes. Lo que la app haya anotado sola durante la carga sale de su bandeja; si alguien hubiera cambiado algo, ya se habría preguntado. */
+async function decidirSinCargar() {
+  decidir.sinCargar = remoteUser.id;
+  decidir.datosSinCargar = decidirDatosClave();
+  window.clearTimeout(remoteSaveTimer);
+  remoteSaveTimer = null;
+  remoteSaveQueue?.reset();
+  const id = durableOutboxId(), anotada = await ensureDurableOutbox().get(id);
+  if (anotada?.pestana === PESTANA_ID) await ensureDurableOutbox().remove(id, Infinity, anotada);
+}
+/** Lo que la app anota sola mientras tanto no es un cambio de esta cuenta: si se dejara en su bandeja, después se le ofrecerían como suyos los datos de la otra. */
+const decidirNadaSuyo = () => decidir.sinCargar === remoteUser?.id && decidir.datosSinCargar === decidirDatosClave();
+/** La que esta pestaña no ha acabado de escribir, si otra ha puesto después la suya: ya no es la que hay. `usuario`, solo si es de otra cuenta. */
+function decidirRelevada(usuario = false) {
+  if (!decidir.copiaNueva) return false;
+  const [id, mio] = decidir.copiaNueva.split("|"), puesta = decidirCopia();
+  return puesta.id !== id && (!usuario || puesta.usuario !== mio.trim());
+}
+/** ¿Consta ya escrita entera? Si algo no ha cabido, sigue a medias y se mira en el siguiente guardado. Solo se cierra la propia. */
 function decidirCopiaPuesta() {
   if (!decidir.copiaNueva || globalThis.FinanceImportarAparte?.activa || guardadosFallidos.size) return;
-  try { window.localStorage.setItem(DECIDIR_COPIA, `${decidir.copiaNueva}|si`); } catch (error) { console.error(error); return; }
+  if (!decidirRelevada()) {
+    try { window.localStorage.setItem(DECIDIR_COPIA, `${decidir.copiaNueva}|si`); } catch (error) { console.error(error); return; }
+  }
   decidir.copiaNueva = "";
   window.setTimeout(() => { globalThis.decidirAlDia?.(); decidirRevisar(); }, 300);
 }
@@ -64,6 +100,7 @@ function decidirRegistrar(nombre, antes, mio, nuevo, claves) {
 
 /** ¿Se puede escribir esta clave? No, mientras lo que pisaría de otra pestaña no conste en ningún sitio. Cada guardado lo vuelve a intentar, tal como se cerró: ni otra cuenta ni otro valor. */
 function decidirPuedeEscribir(clave) {
+  if (decidirRelevada(true)) return false; // lo que quedaba por escribir era de otra cuenta que la que hay puesta
   if (!decidir.sinSitio.length) return true;
   decidir.sinSitio = decidir.sinSitio.filter(({ donde, texto }) => {
     try { window.localStorage.setItem(donde, texto); return false; } catch (error) { console.error(error); return true; }

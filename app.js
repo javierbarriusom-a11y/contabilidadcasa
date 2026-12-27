@@ -1882,7 +1882,7 @@ function showStartupRecovery(record, authoritative, remoteUpdatedAt = "") {
 
 function applyRecoveryPayload(payload) {
   if (!payload) return;
-  decidirCopiaNueva(); applyPersistedPayload(payload);
+  applyPersistedPayload(payload);
   ensureCompleteFinancingSection();
   repairFinancingSectionFromReference();
   ensureVariableOperationalSection();
@@ -1892,7 +1892,7 @@ function applyRecoveryPayload(payload) {
 
 async function resumeStartupRecoverySync() {
   const context = startupRecoveryContext;
-  if (!context || await pestanaPreguntaVieja(context)) return;
+  if (!context || await pestanaPreguntaVieja(context) || !decidirCopiaNueva()) return;
   durableResumida = context.record;
   const elegida = context.assessment.kind === "conflict"; // «Quedarme con la de este dispositivo»: sobre la revisión que se ha enseñado, y con los cierres de mes de la nube
   applyRecoveryPayload(elegida ? window.FinanceRecoveryGuide.withCloudClosures(context.record.payload, context.authoritative.state) : context.record.payload);
@@ -1906,7 +1906,7 @@ async function resumeStartupRecoverySync() {
 
 async function continueStartupRecoveryLocal() {
   const context = startupRecoveryContext;
-  if (!context || await pestanaPreguntaVieja(context)) return;
+  if (!context || await pestanaPreguntaVieja(context) || !decidirCopiaNueva()) return;
   durableResumida = context.record;
   applyRecoveryPayload(context.record.payload);
   closeStartupRecovery();
@@ -1926,7 +1926,7 @@ function downloadStartupRecoveryLocal() {
 
 async function useRemoteStartupRecovery() {
   const context = startupRecoveryContext;
-  if (!context?.authoritative?.state || await pestanaPreguntaVieja(context)) return;
+  if (!context?.authoritative?.state || await pestanaPreguntaVieja(context) || !decidirCopiaNueva()) return;
   if (!remoteHeadKnown || remoteHeadSnapshotId === context.headAtOpen) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella (salvo que este equipo ya haya guardado encima)
   applyRecoveryPayload(context.authoritative.state);
   let retirada = await ensureDurableOutbox().remove(durableOutboxId(), Infinity, context.record); // la que se ha enseñado, no otra que haya llegado después
@@ -4070,7 +4070,7 @@ function ensureDurableOutbox() {
 }
 
 async function stageDurableRemoteSave(revision, payload = appStatePayload(), baseHeadSnapshotId = remoteHeadSnapshotId) {
-  if (!remoteUser) return null;
+  if (!remoteUser || decidirNadaSuyo()) return null;
   const marca = guardadoMarca();
   const puesta = await ensureDurableOutbox().put({
     id: durableOutboxId(),
@@ -4983,7 +4983,8 @@ async function loadRemoteStateOnce(desde = null) {
   }
 
   if (authoritative.state) {
-    decidirCopiaNueva(); applyPersistedPayload(authoritative.state); ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead);
+    if (!decidirCopiaNueva()) return decidirSinCargar();
+    applyPersistedPayload(authoritative.state); ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead);
     ensureCompleteFinancingSection();
     repairFinancingSectionFromReference();
     ensureVariableOperationalSection();
@@ -5026,7 +5027,8 @@ async function migrateLegacyRemoteState() {
     confirmLabel: "Crear versión normalizada",
   });
   if (!reason) return;
-  decidirCopiaNueva(); applyPersistedPayload(pendingLegacyMigrationState);
+  if (!decidirCopiaNueva()) return;
+  applyPersistedPayload(pendingLegacyMigrationState);
   refreshCanonicalSnapshot("explicit-legacy-migration");
   refreshCanonicalLedger("explicit-legacy-migration");
   remoteHeadKnown = true;
@@ -5040,10 +5042,10 @@ function loadRemoteState() {
   if (!supabaseClient || !remoteUser) return Promise.resolve();
   if (remoteLoadedUserId === remoteUser.id) return Promise.resolve();
   if (remoteLoadPromise) return remoteLoadPromise;
-  const loadingUserId = remoteUser.id;
+  const loadingUserId = remoteUser.id; decidir.sinCargar = "";
   remoteLoadPromise = loadRemoteStateOnce()
     .then((result) => {
-      if (remoteUser?.id === loadingUserId) remoteLoadedUserId = loadingUserId;
+      if (remoteUser?.id === loadingUserId && !decidir.sinCargar) remoteLoadedUserId = loadingUserId;
       return result;
     })
     .finally(() => {
@@ -5369,6 +5371,7 @@ async function persistRemotePayload(payload) {
 
 async function saveRemoteState(force = false) {
   if (!supabaseClient || !remoteUser) return;
+  if (decidir.sinCargar === remoteUser.id) { await readDurableRemoteSave(); return loadRemoteState(); } // antes de guardar nada, la nube que no cupo
   const queue = ensureRemoteSaveQueue();
   const revision = queue.request();
   await stageDurableRemoteSave(revision);
