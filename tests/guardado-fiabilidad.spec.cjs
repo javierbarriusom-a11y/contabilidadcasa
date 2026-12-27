@@ -1,5 +1,6 @@
 const { test, expect } = require("./helpers/navegador-resiliente.cjs");
 const { crearNube, compartir, iniciarSesion, listo, fila, anadir, quitar, enviar, ids, pendiente, vigente } = require("./helpers/nube-compartida.cjs");
+const { servidorQueSeApaga } = require("./helpers/servidor-que-se-apaga.cjs");
 
 // 26/12/2026 · Auditoría de la fiabilidad del guardado (P1 de Codex, #854; matriz en docs/GUARDADO_FIABILIDAD_2026-12-26.md). Datos FICTICIOS y nube simulada.
 // «Se cumple»: lo que ya funciona y no debe romperse. «DEFECTO»: describe lo que pasa hoy, no lo aprueba; al corregirlo, esa prueba tiene que cambiar.
@@ -98,7 +99,7 @@ test.describe("Se cumple", () => {
     expect([await ids(page), await enDisco(page)]).toEqual([["comun", "solo-local"], ["comun", "solo-local"]]);
   });
 
-  test("la copia descargada con el aviso puesto se restaura sin red en un perfil limpio: mismas partidas, almacenes y céntimos, sin decir que está en la nube", async ({ page, browser }) => {
+  test("la copia descargada con el aviso puesto se restaura sin red en un perfil limpio: mismas partidas, almacenes y céntimos, sin decir que está en la nube", { tag: "@safari" }, async ({ page, browser }) => {
     test.setTimeout(120000);
     await abrir(page);
     await page.evaluate(() => { expenseActuals = { "2026-11": { ficticia: 111.11 } }; saveLocalSnapshot(); storageSet(storageKey("deuda-ofertas"), '[{"id":"ficticia","importe":1000.01}]'); });
@@ -110,16 +111,22 @@ test.describe("Se cumple", () => {
     const ruta = await (await descarga).path();
     const copia = JSON.parse(require("node:fs").readFileSync(ruta, "utf8")).payload;
 
-    const limpio = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+    // Un corte de verdad: esta copia de la app la sirve un servidor propio que se apaga. `setOffline` no vale en WebKit: allí falla hasta leer un texto en memoria (NotReadableError).
+    const servidor = await servidorQueSeApaga(test.info().project.use.baseURL);
+    const limpio = await browser.newContext({ baseURL: servidor.url });
     const otra = await limpio.newPage();
     await abrir(otra);
-    await limpio.setOffline(true);
+    const simulado = test.info().project.use.browserName === "webkit" ? null : limpio; // en Chromium, además, la app se sabe sin conexión (`navigator.onLine`)
+    await servidor.apagar();
+    await simulado?.setOffline(true);
+    expect(await otra.evaluate(() => fetch("version.json", { cache: "no-store" }).then(() => "hay red", () => "sin red"))).toBe("sin red");
     await otra.evaluate(() => { location.hash = "#ajustes"; });
     await otra.setInputFiles("#stateBackupFile", ruta);
     await otra.waitForFunction(() => !qs("confirmStateRestore").hidden);
     await otra.evaluate(() => confirmStateRestore());
     await expect(otra.locator("#syncBadge"), "una copia válida no es estar en la nube").toHaveText("Local");
-    await limpio.setOffline(false);
+    await servidor.encender();
+    await simulado?.setOffline(false);
     await reabrir(otra);
     const queda = await otra.evaluate(() => appStatePayload());
     // Lo que se recalcula al abrir lleva su hora; las hipótesis de la previsión y la foto del mes también se rehacen.
@@ -130,6 +137,7 @@ test.describe("Se cumple", () => {
     expect(ajustes(queda.scenarioSettings), "abrir Ajustes añade valores vacíos; lo de la copia sigue igual").toMatchObject(ajustes(copia.scenarioSettings));
     expect(queda.customPlanningRows.map((r) => [r.id, r.plannedValue])).toEqual([["cabe", 1234.56], ["no-cupo", 0.07]]);
     await limpio.close();
+    await servidor.apagar();
   });
 
   test("un almacén aparte que otra pestaña cambia mientras esta carga la nube no vuelve al valor de la nube", async ({ page, context }) => {
