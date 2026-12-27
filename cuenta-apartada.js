@@ -210,7 +210,18 @@
       if (diarios.length > 1 || (diario && pendiente.op && diario.op !== pendiente.op)) throw new NoCambiado("incoherente", false);
       if (diario?.fase === "apartado") return completar(diario);
       if (diario && diario.fase !== "apartando") throw new NoCambiado("incoherente", false);
-      if (!diario && pendiente.a && dueno() === pendiente.a) return terminar(pendiente.a); // solo faltaba quitar la marca
+      // Aún sin apartar, o ya terminado. Lo que haya guardado con el identificador de esta operación tiene que ser suyo: si no, ni se quita ni se escribe encima.
+      const op = diario?.op || pendiente.op;
+      let copia;
+      try { copia = op ? await almacen.leer("apartados", op) : undefined; } catch (causa) { throw new NoCambiado("comprobar", false, causa); }
+      if (!diario && pendiente.a && dueno() === pendiente.a) { // solo faltaba quitar la marca
+        if (!copiaValida(copia, op, pendiente.de)) throw new NoCambiado("incoherente", false);
+        return terminar(pendiente.a);
+      }
+      // La copia provisional se escribe a la vez que el diario: o están las dos, o ninguna. La cuenta que entra sí puede variar: si vuelve otra, se anota primero en la marca.
+      const provisional = copia && copia.id === op && copia.titular === diario?.de && copia.comprobado === false && !copia.repuesto && copia.tardias?.length === 0;
+      const cuadra = diario ? provisional && diario.id === op && (!pendiente.op || pendiente.de === diario.de) : !copia;
+      if (!cuadra) throw new NoCambiado("incoherente", false);
       // Lo de antes sigue en su sitio, sin tocar.
       const de = diario ? diario.de : pendiente.op ? pendiente.de : dueno();
       if (dueno() !== de && !(dueno() === DESCONOCIDO && de === duenoAnterior())) throw new NoCambiado("incoherente", false);
@@ -222,7 +233,7 @@
         } catch (causa) { throw new NoCambiado("anotar", false, causa); }
         return terminar(de);
       }
-      const cambio = { op: diario?.op || pendiente.op || nuevaId(), de, a };
+      const cambio = { op: op || nuevaId(), de, a };
       try { poner(CAMBIO_EN_CURSO, JSON.stringify(cambio)); if (de && !dueno()) poner(DUENO_DEL_DISPOSITIVO, de); } catch (causa) { throw new NoCambiado("marca", false, causa); }
       return completar(await apartar(cambio));
     }
