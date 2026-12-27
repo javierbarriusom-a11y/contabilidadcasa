@@ -134,6 +134,19 @@ test("hydrateWhenIdle espera una escritura en curso en vez de lanzar (bug del 25
   assert.deepEqual(writes, [1]);
 });
 
+test("hydrateWhenIdle no repone nada si la cola se vació mientras esperaba (cambio de sesión, 27/12/2026)", async () => {
+  const write = deferred();
+  const avisos = [];
+  const queue = createRemoteSaveQueue({ write: () => write.promise, onChange: (s) => avisos.push(s.requestedRevision) });
+  queue.request({ immediate: true });
+  const hydrating = queue.hydrateWhenIdle({ requestedRevision: 9, persistedRevision: 0, lastError: new Error("de la otra") });
+  queue.reset();
+  write.resolve();
+  const state = await hydrating;
+  assert.deepEqual([state.requestedRevision, state.pending, state.lastError], [0, false, null]);
+  assert.equal(avisos.includes(9), false);
+});
+
 test("hydrateWhenIdle hidrata al momento si no hay ninguna escritura en curso", async () => {
   const queue = createRemoteSaveQueue({ write: async () => {} });
   const state = await queue.hydrateWhenIdle({ requestedRevision: 4, persistedRevision: 0 });

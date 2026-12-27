@@ -1897,8 +1897,8 @@ async function resumeStartupRecoverySync() {
   durableResumida = context.record;
   const elegida = context.assessment.kind === "conflict"; // «Quedarme con la de este dispositivo»: sobre la revisión que se ha enseñado, y con los cierres de mes de la nube
   applyRecoveryPayload(elegida ? window.FinanceRecoveryGuide.withCloudClosures(context.record.payload, context.authoritative.state) : context.record.payload);
-  const revision = Math.max(1, Number(context.record.revision || 1), ensureRemoteSaveQueue().snapshot().requestedRevision); // incluye lo que se haya guardado solo con la pregunta a la vista
-  await ensureRemoteSaveQueue().hydrateWhenIdle({ requestedRevision: revision, persistedRevision: 0 });
+  const sesion = decidirContexto(), revision = Math.max(1, Number(context.record.revision || 1), ensureRemoteSaveQueue().snapshot().requestedRevision); // incluye lo que se haya guardado solo con la pregunta a la vista
+  await ensureRemoteSaveQueue().hydrateWhenIdle({ requestedRevision: revision, persistedRevision: 0 }); if (decidirContexto() !== sesion) return;
   if (elegida) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // después de vaciar la cola: un solo guardado
   closeStartupRecovery();
   updateSyncUi("Reanudando los cambios locales pendientes...", "local");
@@ -1930,15 +1930,14 @@ async function useRemoteStartupRecovery() {
   if (!context?.authoritative?.state || await pestanaPreguntaVieja(context) || !decidirCopiaNueva()) return;
   if (!remoteHeadKnown || remoteHeadSnapshotId === context.headAtOpen) ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = context.authoritative.cloudHead); // elegida la nube, se parte de ella (salvo que este equipo ya haya guardado encima)
   applyRecoveryPayload(context.authoritative.state);
-  let retirada = await ensureDurableOutbox().remove(durableOutboxId(), Infinity, context.record); // la que se ha enseñado, no otra que haya llegado después
-  const propia = retirada === "fallo" ? null : await ensureDurableOutbox().get(durableOutboxId());
-  if (propia?.pestana === PESTANA_ID) retirada = await ensureDurableOutbox().remove(durableOutboxId(), Infinity, propia);
+  const { vigente, retirada, editado } = await pestanaRetirarDescartado(context); // la que se ha enseñado, no otra que haya llegado después
+  if (!vigente) return;
   durableResumeRecord = durableResumida = null;
   e8RemoteHistory = { snapshots: [], syncEvents: [] };
-  remoteSaveQueue?.reset();
+  if (!editado) remoteSaveQueue?.reset();
   closeStartupRecovery(); globalThis.fotoMesTomar?.(); // la foto del mes, de lo que se ha elegido
   if (retirada === "fallo") { durableOutboxWarning = BANDEJA_SIN_RETIRAR; avisarBandejaSinLimpiar(); return; } // sigue pendiente: al reabrir se vuelve a preguntar
-  updateSyncUi("Versión de la nube cargada. La cola local anterior se retiró tras tu confirmación.", "cloud");
+  if (!editado) updateSyncUi("Versión de la nube cargada. La cola local anterior se retiró tras tu confirmación.", "cloud");
 }
 
 async function handleStateBackupSelection(event) {
@@ -4073,7 +4072,7 @@ function ensureDurableOutbox() {
 async function stageDurableRemoteSave(revision, payload = appStatePayload(), baseHeadSnapshotId = remoteHeadSnapshotId) {
   if (!remoteUser) return null;
   const marca = guardadoMarca();
-  const puesta = await ensureDurableOutbox().put({
+  const puesta = await (pestana.anotada = ensureDurableOutbox().put({
     id: durableOutboxId(),
     userId: remoteUser.id,
     sourceKey: sourceStateKey(),
@@ -4085,7 +4084,7 @@ async function stageDurableRemoteSave(revision, payload = appStatePayload(), bas
     retoma: durableResumida,
     propio: guardadosFallidos.size > 0 || pestana.propias.size > 0,
     choque: pestana.choque,
-  });
+  }));
   if (marca === guardadoMarca()) { sinSitio.sinBandeja = ["cola", "aparte"].includes(puesta.persistido) ? "" : marca; guardadoDecir(); }
   return puesta;
 }
@@ -4097,7 +4096,7 @@ function avisarBandejaSinLimpiar() {
 
 async function clearDurableRemoteSave(revision, payload) {
   if (!remoteUser) return;
-  const outbox = ensureDurableOutbox();
+  const outbox = ensureDurableOutbox(), sesion = decidirContexto(), cabeza = remoteHeadSnapshotId ?? null; // de quien publicó: si cambia la sesión, se retira lo suyo sin tocar lo de la nueva
   const id = durableOutboxId();
   let limpia = await outbox.removeAside(id, PESTANA_ID, revision);
   let vuelta = 0;
@@ -4110,19 +4109,19 @@ async function clearDurableRemoteSave(revision, payload) {
       break;
     }
     if (Number(current.revision || 0) > Number(revision)) { // un cambio posterior: sigue pendiente, a partir de lo publicado
-      const puesta = await outbox.rebase(id, current, remoteHeadSnapshotId ?? null);
+      const puesta = await outbox.rebase(id, current, cabeza);
       if (puesta === "fallo") throw new Error(BANDEJA_SIN_RETIRAR);
-      if (puesta) { durableResumeRecord = durableResumida = puesta; return; }
+      if (puesta) { if (decidirContexto() === sesion) durableResumeRecord = durableResumida = puesta; return; }
     } else if (await outbox.remove(id, revision, current) === "fallo") throw new Error(BANDEJA_SIN_RETIRAR);
   }
   if (!limpia || vuelta === 5) throw new Error(BANDEJA_SIN_RETIRAR);
-  durableResumeRecord = durableResumida = null;
+  if (decidirContexto() === sesion) durableResumeRecord = durableResumida = null;
 }
 
 async function readDurableRemoteSave() {
-  if (!remoteUser) return null;
-  durableResumeRecord = await ensureDurableOutbox().get(durableOutboxId());
-  return durableResumeRecord;
+  if (!remoteUser) return null; const sesion = decidirContexto();
+  const registro = await ensureDurableOutbox().get(durableOutboxId());
+  return decidirContexto() === sesion ? (durableResumeRecord = registro) : null;
 }
 
 function remoteSaveStatusChanged(queueState) {
@@ -4877,7 +4876,7 @@ async function pendienteYaEnLaNube({ state: enLaNube, cloudHead }) {
 }
 
 async function loadRemoteStateOnce(desde = null) {
-  if (!supabaseClient || !remoteUser) return;
+  if (!supabaseClient || !remoteUser) return; const sesion = decidirContexto(), caducada = () => decidirContexto() !== sesion; // lo que pidió una sesión que ya no es la de ahora no se aplica
   pestanaPonerseAlDia(); pestanaCabeceraVista();
   updateSyncUi("Cargando datos guardados en Supabase...", "cloud");
   const normalizedStore = window.FinanceCanonicalSupabaseStore;
@@ -4921,8 +4920,8 @@ async function loadRemoteStateOnce(desde = null) {
   const normalizedError = [headResult.error, snapshotsResult.error, closuresResult.error, activeSnapshotResult.error]
     .find((error) => error && !normalizedStore?.isMissingSchemaError(error));
   const cabecera = window.FinanceRecoveryGuide.headAfterLoad({ pendingRecord: durableResumeRecord, known: Boolean(normalizedStore && !headResult.error), snapshotId: headResult.data?.snapshot_id });
-  remoteHeadKnown = false; remoteHeadSnapshotId = cabecera.now.snapshotId; // mientras se carga no se envía nada; solo se parte de una revisión ya aplicada (recovery-guide.js)
-  remoteHeadSettled = cabecera.cloud.known ? await normalizedStore.loadSettledHead(supabaseClient, headResult.data, activeSnapshotResult.data) : null;
+  if (caducada()) return; remoteHeadKnown = false; remoteHeadSnapshotId = cabecera.now.snapshotId; // mientras se carga no se envía nada; solo se parte de una revisión ya aplicada (recovery-guide.js)
+  const asentada = cabecera.cloud.known ? await normalizedStore.loadSettledHead(supabaseClient, headResult.data, activeSnapshotResult.data) : null; if (caducada()) return; remoteHeadSettled = asentada;
   const authoritative = normalizedStore
     ? normalizedStore.selectAuthoritativeState({
         head: headResult.error ? null : headResult.data,
@@ -4955,7 +4954,7 @@ async function loadRemoteStateOnce(desde = null) {
   }
 
   // Otra pestaña ha cambiado algo mientras llegaba la nube: esta respuesta puede ser vieja. Se vuelve a pedir, sin olvidar lo que se haya cambiado aquí.
-  if (pestanaPonerseAlDia() || pestana.novedades !== pestanaAntes.novedades) { await readDurableRemoteSave(); return loadRemoteStateOnce(pestana.cambios === pestanaAntes.cambios ? null : alEmpezar); }
+  if (pestanaPonerseAlDia() || pestana.novedades !== pestanaAntes.novedades) { await readDurableRemoteSave(); return caducada() ? undefined : loadRemoteStateOnce(pestana.cambios === pestanaAntes.cambios ? null : alEmpezar); }
 
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
@@ -4965,18 +4964,18 @@ async function loadRemoteStateOnce(desde = null) {
       ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead); restoreBackupLocalStores(normalizedStore.automaticStores(authoritative.state)); return queueRemoteSave();
     }
     if (!durableResumeRecord) cabecera.conflict = true;
-    if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) { durableResumida = durableResumeRecord; durableResumeRecord = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId); }
+    if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) { durableResumida = durableResumeRecord; const guardada = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId); if (caducada()) return; durableResumeRecord = guardada; }
   }
-  if (await pendienteYaEnLaNube(authoritative) && await readDurableRemoteSave()) return loadRemoteStateOnce(alEmpezar); // había otra detrás
+  const retirada = await pendienteYaEnLaNube(authoritative); if (caducada()) return; const detras = retirada && await readDurableRemoteSave(); if (caducada()) return; if (detras) return loadRemoteStateOnce(alEmpezar); // había otra detrás
   if (durableResumeRecord) {
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
     if (cabecera.conflict) {
       const conflict = Object.assign(new Error("Otra sesión publicó cambios desde la última copia local."), {
         code: "REMOTE_WRITE_CONFLICT", retryable: false });
-      await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0, lastError: conflict });
+      await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0, lastError: conflict }); if (caducada()) return;
       updateSyncUi("Hay cambios locales pendientes y la nube contiene otra revisión. La copia local sigue activa; revisa el conflicto antes de sincronizar.", "warn");
     } else {
-      await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0 }); ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = cabecera.now);
+      await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0 }); if (caducada()) return; ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = cabecera.now);
       updateSyncUi("Hay cambios locales pendientes de la sesión anterior. Elige cómo recuperarlos.", "local");
     }
     showStartupRecovery(durableResumeRecord, authoritative, authoritativeUpdatedAt);
@@ -5044,13 +5043,13 @@ function loadRemoteState() {
   if (remoteLoadedUserId === remoteUser.id) return Promise.resolve();
   if (remoteLoadPromise) return remoteLoadPromise;
   const loadingUserId = remoteUser.id; decidir.sinCargar = "";
-  remoteLoadPromise = loadRemoteStateOnce()
+  const carga = remoteLoadPromise = loadRemoteStateOnce()
     .then((result) => {
-      if (remoteUser?.id === loadingUserId && !decidir.sinCargar) remoteLoadedUserId = loadingUserId;
+      if (remoteLoadPromise === carga && remoteUser?.id === loadingUserId && !decidir.sinCargar) remoteLoadedUserId = loadingUserId;
       return result;
     })
     .finally(() => {
-      remoteLoadPromise = null;
+      if (remoteLoadPromise === carga) remoteLoadPromise = null;
     });
   return remoteLoadPromise;
 }
@@ -5460,7 +5459,7 @@ async function setupSupabaseSync() {
 
   supabaseClient.auth.onAuthStateChange(async (_event, session) => {
     const previousUserId = remoteUser?.id || null, pendiente = Boolean(previousUserId && (durableResumeRecord || remoteSaveQueue?.snapshot().pending));
-    decidirSesionAnterior(previousUserId); remoteUser = session?.user || null; if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
+    decidirSesionAnterior(previousUserId); remoteUser = session?.user || null; guardadoMarca(); if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
     if (!remoteUser || (previousUserId && previousUserId !== remoteUser.id)) {
       remoteSaveQueue?.reset();
       remoteSaveQueue = null;

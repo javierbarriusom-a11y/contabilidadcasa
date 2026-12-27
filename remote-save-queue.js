@@ -166,8 +166,9 @@
     // deja running en false antes de resolver, así que al volver de este await no hace falta
     // comprobarlo — y nada más puede colarse entre el await y la llamada síncrona que sigue.
     async function hydrateWhenIdle(state = {}) {
+      const mia = generacion;
       await drain();
-      return hydrate(state);
+      return mia === generacion ? hydrate(state) : snapshot(); // vaciada mientras esperaba: lo que se iba a poner ya no vale
     }
 
     return { request, flush, snapshot, reset, hydrate, hydrateWhenIdle, acknowledge };

@@ -50,6 +50,7 @@ const pestana = {
   choque: false, // esta pestaña ha pisado algo que no había leído: no puede dar por suya la revisión de la otra
   propias: new Set(), // lo que ha cambiado esta y aún no está en la nube
   cambios: 0, // cuántas veces ha cambiado algo esta pestaña
+  anotada: null, // lo último que esta pestaña ha mandado a la bandeja (la promesa de su escritura)
   novedades: 0, // cuántas veces se ha puesto al día
   publicando: false, // hay una escritura en la nube ya preparada: la revisión de la que parte no se mueve
   esperaTurno: 15000,
@@ -441,16 +442,33 @@ function pestanaCabeceraPuesta(texto) {
 }
 
 /** Con qué se abrió la pregunta de recuperación. Si otra pestaña cambia o publica algo con ella a la vista, lo que enseña ya no vale. */
-const pestanaPregunta = () => ({ datos: nubeSinSesionClave(), cabecera: guardadoEnDisco(PESTANA_CABECERA) });
+const pestanaPregunta = () => ({ datos: nubeSinSesionClave(), cabecera: guardadoEnDisco(PESTANA_CABECERA), sesion: decidirContexto() });
 async function pestanaPreguntaVieja(context) {
   pestanaPonerseAlDia();
   const ahora = pestanaPregunta();
-  if (ahora.datos === context.datos && ahora.cabecera === context.cabecera) return false;
+  if (ahora.datos === context.datos && ahora.cabecera === context.cabecera && ahora.sesion === context.sesion) return false;
   closeStartupRecovery();
   remoteLoadedUserId = null;
   await readDurableRemoteSave();
   await loadRemoteState(); // con lo de ahora: si sigue habiendo algo que decidir, se vuelve a preguntar
   return true;
+}
+
+/**
+ * Elegida la nube, ya puesta: retira de la bandeja lo que se ha enseñado y lo último que esta pestaña haya anotado hasta ahora, cada uno por el identificador de su escritura. Lo que se anote
+ * después se queda, aunque sea de esta pestaña y vuelva al mismo valor. `vigente: false`: la sesión ha cambiado mientras tanto y no se sigue. `editado`: hay algo posterior, que sube como cualquier otro cambio.
+ */
+async function pestanaRetirarDescartado(context) {
+  const bandeja = ensureDurableOutbox(), id = durableOutboxId(), sesion = decidirContexto(), puesta = nubeSinSesionClave(), anotada = pestana.anotada;
+  const vigente = () => decidirContexto() === sesion;
+  let retirada = await bandeja.remove(id, Infinity, context.record);
+  if (!vigente()) return { vigente: false };
+  const mia = await Promise.resolve(anotada).catch(() => null);
+  if (!vigente()) return { vigente: false };
+  const queda = retirada === "fallo" ? null : await bandeja.get(id);
+  if (!vigente()) return { vigente: false };
+  if (queda && mia && window.FinanceDurableOutbox.same(queda, mia)) retirada = await bandeja.remove(id, Infinity, mia);
+  return { vigente: vigente(), retirada, editado: pestana.anotada !== anotada || nubeSinSesionClave() !== puesta };
 }
 
 /** Un estado puesto a propósito ya está guardado. `nube`: además es el de la nube, así que aquí no queda nada propio por subir. */
