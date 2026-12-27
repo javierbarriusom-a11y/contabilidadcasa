@@ -98,6 +98,9 @@ Dos pestañas cambian el mismo elemento sin haberse leído. Reglas fijadas por C
 - **Cuentas.** El registro se cierra con su cuenta, su origen y sus dos versiones en el momento del conflicto, y así se guarda aunque el sitio llegue con otra cuenta abierta. Otra cuenta en el mismo dispositivo no ve ni
   el contenido ni los botones, pero tampoco sube nada mientras el valor provisional siga en los datos compartidos. Deja de estar retenida al cargar su propia copia entera. Al salir o cambiar de cuenta, la pregunta se
   quita de la pantalla; una elección empezada antes no se escribe, aunque se vuelva a entrar con la misma.
+- **De quién es la copia puesta** (`pestana-copia`). Cada vez que se pone otra copia entera (la de la nube, la recuperada o una restaurada) se anota su cuenta; editarla no la cambia. Un registro solo se pregunta si la copia es
+  la misma en la que se hizo u otra de su cuenta. Si no, queda en suspenso: no se pregunta, no se compara con lo que hay puesto y su cuenta no sube nada hasta recuperar su copia. Volver a entrar no basta. Mientras una
+  copia está a medio escribir, todo queda en suspenso.
 - **Límites.** Un conflicto hecho sin sesión se enseña a quien use el dispositivo. La hora solo se conoce para la pestaña que detecta el conflicto; la de la otra no se inventa.
 
 ### G4: restaurar es todo o nada

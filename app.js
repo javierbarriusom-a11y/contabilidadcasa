@@ -1882,7 +1882,7 @@ function showStartupRecovery(record, authoritative, remoteUpdatedAt = "") {
 
 function applyRecoveryPayload(payload) {
   if (!payload) return;
-  applyPersistedPayload(payload);
+  decidirCopiaNueva(); applyPersistedPayload(payload);
   ensureCompleteFinancingSection();
   repairFinancingSectionFromReference();
   ensureVariableOperationalSection();
@@ -2053,7 +2053,7 @@ const RESTAURAR_TAMBIEN = {
 
 /** Pone un estado entero en la app y en el dispositivo. Se ejecuta sobre copias: o cabe todo o no cambia nada. */
 function restaurarEstado(payload) {
-  applyPersistedPayload(structuredClone(payload));
+  decidirCopiaNueva(); applyPersistedPayload(structuredClone(payload));
   ensureCompleteFinancingSection();
   repairFinancingSectionFromReference();
   ensureVariableOperationalSection();
@@ -4983,7 +4983,7 @@ async function loadRemoteStateOnce(desde = null) {
   }
 
   if (authoritative.state) {
-    applyPersistedPayload(authoritative.state); ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead);
+    decidirCopiaNueva(); applyPersistedPayload(authoritative.state); ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = authoritative.cloudHead);
     ensureCompleteFinancingSection();
     repairFinancingSectionFromReference();
     ensureVariableOperationalSection();
@@ -5026,7 +5026,7 @@ async function migrateLegacyRemoteState() {
     confirmLabel: "Crear versión normalizada",
   });
   if (!reason) return;
-  applyPersistedPayload(pendingLegacyMigrationState);
+  decidirCopiaNueva(); applyPersistedPayload(pendingLegacyMigrationState);
   refreshCanonicalSnapshot("explicit-legacy-migration");
   refreshCanonicalLedger("explicit-legacy-migration");
   remoteHeadKnown = true;

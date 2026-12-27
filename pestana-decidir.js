@@ -4,13 +4,39 @@
 // Mientras quede algo sin decidir no se sube nada a la nube, tampoco con otra cuenta en el mismo dispositivo. Solo lo que se junta elemento a elemento (PESTANA_JUNTABLES): saldos, deuda, cierres y presupuestos son G2-c.
 
 const DECIDIR = "pestana-decidir:"; // + dueño + operación. Una clave por operación: dos pestañas no pueden pisarse el registro
-const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir4";
+const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir5";
 const decidir = {
   veces: 0,
-  sinSitio: [], // { donde, texto, libro }: registros que no han cabido, ya cerrados con su cuenta, origen y versiones; mientras, esa clave tampoco se escribe
+  sinSitio: [], // { donde, texto, libro, copia }: registros que no han cabido, ya cerrados con su cuenta, origen y versiones; mientras, esa clave tampoco se escribe
   despues: new Set(), // «Decidir más tarde», hasta que se vuelva a abrir la app o cambie lo que hay que decidir
   abierta: false,
+  copiaNueva: "", // la copia entera que se está poniendo, hasta que conste escrita
 };
+
+// De quién es la copia de los datos que hay puesta: `id|cuenta|si`. Cambia cada vez que se pone otra entera (la de la nube, la recuperada o una restaurada), no al editarla. `no`: a medio escribir.
+const DECIDIR_COPIA = "pestana-copia";
+function decidirCopia() {
+  const [id = "", usuario = "", entera = "si"] = (guardadoEnDisco(DECIDIR_COPIA) || "").split("|");
+  return { id, usuario, entera: entera === "si" };
+}
+/** Se va a poner otra copia entera, de la cuenta de ahora. Preparada aparte se escribe junto con sus datos; si no, primero se anota que está a medias. */
+function decidirCopiaNueva() {
+  const nueva = `${Date.now()}-${Math.random().toString().slice(2, 8)}|${remoteUser?.id || ""}`;
+  const aparte = globalThis.FinanceImportarAparte?.activa;
+  if (aparte) { aparte.storage.setItem(DECIDIR_COPIA, `${nueva}|si`); return; }
+  decidir.copiaNueva = nueva;
+  try { window.localStorage.setItem(DECIDIR_COPIA, `${nueva}|no`); } catch (error) {
+    console.error(error);
+    try { window.localStorage.setItem(DECIDIR_COPIA, "||no"); } catch { /* no había ninguna anotada y no cabe */ }
+  }
+}
+/** ¿Consta ya escrita entera? Si algo no ha cabido, sigue a medias y se mira en el siguiente guardado. */
+function decidirCopiaPuesta() {
+  if (!decidir.copiaNueva || globalThis.FinanceImportarAparte?.activa || guardadosFallidos.size) return;
+  try { window.localStorage.setItem(DECIDIR_COPIA, `${decidir.copiaNueva}|si`); } catch (error) { console.error(error); return; }
+  decidir.copiaNueva = "";
+  window.setTimeout(() => { globalThis.decidirAlDia?.(); decidirRevisar(); }, 300);
+}
 const decidirNorma = (item) => (item === null || item === undefined ? "" : pestanaNorma("elemento", { valor: item }));
 const decidirPrefijo = (usuario) => `${DECIDIR}${usuario || ""}:${sourceStateKey()}:`;
 
@@ -27,11 +53,11 @@ function decidirGruposDe(nombre, antes, mio, nuevo, claves) {
 
 /** Cierra el registro de cada elemento con las dos versiones y de quién son, y lo guarda antes de que lo de aquí se escriba encima de lo de la otra. */
 function decidirRegistrar(nombre, antes, mio, nuevo, claves) {
-  const libro = pestanaClaveDe(nombre);
+  const libro = pestanaClaveDe(nombre), copia = decidirCopia().id;
   decidirGruposDe(nombre, antes, mio, nuevo, claves).forEach(({ serie, clave, valores }) => {
     decidir.veces += 1;
     const versiones = [{ valores: valores[0], pestana: PESTANA_ID, cuando: new Date().toISOString() }, { valores: valores[1], pestana: "", cuando: "" }];
-    decidir.sinSitio.push({ donde: `${decidirPrefijo(remoteUser?.id)}${PESTANA_ID}.${decidir.veces}`, texto: JSON.stringify({ v: 1, almacen: nombre, libro, serie, clave, versiones }), libro });
+    decidir.sinSitio.push({ donde: `${decidirPrefijo(remoteUser?.id)}${PESTANA_ID}.${decidir.veces}`, texto: JSON.stringify({ v: 1, almacen: nombre, libro, copia, serie, clave, versiones }), libro, copia });
   });
   decidirPuedeEscribir(libro);
 }
@@ -52,32 +78,29 @@ const decidirTodos = () => Object.keys(window.localStorage).filter((clave) => cl
 
 /** Los de esta cuenta y los que se hicieron sin sesión. Los de otra cuenta no se leen para preguntar. */
 const decidirEsPropio = ({ donde }) => [decidirPrefijo(remoteUser?.id), decidirPrefijo("")].some((prefijo) => donde.startsWith(prefijo));
-const decidirRegistros = () => decidirTodos().filter(decidirEsPropio);
+/** ¿Habla de la copia que hay puesta? Lo es si no se ha cambiado desde entonces o si es otra de la misma cuenta. Con la de otra, queda en suspenso: ni se pregunta ni se compara. */
+function decidirVigente({ donde, copia = "" }, puesta = decidirCopia()) {
+  return puesta.entera && (copia === puesta.id || (puesta.usuario !== "" && donde.startsWith(decidirPrefijo(puesta.usuario))));
+}
+const decidirRegistros = () => decidirTodos().filter((r) => decidirEsPropio(r) && decidirVigente(r));
 
 /**
- * Por qué no se puede subir: `propia`, `ajena` (la dejó otra cuenta y su valor provisional sigue en los datos del dispositivo) o nada.
- * Una ajena deja de contar cuando los datos se sustituyen enteros por otros (`decidirDatosSustituidos`).
+ * Por qué no se puede subir: `propia`, `ajena` (la dejó otra cuenta y su valor provisional sigue en los datos del dispositivo), `suspendida` (es de esta cuenta, pero la copia
+ * puesta es de otra o está a medio escribir) o nada.
  */
 function decidirBloqueo() {
-  const abiertos = [...decidirTodos(), ...decidir.sinSitio];
-  if (abiertos.some(decidirEsPropio)) return "propia";
-  return abiertos.some((r) => !r.fuera) ? "ajena" : "";
+  const abiertos = [...decidirTodos(), ...decidir.sinSitio], puesta = decidirCopia();
+  const vigentes = abiertos.filter((r) => decidirVigente(r, puesta));
+  if (vigentes.some(decidirEsPropio)) return "propia";
+  if (vigentes.length) return "ajena";
+  const deEstaCuenta = remoteUser && abiertos.some(({ donde }) => donde.startsWith(decidirPrefijo(remoteUser.id)));
+  return deEstaCuenta || (abiertos.length && !puesta.entera) ? "suspendida" : "";
 }
 const DECIDIR_MENSAJES = {
   propia: "Has cambiado lo mismo en dos pestañas. Hasta que elijas una versión no se guarda nada en la nube: pulsa «Sincronizar» para elegir. Tu versión local está a salvo.",
   ajena: "En este dispositivo hay una elección pendiente de otra cuenta. Hasta que se resuelva entrando con ella, no se guarda nada en la nube. Tu versión local está a salvo.",
+  suspendida: "Tienes una elección pendiente, pero los datos de este dispositivo no son los de tu copia. Hasta que la recuperes, no se guarda nada en la nube. Tu versión local está a salvo.",
 };
-
-/** Anota en los registros si el valor provisional sigue en los datos. Si no se puede anotar, se queda bloqueado. */
-function decidirAnotarFuera(cuales, fuera) {
-  cuales.filter((r) => Boolean(r.fuera) !== fuera).forEach(({ donde }) => {
-    try { window.localStorage.setItem(donde, JSON.stringify({ ...JSON.parse(guardadoEnDisco(donde)), fuera })); } catch (error) { console.error(error); }
-  });
-}
-/** Se ha puesto otra copia entera (la de la nube o una restaurada) y ya consta escrita. */
-function decidirDatosSustituidos() {
-  if (!guardadosFallidos.size && !decidir.sinSitio.length) decidirAnotarFuera(decidirTodos(), true);
-}
 
 /** Cuenta, origen y sesión de ahora: salir y volver a entrar con la misma ya es otro. */
 function decidirContexto() {
@@ -87,7 +110,6 @@ function decidirContexto() {
 /** Ha cambiado la cuenta o el origen: lo que se estuviera preguntando se quita de la pantalla en el momento. */
 function decidirOtroContexto() {
   globalThis.decidirOcultar?.();
-  if (remoteUser) decidirAnotarFuera(decidirRegistros(), false); // quien lo dejó ha vuelto y puede volver a poner su versión
   window.setTimeout(decidirRevisar, 300);
 }
 
@@ -100,7 +122,7 @@ const decidirIguales = (x, y) => Object.keys({ ...x, ...y }).every((clave) => de
 
 /** Una pregunta por elemento, con todas sus versiones distintas. Si lo de ahora no es ninguna (se ha cambiado después), también se enseña. */
 function decidirPreguntas() {
-  const contexto = decidirContexto();
+  const contexto = decidirContexto(), copia = decidirCopia().id;
   const preguntas = new Map();
   decidirRegistros().forEach((registro) => {
     const id = JSON.stringify([registro.almacen, registro.serie || "", registro.clave || ""]);
@@ -112,7 +134,7 @@ function decidirPreguntas() {
   return [...preguntas.values()].map((pregunta) => {
     const ahora = decidirAhora(pregunta);
     if (ahora && !pregunta.versiones.some((v) => decidirIguales(v.valores, ahora))) pregunta.versiones.push({ valores: ahora, pestana: "", cuando: "", posterior: true });
-    return { ...pregunta, contexto, firma: JSON.stringify([pregunta.id, pregunta.registros, pregunta.versiones.map((v) => v.valores)]) };
+    return { ...pregunta, contexto, firma: JSON.stringify([copia, pregunta.id, pregunta.registros, pregunta.versiones.map((v) => v.valores)]) };
   });
 }
 
@@ -158,7 +180,7 @@ function decidirRevisar() {
 }
 
 window.addEventListener("storage", (event) => {
-  if (event.key !== null && !event.key.startsWith(DECIDIR) && !pestana.base?.has(event.key)) return;
+  if (event.key !== null && !event.key.startsWith(DECIDIR) && event.key !== DECIDIR_COPIA && !pestana.base?.has(event.key)) return;
   window.setTimeout(() => { globalThis.decidirAlDia?.(); decidirRevisar(); }, 300); // la otra escribe varias claves seguidas
 });
 ["focus", "visibilitychange", "focusout", "close"].forEach((tipo) => window.addEventListener(tipo, () => window.setTimeout(decidirRevisar, 300), true)); // «close»: al cerrar otro diálogo

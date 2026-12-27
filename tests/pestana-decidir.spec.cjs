@@ -282,25 +282,98 @@ for (const [nombre, vuelve] of [["entrar con otra cuenta", "u-otra"], ["salir y 
   });
 }
 
-test("si la otra cuenta pone sus propios datos enteros, lo pendiente ya no está en ellos y puede subir; al volver la primera, se vuelve a retener", async ({ page, context }) => {
+/** La nube de otra cuenta, publicada desde otro navegador. */
+async function sembrarOtra(browser, remota, filas) {
+  const aparte = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  await compartir(aparte, remota);
+  const p = await aparte.newPage();
+  await abrir(p);
+  await iniciarSesion(p, { usuario: "u-otra" });
+  for (const f of filas) await anadir(p, f);
+  await enviar(p);
+  await aparte.close();
+}
+const nubeDe = (nube, quien = "") => {
+  const cabeza = nube.tablas[`${quien}finance_source_heads`][0].snapshot_id;
+  return Object.fromEntries(nube.tablas[`${quien}finance_state_snapshots`].find((x) => x.id === cabeza).state.customPlanningRows.map((r) => [r.id, r.plannedValue]));
+};
+const ofrece = (page) => page.evaluate(() => decidirPreguntas().map((q) => q.versiones.map((v) => Object.values(v.valores)[0]?.plannedValue ?? "quitada").sort()));
+
+for (const { nombre, suyas, queda, elegirNube, ofrecidas } of [
+  { nombre: "con la misma partida y otro importe; la primera reanuda lo suyo", suyas: [["luz", 99]], queda: { luz: 99 }, elegirNube: false, ofrecidas: [[1, 2]] },
+  { nombre: "sin esa partida; la primera coge su nube", suyas: [["suya", 77]], queda: { suya: 77 }, elegirNube: true, ofrecidas: [[1, 2, 40]] },
+]) {
+  test(`otra cuenta carga su copia entera ${nombre}: nada de una llega a la otra`, async ({ page, context, browser }) => {
+    test.setTimeout(240000);
+    const { otra, remota } = await dos(page, context, { nube: true });
+    await sembrarOtra(browser, remota, suyas.map(([id, plannedValue]) => fila(id, { plannedValue })));
+    expect(nubeDe(remota, "u-otra/")).toEqual(queda);
+    await page.evaluate(() => { window.__red = false; });
+    await cambiar(page, "luz", { plannedValue: 1 });
+    await cambiar(otra, "luz", { plannedValue: 2 });
+    await expect(pregunta(otra)).toBeVisible();
+    await page.close();
+    const guardado = () => otra.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith("pestana-decidir:")));
+    const bloqueo = () => otra.evaluate(() => decidirBloqueo());
+    const registro = await guardado();
+
+    // La segunda carga su nube: ya no hay nada de la primera en los datos y puede subir, también al recargar.
+    await cuenta(otra, null);
+    await cuenta(otra, "u-otra");
+    expect([await enDisco(otra), await bloqueo(), await ofrece(otra)]).toEqual([queda, "", []]);
+    await anadir(otra, fila("mas", { plannedValue: 5 }));
+    await enviar(otra);
+    await otra.reload();
+    await listo(otra);
+    await iniciarSesion(otra, { usuario: "u-otra" });
+    const deLaSegunda = { ...queda, mas: 5 };
+    expect([nubeDe(remota, "u-otra/"), await enDisco(otra), await bloqueo(), await guardado()]).toEqual([deLaSegunda, deLaSegunda, "", registro]);
+
+    // Vuelve la primera y su nube no contesta: los datos siguen siendo de la segunda.
+    await cuenta(otra, null);
+    await otra.evaluate(() => { window.__red = false; });
+    await cuenta(otra, "u-ficticio");
+    await otra.evaluate(() => { closeStartupRecovery(); decidirRevisar(); });
+    await otra.waitForTimeout(800);
+    expect([await bloqueo(), await ofrece(otra), await otra.evaluate(() => qs("decidirDialogo")?.open || false)]).toEqual(["suspendida", [], false]);
+    await otra.evaluate(() => { window.__red = true; });
+    await enviar(otra);
+    expect([nubeDe(remota), await enDisco(otra), await guardado()]).toEqual([{ luz: 40 }, deLaSegunda, registro]);
+
+    // Recupera su copia: vuelve la pregunta, solo con lo suyo.
+    await otra.reload();
+    await listo(otra);
+    await iniciarSesion(otra);
+    await expect(otra.locator("#startupRecoveryDialog")).toBeVisible();
+    expect([await bloqueo(), await ofrece(otra)], "con la pregunta de recuperación a la vista, sigue en suspenso").toEqual(["suspendida", []]);
+    await otra.locator(elegirNube ? "#recoveryUseRemote" : "#recoveryResumeSync").click();
+    await expect(pregunta(otra)).toBeVisible();
+    expect(await ofrece(otra)).toEqual(ofrecidas);
+    await pregunta(otra).getByRole("button", { name: /Quedarme con 1\D/ }).click();
+    await expect(pregunta(otra)).toBeHidden();
+    await enviar(otra);
+    expect([await enDisco(otra), await registros(otra), nubeDe(remota), nubeDe(remota, "u-otra/")]).toEqual([{ luz: 1 }, 0, { luz: 1 }, deLaSegunda]);
+  });
+}
+
+test("con la pregunta a la vista, si la copia pasa a ser de otra cuenta se quita, y una elección ya empezada no se escribe encima", async ({ page, context }) => {
   test.setTimeout(150000);
   const { otra } = await dos(page, context, { nube: true });
   await page.evaluate(() => { window.__red = false; });
   await cambiar(page, "luz", { plannedValue: 1 });
   await cambiar(otra, "luz", { plannedValue: 2 });
   await expect(pregunta(otra)).toBeVisible();
-  await cuenta(otra, null);
-  await cuenta(otra, "u-otra");
-  const bloqueo = () => otra.evaluate(() => decidirBloqueo());
-  expect(await bloqueo()).toBe("ajena");
-  await otra.evaluate(() => { customPlanningRows = []; saveLocalSnapshot(); pestanaSustituida(true); }); // lo que hace la app al cargar la nube de esa cuenta
-  expect([await bloqueo(), await claves(otra)]).toEqual(["", ["u-ficticio"]]);
-  await cuenta(otra, null);
-  await cuenta(otra, "u-ficticio");
-  expect(await bloqueo()).toBe("propia");
-  await cuenta(otra, null);
-  await cuenta(otra, "u-otra");
-  expect(await bloqueo()).toBe("ajena");
+  const salida = await otra.evaluate(async () => {
+    const [que] = decidirPreguntas();
+    const { exclusiva } = FinanceImportarAparte;
+    FinanceImportarAparte.exclusiva = (tarea) => exclusiva(() => { localStorage.setItem("pestana-copia", "otra-copia|u-otra|si"); return tarea(); }); // otra pestaña la cambia mientras se espera el turno
+    return decidirElegir(que, 1).then(() => "elegida", (error) => (error instanceof DecisionVieja ? "vieja" : String(error)));
+  });
+  expect([salida, await enDisco(otra), await registros(otra), await ofrece(otra)]).toEqual(["vieja", { luz: 2 }, 1, []]);
+  await otra.evaluate(() => decidirAlDia());
+  await expect(pregunta(otra)).toBeHidden();
+  await otra.evaluate(() => localStorage.setItem("pestana-copia", "otra-copia|u-ficticio|no"));
+  expect([await otra.evaluate(() => decidirBloqueo()), await ofrece(otra)], "a medio escribir, tampoco").toEqual(["suspendida", []]);
 });
 
 for (const ancho of [390, 1440]) {

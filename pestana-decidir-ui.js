@@ -41,9 +41,9 @@
         detalles: [...conocidos.map((campo) => `${CAMPOS[campo]}: ${campoTexto(campo, item[campo])}`), ...(difieren.some((campo) => !CAMPOS[campo]) ? ["Cambian también otros datos"] : [])] };
     });
     const deAqui = pregunta.versiones.some((v) => v.pestana === PESTANA_ID);
-    const etiquetas = pregunta.versiones.map((v, i) => (v.posterior ? "Cambiado después" : v.pestana === PESTANA_ID ? "En esta pestaña" : deAqui || i > 0 ? "En la otra pestaña" : "En una pestaña"));
+    const etiquetas = pregunta.versiones.map((v, i) => (v.posterior ? "Ahora en la app" : v.pestana === PESTANA_ID ? "En esta pestaña" : deAqui || i > 0 ? "En la otra pestaña" : "En una pestaña"));
     const repetidas = new Set(versiones.map((v) => v.valor)).size < versiones.length;
-    const una = (e) => ({ "En esta pestaña": "la de esta pestaña", "En la otra pestaña": "la de la otra pestaña", "En una pestaña": "la primera" })[e] || "lo cambiado después";
+    const una = (e) => ({ "En esta pestaña": "la de esta pestaña", "En la otra pestaña": "la de la otra pestaña", "En una pestaña": "la primera" })[e] || "lo que hay ahora en la app";
     versiones.forEach((v, i) => {
       v.etiqueta = etiquetas[i];
       v.boton = v.quitada ? "Dejarla quitada" : `Quedarme con ${repetidas ? una(etiquetas[i]) : v.valor}`;

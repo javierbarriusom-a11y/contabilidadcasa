@@ -452,10 +452,10 @@ async function pestanaPreguntaVieja(context) {
 
 /** Un estado puesto a propósito ya está guardado. `nube`: además es el de la nube, así que aquí no queda nada propio por subir. */
 function pestanaSustituida(nube = false) {
+  decidirCopiaPuesta();
   if ((!pestana.sustituye && !nube) || globalThis.FinanceImportarAparte?.activa) return; // preparado aparte: aún no se ha guardado nada
   pestana.sustituye = false;
   pestana.choque = false;
-  decidirDatosSustituidos();
   pestanaCabeceraVista();
   if (nube) { sinSitio.nube = guardadoMarca(); pestana.propias.clear(); pestanaCabeceraAnotar(); }
 }

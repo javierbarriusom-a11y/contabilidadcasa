@@ -500,6 +500,10 @@
     {
       "version": "20261227decidir2",
       "sha256": "ccfd06a063e8e3302fd8302666f13436add5cccec96d1d42532a46025bd53b3d"
+    },
+    {
+      "version": "20261227decidir5",
+      "sha256": "63938bc0dc91f2bc3ec64345066ee3f887b246aca2ced4d7b77c30b103de48bb"
     }
   ]
 }

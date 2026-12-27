@@ -25,6 +25,7 @@ const EXCLUDED = {
   "nube-cabecera": "de qué revisión de la nube parte lo guardado en este dispositivo, para sus pestañas; en otro equipo no significa nada",
   "guardado-en-curso": "qué pestaña de este dispositivo está escribiendo todos los datos a la vez; caduca a los 3 segundos",
   "pestana-choques": "qué pestaña de este dispositivo escribió encima de otra sin haberla leído; no es un dato",
+  "pestana-copia": "de qué cuenta es la copia de los datos puesta en este dispositivo, para no mezclar lo pendiente de elegir; no es un dato",
   // Derivados o copias de algo que ya viaja en la copia.
   "debt-capital-snapshot-at-close":
     "aviso de cuadre derivado del último cierre, no un dato primario (su propio comentario en app.js); se regenera en el siguiente cierre",
