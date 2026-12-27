@@ -488,6 +488,10 @@
     {
       "version": "20261227avisos6",
       "sha256": "198e2f0d37d5fc25f3e15f459a1b1cd1aa9d4efaadf1dc2db4d9b7ccba1b1fd4"
+    },
+    {
+      "version": "20261227avisos7",
+      "sha256": "5bdbd615c2cdc49d92dac776dd71cff3a395b59449ad15d9b9b17aef6abea477"
     }
   ]
 }

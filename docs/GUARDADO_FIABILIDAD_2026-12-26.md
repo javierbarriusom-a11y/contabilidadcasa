@@ -111,6 +111,9 @@ Cuando algo no se puede guardar en el dispositivo, el aviso, el estado, la hora,
 - **Si no se restaura,** los formularios a medio escribir se quedan como están.
 - **Corregido de paso:** con un cambio anterior sin sitio, guardar aparte ponía encima el valor viejo durante un instante. También afectaba a importar.
 
+**«Está en la nube» solo vale para quien lo confirmó.** El acuse de la nube y el de la bandeja llevan la cuenta, el origen, la sesión y la versión exacta del cambio. Al salir o cambiar de cuenta dejan
+de contar, aunque se vuelva a entrar con la misma: la app dice menos de lo que sabe, nunca más.
+
 **Peso (N151).** Para que quepa, `views/deuda-contratos-v2.js` se pide al entrar en Deuda, antes que `views/deuda.js`, su único consumidor. Abrir Hoy baja unos 7,5 KB. Sigue disponible sin red.
 
 Sin resolver:

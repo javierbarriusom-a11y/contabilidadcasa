@@ -114,8 +114,8 @@ let memoryStorage = {};
 // que quede guardado. Solo datos del hogar: ni cálculos, que se rehacen al abrir, ni contadores ni preferencias.
 const guardadosFallidos = new Map();
 let reintentandoGuardados = false;
-// Qué versión de lo que no ha cabido consta en la nube y cuál no ha podido ni esperar en la bandeja. Cada cambio nuevo que no cabe es otra versión.
-const sinSitio = { version: 0, nube: -1, sinBandeja: -1, dicho: "" };
+// Qué versión de lo que no ha cabido consta en la nube y cuál no ha podido ni esperar en la bandeja, con la cuenta y la sesión que lo acreditan (guardadoMarca). Cada cambio nuevo que no cabe es otra versión.
+const sinSitio = { version: 0, nube: "", sinBandeja: "", dicho: "" };
 let ultimoEstado = ["", "local"];
 let guardadoAplazado = 0;
 let supabaseClient = null;
@@ -4070,7 +4070,7 @@ function ensureDurableOutbox() {
 
 async function stageDurableRemoteSave(revision, payload = appStatePayload(), baseHeadSnapshotId = remoteHeadSnapshotId) {
   if (!remoteUser) return null;
-  const { version } = sinSitio;
+  const marca = guardadoMarca();
   const puesta = await ensureDurableOutbox().put({
     id: durableOutboxId(),
     userId: remoteUser.id,
@@ -4084,7 +4084,7 @@ async function stageDurableRemoteSave(revision, payload = appStatePayload(), bas
     propio: guardadosFallidos.size > 0 || pestana.propias.size > 0,
     choque: pestana.choque,
   });
-  if (version === sinSitio.version) { sinSitio.sinBandeja = ["cola", "aparte"].includes(puesta.persistido) ? -1 : version; guardadoDecir(); }
+  if (marca === guardadoMarca()) { sinSitio.sinBandeja = ["cola", "aparte"].includes(puesta.persistido) ? "" : marca; guardadoDecir(); }
   return puesta;
 }
 
@@ -4174,10 +4174,10 @@ function ensureRemoteSaveQueue() {
     write: (captura, revision, vigente) => pestanaTurno(async () => {
       await restauracionAclarada();
       if (!vigente()) return null; // se cambió de usuario o se eligió otra versión mientras esperaba
-      const payload = pestanaParaPublicar(captura), { version } = sinSitio;
+      const payload = pestanaParaPublicar(captura), marca = guardadoMarca();
       const result = await pestanaPublicando(() => persistRemotePayload(payload));
-      sinSitio.nube = version;
       if (!vigente()) return result; // lo que hay en la cola ya no es esto
+      sinSitio.nube = marca;
       pestanaCabeceraAnotar();
       try {
         await clearDurableRemoteSave(revision, payload);
@@ -4211,6 +4211,7 @@ function syncErrorMessage(error) {
 }
 
 function renderSyncPanel() {
+  guardadoMarca(); // se llama en cada cambio de cuenta: lo que acreditaba la anterior deja de valer
   const form = qs("syncForm");
   const session = qs("syncSession");
   const user = qs("syncUser");

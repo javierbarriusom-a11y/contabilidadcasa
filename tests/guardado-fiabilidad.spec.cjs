@@ -1113,6 +1113,52 @@ test.describe("DEFECTO", () => {
     await dice(page, PERDIDO);
   });
 
+  /** Entra como `id` (o sale) por el aviso del servicio de cuentas, como en la app. */
+  const cambiarCuenta = (page, id) => page.evaluate(async (x) => { window.__sesion = x ? { user: { id: x, email: `${x}@example.com` } } : null; await window.__cambiaSesion("", window.__sesion); }, id);
+  const donde = (page) => page.evaluate(() => guardadoDonde());
+  for (const [nombre, vuelve] of [["entrar con otra cuenta", "u-otra"], ["volver a entrar con la misma", "u-ficticio"], ["seguir en la misma sesión", ""]]) {
+    test(`G5 · un acuse que llega tarde solo vale para la sesión que lo pidió: ${nombre}`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      const nube = await conNube(page, context);
+      await sinSitio(page);
+      await page.evaluate(() => { const subir = persistRemotePayload; persistRemotePayload = async (x) => { const r = await subir(x); await new Promise((ok) => { window.__soltar = ok; }); return r; }; });
+      await anadir(page, fila("no-cabe"));
+      await page.evaluate(() => { flushQueuedRemoteSave(); });
+      await page.waitForFunction(() => window.__soltar);
+      expect(vigente(nube), "la nube ya lo tiene; falta que lo sepa la app").toContain("no-cabe");
+      expect(await donde(page)).toBe("pendiente");
+      await cortarRed(page); // lo que venga después no puede acreditarlo otra subida
+      if (vuelve) {
+        await cambiarCuenta(page, null);
+        await dice(page, PERDIDO);
+        await cambiarCuenta(page, vuelve);
+      }
+      await page.evaluate(() => { window.__soltar(); });
+      if (!vuelve) { await dice(page, EN_LA_NUBE); return; }
+      await page.waitForTimeout(1000);
+      expect(await donde(page)).toBe("pendiente");
+      await expect(aviso(page)).not.toContainText("está en la nube", { useInnerText: true });
+    });
+  }
+
+  test("G5 · «está en la nube» no pasa de una cuenta a otra, ni lo que diga tarde la bandeja de la anterior", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await conNube(page, context);
+    await sinSitio(page);
+    await anadir(page, fila("no-cabe"));
+    await enviar(page);
+    await dice(page, EN_LA_NUBE);
+    await cortarRed(page);
+    await page.evaluate(() => { const poner = ensureDurableOutbox().put; ensureDurableOutbox().put = async (x) => { await poner(x); await new Promise((r) => { window.__soltar = r; }); return { persistido: "nada" }; }; stageDurableRemoteSave(99); });
+    await page.waitForFunction(() => window.__soltar);
+    const visto = [];
+    for (const cuenta of [null, "u-otra", null, "u-ficticio"]) { await cambiarCuenta(page, cuenta); visto.push(await donde(page)); }
+    expect(visto).toEqual(["perdido", "pendiente", "perdido", "pendiente"]);
+    await page.evaluate(() => { window.__soltar(); });
+    await page.waitForTimeout(300);
+    expect(await donde(page)).toBe("pendiente");
+  });
+
   for (const ancho of [390, 1440]) {
     test(`G5 · los tres avisos caben y se leen a ${ancho} px`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: 844 });
