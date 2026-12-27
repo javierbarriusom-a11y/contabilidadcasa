@@ -251,7 +251,7 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 | PV-9 | Lo que se repite y el plan no cuenta | N73, N51 | ✅ #935 (24/12) · [Diagnóstico](PV9_DIAGNOSTICO_RECURRENTES.md): la mayor parte ya existía; se completó «¿Me fío de la previsión?» |
 | PV-10 | Hoy lee el libro: «Próximos 7 días» | N70, N84, N52 | ⏳ P3; solo si PV-1 sale bien en uso |
 
-**Pendiente aparte, sin número (26/12, de la revisión de #963):** «Fijar el día» de la Agenda pierde el día escrito y se pliega si la pantalla se repinta antes de «Ver qué pasaría»; con el efecto a la vista, pierde el foco. No guarda nada por error. «Mover fecha» sí conserva lo escrito: usar el mismo mecanismo.
+**Pendiente aparte, sin número (26/12, de la revisión de #963):** «Fijar el día» de la Agenda pierde el día escrito y se pliega si la pantalla se repinta antes de «Ver qué pasaría»; con el efecto a la vista, pierde el foco. No guarda nada por error. «Mover fecha» sí conserva lo escrito: usar el mismo mecanismo. **Hecho el 27/12, en revisión:** conserva día, foco y acción abierta en la misma línea; con el efecto a la vista, recalcula y no guarda nada que no se haya enseñado; sin cálculo, no deja aplicar.
 
 **Fiabilidad del guardado, sin número (26/12):** G1 a G6 en [`GUARDADO_FIABILIDAD_2026-12-26.md`](GUARDADO_FIABILIDAD_2026-12-26.md), antes que el borrador de la Agenda por orden de Codex. Publicados G1, G3, G4, G5, G6, G2-a y G2-b (#966 a #971, 27/12).
 

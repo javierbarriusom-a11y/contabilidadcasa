@@ -381,7 +381,7 @@ test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cur
   await llegaAlgo();
   await page.keyboard.type("o ejem");
   await expect(page.locator("[data-prevision-v2-agenda-busca]")).toHaveValue("Pago ejem");
-  // «Fijar el día» no conserva lo escrito y «Aplicar» guardaría con datos nuevos: ahí el foco no se devuelve.
+  // «Fijar el día» conserva lo escrito y el foco (27/12/2026); «Aplicar» guardaría con datos nuevos: de ahí el foco pasa al título de la acción.
   await page.locator('[data-prevision-v2-agenda-dias="30"]').click(); // con 90 días hay dos «Aplicar» iguales
   await abrir(page, PAGO, "details:has(input[type=date])");
   const dia = page.locator("[data-agenda-fijar-dia]:visible").first();
@@ -389,8 +389,8 @@ test("si la pantalla se rehace mientras se escribe, el foco, lo escrito y el cur
   await desplegar();
   await dia.fill("2");
   await llegaAlgo();
-  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-  await desplegar();
+  await expect(dia).toBeFocused();
+  await expect(dia).toHaveValue("2");
   await dia.fill("28");
   await page.locator("[data-prevision-v2-agenda-dia-pedir]:visible").first().click();
   const aplicarDia = page.locator("#planPrevisionV2 [data-prevision-v2-dia-aplicar]:visible").first();
