@@ -1,13 +1,13 @@
 "use strict";
 // G2-b (27/12/2026, docs/GUARDADO_FIABILIDAD_2026-12-26.md): dos pestañas han cambiado lo mismo sin haberse leído. Antes de que la segunda escriba encima, las dos versiones
 // quedan en un registro propio de esa operación; la app sigue con la última, sin darla por elegida, y pregunta (pestana-decidir-ui.js, que se carga al preguntar).
-// Mientras quede algo sin decidir no se sube nada a la nube. Solo lo que se junta elemento a elemento (PESTANA_JUNTABLES): saldos, deuda, cierres y presupuestos son G2-c.
+// Mientras quede algo sin decidir no se sube nada a la nube, tampoco con otra cuenta en el mismo dispositivo. Solo lo que se junta elemento a elemento (PESTANA_JUNTABLES): saldos, deuda, cierres y presupuestos son G2-c.
 
 const DECIDIR = "pestana-decidir:"; // + dueño + operación. Una clave por operación: dos pestañas no pueden pisarse el registro
-const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir3";
+const DECIDIR_UI = "pestana-decidir-ui.js?v=20261227decidir4";
 const decidir = {
   veces: 0,
-  sinRegistro: new Map(), // almacén → { antes, nuevo, claves }: no ha cabido el registro, así que lo de aquí tampoco se escribe
+  sinSitio: [], // { donde, texto, libro }: registros que no han cabido, ya cerrados con su cuenta, origen y versiones; mientras, esa clave tampoco se escribe
   despues: new Set(), // «Decidir más tarde», hasta que se vuelva a abrir la app o cambie lo que hay que decidir
   abierta: false,
 };
@@ -25,43 +25,71 @@ function decidirGruposDe(nombre, antes, mio, nuevo, claves) {
     ...claves.filter((clave) => !series.has(pestanaSerie(clave))).map((clave) => ({ clave, valores: [version(m, [clave]), version(n, [clave])] }))];
 }
 
-/** Guarda las dos versiones antes de que lo de aquí se escriba encima de lo de la otra. O todas o ninguna. Devuelve si constan. */
+/** Cierra el registro de cada elemento con las dos versiones y de quién son, y lo guarda antes de que lo de aquí se escriba encima de lo de la otra. */
 function decidirRegistrar(nombre, antes, mio, nuevo, claves) {
-  const puestos = [];
-  try {
-    decidirGruposDe(nombre, antes, mio, nuevo, claves).forEach(({ serie, clave, valores }) => {
-      decidir.veces += 1;
-      const donde = `${decidirPrefijo(remoteUser?.id)}${PESTANA_ID}.${decidir.veces}`;
-      const versiones = [{ valores: valores[0], pestana: PESTANA_ID, cuando: new Date().toISOString() }, { valores: valores[1], pestana: "", cuando: "" }];
-      window.localStorage.setItem(donde, JSON.stringify({ v: 1, almacen: nombre, serie, clave, versiones }));
-      puestos.push(donde);
-    });
-  } catch (error) {
-    console.error(error);
-    puestos.forEach((donde) => window.localStorage.removeItem(donde));
-    decidir.sinRegistro.set(nombre, { antes, nuevo, claves });
-    return false;
-  }
-  decidir.sinRegistro.delete(nombre);
-  window.setTimeout(decidirRevisar, 300);
-  return true;
+  const libro = pestanaClaveDe(nombre);
+  decidirGruposDe(nombre, antes, mio, nuevo, claves).forEach(({ serie, clave, valores }) => {
+    decidir.veces += 1;
+    const versiones = [{ valores: valores[0], pestana: PESTANA_ID, cuando: new Date().toISOString() }, { valores: valores[1], pestana: "", cuando: "" }];
+    decidir.sinSitio.push({ donde: `${decidirPrefijo(remoteUser?.id)}${PESTANA_ID}.${decidir.veces}`, texto: JSON.stringify({ v: 1, almacen: nombre, libro, serie, clave, versiones }), libro });
+  });
+  decidirPuedeEscribir(libro);
 }
 
-/** ¿Se puede escribir esta clave? No, mientras lo que pisaría de otra pestaña no conste en ningún sitio. Cada guardado lo vuelve a intentar. */
+/** ¿Se puede escribir esta clave? No, mientras lo que pisaría de otra pestaña no conste en ningún sitio. Cada guardado lo vuelve a intentar, tal como se cerró: ni otra cuenta ni otro valor. */
 function decidirPuedeEscribir(clave) {
-  if (!decidir.sinRegistro.size) return true;
-  const nombre = pestana.base?.get(clave)?.nombre, falta = decidir.sinRegistro.get(nombre);
-  return !falta || decidirRegistrar(nombre, falta.antes, PESTANA_DATOS[nombre][0](), falta.nuevo, falta.claves);
+  if (!decidir.sinSitio.length) return true;
+  decidir.sinSitio = decidir.sinSitio.filter(({ donde, texto }) => {
+    try { window.localStorage.setItem(donde, texto); return false; } catch (error) { console.error(error); return true; }
+  });
+  window.setTimeout(decidirRevisar, 300);
+  return !decidir.sinSitio.some(({ libro }) => libro === clave);
 }
 
-/** Los registros de esta cuenta y los que se hicieron sin sesión, que siguen en este dispositivo. Los de otra cuenta, no. */
-function decidirRegistros() {
-  const prefijos = [...new Set([decidirPrefijo(remoteUser?.id), decidirPrefijo("")])];
-  return Object.keys(window.localStorage).filter((clave) => prefijos.some((prefijo) => clave.startsWith(prefijo))).sort()
-    .map((donde) => ({ donde, ...pestanaJson(guardadoEnDisco(donde), "null") })).filter((r) => r.v === 1 && Object.hasOwn(PESTANA_JUNTABLES, r.almacen) && Array.isArray(r.versiones));
+/** Los registros de este dispositivo que hablan de los datos que hay puestos, sean de quien sean. */
+const decidirTodos = () => Object.keys(window.localStorage).filter((clave) => clave.startsWith(DECIDIR)).sort()
+  .map((donde) => ({ donde, ...pestanaJson(guardadoEnDisco(donde), "null") })).filter((r) => r.v === 1 && Object.hasOwn(PESTANA_JUNTABLES, r.almacen) && Array.isArray(r.versiones) && r.libro === pestanaClaveDe(r.almacen));
+
+/** Los de esta cuenta y los que se hicieron sin sesión. Los de otra cuenta no se leen para preguntar. */
+const decidirEsPropio = ({ donde }) => [decidirPrefijo(remoteUser?.id), decidirPrefijo("")].some((prefijo) => donde.startsWith(prefijo));
+const decidirRegistros = () => decidirTodos().filter(decidirEsPropio);
+
+/**
+ * Por qué no se puede subir: `propia`, `ajena` (la dejó otra cuenta y su valor provisional sigue en los datos del dispositivo) o nada.
+ * Una ajena deja de contar cuando los datos se sustituyen enteros por otros (`decidirDatosSustituidos`).
+ */
+function decidirBloqueo() {
+  const abiertos = [...decidirTodos(), ...decidir.sinSitio];
+  if (abiertos.some(decidirEsPropio)) return "propia";
+  return abiertos.some((r) => !r.fuera) ? "ajena" : "";
+}
+const DECIDIR_MENSAJES = {
+  propia: "Has cambiado lo mismo en dos pestañas. Hasta que elijas una versión no se guarda nada en la nube: pulsa «Sincronizar» para elegir. Tu versión local está a salvo.",
+  ajena: "En este dispositivo hay una elección pendiente de otra cuenta. Hasta que se resuelva entrando con ella, no se guarda nada en la nube. Tu versión local está a salvo.",
+};
+
+/** Anota en los registros si el valor provisional sigue en los datos. Si no se puede anotar, se queda bloqueado. */
+function decidirAnotarFuera(cuales, fuera) {
+  cuales.filter((r) => Boolean(r.fuera) !== fuera).forEach(({ donde }) => {
+    try { window.localStorage.setItem(donde, JSON.stringify({ ...JSON.parse(guardadoEnDisco(donde)), fuera })); } catch (error) { console.error(error); }
+  });
+}
+/** Se ha puesto otra copia entera (la de la nube o una restaurada) y ya consta escrita. */
+function decidirDatosSustituidos() {
+  if (!guardadosFallidos.size && !decidir.sinSitio.length) decidirAnotarFuera(decidirTodos(), true);
 }
 
-const decidirFalta = () => decidir.sinRegistro.size > 0 || decidirRegistros().length > 0;
+/** Cuenta, origen y sesión de ahora: salir y volver a entrar con la misma ya es otro. */
+function decidirContexto() {
+  guardadoMarca();
+  return `${guardadoSesion.id}|${guardadoSesion.vez}`;
+}
+/** Ha cambiado la cuenta o el origen: lo que se estuviera preguntando se quita de la pantalla en el momento. */
+function decidirOtroContexto() {
+  globalThis.decidirOcultar?.();
+  if (remoteUser) decidirAnotarFuera(decidirRegistros(), false); // quien lo dejó ha vuelto y puede volver a poner su versión
+  window.setTimeout(decidirRevisar, 300);
+}
 
 /** Lo que hay ahora en la app de ese elemento, o de esa serie entera. */
 function decidirAhora({ almacen, serie, clave }) {
@@ -72,6 +100,7 @@ const decidirIguales = (x, y) => Object.keys({ ...x, ...y }).every((clave) => de
 
 /** Una pregunta por elemento, con todas sus versiones distintas. Si lo de ahora no es ninguna (se ha cambiado después), también se enseña. */
 function decidirPreguntas() {
+  const contexto = decidirContexto();
   const preguntas = new Map();
   decidirRegistros().forEach((registro) => {
     const id = JSON.stringify([registro.almacen, registro.serie || "", registro.clave || ""]);
@@ -83,7 +112,7 @@ function decidirPreguntas() {
   return [...preguntas.values()].map((pregunta) => {
     const ahora = decidirAhora(pregunta);
     if (ahora && !pregunta.versiones.some((v) => decidirIguales(v.valores, ahora))) pregunta.versiones.push({ valores: ahora, pestana: "", cuando: "", posterior: true });
-    return { ...pregunta, firma: JSON.stringify([pregunta.id, pregunta.registros, pregunta.versiones.map((v) => v.valores)]) };
+    return { ...pregunta, contexto, firma: JSON.stringify([pregunta.id, pregunta.registros, pregunta.versiones.map((v) => v.valores)]) };
   });
 }
 
@@ -93,9 +122,9 @@ class DecisionVieja extends Error {}
 /** Pone la versión elegida, comprueba que ha quedado escrita y solo entonces retira sus registros. Si no se puede guardar, lanza y todo sigue como estaba. */
 async function decidirElegir(pregunta, cual) {
   const aparte = globalThis.FinanceImportarAparte;
-  const cuenta = durableOutboxId();
+  if (decidirContexto() !== pregunta.contexto) throw new DecisionVieja();
   await aparte.exclusiva(() => {
-    if (durableOutboxId() !== cuenta) throw new DecisionVieja();
+    if (decidirContexto() !== pregunta.contexto) throw new DecisionVieja();
     pestanaPonerseAlDia();
     const ahora = decidirPreguntas().find((p) => p.id === pregunta.id);
     if (ahora?.firma !== pregunta.firma) throw new DecisionVieja();
@@ -115,7 +144,7 @@ async function decidirElegir(pregunta, cual) {
     if (!escrito || !decidirIguales(Object.fromEntries([...escrito].filter(([k]) => (pregunta.serie ? pestanaSerie(k) === pregunta.serie : k === pregunta.clave))), valores)) throw new aparte.NoGuardado(new Error("Lo elegido no consta escrito."), false);
     pregunta.registros.forEach((donde) => window.localStorage.removeItem(donde));
     decidir.despues.delete(pregunta.firma);
-    if (!decidirFalta()) queueRemoteSave(); // la cola compara con la revisión de la nube, como siempre: aquí no se da ninguna por buena
+    if (!decidirBloqueo()) queueRemoteSave(); // la cola compara con la revisión de la nube, como siempre: aquí no se da ninguna por buena
   });
   refreshFromPersistedState();
 }

@@ -234,7 +234,7 @@
     const leido = { ...root.localStorage };
     if (typeof pestanaPonerseAlDia === "function") pestanaPonerseAlDia(); // escribe muchas claves enteras: se parte de lo último de las demás pestañas
     comprobar?.();
-    if (typeof decidirPuedeEscribir === "function" && [...decidir.sinRegistro.keys()].some((nombre) => !decidirPuedeEscribir(pestanaClaveDe(nombre)))) throw new NoGuardado(new Error("Falta el registro de la otra versión."), true);
+    if (typeof decidirPuedeEscribir === "function" && decidir.sinSitio.some(({ libro }) => !decidirPuedeEscribir(libro))) throw new NoGuardado(new Error("Falta el registro de la otra versión."), true);
     try {
       const storage = borrador(root.localStorage);
       const preparado = preparar(tarea, { storage, tambien });

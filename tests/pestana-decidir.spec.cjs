@@ -14,6 +14,17 @@ const enNube = (nube) => Object.fromEntries(nube.tablas.finance_state_snapshots.
 const pregunta = (page) => page.locator("#decidirDialogo");
 const boton = (page, nombre) => pregunta(page).getByRole("button", { name: nombre, exact: true });
 
+const claves = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("pestana-decidir:")).map((k) => k.split(":")[1]));
+const cuenta = (page, id) => page.evaluate(async (x) => { window.__sesion = x ? { user: { id: x, email: `${x}@example.com` } } : null; await window.__cambiaSesion("", window.__sesion); }, id);
+const deOtra = (nube) => Object.entries(nube.tablas).filter(([tabla, filas]) => tabla.startsWith("u-otra/") && filas.length).map(([tabla]) => tabla);
+const deEsta = (nube) => JSON.stringify(Object.entries(nube.tablas).filter(([tabla]) => !tabla.startsWith("u-otra/")));
+/** El registro no cabe; lo demás, sí. `__lleno = false` libera el sitio. */
+const sinSitioRegistro = (page) => page.evaluate(() => {
+  const original = Storage.prototype.setItem;
+  window.__lleno = true;
+  Storage.prototype.setItem = function lleno(k, v) { if (window.__lleno && String(k).startsWith("pestana-decidir:")) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
+});
+
 /** Dos pestañas con la partida «luz»; la segunda no se entera de lo que hace la primera hasta que va a guardar. */
 async function dos(page, context, { nube = false, ids = ["luz"] } = {}) {
   await congelable(context);
@@ -161,11 +172,7 @@ test("si no cabe el registro, no se escribe encima de lo de la otra; al haber si
   test.setTimeout(120000);
   const { otra } = await dos(page, context);
   await cambiar(page, "luz", { plannedValue: 1 });
-  await otra.evaluate(() => {
-    const original = Storage.prototype.setItem;
-    window.__lleno = true;
-    Storage.prototype.setItem = function lleno(k, v) { if (window.__lleno && String(k).startsWith("pestana-decidir:")) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
-  });
+  await sinSitioRegistro(otra);
   await cambiar(otra, "luz", { plannedValue: 2 });
   expect([await enDisco(otra), await registros(otra)], "lo de la otra sigue ahí").toEqual([{ luz: 1 }, 0]);
   await expect(otra.locator("#guardadoError")).toBeVisible();
@@ -189,6 +196,111 @@ test("si lo elegido no se puede guardar, se dice y la pregunta sigue con las dos
   await pregunta(otra).getByRole("button", { name: /Quedarme con 1\D/ }).click();
   await expect(pregunta(otra)).toBeHidden();
   expect(await enDisco(otra)).toEqual({ luz: 1 });
+});
+
+test("lo que una cuenta dejó sin elegir no lo sube ni lo ve otra, desde ninguna pestaña ni al recargar; al resolverlo tampoco sube nada de la otra", async ({ page, context }) => {
+  test.setTimeout(180000);
+  const { otra, remota } = await dos(page, context, { nube: true });
+  await page.evaluate(() => { window.__red = false; }); // lo de la primera no llega a subir
+  await cambiar(page, "luz", { plannedValue: 1.01 });
+  await cambiar(otra, "luz", { plannedValue: 10.1 });
+  await expect(pregunta(otra)).toBeVisible();
+  const antes = deEsta(remota);
+  await page.evaluate(() => { window.__red = true; });
+  for (const p of [page, otra]) { await cuenta(p, null); await cuenta(p, "u-otra"); }
+  expect(await otra.evaluate(() => [qs("decidirDialogo").open, qs("decidirDialogo").textContent])).toEqual([false, ""]);
+  await anadir(page, fila("de-la-otra-cuenta"));
+  for (const p of [page, otra]) await enviar(p);
+  await otra.reload();
+  await listo(otra);
+  await iniciarSesion(otra, { usuario: "u-otra" });
+  await anadir(otra, fila("mas"));
+  await enviar(otra);
+  await otra.evaluate(() => qs("syncNow").click());
+  await otra.waitForTimeout(800);
+  await expect(otra.locator("#syncStatus")).toContainText("hay una elección pendiente de otra cuenta");
+  await expect(otra.locator("#syncStatus")).not.toContainText("ficticio");
+  expect(await otra.evaluate(() => [decidirPreguntas().length, qs("decidirDialogo")?.open || false])).toEqual([0, false]);
+  expect([deEsta(remota), deOtra(remota), await claves(otra)]).toEqual([antes, [], ["u-ficticio"]]);
+  // La primera cuenta vuelve en una pestaña y elige; la otra cuenta sigue abierta en la otra.
+  await cuenta(page, null);
+  await cuenta(page, "u-ficticio");
+  await page.evaluate(() => { closeStartupRecovery(); decidirRevisar(); });
+  await expect(pregunta(page)).toBeVisible();
+  await pregunta(page).getByRole("button", { name: /Quedarme con 1,01/ }).click();
+  await expect(pregunta(page)).toBeHidden();
+  await page.waitForTimeout(6000); // la cola espera cuatro segundos
+  expect([await claves(page), deOtra(remota)]).toEqual([[], []]);
+});
+
+test("sin sitio en una cuenta y con sitio ya en otra: cada registro conserva su cuenta, su origen y sus dos versiones, y dos fallos seguidos no se pisan", async ({ page, context }) => {
+  test.setTimeout(150000);
+  const { otra } = await dos(page, context, { nube: true, ids: ["luz", "gas"] });
+  await sinSitioRegistro(otra);
+  await cambiar(page, "luz", { plannedValue: 1 });
+  await cambiar(otra, "luz", { plannedValue: 2 });
+  await cambiar(page, "gas", { plannedValue: 3 });
+  await cambiar(otra, "gas", { plannedValue: 4 });
+  expect([await registros(otra), await enDisco(otra)]).toEqual([0, { luz: 1, gas: 3 }]);
+  await otra.evaluate(async () => {
+    window.__sesion = null; await window.__cambiaSesion("", null);
+    window.__sesion = { user: { id: "u-otra", email: "u-otra@example.com" } }; await window.__cambiaSesion("", window.__sesion);
+  });
+  expect(await otra.evaluate(() => decidirBloqueo())).toBe("ajena");
+  const guardados = await otra.evaluate(() => {
+    const origen = sourceStateKey;
+    sourceStateKey = () => "otro-origen";
+    window.__lleno = false;
+    customPlanningRows.find((r) => r.id === "luz").plannedValue = 99; // lo de ahora no puede colarse en lo que se cerró antes
+    const puede = decidirPuedeEscribir(storageKey("customPlanningRows"));
+    sourceStateKey = origen;
+    return [puede, Object.keys(localStorage).filter((k) => k.startsWith("pestana-decidir:")).sort().map((k) => [k.split(":").slice(0, 3).join(":"), JSON.parse(localStorage.getItem(k)).versiones.map((v) => Object.values(v.valores)[0].plannedValue)]), sourceStateKey()];
+  });
+  const clave = `pestana-decidir:u-ficticio:${guardados[2]}`;
+  expect(guardados.slice(0, 2)).toEqual([true, [[clave, [2, 1]], [clave, [4, 3]]]]);
+  expect(await otra.evaluate(() => [decidirPreguntas().length, decidirBloqueo()])).toEqual([0, "ajena"]);
+});
+
+for (const [nombre, vuelve] of [["entrar con otra cuenta", "u-otra"], ["salir y volver a entrar con la misma", "u-ficticio"], ["seguir en la misma sesión", ""]]) {
+  test(`elegir y, antes de que se escriba, ${nombre}`, async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { otra } = await dos(page, context, { nube: true });
+    await page.evaluate(() => { window.__red = false; });
+    await cambiar(page, "luz", { plannedValue: 1 });
+    await cambiar(otra, "luz", { plannedValue: 2 });
+    await expect(pregunta(otra)).toBeVisible();
+    await otra.evaluate(() => { // barrera: la elección se queda esperando el turno
+      const { exclusiva } = FinanceImportarAparte;
+      FinanceImportarAparte.exclusiva = async (tarea) => { await new Promise((ok) => { window.__soltar = ok; }); return exclusiva(tarea).finally(() => { window.__acabada = true; }); };
+    });
+    await pregunta(otra).getByRole("button", { name: /Quedarme con 1\D/ }).click();
+    await otra.waitForFunction(() => window.__soltar);
+    if (vuelve) { await cuenta(otra, null); await cuenta(otra, vuelve); }
+    await otra.evaluate(() => window.__soltar());
+    await otra.waitForFunction(() => window.__acabada);
+    expect([(await enDisco(otra)).luz, await registros(otra)]).toEqual(vuelve ? [2, 1] : [1, 0]);
+  });
+}
+
+test("si la otra cuenta pone sus propios datos enteros, lo pendiente ya no está en ellos y puede subir; al volver la primera, se vuelve a retener", async ({ page, context }) => {
+  test.setTimeout(150000);
+  const { otra } = await dos(page, context, { nube: true });
+  await page.evaluate(() => { window.__red = false; });
+  await cambiar(page, "luz", { plannedValue: 1 });
+  await cambiar(otra, "luz", { plannedValue: 2 });
+  await expect(pregunta(otra)).toBeVisible();
+  await cuenta(otra, null);
+  await cuenta(otra, "u-otra");
+  const bloqueo = () => otra.evaluate(() => decidirBloqueo());
+  expect(await bloqueo()).toBe("ajena");
+  await otra.evaluate(() => { customPlanningRows = []; saveLocalSnapshot(); pestanaSustituida(true); }); // lo que hace la app al cargar la nube de esa cuenta
+  expect([await bloqueo(), await claves(otra)]).toEqual(["", ["u-ficticio"]]);
+  await cuenta(otra, null);
+  await cuenta(otra, "u-ficticio");
+  expect(await bloqueo()).toBe("propia");
+  await cuenta(otra, null);
+  await cuenta(otra, "u-otra");
+  expect(await bloqueo()).toBe("ajena");
 });
 
 for (const ancho of [390, 1440]) {

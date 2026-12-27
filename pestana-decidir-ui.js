@@ -99,6 +99,7 @@
 
   function cerrar() {
     if (dialogo.open) dialogo.close();
+    dialogo.replaceChildren();
     decidir.abierta = false;
     hechas = 0;
     pregunta = null;
@@ -123,7 +124,7 @@
       if (!(error instanceof DecisionVieja)) { console.error(error.cause || error); aviso = error.name === "NoGuardado" ? error.message : "No se pudo guardar."; }
     }
     eligiendo = false;
-    pintar(aviso);
+    if (dialogo.open) pintar(aviso); // si se ha ocultado mientras, no se vuelve a enseñar
   }
 
   root.decidirPreguntar = () => {
@@ -131,6 +132,8 @@
     foco = document.activeElement === document.body ? null : document.activeElement;
     pintar();
   };
+  /** Ha cambiado la cuenta: ni el contenido ni los botones de la anterior siguen a la vista. */
+  root.decidirOcultar = () => { if (dialogo?.open) cerrar(); };
   /** Otra pestaña ha decidido o cambiado algo: si es lo que se está preguntando, se vuelve a pintar con lo de ahora. */
   root.decidirAlDia = () => {
     if (!dialogo?.open || eligiendo) return;

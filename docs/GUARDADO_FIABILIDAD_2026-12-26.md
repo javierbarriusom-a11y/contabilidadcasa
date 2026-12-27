@@ -95,8 +95,10 @@ Dos pestañas cambian el mismo elemento sin haberse leído. Reglas fijadas por C
 - **Decidir.** Con el turno del dispositivo, se vuelven a leer registro y datos. Si algo ha cambiado, no se aplica y se pregunta otra vez. Un cambio posterior se enseña como una versión más. El registro se retira después de comprobar
   leyendo que lo elegido está escrito.
 - **«Decidir más tarde»** (o Escape) no borra nada: se vuelve a preguntar al abrir la app o al pulsar «Sincronizar».
-- **Límites.** Un conflicto registrado con una cuenta no se enseña con otra. Uno hecho sin sesión se enseña a quien use el dispositivo. La hora solo se conoce para la pestaña que detecta el conflicto. Las horas de
-  la otra no se inventan.
+- **Cuentas.** El registro se cierra con su cuenta, su origen y sus dos versiones en el momento del conflicto, y así se guarda aunque el sitio llegue con otra cuenta abierta. Otra cuenta en el mismo dispositivo no ve ni
+  el contenido ni los botones, pero tampoco sube nada mientras el valor provisional siga en los datos compartidos. Deja de estar retenida al cargar su propia copia entera. Al salir o cambiar de cuenta, la pregunta se
+  quita de la pantalla; una elección empezada antes no se escribe, aunque se vuelva a entrar con la misma.
+- **Límites.** Un conflicto hecho sin sesión se enseña a quien use el dispositivo. La hora solo se conoce para la pestaña que detecta el conflicto; la de la otra no se inventa.
 
 ### G4: restaurar es todo o nada
 

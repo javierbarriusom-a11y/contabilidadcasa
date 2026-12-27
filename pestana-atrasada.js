@@ -294,7 +294,8 @@ function pestanaClavePuesta(base, disco, choques, importacion = false) {
     : base.nombre === "scenarioSettings" ? pestanaJuntarAjustes(antes, mio, nuevo) : pestanaJuntar(base.nombre, antes, mio, nuevo);
   if (junto) {
     // Las dos versiones, a su registro antes de escribir la de aquí (pestana-decidir.js): se pregunta y, mientras, no se sube nada. Si no cabe o no se sabe describir, lo de siempre.
-    const registrado = junto.claves?.length > 0 && decidirRegistrar(base.nombre, antes, mio, nuevo, junto.claves);
+    const registrado = junto.claves?.length > 0;
+    if (registrado) decidirRegistrar(base.nombre, antes, mio, nuevo, junto.claves);
     if (junto.choque && !registrado) { pestana.choque = true; choques[base.nombre] = junto.claves ? [PESTANA_ID, ...junto.claves] : PESTANA_ID; } // la otra tiene que saber que lo suyo no se ha leído
     poner(pestanaPonerEn(mio, junto.valor));
     Object.assign(base, { disco, mia: JSON.stringify(nuevo) }); // lo que esta ha cambiado sigue sin guardar
@@ -454,6 +455,7 @@ function pestanaSustituida(nube = false) {
   if ((!pestana.sustituye && !nube) || globalThis.FinanceImportarAparte?.activa) return; // preparado aparte: aún no se ha guardado nada
   pestana.sustituye = false;
   pestana.choque = false;
+  decidirDatosSustituidos();
   pestanaCabeceraVista();
   if (nube) { sinSitio.nube = guardadoMarca(); pestana.propias.clear(); pestanaCabeceraAnotar(); }
 }
@@ -481,7 +483,8 @@ const pestanaCaptura = () => ({ payload: appStatePayload(), marca: pestanaMarca(
 /** Lo que hay que publicar ahora mismo, con lo de las demás pestañas. Entre esto y la revisión de la que parte la escritura no puede pasar nada: va todo seguido. */
 function pestanaParaPublicar(captura) {
   pestanaPonerseAlDia();
-  if (decidirFalta()) throw Object.assign(new Error("Has cambiado lo mismo en dos pestañas. Hasta que elijas una versión no se guarda nada en la nube: pulsa «Sincronizar» para elegir. Tu versión local está a salvo."), { code: "DECISION_PENDIENTE", retryable: false });
+  const bloqueo = decidirBloqueo();
+  if (bloqueo) throw Object.assign(new Error(DECIDIR_MENSAJES[bloqueo]), { code: "DECISION_PENDIENTE", retryable: false });
   if (pestanaMarca() === captura.marca) return captura.payload;
   refreshCanonicalSnapshot("state-change");
   refreshCanonicalLedger("state-change");
@@ -543,7 +546,10 @@ const guardadoSesion = { id: "", vez: 0 };
 /** De qué cuenta, origen y sesión es la versión de ahora. Un acuse solo vale para la marca con la que salió: ni para otra cuenta ni para la misma tras volver a entrar. */
 function guardadoMarca() {
   const id = durableOutboxId();
-  if (id !== guardadoSesion.id) Object.assign(guardadoSesion, { id, vez: guardadoSesion.vez + 1 });
+  if (id !== guardadoSesion.id) {
+    Object.assign(guardadoSesion, { id, vez: guardadoSesion.vez + 1 });
+    decidirOtroContexto();
+  }
   return [id, guardadoSesion.vez, sinSitio.version].join("|");
 }
 
