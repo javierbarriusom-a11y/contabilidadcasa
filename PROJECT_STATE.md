@@ -141,8 +141,11 @@ Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se mov
 - **#971 (G2-b), publicada y comprobada en la web** (`b472d1ca`, 187 recorridos y 4 del menú, sin fallos)**:** si dos pestañas cambian lo mismo, quedan las dos versiones y se pregunta. Codex encontró en dos vueltas cruces entre cuentas del mismo dispositivo (subir, reetiquetar u ofrecer lo de otra);
   corregidos con pruebas que cargan completas las dos cuentas. Textos aprobados por el propietario.
 - **Aprendido:** la batería local previa a un dictamen incluye todas las pruebas que tocan el guardado, no solo las de la entrega: #970 perdió una vuelta por un diagnóstico que fijaba el defecto corregido.
-- **P0 abierto, diagnóstico hecho:** al cambiar de cuenta en un dispositivo se mezclan datos ([matriz y propuesta](docs/CUENTAS_AISLADAS_DIAGNOSTICO_2026-12-27.md)). La corrección espera decisión del propietario.
-- **Sin comprobar:** iPhone y nube reales. **Pendiente:** #972, el borrador de la Agenda (falta el visto bueno al aviso), G2-c y el lote sin movimientos (backlog, «Pendientes del guardado»).
+- **P0 abierto, diagnóstico hecho:** al cambiar de cuenta en un dispositivo se mezclan datos ([matriz y propuesta](docs/CUENTAS_AISLADAS_DIAGNOSTICO_2026-12-27.md)). El propietario ha aprobado apartar los datos sin borrarlos, que una cuenta nueva empiece con el libro de ejemplo y que lo hecho sin cuenta se conserve.
+- **#974, publicada y comprobada en la web** (`c794ba6f`, 107 recorridos)**:** lo que una cuenta dejó a medias no se aplica a la siguiente cuando llega tarde, y elegir la nube no retira un cambio posterior. No cierra el P0.
+- **#972, publicada y comprobada en la web** (`dd75ef94`, 49 recorridos)**:** la Agenda conserva el día a medio escribir y no deja aplicar sin haber enseñado el efecto. Textos aprobados por el propietario.
+- **#976, en revisión:** el núcleo que aparta los datos por cuenta. La app no lo carga.
+- **Sin comprobar:** iPhone y nube reales. **Pendiente:** conectar el núcleo del P0, WebKit sin conexión, G2-c y el lote sin movimientos (backlog, «Pendientes del guardado»).
 
 ## Cierre de sesión — 26 de diciembre de 2026 · fiabilidad del guardado
 
