@@ -1023,23 +1023,6 @@ test.describe("DEFECTO", () => {
     expect((await verFilas(otra)).map(([id, , , importe]) => [id, importe])).toEqual([["de-la-primera", 40], ["la-misma", 2]]); // lo compatible, sí
   });
 
-  test("G4 · restaurar una copia sin sitio dice «Restauración completada» y al recargar quedan mezclados los datos de antes y los de la copia", async ({ page }) => {
-    test.setTimeout(120000);
-    await abrir(page);
-    await page.evaluate(() => { expenseActuals = { "2026-11": { ficticia: 111.11 } }; saveLocalSnapshot(); });
-    await anadir(page, fila("de-la-copia"));
-    const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
-    await page.evaluate(() => { expenseActuals = { "2026-10": { ficticia: 999.99 } }; customPlanningRows = []; saveCustomPlanningRows(); });
-    await anadir(page, fila("de-antes"));
-    await sinSitio(page, "expenseActuals");
-    await page.evaluate(async (sobre) => { pendingStateRestore = sobre; await confirmStateRestore(); }, copia);
-    await expect(page.locator("#stateBackupStatus")).toContainText("Restauración completada");
-    await expect(aviso(page), "a la vez, el aviso general dice que no se ha guardado").toBeVisible();
-    await reabrir(page);
-    expect(await ids(page), "de la copia").toEqual(["de-la-copia"]);
-    expect(await page.evaluate(() => expenseActuals), "de antes").toEqual({ "2026-10": { ficticia: 999.99 } });
-  });
-
   test("G5 · con el aviso de «no se ha guardado» puesto, el estado dice lo contrario: sin sesión y con ella", async ({ page, context }) => {
     test.setTimeout(120000);
     await abrir(page);
@@ -1059,5 +1042,595 @@ test.describe("DEFECTO", () => {
     await expect(page.locator("#syncStatus")).toContainText("La versión local está a salvo.");
     await reabrir(page, true);
     expect([await ids(page), vigente(nube)], "no estaba a salvo").toEqual([["comun"], ["comun"]]);
+  });
+});
+
+const restaurar = (page, sobre) => page.evaluate(async (x) => { pendingStateRestore = x; await confirmStateRestore(); }, sobre);
+const estadoRestaurar = (page) => page.locator("#stateBackupStatus");
+/** La restauración de la nube, como la hace el servidor: una revisión nueva con el contenido de la elegida, solo si la vigente es la esperada. */
+const conRestaurar = (page, modo = "") => page.evaluate((fallo) => {
+  window.__rpc = 0;
+  supabaseClient.rpc = async (nombre, p) => {
+    window.__rpc += 1;
+    if (window.__antesDeResponder) await window.__antesDeResponder();
+    if (fallo) return { data: null, error: { code: fallo, message: "rechazada" } };
+    const nube = await window.__nubeLeer();
+    const cabeza = nube.tablas.finance_source_heads[0], elegida = nube.tablas.finance_state_snapshots.find((s) => s.id === p.p_target_snapshot_id);
+    if (cabeza.snapshot_id !== p.p_expected_head_snapshot_id) return { data: null, error: { code: "40001", message: "revisión más reciente" } };
+    nube.tablas.finance_sync_runs.push({ ...nube.tablas.finance_sync_runs.find((x) => x.id === elegida.sync_id), id: p.p_new_sync_id });
+    nube.tablas.finance_state_snapshots.push({ ...elegida, id: p.p_new_snapshot_id, sync_id: p.p_new_sync_id, created_at: new Date().toISOString() });
+    Object.assign(cabeza, { snapshot_id: p.p_new_snapshot_id, sync_id: p.p_new_sync_id, fingerprint: elegida.fingerprint });
+    await window.__nubeGuardar(nube);
+    if (window.__perder) { window.__red = false; return { data: null, error: { code: "", message: "Failed to fetch" } }; } // la nube lo ha hecho y la respuesta no llega
+    return { data: [], error: null };
+  };
+}, modo);
+/** Un dispositivo con el sitio justo: lo que hay ahora y un poco más. */
+const conElSitioJusto = (page) => page.evaluate(() => {
+  const ocupa = () => Object.entries({ ...localStorage }).reduce((n, [k, v]) => n + k.length + v.length, 0);
+  const tope = ocupa() + 3000, original = Storage.prototype.setItem;
+  window.__escritas = [];
+  Storage.prototype.setItem = function justo(k, v) { window.__escritas.push(k); if (!window.__sitio && ocupa() - (this.getItem(k) === null ? 0 : k.length + this.getItem(k).length) + k.length + String(v).length > tope) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
+});
+/** Para lo confirmado en el primer paso con espera (leer lo pendiente) y hace `algo` antes de dejarlo seguir. */
+const confirmarYEntretanto = (page, sobre, algo, dato) => page.evaluate(async ([x, codigo, d]) => {
+  const bandeja = ensureDurableOutbox(), leer = bandeja.get;
+  let soltar; const barrera = new Promise((r) => { soltar = r; });
+  bandeja.get = async (...a) => { const v = await leer(...a); await barrera; return v; };
+  pendingStateRestore = x;
+  const fin = confirmStateRestore();
+  bandeja.get = leer;
+  await (0, eval)(`(${codigo})`)(d);
+  soltar();
+  await fin;
+}, [sobre, algo.toString(), dato]);
+/** Lo que deja listo «Previsualizar versión». */
+const sobreNube = (page, id) => page.evaluate(async (x) => {
+  const elegida = (await window.__nubeLeer()).tablas.finance_state_snapshots.find((s) => s.id === x);
+  return { ...FinanceStateContract.buildBackupEnvelope(elegida.state, { appVersion: "prueba", createdAt: elegida.created_at }), cloudRestore: { snapshotId: x, expectedHeadSnapshotId: remoteHeadSnapshotId } };
+}, id);
+const conDosRevisiones = async (page, context) => {
+  const nube = await conNube(page, context);
+  const primera = nube.tablas.finance_source_heads[0].snapshot_id;
+  await anadir(page, fila("segunda"));
+  await enviar(page);
+  expect(vigente(nube)).toEqual(["comun", "segunda"]);
+  return { nube, primera };
+};
+
+test.describe("Restaurar: todo o nada", () => {
+  for (const almacen of ["expenseActuals", "deuda-ofertas", "workbook"]) {
+    test(`G4 · una copia que no cabe entera (${almacen}) no cambia nada, lo dice, y repetida con sitio entra entera`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      const nube = await conNube(page, context);
+      const poner = (real, oferta, supuesto) => page.evaluate(([r, o, h]) => { expenseActuals = { "ficticia|2026-11": r }; storageSet(storageKey("deuda-ofertas"), o); baseData.assumptions = { ...baseData.assumptions, prueba: h }; saveWorkbookOverride(); saveLocalSnapshot(); }, [real, oferta, supuesto]);
+      const ver = () => page.evaluate(() => [customPlanningRows.map((r) => r.id).sort(), expenseActuals["ficticia|2026-11"], storageGet(storageKey("deuda-ofertas"), ""), baseData.assumptions.prueba, JSON.parse(localStorage.getItem(storageKey("customPlanningRows"))).map((r) => r.id).sort()]);
+      await poner(111.11, '["copia"]', 1);
+      await anadir(page, fila("de-la-copia"));
+      const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope({ ...appStatePayload(), workbookData: structuredClone(baseData) }, { appVersion: "prueba" })); // como si llevara un libro importado
+      const laCopia = await ver();
+      await quitar(page, "de-la-copia");
+      await poner(999.99, '["antes"]', 2);
+      await anadir(page, fila("de-antes"));
+      await enviar(page);
+      const antes = await ver();
+      const [disco, enNube] = [await page.evaluate(() => JSON.stringify({ ...localStorage })), vigente(nube)];
+
+      await page.evaluate((parte) => {
+        const clave = parte === "workbook" ? WORKBOOK_OVERRIDE_KEY : storageKey(parte);
+        const original = Storage.prototype.setItem;
+        Storage.prototype.setItem = function lleno(k, v) { if (k === clave && !window.__sitio && v !== window.__habia) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
+        window.__habia = localStorage.getItem(clave);
+      }, almacen);
+      await restaurar(page, copia);
+      await expect(estadoRestaurar(page)).toContainText("No cabe en este dispositivo. Sigues con los datos anteriores.");
+      expect(await ver(), "ni en pantalla ni en los datos").toEqual(antes);
+      expect(await page.evaluate(() => JSON.stringify({ ...localStorage })), "ni en el dispositivo").toBe(disco);
+      await expect(aviso(page), "no hay ningún cambio sin guardar").toBeHidden();
+      await enviar(page);
+      expect(vigente(nube), "ni en la nube").toEqual(enNube);
+
+      await page.evaluate(() => { window.__sitio = true; });
+      await page.evaluate(() => confirmStateRestore()); // la copia sigue lista para repetir
+      await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+      expect(await ver()).toEqual(laCopia);
+      await enviar(page);
+      await reabrir(page, true);
+      expect(await ver()).toEqual(laCopia);
+      expect(vigente(nube)).toEqual(["comun", "de-la-copia"]);
+    });
+  }
+
+  test("G4 · restaurar pone lo de la copia y no lo que se quedó sin sitio antes", async ({ page }) => {
+    test.setTimeout(120000);
+    await abrir(page);
+    await page.evaluate(() => { expenseActuals = { "ficticia|2026-11": 1 }; saveLocalSnapshot(); });
+    const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
+    await page.evaluate(() => { const original = Storage.prototype.setItem; Storage.prototype.setItem = function lleno(k, v) { if (!window.__sitio) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); }; expenseActuals = { "ficticia|2026-11": 2 }; saveExpenseActuals(); });
+    await expect(aviso(page)).toBeVisible();
+    await page.evaluate(() => { window.__sitio = true; });
+    await restaurar(page, copia);
+    await expect(aviso(page)).toBeHidden();
+    await reabrir(page);
+    expect(await page.evaluate(() => expenseActuals)).toEqual({ "ficticia|2026-11": 1 });
+  });
+
+  test("G4 · versión de la nube: si no cabe aquí, a la nube no se le pide nada, ningún dato pasa por un valor provisional y con sitio se repite", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube } = await conDosRevisiones(page, context);
+    await anadir(page, fila("grande", { label: "x".repeat(20000) }));
+    await enviar(page);
+    const grande = nube.tablas.finance_source_heads[0].snapshot_id;
+    await quitar(page, "grande");
+    await enviar(page);
+    await conRestaurar(page);
+    const sobre = await sobreNube(page, grande);
+    const otra = await otraPestana(context, true);
+    await otra.evaluate(() => { window.__avisos = []; window.addEventListener("storage", (e) => window.__avisos.push(e.key)); });
+    await conElSitioJusto(page);
+    const disco = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("No cabe en este dispositivo. Sigues con los datos anteriores.");
+    await expect(estadoRestaurar(page)).not.toContainText("nube");
+    expect([await page.evaluate(() => window.__rpc), vigente(nube), await ids(page)]).toEqual([0, ["comun", "segunda"], ["comun", "segunda"]]);
+    expect(await page.evaluate(() => [...new Set(window.__escritas)]), "solo se prueba el sitio, aparte").toEqual(["prueba-de-sitio"]);
+    expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe(disco);
+    await otra.waitForTimeout(300);
+    expect((await otra.evaluate(() => window.__avisos)).filter((k) => k !== "prueba-de-sitio")).toEqual([]);
+    await page.evaluate(() => { window.__sitio = true; });
+    await page.evaluate(() => confirmStateRestore());
+    await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+    expect([await ids(page), vigente(nube)]).toEqual([["comun", "grande", "segunda"], ["comun", "grande", "segunda"]]);
+  });
+
+  test("G4 · si no se puede restaurar, ninguna variable de la app cambia ni se pierde lo que está a medio escribir", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { primera } = await conDosRevisiones(page, context);
+    await conRestaurar(page);
+    const sobre = await sobreNube(page, primera);
+    const variables = [...require("node:fs").readFileSync("app.js", "utf8").matchAll(/^let ([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]).filter((v) => !/Timer$|^pendingStateRestore$|^durableOutbox$|^supabaseClient$/.test(v));
+    const foto = () => page.evaluate((nombres) => Object.fromEntries(nombres.map((v) => { try { return [v, JSON.stringify((0, eval)(v)) ?? "—"]; } catch { return [v, "?"]; } })), variables);
+    await page.evaluate(() => { selectorSignature = "a"; visualMonthSelectorSignature = "b"; visualAddSectionSignature = "c"; visualBulkEditorSignature = "d"; dataEntryMonthSignature = "e"; seriesEditorSignature = "f"; simulationSignature = "g"; const c = document.createElement("input"); c.id = "borradorFicticio"; document.querySelector("main").append(c); c.value = "a medias"; c.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.evaluate(() => { const original = Storage.prototype.setItem; Storage.prototype.setItem = function lleno(k, v) { if (k === "prueba-de-sitio" || k.startsWith("nube-restauracion")) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); }; });
+    const antes = await foto();
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("No cabe en este dispositivo");
+    const despues = await foto();
+    expect(Object.keys(antes).filter((v) => antes[v] !== despues[v])).toEqual([]);
+    expect(await page.locator("#borradorFicticio").inputValue()).toBe("a medias");
+    expect(await page.evaluate(() => window.__rpc), "sin poder anotar qué se pide, no se pide").toBe(0);
+  });
+
+  for (const [que, algo, dice] of [
+    ["elegir otra copia", (d) => { pendingStateRestore = d; setStateBackupStatus("Vista previa de otra", ""); }, "Vista previa de otra"],
+    ["cancelar", () => cancelStateRestore(), "Restauración cancelada"],
+    ["cambiar de usuario", () => { remoteUser = { ...remoteUser, id: "otra-persona-ficticia" }; }, "La sesión remota ya no está disponible"],
+  ]) {
+    test(`G4 · ${que} antes de pedírselo a la nube: no se restaura ni lo de antes ni lo nuevo`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      const { nube, primera } = await conDosRevisiones(page, context);
+      await conRestaurar(page);
+      const sobre = await sobreNube(page, primera);
+      const otro = await sobreNube(page, nube.tablas.finance_source_heads[0].snapshot_id);
+      await confirmarYEntretanto(page, sobre, algo, otro);
+      await expect(estadoRestaurar(page)).toContainText(dice);
+      expect([await page.evaluate(() => window.__rpc), await ids(page), await enDisco(page), vigente(nube)]).toEqual([0, ["comun", "segunda"], ["comun", "segunda"], ["comun", "segunda"]]);
+      if (que === "elegir otra copia") expect(await page.evaluate(() => pendingStateRestore.cloudRestore.snapshotId), "la nueva sigue lista").toBe(otro.cloudRestore.snapshotId);
+      expect(await page.evaluate(() => ["confirmStateRestore", "cancelStateRestore", "stateBackupFile"].map((x) => qs(x).disabled))).toEqual([false, false, false]);
+    });
+  }
+
+  test("G4 · pedida ya a la nube, no se puede cancelar ni elegir otra; y si aun así hay otra, se restaura la confirmada y la otra vista previa se queda", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    await conRestaurar(page);
+    const sobre = await sobreNube(page, primera);
+    await page.evaluate(() => { window.__antesDeResponder = async () => { window.__mandos = ["confirmStateRestore", "cancelStateRestore", "prepareCloudRestore", "previewCloudRestore", "stateBackupFile"].map((x) => qs(x).disabled); pendingStateRestore = { ...pendingStateRestore, otra: true }; setStateBackupStatus("Vista previa de otra", ""); }; });
+    await restaurar(page, sobre);
+    expect(await page.evaluate(() => [window.__mandos, pendingStateRestore.otra])).toEqual([[true, true, true, true, true], true]);
+    await expect(estadoRestaurar(page)).toContainText("Vista previa de otra");
+    expect([await ids(page), await enDisco(page), vigente(nube)]).toEqual([["comun"], ["comun"], ["comun"]]);
+  });
+
+  test("G4 · si cambia el usuario mientras la nube restaura, aquí no se toca nada", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { primera } = await conDosRevisiones(page, context);
+    await conRestaurar(page);
+    const sobre = await sobreNube(page, primera);
+    await page.evaluate(() => { window.__antesDeResponder = async () => { remoteUser = { ...remoteUser, id: "otra-persona-ficticia" }; }; });
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("la sesión ha cambiado. Aquí no se ha tocado nada");
+    expect([await ids(page), await enDisco(page)]).toEqual([["comun", "segunda"], ["comun", "segunda"]]);
+  });
+
+  for (const parte of ["customPlanningRows", "deuda-ofertas"]) {
+    test(`G4 · otra pestaña escribe en el dispositivo mientras la nube restaura, sin que esta se haya enterado (${parte}): no se pisa`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      const { nube, primera } = await conDosRevisiones(page, context);
+      await congelable(context);
+      await conRestaurar(page);
+      const sobre = await sobreNube(page, primera);
+      const otra = await otraPestana(context, true);
+      await page.evaluate(() => { window.__antesDeResponder = () => new Promise((r) => { window.__soltar = r; }); });
+      const fin = restaurar(page, sobre);
+      await page.waitForFunction(() => window.__soltar);
+      await page.evaluate(() => { window.addEventListener("storage", (e) => e.stopImmediatePropagation(), true); window.clearTimeout(pestanaEspera); pestanaRevisar = () => {}; }); // el aviso no llega
+      await otra.evaluate(([k, f]) => { if (k === "customPlanningRows") { customPlanningRows.push(f); saveCustomPlanningRows(); } else storageSet(storageKey(k), '["de-la-otra"]'); }, [parte, fila("de-la-otra")]);
+      const escrito = await otra.evaluate((k) => localStorage.getItem(storageKey(k)), parte);
+      await page.evaluate(() => window.__soltar());
+      await fin;
+      await expect(estadoRestaurar(page)).toContainText("Tus datos han cambiado");
+      expect(await page.evaluate((k) => localStorage.getItem(storageKey(k)), parte)).toBe(escrito);
+      expect(await ids(page)).toContain("segunda");
+      expect(vigente(nube)).toEqual(["comun"]);
+    });
+  }
+
+  test("G4 · si falla por algo que no es el sitio, no se dice que no cabe", async ({ page }) => {
+    test.setTimeout(120000);
+    await abrir(page);
+    const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
+    await anadir(page, fila("de-antes"));
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("no se permite", "SecurityError"); }; });
+    await restaurar(page, copia);
+    await expect(estadoRestaurar(page)).toContainText("No se completó la restauración");
+    await expect(estadoRestaurar(page)).not.toContainText("No cabe");
+    expect(await enDisco(page)).toContain("de-antes");
+  });
+
+  for (const [cuando, revertido] of [["al preparar", true], ["a mitad", false]]) test(`G4 · si otra pestaña escribe ${cuando} de un guardado de todo o nada, lo suyo no se pisa`, async ({ page }) => {
+    test.setTimeout(120000);
+    await abrir(page);
+    const visto = await page.evaluate((modo) => {
+      const k = storageKey("expenseActuals"), z = storageKey("budgets"), original = Storage.prototype.setItem;
+      expenseActuals = { "ficticia|2026-11": 1 }; saveLocalSnapshot();
+      const deOtra = '{"ficticia|2026-11":55}';
+      if (modo === "a mitad") Storage.prototype.setItem = function malo(c, v) { if (c === z) { original.call(this, k, deOtra); throw new DOMException("lleno", "QuotaExceededError"); } return original.call(this, c, v); };
+      let error;
+      try {
+        FinanceImportarAparte.importar(() => { expenseActuals = { "ficticia|2026-11": 9 }; budgets = [{ id: "ficticio", nota: "x".repeat(500) }]; saveLocalSnapshot(); if (modo === "al preparar") original.call(localStorage, k, deOtra); });
+      } catch (e) { error = [e.name, e.revertido]; } finally { Storage.prototype.setItem = original; }
+      return [error, localStorage.getItem(k) === deOtra, expenseActuals["ficticia|2026-11"], budgets.length];
+    }, cuando);
+    expect(visto).toEqual([["NoGuardado", revertido], true, 1, 0]);
+  });
+
+  test("G4 · escritura ajena entre dos claves: no se pisa, y al volver atrás solo se deshace lo escrito aquí", async ({ page }) => {
+    await abrir(page);
+    const visto = await page.evaluate(() => {
+      const probar = (alEscribirA, fallaB) => {
+        const datos = { a: "0", b: "0", c: "0" }, propias = [];
+        const real = { getItem: (k) => datos[k] ?? null, removeItem: (k) => { delete datos[k]; }, setItem: (k, v) => { if (k === "b" && fallaB) throw new DOMException("lleno", "QuotaExceededError"); propias.push(k); datos[k] = v; if (k === "a" && v === "1") datos.c = alEscribirA; } };
+        try { FinanceImportarAparte.guardar({ a: "1", b: "1", c: "1" }, real); return ["guardado", datos, propias]; } catch (e) { return [e.name, e.revertido, datos, propias]; }
+      };
+      return [probar("9", false), probar("1", true)];
+    });
+    expect(visto).toEqual([["NoGuardado", true, { a: "0", b: "0", c: "9" }, ["a", "b", "a", "b"]], ["NoGuardado", true, { a: "0", b: "0", c: "1" }, ["a", "a"]]]);
+  });
+
+  for (const sesion of [false, true]) {
+    test(`G4 · mientras una pestaña restaura una copia, la otra deja lo suyo para después: ni se pisa, ni se avisa, ni se sube una mezcla (${sesion ? "con" : "sin"} sesión)`, async ({ page, context }) => {
+      test.setTimeout(150000);
+      let nube = null;
+      if (sesion) nube = await conNube(page, context); else { await abrir(page); await anadir(page, fila("comun")); }
+      const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
+      await anadir(page, fila("de-antes"));
+      if (sesion) await enviar(page);
+      const otra = await otraPestana(context, sesion);
+      const fin = restaurar(page, copia);
+      await otra.waitForFunction(() => FinanceImportarAparte.ocupado(), null, { polling: 5 });
+      const [antes, avisado] = await otra.evaluate((f) => { const k = storageKey("customPlanningRows"), a = localStorage.getItem(k); customPlanningRows.push(f); saveCustomPlanningRows(); return [localStorage.getItem(k) === a, !qs("guardadoError").hidden]; }, fila("de-la-otra"));
+      expect([antes, avisado], "no escribe todavía, y no es un fallo").toEqual([true, false]);
+      await fin;
+      await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+      await expect.poll(() => enDisco(page), { timeout: 10000 }).toContain("de-la-otra");
+      await expect(aviso(otra)).toBeHidden();
+      await expect.poll(async () => JSON.stringify(await ids(page)) === JSON.stringify(await enDisco(page)), { timeout: 10000 }).toBe(true);
+      const quedan = await enDisco(page);
+      expect(quedan).toContain("comun");
+      expect(await page.evaluate(() => localStorage.getItem("guardado-en-curso"))).toBe(null);
+      if (sesion) { for (const p of [page, otra]) await enviar(p); await expect.poll(() => vigente(nube), { timeout: 20000 }).toEqual(quedan); }
+      await otra.close();
+      await reabrir(page, sesion);
+      expect(await ids(page)).toEqual(quedan);
+    });
+  }
+
+  // Una copia de fichero también espera su turno: lo que pase mientras no puede acabar en otra cuenta ni pisar lo que se acaba de escribir.
+  for (const [nombre, antes, despues] of [["de una cuenta a otra", "cuenta-a", "cuenta-b"], ["al cerrar la sesión", "cuenta-a", null], ["al iniciarla", null, "cuenta-a"], ["al editar un dato", null, null]]) {
+    for (const cuando of ["al pedir el turno", "con el turno ya anunciado"]) {
+      test(`G4 · copia de fichero, ${nombre}, ${cuando}: no escribe, no sube y no dice que haya acabado`, async ({ page }) => {
+        await abrir(page);
+        await anadir(page, fila("comun"));
+        const visto = await page.evaluate(async ([de, a, anunciado, nueva]) => {
+          const copia = FinanceStateContract.buildBackupEnvelope({ ...appStatePayload(), customPlanningRows: [] }, { appVersion: "prueba" });
+          const foto = () => Object.fromEntries(Object.entries({ ...localStorage }).filter(([k]) => datoDelHogar(k) && !k.startsWith("canonical"))); // los canónicos los rehace la app sola medio segundo después de guardar
+          const quien = (id) => { remoteUser = id ? { id } : null; };
+          let subidas = 0;
+          queueRemoteSave = () => { subidas += 1; };
+          quien(de);
+          pendingStateRestore = copia;
+          const fin = confirmStateRestore();
+          while (anunciado && !localStorage.getItem("guardado-en-curso")) await new Promise((r) => { setTimeout(r, 5); });
+          if (de === a) { customPlanningRows.push(nueva); saveCustomPlanningRows(); } else quien(a);
+          subidas = 0;
+          const justo = foto();
+          await fin;
+          const luego = foto(), salida = { cambiadas: Object.keys({ ...justo, ...luego }).filter((k) => justo[k] !== luego[k]), subidas, filas: customPlanningRows.map((r) => r.id).sort(), dicho: qs("stateBackupStatus").textContent, turno: localStorage.getItem("guardado-en-curso"), sigue: pendingStateRestore === copia && !qs("confirmStateRestore").disabled };
+          quien(null);
+          return salida;
+        }, [antes, despues, cuando !== "al pedir el turno", fila("escrita-mientras")]);
+        const edita = antes === despues;
+        expect(visto).toMatchObject({ cambiadas: [], subidas: 0, filas: edita ? ["comun", "escrita-mientras"] : ["comun"], turno: null, sigue: true });
+        expect(visto.dicho).toContain(edita ? "No se pudo guardar y no ha cambiado nada." : "La sesión remota ya no está disponible.");
+        expect(visto.dicho).not.toContain("completada");
+        if (edita) { // reintentar, ya con todo quieto, funciona
+          await page.evaluate(() => confirmStateRestore());
+          await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+          expect(await enDisco(page)).toEqual([]);
+        }
+      });
+    }
+  }
+
+  test("G4 · sin turno acreditado no se hace nada: anuncio que no cabe, turno caducado y dos operaciones a la vez, en una pestaña o en dos", async ({ page, context }) => {
+    await abrir(page);
+    await anadir(page, fila("comun"));
+    const visto = await page.evaluate(async () => {
+      const aparte = FinanceImportarAparte, poner = Storage.prototype.setItem, ahora = Date.now;
+      const foto = () => JSON.stringify(Object.entries({ ...localStorage }).filter(([k]) => datoDelHogar(k) && !k.startsWith("canonical")).sort());
+      const calculos = () => Object.keys(localStorage).filter((k) => k.startsWith("canonical")).sort().join();
+      const probar = async (...tareas) => { let hechas = 0; const r = await Promise.allSettled(tareas.map(() => aparte.exclusiva(() => { hechas += 1; return "hecha"; }))); return [hechas, r.map((x) => x.value || [x.reason.name, x.reason.revertido, x.reason.cause.name])]; };
+      const antes = foto() + calculos(), salida = {}, quitar = Storage.prototype.removeItem;
+      salida.apartadas = [];
+      Storage.prototype.removeItem = function (k) { salida.apartadas.push([k.startsWith("canonical"), datoDelHogar(k)]); return quitar.call(this, k); };
+      Storage.prototype.setItem = function lleno(k, v) { if (k === "guardado-en-curso") throw new DOMException("lleno", "QuotaExceededError"); return poner.call(this, k, v); };
+      salida.sinAnuncio = await probar(1);
+      salida.igual = foto() + calculos() === antes; // el cálculo que se apartó para hacer sitio ha vuelto
+      Storage.prototype.setItem = poner; Storage.prototype.removeItem = quitar;
+      const dormida = probar(1);
+      while (!localStorage.getItem("guardado-en-curso")) await new Promise((r) => { setTimeout(r, 5); });
+      Date.now = () => ahora() + 5000;
+      salida.caducado = await dormida;
+      Date.now = ahora;
+      salida.dosAqui = await probar(1, 2);
+      const locks = navigator.locks;
+      Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+      salida.dosAquiSinCerrojo = await probar(1, 2);
+      Object.defineProperty(navigator, "locks", { value: locks, configurable: true });
+      salida.despues = await probar(1);
+      salida.turno = localStorage.getItem("guardado-en-curso");
+      return salida;
+    });
+    const no = ["NoGuardado", true, "Error"];
+    expect(visto).toEqual({ apartadas: [[true, false]], sinAnuncio: [0, [["NoGuardado", true, "QuotaExceededError"]]], igual: true, caducado: [0, [no]], dosAqui: [1, ["hecha", no]], dosAquiSinCerrojo: [1, ["hecha", no]], despues: [1, ["hecha"]], turno: null });
+    const otra = await otraPestana(context);
+    // La otra se duerme con su operación a medias y su anuncio caduca: el cerrojo del navegador sigue siendo suyo.
+    await otra.evaluate(() => { navigator.locks.request("finanzas-casa-dispositivo", () => new Promise((r) => { window.__soltar = r; })); });
+    const pedir = () => page.evaluate(() => FinanceImportarAparte.exclusiva(() => "hecha").catch((e) => e.name));
+    await expect.poll(pedir).toBe("NoGuardado");
+    await otra.evaluate(() => window.__soltar());
+    await expect.poll(pedir).toBe("hecha");
+  });
+
+  test("G4 · con el navegador lleno hasta el último carácter, una copia más pequeña se puede restaurar", async ({ page }) => {
+    test.setTimeout(90000);
+    await abrir(page);
+    await anadir(page, fila("comun"));
+    const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
+    await anadir(page, fila("grande", { label: "x".repeat(20000) }));
+    await page.evaluate(() => { for (let n = 1 << 20, i = 0; n >= 1;) { try { localStorage.setItem(`relleno${i}`, "x".repeat(n)); i += 1; } catch { n = Math.floor(n / 2); } } });
+    await restaurar(page, copia);
+    await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+    await reabrir(page);
+    expect(await ids(page)).toEqual(["comun"]);
+  });
+
+  test("G4 · volver a guardar lo que no ha cambiado no escribe nada: no puede tapar lo que otra pestaña acaba de guardar", async ({ page }) => {
+    await abrir(page);
+    await anadir(page, fila("comun"));
+    const escritas = await page.evaluate(() => {
+      saveLocalSnapshot();
+      const original = Storage.prototype.setItem, claves = [];
+      Storage.prototype.setItem = function mirar(k, v) { claves.push(k); return original.call(this, k, v); };
+      saveLocalSnapshot();
+      Storage.prototype.setItem = original;
+      return claves;
+    });
+    expect(escritas).toEqual([]);
+  });
+
+  test("G4 · dos pestañas restauran a la vez: solo lo hace una y la otra no cambia nada; un turno abandonado caduca", async ({ page, context }) => {
+    test.setTimeout(150000);
+    await abrir(page);
+    const copia = await page.evaluate(() => FinanceStateContract.buildBackupEnvelope(appStatePayload(), { appVersion: "prueba" }));
+    await anadir(page, fila("de-antes"));
+    const otra = await otraPestana(context);
+    await Promise.all([restaurar(page, copia), restaurar(otra, copia)]);
+    const dicho = await Promise.all([page, otra].map((p) => estadoRestaurar(p).innerText()));
+    expect(dicho.filter((t) => t.includes("Restauración completada")).length).toBeLessThanOrEqual(2);
+    expect(dicho.every((t) => /Restauración completada|No se completó la restauración/.test(t))).toBe(true);
+    await page.evaluate(() => localStorage.setItem("guardado-en-curso", `otra-que-se-cerro|${Date.now()}`));
+    await anadir(page, fila("tras-el-cierre"));
+    expect(await enDisco(page)).not.toContain("tras-el-cierre");
+    await expect.poll(() => enDisco(page), { timeout: 10000 }).toContain("tras-el-cierre");
+  });
+
+  test("G4 · dos pestañas piden la misma restauración: una se queda sin respuesta y la nube rechaza la otra; la marca de la primera sigue y al reabrir manda la que ganó", async ({ page, context }) => {
+    test.setTimeout(180000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    const otra = await otraPestana(context, true);
+    for (const p of [page, otra]) await conRestaurar(p);
+    const [sobre, suyo] = [await sobreNube(page, primera), await sobreNube(otra, primera)];
+    await page.evaluate(() => { window.__perder = true; });
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("No se ha podido confirmar");
+    const [suMarca] = await page.evaluate(() => restauracionesPedidas());
+    await otra.evaluate(() => { restauracionesPedidas = () => []; }); // la suya sale a la vez: no ha visto la otra
+    await restaurar(otra, suyo);
+    await expect(estadoRestaurar(otra)).toContainText("Otra sesión publicó cambios");
+    expect(await page.evaluate(() => restauracionesPedidas())).toEqual([suMarca]);
+    expect(nube.tablas.finance_source_heads[0].snapshot_id).toBe(suMarca.nueva);
+    await otra.close();
+    await reabrir(page, true);
+    await expect.poll(() => ids(page)).toEqual(["comun"]);
+    await expect(dialogo(page)).toBeHidden();
+  });
+
+  for (const final of ["repetir", "subir algo", "reabrir", "reabrir con algo pendiente"]) {
+    test(`G4 · la nube restaura pero la respuesta se pierde: no se da por rechazada (${final})`, async ({ page, context }) => {
+      test.setTimeout(180000);
+      const { nube, primera } = await conDosRevisiones(page, context);
+      await conRestaurar(page);
+      const sobre = await sobreNube(page, primera);
+      await page.evaluate(() => { window.__perder = true; });
+      await restaurar(page, sobre);
+      await expect(estadoRestaurar(page)).toContainText("No se ha podido confirmar si la nube ha restaurado la versión. Aquí no ha cambiado nada.");
+      expect([await ids(page), vigente(nube)]).toEqual([["comun", "segunda"], ["comun"]]);
+      const [pedida] = await page.evaluate(() => restauracionesPedidas());
+      expect(pedida.nueva).toBe(nube.tablas.finance_source_heads[0].snapshot_id);
+      const revisiones = nube.tablas.finance_state_snapshots.length;
+      if (final === "repetir") {
+        await page.evaluate(() => confirmStateRestore());
+        await expect(estadoRestaurar(page), "sigue sin red").toContainText("No se ha podido confirmar");
+        await page.evaluate(() => { window.__red = true; window.__perder = false; });
+        await page.evaluate(() => confirmStateRestore());
+        await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+        expect([await ids(page), await page.evaluate(() => [window.__rpc, restauracionesPedidas()]), nube.tablas.finance_state_snapshots.length], "sin pedirla dos veces").toEqual([["comun"], [1, []], revisiones]);
+        await anadir(page, fila("despues"));
+        await enviar(page);
+        expect(vigente(nube)).toEqual(["comun", "despues"]);
+        return;
+      }
+      if (final !== "reabrir") await anadir(page, fila("despues"));
+      if (final === "subir algo") {
+        await page.evaluate(() => { window.__red = true; });
+        await enviar(page);
+        await page.waitForTimeout(5000);
+        expect([vigente(nube), nube.tablas.finance_state_snapshots.length], "no se pone encima sin preguntar").toEqual([["comun"], revisiones]);
+      } else if (final !== "reabrir") await page.waitForFunction(async () => (await ensureDurableOutbox().get(durableOutboxId()))?.payload?.customPlanningRows?.length === 3);
+      await reabrir(page, true);
+      if (final === "reabrir") {
+        await expect.poll(() => ids(page)).toEqual(["comun"]);
+        await expect(dialogo(page)).toBeHidden();
+      } else {
+        await expect(dialogo(page)).toBeVisible();
+        expect([await enPendiente(page), vigente(nube)]).toEqual([["comun", "despues", "segunda"], ["comun"]]);
+      }
+    });
+  }
+
+  test("G4 · la nube restaura, la respuesta se pierde y la red vuelve enseguida: se comprueba y se completa", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    await conRestaurar(page);
+    const sobre = await sobreNube(page, primera);
+    await page.evaluate(() => { const rpc = supabaseClient.rpc; supabaseClient.rpc = async (...a) => { await rpc(...a); throw new TypeError("Failed to fetch"); }; });
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+    expect([await ids(page), await enDisco(page), vigente(nube)]).toEqual([["comun"], ["comun"], ["comun"]]);
+  });
+
+  test("G4 · restaurada, pero lo pendiente no se puede retirar: se dice, no se da por completa y al volver se pregunta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    const sobre = await sobreNube(page, primera);
+    await conRestaurar(page);
+    await cortarRed(page);
+    await anadir(page, fila("se-queda"));
+    await page.waitForFunction(async () => (await ensureDurableOutbox().get(durableOutboxId()))?.payload?.customPlanningRows?.length === 3);
+    await page.evaluate(() => { IDBObjectStore.prototype.delete = () => { throw new DOMException("no", "UnknownError"); }; });
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("Versión restaurada, con un cambio pendiente");
+    await expect(estadoRestaurar(page)).not.toContainText("Restauración completada");
+    expect([await ids(page), vigente(nube), await enPendiente(page)]).toEqual([["comun"], ["comun"], ["comun", "se-queda", "segunda"]]);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
+  });
+
+  test("G4 · versión de la nube rechazada: lo pendiente de esta pestaña no se pierde y acaba subiendo", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    const sobre = await sobreNube(page, primera);
+    await conRestaurar(page, "40001");
+    await cortarRed(page);
+    await anadir(page, fila("sin-subir", { plannedValue: 0.07 }));
+    await page.waitForFunction(async () => (await ensureDurableOutbox().get(durableOutboxId()))?.payload?.customPlanningRows?.length === 3);
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("Otra sesión publicó cambios");
+    expect([await ids(page), await enPendiente(page)]).toEqual([["comun", "segunda", "sin-subir"], ["comun", "segunda", "sin-subir"]]);
+    await page.evaluate(() => { window.__red = true; });
+    await expect.poll(() => vigente(nube), { timeout: 20000, message: "sin tocar nada" }).toEqual(["comun", "segunda", "sin-subir"]);
+  });
+
+  for (const modo of ["rechazada", "aceptada"]) {
+    test(`G4 · versión de la nube ${modo}: lo que otra pestaña solo tenía en la bandeja sigue ahí y al volver se pregunta`, async ({ page, context }) => {
+      test.setTimeout(180000);
+      const { nube, primera } = await conDosRevisiones(page, context);
+      const sobre = await sobreNube(page, primera);
+      await conRestaurar(page, modo === "rechazada" ? "40001" : "");
+      const otra = await otraPestana(context, true);
+      await sinSitio(otra);
+      await cortarRed(otra);
+      await anadir(otra, fila("solo-en-la-bandeja", { plannedValue: 0.07 }));
+      await otra.waitForFunction(async () => (await ensureDurableOutbox().get(durableOutboxId()))?.payload?.customPlanningRows?.some((r) => r.id === "solo-en-la-bandeja"));
+      await otra.close();
+      await restaurar(page, sobre);
+      await expect(estadoRestaurar(page)).toContainText(modo === "rechazada" ? "No se completó" : "Versión restaurada, con un cambio pendiente");
+      expect(vigente(nube)).toEqual(modo === "rechazada" ? ["comun", "segunda"] : ["comun"]);
+      await reabrir(page, true);
+      await expect(dialogo(page)).toBeVisible();
+      expect(await enPendiente(page)).toContain("solo-en-la-bandeja");
+    });
+  }
+
+  test("G4 · versión de la nube aceptada: se retira lo pendiente de esta pestaña, no se pregunta al volver y no se sube otra vez", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    const sobre = await sobreNube(page, primera);
+    await conRestaurar(page);
+    await cortarRed(page);
+    await anadir(page, fila("se-descarta"));
+    await page.waitForFunction(async () => (await ensureDurableOutbox().get(durableOutboxId()))?.payload?.customPlanningRows?.length === 3);
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("Restauración completada");
+    await page.evaluate(() => { window.__red = true; });
+    const revisiones = nube.tablas.finance_state_snapshots.length;
+    await page.waitForTimeout(6000);
+    expect([await ids(page), vigente(nube), await pendiente(page), nube.tablas.finance_state_snapshots.length]).toEqual([["comun"], ["comun"], null, revisiones]);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeHidden();
+    expect(await ids(page)).toEqual(["comun"]);
+  });
+
+  test("G4 · si el sitio se acaba después de que la nube acepte, aquí no se mezcla nada, se dice y se pregunta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    const sobre = await sobreNube(page, primera);
+    await conRestaurar(page);
+    await page.evaluate(() => { window.__antesDeResponder = async () => { const original = Storage.prototype.setItem; Storage.prototype.setItem = function lleno(k, v) { if (k === storageKey("customPlanningRows") && !v.includes("segunda")) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); }; }; });
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("ya es la vigente en la nube, pero no se pudo guardar en este dispositivo: aquí siguen los datos de antes");
+    expect([await ids(page), await enDisco(page), vigente(nube)]).toEqual([["comun", "segunda"], ["comun", "segunda"], ["comun"]]);
+    await anadir(page, fila("despues"));
+    await enviar(page);
+    expect(vigente(nube), "lo de aquí no se pone encima sin preguntar").toEqual(["comun"]);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
+  });
+
+  test("G4 · un cambio hecho mientras la nube restaura no se pisa: queda aquí y se pregunta", async ({ page, context }) => {
+    test.setTimeout(150000);
+    const { nube, primera } = await conDosRevisiones(page, context);
+    const sobre = await sobreNube(page, primera);
+    await conRestaurar(page);
+    await page.evaluate((f) => { window.__antesDeResponder = async () => { customPlanningRows.push(f); saveCustomPlanningRows(); await new Promise((r) => setTimeout(r, 300)); }; }, fila("mientras"));
+    await restaurar(page, sobre);
+    await expect(estadoRestaurar(page)).toContainText("Tus datos han cambiado");
+    expect([await ids(page), vigente(nube)]).toEqual([["comun", "mientras", "segunda"], ["comun"]]);
+    await enviar(page);
+    expect(vigente(nube)).toEqual(["comun"]);
+    await reabrir(page, true);
+    await expect(dialogo(page)).toBeVisible();
   });
 });

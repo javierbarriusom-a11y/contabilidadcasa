@@ -1,7 +1,7 @@
 # Fiabilidad del guardado · matriz de cobertura (26/12/2026)
 
 P1 de Codex ([#854, 8091641477](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8091641477)). Base: `main` `bdaa7e756cf3569f63efa88daea65e40d90dc98f`.
-Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasada.js`; G2, corregido en parte; G4 y G5 siguen abiertos.
+Datos ficticios y nube simulada. **G1, G3 y G6, corregidos** en `pestana-atrasada.js`; G2, corregido en parte; G4, corregida y pendiente de revisión; G5 sigue abierta.
 
 ## Respuesta corta
 
@@ -61,13 +61,52 @@ para los datos del hogar.
 positivas.
 
 1. **G1, G3 y G6. Corregidos en #966**; se dan por cerrados cuando Codex lo compruebe. Ver abajo.
-2. **G2, parte a. Corregida**, pendiente de Codex. Si dos pestañas cambian elementos **distintos** de la misma lista, quedan todos. Ver abajo.
+2. **G2, parte a. Corregida en #968.** Si dos pestañas cambian elementos **distintos** de la misma lista, quedan todos. Ver abajo.
    **G2, parte b. Abierta.** Si cambian **el mismo** elemento, no se mezclan ni se elige por el propietario: hace falta una pantalla para comparar las dos versiones, con su aprobación.
    Hasta entonces, como antes: sin sesión queda la última; con sesión, la nube no se pisa y se pregunta.
-3. **G4.** Restaurar todo o nada, como ya hace `importar-aparte.js` al importar, sin llevar una mezcla a la nube. Incluye **restaurar una versión de la nube**: `restoreCloudSnapshotTransaction` retira lo pendiente, sea
-   de quien sea, antes de que la nube conteste; si la rechaza, se pierde. Probarlo con algo pendiente de otra pestaña que solo esté en la bandeja (Codex, 8096988443). El texto **requiere aprobación del propietario**.
+3. **G4. Corregida**, pendiente de Codex. Textos aprobados por el propietario el 26/12/2026. Ver abajo.
 4. **G5.** Un solo mensaje de estado, acorde con lo guardado de verdad. Incluye el riesgo de **cerrar la pestaña con el dispositivo lleno antes de que la bandeja confirme**: hasta entonces el
    mensaje no puede decir que el cambio está a salvo (Codex, 8099389963). El texto **requiere aprobación del propietario**.
+
+### G4: restaurar es todo o nada
+
+`confirmStateRestore` prepara la restauración sobre copias y la guarda como una importación (`importar-aparte.js`): o entra entera o no cambia nada, ni en pantalla, ni en el dispositivo, ni en la nube.
+
+- **Una copia de un fichero:** si no cabe, se dice «No se completó la restauración» y la copia sigue lista para repetir.
+- **Una versión de la nube:** antes de pedirla se comprueba si cabe aquí. Se reserva el sitio que falta en una clave aparte (`prueba-de-sitio`) y se quita: ningún dato pasa por un
+  valor provisional que otra pestaña pueda leer. Si no cabe, a la nube no se le pide nada.
+- **Se restaura lo que se confirmó.** Si antes de pedirlo se cancela, se elige otra copia o cambia la sesión, no se pide. Pedido ya, cancelar y elegir otra quedan desactivados hasta que
+  termine. Si cambia el usuario, aquí no se toca nada.
+- **Lo pendiente** se retira cuando la nube ha aceptado y el dispositivo ha guardado, y solo si es de esta pestaña. Si queda algo (de otra pestaña, o porque no se ha podido retirar),
+  no se dice «Restauración completada»: se avisa de que hay un cambio pendiente y se pregunta al volver a abrir.
+- **Si se cambia algo mientras la nube contesta,** no se pisa: la nube queda en la versión elegida, aquí siguen los datos con el cambio y se pregunta. Se compara también lo que hay en el
+  dispositivo, incluidos los almacenes aparte, aunque el aviso del navegador no haya llegado.
+- **Si la respuesta de la nube se pierde,** no se da por rechazada. El identificador de la revisión nueva se anota antes de pedirla (`nube-restauracion:…`) y se mira si es la vigente: si lo es,
+  se completa; si no se puede saber, se dice. Repetir la restauración no la pide dos veces, y nada se sube sin comprobarlo antes.
+- **Restaurar e importar piden turno.** Entre operaciones completas, el turno lo da el navegador (`navigator.locks`): nunca hay dos a la vez, ni en la misma pestaña ni en dos. A las escrituras
+  sueltas de las demás se les avisa con un anuncio (`guardado-en-curso`) y 120 ms de espera; dejan sus datos para después y los juntan al acabar, sin avisar de un fallo que no lo es. El
+  anuncio caduca a los 3 segundos. Los 120 ms reducen el riesgo, pero no son una garantía.
+- **Sin turno acreditado no se hace nada:** si el anuncio no cabe, ha caducado o hay otra operación en marcha, la copia sigue elegida y se puede reintentar. Con el navegador lleno, el sitio del
+  anuncio sale de apartar un cálculo del motor, nunca un dato del hogar; se devuelve al acabar.
+- **Lo confirmado es lo que se hace.** Tras la espera se vuelve a mirar la cuenta, el origen y la copia elegida, también con un fichero. Si se ha editado algo, no se restaura. Al importar, lo
+  editado se conserva y la importación se suma; si cambian la cuenta o la revisión de las filas, no se importa.
+- **Antes de escribir cada clave se mira que siga igual.** Si otra pestaña la ha cambiado, no se pisa y se vuelve atrás. Al volver atrás solo se deshace lo escrito aquí.
+- **Cada restauración pedida a la nube tiene su propia marca:** el rechazo de una no borra la de otra pestaña.
+- **Lo que no ha cambiado no se vuelve a escribir.** Reescribir lo mismo podía tapar lo que otra pestaña acabara de guardar, también fuera de una restauración.
+- **Si no se restaura,** los formularios a medio escribir se quedan como están.
+- **Corregido de paso:** con un cambio anterior sin sitio, guardar aparte ponía encima el valor viejo durante un instante. También afectaba a importar.
+
+**Peso (N151).** Para que quepa, `views/deuda-contratos-v2.js` se pide al entrar en Deuda, antes que `views/deuda.js`, su único consumidor. Abrir Hoy baja unos 7,5 KB. Sigue disponible sin red.
+
+Sin resolver:
+
+- **Un cierre forzado** mientras se escriben las claves dejaría la restauración a medias en el dispositivo: el navegador no las escribe todas de una vez.
+- **Una pestaña ocupada más de 120 ms** (o un navegador anterior a 2022, sin `navigator.locks`) cuando se anuncia el turno puede no verlo a tiempo. Si escribe en una clave antes que la restauración, se detecta y se vuelve atrás; si lo hace en los
+  milisegundos que tarda en verse, queda lo último.
+- **Cerrar la otra pestaña** en el medio segundo que aplaza su cambio lo pierde si no hay sesión.
+
+**Aprobado por el propietario el 26/12/2026, en la conversación de trabajo:** los cinco mensajes nuevos de G4 y las cuatro pantallas de la maqueta de G2-b y G5, con tres ajustes: al no poder
+restaurar no se afirma nada de la nube; «no cabe» solo si el fallo es de espacio; y el aviso de que algo solo está en la nube va en ámbar, no en rojo.
 
 **No recomiendo** activar `guardado-atomico.js` para esto: solo protege a quien lo usa, exige esperar antes de leer al arrancar y no resuelve una pestaña atrasada.
 

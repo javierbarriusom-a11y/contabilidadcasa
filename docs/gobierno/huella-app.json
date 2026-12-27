@@ -464,6 +464,26 @@
     {
       "version": "20261226junta3",
       "sha256": "6b167d6019279f796fadbb85b94061f8a53c2d76e69fd6947c467386b788e1c1"
+    },
+    {
+      "version": "20261226restaurar3",
+      "sha256": "ce3837b00ff6a7fc8f7d9f18fe1c14016169fcb81c9ab4604aea9b72d82fc24d"
+    },
+    {
+      "version": "20261226restaurar5",
+      "sha256": "b1b26a27c4819b346956cf46c61d32d4a39882260a09e136b1961ce3ad46cd97"
+    },
+    {
+      "version": "20261226restaurar8",
+      "sha256": "3f6a55888cac9df418e4f63160afb188ea1f683bc9cc9f66d26bd1b269d3154f"
+    },
+    {
+      "version": "20261226restaurar9",
+      "sha256": "5d7d03ebd6b54d4f3b5a78ef1c0d177ad092dd244b683ef9c487704096be5e0f"
+    },
+    {
+      "version": "20261226restaurar12",
+      "sha256": "1fed4267eecca7845bdf4ed7d3255001fe490c8e518e3850438f66af428915a9"
     }
   ]
 }

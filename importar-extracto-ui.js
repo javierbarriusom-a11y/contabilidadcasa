@@ -837,28 +837,42 @@ function datosImportarEnfocar(...selectores) {
 }
 
 // Todo o nada (22/12/2026, importar-aparte.js): si no se puede guardar, no cambia nada, la revisión sigue abierta y se dice junto al botón.
-function datosImportarIncorporar(session, motivo) {
-  let result;
-  delete session.fallo;
-  if (datosImportarRepetidosPendientes(session)) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
+async function datosImportarIncorporar(session, motivo) {
+  if (session.guardando) return; // pulsado dos veces
+  session.guardando = true;
+  if (session.fallo) { delete session.fallo; renderDatosImportar(); } // al reintentar, el aviso de antes ya no vale
+  const contexto = () => JSON.stringify([durableOutboxId(), datosImportarDecisiones(session)]); // de quién son los datos y qué se ha confirmado
+  const confirmado = contexto(), aparte = globalThis.FinanceImportarAparte;
+  let result = null;
+  try {
+    await aparte.exclusiva(() => {
+      if (datosImportarSession !== session) return;
+      if (contexto() !== confirmado) throw new aparte.NoGuardado(new Error("La sesión o la revisión han cambiado desde que se confirmó."), true);
+      if (datosImportarRepetidosPendientes(session)) return;
+      result = aparte.importar(() => datosImportarApply(session, { motivo })); // parte de lo que haya ahora: lo guardado durante la espera sigue
+      if (!result) return;
+      datosImportarSession = null; // ya está: nada que pase después puede ofrecer importarlo otra vez
+      datosImportarLastResult = { ...result, fileName: session.fileMeta.fileName };
+    });
+  } catch (error) {
+    if (error?.name !== "NoGuardado") throw error;
+    console.error(error.cause || error);
+    session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
+    if (datosImportarSession !== session) return;
+    renderDatosImportar();
+    datosImportarEnfocar("[data-importar-fallo] button", "[data-importar-fallo]");
+    return;
+  } finally {
+    session.guardando = false;
+  }
+  if (!result && datosImportarSession !== session) return; // se ha descartado mientras esperaba su turno
+  if (!result) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
     session.step = 3;
     renderDatosImportar();
     datosImportarEnfocar("[data-imp-rep-tarjeta] input");
     return;
   }
-  try {
-    result = globalThis.FinanceImportarAparte.importar(() => datosImportarApply(session, { motivo }));
-  } catch (error) {
-    if (error?.name !== "NoGuardado") throw error;
-    console.error(error.cause || error);
-    session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
-    renderDatosImportar();
-    datosImportarEnfocar("[data-importar-fallo] button", "[data-importar-fallo]");
-    return;
-  }
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
-  datosImportarSession = null;
-  datosImportarLastResult = { ...result, fileName: session.fileMeta.fileName };
   renderDatosImportar();
   announceStatus(`Importación confirmada: ${result.imported} ${result.imported === 1 ? "movimiento incorporado" : "movimientos incorporados"}.`);
 }

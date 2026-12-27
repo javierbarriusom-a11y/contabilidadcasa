@@ -52,28 +52,34 @@
 
   /**
    * @param {() => any} tarea la importación. Tiene que ser síncrona: con esperas, la app vería las copias.
-   * @param {{ storage: { getItem: (clave: string) => string | null, setItem: (clave: string, valor: string) => void } }} opciones donde lee y escribe.
-   * @returns {{ vigente: () => boolean, aplicar: () => any }} si `tarea` falla, lanza su error con todo devuelto.
+   * @param {{ storage: { getItem: (clave: string) => string | null, setItem: (clave: string, valor: string) => void }, tambien?: Record<string, [() => any, (valor: any) => void]> }} opciones donde lee y escribe.
+   *   `tambien`: más variables que la tarea cambia, como DATOS; solo se sustituyen enteras, así que no se copian.
+   * @returns {{ vigente: () => boolean, aplicar: (opciones?: { subir?: boolean }) => any }} si `tarea` falla, lanza su error con todo devuelto.
    */
-  function preparar(tarea, { storage }) {
+  function preparar(tarea, { storage, tambien = {} }) {
     if (api.activa) throw new Error("Ya hay una importación preparándose.");
     if (typeof storage?.getItem !== "function" || typeof storage?.setItem !== "function") throw new Error("Falta el almacén de la preparación.");
     const antes = fotografiar(DATOS);
     const caches = fotografiar(CACHES);
+    const otras = fotografiar(tambien);
+    let otrasPreparadas;
     const huella = JSON.stringify(antes);
     const copias = structuredClone(antes); // de una vez: lo que dos variables comparten lo siguen compartiendo las copias
     const despues = [];
     let salida;
     let preparado;
-    api.activa = { storage, despues };
+    const activa = { storage, despues, subir: false };
+    api.activa = activa;
     try {
       poner(DATOS, copias);
       salida = tarea();
       if (typeof salida?.then === "function") throw new Error("La importación no puede tener esperas.");
       preparado = fotografiar(DATOS);
+      otrasPreparadas = fotografiar(tambien);
     } finally {
       poner(DATOS, antes);
       poner(CACHES, caches);
+      poner(tambien, otras);
       api.activa = null;
     }
     let usado = false;
@@ -82,12 +88,13 @@
     return {
       vigente,
       /** Pone lo preparado en la app y hace lo aplazado. No escribe en el almacén: eso lo hace antes quien confirma el guardado. */
-      aplicar() {
+      aplicar({ subir = true } = {}) {
         if (!vigente()) throw new Error("Los datos han cambiado desde que se preparó la importación.");
         usado = true;
         poner(DATOS, preparado);
+        poner(tambien, otrasPreparadas);
         despues.forEach((hacer) => hacer());
-        scheduleLocalStoreSync(); // al importar de verdad lo pide el propio guardado: recoge en disco y en la nube la previsión ya recalculada
+        if (subir || activa.subir) scheduleLocalStoreSync(); // al importar de verdad lo pide el propio guardado: recoge en disco y en la nube la previsión ya recalculada
         return salida?.terminar ? salida.terminar() : salida;
       },
     };
@@ -114,23 +121,106 @@
     }
   }
 
-  /** Escribe todos los cambios y comprueba leyendo, o deja lo que había. Sin esperas: ninguna otra acción de esta pestaña puede colarse a mitad. */
-  function guardar(cambios, real) {
+  const PRUEBA_DE_SITIO = "prueba-de-sitio"; // no es un dato: ninguna pestaña la lee
+
+  /** ¿Hay sitio para lo que crecen estos cambios? Reserva ese tamaño en una clave aparte y la quita: ningún dato pasa por un valor provisional que otra pestaña pueda leer. */
+  function comprobarSitio(cambios, antes, real) {
+    const ocupa = (clave, valor) => (valor === null ? 0 : clave.length + valor.length);
+    const crece = Object.keys(cambios).reduce((suma, clave) => suma + ocupa(clave, cambios[clave]) - ocupa(clave, antes[clave]), 0) - PRUEBA_DE_SITIO.length;
+    if (crece <= 0) return;
+    try { real.setItem(PRUEBA_DE_SITIO, "x".repeat(crece)); } finally { real.removeItem(PRUEBA_DE_SITIO); }
+  }
+
+  /**
+   * Escribe todos los cambios y comprueba leyendo, o deja lo que había. Sin esperas: ninguna otra acción de esta pestaña puede colarse a mitad.
+   * `leido`: el almacén del que se partió. Antes de cada escritura se mira que esa clave siga igual: si otra pestaña la ha cambiado, no se pisa y se vuelve atrás.
+   * Al volver atrás solo se tocan las claves escritas aquí: que una tenga el mismo valor no demuestra que lo haya puesto esta.
+   */
+  function guardar(cambios, real, { leido = null, ensayo = false } = {}) {
     const claves = Object.keys(cambios);
-    const antes = Object.fromEntries(claves.map((clave) => [clave, real.getItem(clave)]));
+    const antes = Object.fromEntries(claves.map((clave) => [clave, leido ? leido[clave] ?? null : real.getItem(clave)]));
+    const escritas = new Set();
     const largo = (valor) => (valor ?? "").length;
     // Primero lo que encoge: así, si el resultado cabe, ningún paso intermedio se queda sin sitio. Al volver atrás, lo mismo.
-    const escribir = (valores) => [...claves].sort((a, b) => (largo(valores[a]) - largo(real.getItem(a))) - (largo(valores[b]) - largo(real.getItem(b))))
-      .forEach((clave) => { if (real.getItem(clave) === valores[clave]) return; if (valores[clave] === null) real.removeItem(clave); else real.setItem(clave, valores[clave]); });
-    const estan = (valores) => claves.every((clave) => real.getItem(clave) === valores[clave]);
+    const escribir = (cuales, de, a) => [...cuales].sort((x, y) => (largo(a[x]) - largo(de[x])) - (largo(a[y]) - largo(de[y]))).forEach((clave) => {
+      if (real.getItem(clave) !== de[clave]) throw new Error("Otra pestaña ha escrito mientras se guardaba.");
+      if (de[clave] === a[clave]) return;
+      if (a[clave] === null) real.removeItem(clave); else real.setItem(clave, a[clave]);
+      escritas.add(clave);
+    });
+    const estan = (cuales, valores) => [...cuales].every((clave) => real.getItem(clave) === valores[clave]);
     try {
-      escribir(cambios);
-      if (!estan(cambios)) throw new Error("Lo guardado no coincide con lo que se escribió.");
+      if (!estan(claves, antes)) throw new Error("Otra pestaña ha escrito mientras se preparaba.");
+      comprobarSitio(cambios, antes, real);
+    } catch (causa) {
+      throw new NoGuardado(causa, true); // aún no se ha escrito nada
+    }
+    if (ensayo) return;
+    try {
+      escribir(claves, antes, cambios);
+      if (!estan(claves, cambios)) throw new Error("Lo guardado no coincide con lo que se escribió.");
       if (typeof guardadoFallido === "function") claves.forEach((clave) => guardadoFallido(clave)); // lo importado sustituye a lo que esperaba sitio
     } catch (causa) {
-      let revertido = false;
-      try { escribir(antes); revertido = estan(antes); } catch { /* se informa como no comprobado */ }
-      throw new NoGuardado(causa, revertido);
+      const propias = [...escritas];
+      try { escribir(propias.filter((clave) => real.getItem(clave) === cambios[clave]), cambios, antes); } catch { /* se informa como no comprobado */ }
+      throw new NoGuardado(causa, estan(propias, antes));
+    }
+  }
+
+  // El navegador no deja escribir varias claves de una vez ni esperar turno en una escritura normal. Quien va a escribirlas todas lo anuncia y espera a que lo vean las demás
+  // pestañas (tardan unos milisegundos); mientras, ellas dejan lo suyo para después (storageSet). Si se cierra a mitad, el anuncio caduca.
+  const TURNO = "guardado-en-curso";
+  const CADUCA = 3000;
+  const turno = () => { const [quien, desde] = String(root.localStorage.getItem(TURNO) || "").split("|"); return Date.now() - Number(desde) < CADUCA ? quien : ""; };
+  /** ¿Está otra pestaña escribiéndolo todo? */
+  function ocupado() {
+    try { return ![PESTANA_ID, ""].includes(turno()); } catch { return false; }
+  }
+
+  /**
+   * Anuncia el turno. Con el almacén lleno hace sitio apartando un cálculo del motor, que se rehace al abrir (nunca un dato del hogar): si no, nunca se podría restaurar una copia más pequeña.
+   * @returns {() => void} devuelve lo apartado, si nadie lo ha vuelto a escribir. Si no se puede anunciar, lanza.
+   */
+  function anunciar(marca) {
+    const real = root.localStorage;
+    try { root.localStorage.setItem(TURNO, marca); return () => {}; } catch (causa) {
+      const clave = Object.keys(real).filter((k) => k.startsWith("canonical") && !datoDelHogar(k)).sort((a, b) => real.getItem(b).length - real.getItem(a).length)[0];
+      const valor = clave && real.getItem(clave);
+      if (!valor || valor.length < 200) throw causa;
+      const devolver = () => { try { if (real.getItem(clave) === null) real.setItem(clave, valor); } catch { /* se rehace al abrir */ } };
+      real.removeItem(clave);
+      try { real.setItem(TURNO, marca); } catch (error) { devolver(); throw error; }
+      return devolver;
+    }
+  }
+
+  let enCurso = false;
+  let veces = 0;
+
+  /**
+   * Hace `tarea` (síncrona) sin otra igual a la vez, en esta pestaña o en otra, y avisando a las demás para que no escriban datos mientras.
+   * Si no consta que el turno es de esta operación, no se hace. Lo que haya cambiado durante la espera lo tiene que mirar `tarea`.
+   */
+  async function exclusiva(tarea) {
+    const ocupada = (causa = new Error("Hay otro guardado en curso.")) => new NoGuardado(causa, true);
+    if (enCurso || ocupado()) throw ocupada();
+    enCurso = true;
+    let vez = "", devolver = () => {};
+    const nueva = () => { veces += 1; return `${PESTANA_ID}|${Date.now()}|${veces}`; };
+    const hacer = async () => {
+      vez = nueva();
+      try { devolver = anunciar(vez); } catch (causa) { vez = ""; throw ocupada(causa); }
+      await new Promise((sigue) => { root.setTimeout(sigue, 120); });
+      if (root.localStorage.getItem(TURNO) !== vez || turno() !== PESTANA_ID) throw ocupada(); // otra lo ha pedido a la vez, o esta se ha quedado dormida
+      return tarea();
+    };
+    try {
+      if (!root.navigator?.locks?.request) return await hacer(); // navegadores de antes de 2022: solo el anuncio
+      return await root.navigator.locks.request("finanzas-casa-dispositivo", { ifAvailable: true }, (cerrojo) => { if (!cerrojo) throw ocupada(); return hacer(); });
+    } finally {
+      if (vez && root.localStorage.getItem(TURNO) === vez) root.localStorage.removeItem(TURNO);
+      devolver();
+      enCurso = false;
     }
   }
 
@@ -139,23 +229,37 @@
     try { root.localStorage.getItem("prueba-de-lectura"); return true; } catch { return false; }
   }
 
-  /** Prepara, guarda y solo entonces lo pone en la app. Si lanza `NoGuardado`, los datos de la app no han cambiado. */
-  function importar(tarea) {
-    let preparado;
-    let cambios;
+  /** @returns {{ preparado: ReturnType<typeof preparar>, cambios: Record<string, string>, leido: Record<string, string> }} */
+  function prepararGuardado(tarea, { tambien = {}, comprobar = null }) {
+    const leido = { ...root.localStorage };
     if (typeof pestanaPonerseAlDia === "function") pestanaPonerseAlDia(); // escribe muchas claves enteras: se parte de lo último de las demás pestañas
+    comprobar?.();
     try {
       const storage = borrador(root.localStorage);
-      preparado = preparar(tarea, { storage });
-      cambios = storage.cambios();
+      const preparado = preparar(tarea, { storage, tambien });
+      return { preparado, cambios: storage.cambios(), leido };
     } catch (error) {
       throw new NoGuardado(error, true, true); // no se había escrito nada
     }
-    const escribir = () => guardar(cambios, root.localStorage);
-    if (root.FinanceHistorial?.juntar) root.FinanceHistorial.juntar(root.localStorage, escribir); else escribir();
-    return preparado.aplicar();
   }
 
-  const api = { activa: null, preparar, borrador, guardar, disponible, importar, NoGuardado };
+  /**
+   * Prepara, guarda y solo entonces lo pone en la app. Si lanza `NoGuardado`, los datos de la app no han cambiado.
+   * `comprobar`: se llama con lo de las demás pestañas ya puesto y antes de preparar nada; si lanza, no se hace.
+   */
+  function importar(tarea, { tambien = {}, subir = true, comprobar = null } = {}) {
+    const { preparado, cambios, leido } = prepararGuardado(tarea, { tambien, comprobar });
+    const escribir = () => guardar(cambios, root.localStorage, { leido });
+    if (root.FinanceHistorial?.juntar) root.FinanceHistorial.juntar(root.localStorage, escribir); else escribir();
+    return preparado.aplicar({ subir });
+  }
+
+  /** ¿Se puede preparar y cabría? No escribe ningún dato. Sirve para no pedirle a la nube un cambio que aquí no se pueda guardar. Si no, lanza `NoGuardado`. */
+  function ensayar(tarea, { tambien = {} } = {}) {
+    const { cambios, leido } = prepararGuardado(tarea, { tambien });
+    guardar(cambios, root.localStorage, { leido, ensayo: true });
+  }
+
+  const api = { activa: null, preparar, borrador, guardar, disponible, importar, ensayar, exclusiva, ocupado, NoGuardado };
   root.FinanceImportarAparte = api;
 })(globalThis);

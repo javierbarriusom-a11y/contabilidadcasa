@@ -102,3 +102,16 @@ test("el kit para la entidad no se pide al abrir Hoy, y «Contraoferta» lo abre
   await expect(page.locator("#kitEntidad")).toBeVisible();
   await expect(page.locator("#kitEntidadCuerpo")).not.toBeEmpty();
 });
+
+test("la vista de Contratos no se pide al abrir Hoy y sale entera al entrar directamente en Deuda › Contratos", async ({ page }) => {
+  let pedidos = 0;
+  page.on("request", (r) => { if (r.url().includes("deuda-contratos-v2.js")) pedidos += 1; });
+  await page.goto("/index.html#home");
+  await page.waitForFunction(() => typeof lastSimulation !== "undefined" && lastSimulation.length > 0);
+  expect(pedidos).toBe(0);
+  await page.goto("about:blank");
+  await page.goto("/index.html#deuda-contratos");
+  await expect(page.locator("#deudaContratosV2")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator("#deudaContratosV2")).not.toBeEmpty();
+  expect(pedidos).toBe(1);
+});
