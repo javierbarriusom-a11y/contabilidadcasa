@@ -1,7 +1,7 @@
 # Apartar los datos al cambiar de cuenta: diseño
 
 27/12/2026 · Claude Code. Parte del [diagnóstico](CUENTAS_AISLADAS_DIAGNOSTICO_2026-12-27.md). El propietario ha aprobado preparar la corrección que aparta sin borrar y que una cuenta nueva empiece vacía.
-**Es un diseño para revisar: todavía no hay código.**
+Revisado por Codex (#854, 8130520894). El núcleo está hecho (`cuenta-apartada.js`) y **la app no lo carga**. La conexión está por hacer.
 
 ## Idea
 
@@ -11,12 +11,12 @@ Recargar es lo que hace fiable el cambio. La app tiene decenas de variables en m
 
 ## Qué se aparta
 
-**Todo lo que haya en `localStorage`, menos una lista corta de preferencias del dispositivo.** Al revés (enumerar lo que hay que apartar) cada almacén nuevo sería una fuga hasta que alguien se acordara de añadirlo.
+**Todo lo de Finanzas Casa, menos una lista corta de preferencias del dispositivo.** El origen (`…github.io`) se comparte con otros sitios: lo que no se reconoce como nuestro no se lee, ni se copia, ni se quita. Para que un almacén nuevo no se escape por olvido, una prueba recorre el código y falla si una clave no está clasificada.
 
-- **Se quedan:** tema y variante, ocultar cifras, atajos, la sesión de Supabase y las marcas de este mecanismo. Una prueba fija la lista: ampliarla obliga a justificarlo.
+- **Se quedan:** tema y variante, ocultar cifras, atajos, el candado de «Solo mirar», si el almacén es persistente y las marcas de este mecanismo. La sesión de Supabase es una credencial: no se toca.
 - **Se apartan** también el historial de cambios, las copias `:antes-de-sincronizar`, los borradores, las decisiones entre pestañas y los cálculos guardados.
 - **La bandeja de pendientes** ya va por cuenta en IndexedDB. Su marca en `localStorage` se aparta con lo demás.
-- **Los justificantes** (`finanzas-casa-private-v1`) no se mueven. Solo se llega a ellos desde los datos de su dueño, que ya no están. Se comprobará que ninguna pantalla los enumera.
+- **Los justificantes** (`finanzas-casa-private-v1`) no se mueven. Al conectar, abrirlos, descargarlos y exportarlos comprobará la cuenta y el libro, no solo el identificador.
 
 ## Quién es el dueño
 
@@ -28,7 +28,8 @@ Una marca nueva, `dueno-del-dispositivo`, con la cuenta. Si falta (versiones ant
 | A | B, sin nada apartado | Se aparta lo de A. B empieza como en un dispositivo nuevo y carga su nube |
 | A | B, con lo suyo apartado | Se aparta lo de A y se repone lo de B. Su nube y sus pendientes se resuelven como al reabrir la app |
 | A | Nadie (sesión cerrada) | Sigue lo de A, como hoy: se puede trabajar sin sesión |
-| Ninguno | Cualquiera | Como hoy: lo hecho sin cuenta pasa a la primera que entra |
+| Consta que se hizo sin cuenta | Cualquiera | Como hoy: pasa a la primera que entra |
+| No se sabe | Cualquiera | Se aparta sin asignarlo a nadie. Ni se enseña ni se sube. Recuperarlo será una acción explícita |
 
 Al volver A no hace falta una pantalla nueva para sus cambios sin subir: vuelve a tener su copia y su bandeja, y la recuperación que ya existe pregunta.
 
@@ -46,17 +47,20 @@ Bajo el mismo turno exclusivo entre pestañas que usa la restauración de copias
 | 5. Quitar la anotación y recargar | Se quita al abrir |
 
 - **No cabe o falla IndexedDB:** no se pasa del paso 2. Lo de A sigue intacto y **tapado**: B no lo ve, no se carga ni se sube nada. Puede reintentar o salir.
-- **Lo apartado no se borra** al volver A hasta comprobar que está repuesto. Sin caducidad.
+- **Lo apartado no caduca.** Al volver A se pone en su sitio, se comprueba, y solo entonces deja de estar apartado: se mueve, no se borra.
+- **Una pestaña atrasada que escriba después del paso 3** no pierde lo suyo: se guarda aparte, con lo de A, y B no lo ve. No se repone solo.
+- **Si entretanto entra C**, el cambio a B se termina y se avisa de que no se puede destapar: después se hace el de B a C.
 - La anotación se escribe antes de pedir la sesión, y al abrir se mira **antes de leer ningún dato**. Así una página cerrada a mitad no enseña lo de A a B. Lo mismo si se llega con el enlace del correo.
 
 ## Otras pestañas
 
-Una pestaña abierta con A ve el cambio de dueño por el evento de `localStorage`, se tapa y se recarga. Lo que tuviera sin guardar en el dispositivo no se puede escribir encima de lo de B: las barreras de #971 ya lo impiden. Se suma una comprobación del dueño en cada escritura.
+Una pestaña abierta con A se tapa y se recarga. No basta el evento de `localStorage`: también comprueba el dueño antes de cada escritura y de cada envío. Si tiene cambios que solo están en su memoria, los entrega a lo de A antes de recargar o el cambio de cuenta se detiene.
 
 ## Qué no hace
 
 - No limpia mezclas anteriores: no se puede saber de quién era cada dato.
 - No cifra lo apartado. Quien tenga acceso al navegador y conocimientos técnicos podría leerlo.
+- No protege el sitio congelado `finanzas-casa-def`: está en el mismo origen y usa las mismas claves. Si se abre, enseña lo que haya puesto en ese momento.
 - No añade una pantalla para gestionar lo apartado. Quitarlo a mano sería una entrega aparte.
 
 ## Pantallas (textos de Codex, pendientes de aprobación visual)
@@ -64,24 +68,25 @@ Una pestaña abierta con A ve el cambio de dueño por el evento de `localStorage
 | Cuándo | Texto | Acciones |
 |---|---|---|
 | Mientras cambia | «Preparando tu espacio…» | — |
-| No se ha podido apartar | «No se ha podido cambiar de cuenta. Tus datos anteriores se conservan» | Reintentar · Salir |
+| No se ha podido cambiar | «No se ha podido abrir esta cuenta en el dispositivo.» | Reintentar · Salir |
 | Sin red y sin nada suyo aquí | «Conéctate para abrir esta cuenta por primera vez» | Reintentar · Salir |
 
-El segundo texto confunde: quien lo lee es B, y los datos que se conservan son de A. Propongo «No se ha podido abrir tu cuenta en este dispositivo. No se ha perdido ni cambiado nada.»
-El cuarto estado propuesto («Hay cambios guardados en este dispositivo») sobra: lo cubre la recuperación actual.
+El cuarto estado propuesto («Hay cambios guardados en este dispositivo») solo sobra si la recuperación actual detecta también lo que difiere de la nube sin constar en la bandeja. Hay que probarlo antes de quitarlo.
 
 ## Decidido por el propietario (27/12/2026)
 
 1. **Lo hecho sin cuenta se conserva:** pasa a la primera cuenta que entra, como hoy. «Empieza vacía» se aplica cuando los datos son de otra cuenta.
 2. **«Vacía» es como un dispositivo nuevo:** con el libro de ejemplo de la app, no en blanco.
 
-## Por decidir
+## Dueño desconocido
 
-**Dueño desconocido** (Codex). Dispositivo anterior a #971, sin marca y con la sesión cerrada: no se sabe de quién son los datos. Propongo tratarlo como «ninguno» y buscar antes otra cuenta en la bandeja; si la hay y no coincide, apartar como procedencia desconocida.
+Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de quién son sus datos. Que la bandeja esté vacía no prueba que se hicieran sin cuenta. Se tratan como desconocidos, no como hechos sin cuenta.
+
+**Queda por diseñar:** en qué se nota que algo se hizo sin cuenta y la acción para recuperar lo desconocido.
 
 ## Entregas
 
-1. **Núcleo** (`cuenta-apartada.js`): apartar, comprobar, reponer y reanudar, con pruebas de corte en cada paso y de falta de sitio. La app no lo carga: sin efecto.
+1. **Núcleo** (`cuenta-apartada.js`): apartar, comprobar, reponer y reanudar, con pruebas de corte en cada escritura, falta de sitio y pestañas atrasadas. La app no lo carga: sin efecto. **Hecho.**
 2. **Conexión**: arranque, entrada, otras pestañas y pantallas. Invierte las aserciones de `cuentas-aisladas` en el mismo cambio. Necesita aprobación visual.
 
 Pruebas de la segunda: toda la matriz del diagnóstico invertida, A→B→A con y sin pendientes, cuenta nueva, sin red, IndexedDB sin sitio, cierre en cada paso, dos pestañas, enlace del correo, descarga real, subida automática y controles de la misma cuenta. En Chromium y WebKit.
