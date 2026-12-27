@@ -180,8 +180,8 @@ test("barrera de pantalla: mientras llega la nube de B se sigue viendo lo de A (
   await expect(enAgenda(page), "al llegar la suya, ya no").toHaveCount(0);
 });
 
-for (const [llega, hoy] of [["la cabecera", [["de-b 99"], '{"de":"B"}', "u-b"]], ["la copia entera", [["de-a 40"], '{"de":"A"}', "u-b"]]]) {
-  test(`barrera de respuesta tardía: ${llega} de A llega cuando ya ha entrado B (defecto abierto)`, async ({ page, context, browser }) => {
+for (const llega of ["la cabecera", "la copia entera"]) {
+  test(`barrera de respuesta tardía: ${llega} de A llega cuando ya ha entrado B, y se descarta`, async ({ page, context, browser }) => {
     test.setTimeout(120000);
     const nube = crearNube();
     await sembrarB(browser, nube, { "month-letters": '{"de":"B"}' });
@@ -204,14 +204,60 @@ for (const [llega, hoy] of [["la cabecera", [["de-b 99"], '{"de":"B"}', "u-b"]],
     await deAquella;
     await page.waitForTimeout(1500);
     const veB = () => page.evaluate(() => [customPlanningRows.map((r) => `${r.id} ${r.plannedValue}`), storageGet(storageKey("month-letters")), decidirCopia().usuario]);
-    expect(await veB(), "lo correcto: de-b 99 y lo suyo").toEqual(hoy);
+    expect(await veB()).toEqual([["de-b 99"], '{"de":"B"}', "u-b"]);
     await editar(page, 98);
     await enviar(page);
-    // Lo correcto: que su cambio (de-b 98) llegue a su nube, sin avisar de otra sesión ni pedir que recargue.
-    expect([partidas(estado(nube, "u-b/")), partidas(estado(nube))]).toEqual([["de-b 99"], ["de-a 40"]]);
-    await expect(page.locator("#syncStatus")).toContainText("Otra sesión publicó cambios más recientes");
+    expect([partidas(estado(nube, "u-b/")), partidas(estado(nube))], "su cambio llega a su nube, y nada a la de A").toEqual([["de-b 98"], ["de-a 40"]]);
+    await expect(page.locator("#syncStatus")).not.toContainText("Otra sesión");
   });
 }
+
+test("barrera de respuesta tardía: la misma cuenta sale y vuelve a entrar; lo que pidió antes no pisa lo que ha cambiado después", async ({ page, context }) => {
+  test.setTimeout(120000);
+  const nube = crearNube();
+  await entraA(page, context, nube);
+  await cuenta(page, null);
+  await retener(page);
+  const deAntes = cuenta(page, "u-ficticio");
+  await page.waitForFunction(() => window.__retenidas.includes("finance_month_closures"));
+  await page.evaluate(() => { window.__demora = null; });
+  await cuenta(page, null);
+  await cuenta(page, "u-ficticio");
+  await editar(page, 41);
+  await enviar(page);
+  await page.evaluate(() => window.__soltar());
+  await deAntes;
+  await editar(page, 42);
+  await enviar(page);
+  expect([await page.evaluate(() => customPlanningRows.map((r) => r.plannedValue)), partidas(estado(nube))]).toEqual([[42], ["de-a 42"]]);
+});
+
+test("barrera de respuesta tardía: lo que A dejó sin subir, si se lee tarde, no se le ofrece a B", async ({ page, context, browser }) => {
+  test.setTimeout(120000);
+  const nube = crearNube();
+  await sembrarB(browser, nube);
+  await entraA(page, context, nube);
+  await page.evaluate(() => { window.__red = false; });
+  await editar(page, 41);
+  await expect.poll(() => page.evaluate(async () => Boolean(await ensureDurableOutbox().get(durableOutboxId())))).toBe(true);
+  await page.reload();
+  await listo(page);
+  await iniciarSesion(page, { usuario: "u-b" });
+  await cuenta(page, null);
+  await page.evaluate(() => {
+    const bandeja = ensureDurableOutbox(), leer = bandeja.get;
+    window.__bandeja = new Promise((ok) => { window.__soltarBandeja = ok; });
+    bandeja.get = async (id) => { const r = await leer(id); if (id.includes("u-ficticio")) await window.__bandeja; return r; };
+  });
+  const deAquella = cuenta(page, "u-ficticio");
+  await page.waitForTimeout(300);
+  await cuenta(page, null);
+  await cuenta(page, "u-b");
+  await page.evaluate(() => window.__soltarBandeja());
+  await deAquella;
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => [remoteUser.id, durableResumeRecord?.payload?.customPlanningRows?.map((r) => r.id) ?? null, Boolean(qs("startupRecoveryDialog")?.open), customPlanningRows.map((r) => r.id)])).toEqual(["u-b", null, false, ["de-b"]]);
+});
 
 // ---- Lo que la corrección tiene que conservar (hoy se cumple) ------------------------------------------------------------------------
 test("conservar: la misma cuenta sale, anota algo y vuelve a entrar, también tras recargar: no pierde nada suyo", async ({ page, context }) => {

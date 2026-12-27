@@ -34,6 +34,16 @@ La fila de los que se fusionan se suma a todas las demás: la referencia de Cont
 - **Las copias `:antes-de-sincronizar`** guardan lo de la cuenta anterior sin decir de quién es. No se suben, pero siguen en el dispositivo.
 - La nube separa bien las cuentas: cada fila es de un usuario. La mezcla se produce en el dispositivo.
 
+## Respuesta tardía: corregida aparte
+
+Si la nube de A respondía tarde, cuando B ya había entrado, **la copia de A sustituía a la de B en pantalla y quedaba marcada como suya**; al reabrir, la app se la ofrecía como un cambio pendiente. Con solo la
+cabecera tardía, los datos eran los de B, pero sus cambios no subían y el aviso culpaba a otra sesión. Lo que A dejó sin subir también podía ofrecerse a B.
+
+Ahora, lo que pidió una sesión que ya no es la de ahora se descarta: carga de la nube y lectura de la bandeja. Vale también si es la misma cuenta que sale y vuelve a entrar. No cambia textos ni datos
+guardados. **No cierra el P0:** el resto de la matriz sigue igual.
+
+Otras tres barreras medidas, que siguen abiertas: la app sube sola lo que ha fusionado sin que B toque nada; la copia que B descarga lleva lo de A; y mientras llega su nube, B ve lo de A en la Agenda.
+
 ## Por qué
 
 1. `restoreBackupLocalStores` solo escribe lo que trae la nube que llega. Lo que no trae, se queda.

@@ -4120,9 +4120,9 @@ async function clearDurableRemoteSave(revision, payload) {
 }
 
 async function readDurableRemoteSave() {
-  if (!remoteUser) return null;
-  durableResumeRecord = await ensureDurableOutbox().get(durableOutboxId());
-  return durableResumeRecord;
+  if (!remoteUser) return null; const sesion = decidirContexto();
+  const registro = await ensureDurableOutbox().get(durableOutboxId());
+  return decidirContexto() === sesion ? (durableResumeRecord = registro) : null;
 }
 
 function remoteSaveStatusChanged(queueState) {
@@ -4877,7 +4877,7 @@ async function pendienteYaEnLaNube({ state: enLaNube, cloudHead }) {
 }
 
 async function loadRemoteStateOnce(desde = null) {
-  if (!supabaseClient || !remoteUser) return;
+  if (!supabaseClient || !remoteUser) return; const sesion = decidirContexto(), caducada = () => decidirContexto() !== sesion; // lo que pidió una sesión que ya no es la de ahora no se aplica
   pestanaPonerseAlDia(); pestanaCabeceraVista();
   updateSyncUi("Cargando datos guardados en Supabase...", "cloud");
   const normalizedStore = window.FinanceCanonicalSupabaseStore;
@@ -4921,8 +4921,8 @@ async function loadRemoteStateOnce(desde = null) {
   const normalizedError = [headResult.error, snapshotsResult.error, closuresResult.error, activeSnapshotResult.error]
     .find((error) => error && !normalizedStore?.isMissingSchemaError(error));
   const cabecera = window.FinanceRecoveryGuide.headAfterLoad({ pendingRecord: durableResumeRecord, known: Boolean(normalizedStore && !headResult.error), snapshotId: headResult.data?.snapshot_id });
-  remoteHeadKnown = false; remoteHeadSnapshotId = cabecera.now.snapshotId; // mientras se carga no se envía nada; solo se parte de una revisión ya aplicada (recovery-guide.js)
-  remoteHeadSettled = cabecera.cloud.known ? await normalizedStore.loadSettledHead(supabaseClient, headResult.data, activeSnapshotResult.data) : null;
+  if (caducada()) return; remoteHeadKnown = false; remoteHeadSnapshotId = cabecera.now.snapshotId; // mientras se carga no se envía nada; solo se parte de una revisión ya aplicada (recovery-guide.js)
+  const asentada = cabecera.cloud.known ? await normalizedStore.loadSettledHead(supabaseClient, headResult.data, activeSnapshotResult.data) : null; if (caducada()) return; remoteHeadSettled = asentada;
   const authoritative = normalizedStore
     ? normalizedStore.selectAuthoritativeState({
         head: headResult.error ? null : headResult.data,
@@ -4955,7 +4955,7 @@ async function loadRemoteStateOnce(desde = null) {
   }
 
   // Otra pestaña ha cambiado algo mientras llegaba la nube: esta respuesta puede ser vieja. Se vuelve a pedir, sin olvidar lo que se haya cambiado aquí.
-  if (pestanaPonerseAlDia() || pestana.novedades !== pestanaAntes.novedades) { await readDurableRemoteSave(); return loadRemoteStateOnce(pestana.cambios === pestanaAntes.cambios ? null : alEmpezar); }
+  if (pestanaPonerseAlDia() || pestana.novedades !== pestanaAntes.novedades) { await readDurableRemoteSave(); return caducada() ? undefined : loadRemoteStateOnce(pestana.cambios === pestanaAntes.cambios ? null : alEmpezar); }
 
   // 23/12/2026: lo cambiado mientras llegaba la nube se perdía al aplicarla. Si la nube tiene lo mismo que había aquí antes del cambio, se guarda encima; si no, se pregunta.
   // Si ya había algo pendiente y es lo que había en pantalla, lo pendiente pasa a incluir el cambio, con su misma revisión de partida.
@@ -4967,7 +4967,7 @@ async function loadRemoteStateOnce(desde = null) {
     if (!durableResumeRecord) cabecera.conflict = true;
     if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) { durableResumida = durableResumeRecord; durableResumeRecord = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId); }
   }
-  if (await pendienteYaEnLaNube(authoritative) && await readDurableRemoteSave()) return loadRemoteStateOnce(alEmpezar); // había otra detrás
+  const yaEstaba = await pendienteYaEnLaNube(authoritative) && await readDurableRemoteSave(); if (caducada()) return; if (yaEstaba) return loadRemoteStateOnce(alEmpezar); // había otra detrás
   if (durableResumeRecord) {
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
     if (cabecera.conflict) {
@@ -4979,7 +4979,7 @@ async function loadRemoteStateOnce(desde = null) {
       await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0 }); ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = cabecera.now);
       updateSyncUi("Hay cambios locales pendientes de la sesión anterior. Elige cómo recuperarlos.", "local");
     }
-    showStartupRecovery(durableResumeRecord, authoritative, authoritativeUpdatedAt);
+    if (!caducada()) showStartupRecovery(durableResumeRecord, authoritative, authoritativeUpdatedAt);
     return;
   }
 
@@ -5044,13 +5044,13 @@ function loadRemoteState() {
   if (remoteLoadedUserId === remoteUser.id) return Promise.resolve();
   if (remoteLoadPromise) return remoteLoadPromise;
   const loadingUserId = remoteUser.id; decidir.sinCargar = "";
-  remoteLoadPromise = loadRemoteStateOnce()
+  const carga = remoteLoadPromise = loadRemoteStateOnce()
     .then((result) => {
-      if (remoteUser?.id === loadingUserId && !decidir.sinCargar) remoteLoadedUserId = loadingUserId;
+      if (remoteLoadPromise === carga && remoteUser?.id === loadingUserId && !decidir.sinCargar) remoteLoadedUserId = loadingUserId;
       return result;
     })
     .finally(() => {
-      remoteLoadPromise = null;
+      if (remoteLoadPromise === carga) remoteLoadPromise = null;
     });
   return remoteLoadPromise;
 }
@@ -5460,7 +5460,7 @@ async function setupSupabaseSync() {
 
   supabaseClient.auth.onAuthStateChange(async (_event, session) => {
     const previousUserId = remoteUser?.id || null, pendiente = Boolean(previousUserId && (durableResumeRecord || remoteSaveQueue?.snapshot().pending));
-    decidirSesionAnterior(previousUserId); remoteUser = session?.user || null; if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
+    decidirSesionAnterior(previousUserId); remoteUser = session?.user || null; guardadoMarca(); if (remoteUser && nubeSinSesionOtraPestana()) { window.location.reload(); return; }
     if (!remoteUser || (previousUserId && previousUserId !== remoteUser.id)) {
       remoteSaveQueue?.reset();
       remoteSaveQueue = null;
