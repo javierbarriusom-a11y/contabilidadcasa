@@ -644,8 +644,11 @@ function latestStatementBalance(transactions) {
 function applyMovementBalance(transaction) {
   if (!transaction || transaction.balance === null || transaction.balance === undefined) return null;
   const current = accountBalancesFromState();
-  qs("balanceMode").value = "manual";
-  qs("balanceDate").value = transaction.date;
+  FinanceImportarAparte.alAplicar(() => {
+    qs("balanceMode").value = "manual";
+    qs("balanceDate").value = transaction.date;
+    if (qs("initialCash")) qs("initialCash").value = state.initialCash.toFixed(2);
+  });
   state.balanceMode = "manual";
   state.balanceDate = transaction.date;
   setStateAccountBalances({
@@ -695,7 +698,7 @@ async function handleMovementExcelImport(event) {
 function applyStagedMovementImport() {
   const pending = pendingE11bApply;
   if (!pending?.imported?.length) return;
-  const beforeState = appStatePayload({ includeCanonical: false });
+  const beforeState = structuredClone(appStatePayload({ includeCanonical: false })); // copia de verdad: los reales se modifican por dentro y «Deshacer» devolvía los nuevos
   const imported = pending.imported;
   baseData.transactions = mergeTransactions(baseData.transactions || [], imported);
   refreshMovementRollups();
@@ -709,12 +712,12 @@ function applyStagedMovementImport() {
     afterFingerprint: window.FinanceCanonicalSupabaseStore?.fingerprintPayload(appStatePayload({ includeCanonical: false })),
   });
   if (batch) importBatches.push(batch);
-  saveLocalSnapshot(); queueRemoteSave(); refreshAllSectionsAfterDataChange();
+  saveLocalSnapshot(); queueRemoteSave(); FinanceImportarAparte.alAplicar(refreshAllSectionsAfterDataChange);
   applyE11bReceipt(pending.inboxItem, { batchId: batch?.id || "", changed: { records: imported.length, movements: imported.length, actuals: appliedActuals, balances: balances ? 1 : 0 } });
   const balanceText = balances ? `Saldo CaixaBank actualizado a ${money(balances.caixa, true)} con fecha ${formatIsoDate(latest.date)}.` : "No se encontró saldo final utilizable.";
-  qs("movementImportStatus").innerHTML = `<strong>Extracto confirmado</strong><p>${imported.length} ${imported.length === 1 ? "movimiento" : "movimientos"}. ${balanceText} ${appliedActuals} ${appliedActuals === 1 ? "real recalculado" : "reales recalculados"}; ${pendingMovementMappings.length} ${pendingMovementMappings.length === 1 ? "relación pendiente" : "relaciones pendientes"}.</p>`;
+  const confirmado = `<strong>Extracto confirmado</strong><p>${imported.length} ${imported.length === 1 ? "movimiento" : "movimientos"}. ${balanceText} ${appliedActuals} ${appliedActuals === 1 ? "real recalculado" : "reales recalculados"}; ${pendingMovementMappings.length} ${pendingMovementMappings.length === 1 ? "relación pendiente" : "relaciones pendientes"}.</p>`;
   pendingE11bApply = null;
-  renderMovementImportReview();
+  FinanceImportarAparte.alAplicar(() => { qs("movementImportStatus").innerHTML = confirmado; renderMovementImportReview(); });
 }
 
 function movementsActFromAlert({ search = "", chip = "todos", dateFrom = "", dateTo = "", matcher = null } = {}) {

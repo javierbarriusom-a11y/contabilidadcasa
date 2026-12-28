@@ -1,6 +1,6 @@
 # Estado vivo · lectura de arranque (una página)
 
-> Creada el 30/11/2026 (N32, D-N67 f). **Se lee primero, en menos de cinco minutos.** Es un índice y un estado, no un historial: el detalle de cada
+> Creada el 30/11/2026 (N32, D-N67 f). **Se lee primero. Después, consultar [Estado App 2027](ESTADO_APP_2027.md), referencia de producto de ambos equipos.** Es un índice y un estado, no un historial: el detalle de cada
 > cosa está en `PROJECT_STATE.md` (lo reciente), en `docs/historial/` (lo archivado) y en `docs/rediseno/ESTADO.md` (la pantalla que se toque).
 > **Se actualiza al cerrar cada sesión** (las líneas marcadas «ACTUALIZAR»). Límite: menos de 150 líneas (`tests/n32-estado-vivo.test.cjs`).
 ## 1. Dónde estamos (ACTUALIZAR)

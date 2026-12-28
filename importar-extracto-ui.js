@@ -339,7 +339,7 @@ function datosImportarApply(session, { motivo }) {
   // sobre los datos tal cual están, antes de fotografiar nada.
   if (baseData?.metadata?.sourceWorkbookStatus !== "Leído desde la app") refreshMovementRollups();
   const previsionAntes = globalThis.previsionV2ImportacionFoto?.() || null; // N59: la previsión antes de incorporar (solo lee)
-  const beforeState = appStatePayload({ includeCanonical: false });
+  const beforeState = structuredClone(appStatePayload({ includeCanonical: false })); // copia de verdad: los reales se modifican por dentro y «Deshacer» devolvía los nuevos
   movementMappings = { ...movementMappings }; // el «antes» guarda esta referencia: sin copia, las reglas del lote seguían al deshacerlo
 
   const ignored = datosImportarLoadIgnored();

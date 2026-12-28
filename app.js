@@ -247,7 +247,7 @@ const VIEW_CHUNKS = {
   "inversion-apalancamiento": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-apalancamiento" },
   cierre: { src: "views/cierre.js?v=20261223acierto", rootId: "cierre" },
   conciliar: { src: "views/cierre.js?v=20261223acierto", rootId: "conciliar" },
-  analisis: { src: "views/analisis.js?v=20261130n28", rootId: "analisis" },
+  analisis: { src: "views/analisis.js?v=20261228todoonada", rootId: "analisis" },
   "escenario-simular": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-simular" },
   "escenario-aplicar": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-aplicar" },
   "escenario-guardados": { src: "views/escenarios.js?v=20261116xda10-cx3", rootId: "escenario-guardados" },
@@ -1002,7 +1002,7 @@ function e17QuickCaptureHtml(capture, today = isoLocalDate(new Date())) {
 // DEX1/DEX2: crea el movimiento por el mismo camino que un ticket de cámara (A17-3) o una plantilla
 // repetida (DEX3) — bandeja previa (E11b) → `applyStagedMovementImport` → lote reversible de
 // `FinanceCanonicalE5`. Nunca una cuarta forma de escribir en `baseData.transactions`.
-function handleE17QuickCapture(dataset) {
+function handleE17QuickCapture(dataset, boton) {
   const amount = Number(dataset?.e17CreateAmount);
   const concept = String(dataset?.e17CreateConcept || "").trim();
   const kind = dataset?.e17CreateKind === "income" ? "income" : "expense";
@@ -1018,11 +1018,11 @@ function handleE17QuickCapture(dataset) {
   };
   const imported = [row];
   const comparison = { valid: true, additions: imported, changes: [], duplicates: [], removals: [] };
-  const inboxItem = addE11bInboxItem({ source: "manual-quick-capture", sourceLabel: `Captura rápida: ${concept}`, rows: imported, comparison });
-  if (!inboxItem) return;
-  pendingE11bApply = { imported, inboxItem };
-  applyStagedMovementImport();
-  qs("e17LauncherDialog")?.close();
+  return FinanceImportarAparte.todoONada(() => {
+    const inboxItem = addE11bInboxItem({ source: "manual-quick-capture", sourceLabel: `Captura rápida: ${concept}`, rows: imported, comparison });
+    if (inboxItem) { pendingE11bApply = { imported, inboxItem }; applyStagedMovementImport(); }
+    return inboxItem;
+  }, { boton, hecho: (inboxItem) => { if (inboxItem && boton?.isConnected !== false) qs("e17LauncherDialog")?.close(); } }); // si ya se busca otra cosa, sigue abierto
 }
 
 function renderE17Launcher(query = "") {
@@ -1118,7 +1118,7 @@ function setupE17Experience() {
     const result = event.target.closest("[data-e17-target]");
     if (result) { qs("e17LauncherDialog")?.close(); navigateE17(result.dataset.e17Target); if (result.dataset.e17Tab) setPlanTab(result.dataset.e17Tab); return; }
     const createMovement = event.target.closest("[data-e17-create-movement]");
-    if (createMovement) { handleE17QuickCapture(createMovement.dataset); return; }
+    if (createMovement) { handleE17QuickCapture(createMovement.dataset, createMovement); return; }
     // OPT-7: enlaces que no navegan a otra vista, solo llevan el foco a un control que ya está
     // siempre visible (p. ej. el selector lateral de contexto familiar).
     const scrollFocus = event.target.closest("[data-scroll-focus]");
@@ -22237,7 +22237,7 @@ function addE11bInboxItem(input) {
   const item = E11bInbox.buildInboxItem(input);
   dataInbox.push(item);
   saveLocalSnapshot();
-  renderE11bStatus();
+  FinanceImportarAparte.alAplicar(renderE11bStatus);
   return item;
 }
 
@@ -22453,16 +22453,16 @@ function stageE7Import(records, sourceLabel, target = "data") {
     <p>${comparison.additions.length} ${comparison.additions.length === 1 ? "alta" : "altas"}, ${comparison.changes.length} ${comparison.changes.length === 1 ? "cambio" : "cambios"}, ${comparison.duplicates.length} ${comparison.duplicates.length === 1 ? "duplicado" : "duplicados"} y ${comparison.removals.length} ${comparison.removals.length === 1 ? "baja" : "bajas"}. Impacto agregado del lote: ${comparison.monthlyEffect >= 0 ? "+" : ""}${money(comparison.monthlyEffect, true)}. Invariantes: ${comparison.valid ? "correctas" : "requieren revisión"}.</p>
     <div class="data-actions"><button id="${cfg.confirmId}" type="button" ${comparison.valid ? "" : "disabled"}>Confirmar e importar</button><button id="${cfg.cancelId}" class="secondary" type="button">Cancelar</button></div>`;
   qs(cfg.confirmId)?.addEventListener("click", () => {
-    const pending = pendingE7Import; pendingE7Import = null;
-    if (pending) {
+    const pending = pendingE7Import;
+    if (pending) FinanceImportarAparte.todoONada(() => {
       const result = processDataRecords(pending.records, pending.sourceLabel, cfg.logId);
       // ARQ-6: sin ninguna línea incorporada no hay justificante que diga «incorporados»; queda el aviso.
       if (!result.imported) {
         if (inboxItem) dataInbox = dataInbox.map((item) => item.id === inboxItem.id ? E11bInbox.transition(item, "discarded") : item);
-        saveLocalSnapshot(); renderE11bStatus(); return;
+        saveLocalSnapshot(); FinanceImportarAparte.alAplicar(renderE11bStatus); return;
       }
       applyE11bReceipt(inboxItem, { batchId: result.batchId, changed: { records: result.imported }, warnings: result.warnings }, cfg.logId);
-    }
+    }, { boton: qs(cfg.confirmId), vigente: () => pendingE7Import === pending, hecho: () => { pendingE7Import = null; } });
   });
   qs(cfg.cancelId)?.addEventListener("click", () => {
     pendingE7Import = null;
@@ -22492,11 +22492,11 @@ function stageE7Workbook(nextData, fileName, target = "data") {
     <p>${comparison.additions.length} ${comparison.additions.length === 1 ? "alta" : "altas"}, ${comparison.changes.length} ${comparison.changes.length === 1 ? "cambio" : "cambios"}, ${comparison.duplicates.length} ${comparison.duplicates.length === 1 ? "duplicado" : "duplicados"} y ${comparison.removals.length} ${comparison.removals.length === 1 ? "baja" : "bajas"} en movimientos. Impacto agregado: ${comparison.monthlyEffect >= 0 ? "+" : ""}${money(comparison.monthlyEffect, true)}. Planificación e importes: ${comparison.valid ? "válidos" : "requieren revisión"}.</p>
     <div class="data-actions"><button id="${cfg.confirmWorkbookId}" type="button" ${comparison.valid ? "" : "disabled"}>Confirmar y sustituir modelo</button><button id="${cfg.cancelWorkbookId}" class="secondary" type="button">Cancelar</button></div>`;
   qs(cfg.confirmWorkbookId)?.addEventListener("click", () => {
-    const pending = pendingE7Import; pendingE7Import = null;
-    if (pending?.nextData) {
-      const result = applyImportedWorkbookData(pending.nextData, pending.sourceLabel, cfg.logId);
+    const pending = pendingE7Import;
+    if (pending?.nextData) FinanceImportarAparte.todoONada(() => { // sobre una copia: si falla, el libro revisado sigue entero para repetir
+      const result = applyImportedWorkbookData(structuredClone(pending.nextData), pending.sourceLabel, cfg.logId);
       applyE11bReceipt(inboxItem, { batchId: result.batchId, changed: { records: result.recordCount, movements: result.movementCount } }, cfg.logId);
-    }
+    }, { boton: qs(cfg.confirmWorkbookId), vigente: () => pendingE7Import === pending, hecho: () => { pendingE7Import = null; } });
   });
   qs(cfg.cancelWorkbookId)?.addEventListener("click", () => {
     pendingE7Import = null;
@@ -31512,7 +31512,7 @@ async function init() {
     if (actuarRepite) { handleAnalisisActuarRepite(actuarRepite.dataset.analisisActuarRepite, actuarRepite.dataset.analisisActuarLabel); return; }
     const repeatSubscription = event.target.closest("[data-analisis-repeat-subscription]");
     if (repeatSubscription) {
-      handleAnalisisRepeatSubscription(repeatSubscription.dataset.analisisRepeatSubscription, repeatSubscription.dataset.analisisRepeatAmount, repeatSubscription.dataset.analisisRepeatCategory);
+      handleAnalisisRepeatSubscription(repeatSubscription.dataset.analisisRepeatSubscription, repeatSubscription.dataset.analisisRepeatAmount, repeatSubscription.dataset.analisisRepeatCategory, repeatSubscription);
       return;
     }
     const navButton = event.target.closest("[data-home-nav]");

@@ -94,7 +94,7 @@ test("día del hogar · el contador de visitas guarda el 1/11, no el 31/10", () 
 
 test("día del hogar · la captura rápida (E17) y «repetir suscripción» apuntan el movimiento el 1/11", () => {
   const sources = [DATE_HELPERS,
-    "const calls = []; let pendingE11bApply = null;",
+    "const calls = []; let pendingE11bApply = null; const FinanceImportarAparte = { todoONada: (tarea) => tarea() };",
     "function round2(value) { return Math.round(Number(value) * 100) / 100; } function qs() { return null; } function applyStagedMovementImport() {}",
     "function addE11bInboxItem(input) { calls.push(input); return { id: 'inbox-1' }; }",
     extractFunction(app, "handleE17QuickCapture"), extractFunction(analisis, "handleAnalisisRepeatSubscription")].join("\n");

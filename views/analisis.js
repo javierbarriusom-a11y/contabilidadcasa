@@ -401,7 +401,7 @@ function analisisGhostExpenseNote(candidates) {
 // toque en sí es la confirmación explícita (A6-5): igual que confirmReceiptCapture, entra por la
 // bandeja previa (E11b) y el mismo lote reversible que cualquier extracto (`applyStagedMovementImport`
 // → `FinanceCanonicalE5.createImportBatch`), nunca escribe en baseData.transactions directamente.
-function handleAnalisisRepeatSubscription(label, amount, category) {
+function handleAnalisisRepeatSubscription(label, amount, category, boton) {
   const parsedAmount = Number(amount);
   if (!label || !Number.isFinite(parsedAmount) || parsedAmount <= 0) return;
   const today = isoLocalDate(new Date());
@@ -414,10 +414,10 @@ function handleAnalisisRepeatSubscription(label, amount, category) {
   };
   const imported = [row];
   const comparison = { valid: true, additions: imported, changes: [], duplicates: [], removals: [] };
-  const inboxItem = addE11bInboxItem({ source: "manual-template", sourceLabel: `Plantilla: ${movement || label}`, rows: imported, comparison });
-  if (!inboxItem) return;
-  pendingE11bApply = { imported, inboxItem };
-  applyStagedMovementImport();
+  return FinanceImportarAparte.todoONada(() => {
+    const inboxItem = addE11bInboxItem({ source: "manual-template", sourceLabel: `Plantilla: ${movement || label}`, rows: imported, comparison });
+    if (inboxItem) { pendingE11bApply = { imported, inboxItem }; applyStagedMovementImport(); }
+  }, { boton });
 }
 
 // P-1: desglose de gasto del periodo (mismo `periodMonths` que la cascada de A-4) por tipo de

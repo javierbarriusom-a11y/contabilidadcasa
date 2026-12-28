@@ -137,6 +137,7 @@ test("registrarActualsRowHtml · la sugerencia solo llega como placeholder, nunc
 function dex3Sandbox() {
   const calls = { addE11bInboxItem: null, applyStagedMovementImport: 0 };
   const context = {
+    FinanceImportarAparte: { alAplicar: (hacer) => hacer(), todoONada: (tarea, { hecho } = {}) => { const salida = tarea(); hecho?.(salida); } },
     round2: (value) => Math.round(Number(value || 0) * 100) / 100,
     addE11bInboxItem: (input) => { calls.addE11bInboxItem = input; return { id: "inbox-dex3-1" }; },
     applyStagedMovementImport: () => { calls.applyStagedMovementImport += 1; },
