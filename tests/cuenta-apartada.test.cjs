@@ -380,7 +380,7 @@ test("el resumen de lo apartado no enseña datos ni nombres de clave", async () 
 });
 
 test("toda clave de localStorage que usa el código está clasificada: ningún almacén nuevo se queda a la vista de otra cuenta por olvido", () => {
-  const ficheros = [...fs.readdirSync(RAIZ).map((f) => f), ...fs.readdirSync(path.join(RAIZ, "views")).map((f) => `views/${f}`)].filter((f) => f.endsWith(".js") && !["guardado-atomico.js", "cuenta-apartada.js"].includes(f));
+  const ficheros = [...fs.readdirSync(RAIZ).map((f) => f), ...fs.readdirSync(path.join(RAIZ, "views")).map((f) => `views/${f}`)].filter((f) => /\.(js|html)$/.test(f) && !["guardado-atomico.js", "cuenta-apartada.js"].includes(f));
   const fuentes = ficheros.map((f) => fs.readFileSync(path.join(RAIZ, f), "utf8"));
   const declaradas = (s) => [...s.matchAll(/(?:const|let|var)\s+([A-Z][A-Z0-9_]*)\s*=\s*["'`]([^"'`$]+)["'`]/g)].map((m) => [m[1], m[2]]);
   const constantes = new Map(fuentes.flatMap(declaradas));
@@ -394,6 +394,7 @@ test("toda clave de localStorage que usa el código está clasificada: ningún a
   const app = codigoApp();
   for (const lista of ["BACKUP_LOCAL_STORES", "ESTADO_PRINCIPAL"]) for (const m of app.split(`const ${lista} = [`)[1].split("\n];")[0].matchAll(/^\s*"([^"]+)"|, "([^"]+)"/gm)) usadas.add(`${m[1] || m[2]}:libro`);
   usadas.delete("prueba-de-lectura"); // solo se intenta leer; nunca se escribe
+  assert.ok(usadas.has("planDeudaV5SinEntidad C"), "también lo que guardan las páginas que se abren solas");
   assert.ok(usadas.size > 140, `solo se han encontrado ${usadas.size}`);
   const deLaPestana = ["hoy-v2-area", "ajustes-area"]; // sessionStorage: qué área se mira; no lleva datos y se pierde al cerrar la pestaña
   assert.deepEqual([...usadas].filter((clave) => C.clase(clave) === "ajena" && !deLaPestana.includes(clave)).sort(), []);

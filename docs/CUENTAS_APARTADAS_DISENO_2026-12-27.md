@@ -93,6 +93,12 @@ Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de q
 - **Sin cobertura, la app se abre** con la última cuenta usada en el dispositivo, aunque el acceso haya caducado (caduca en torno a una hora). Se bloquea si la sesión se cerró o si el servidor la rechaza. Un fallo de red no es un rechazo ni una confirmación.
 - **Con datos sin dueño acreditado** se puede trabajar en un espacio nuevo y vacío. Lo antiguo sigue apartado: no se mezcla, no se asigna y no se sube.
 
+**Encontrado al revisar lo que se abre por su cuenta (28/12/2026):**
+
+- `debt-roadmap.html` guarda sus datos en `planDeudaV5SinEntidad C`, que el inventario no recogía. Ya se aparta, y la prueba recorre también los `.html`. La página, abierta sola, necesita además la puerta.
+- **Guardado a medias.** `guardado-atomico.js` deja un diario en IndexedDB para terminar al abrir una importación cortada. Hay que terminarlo o retirarlo **antes** de apartar: si no, al abrir con B se completaría lo de A.
+- `share.html` solo lee del servidor con el enlace compartido: no usa datos del dispositivo.
+
 **Arranque condicionado (28/12/2026).** Una redirección no basta: si la puerta falta o falla, el navegador ejecutaría lo demás. `tools/arranque-condicionado.mjs` deja los guiones de la app como texto y solo los pone si `puerta-cuenta.js` ha dicho que sí. Sin conectar.
 
 **Queda por diseñar:** en qué se nota que algo se hizo sin cuenta y el recorrido para recuperar lo que sí se acredite.
