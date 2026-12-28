@@ -718,7 +718,7 @@ function upsertDebtRecord(record) {
 }
 
 function processDataRecords(records, sourceLabel = "datos", logId = "dataImportLog") {
-  const beforeState = appStatePayload({ includeCanonical: false });
+  const beforeState = structuredClone(appStatePayload({ includeCanonical: false })); // copia de verdad: los reales se modifican por dentro y «Deshacer» devolvía los nuevos
   let imported = 0;
   let projectRows = 0;
   let debtRows = 0;
@@ -987,7 +987,7 @@ function handleBatchImport() {
 }
 
 function applyImportedWorkbookData(nextData, fileName, logId = "dataImportLog") {
-  const beforeState = appStatePayload({ includeCanonical: false });
+  const beforeState = structuredClone(appStatePayload({ includeCanonical: false })); // copia de verdad: los reales se modifican por dentro y «Deshacer» devolvía los nuevos
   baseData = nextData;
   ensureCompleteFinancingSection();
   ensureVariableOperationalSection();

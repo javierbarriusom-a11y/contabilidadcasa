@@ -99,7 +99,9 @@ for (const [nombre, { preparar, boton, queda }] of Object.entries(ENTRADAS)) {
 test("pulsar dos veces guarda una; cancelar mientras espera su turno no guarda; lo incorporado se puede deshacer entero", async ({ page }) => {
   test.setTimeout(120000);
   const { preparar, boton, queda } = ENTRADAS["tabla pegada"];
+  const reales = () => page.evaluate(() => JSON.stringify(expenseActuals));
   await abrir(page);
+  const realesAntes = await reales();
   await preparar(page);
   await page.evaluate((b) => { document.querySelector(b).click(); qs("cancelRegistrarBatchImport").click(); }, boton);
   await page.waitForFunction(() => !FinanceImportarAparte.todoONada.ocupada);
@@ -112,6 +114,7 @@ test("pulsar dos veces guarda una; cancelar mientras espera su turno no guarda; 
   await expect(aviso(page)).toHaveCount(0);
   await page.evaluate(async () => { globalThis.requestOperationConfirmation = async () => ({ reason: "Prueba ficticia" }); await undoLastImportBatch(); });
   const { movimientos, filas, proyectos, lotes } = await ver(page);
+  expect(await reales()).toBe(realesAntes);
   expect({ movimientos, filas, proyectos, lotes }).toEqual({ movimientos: [0, 0], filas: [0, 0], proyectos: [0, 0], lotes: 0 });
 });
 

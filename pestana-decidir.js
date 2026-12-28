@@ -4,7 +4,7 @@
 // Mientras quede algo sin decidir no se sube nada a la nube, tampoco con otra cuenta en el mismo dispositivo. Solo lo que se junta elemento a elemento (PESTANA_JUNTABLES): saldos, deuda, cierres y presupuestos son G2-c.
 
 const DECIDIR = "pestana-decidir:"; // + dueño + operación. Una clave por operación: dos pestañas no pueden pisarse el registro
-const DECIDIR_UI = "pestana-decidir-ui.js?v=20261228todoonada";
+const DECIDIR_UI = "pestana-decidir-ui.js?v=20261228todoonada2";
 const decidir = {
   veces: 0,
   sinSitio: [], // { donde, texto, libro, copia }: registros que no han cabido, ya cerrados con su cuenta, origen y versiones; mientras, esa clave tampoco se escribe

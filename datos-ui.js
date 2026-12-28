@@ -698,7 +698,7 @@ async function handleMovementExcelImport(event) {
 function applyStagedMovementImport() {
   const pending = pendingE11bApply;
   if (!pending?.imported?.length) return;
-  const beforeState = appStatePayload({ includeCanonical: false });
+  const beforeState = structuredClone(appStatePayload({ includeCanonical: false })); // copia de verdad: los reales se modifican por dentro y «Deshacer» devolvía los nuevos
   const imported = pending.imported;
   baseData.transactions = mergeTransactions(baseData.transactions || [], imported);
   refreshMovementRollups();
