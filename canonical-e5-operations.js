@@ -86,6 +86,7 @@
       createdAt,
       recordCount: Math.max(0, Number(metadata.recordCount || 0)),
       beforeState: beforeStateWithoutBatches(beforeState),
+      fotoSeparada: true, // hasta el 28/12/2026 los reales del «antes» podían ser ya los importados: sin esta marca, se avisa al deshacer
       afterFingerprint: text(metadata.afterFingerprint),
       snapshotId: metadata.snapshotId || null,
     };
