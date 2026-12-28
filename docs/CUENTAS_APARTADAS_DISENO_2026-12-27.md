@@ -89,6 +89,8 @@ Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de q
 ## Entregas
 
 1. **Núcleo** (`cuenta-apartada.js`): apartar, comprobar, reponer y reanudar, con pruebas de corte en cada escritura, falta de sitio y pestañas atrasadas. La app no lo carga: sin efecto. **Hecho.**
-2. **Conexión**: arranque, entrada, otras pestañas y pantallas. Invierte las aserciones de `cuentas-aisladas` en el mismo cambio. Necesita aprobación visual.
+2. **Entregas tardías**: guardar aparte, con titular, libro, generación e identificador, un cambio que aún no consta en el dispositivo. Desconectada. Se entrega al hacer el cambio, no al despertar la pestaña. No se aplica sola al volver su dueño. **En revisión.**
+3. **Recuperar lo desconocido**: recorrido con titular acreditado, cancelación y conservación íntegra. Diseño y textos antes de conectar.
+4. **Conexión**, con el cambio en una página aparte que no carga la app (#854, 8137399513 y 8138298543): arranque, entrada, otras pestañas y pantallas. Invierte las aserciones de `cuentas-aisladas` en el mismo cambio. Necesita aprobación visual.
 
-Pruebas de la segunda: toda la matriz del diagnóstico invertida, A→B→A con y sin pendientes, cuenta nueva, sin red, IndexedDB sin sitio, cierre en cada paso, dos pestañas, enlace del correo, descarga real, subida automática y controles de la misma cuenta. En Chromium y WebKit.
+Pruebas de la conexión: toda la matriz del diagnóstico invertida, A→B→A con y sin pendientes, cuenta nueva, sin red, IndexedDB sin sitio, cierre en cada paso, dos pestañas, enlace del correo, descarga real, subida automática y controles de la misma cuenta. En Chromium y WebKit.
