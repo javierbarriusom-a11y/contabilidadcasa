@@ -536,6 +536,10 @@
     {
       "version": "20261227decidir16",
       "sha256": "89645bd32dfca43c24de7d9e365850e364c1a241c715957aeb00fa79e22cfb53"
+    },
+    {
+      "version": "20261228avisodeshacer",
+      "sha256": "5391f0c2e4440af692be366204f76c913cea90a7c0222e1867682a373a505017"
     }
   ]
 }
