@@ -130,7 +130,8 @@ test("justificantes · mismo id en dos cuentas y dos libros, sin tocar el origin
     const almacen = window.P2PrivateStore;
     const id = "mismo-id";
     const salida = [];
-    await almacen.put(id, new Blob(["antiguo"]));
+    // Marca sin titular bajo la clave anterior. El archivo nuevo sí entra como File.
+    await almacen.put(id, new TextEncoder().encode("antiguo"));
     async function abrir(titular, libro) {
       window.control.retirar();
       localStorage.setItem("dueno-del-dispositivo", titular);
@@ -147,16 +148,34 @@ test("justificantes · mismo id en dos cuentas y dos libros, sin tocar el origin
     for (const [cuenta, libro] of casos) {
       const acceso = await abrir(cuenta, libro);
       salida.push(await acceso.leer(id));
-      await acceso.guardar(id, new Blob([cuenta + libro]));
+      await acceso.guardar(id, new File([cuenta + libro], "ticket.txt", { type: "text/plain", lastModified: 1234 }));
     }
     for (const [cuenta, libro] of casos) {
       const acceso = await abrir(cuenta, libro);
-      salida.push(await (await acceso.leer(id)).text());
+      const archivo = await acceso.leer(id);
+      salida.push([await archivo.text(), archivo.name, archivo.type, archivo.lastModified]);
       await acceso.quitar(id);
       salida.push(await acceso.leer(id));
     }
-    salida.push(await (await almacen.get(id)).text());
+    salida.push(new TextDecoder().decode(await almacen.get(id)));
     return salida;
   });
-  expect(lecturas).toEqual([null, null, null, "Auno", null, "Ados", null, "Buno", null, "antiguo"]);
+  const ticket = (contenido) => [contenido, "ticket.txt", "text/plain", 1234];
+  expect(lecturas).toEqual([null, null, null, ticket("Auno"), null, ticket("Ados"), null, ticket("Buno"), null, "antiguo"]);
+});
+
+test("justificantes · conserva los bytes binarios y no reescribe el Blob antiguo de Chromium @safari", async ({ page, browserName }) => {
+  await prepararVigilancia(page);
+  await page.addScriptTag({ path: require("node:path").join(__dirname, "..", "p2-private-store.js") });
+  const resultado = await page.evaluate(async (antiguo) => {
+    const almacen = window.P2PrivateStore;
+    const acceso = window.control.justificantes(window.turno, () => "libro", almacen);
+    if (antiguo) await almacen.put("foto", new Blob(["original"]));
+    const sinTitular = await acceso.leer("foto");
+    await acceso.guardar("foto", new Blob([new Uint8Array([0, 255, 128, 1])], { type: "application/octet-stream" }));
+    const copia = await acceso.leer("foto");
+    await acceso.quitar("foto");
+    return [sinTitular, copia.type, [...new Uint8Array(await copia.arrayBuffer())], antiguo ? await (await almacen.get("foto")).text() : null];
+  }, browserName === "chromium");
+  expect(resultado).toEqual([null, "application/octet-stream", [0, 255, 128, 1], browserName === "chromium" ? "original" : null]);
 });

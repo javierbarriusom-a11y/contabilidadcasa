@@ -135,8 +135,23 @@
         return resultado;
       }
       return {
-        guardar: (id, fichero) => operar("put", id, fichero),
-        leer: (id) => operar("get", id),
+        async guardar(id, fichero) {
+          comprobarLibro();
+          // WebKit puede rechazar Blob en IndexedDB en un contexto temporal.
+          // Conservar los bytes y metadatos sin cambiar el almacén anterior.
+          const bytes = await fichero.arrayBuffer();
+          const registro = { bytes, tipo: fichero.type, nombre: fichero.name, modificado: fichero.lastModified };
+          await operar("put", id, registro);
+        },
+        async leer(id) {
+          const dato = await operar("get", id);
+          comprobarLibro();
+          if (dato === null || dato instanceof Blob) return dato;
+          if (!(dato?.bytes instanceof ArrayBuffer)) throw new Error("Justificante ilegible.");
+          return typeof dato.nombre === "string"
+            ? new File([dato.bytes], dato.nombre, { type: dato.tipo, lastModified: dato.modificado })
+            : new Blob([dato.bytes], { type: dato.tipo });
+        },
         quitar: (id) => operar("remove", id),
       };
     }
