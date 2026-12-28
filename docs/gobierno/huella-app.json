@@ -536,6 +536,18 @@
     {
       "version": "20261227decidir16",
       "sha256": "89645bd32dfca43c24de7d9e365850e364c1a241c715957aeb00fa79e22cfb53"
+    },
+    {
+      "version": "20261228todoonada",
+      "sha256": "d86d8840a910f6b24814a3ca629b6a31b11427a94e6fe5d18cc3e286d6230e74"
+    },
+    {
+      "version": "20261228todoonada2",
+      "sha256": "afc12c676ad52820712a0d64b752461809694c348825d21a2058908e00c70671"
+    },
+    {
+      "version": "20261228todoonada4",
+      "sha256": "b96e34823bc8ee8cff8f92971c9742747db2c2992fc43564fecde18479033d9f"
     }
   ]
 }

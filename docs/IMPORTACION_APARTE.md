@@ -72,3 +72,14 @@ Con la app real, extractos inventados y hora fija (`tests/importar-aparte.spec.c
 6. **No cubre** la importación de Excel, la de facturas ni otras acciones. Tampoco se ha ensayado en Safari ni con una nube real.
 7. **Guardados pendientes.** Si se espera entre guardar y aplicar, un guardado que la app ya tuviera programado podría escribir lo antiguo encima. Hay que
    detenerlos o no esperar.
+
+## Las demás entradas (28/12/2026, #975)
+
+Foto de un ticket, captura rápida, «Repetir hoy», tabla pegada o CSV, libro Excel y alta a mano pasan por `FinanceImportarAparte.todoONada`. Antes guardaban por pasos: si una escritura fallaba, al recargar podía
+quedar el lote sin sus movimientos, o al revés, y la pantalla decía a la vez «confirmada» y «no está guardado».
+
+- O se guarda todo o no cambia nada, ni en el disco ni en la memoria. El aviso sale junto al botón pulsado, que sigue ahí para repetir con lo que ya estaba escrito.
+- Cancelar mientras espera su turno no guarda. Pulsar dos veces guarda una.
+- Lo que toca la pantalla se aplaza con `alAplicar`.
+- La foto del ticket se cifra después de guardar el movimiento, como antes: si falla, se avisa y el movimiento queda sin foto.
+- El importador antiguo de extractos de Movimientos sigue en solo lectura y no se ha tocado.

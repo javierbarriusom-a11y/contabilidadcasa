@@ -309,6 +309,7 @@ test("handleE17QuickCapture · crea el movimiento por la bandeja previa, nunca e
   const calls = [];
   const dialog = { closed: false, close() { this.closed = true; } };
   const ctx = sandboxWith(["handleE17QuickCapture"], {
+    FinanceImportarAparte: { todoONada: (tarea, { hecho }) => hecho(tarea()) },
     round2: (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100,
     addE11bInboxItem: (input) => { calls.push(["addE11bInboxItem", input]); return { id: "inbox-dex1-1" }; },
     applyStagedMovementImport: () => calls.push("applyStagedMovementImport"),
@@ -329,6 +330,7 @@ test("handleE17QuickCapture · crea el movimiento por la bandeja previa, nunca e
 test("handleE17QuickCapture · un ingreso guarda el importe en positivo", () => {
   const calls = [];
   const ctx = sandboxWith(["handleE17QuickCapture"], {
+    FinanceImportarAparte: { todoONada: (tarea, { hecho }) => hecho(tarea()) },
     round2: (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100,
     addE11bInboxItem: (input) => { calls.push(input); return { id: "inbox-dex1-2" }; },
     applyStagedMovementImport: () => {},
@@ -342,6 +344,7 @@ test("handleE17QuickCapture · un ingreso guarda el importe en positivo", () => 
 test("handleE17QuickCapture · DEX2 — usa la fecha reconocida (no siempre hoy) en date y valueDate", () => {
   const calls = [];
   const ctx = sandboxWith(["handleE17QuickCapture"], {
+    FinanceImportarAparte: { todoONada: (tarea, { hecho }) => hecho(tarea()) },
     round2: (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100,
     addE11bInboxItem: (input) => { calls.push(input); return { id: "inbox-dex2-1" }; },
     applyStagedMovementImport: () => {},
@@ -356,6 +359,7 @@ test("handleE17QuickCapture · DEX2 — usa la fecha reconocida (no siempre hoy)
 test("handleE17QuickCapture · una fecha mal formada (o ausente) cae a hoy, nunca escribe basura", () => {
   const calls = [];
   const ctx = sandboxWith(["handleE17QuickCapture"], {
+    FinanceImportarAparte: { todoONada: (tarea, { hecho }) => hecho(tarea()) },
     round2: (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100,
     addE11bInboxItem: (input) => { calls.push(input); return { id: "inbox-dex2-2" }; },
     applyStagedMovementImport: () => {},
@@ -370,6 +374,7 @@ test("handleE17QuickCapture · una fecha mal formada (o ausente) cae a hoy, nunc
 test("handleE17QuickCapture · sin importe o concepto válido, no crea nada", () => {
   const calls = [];
   const ctx = sandboxWith(["handleE17QuickCapture"], {
+    FinanceImportarAparte: { todoONada: (tarea, { hecho }) => hecho(tarea()) },
     round2: (v) => v,
     addE11bInboxItem: (input) => { calls.push(input); return { id: "x" }; },
     applyStagedMovementImport: () => calls.push("applyStagedMovementImport"),
@@ -382,5 +387,5 @@ test("handleE17QuickCapture · sin importe o concepto válido, no crea nada", ()
 
 test("el botón de crear movimiento del lanzador está cableado en la delegación de clics de setupE17Experience", () => {
   assert.match(app, /const createMovement = event\.target\.closest\("\[data-e17-create-movement\]"\);/);
-  assert.match(app, /if \(createMovement\) \{ handleE17QuickCapture\(createMovement\.dataset\); return; \}/);
+  assert.match(app, /if \(createMovement\) \{ handleE17QuickCapture\(createMovement\.dataset, createMovement\); return; \}/);
 });
