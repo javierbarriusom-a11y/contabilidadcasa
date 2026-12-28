@@ -133,3 +133,65 @@ test("el alta a mano que no se puede guardar conserva lo escrito", async ({ page
   await expect(page.locator("#manualDataLabel")).toHaveValue("");
   await expect(aviso(page)).toHaveCount(0);
 });
+
+/** El turno no llega hasta soltarlo: así lo que se hace mientras tanto no depende del reloj. */
+const retener = (page) => page.evaluate(() => {
+  const esperar = window.setTimeout;
+  window.setTimeout = (hacer, ms, ...resto) => {
+    if (ms !== 120) return esperar(hacer, ms, ...resto);
+    window.__soltar = () => { window.setTimeout = esperar; hacer(); };
+    return 0;
+  };
+});
+const soltar = async (page) => {
+  await page.evaluate(() => window.__soltar());
+  await page.waitForFunction(() => !FinanceImportarAparte.todoONada.ocupada);
+};
+
+test("alta a mano: lo que se escribe mientras la primera espera su turno no se borra y se guarda después, una vez @safari", async ({ page }) => {
+  await abrir(page);
+  const escribir = (concepto, previsto) => page.evaluate(([c, p]) => { qs("manualDataLabel").value = c; qs("manualDataPlanned").value = p; }, [concepto, previsto]);
+  const campos = () => page.evaluate(() => [qs("manualDataLabel").value, qs("manualDataPlanned").value]);
+  const guardadas = () => page.evaluate(() => customPlanningRows.filter((r) => /^ZZ/.test(r.label)).map((r) => [r.label, r.plannedValue]));
+  await escribir("ZZFICTICIO", "10,10");
+  await retener(page);
+  await pulsar(page, "#addManualData");
+  await page.waitForFunction(() => window.__soltar);
+  await escribir("ZZSEGUNDO", "22,22");
+  await soltar(page);
+  expect([await guardadas(), await campos()]).toEqual([[["ZZFICTICIO", 10.1]], ["ZZSEGUNDO", "22,22"]]);
+  await pulsar(page, "#addManualData");
+  await page.waitForFunction(() => !FinanceImportarAparte.todoONada.ocupada);
+  const las2 = [["ZZFICTICIO", 10.1], ["ZZSEGUNDO", 22.22]];
+  expect([await guardadas(), await campos()]).toEqual([las2, ["", ""]]);
+  await page.waitForTimeout(500);
+  await page.reload();
+  await listo(page);
+  expect(await guardadas()).toEqual(las2);
+});
+
+test("foto de un ticket: no se puede editar mientras espera; si falla, se vuelve a poder con lo escrito, y descartar no guarda @safari", async ({ page }) => {
+  const { preparar, boton, queda } = ENTRADAS["foto de un ticket"];
+  await abrir(page);
+  await preparar(page);
+  await page.waitForTimeout(500);
+  const campos = () => page.evaluate(() => ["receiptCaptureAmount", "receiptCaptureDate", "receiptCaptureMerchant"].map((id) => [qs(id).value, qs(id).disabled]));
+  const libres = await campos();
+  expect(libres.map(([, d]) => d)).toEqual([false, false, false]);
+  const empezar = async () => { await retener(page); await page.evaluate(() => { window.__soltar = null; }); await pulsar(page, boton); await page.waitForFunction(() => window.__soltar); };
+  await empezar();
+  expect((await campos()).map(([, d]) => d)).toEqual([true, true, true]);
+  await fallarEn(page, 1);
+  await soltar(page);
+  await reparar(page);
+  await expect(aviso(page)).toContainText(NO_GUARDADO);
+  expect([await campos(), await ver(page)]).toEqual([libres, NADA]);
+  await pulsar(page, boton);
+  await page.waitForFunction(() => !FinanceImportarAparte.todoONada.ocupada);
+  expect(await ver(page)).toEqual(queda);
+  await preparar(page);
+  await empezar();
+  await page.evaluate(() => qs("receiptCaptureCancel").click());
+  await soltar(page);
+  expect(await ver(page), "descartada mientras esperaba").toEqual(queda);
+});

@@ -936,7 +936,7 @@ function confirmReceiptCapture() {
     pendingE11bApply = { imported, inboxItem };
     applyStagedMovementImport();
     return inboxItem;
-  }, { boton: qs("receiptCaptureConfirm"), vigente: () => receiptCaptureDraft === draft, hecho: (inboxItem) => receiptCaptureGuardada(draft, row, inboxItem) });
+  }, { boton: qs("receiptCaptureConfirm"), bloquear: ["receiptCaptureAmount", "receiptCaptureDate", "receiptCaptureMerchant"].map(qs), vigente: () => receiptCaptureDraft === draft, hecho: (inboxItem) => receiptCaptureGuardada(draft, row, inboxItem) });
 }
 
 /** El movimiento ya está guardado: se cifra la foto y se cierra la revisión. */
@@ -971,9 +971,16 @@ function handleManualData() {
     duration: qs("manualProjectDuration").value,
     mode: qs("manualProjectMode").value,
   };
-  return FinanceImportarAparte.todoONada(() => processDataRecords([record], "entrada manual"), {
+  // Mientras espera su turno se puede seguir escribiendo: solo se vacía si el formulario entero sigue siendo el enviado.
+  const formulario = () => JSON.stringify(["manualDataKind", "manualDataMonth", "manualDataSection", "manualDataLabel", "manualDataPlanned", "manualDataActual", "manualProjectDuration", "manualProjectMode"].map((id) => qs(id).value));
+  const enviado = formulario();
+  let vaciar = false;
+  return FinanceImportarAparte.todoONada(() => {
+    vaciar = formulario() === enviado; // antes de repintar, que puede rehacer las listas
+    return processDataRecords([record], "entrada manual");
+  }, {
     boton: qs("addManualData"),
-    hecho: () => ["manualDataLabel", "manualDataPlanned", "manualDataActual"].forEach((id) => { qs(id).value = ""; }),
+    hecho: () => { if (vaciar) ["manualDataLabel", "manualDataPlanned", "manualDataActual"].forEach((id) => { qs(id).value = ""; }); },
   });
 }
 

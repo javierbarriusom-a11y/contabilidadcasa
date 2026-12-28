@@ -274,14 +274,17 @@
 
   /**
    * Tickets, capturas, tablas pegadas, libros y altas a mano (28/12/2026, #975): `tarea` se guarda entera o no cambia nada, y el fallo se dice junto al botón pulsado, que sigue ahí para repetir.
+   * `bloquear`: campos que no se pueden editar mientras espera, porque al acabar desaparecen con lo escrito; vuelven como estaban.
    * `vigente`: si al llegar el turno ya no vale (se ha cancelado o hay otra), no se hace. `hecho` recibe lo que devuelve `tarea`, ya guardado.
    */
-  async function todoONada(tarea, { boton = null, vigente = () => true, hecho = null } = {}) {
+  async function todoONada(tarea, { boton = null, bloquear = [], vigente = () => true, hecho = null } = {}) {
     if (todoONada.ocupada) return; // pulsado dos veces
     todoONada.ocupada = true;
     const usuario = durableOutboxId();
     const avisos = () => root.document.querySelectorAll("[data-guardar-fallo]");
     avisos().forEach((aviso) => aviso.remove());
+    const bloqueados = bloquear.filter((campo) => campo && !campo.disabled);
+    bloqueados.forEach((campo) => { campo.disabled = true; });
     try {
       await exclusiva(() => {
         if (!vigente()) return;
@@ -302,6 +305,7 @@
       else announceStatus(`${titulo}. ${texto}`);
       aviso.scrollIntoView?.({ block: "nearest" });
     } finally {
+      bloqueados.forEach((campo) => { campo.disabled = false; });
       todoONada.ocupada = false;
     }
   }

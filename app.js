@@ -1022,7 +1022,7 @@ function handleE17QuickCapture(dataset, boton) {
     const inboxItem = addE11bInboxItem({ source: "manual-quick-capture", sourceLabel: `Captura rápida: ${concept}`, rows: imported, comparison });
     if (inboxItem) { pendingE11bApply = { imported, inboxItem }; applyStagedMovementImport(); }
     return inboxItem;
-  }, { boton, hecho: (inboxItem) => { if (inboxItem) qs("e17LauncherDialog")?.close(); } });
+  }, { boton, hecho: (inboxItem) => { if (inboxItem && boton?.isConnected !== false) qs("e17LauncherDialog")?.close(); } }); // si ya se busca otra cosa, sigue abierto
 }
 
 function renderE17Launcher(query = "") {
