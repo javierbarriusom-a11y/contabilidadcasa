@@ -88,6 +88,13 @@ Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de q
 
 **Decidido por el propietario (28/12/2026):** lo que no se pueda acreditar se conserva apartado y se avisa. Nadie puede abrirlo, exportarlo, restaurarlo, subirlo ni declararlo suyo.
 
+**Decidido por el propietario (28/12/2026), sobre el acceso:**
+
+- **Sin cobertura, la app se abre** con la última cuenta usada en el dispositivo, aunque el acceso haya caducado (caduca en torno a una hora). Se bloquea si la sesión se cerró o si el servidor la rechaza. Un fallo de red no es un rechazo ni una confirmación.
+- **Con datos sin dueño acreditado** se puede trabajar en un espacio nuevo y vacío. Lo antiguo sigue apartado: no se mezcla, no se asigna y no se sube.
+
+**Arranque condicionado (28/12/2026).** Una redirección no basta: si la puerta falta o falla, el navegador ejecutaría lo demás. `tools/arranque-condicionado.mjs` deja los guiones de la app como texto y solo los pone si `puerta-cuenta.js` ha dicho que sí. Sin conectar.
+
 **Queda por diseñar:** en qué se nota que algo se hizo sin cuenta y el recorrido para recuperar lo que sí se acredite.
 
 ## Entregas
