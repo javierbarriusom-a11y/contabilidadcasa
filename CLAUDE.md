@@ -8,6 +8,8 @@ En cada conversación nueva revisar críticamente lo existente y proponer diez f
 
 ## Lectura de arranque
 
+Desde el 28 de diciembre de 2026, [Estado App 2027](docs/ESTADO_APP_2027.md) es la referencia de producto de Codex y Claude Code. Tras el estado operativo, consulta su resumen de V1 y la ficha afectada de V1.5. Contrasta los cambios posteriores en #854, #975 y las PR. Las recomendaciones de descarte no autorizan retirar funciones.
+
 Desde el **30 de noviembre de 2026** (N32; el hogar dio el visto bueno: «ok»), cada sesión empieza por **`docs/ESTADO_VIVO.md`**: una página con
 dónde está `main`, qué espera al hogar, el siguiente número y los comandos que fallan sin `npm ci`. `PROJECT_STATE.md` se abre después y solo en lo
 reciente (lo anterior al 15/11/2026 está archivado, sin resumir, en `docs/historial/`). Al cerrar una sesión se actualiza `ESTADO_VIVO.md` además de
