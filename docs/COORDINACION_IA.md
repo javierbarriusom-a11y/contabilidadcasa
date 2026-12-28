@@ -1,10 +1,12 @@
 # Finanzas Casa · Coordinación de Codex y Claude Code
 
+> **Prevalece desde el 28/12/2026** sobre el reparto y la planificación anteriores el [tablero de #854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8153243101). Codex asume en exclusiva también programación, pruebas, correcciones y publicación, sin autoaprobación ni ampliar permisos. Estrategia del propietario. #986 → #980 → #984, verificando cada despliegue. #987 espera a las tres. Cerrar privacidad P0, importación, G2-c y WebKit sin red antes de M0 → M1 → M2 → M3 → M4 → M5. Solo interrumpen críticos. QA1, N164 y N165 siguen en V1 sin frenar M0. Registrar ideas ahora, construir después de M5. Bloqueo y Marea por defecto requieren permisos escritos separados.
+
 ## Dirección permanente del proyecto
 
 Aplicar el [reparto de los dos equipos](REPARTO_EQUIPOS.md). Codex dirige producto, arquitectura, roadmap, prioridades y UX/UI, y revisa y valida técnicamente cada entrega. Claude Code asume toda la programación, las pruebas, las correcciones y la publicación. El propietario toma las decisiones estratégicas. Leer el [roadmap](ROADMAP_CONTROL.md), comprobar #854 y las PR abiertas y coordinar las dependencias en GitHub. La autorización de publicación de Excel termina en el bloque 7. Las entregas visuales posteriores requieren aprobación del propietario. Priorizar la experiencia móvil.
 
-En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
+En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. El control de cuentas y previsión sigue siendo transversal.
 ## Entrega y revisión en GitHub
 
 1. Codex registra alcance, dependencias, diseño y PR en #854.

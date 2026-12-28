@@ -1,6 +1,6 @@
 ---
 name: Finanzas Casa
-description: Panel de finanzas del hogar. Sobrio, numérico, honesto con lo que no sabe.
+description: Finanzas Casa. Honesto y vivo.
 colors:
   e19-canvas: "#f4f5f2"
   e19-surface: "#ffffff"
@@ -189,32 +189,16 @@ components:
 > `docs/rediseno/HANDOFF.md`, del PDF de Claude Design o de `docs/E19_SISTEMA_DISENO.md`, mandan el CSS publicado y
 > `docs/rediseno/ESTADO.md` (§3 decisiones, §4 desviaciones).
 
-## Overview
+## Honesto y vivo
 
-**Creative North Star: "Sobrio, numérico, honesto con lo que no sabe"**
+La app enseña el dinero como agua. Se ve cuánto hay, hasta dónde baja y cuánto os podéis fiar. Para Marea prevalece esta norma sobre los valores históricos de E19 que siguen documentando la vista publicada. Sin activar la variante se conserva todo el aspecto actual.
 
-Es el titular de `docs/rediseno/referencias/png/Sistema.png`, la lámina que el hogar aprobó, y el CSS lo cumple. La app es
-una herramienta de cocina, no un escaparate: un fondo gris verdoso casi blanco (`e19-canvas`), hojas blancas con un borde
-fino, tinta casi negra con un punto de verde y un único verde bosque profundo (`e19-accent`) para la marca y para la acción.
-Todo lo demás es semántica: azul para lo previsto, tinta para lo real, ámbar para lo estimado o por vigilar, terracota para la
-deuda y rojo solo para lo que rompe una regla del hogar.
+- Evolucionar tema-marino.css sobre E19. Noche #0F1B3A, marino #1B2B4B, agua #2A74AB para dinero presente o futuro, coral #F0785C (#9A3A25 para letra pequeña sobre blanco), luz #FFC760, verde #1B7A59 para ahorro y mesa #F4F5F8. Solo una regla rota admite rojo. Distinguir real y previsto con texto y trazo. Bruma y ≈ para incertidumbre.
+- Red Hat Display y Text locales, cifras tabulares, reserva del sistema. Profundidad solo en escenas de Hoy, Decidir y Patrimonio. Tablas, contratos y ajustes planos.
+- Casa significa «Vuestro saldo» en la fecha elegida, faro una fecha nombrada, flotador «Colchón», ancla «Deuda» y barco el movimiento o cobro nombrado. Toda pieza y botón lleva nombre visible debajo, encima si tapa cifras o suelo, o al lado sin repetir.
+- Aplicar los siete movimientos y los límites de [M1 y M2](docs/rediseno/MAREA_M0_M2.md). Primera aparición o cambio, siempre interrumpibles. Mantener el resto de contratos y accesibilidad.
 
-La protagonista de cada pantalla es una cifra. Va grande (48 a 64 px), en negrita, con interletraje cerrado y cifras
-tabulares en toda la app, para que «8.310 €» se alinee sobre «12.000 €» sin tocar cada componente. Alrededor de ella, como
-mucho tres decisiones y una acción primaria. Lo que no tiene datos no ocupa pantalla: se pliega a una línea discontinua que
-dice qué falta y lleva al sitio donde se arregla.
-
-La densidad es media en Hoy y alta en las tablas (Movimientos, Partidas, Contratos), donde rige el cuerpo compacto de
-13,5 px. El sistema es casi plano: las tarjetas descansan sobre una sombra de un píxel y un borde; la sombra de verdad se
-reserva a hojas, diálogos y menús.
-
-**Key Characteristics:**
-- Una cifra protagonista por pantalla, en tinta, con su estado (real, estimado o sin dato) dicho por forma y no solo por color.
-- Verde sólido = acción; tinte verde claro = conclusión. Nunca al revés.
-- Azul = previsto, tinta = real, rojo = solo lo que rompe una regla del hogar.
-- Fuente del sistema (San Francisco en Apple), sin peticiones a terceros, cifras tabulares en todo.
-- Plano por defecto; profundidad solo en lo que flota (hojas, diálogos, menús, avisos).
-- Claro y oscuro con el mismo compromiso de contraste (texto ≥ 4,5:1), comprobado por pruebas.
+## Referencia del aspecto publicado sin Marea
 
 ## Colors
 

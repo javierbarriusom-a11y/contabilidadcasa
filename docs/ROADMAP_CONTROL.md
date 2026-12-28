@@ -1,5 +1,7 @@
 # Dirección de producto y arquitectura · Finanzas Casa
 
+> **Prevalece desde el 28/12/2026** sobre el reparto y la planificación anteriores el [tablero de #854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8153243101). Codex asume en exclusiva también programación, pruebas, correcciones y publicación, sin autoaprobación ni ampliar permisos. Estrategia del propietario. #986 → #980 → #984, verificando cada despliegue. #987 espera a las tres. Cerrar privacidad P0, importación, G2-c y WebKit sin red antes de M0 → M1 → M2 → M3 → M4 → M5. Solo interrumpen críticos. QA1, N164 y N165 siguen en V1 sin frenar M0. Registrar ideas ahora, construir después de M5. Bloqueo y Marea por defecto requieren permisos escritos separados.
+
 Según el [reparto vigente](REPARTO_EQUIPOS.md), Codex dirige producto, arquitectura, prioridades, diseño y validación técnica. Claude Code programa, prueba, corrige y publica. La autorización de publicación de Excel termina en el bloque 7. Las entregas visuales posteriores requieren aprobación del propietario. Se conserva el [inventario completo](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md). Véase [Control · Como en Excel](rediseno/EXCEL_UX.md).
 
 ## Dos vías simultáneas

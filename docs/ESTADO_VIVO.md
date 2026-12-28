@@ -1,5 +1,7 @@
 # Estado vivo · lectura de arranque (una página)
 
+> **Prevalece desde el 28/12/2026** sobre el reparto y la planificación anteriores el [tablero de #854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8153243101). Codex asume en exclusiva también programación, pruebas, correcciones y publicación, sin autoaprobación ni ampliar permisos. Estrategia del propietario. #986 → #980 → #984, verificando cada despliegue. #987 espera a las tres. Cerrar privacidad P0, importación, G2-c y WebKit sin red antes de M0 → M1 → M2 → M3 → M4 → M5. Solo interrumpen críticos. QA1, N164 y N165 siguen en V1 sin frenar M0. Registrar ideas ahora, construir después de M5. Bloqueo y Marea por defecto requieren permisos escritos separados.
+
 > Creada el 30/11/2026 (N32, D-N67 f). **Se lee primero. Después, consultar [Estado App 2027](ESTADO_APP_2027.md), referencia de producto de ambos equipos.** Es un índice y un estado, no un historial: el detalle de cada
 > cosa está en `PROJECT_STATE.md` (lo reciente), en `docs/historial/` (lo archivado) y en `docs/rediseno/ESTADO.md` (la pantalla que se toque).
 > **Se actualiza al cerrar cada sesión** (las líneas marcadas «ACTUALIZAR»). Límite: menos de 150 líneas (`tests/n32-estado-vivo.test.cjs`).
