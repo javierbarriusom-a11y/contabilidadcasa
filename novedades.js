@@ -978,6 +978,7 @@
     },
     {
       id: "2026-10-24-hoy-repaso",
+      fecha: "2026-10-24",
       texto: "Desde el 1/11, Hoy te recuerda el repaso semanal mientras el de esa semana esté por hacer; hecho, desaparece.",
       href: "#home",
     },
