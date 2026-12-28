@@ -191,7 +191,7 @@ components:
 
 ## Honesto y vivo
 
-La app enseña el dinero como agua. Se ve cuánto hay, hasta dónde baja y cuánto os podéis fiar. Para Marea prevalece esta norma sobre los valores históricos de E19 que siguen documentando la vista publicada. Sin activar la variante se conserva todo el aspecto actual.
+La app enseña el dinero como agua. Se ve cuánto hay, hasta dónde baja y cuánto os podéis fiar. Para Marea prevalece esta norma sobre los valores históricos de E19 que siguen documentando la vista publicada. Marea será el diseño predeterminado de cada pantalla terminada y probada. En las demás se mantiene la interfaz anterior con Tabler marino y coral. Tablas, contratos e importación adoptan también el nuevo diseño con lectura compacta. Conservar ilustraciones y animaciones. Ante urgencia, añadir un halo breve al punto afectado y un aviso persistente con fecha, impacto y acción. Con movimiento reducido, mantener el contorno fijo y el texto.
 
 - Evolucionar tema-marino.css sobre E19. Noche #0F1B3A, marino #1B2B4B, agua #2A74AB para dinero presente o futuro, coral #F0785C (#9A3A25 para letra pequeña sobre blanco), luz #FFC760, verde #1B7A59 para ahorro y mesa #F4F5F8. Solo una regla rota admite rojo. Distinguir real y previsto con texto y trazo. Bruma y ≈ para incertidumbre.
 - Red Hat Display y Text locales, cifras tabulares, reserva del sistema. Profundidad solo en escenas de Hoy, Decidir y Patrimonio. Tablas, contratos y ajustes planos.

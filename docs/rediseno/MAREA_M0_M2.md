@@ -20,6 +20,8 @@ Confirmada la causa en esta demo. views/hoy-v2.js expresa apertura menos saldo, 
 
 ### M0-b · identidad
 
+Comprobado en Chromium con la demo d398fef4. En #deuda-contratos figura Entidad A (DEMO-A), reunificada. En #deuda-ruta el plan deriva de un único componente debt-1 de 6.000 €, con 36 cuotas de 185 €. canonicalDebtContractRows en app.js impone «Cetelem» al agregado. Mostrar «Plan reunificado» y sus componentes sin atribuir una entidad salvo fuente explícita. Probar uno y varios componentes, ningún doble cómputo y total de demo 12.000 €. No hace falta confirmar datos privados para corregir la etiqueta de la demo.
+
 Resolver por id y enlace explícito de reunificación. Un nombre común por id, original accesible con estado y enlace al sucesor. Igual principal no acredita vínculo. Sin evidencia, mantener ambos separados. rateSource implied se lee «tipo estimado», nunca TAE declarada. Probar sin tipo, con TAE y con simulación sin escritura. Versionado D-a aparte.
 
 ### M0-c · lectura común
@@ -36,7 +38,7 @@ Un traspaso entre cuentas conserva liquidez pero consume asignación. Reproducir
 
 ## M1 · base reversible
 
-Antes de programar, resolver #831 y aprobar capturas móvil y escritorio. Probar independencia de v3, v3visual, Tabler y variante. index.html solo reconoce marino y 0 hoy. Extender el selector existente para marea sin migrar preferencias marino. Salida prioritaria por URL y Ajustes aun sin almacenamiento, red o CSS. Recursos locales bajo demanda, sin precarga global. Registro por pantalla, montaje aislado y reemplazo solo al terminar. Ante error conservar vista operativa, foco, aviso y salida, sin repetir escrituras. No pintar datos si la puerta P0 deniega acceso.
+Mantener #831 aparcada. Antes de M1 revalidar sus interruptores contra main y aprobar capturas móvil y escritorio. Probar independencia de v3, v3visual, Tabler y variante. index.html solo reconoce marino y 0 hoy. Extender el selector existente para marea sin migrar preferencias marino. Salida prioritaria por URL y Ajustes aun sin almacenamiento, red o CSS. Recursos locales bajo demanda, sin precarga global. Tras aprobación visual, implementación y pruebas por pantalla, activar Marea por defecto en esa pantalla sin esperar a M4 ni a las semanas piloto. Para el resto conservar la interfaz anterior en Tabler marino y coral. Mantener salida manual y reversión independiente. Comprobar navegación entre vistas mixtas, URL limpia, preferencias previas y arranque sin red. Sin autorización para retirar vistas anteriores. Registro por pantalla, montaje aislado y reemplazo solo al terminar. Ante error conservar vista operativa, foco, aviso y salida, sin repetir escrituras. No pintar datos si la puerta P0 deniega acceso.
 
 Aplicar DESIGN.md a las cinco piezas y botones, con foco visible, teclado y etiquetas. Pulsar 120 ms, cambiar 260, navegar 350, subir 550, contar 650, llenar 500–900 y aclarar 900. Escalonado máximo 350. Clave por entidad y dato, una vez por visita o cambio, cancelar al sustituir, limpiar al cambiar de cuenta. Animar curvas y fechas sin alterar el valor real inmediato accesible. Sin contar con privacidad, pausa o movimiento reducido. Al ocultarse finalizar, fuera de pantalla detener. Nunca animar títulos, movimientos de la lista, teclado ni entrada. Probar añadir vivienda sin intercambiar deuda. Capturas estables.
 
@@ -44,7 +46,7 @@ Conservar D2 y Buscar/Ajustes actuales. Añadir central solo si caben los seis d
 
 ## M2 · Hoy
 
-Aprobar previamente los cinco estados en ambos formatos. Mantener registrar, confirmar/corregir, origen, detalle del mínimo, Control, avisos, acciones semanales, navegación y retorno. Inventariar data-* y comprobar cada resultado antes/después. El titular fijo indica margen hasta cobrar, mínimo y fecha. Arrastrar cambia solo el saldo fechado de la casa. Mostrar el suelo, próximo cobro y diferencia sin exigir interpretar el dibujo. Agua diaria anclada, cero visible y déficit explícito sin recortar pérdidas. Sin solapar nombres, al coincidir casa y faro ocultar solo el rótulo del faro y conservar la fecha en texto.
+Aprobar previamente los cinco estados en ambos formatos. Mantener registrar, confirmar/corregir, origen, detalle del mínimo, Control, avisos, acciones semanales, navegación y retorno. Inventariar data-* y comprobar cada resultado antes/después. Mantener las ilustraciones y animaciones incluso ante urgencias. Destacar el punto afectado según DESIGN.md, sin depender solo de color o movimiento. El titular fijo indica margen hasta cobrar, mínimo y fecha. Arrastrar cambia solo el saldo fechado de la casa. Mostrar el suelo, próximo cobro y diferencia sin exigir interpretar el dibujo. Agua diaria anclada, cero visible y déficit explícito sin recortar pérdidas. Sin solapar nombres, al coincidir casa y faro ocultar solo el rótulo del faro y conservar la fecha en texto.
 
 |Condición|Lectura y acción|
 |---|---|
