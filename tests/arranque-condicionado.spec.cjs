@@ -19,7 +19,7 @@ async function servir(page, puerta) {
   const pedidos = [], errores = [];
   await page.route((url) => /\/(index\.html)?$/.test(url.pathname), async (ruta) => {
     const llega = await ruta.fetch();
-    await ruta.fulfill({ response: llega, body: condicionar(await llega.text(), { enLinea: 5 }).html });
+    await ruta.fulfill({ response: llega, body: condicionar(await llega.text(), { enLinea: 6 }).html });
   });
   await page.route((url) => url.pathname === "/puerta-cuenta.js", (ruta) => (puerta === null ? ruta.fulfill({ status: 404, body: "" }) : ruta.fulfill({ contentType: "text/javascript", body: puerta })));
   page.on("request", (p) => { const ruta = new URL(p.url()).pathname; if (p.resourceType() === "script" || p.resourceType() === "fetch") pedidos.push(ruta); });
@@ -52,4 +52,26 @@ test("puerta abierta: los mismos guiones, en el mismo orden y una vez, y la app 
   expect(await page.evaluate(() => [...document.querySelectorAll("script[defer][src]")].map((s) => s.getAttribute("src")))).toEqual([...fuente.matchAll(/<script defer src="([^"]+)"/g)].map(([, src]) => src));
   expect(errores).toEqual([]);
   await expect(page.locator("#startupRecoveryDialog")).toHaveCount(1);
+});
+
+for (const permite of [false, true]) test(`deuda directa · puerta ${permite ? "abierta" : "denegada"} @safari`, async ({ page }) => {
+  const { condicionarDeuda } = await import("../tools/arranque-condicionado.mjs");
+  const { pedidos, errores } = await servir(page, permite ? SI : PUERTAS.denegada);
+  await page.route("**/debt-roadmap.html", async (ruta) => {
+    const respuesta = await ruta.fetch();
+    await ruta.fulfill({ response: respuesta, body: condicionarDeuda(await respuesta.text()) });
+  });
+  await page.goto("/debt-roadmap.html");
+  const uso = await page.evaluate(() => window.__uso);
+  if (permite) {
+    expect(pedidos).toContain("/legacy-debt-roadmap-engine.js");
+    expect(uso).toContain("getItem planDeudaV5SinEntidad C");
+    expect(await page.evaluate(() => typeof saveState)).toBe("function");
+  } else {
+    expect(pedidos).toEqual(["/puerta-cuenta.js"]);
+    expect(uso).toEqual([]);
+    expect(await page.evaluate(() => typeof saveState)).toBe("undefined");
+    await expect(page.locator("body :is(button,input,select)")).toHaveCount(0);
+  }
+  expect(errores).toEqual([]);
 });

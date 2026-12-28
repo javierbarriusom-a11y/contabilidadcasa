@@ -27,7 +27,7 @@ Una marca nueva, `dueno-del-dispositivo`, con la cuenta. Si falta (versiones ant
 | A | A | Nada: como hoy |
 | A | B, sin nada apartado | Se aparta lo de A. B empieza como en un dispositivo nuevo y carga su nube |
 | A | B, con lo suyo apartado | Se aparta lo de A y se repone lo de B. Su nube y sus pendientes se resuelven como al reabrir la app |
-| A | Nadie (sesión cerrada) | Sigue lo de A, como hoy: se puede trabajar sin sesión |
+| A | Nadie (sesión cerrada) | Bloquear sin borrar. Volver a entrar para ver los datos |
 | Consta que se hizo sin cuenta | Cualquiera | Como hoy: pasa a la primera que entra |
 | No se sabe | Cualquiera | Se aparta sin asignarlo a nadie. Ni se enseña ni se sube. Recuperarlo será una acción explícita |
 
@@ -104,6 +104,10 @@ Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de q
 **Arranque condicionado (28/12/2026).** Una redirección no basta: si la puerta falta o falla, el navegador ejecutaría lo demás. `tools/arranque-condicionado.mjs` deja los guiones de la app como texto y solo los pone si `puerta-cuenta.js` ha dicho que sí. Sin conectar.
 
 **Queda por diseñar:** en qué se nota que algo se hizo sin cuenta y el recorrido para recuperar lo que sí se acredite.
+
+## Condiciones de apertura del borrador #991
+
+Solo se permite la sesión validada que coincide con la cuenta local. Sin red se exige la sesión local de la última cuenta titular. Una sesión ausente, cerrada, rechazada, dudosa o en validación bloquea la lectura. El futuro controlador debe distinguir el fallo de transporte del rechazo explícito, invalidar la sesión rechazada de forma persistente y repetir la comprobación al volver de segundo plano. El arranque del simulador se prueba por separado. Estas herramientas aún no se conectan al sitio.
 
 ## Entregas
 

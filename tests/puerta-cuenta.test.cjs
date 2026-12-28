@@ -8,13 +8,13 @@ const path = require("node:path");
 const SESION = "sb-zz-auth-token";
 const sesionDe = (id) => JSON.stringify({ access_token: "ficticio", user: { id } });
 const almacen = (datos, leidas = []) => ({ getItem: (clave) => { leidas.push(clave); return Object.hasOwn(datos, clave) ? datos[clave] : null; }, setItem() { throw new Error("no debe escribir"); }, removeItem() { throw new Error("no debe borrar"); } });
-const ver = (datos, url = {}) => decidir({ storage: almacen(datos), proyecto: "zz", url });
+const ver = (datos, url = {}) => decidir({ storage: almacen(datos), proyecto: "zz", url, estadoSesion: "validada", usuarioValidado: "A" });
 
-test("puerta · pasa solo si quien tiene la sesión es quien consta, o si no hay sesión", () => {
+test("puerta · pasa solo si quien tiene la sesión es quien consta, y está validada", () => {
   const pasa = { pasa: true, motivo: "" };
   assert.deepEqual(ver({ [SESION]: sesionDe("A"), [DUENO_DEL_DISPOSITIVO]: "A" }), pasa);
-  assert.deepEqual(ver({ [DUENO_DEL_DISPOSITIVO]: "A" }), pasa);
-  assert.deepEqual(ver({}), pasa);
+  assert.equal(ver({ [DUENO_DEL_DISPOSITIVO]: "A" }).motivo, "sin-sesion");
+  assert.equal(ver({}).motivo, "sin-sesion");
   assert.deepEqual(ver({ [SESION]: sesionDe("B"), [DUENO_DEL_DISPOSITIVO]: "A" }), { pasa: false, motivo: "otra-cuenta" });
 });
 
@@ -41,7 +41,7 @@ test("puerta · ante la duda no pasa: sesión ilegible o navegador que no deja l
 });
 
 test("puerta · la sesión de otro proyecto en el mismo origen no cuenta", () => {
-  assert.equal(ver({ "sb-otro-auth-token": sesionDe("B"), [DUENO_DEL_DISPOSITIVO]: "A" }).pasa, true);
+  assert.equal(ver({ "sb-otro-auth-token": sesionDe("B"), [DUENO_DEL_DISPOSITIVO]: "A" }).motivo, "sin-sesion");
 });
 
 test("puerta · no lee ningún dato y usa las mismas anotaciones que el núcleo", () => {
@@ -54,4 +54,17 @@ test("puerta · no lee ningún dato y usa las mismas anotaciones que el núcleo"
 
 test("puerta · la app todavía no la carga", () => {
   assert.ok(!fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").includes("puerta-cuenta"));
+});
+
+test("puerta · sesión validada, sin red, cerrada, rechazada y respuesta tardía", () => {
+  const mirar = (estadoSesion, usuarioValidado, local = "A") => decidir({
+    storage: almacen({ [SESION]: sesionDe(local), [DUENO_DEL_DISPOSITIVO]: "A" }),
+    proyecto: "zz", estadoSesion, usuarioValidado,
+  });
+  assert.equal(mirar("sin-red").pasa, true);
+  assert.equal(mirar("sin-red", undefined, "B").pasa, false);
+  assert.equal(mirar("cerrada", "A").motivo, "sin-sesion");
+  assert.equal(mirar("rechazada", "A").motivo, "sesion-rechazada");
+  assert.equal(mirar("validada", "B").motivo, "otra-cuenta");
+  for (const estado of [undefined, "pendiente", "error", "validada"]) assert.equal(mirar(estado).pasa, false);
 });

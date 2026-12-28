@@ -27,9 +27,9 @@
 
   /**
    * `pasa`: se puede abrir la app. Si no, `motivo`: `a-medias`, `correo`, `sesion-ilegible`, `sin-dueno` (hay sesión y no consta de quién es lo que hay), `otra-cuenta` o `sin-lectura`.
-   * Solo vale la dueña anotada: la de #971 (`pestana-copia`) la confirma y la anota la página de cambio, una vez. Sin sesión se sigue como hoy.
+   * Solo vale la dueña anotada: la de #971 (`pestana-copia`) la confirma y la anota la página de cambio, una vez. Se exige validación de la sesión o continuidad local de la última cuenta sin red.
    */
-  function decidir({ storage, proyecto, url }) {
+  function decidir({ storage, proyecto, url, estadoSesion, usuarioValidado }) {
     const no = (motivo) => ({ pasa: false, motivo });
     if (!proyecto) throw new TypeError("Falta el proyecto de Supabase.");
     try {
@@ -37,10 +37,15 @@
       if (vuelveDelCorreo(url)) return no("correo");
       const usuario = usuarioGuardado(storage, proyecto);
       if (usuario === ILEGIBLE) return no("sesion-ilegible");
-      if (!usuario) return { pasa: true, motivo: "" };
+      if (!usuario || estadoSesion === "cerrada") return no("sin-sesion");
+      if (estadoSesion === "rechazada") return no("sesion-rechazada");
       const dueno = storage.getItem(DUENO_DEL_DISPOSITIVO) || "";
       if (!dueno) return no("sin-dueno");
-      return dueno === usuario ? { pasa: true, motivo: "" } : no("otra-cuenta");
+      if (dueno !== usuario) return no("otra-cuenta");
+      // El llamante distingue una caída de red de una sesión rechazada o aún pendiente.
+      if (estadoSesion === "sin-red") return { pasa: true, motivo: "" };
+      if (estadoSesion !== "validada" || !usuarioValidado) return no("sin-validar");
+      return usuarioValidado === usuario ? { pasa: true, motivo: "" } : no("otra-cuenta");
     } catch { return no("sin-lectura"); }
   }
 

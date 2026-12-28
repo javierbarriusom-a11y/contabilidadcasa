@@ -36,3 +36,19 @@ export function condicionar(html, { puerta = PUERTA, enLinea }) {
   if (html.split(juego).length !== 2 || html.indexOf(juego) > html.search(/<script\b/i)) no("la puerta tiene que ir la primera, tras el juego de caracteres.");
   return { guiones, html: puesto.replace(juego, () => `${juego}\n    ${puerta}`) };
 }
+
+// El simulador clásico tiene manejadores en el HTML y lee el almacenamiento al
+// ejecutar su bloque final. Se retiene el cuerpo entero, también dentro del iframe.
+export function condicionarDeuda(html) {
+  const marca = '<meta charset="utf-8">';
+  const partes = html.split("<body>");
+  if (partes.length !== 2 || partes[0].split(marca).length !== 2 ||
+      /<script\b/i.test(partes[0].replace(COMENTARIO, "")) ||
+      partes[1].split("</body>").length !== 2 || !/<\/body>\s*<\/html>\s*$/i.test(partes[1])) {
+    throw new Error("Estructura inesperada del simulador de deuda");
+  }
+  const cuerpo = partes[1].split("</body>")[0];
+  const texto = JSON.stringify(cuerpo).replaceAll("<", "\\u003c");
+  return partes[0].replace(marca, marca + PUERTA) +
+    `<body><script>if(${DECIDE})document.write(${texto})</script></body></html>`;
+}

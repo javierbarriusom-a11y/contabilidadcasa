@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const cargar = () => import("../tools/arranque-condicionado.mjs");
 const real = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const EN_LINEA = 5;
+const EN_LINEA = 6;
 const pagina = (bloque, { cabeza = "<script>1</script>", cola = "" } = {}) => `<!doctype html><html><head><meta charset="utf-8" />${cabeza}</head><body>\n${bloque}\n${cola}</body></html>`;
 const DOS = '<script defer src="a.js?v=1"></script>\n<!-- nota -->\n  <script defer src="b.js"></script>';
 /** Lo que se escribiría con esa puerta. */
@@ -61,4 +61,15 @@ test("arranque · lo que hay entre dos tandas se queda en su sitio y sale aunque
 
 test("arranque · la construcción todavía no lo usa", () => {
   assert.ok(!fs.readFileSync(path.join(__dirname, "..", "tools", "build-public-site.mjs"), "utf8").includes("arranque-condicionado"));
+});
+
+test("deuda · se entrega el cuerpo completo solo con autorización expresa", async () => {
+  const { condicionarDeuda } = await cargar();
+  const fuente = fs.readFileSync(path.join(__dirname, "..", "debt-roadmap.html"), "utf8");
+  const html = condicionarDeuda(fuente);
+  assert.deepEqual(escrito(html, {}), []);
+  assert.deepEqual(escrito(html, { FinancePuertaCuenta: { abierta: "true" } }), []);
+  assert.deepEqual(escrito(html, { FinancePuertaCuenta: { abierta: true } }), [fuente.split("<body>")[1].split("</body>")[0]]);
+  assert.throws(() => condicionarDeuda(fuente.replace("</head>", "<script>1</script></head>")));
+  assert.throws(() => condicionarDeuda(fuente.replace("<body>", "<body hidden>")));
 });
