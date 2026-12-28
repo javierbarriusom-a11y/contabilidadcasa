@@ -1,5 +1,10 @@
 "use strict";
-// Conflictos entre pestañas y límites de la unión en docs/GUARDADO_FIABILIDAD_2026-12-26.md.
+// Varias pestañas abiertas a la vez (26/12/2026; G1, G3 y G6 de docs/GUARDADO_FIABILIDAD_2026-12-26.md). Cada guardado reescribe el estado entero con lo que la
+// pestaña tiene en memoria: una que se quedó atrás, solo con abrir Hoy, borraba lo hecho en otra, aquí y en lo pendiente de subir, o pedía elegir entre «dos versiones».
+// Ahora cada pestaña recuerda qué leyó de cada clave. Si otra la ha cambiado y esta no, coge lo del dispositivo; si solo ha cambiado esta, escribe. Si las dos han
+// cambiado la misma, se juntan los elementos distintos (G2, `pestanaJuntar`). Si han cambiado el mismo, quedan las dos versiones y se pregunta (pestana-decidir.js).
+// En lo que no se junta queda el último, y con sesión la nube pregunta: esa pestaña no se apunta la revisión de la otra.
+// Sin aviso ni recarga: los datos se ponen al día al momento y la pantalla se repinta cuando no hay nada a medio escribir.
 /* global projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, decisionWorkflow:writable, currentScenario:writable, remoteHeadSnapshotId:writable, remoteHeadSettled:writable, nubeSinSesion:writable, remoteLoadedUserId:writable, selectorSignature:writable, visualMonthSelectorSignature:writable, visualAddSectionSignature:writable, visualBulkEditorSignature:writable, dataEntryMonthSignature:writable, seriesEditorSignature:writable, simulationSignature:writable */
 
 const PESTANA_CABECERA = "nube-cabecera"; // la revisión de la nube de la que parte lo guardado en este dispositivo
@@ -115,7 +120,9 @@ function pestanaJuntarAjustes(antes, mios, nuevos) {
   return { valor, choque };
 }
 
-// G2 conserva elementos indivisibles con la identidad de canonical-state.js.
+// G2: lo que se puede juntar elemento a elemento si las dos pestañas lo han cambiado, y cómo se reconoce cada uno. Cada elemento es indivisible: el importe de una y el mes
+// de la otra darían una partida que nadie ha escrito. Lo que no está aquí no se junta: saldos (importe y fecha van a la par), deuda, cierres, presupuestos e importaciones.
+// La misma identidad con la que el estado canónico quita repetidos (canonical-state.js): si aquí fueran dos y allí una, al recargar se perdería la otra.
 const pestanaTexto = (valor) => String(valor ?? "").trim().toLocaleLowerCase("es");
 const pestanaClave = (item) => pestanaTexto(item?.id);
 /** Una partida repite el id en varios meses. El tipo no la distingue. */
