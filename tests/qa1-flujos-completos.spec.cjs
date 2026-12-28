@@ -8094,6 +8094,23 @@ test.describe("Registrar · tarjeta de la regla en el móvil", () => {
   }
 });
 
+// XGO-03, con la carga lenta. Sin service worker: tras la primera visita entregaría el guion desde su copia y no habría retraso.
+test.describe("XGO-03 · Funciones en prueba, carga lenta", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("al cambiar de diseño se vuelve a la tarjeta abierta, aunque lo que la abre tarde en cargar", { tag: "@safari" }, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/index.html#ajustes");
+    await page.evaluate(() => sessionStorage.setItem("funciones-en-prueba-volver", "1")); // lo que deja el interruptor antes de recargar
+    let tarde = 0;
+    await page.route((url) => url.pathname.endsWith("/ajustes-areas.js"), async (ruta) => { tarde += 1; await new Promise((listo) => setTimeout(listo, 3000)); await ruta.continue(); });
+    await page.goto("/index.html?tema=clasico#ajustes");
+    await expect(page.locator('[data-fep-interruptor="tema-v2"]')).toBeVisible();
+    await expect(page.locator("#funcionesEnPruebaCard")).toBeInViewport();
+    expect(tarde).toBe(1);
+  });
+});
+
 // XGO-03: «Funciones en prueba» en Ajustes. El interruptor del diseño nuevo va y vuelve; a las dos semanas pide revisión.
 test.describe("XGO-03 · Funciones en prueba", () => {
   test("el interruptor del diseño nuevo apaga y enciende el tema, en los dos sentidos", { tag: "@safari" }, async ({ page }) => {

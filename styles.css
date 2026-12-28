@@ -977,6 +977,17 @@ h2 {
   font-weight: 900;
 }
 
+.sync-respuesta {
+  margin: 0;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sync-respuesta:empty {
+  display: none;
+}
+
 .sync-session {
   display: grid;
   gap: 10px;

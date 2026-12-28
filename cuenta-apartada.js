@@ -66,11 +66,22 @@
     return { libros: Object.entries(libros).sort(([x], [y]) => (x < y ? -1 : 1)), globales };
   }
   const mismoInventario = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const libroDe = (clave) => (CON_LIBRO.has(clave.slice(0, Math.max(0, clave.indexOf(":")))) ? clave.slice(clave.indexOf(":") + 1).replace(/:antes-de-sincronizar$/, "") : null);
+  /** Lo que identifica una entrega y su contenido: con esto igual, es la misma repetida. */
+  const contenido = ({ titular, libro, generacion, cambio, clave, valor }) => JSON.stringify([titular, libro, generacion, cambio, clave, valor]);
+  /** Un cambio que se puede guardar aparte: consta de quién es, en qué libro, desde qué generación y cuál es. `valor` null: lo ha borrado. */
+  function comprobarEntrega({ titular, libro, generacion, cambio, clave, valor }) {
+    const textos = [libro, generacion, cambio, clave].every((texto) => typeof texto === "string" && texto);
+    if (!textos || typeof titular !== "string" || !(typeof valor === "string" || valor === null)) throw new TypeError("La entrega no dice de quién es, de qué libro o qué cambia.");
+    if (clase(clave) !== "propia" || ![null, libro].includes(libroDe(clave))) throw new TypeError("La clave no es de ese libro.");
+    return { titular, libro, generacion, cambio, clave, valor };
+  }
+
   /** Una copia que se puede usar: de quien se espera, comprobada, solo con claves nuestras y con el inventario que se anotó. */
   const copiaValida = (copia, id, titular) => Boolean(copia && copia.id === id && copia.titular === titular && copia.comprobado === true && copia.datos && Array.isArray(copia.tardias)
     && Object.entries(copia.datos).every(([clave, valor]) => clase(clave) === "propia" && typeof valor === "string") && mismoInventario(copia.inventario, inventario(copia.datos)));
 
-  /** Por qué no se ha podido: `dueno` (quien llama dice una dueña que no es la que consta), `incoherente` (las anotaciones no cuadran: no se toca ni se enseña nada), `marca`, `apartar`, `comprobar`, `cambiado` (otra pestaña no para de escribir), `reponer` o `anotar`. `aSalvo`: lo anterior ya está apartado y comprobado. */
+  /** Por qué no se ha podido: `dueno` (quien llama dice una dueña que no es la que consta), `incoherente` (las anotaciones no cuadran: no se toca ni se enseña nada), `marca`, `apartar`, `comprobar`, `cambiado` (otra pestaña no para de escribir), `reponer`, `anotar` o `entregar`. `aSalvo`: lo anterior ya está apartado y comprobado. */
   class NoCambiado extends Error {
     constructor(motivo, aSalvo, cause) {
       super(`No se ha podido cambiar de cuenta (${motivo}).`, { cause });
@@ -241,25 +252,65 @@
       return completar(await apartar(cambio));
     }
 
+    /**
+     * Guarda aparte cambios que aún no constan en el dispositivo, desde que se hacen y con quién los hizo: `{ titular, libro, generacion, cambio, clave, valor }`. `titular` DESCONOCIDO solo si de verdad no consta.
+     * No toca lo que hay puesto. Entran todos o ninguno, y se releen: si lanza, quien llama los conserva en memoria y puede repetir. Repetir lo mismo no lo duplica; el mismo `cambio` con otro
+     * contenido se guarda además, sin pisar el anterior. Hay que llamarla con el turno exclusivo, el mismo que para cambiar de cuenta.
+     */
+    async function entregar(cambios) {
+      const pedidas = [...new Map(cambios.map(comprobarEntrega).map((una) => [contenido(una), una])).entries()];
+      try {
+        const tenemos = new Map((await almacen.listar("entregas")).map((una) => [contenido(una), una.id]));
+        const nuevas = pedidas.filter(([que]) => !tenemos.has(que)).map(([que, una]) => {
+          const id = nuevaId(); // nunca se repite: una retirada antigua no puede llevarse una entrega posterior
+          tenemos.set(que, id);
+          return { ...una, id, cuando: ahora() };
+        });
+        if (nuevas.length) await almacen.escribir({ anadir: nuevas.map((una) => ["entregas", una]) });
+        const quedan = new Map((await almacen.listar("entregas")).map((una) => [una.id, contenido(una)]));
+        if (pedidas.some(([que]) => quedan.get(tenemos.get(que)) !== que)) throw new Error("Lo guardado no coincide.");
+        return pedidas.map(([que]) => tenemos.get(que));
+      } catch (causa) { throw new NoCambiado("entregar", false, causa); }
+    }
+
+    /** Solo su dueña, con la sesión puesta, lo suyo en el dispositivo y ningún cambio a medias. Lo que no se sabe de quién es no se puede pedir por aquí. */
+    const soloSuyo = (titular) => { if (!titular || titular !== dueno() || titular !== sesion() || marca()) throw new NoCambiado("dueno", false); };
+    /** Lo que `titular` tiene entregado y sin resolver. No se aplica solo: puede haber cambiado lo mismo después. */
+    async function entregas(titular) {
+      soloSuyo(titular);
+      const suyas = (await almacen.listar("entregas")).filter((una) => una.titular === titular);
+      soloSuyo(titular); // ha podido salir mientras se leía
+      return suyas.sort((x, y) => x.cuando.localeCompare(y.cuando));
+    }
+    /** Quita las que ya constan en su sitio o ha resuelto su dueña. Las que otra pestaña ya había quitado se pasan por alto; si alguna es de otra persona, no se quita ninguna. */
+    async function retirarEntregas(titular, ids) {
+      soloSuyo(titular);
+      const pedidas = new Set(ids);
+      if ((await almacen.listar("entregas")).some((una) => pedidas.has(una.id) && una.titular !== titular)) throw new NoCambiado("incoherente", false);
+      soloSuyo(titular); // ha podido salir mientras se leía
+      try { await almacen.escribir({ quitar: ids.map((id) => ["entregas", id]) }); } catch (causa) { throw new NoCambiado("anotar", false, causa); }
+    }
+
     /** Qué hay apartado, sin los datos: ni valores ni nombres de clave. */
     const resumen = async () => (await almacen.listar("apartados")).map(({ id, titular, creado, comprobado, datos, tardias, repuesto = "" }) => ({ id, titular, creado, comprobado, repuesto, claves: Object.keys(datos).length, libros: inventario(datos).libros.length, tardias: tardias.length }));
 
-    return { cambiar, reanudar, resumen, dueno, pendiente: () => storage.getItem(CAMBIO_EN_CURSO) !== null };
+    return { cambiar, reanudar, entregar, entregas, retirarEntregas, resumen, dueno, pendiente: () => storage.getItem(CAMBIO_EN_CURSO) !== null };
   }
 
-  /** Dos almacenes en una base propia. Cada `escribir` es una transacción: entra todo o nada. */
-  function almacenIndexedDb(indexedDB = globalThis.indexedDB, nombre = "finanzas-casa-cuentas") {
+  const ALMACENES = ["apartados", "diario", "entregas"];
+  /** Tres almacenes en una base propia. Cada `escribir` es una transacción: entra todo o nada. */
+  function almacenIndexedDb(indexedDB = globalThis.indexedDB, nombre = "finanzas-casa-cuentas") { // versión 2: con «entregas»
     async function operar(modo, tarea) {
       const base = await new Promise((resolver, rechazar) => {
-        const peticion = indexedDB.open(nombre, 1);
-        peticion.onupgradeneeded = () => ["apartados", "diario"].forEach((almacen) => peticion.result.createObjectStore(almacen, { keyPath: "id" }));
+        const peticion = indexedDB.open(nombre, 2);
+        peticion.onupgradeneeded = () => ALMACENES.filter((almacen) => !peticion.result.objectStoreNames.contains(almacen)).forEach((almacen) => peticion.result.createObjectStore(almacen, { keyPath: "id" }));
         peticion.onsuccess = () => resolver(peticion.result);
         peticion.onerror = () => rechazar(peticion.error);
         peticion.onblocked = () => rechazar(new Error("Otra pestaña tiene ocupada la base."));
       });
       try {
         return await new Promise((resolver, rechazar) => {
-          const transaccion = base.transaction(["apartados", "diario"], modo, { durability: "strict" });
+          const transaccion = base.transaction(ALMACENES, modo, { durability: "strict" });
           let resultado;
           transaccion.oncomplete = () => resolver(resultado?.result);
           transaccion.onabort = () => rechazar(transaccion.error || new Error("Se ha cancelado la escritura."));
@@ -270,7 +321,8 @@
     return {
       leer: (almacen, id) => operar("readonly", (t) => t.objectStore(almacen).get(id)),
       listar: (almacen) => operar("readonly", (t) => t.objectStore(almacen).getAll()),
-      escribir: ({ poner = [], quitar = [] }) => operar("readwrite", (t) => {
+      escribir: ({ poner = [], anadir = [], quitar = [] }) => operar("readwrite", (t) => {
+        anadir.forEach(([almacen, valor]) => t.objectStore(almacen).add(valor)); // si ya existe, falla todo: nunca pisa
         poner.forEach(([almacen, valor]) => t.objectStore(almacen).put(valor));
         quitar.forEach(([almacen, id]) => t.objectStore(almacen).delete(id));
       }),

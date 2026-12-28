@@ -297,6 +297,7 @@ const SHELL_URLS = [
   "./patrimonio-ui.js",
   "./estados-ui.js",
   "./sin-conexion-ui.js",
+  "./recuperar-contrasena.js",
   "./valoracion-ui.js",
   "./canonical-year-end-tax.js",
   "./fiscal-campana-ui.js",

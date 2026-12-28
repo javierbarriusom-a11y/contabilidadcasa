@@ -13,7 +13,7 @@
 (function attachSinConexion(root) {
   "use strict";
 
-  const BOTONES_NUBE = ["syncLogin", "syncSignup", "syncResend", "syncNow", "migrateLegacyRemote"];
+  const BOTONES_NUBE = ["syncLogin", "syncSignup", "syncResend", "syncOlvidada", "syncNow", "migrateLegacyRemote"];
   const MOTIVO = "Necesita conexión a internet";
 
   function conNube() {
