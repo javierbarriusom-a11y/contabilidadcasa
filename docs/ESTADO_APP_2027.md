@@ -8,12 +8,14 @@
 
 - Al empezar, consultar el estado operativo y esta cabecera. Revisar #854, las PR abiertas y en borrador, sus comentarios, reservas, SHA, CI y [versión publicada](https://javierbarriusom-a11y.github.io/contabilidadcasa/version.json). Las evidencias posteriores al corte tienen prioridad para determinar qué está publicado.
 - Codex mantiene el alcance, el diseño y los criterios de aceptación. Revisa cada SHA final y emite dictamen en la PR. Claude Code desarrolla, prueba, corrige e integra en orden con autorización, dictamen favorable y CI verde. Después comprueba Pages y el recorrido publicado.
-- Javier decide estrategia, discrepancias, solapamientos, posibles pérdidas de funciones y aprobaciones visuales. Una propuesta, un comentario de GitHub o un dictamen técnico no amplían permisos.
-- Al cambiar un objetivo, Claude enlaza las pruebas en la PR y Codex actualiza #975 y este resumen con fecha, responsable, evidencia y siguiente paso. Un solo relevo por cambio en #854. Mantener el origen de cada propuesta y registrar las decisiones nuevas sin borrar antecedentes.
+- El propietario decide estrategia, discrepancias, solapamientos, posibles pérdidas de funciones y aprobaciones visuales. Una propuesta, un comentario de GitHub o un dictamen técnico no amplían permisos.
+- Al cambiar un objetivo, Claude enlaza las pruebas en la PR y Codex actualiza #975, que determina el estado vigente de los 16 objetivos. Este documento conserva un corte fechado con fecha, responsable, evidencia y siguiente paso. Un solo relevo por cambio en #854. Mantener el origen de cada propuesta y registrar las decisiones nuevas sin borrar antecedentes.
 
 ## V1 · Corte del 28 de diciembre de 2026, 09:00 UTC
 
 Al comprobar el corte, [main](https://github.com/javierbarriusom-a11y/contabilidadcasa/commit/e2feafe93d38fffb8a3de1b4da1d4aa42866dab8) incluía [#976](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/976), núcleo de separación de cuentas todavía desconectado. Pages devolvía `f1feedc9` ([#977](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/977), documentación). El [despliegue de #976](https://github.com/javierbarriusom-a11y/contabilidadcasa/actions/runs/52254769953) seguía en curso. Comprobar la coincidencia antes de declarar una nueva publicación.
+
+Actualización posterior al corte. Pages ya sirve la revisión de #976. [#978](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/978) se integró en `fb056e46`. Consultar #975 para la verificación posterior.
 
 ### Nueve objetivos verificados en #975
 
@@ -35,13 +37,13 @@ Al comprobar el corte, [main](https://github.com/javierbarriusom-a11y/contabilid
 |---|---|---|
 | Privacidad P0 | Codex revisa [#979](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/979) y [#980](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/980). Claude prepara recuperación y conexión tras revisar el diseño. | A → B → A, invitado, nube vacía, dos pestañas, corte, cuota, reinicio y respuesta tardía. Ningún cruce en pantalla, escritura, cola, copia, exportación o nube. Una retirada antigua nunca borra un cambio nuevo. |
 | WebKit sin red | Claude verifica [#978](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/978) tras la integración autorizada. | En perfil limpio, probar corte del servidor, restauración, recarga y comparación de importes al céntimo. Distinguir esta prueba del modo avión y de un iPhone físico. |
-| Importación | Claude completa la matriz por vía de entrada y Codex revisa [#981](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/981). | Fallar cada escritura. Lote y movimientos persisten juntos o ninguno. Reintentar sin duplicar y deshacer restaurando también los importes reales. |
+| Importación | Claude aporta la matriz por vía de entrada en [#983](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/983) y Codex revisa [#981](https://github.com/javierbarriusom-a11y/contabilidadcasa/pull/981). | Fallar cada escritura. Lote y movimientos persisten juntos o ninguno. Reintentar sin duplicar y deshacer restaurando también los importes reales. |
 | Conflictos G2-c | Codex define qué datos se eligen juntos. Claude ensaya cambios concurrentes. | Saldos, presupuestos, deuda y cierres conservan totales coherentes, incluidos borrado y recuperación. |
 | QA1 | Claude repite alta de contrato y comparación en Previsión a 390 px, en frío y bajo carga. | Aportar trazas y persistencia tras recarga. Corregir si se reproduce o justificar el riesgo residual. |
 | N164 · Por revisar | Claude comprueba acceso, cinco filas como máximo, contenido y estados. | Codex registra el resultado y la decisión de disponibilidad. Sigue en prueba. |
 | N165 · Tipo de partida sugerido | Claude verifica que la sugerencia es orientativa. | No modifica cálculos. Registrar disponibilidad sin activar automáticamente. |
 
-**Privacidad, opción A [confirmada por Javier](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8143935612).** Conservar íntegros y separados los datos de titular desconocido. Mientras no se acredite su titularidad, solo aviso genérico. Impedir consulta, reasignación manual, restauración, exportación y subida. Diferenciar el trabajo anónimo acreditado. El origen de una revisión no demuestra la autoría de cambios posteriores. La decisión deja pendientes textos y pantallas.
+**Privacidad, opción A [confirmada por el propietario](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8143935612).** Conservar íntegros y separados los datos de titular desconocido. Mientras no se acredite su titularidad, solo aviso genérico. Impedir consulta, reasignación manual, restauración, exportación y subida. Diferenciar el trabajo anónimo acreditado. El origen de una revisión no demuestra la autoría de cambios posteriores. La decisión deja pendientes textos y pantallas.
 
 **Cierre de V1.** Exigir 16 objetivos resueltos, cero bloqueos de privacidad, pérdida o cálculo, regresión conjunta en móvil y escritorio, copia recuperable, main y Pages coincidentes, permisos aplicables y acta final de Codex. Usar solo datos sintéticos. No inferir equivalencia con el libro privado.
 
