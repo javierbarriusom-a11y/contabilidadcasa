@@ -42,3 +42,33 @@ for (const via of VIAS) {
     expect(await foto(), "tras recargar").toEqual(antes);
   });
 }
+
+test("libro Excel completo: al deshacer vuelven los movimientos, los reales y los ajustes, también al recargar @safari", async ({ page }) => {
+  const listo = () => page.waitForFunction(() => typeof applyImportedWorkbookData === "function" && canonicalDailyEngineRuns.active?.rows?.length);
+  await page.goto("/index.html#registrar");
+  await listo();
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => {
+    const month = baseData.monthlyPlanning.months.at(-2);
+    expenseActuals[actualKeyForRow(planningSectionsForMonth("expense", month).flatMap((s) => s.rows)[0], month)] = 0.1;
+    saveExpenseActuals();
+    scenarioSettings.initialSavings = 12.34;
+    if (baseData.metadata.sourceWorkbookStatus !== "Leído desde la app") refreshMovementRollups();
+    saveWorkbookOverride();
+    saveLocalSnapshot();
+  });
+  const foto = () => page.evaluate(() => JSON.parse(JSON.stringify([expenseActuals, incomeActuals, scenarioSettings.initialSavings, (baseData.transactions || []).map((t) => [t.date, t.movement, t.amount])])));
+  const antes = await foto();
+  await page.evaluate(() => {
+    const libro = structuredClone(baseData);
+    libro.transactions = [...(libro.transactions || []), { date: "2027-01-05", valueDate: "2027-01-05", month: "2027-01", movement: "ZZFICTICIO", details: "", amount: -12.34, balance: null, category: "" }];
+    applyImportedWorkbookData(libro, "libro ficticio.xlsx");
+  });
+  expect((await foto())[3]).toHaveLength(antes[3].length + 1);
+  await page.evaluate(async () => { globalThis.requestOperationConfirmation = async () => ({ reason: "Prueba ficticia" }); await undoLastImportBatch(); });
+  expect(await foto()).toEqual(antes);
+  await page.waitForTimeout(500);
+  await page.reload();
+  await listo();
+  expect(await foto(), "tras recargar").toEqual(antes);
+});
