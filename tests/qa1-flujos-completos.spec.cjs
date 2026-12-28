@@ -8117,6 +8117,18 @@ test.describe("XGO-03 · Funciones en prueba", () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("al cambiar de diseño se vuelve a la tarjeta abierta, aunque lo que la abre tarde en cargar", { tag: "@safari" }, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/index.html#ajustes");
+    await page.evaluate(() => sessionStorage.setItem("funciones-en-prueba-volver", "1")); // lo que deja el interruptor antes de recargar
+    let tarde = 0;
+    await page.route((url) => url.pathname.endsWith("/ajustes-areas.js"), async (ruta) => { tarde += 1; await new Promise((listo) => setTimeout(listo, 1200)); await ruta.continue(); });
+    await page.goto("/index.html?tema=clasico#ajustes");
+    await expect(page.locator('[data-fep-interruptor="tema-v2"]')).toBeVisible();
+    await expect(page.locator("#funcionesEnPruebaCard")).toBeInViewport();
+    expect(tarde).toBe(1);
+  });
+
   test("a las dos semanas avisa en el menú; graduar lo anota y «Dos semanas más» aplaza", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-11-03T10:00:00") });
     await page.goto("/index.html#ajustes");
