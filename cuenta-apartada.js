@@ -29,7 +29,7 @@
     laboratorio-rejected-writes ledger-coverage liquidity-backtest mes-plantilla-nombres month-close-balances month-letters monthClosures movementActionTypes movementMappings net-worth-data
     new-life-definitive next-euro-inputs nombres-movimientos ocurrencia-fechas payroll-split-drafts payslips period-selector-preference personal-allowances plan-2027-aplicado
     plan-anyo-pasado-descartados plan-deuda-compromiso plan-deuda-respuestas plan-optimo-colchon plan-optimo-comisiones plan-optimo-margen plan-optimo-orden plan-optimo-quitas policy-reasons
-    portfolio-valuations prevision-ajustes prevision-v2-cargos prevision-v2-fotos projects pv3-learning-snapshot pv5-diary pvc16-non-recurring-months pvc17-health-snapshot pvc6-forecast-snapshots
+    portfolio-valuations prevision-ajustes prevision-v2-cargos prevision-v2-fotos procedencia-nube projects pv3-learning-snapshot pv5-diary pvc16-non-recurring-months pvc17-health-snapshot pvc6-forecast-snapshots
     rate-indices rate-review receiptAttachments reminders-settings repaso-semanal revision-trimestral rowLabelOverrides scenarioSettings seriesOverrides shadow-debt-answers
     statement-anomaly-answers statement-profiles-data traspasos-descartados updateReceipts visit-counts zero-base-data`.split(/\s+/));
   const SIN_LIBRO = new Set(`balance-pulse-times cierre-v2-modo cuota-liberada-vistas deuda-contratos-v2-modo deuda-ofertas-v2-modo deuda-plan-v2-modo elegir-partida-recientes

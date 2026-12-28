@@ -22,6 +22,7 @@ const FinanceStateContract = require(path.join(root, "state-contract.js"));
 
 const EXCLUDED = {
   "nube-sin-sesion": "qué había en este equipo antes de cambiar algo sin sesión; se borra al volver a sincronizar y en otro equipo no significa nada",
+  "procedencia-nube": "de qué cuenta y revisión confirmada partió la copia de este dispositivo, por libro; en otro equipo no significa nada",
   "nube-cabecera": "de qué revisión de la nube parte lo guardado en este dispositivo, para sus pestañas; en otro equipo no significa nada",
   "guardado-en-curso": "qué pestaña de este dispositivo está escribiendo todos los datos a la vez; caduca a los 3 segundos",
   "pestana-choques": "qué pestaña de este dispositivo escribió encima de otra sin haberla leído; no es un dato",
