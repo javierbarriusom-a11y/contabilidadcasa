@@ -396,7 +396,7 @@ test("toda clave de localStorage que usa el código está clasificada: ningún a
   usadas.delete("prueba-de-lectura"); // solo se intenta leer; nunca se escribe
   assert.ok(usadas.has("planDeudaV5SinEntidad C"), "también lo que guardan las páginas que se abren solas");
   assert.ok(usadas.size > 140, `solo se han encontrado ${usadas.size}`);
-  const deLaPestana = ["hoy-v2-area", "ajustes-area"]; // sessionStorage: qué área se mira; no lleva datos y se pierde al cerrar la pestaña
+  const deLaPestana = ["hoy-v2-area", "ajustes-area", "piloto-tabler", "rediseno-v3"]; // sessionStorage: qué área o aspecto se mira; no lleva datos y se pierde al cerrar la pestaña
   assert.deepEqual([...usadas].filter((clave) => C.clase(clave) === "ajena" && !deLaPestana.includes(clave)).sort(), []);
 });
 
