@@ -1,26 +1,27 @@
 # Encargo a Codex · Marea: una sola verdad y rediseño con prioridad
 
-**Fecha:** 28/12/2026 · **Origen:** conversación de diseño del propietario con Claude (claude.ai) · **Base leída:** `main` en `fb056e46`
+**Fecha:** 28/12/2026 · **Origen:** conversación de diseño del propietario con Claude (claude.ai) · **Base leída:** `main` en `d398fef4`, #854 y #975 hasta las 15:10 del 28/12
 
-**Estado: propuesta.** No activa nada, no autoriza retirar funciones y no contiene código para fusionar. Donde choque con `AGENTS.md`, `CLAUDE.md`, `docs/COORDINACION_IA.md`, `docs/REPARTO_EQUIPOS.md` o `docs/rediseno/ESTADO.md`, mandan ellos, salvo en las decisiones del propietario de la sección 2.
+**Estado: propuesta.** No activa nada, no autoriza retirar funciones y no contiene código para fusionar. Donde choque con `AGENTS.md`, `CLAUDE.md`, `docs/COORDINACION_IA.md`, `docs/REPARTO_EQUIPOS.md` o `docs/rediseno/ESTADO.md`, mandan ellos, salvo en las decisiones del propietario de la sección 2. Esta versión sustituye a las anteriores.
 
 ---
 
 ## 1. Qué se te pide
 
-**Este rediseño tiene prioridad sobre todos los demás desarrollos, salvo que quede algo crítico** (sección 4). Por este orden:
+**Primero, los cuatro objetivos de la V1 que protegen los datos. Después, el rediseño. Lo demás espera** (sección 4). Por este orden:
 
-1. **Contrasta este encargo con el código, con #854 y con las PR abiertas.** Señala lo que ya exista, lo que choque y lo que esté mal leído.
-2. **Clasifica lo que está en marcha** en crítico, se termina o espera (sección 4).
-3. **Valida o mejora la fórmula de coordinación** (sección 5). Tiene que permitir que los dos equipos trabajéis a la vez y que la app siga sirviendo cada día.
-4. **Dictamina la fase M0** (cifras) y conviértela en encargos para Claude Code, uno por PR, con los criterios de la sección 6. No tiene diseño nuevo.
-5. **Actualiza la norma de diseño** (sección 7) en una PR de documentación, separada de las demás.
-6. **Especifica M1 y M2** y tráelas al propietario con capturas antes de programarlas.
-7. **Responde en #854** con el dictamen, la fórmula final, el tablero y las decisiones que falten.
+1. **Cierra lo que protege los datos:** privacidad P0, importación, conflictos G2-c y WebKit sin red. Antes, #986 → #980 → #984, como dice el relevo de #854.
+2. **Mientras tanto, prepara el rediseño sin tocar la app:**
+   - Contrasta este encargo con el código, con `docs/ESTADO_APP_2027.md` y con #975.
+   - Dictamina la fase M0 (sección 6) y conviértela en encargos, uno por PR.
+   - Valida o mejora la fórmula de coordinación (sección 5).
+   - Redacta el cambio de la norma de diseño (sección 7) en una PR de documentación.
+   - Especifica M1 y M2.
+3. **Cuando los cuatro objetivos estén cerrados,** empieza el código de M0. Después, M1.
+4. **Lleva M1 y M2 al propietario con capturas** antes de programarlas.
+5. **Responde en #854** con el dictamen, la fórmula final, el tablero y las decisiones que falten.
 
 No empieces por la parte visual. Un diseño más vistoso sobre cifras que no coinciden solo hace más visible el problema.
-
-**Lo primero de todo** es cerrar el P0 de las cuentas mezcladas en un navegador (`docs/CUENTAS_AISLADAS_DIAGNOSTICO_2026-12-27.md`). El núcleo (#976) ya está en `main`; comprueba qué falta para conectarlo con las pantallas. Este encargo no debe tocar sus archivos ni retrasarlo.
 
 ---
 
@@ -34,6 +35,7 @@ Tomadas en la conversación del 28/12/2026. Regístralas en #854 antes de citarl
 | **Previsión y Agenda parten de vuestro saldo, como ya hace Hoy** | Aprobado el 28/12/2026: «sí, estoy de acuerdo, déjalo por escrito». Ver 6.1 |
 | **Se cambia la norma de diseño** | Permite sustituir «una herramienta de cocina, no un escaparate» en `DESIGN.md` por el texto de la sección 7 |
 | **El rediseño tiene prioridad sobre todos los desarrollos, salvo lo crítico** | Sección 4. Posterior a la decisión de no pausar las funciones nuevas, y manda sobre ella |
+| **Antes del rediseño se cierran los cuatro objetivos de la V1 que protegen datos** | Aprobado el 28/12/2026. N164, N165 y QA1 no frenan el rediseño. Ver «Cómo encaja con la V1», en la sección 4 |
 | **La app no puede quedar inutilizada mientras se aplica** | Sección 5. Codex valida o mejora la fórmula |
 | **Las funciones nuevas se siguen proponiendo** | Las diez por conversación se registran y esperan su turno (sección 9) |
 | **Los gráficos ocupan un 20 % menos de alto en escritorio** | Alturas en la sección 8 |
@@ -70,7 +72,39 @@ Cada maqueta incluye siete recorridos guiados. Los más útiles para revisar son
 
 **El rediseño va por delante de cualquier otro desarrollo, salvo que quede algo crítico** (propietario, 28/12/2026). M0 forma parte del rediseño: es su cimiento.
 
-**Orden:** lo crítico → M0 → M1 → M2 → M3 → M4 → M5 → todo lo demás.
+**Orden:** cuatro objetivos de datos de la V1 → M0 → M1 → M2 → M3 → M4 → M5 → V1.5 y todo lo demás. Si aparece algo crítico, interrumpe en cualquier punto.
+
+### Cómo encaja con la V1
+
+`docs/ESTADO_APP_2027.md` da prioridad a cerrar la V1, con siete objetivos abiertos en #975. El propietario ha decidido repartirlos así:
+
+| Objetivo abierto | ¿Antes del rediseño? | Motivo |
+|---|---|---|
+| Privacidad P0 | **Sí** | Mezcla datos de dos cuentas |
+| Importación | **Sí** | Un fallo a medias puede dejar movimientos sueltos o repetidos |
+| Conflictos G2-c | **Sí** | Dos ediciones a la vez pueden descuadrar saldos, deuda y cierres |
+| WebKit sin red | **Sí** | Es la recuperación de una copia sin conexión |
+| QA1 | No lo frena | Es una comprobación. Si se reproduce el fallo y afecta a los datos, pasa a crítico |
+| N164 · Por revisar | No lo frena | Es una comprobación de algo en pruebas |
+| N165 · Tipo de partida sugerido | No lo frena | Es una comprobación de algo en pruebas |
+
+**Qué falta para cerrar los cuatro,** según #975 y el relevo de #854:
+
+| Objetivo | Qué falta | Qué se puede avanzar en el relevo |
+|---|---|---|
+| Privacidad P0 | #980, la pantalla de cambio de cuenta, la puerta en `debt-roadmap.html`, justificantes, versiones antiguas en caché y pestañas abiertas. **Y la autorización del propietario para activarlo** | Integrar #980. Dejar preparada la petición de autorización, con capturas y pruebas |
+| Importación | #984 y contrastar las pruebas de totales y conciliación | Casi todo |
+| Conflictos G2-c | Tu diseño de las unidades de decisión y después las pruebas de edición simultánea | El diseño, que es tuyo |
+| WebKit sin red | Restaurar una copia en un perfil limpio sin conexión, con trazas | La prueba |
+
+**El punto que puede frenarlo todo es el P0.** La autorización para activar el bloqueo la da el propietario, y sin ella el objetivo no se cierra y M0 no empieza. Pídesela en cuanto las pruebas estén en verde.
+
+**Control propuesto para que la espera no sea indefinida:** si el **15/01/2027** sigue abierto alguno de los cuatro, lleva al propietario qué falta, cuánto queda y si M0 puede empezar en paralelo. La fecha es una propuesta de Claude; el propietario no la ha confirmado.
+
+- **El alcance de la V1 no cambia.** Siguen siendo 16 objetivos y las mismas condiciones de cierre. Las tres comprobaciones se hacen cuando no resten tiempo a lo demás.
+- **La V1 no se declara cerrada** hasta completar los 16. Que el rediseño empiece antes no la da por terminada.
+- **Los permisos no cambian.** Activar o publicar el bloqueo de cuentas sigue sin estar autorizado.
+- **La V1.5 espera a M5.** Al especificar cada pantalla, mira sus fichas marcadas como «Integrar»: puede salir más barato resolverlas entonces.
 
 ### Qué es crítico
 
@@ -87,18 +121,30 @@ Cada maqueta incluye siete recorridos guiados. Los más útiles para revisar son
 
 ### Qué pasa con lo que ya está en marcha
 
-| Trabajo | Propuesta |
-|---|---|
-| Cuentas mezcladas en un navegador: lo que falte para conectar el núcleo de #976 con las pantallas | **Crítico.** Va primero |
-| PR abierta, casi terminada, que no toca una pantalla en migración | Se termina y se cierra |
-| PR abierta que toca una pantalla en migración | Se aparca con su punto de reanudación: SHA, pruebas y pendientes |
-| Trabajo sin empezar | Espera |
+Situación de las PR abiertas el 28/12 a las 15:10. Compruébala antes de actuar.
 
-Haz este reparto PR a PR y publícalo en #854. **No he podido ver las PR abiertas**, así que esta tabla es un criterio, no un inventario.
+| PR | Qué es | Qué hacer |
+|---|---|---|
+| #986 | Recuperar la contraseña | Se termina. Primera del orden autorizado |
+| #980 | De qué cuenta parte cada copia (P0) | Se termina. Segunda |
+| #984 | Aviso al deshacer importaciones antiguas | Se termina. Tercera |
+| Rama `claude/puerta-cuenta`, sin PR | Bloqueo al cambiar de cuenta (P0) | Crítica. Seguir el relevo de #854 |
+| #987 | Este encargo y las maquetas | Solo documentación. Después de las tres anteriores |
+| #849 | Prueba de N164 | No frena el rediseño. No tocar, según el relevo |
+| #831 | Separa lo funcional y lo visual de V3 | No tocar. **Resuélvela con el propietario antes de M1:** cambia los interruptores de los que también depende Marea |
+| #784 | Traspaso del 9/12 | No tocar, según el relevo |
+
+Cualquier otra PR sigue esta regla: si está casi terminada y no toca una pantalla en migración, se termina; si la toca, se aparca con su SHA, pruebas y pendientes; si no ha empezado, espera.
 
 ### Qué documentos hay que cambiar
 
-La prioridad vigente en `AGENTS.md` y `CLAUDE.md` es el control accionable de cuentas y previsión. Actualiza esa frase, `docs/ROADMAP_CONTROL.md`, `docs/COORDINACION_IA.md` y `docs/ESTADO_VIVO.md` en una sola PR de documentación. Si no, cada conversación nueva volverá a la prioridad anterior.
+Hoy hay tres prioridades escritas y no coinciden:
+
+- `docs/ESTADO_APP_2027.md`: cerrar la V1.
+- `AGENTS.md` y `CLAUDE.md`: el control accionable de cuentas y previsión. `CLAUDE.md` añade «continuar las funcionalidades autorizadas sin esperar al rediseño».
+- Este encargo.
+
+Deja una sola en una PR de documentación que cambie esos tres archivos, `docs/ROADMAP_CONTROL.md`, `docs/COORDINACION_IA.md`, `docs/ESTADO_VIVO.md` y la cabecera de #975. Si no, cada conversación nueva volverá a la prioridad anterior.
 
 ---
 
@@ -170,7 +216,14 @@ Se mantiene `docs/REPARTO_EQUIPOS.md`. Cada pantalla recorre estos pasos:
 
 **Archivos compartidos** (`index.html`, `service-worker.js`, `app.js`, navegación y `docs/gobierno/`): se reservan en la PR antes de editarlos, como ya manda el protocolo. Marea va en archivos propios para que casi nunca haga falta.
 
-**Si un equipo no está disponible,** el otro sigue con lo que no dependa de él y deja un punto de reanudación. Claude Code no se aprueba a sí mismo.
+**Si un equipo no está disponible,** el otro sigue con lo que no dependa de él y deja un punto de reanudación.
+
+**Relevo hasta el viernes 1/01/2027 a las 16:05.** Claude Code no programa y te encargas tú, por decisión del propietario (#854). Mientras dure:
+
+- **Integra solo lo que ya tiene autorización y dictamen:** #986, #980 y #984, una a una y comprobando la web entre ellas.
+- **Prepara el rediseño sin tocar la app:** dictamen, especificaciones, norma de diseño y tablero.
+- **Nadie se aprueba a sí mismo.** Lo que programes tú queda en borrador hasta que Claude Code lo revise a su vuelta. Si algo crítico no puede esperar, decide el propietario.
+- **Deja el primer encargo de M0 listo** para que Claude Code empiece el día 1 sin preguntar, si para entonces están cerrados los cuatro objetivos.
 
 ### 5.5 · Cómo llega a casa
 
@@ -303,7 +356,7 @@ Añadir versión a los contratos (F1, D-a) cambia el modelo de datos. Tráelo co
 | M0-c | 6.1, serie anclada, y 6.3, fecha del colchón | M0-a. Ya aprobado por el propietario |
 | M0-d | 6.2, colchón hasta N meses, y 6.4, sin doble cuenta | M0-c |
 
-**Pruebas que deben seguir en verde:** `f1-conciliacion-a-e`, `tre-d3-colchon-primero`, `plan-colchon`, `n118-colchon-unico` y `hasta-cobrar-discrepancia`. Las 43 pasan en `fb056e46`.
+**Pruebas que deben seguir en verde:** `f1-conciliacion-a-e`, `tre-d3-colchon-primero`, `plan-colchon`, `n118-colchon-unico` y `hasta-cobrar-discrepancia`. Las 43 pasan en `d398fef4`.
 
 ---
 
@@ -452,6 +505,7 @@ Si una propuesta mejora una pantalla que aún no se ha migrado, se estudia al es
 |---|---|
 | `app.js` está al borde de su techo (`tests/arq4-techo-app-js.test.cjs`) | La escena va en archivos propios |
 | Peso de arranque, 5 % de margen (`docs/gobierno/peso.json`) | Letra, piezas y escena se cargan solo con la variante |
+| Tiempo de carga: 5.000 ms como máximo (`npm run test:load-budget`). El 28/12, entre 3.061 y 3.864 ms, con un pico de 5.186 que se achaca a una máquina lenta | Medir antes y después de M2. Con el margen actual, la escena no puede retrasar el arranque |
 | Alturas a 390 px (`docs/gobierno/alturas.json`) | Medir Hoy antes y después |
 | Titulares por pantalla (`docs/gobierno/superficie.json`) | Entra algo si sale algo |
 | `docs/gobierno/cifras-gemelas.json` | Actualizarla en M0-c y M0-d |
@@ -464,13 +518,16 @@ Si una propuesta mejora una pantalla que aún no se ha migrado, se estudia al es
 | Pregunta para el propietario | Recomendación | Si no contesta |
 |---|---|---|
 | ¿La «Entidad A» de Contratos y Cetelem son la misma deuda en vuestros datos? (6.5) | Comprobarlo con la copia privada, fuera del repositorio | Se muestran las dos con su estado |
+| ¿Se activa el bloqueo al cambiar de cuenta (P0)? | Sí, cuando pasen las pruebas y #986 funcione en la web. Sin él no se cierra el P0 | No se activa y el rediseño espera |
+| ¿Se revisa el 15/01/2027 si los cuatro objetivos están cerrados? (sección 4) | Sí | Codex avisa ese día igualmente |
+| ¿Qué se hace con #831? | Codex propone y el propietario decide antes de M1 | #831 no se toca y M1 no empieza |
 | ¿Se activa Marea por defecto? | No antes de cerrar M4 y pasar las etapas B y C (5.5) | Sigue voluntaria |
 
 ---
 
 ## 12. Lo que no se ha comprobado
 
-- Las PR abiertas y los últimos comentarios de #854. Solo he leído el código y la documentación de `main`.
+- El contenido de las PR abiertas. He leído sus títulos y los archivos que tocan, y los comentarios de #854 del 28/12, no su código.
 - Los datos reales del hogar. Todo sale de la demo pública y de la lectura del código.
 - La causa exacta de los 2.894 € (6.1) y de julio de 2029 (6.3). Son hipótesis apoyadas en F1.
 - La doble cuenta de los 800 € (6.4). Se deduce del código, no se ha reproducido con una prueba.
