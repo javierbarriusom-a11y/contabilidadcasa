@@ -179,3 +179,37 @@ test("justificantes · conserva los bytes binarios y no reescribe el Blob antigu
   }, browserName === "chromium");
   expect(resultado).toEqual([null, "application/octet-stream", [0, 255, 128, 1], browserName === "chromium" ? "original" : null]);
 });
+
+test("alternar A → B → A → B conserva cada libro y revoca el turno inicial @safari", async ({ page, context }) => {
+  await prepararVigilancia(page);
+  await page.evaluate(() => { window.turnoInicial = window.turno; localStorage.setItem("projects:demo", "solo A"); });
+  const otra = await context.newPage();
+  await otra.goto("/prueba-cuenta.html");
+  for (const [cuenta, esperado] of [["B", null], ["A", "solo A"], ["B", "solo B"]]) {
+    await otra.reload();
+    for (const archivo of ["puerta-cuenta.js", "cuenta-apartada.js"]) {
+      await otra.addScriptTag({ path: require("node:path").join(__dirname, "..", archivo) });
+    }
+    const resultado = await otra.evaluate(async (a) => {
+      const puerta = window.FinancePuertaCuenta;
+      const cuentas = window.FinanceCuentaApartada;
+      const storage = localStorage;
+      const proyecto = "zz";
+      storage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: a } }));
+      const comprobar = (estadoSesion) => puerta.decidir({ storage, proyecto, estadoSesion, usuarioValidado: a }).pasa;
+      const antes = comprobar("validada");
+      const cambio = await navigator.locks.request("finanzas-casa-dispositivo", () => cuentas.crear({
+        storage, almacen: cuentas.almacenIndexedDb(), sesion: () => puerta.usuarioGuardado(storage, proyecto),
+      }).cambiar({ a }));
+      const despues = comprobar("validada");
+      const libro = despues && storage.getItem("projects:demo");
+      if (libro === null && a === "B") storage.setItem("projects:demo", "solo B");
+      return { antes, cambio, despues, libro, offline: comprobar("sin-red"), rechazada: comprobar("rechazada") };
+    }, cuenta);
+    expect(resultado).toEqual({
+      antes: false, cambio: { dueno: cuenta, otraSesion: false }, despues: true, libro: esperado, offline: true, rechazada: false,
+    });
+    if (cuenta === "B") await expect(page.locator("main")).toBeHidden();
+    expect(await page.evaluate(() => window.control.permite(window.turnoInicial))).toBe(false);
+  }
+});
