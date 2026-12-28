@@ -117,3 +117,17 @@ Solo se permite la sesión validada que coincide con la cuenta local. Sin red se
 4. **Conexión**, con el cambio en una página aparte que no carga la app (#854, 8137399513 y 8138298543): arranque, entrada, otras pestañas y pantallas. Invierte las aserciones de `cuentas-aisladas` en el mismo cambio. Necesita aprobación visual.
 
 Pruebas de la conexión: toda la matriz del diagnóstico invertida, A→B→A con y sin pendientes, cuenta nueva, sin red, IndexedDB sin sitio, cierre en cada paso, dos pestañas, enlace del correo, descarga real, subida automática y controles de la misma cuenta. En Chromium y WebKit.
+
+## Comprobaciones aisladas de #991
+
+La vigilancia de pestañas exige un titular fijo por documento y un turno de validación vigente. Al ocultarse se tapa la vista. Al volver, se valida antes de mostrar. Un cambio de cuenta, una credencial sustituida o un cambio en curso retiran la vista antigua. El futuro controlador debe solicitar una apertura limpia cuando se renueve la sesión y conservar los cambios pendientes. También debe retirar las URL de objetos que ya se hayan abierto.
+
+El adaptador local de justificantes usa una clave de IndexedDB compuesta por versión, titular, libro e identificador. Se comprueba el turno y el libro antes y después de cada espera. Un archivo antiguo sin identificación de titular y libro sigue almacenado. No se asigna automáticamente a quien entra ni se borra. Antes de conectar este cambio hace falta resolver su recuperación por el titular. Quedan por conectar los consumidores de documentos, exportación, descarga, retirada y nube. La ruta remota actual no distingue el libro.
+
+Reproducir con datos ficticios desde la raíz del proyecto:
+
+- `node --test tests/puerta-cuenta.test.cjs tests/arranque-condicionado.test.cjs tests/cuenta-apartada.test.cjs`
+- `npx playwright test --project=e2e arranque-condicionado`
+- `node tools/probar-cuenta-bfcache.cjs` en Chromium compatible. Si se recarga la página en vez de restaurarse, la prueba falla por falta de evidencia.
+
+La página de prueba utiliza almacenamiento real del navegador en un perfil temporal y una sesión simulada. Estos resultados no acreditan el aislamiento de la versión publicada ni de Safari.

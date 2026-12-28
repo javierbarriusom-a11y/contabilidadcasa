@@ -49,5 +49,99 @@
     } catch { return no("sin-lectura"); }
   }
 
-  return { CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO, decidir, usuarioGuardado, vuelveDelCorreo };
+  // Una pestaña se vincula a una cuenta durante toda su vida. Al cambiar de
+  // cuenta hace falta otro documento, aunque después se vuelva a la primera.
+  function vigilar({ ventana, proyecto, titular, validar, tapar, mostrar }) {
+    if (typeof titular !== "string" || !titular.trim() || !proyecto) throw new TypeError("Falta titular o proyecto.");
+    const clave = `sb-${proyecto}-auth-token`;
+    let generacion = 0, retirada = false, abierta = false, credencial;
+    function cerrar(definitivo = false) {
+      generacion += 1;
+      retirada ||= definitivo;
+      abierta = false;
+      credencial = null;
+      tapar();
+    }
+    function coincide() {
+      try {
+        const disco = ventana.localStorage;
+        return disco.getItem(CAMBIO_EN_CURSO) === null && disco.getItem(DUENO_DEL_DISPOSITIVO) === titular &&
+          usuarioGuardado(disco, proyecto) === titular && !vuelveDelCorreo(ventana.location);
+      } catch { return false; }
+    }
+    // Comprobar también en el punto de uso: el evento storage puede no haber llegado.
+    function permite(turno) {
+      if (!abierta || retirada || generacion !== turno) return false;
+      try {
+        if (coincide() && ventana.localStorage.getItem(clave) === credencial && !ventana.document.hidden) return true;
+      } catch { /* sin lectura se cierra */ }
+      cerrar(true);
+      return false;
+    }
+    async function comprobar() {
+      cerrar();
+      if (retirada || ventana.document.hidden) return false;
+      if (!coincide()) { cerrar(true); return false; }
+      const turno = generacion;
+      try {
+        const storage = ventana.localStorage;
+        const inicial = storage.getItem(clave);
+        const respuesta = await validar();
+        if (turno !== generacion || retirada || ventana.document.hidden) return false;
+        const decision = decidir({ storage, proyecto, url: ventana.location,
+          estadoSesion: respuesta.estadoSesion, usuarioValidado: respuesta.usuarioValidado });
+        if (!decision.pasa || !coincide() || storage.getItem(clave) !== inicial) {
+          cerrar(respuesta.estadoSesion === "rechazada" || respuesta.estadoSesion === "cerrada" || !coincide());
+          return false;
+        }
+        credencial = inicial;
+        abierta = true;
+        mostrar(turno);
+        return true;
+      } catch {
+        if (turno === generacion) cerrar();
+        return false;
+      }
+    }
+    function cambio(e) {
+      if (e.key === null || [clave, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO].includes(e.key)) cerrar(true);
+    }
+    const ocultar = () => cerrar();
+    const volver = (e) => { if (e.persisted) void comprobar(); };
+    const visibilidad = () => { if (ventana.document.hidden) ocultar(); else void comprobar(); };
+    const escuchas = [[ventana, "storage", cambio], [ventana, "pagehide", ocultar],
+      [ventana, "pageshow", volver], [ventana.document, "visibilitychange", visibilidad]];
+    cerrar();
+    for (const [objeto, tipo, tarea] of escuchas) objeto.addEventListener(tipo, tarea);
+    function retirar() {
+      cerrar(true);
+      for (const [objeto, tipo, tarea] of escuchas) objeto.removeEventListener(tipo, tarea);
+    }
+    // IndexedDB admite claves compuestas. Nunca intentar el id antiguo a solas:
+    // no demuestra a qué cuenta o libro pertenece el archivo.
+    function justificantes(turno, libroActual, almacen) {
+      const libro = libroActual();
+      const valido = (valor) => typeof valor === "string" && valor.trim().length > 0;
+      function comprobarLibro() {
+        if (!permite(turno) || !valido(libro) || libro !== libroActual()) throw new Error("Acceso al justificante bloqueado.");
+      }
+      comprobarLibro();
+      async function operar(metodo, id, ...args) {
+        comprobarLibro();
+        if (!valido(id)) throw new TypeError("Falta el identificador del justificante.");
+        const claveLocal = ["justificante-v1", titular, libro, id];
+        const resultado = await almacen[metodo](claveLocal, ...args);
+        comprobarLibro();
+        return resultado;
+      }
+      return {
+        guardar: (id, fichero) => operar("put", id, fichero),
+        leer: (id) => operar("get", id),
+        quitar: (id) => operar("remove", id),
+      };
+    }
+    return { comprobar, permite, retirar, justificantes };
+  }
+
+  return { vigilar, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO, decidir, usuarioGuardado, vuelveDelCorreo };
 });

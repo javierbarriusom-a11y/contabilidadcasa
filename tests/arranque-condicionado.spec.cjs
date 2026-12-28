@@ -75,3 +75,88 @@ for (const permite of [false, true]) test(`deuda directa · puerta ${permite ? "
   }
   expect(errores).toEqual([]);
 });
+
+// Documento aislado, sin sesión real ni scripts de negocio. El segundo documento
+// comparte el origen y provoca eventos storage reales en el primero.
+async function prepararVigilancia(page) {
+  await page.context().route("**/prueba-cuenta.html", (ruta) => ruta.fulfill({
+    contentType: "text/html", body: '<!doctype html><body><main hidden>Contenido de prueba</main></body>',
+  }));
+  await page.goto("/prueba-cuenta.html");
+  await page.addScriptTag({ path: require("node:path").join(__dirname, "..", "puerta-cuenta.js") });
+  await page.evaluate(async () => {
+    localStorage.setItem("dueno-del-dispositivo", "A");
+    localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "A" } }));
+    const panel = document.querySelector("main");
+    window.control = window.FinancePuertaCuenta.vigilar({
+      ventana: window, proyecto: "zz", titular: "A",
+      validar: () => ({ estadoSesion: "validada", usuarioValidado: "A" }),
+      tapar() { panel.hidden = true; },
+      mostrar(turno) { window.turno = turno; panel.hidden = false; },
+    });
+    await window.control.comprobar();
+  });
+  await expect(page.locator("main")).toBeVisible();
+}
+
+test("pestañas · cambiar de cuenta en otra retira la vista anterior @safari", async ({ page, context }) => {
+  await prepararVigilancia(page);
+  const otra = await context.newPage();
+  await otra.goto("/prueba-cuenta.html");
+  await otra.evaluate(() => localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "B" } })));
+  await expect(page.locator("main")).toBeHidden();
+  await otra.evaluate(() => localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "A" } })));
+  await page.bringToFront();
+  expect(await page.evaluate(() => window.control.comprobar())).toBe(false);
+  await expect(page.locator("main")).toBeHidden();
+});
+
+test("pestañas · retorno simulado de caché exige una nueva validación @safari", async ({ page }) => {
+  await prepararVigilancia(page);
+  const antes = await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    return window.turno;
+  });
+  await expect(page.locator("main")).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expect(page.locator("main")).toBeVisible();
+  expect(await page.evaluate((t) => window.control.permite(t), antes)).toBe(false);
+});
+
+test("justificantes · mismo id en dos cuentas y dos libros, sin tocar el original sin titular @safari", async ({ page }) => {
+  await prepararVigilancia(page);
+  await page.addScriptTag({ path: require("node:path").join(__dirname, "..", "p2-private-store.js") });
+  const lecturas = await page.evaluate(async () => {
+    const almacen = window.P2PrivateStore;
+    const id = "mismo-id";
+    const salida = [];
+    await almacen.put(id, new Blob(["antiguo"]));
+    async function abrir(titular, libro) {
+      window.control.retirar();
+      localStorage.setItem("dueno-del-dispositivo", titular);
+      localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: titular } }));
+      window.control = window.FinancePuertaCuenta.vigilar({
+        ventana: window, proyecto: "zz", titular,
+        validar: () => ({ estadoSesion: "validada", usuarioValidado: titular }),
+        tapar() {}, mostrar(turno) { window.turno = turno; },
+      });
+      await window.control.comprobar();
+      return window.control.justificantes(window.turno, () => libro, almacen);
+    }
+    const casos = [["A", "uno"], ["A", "dos"], ["B", "uno"]];
+    for (const [cuenta, libro] of casos) {
+      const acceso = await abrir(cuenta, libro);
+      salida.push(await acceso.leer(id));
+      await acceso.guardar(id, new Blob([cuenta + libro]));
+    }
+    for (const [cuenta, libro] of casos) {
+      const acceso = await abrir(cuenta, libro);
+      salida.push(await (await acceso.leer(id)).text());
+      await acceso.quitar(id);
+      salida.push(await acceso.leer(id));
+    }
+    salida.push(await (await almacen.get(id)).text());
+    return salida;
+  });
+  expect(lecturas).toEqual([null, null, null, "Auno", null, "Ados", null, "Buno", null, "antiguo"]);
+});

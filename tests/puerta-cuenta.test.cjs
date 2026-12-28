@@ -68,3 +68,84 @@ test("puerta · sesión validada, sin red, cerrada, rechazada y respuesta tardí
   assert.equal(mirar("validada", "B").motivo, "otra-cuenta");
   for (const estado of [undefined, "pendiente", "error", "validada"]) assert.equal(mirar(estado).pasa, false);
 });
+
+function ventanaDePrueba(validar) {
+  const ventana = new EventTarget();
+  ventana.document = new EventTarget();
+  const datos = { [SESION]: sesionDe("A"), [DUENO_DEL_DISPOSITIVO]: "A" };
+  ventana.localStorage = almacen(datos);
+  const vista = { visible: false };
+  const control = require("../puerta-cuenta.js").vigilar({ ventana, proyecto: "zz", titular: "A", validar,
+    tapar() { vista.visible = false; }, mostrar(turno) { vista.visible = true; vista.turno = turno; } });
+  return { control, datos, vista, ventana };
+}
+const validaA = () => ({ estadoSesion: "validada", usuarioValidado: "A" });
+
+test("pestaña · no reutiliza una respuesta tras ocultar y volver", async () => {
+  const respuestas = [];
+  const { control, vista, ventana } = ventanaDePrueba(() => new Promise((ok) => respuestas.push(ok)));
+  const primera = control.comprobar();
+  ventana.dispatchEvent(new Event("pagehide"));
+  const segunda = control.comprobar();
+  respuestas[1](validaA());
+  assert.equal(await segunda, true);
+  respuestas[0]({ estadoSesion: "rechazada" });
+  assert.equal(await primera, false);
+  assert.equal(control.permite(vista.turno), true);
+  control.retirar();
+  assert.equal(vista.visible, false);
+  assert.equal(await control.comprobar(), false);
+});
+
+test("pestaña · rechazada no se reabre al perder la red", async () => {
+  let estadoSesion = "rechazada";
+  const { control, vista } = ventanaDePrueba(() => ({ estadoSesion }));
+  assert.equal(await control.comprobar(), false);
+  estadoSesion = "sin-red";
+  assert.equal(await control.comprobar(), false);
+  assert.equal(vista.visible, false);
+});
+
+test("pestaña · invalida lecturas tardías antes de recibir storage", async () => {
+  for (const [clave, valor] of [[SESION, sesionDe("B")], [DUENO_DEL_DISPOSITIVO, "B"], [CAMBIO_EN_CURSO, "{}"]]) {
+    const { control, datos, vista } = ventanaDePrueba(validaA);
+    assert.ok(await control.comprobar());
+    datos[clave] = valor;
+    assert.equal(control.permite(vista.turno), false);
+    assert.equal(vista.visible, false);
+  }
+});
+
+test("pestaña · solo el último turno validado puede entregar un justificante", async () => {
+  const { control, vista } = ventanaDePrueba(validaA);
+  await control.comprobar();
+  const anterior = vista.turno;
+  await control.comprobar();
+  assert.equal(control.permite(anterior), false);
+  assert.equal(control.permite(vista.turno), true);
+});
+
+test("justificantes · no devuelve una lectura si cambia el libro mientras se espera", async () => {
+  const { control, vista } = ventanaDePrueba(validaA);
+  await control.comprobar();
+  let libro = "uno", resolver;
+  const acceso = control.justificantes(vista.turno, () => libro, {
+    get: () => new Promise((ok) => { resolver = ok; }),
+  });
+  const peticion = acceso.leer("mismo-id");
+  libro = "dos";
+  resolver("privado");
+  await assert.rejects(peticion, /bloqueado/);
+  await assert.rejects(acceso.quitar("mismo-id"), /bloqueado/);
+  assert.throws(() => control.justificantes(vista.turno, () => "", {}), /bloqueado/);
+});
+
+test("justificantes · se descarta la respuesta después de salir de la cuenta", async () => {
+  const { control, vista, datos } = ventanaDePrueba(validaA);
+  await control.comprobar();
+  const acceso = control.justificantes(vista.turno, () => "libro", {
+    get: async () => { delete datos[SESION]; return "privado"; },
+  });
+  await assert.rejects(acceso.leer("mismo-id"), /bloqueado/);
+  assert.equal(vista.visible, false);
+});
