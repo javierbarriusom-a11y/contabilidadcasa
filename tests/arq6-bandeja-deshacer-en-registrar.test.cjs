@@ -67,7 +67,7 @@ test("ARQ-6 · un lote confirmado desde Registrar deja su justificante en Regist
   // Sin ninguna línea incorporada no hay justificante que anuncie «incorporados».
   assert.match(stage, /if \(!result\.imported\)/);
   const workbook = extractFunction("stageE7Workbook");
-  assert.match(workbook, /applyImportedWorkbookData\(pending\.nextData, pending\.sourceLabel, cfg\.logId\)/);
+  assert.match(workbook, /applyImportedWorkbookData\(structuredClone\(pending\.nextData\), pending\.sourceLabel, cfg\.logId\)/);
   assert.match(workbook, /applyE11bReceipt\([^;]*cfg\.logId\)/);
 });
 

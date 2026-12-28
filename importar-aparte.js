@@ -5,7 +5,7 @@
 // Con eso, `importar` guarda todo o nada: escribe los cambios de una vez y, si uno no cabe, devuelve los anteriores en el mismo instante.
 (function attachImportarAparte(root) {
   "use strict";
-  /* global state:writable, baseData:writable, projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, lastLocalSaveAt:writable, variableOperationalSpendCacheKey:writable, variableOperationalSpendCache:writable, llegaraTardeIndice:writable, previsionV2DiasCobroCache:writable */
+  /* global RESTAURAR_TAMBIEN, pendingE11bApply:writable, pendingMovementMappings:writable, selectedCashflowIndex:writable, expandedCashflowYears:writable, expandedPlanningSections:writable, state:writable, baseData:writable, projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, lastLocalSaveAt:writable, variableOperationalSpendCacheKey:writable, variableOperationalSpendCache:writable, llegaraTardeIndice:writable, previsionV2DiasCobroCache:writable */
 
   // Los datos del hogar en memoria: los que se guardan (saveLocalSnapshot) más `state`. Se copian enteros, porque la importación modifica varios por dentro.
   // Uno nuevo que falte aquí lo descubre la prueba que compara TODAS las variables de la app antes y después.
@@ -261,6 +261,57 @@
     guardar(cambios, root.localStorage, { leido, ensayo: true });
   }
 
-  const api = { activa: null, preparar, borrador, guardar, disponible, importar, ensayar, exclusiva, ocupado, NoGuardado };
+  /** Lo que toca la pantalla: ahora, o cuando se aplique si se está preparando sobre copias. */
+  function alAplicar(hacer) {
+    if (api.activa) api.activa.despues.push(hacer); else hacer();
+  }
+
+  const FALLO = {
+    noGuardado: ["No se ha guardado", "No se ha podido guardar en este dispositivo. No se ha aplicado ningún cambio. Vuelve a intentarlo."],
+    sinPreparar: ["No se ha podido procesar", "No se ha aplicado ningún cambio. Repetirlo no lo arreglará: avisa de este fallo."],
+    sinComprobar: ["Sin comprobar", "No se ha podido comprobar si ha quedado guardado. No lo repitas todavía: recarga la página y mira si está."],
+  };
+
+  /**
+   * Tickets, capturas, tablas pegadas, libros y altas a mano (28/12/2026, #975): `tarea` se guarda entera o no cambia nada, y el fallo se dice junto al botón pulsado, que sigue ahí para repetir.
+   * `vigente`: si al llegar el turno ya no vale (se ha cancelado o hay otra), no se hace. `hecho` recibe lo que devuelve `tarea`, ya guardado.
+   */
+  async function todoONada(tarea, { boton = null, vigente = () => true, hecho = null } = {}) {
+    if (todoONada.ocupada) return; // pulsado dos veces
+    todoONada.ocupada = true;
+    const usuario = durableOutboxId();
+    const avisos = () => root.document.querySelectorAll("[data-guardar-fallo]");
+    avisos().forEach((aviso) => aviso.remove());
+    try {
+      await exclusiva(() => {
+        if (!vigente()) return;
+        if (durableOutboxId() !== usuario) throw new NoGuardado(new Error("La sesión ha cambiado desde que se confirmó."), true);
+        const salida = importar(tarea, { tambien: { ...RESTAURAR_TAMBIEN, ...PANTALLA } });
+        hecho?.(salida);
+      });
+    } catch (error) {
+      if (error?.name !== "NoGuardado") throw error;
+      console.error(error.cause || error);
+      const [titulo, texto] = error.preparando ? FALLO.sinPreparar : error.revertido ? FALLO.noGuardado : FALLO.sinComprobar;
+      const aviso = Object.assign(root.document.createElement("div"), { className: "data-import-log danger" });
+      aviso.setAttribute("role", "alert");
+      aviso.dataset.guardarFallo = "";
+      aviso.innerHTML = `<strong>${titulo}</strong><p>${texto}</p>`;
+      if (boton?.isConnected) (boton.closest(".data-actions") || boton).before(aviso);
+      else announceStatus(`${titulo}. ${texto}`);
+      aviso.scrollIntoView?.({ block: "nearest" });
+    } finally {
+      todoONada.ocupada = false;
+    }
+  }
+  const PANTALLA = {
+    pendingE11bApply: [() => pendingE11bApply, (v) => { pendingE11bApply = v; }],
+    pendingMovementMappings: [() => pendingMovementMappings, (v) => { pendingMovementMappings = v; }],
+    selectedCashflowIndex: [() => selectedCashflowIndex, (v) => { selectedCashflowIndex = v; }],
+    expandedCashflowYears: [() => expandedCashflowYears, (v) => { expandedCashflowYears = v; }],
+    expandedPlanningSections: [() => expandedPlanningSections, (v) => { expandedPlanningSections = v; }],
+  };
+
+  const api = { activa: null, alAplicar, todoONada, preparar, borrador, guardar, disponible, importar, ensayar, exclusiva, ocupado, NoGuardado };
   root.FinanceImportarAparte = api;
 })(globalThis);

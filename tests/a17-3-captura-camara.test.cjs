@@ -68,7 +68,8 @@ test("confirmReceiptCapture reutiliza applyStagedMovementImport en vez de una se
   assert.match(body, /applyStagedMovementImport\(\)/);
   assert.match(body, /addE11bInboxItem\(\{\s*source:\s*"receipt-photo"/);
   assert.match(body, /amount:\s*-Math\.abs\(round2\(amount\)\)/);
-  assert.match(body, /transactionIdentity\(row\)/);
+  assert.match(body, /todoONada\(/, "se guarda entero o no cambia nada");
+  assert.match(extractFunction(app, "receiptCaptureGuardada"), /transactionIdentity\(row\)/);
 });
 
 function sandbox({ amount, date, merchant, storeAvailable = true } = {}) {
@@ -81,6 +82,7 @@ function sandbox({ amount, date, merchant, storeAvailable = true } = {}) {
     receiptCameraFileName: { textContent: "" },
   };
   const context = {
+    FinanceImportarAparte: { alAplicar: (hacer) => hacer(), todoONada: (tarea, { hecho } = {}) => { const salida = tarea(); hecho?.(salida); } },
     qs: (id) => inputs[id] || null,
     parseAmount: (value) => (value === "" || value === undefined || value === null ? null : Number(value)),
     round2: (value) => Math.round(Number(value || 0) * 100) / 100,
@@ -102,7 +104,7 @@ function sandbox({ amount, date, merchant, storeAvailable = true } = {}) {
     URL: { revokeObjectURL: () => {} },
   };
   vm.createContext(context);
-  vm.runInContext(extractFunction(app, "confirmReceiptCapture"), context);
+  vm.runInContext(`${extractFunction(app, "receiptCaptureGuardada")}\n${extractFunction(app, "confirmReceiptCapture")}`, context);
   vm.runInContext("confirmReceiptCapture();", context);
   return { context, calls };
 }
