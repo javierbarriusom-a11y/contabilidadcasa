@@ -434,8 +434,8 @@ function pestanaCabeceraAnotar() {
  * Nadie la lee todavía. Si no se puede anotar, se quita la de otra cuenta, que ya no valdría. Va directa al almacén: que falle no puede contar como un dato sin guardar ni avisar de nada.
  */
 function pestanaProcedencia(confirmada) {
-  const clave = storageKey(PESTANA_PROCEDENCIA), usuario = remoteUser.id, almacen = window.localStorage;
   try {
+    const clave = storageKey(PESTANA_PROCEDENCIA), usuario = remoteUser.id, almacen = window.localStorage; // aquí dentro: el navegador puede negar hasta el propio almacén
     const previa = pestanaJson(almacen.getItem(clave), "null");
     if (confirmada && previa?.usuario === usuario && previa.snapshotId === remoteHeadSnapshotId) return;
     if (confirmada && !globalThis.FinanceImportarAparte?.ocupado()) {

@@ -108,3 +108,20 @@ test("con un conflicto o un dato sin guardar no se acredita la revisión nueva; 
   expect(await anotar("libro")).toEqual(["revision-nueva", real]);
   expect(await anotar("choque-otra")).toEqual([null, null]);
 });
+
+test("si el navegador niega el propio almacén, la anotación calla y no altera nada @safari", async ({ page, context }) => {
+  test.setTimeout(120000);
+  await empezar(page, context);
+  const antes = await procedencia(page);
+  const r = await page.evaluate(() => {
+    const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+    let negado = 0, error = "";
+    Object.defineProperty(window, "localStorage", { configurable: true, get() { negado += 1; throw new DOMException("denegado", "SecurityError"); } });
+    try { pestanaProcedencia(true); pestanaProcedencia(false); } catch (e) { error = e.name; } finally {
+      if (original) Object.defineProperty(window, "localStorage", original); else delete window.localStorage;
+    }
+    return { negado, error, sinGuardar: guardadosFallidos.size };
+  });
+  expect(r).toEqual({ negado: 2, error: "", sinGuardar: 0 });
+  expect(await procedencia(page)).toEqual(antes);
+});
