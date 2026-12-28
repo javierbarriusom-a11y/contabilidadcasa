@@ -39,9 +39,11 @@ function aparato(disco, bd, { vida = Infinity, limite = Infinity, sesion = () =>
   const base = {
     leer: async (donde, id) => { antes("leer", donde); return clon(bd[donde][id]); },
     listar: async (donde) => Object.values(clon(bd[donde])),
-    escribir: async ({ poner = [], quitar = [] }) => {
+    escribir: async ({ poner = [], anadir = [], quitar = [] }) => {
       antes("escribir", poner[0]?.[0]);
       viva(); // una transacción: entra todo o nada
+      if (anadir.some(([donde, valor]) => bd[donde][valor.id])) throw new Error("ConstraintError");
+      anadir.forEach(([donde, valor]) => { bd[donde][valor.id] = clon(valor); });
       poner.forEach(([donde, valor]) => { bd[donde][valor.id] = clon(valor); });
       quitar.forEach(([donde, id]) => { delete bd[donde][id]; });
     },
@@ -49,7 +51,7 @@ function aparato(disco, bd, { vida = Infinity, limite = Infinity, sesion = () =>
   const c = C.crear({ storage, almacen: { ...base, ...almacen }, sesion, ahora: () => `2026-12-27T${String(n).padStart(9, "0")}Z`, nuevaId: () => { n += 1; return `op-${n}`; } });
   return { c, escrituras: () => hechas };
 }
-const vacia = () => ({ apartados: {}, diario: {} });
+const vacia = () => ({ apartados: {}, diario: {}, entregas: {} });
 const deTipo = (disco, tipo) => Object.fromEntries(Object.entries(disco).filter(([k]) => C.clase(k) === tipo));
 const propias = (disco) => deTipo(disco, "propia");
 const inicio = () => ({ ...AJENAS, ...APARATO, ...DE_A, [C.DUENO_DEL_DISPOSITIVO]: "cuenta-a" });
@@ -400,4 +402,104 @@ test("toda clave de localStorage que usa el código está clasificada: ningún a
 test("la app no carga el núcleo: ni index.html, ni el service worker, ni la web publicada", () => {
   for (const f of ["index.html", "service-worker.js", "tools/build-public-site.mjs"]) assert.equal(fs.readFileSync(path.join(RAIZ, f), "utf8").includes("cuenta-apartada"), false, f);
   assert.equal(codigoApp().includes("FinanceCuentaApartada"), false);
+});
+
+// Entregas tardías (28/12/2026, #854 8138298543): lo que una pestaña tiene solo en memoria, guardado aparte desde que se cambia.
+const cambioDeA = (mas = {}) => ({ titular: "cuenta-a", libro: "demo", generacion: "g1", cambio: "c1", clave: "seriesOverrides:demo", valor: "{tardío de A}", ...mas });
+const deA = (disco, bd, mas = {}) => aparato(disco, bd, { sesion: () => "cuenta-a", ...mas }).c;
+
+test("una entrega se guarda con su titular, su libro y su generación, y no toca lo que hay puesto", async () => {
+  const disco = inicio(), bd = vacia(), antes = clon(disco);
+  const [id] = await deA(disco, bd).entregar([cambioDeA(), cambioDeA({ cambio: "c2", clave: "projects:demo", valor: null })]);
+  assert.deepEqual(disco, antes);
+  assert.equal(Object.keys(bd.entregas).length, 2);
+  const { cuando, ...guardada } = bd.entregas[id];
+  assert.ok(cuando);
+  assert.deepEqual(guardada, { ...cambioDeA(), id });
+});
+
+test("repetir una entrega no la duplica; la misma con otro contenido se conserva además, sin pisar", async () => {
+  const disco = inicio(), bd = vacia(), c = deA(disco, bd);
+  const [uno] = await c.entregar([cambioDeA(), cambioDeA()]);
+  const primera = clon(bd.entregas[uno]);
+  assert.deepEqual(await c.entregar([cambioDeA()]), [uno]);
+  const [dos] = await c.entregar([cambioDeA({ valor: "{otra versión}" })]);
+  assert.notEqual(dos, uno);
+  assert.deepEqual(bd.entregas[uno], primera);
+  assert.deepEqual(Object.values(bd.entregas).map((x) => x.valor), ["{tardío de A}", "{otra versión}"]);
+  await c.entregar([cambioDeA({ generacion: "g2" }), cambioDeA({ titular: "cuenta-b" })]); // otra generación u otra persona: es otro cambio
+  assert.equal(Object.keys(bd.entregas).length, 4);
+});
+
+test("sin sitio, con un corte o si lo guardado no coincide, falla sin guardar a medias; al repetir, entra una vez", async () => {
+  const dos = [cambioDeA(), cambioDeA({ cambio: "c2", valor: "{2}" })];
+  const falla = async () => { throw new Error("QuotaExceededError"); };
+  for (const roto of [{ almacen: { escribir: falla } }, { almacen: { listar: falla } }, { vida: 0 }]) {
+    const disco = inicio(), bd = vacia(), antes = clon([disco, bd]);
+    const error = await deA(disco, bd, roto).entregar(dos).catch((e) => e);
+    assert.deepEqual([error.motivo, error.aSalvo, [disco, bd]], ["entregar", false, antes]);
+    await deA(disco, bd).entregar(dos);
+    assert.equal(Object.keys(bd.entregas).length, 2);
+  }
+  // Escrita, pero la confirmación no llega o lo releído es otra cosa: tampoco se da por buena, y al repetir no se duplica.
+  const disco = inicio(), bd = vacia();
+  let vez = 0;
+  const listar = async () => { vez += 1; return vez === 1 ? [] : Object.values(clon(bd.entregas)).map((x) => ({ ...x, valor: "otro" })); };
+  assert.equal((await deA(disco, bd, { almacen: { listar } }).entregar(dos).catch((e) => e)).motivo, "entregar");
+  await deA(disco, bd).entregar(dos);
+  assert.equal(Object.keys(bd.entregas).length, 2);
+});
+
+test("una entrega sin titular, libro, generación o cambio, o con una clave que no es de ese libro, se rechaza", async () => {
+  const disco = inicio(), bd = vacia();
+  const malas = [{ titular: undefined }, { libro: "" }, { generacion: undefined }, { cambio: "" }, { valor: undefined }, { valor: 3 }, { clave: "otra-web" }, { clave: "tema-preferencia" }, { clave: "sb-ficticio-auth-token" }, { clave: "projects:Libro A.xlsx" }, { clave: "projects:Libro A.xlsx:antes-de-sincronizar" }];
+  for (const mala of malas) await assert.rejects(deA(disco, bd).entregar([cambioDeA(), cambioDeA(mala)]), TypeError, JSON.stringify(mala));
+  assert.deepEqual(bd, vacia());
+  await deA(disco, bd).entregar([cambioDeA({ clave: "historial-cambios" }), cambioDeA({ clave: "projects:demo:antes-de-sincronizar" }), cambioDeA({ titular: C.DESCONOCIDO })]);
+  assert.equal(Object.keys(bd.entregas).length, 3);
+});
+
+test("A → B → A con un cambio posterior de A: la entrega sigue aparte, no pisa lo nuevo y B no la ve", async () => {
+  const disco = inicio(), bd = vacia();
+  const [id] = await deA(disco, bd).entregar([cambioDeA()]);
+  await aparato(disco, bd).c.cambiar({ a: "cuenta-b" });
+  const [tarde] = await aparato(disco, bd).c.entregar([cambioDeA({ cambio: "c2", valor: "{al despertar}" })]); // la pestaña de A, con B ya dentro
+  assert.deepEqual(propias(disco), {});
+  assert.deepEqual(await aparato(disco, bd).c.entregas("cuenta-b"), []);
+  assert.equal((await aparato(disco, bd).c.entregas("cuenta-a").catch((e) => e)).motivo, "dueno");
+  await deA(disco, bd).cambiar({ a: "cuenta-a" });
+  disco["seriesOverrides:demo"] = "{posterior de A}";
+  assert.deepEqual((await deA(disco, bd).entregas("cuenta-a")).map((x) => [x.id, x.valor]).sort(), [[id, "{tardío de A}"], [tarde, "{al despertar}"]].sort());
+  assert.equal(disco["seriesOverrides:demo"], "{posterior de A}");
+  await deA(disco, bd).retirarEntregas("cuenta-a", [id]);
+  assert.deepEqual(Object.keys(bd.entregas), [tarde]);
+});
+
+test("ver o retirar entregas: solo su dueña, con su sesión, lo suyo puesto y sin un cambio a medias", async () => {
+  const disco = inicio(), bd = vacia();
+  const [suya] = await deA(disco, bd).entregar([cambioDeA()]);
+  const [deB] = await deA(disco, bd).entregar([cambioDeA({ titular: "cuenta-b" })]);
+  const [deNadie] = await deA(disco, bd).entregar([cambioDeA({ titular: C.DESCONOCIDO })]);
+  const antes = clon(bd);
+  const motivo = (tarea) => tarea.then(() => "bien", (e) => e.motivo);
+  assert.equal(await motivo(aparato(disco, bd, { sesion: () => "cuenta-b" }).c.entregas("cuenta-a")), "dueno", "ha entrado otra");
+  assert.equal(await motivo(aparato(disco, bd, { sesion: () => "" }).c.entregas("cuenta-a")), "dueno", "sin sesión");
+  assert.equal(await motivo(deA(disco, bd).entregas(C.DESCONOCIDO)), "dueno");
+  assert.equal(await motivo(deA({ ...disco, [C.CAMBIO_EN_CURSO]: "{}" }, bd).entregas("cuenta-a")), "dueno");
+  let dentro = "cuenta-a"; // sale mientras se lee
+  assert.equal(await motivo(aparato(disco, bd, { sesion: () => dentro, almacen: { listar: async () => { dentro = "cuenta-b"; return Object.values(bd.entregas); } } }).c.entregas("cuenta-a")), "dueno");
+  for (const ajena of [deB, deNadie, "no-existe"]) assert.equal(await motivo(deA(disco, bd).retirarEntregas("cuenta-a", [suya, ajena])), "incoherente");
+  assert.deepEqual(bd, antes);
+  assert.deepEqual(await deA(disco, bd).resumenEntregas(), [{ titular: "cuenta-a", cuantas: 1 }, { titular: "cuenta-b", cuantas: 1 }, { titular: "", cuantas: 1 }]);
+});
+
+test("un cambio de cuenta cortado en cualquier escritura no pierde ni mueve las entregas", async () => {
+  for (let vida = 0; vida < 14; vida += 1) {
+    const disco = inicio(), bd = vacia();
+    await deA(disco, bd).entregar([cambioDeA()]);
+    const antes = clon(bd.entregas);
+    await aparato(disco, bd, { vida }).c.cambiar({ a: "cuenta-b" }).catch(() => {});
+    if (disco[C.CAMBIO_EN_CURSO]) await aparato(disco, bd).c.reanudar();
+    assert.deepEqual(bd.entregas, antes, `corte ${vida}`);
+  }
 });

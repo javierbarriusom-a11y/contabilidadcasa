@@ -82,3 +82,33 @@ test("sin IndexedDB no se cambia nada @safari", async ({ context }) => {
   });
   expect([error, await propias(page)]).toEqual([["comprobar", false], DE_A]);
 });
+
+test("entregas tardías en IndexedDB: dos pestañas a la vez, cierre y A → B → A @safari", async ({ context }) => {
+  const [page, otra] = [await abrir(context), await abrir(context)];
+  await sembrar(page);
+  const entregar = (p, cambio, valor) => p.evaluate(([c, v]) => navigator.locks.request("prueba-turno", () => nucleo("a").entregar([{ titular: "a", libro: "demo", generacion: "g1", cambio: c, clave: "projects:demo", valor: v }])), [cambio, valor]);
+  const [una, dos] = await Promise.all([entregar(page, "c1", "[1]"), entregar(otra, "c1", "[2]")]); // el mismo cambio, distinto: quedan los dos
+  expect(una).not.toEqual(dos);
+  expect(await entregar(otra, "c1", "[1]"), "repetido: el mismo").toEqual(una);
+  await otra.close();
+  await page.evaluate(() => nucleo("b").cambiar({ a: "b" }));
+  expect(await page.evaluate(() => nucleo("b").entregas("a").then(() => "se ven", (e) => e.motivo))).toBe("dueno");
+  await page.evaluate(() => nucleo("a").cambiar({ a: "a" }));
+  expect(await propias(page)).toEqual(DE_A);
+  expect((await page.evaluate(() => nucleo("a").entregas("a"))).map((x) => x.valor).sort()).toEqual(["[1]", "[2]"]);
+});
+
+test("entregas tardías: una escritura que se cancela no deja nada a medias y se puede repetir @safari", async ({ context }) => {
+  const page = await abrir(context);
+  await sembrar(page);
+  const lote = (page_) => page_.evaluate(() => nucleo("a").entregar(["c1", "c2"].map((cambio) => ({ titular: "a", libro: "demo", generacion: "g1", cambio, clave: "projects:demo", valor: cambio }))).then((ids) => ids.length, (e) => e.motivo));
+  await page.evaluate(() => {
+    const real = IDBObjectStore.prototype.add;
+    let veces = 0;
+    IDBObjectStore.prototype.add = function add(valor) { veces += 1; if (veces === 2) { IDBObjectStore.prototype.add = real; throw new DOMException("lleno", "QuotaExceededError"); } return real.call(this, valor); };
+  });
+  expect(await lote(page)).toBe("entregar");
+  expect(await page.evaluate(() => nucleo("a").entregas("a"))).toEqual([]);
+  expect(await lote(page)).toBe(2);
+  expect(await page.evaluate(() => nucleo("a").resumenEntregas())).toEqual([{ titular: "a", cuantas: 2 }]);
+});
