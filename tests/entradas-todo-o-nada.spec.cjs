@@ -152,7 +152,7 @@ test("alta a mano: lo que se escribe mientras la primera espera su turno no se b
   await abrir(page);
   const escribir = (concepto, previsto) => page.evaluate(([c, p]) => { qs("manualDataLabel").value = c; qs("manualDataPlanned").value = p; }, [concepto, previsto]);
   const campos = () => page.evaluate(() => [qs("manualDataLabel").value, qs("manualDataPlanned").value]);
-  const guardadas = () => page.evaluate(() => customPlanningRows.filter((r) => /^ZZ/.test(r.label)).map((r) => [r.label, r.plannedValue]));
+  const guardadas = () => page.evaluate(() => customPlanningRows.filter((r) => /^ZZ/.test(r.label)).map((r) => [r.label, r.plannedValue]).sort()); // al recargar, el estado canónico las ordena por su cuenta
   await escribir("ZZFICTICIO", "10,10");
   await retener(page);
   await pulsar(page, "#addManualData");
