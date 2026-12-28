@@ -96,7 +96,7 @@ Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de q
 **Encontrado al revisar lo que se abre por su cuenta (28/12/2026):**
 
 - `debt-roadmap.html` guarda sus datos en `planDeudaV5SinEntidad C`, que el inventario no recogía. Ya se aparta, y la prueba recorre también los `.html`. La página, abierta sola, necesita además la puerta.
-- **Guardado a medias.** `guardado-atomico.js` deja un diario en IndexedDB para terminar al abrir una importación cortada. Hay que terminarlo o retirarlo **antes** de apartar: si no, al abrir con B se completaría lo de A.
+- **Guardado a medias: hoy no afecta.** `guardado-atomico.js` dejaría un diario en IndexedDB para terminar al abrir una operación cortada, pero es una prueba de concepto y la app no lo carga. **Condición si algún día se conecta:** terminar o retirar ese diario antes de apartar; si no, al abrir con B se completaría lo de A.
 - `share.html` solo lee del servidor con el enlace compartido: no usa datos del dispositivo.
 
 **Arranque condicionado (28/12/2026).** Una redirección no basta: si la puerta falta o falla, el navegador ejecutaría lo demás. `tools/arranque-condicionado.mjs` deja los guiones de la app como texto y solo los pone si `puerta-cuenta.js` ha dicho que sí. Sin conectar.
