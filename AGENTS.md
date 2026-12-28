@@ -6,6 +6,8 @@ Aplicar el [reparto de los dos equipos](docs/REPARTO_EQUIPOS.md). Codex dirige p
 
 En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
 
+Desde el 28 de diciembre de 2026, [Estado App 2027](docs/ESTADO_APP_2027.md) es la referencia de producto de Codex y Claude Code. Tras el estado operativo, consulta su resumen de V1 y la ficha afectada de V1.5. Contrasta los cambios posteriores en #854, #975 y las PR. Las recomendaciones de descarte no autorizan retirar funciones.
+
 Al iniciar una tarea, lee `docs/ESTADO_VIVO.md` y [el protocolo de coordinación](docs/COORDINACION_IA.md). Comprueba las reservas de las PR abiertas y las instrucciones de la vista afectada.
 
 ## Regla de UX del propietario
