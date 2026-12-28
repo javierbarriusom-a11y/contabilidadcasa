@@ -4,7 +4,7 @@
 
 ## Orden y relevo
 
-Según el [relevo confirmado](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8154665495), Codex asume también programación, pruebas, correcciones y publicación hasta el 01/01/2027 a las 16:05 CET. Después se recupera el reparto habitual. Codex valida las entregas de Claude Code. Claude Code revisará a su regreso las de Codex, que quedan en borrador sin autoaprobación. El propietario conserva estrategia y excepciones urgentes.
+Según el [relevo confirmado](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8154665495), Codex asume también programación, pruebas, correcciones y publicación hasta el 01/01/2027 a las 16:05 CET. Después se recupera el reparto habitual. Codex valida las entregas de Claude Code. Durante la ausencia de Claude y dentro de este plazo, el propietario autoriza a Codex a integrar sus propias entregas. Documentar la segunda revisión técnica del SHA en la PR, exigir todas las pruebas verdes y verificar cada despliegue en la web antes de integrar el siguiente. Respetar las protecciones de GitHub. Consultar decisiones estratégicas, discrepancias y cualquier posible pérdida de funcionalidad o datos. La excepción temporal no elimina la aprobación visual ni las condiciones de activación del bloqueo.
 
 #986 → #980 → #984 con verificación web entre entregas. #987 espera a las tres. Cerrar privacidad P0, importación, G2-c y WebKit sin red antes de M0 → M1 → M2 → M3 → M4 → M5. Solo interrumpen críticos. QA1, N164 y N165 siguen en V1 sin frenar M0. Registrar propuestas y diferir su desarrollo hasta después de M5.
 
