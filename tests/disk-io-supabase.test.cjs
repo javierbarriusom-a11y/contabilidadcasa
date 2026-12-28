@@ -104,5 +104,5 @@ test("fase 3: la retención aprobada protege lo que no se puede perder y se ejec
   assert.equal((code.match(/delete from/g) || []).length, 2, "solo borra copias: el paso 2 y la función semanal");
   assert.match(code, /delete from public\.finance_state_snapshots s\nwhere not exists/);
   assert.match(read("index.html"), /canonical-supabase-store\.js\?v=20261112diskio/);
-  assert.match(read("index.html"), /canonical-e5-operations\.js\?v=20261112diskio/);
+  assert.match(read("index.html"), /canonical-e5-operations\.js\?v=20261228avisodeshacer/);
 });

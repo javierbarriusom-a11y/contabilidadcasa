@@ -22316,7 +22316,7 @@ async function undoLastImportBatch() {
   if (!batch) { showImportLog("Nada que deshacer", "No hay lotes aplicados pendientes de deshacer.", "warning"); return; }
   const { reason } = await requestOperationConfirmation({
     title: `Deshacer ${batch.sourceLabel}`,
-    message: `Se restaurará el estado anterior al lote de ${batch.recordCount} ${batch.recordCount === 1 ? "registro" : "registros"} y se conservará una revisión auditable.`,
+    message: `${batch.fotoSeparada ? "" : "Esta importación se guardó con una versión anterior. Al deshacerla, algunos importes reales podrían no volver a su valor anterior. Guarda una copia antes de continuar. "}Se restaurará el estado anterior al lote de ${batch.recordCount} ${batch.recordCount === 1 ? "registro" : "registros"} y se conservará una revisión auditable.`,
     defaultReason: "Importación incorrecta",
     confirmLabel: "Deshacer lote",
   });
