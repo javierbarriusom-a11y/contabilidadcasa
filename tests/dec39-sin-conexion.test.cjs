@@ -34,13 +34,13 @@ test("DEC-39 · sin red: la línea dice que los datos son los de este dispositiv
 test("DEC-39 · los botones de la nube, apagados con su porqué; al volver, solo se encienden los que apagó él", () => {
   const doc = documento({ apagados: ["migrateLegacyRemote"] });
   S.pintar(doc, { onLine: false }, true);
-  for (const id of ["syncLogin", "syncSignup", "syncResend", "syncNow"]) {
+  for (const id of ["syncLogin", "syncSignup", "syncResend", "syncOlvidada", "syncNow"]) {
     assert.equal(doc.nodos[id].disabled, true, id);
     assert.equal(doc.nodos[id].title, "Necesita conexión a internet");
   }
   assert.equal(doc.nodos.migrateLegacyRemote.dataset.sinConexion, undefined, "ya estaba apagado: no es suyo");
   assert.equal(S.pintar(doc, { onLine: true }, true), false);
-  for (const id of ["syncLogin", "syncSignup", "syncResend", "syncNow"]) assert.equal(doc.nodos[id].disabled, false, id);
+  for (const id of ["syncLogin", "syncSignup", "syncResend", "syncOlvidada", "syncNow"]) assert.equal(doc.nodos[id].disabled, false, id);
   assert.equal(doc.nodos.migrateLegacyRemote.disabled, true, "sigue como lo dejó app.js");
   assert.equal(doc.nodos.conexionAviso.hidden, true);
   assert.equal(doc.nodos.conexionAviso.textContent, "");
@@ -58,7 +58,7 @@ test("DEC-39 · cableado: la línea bajo el chip, sin titular; en el sitio públ
   const finHoja = html.indexOf("</div>", html.indexOf('id="sourceNote"'));
   assert.ok(chip > 0 && chip > html.indexOf('id="estadoHoja"') && at > finHoja && html.slice(finHoja, at).replace(/<\/div>|<!--[\s\S]*?-->|\s/g, "") === "", "justo después del chip de la nube (y de la hoja que lo guarda)");
   assert.match(read("styles.css"), /\.topbar-status \.source-note \{\s*order: 1;/);
-  const script = html.indexOf('<script defer src="sin-conexion-ui.js?v=20261226avisos"></script>');
+  const script = html.indexOf('<script defer src="sin-conexion-ui.js?v=20261228recuperar"></script>');
   assert.ok(script > 0 && script < html.indexOf('<script defer src="app.js'), "antes de app.js");
   assert.ok(read("service-worker.js").includes('"./sin-conexion-ui.js"'));
   assert.ok(read("tools/build-public-site.mjs").includes('"sin-conexion-ui.js"'));
