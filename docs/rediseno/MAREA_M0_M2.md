@@ -86,3 +86,5 @@ Extensiones de las fichas «Integrar» de Estado App 2027 y del backlog, sin ret
 |Hoy, avisos repetidos|Casa → resumen de cambios|Agrupa anuncios, al arrastrar se lee solo la fecha final|Ficha anuncios, chart-kit|
 |Importar, reintento incierto|Barco → consultar último lote|Pliega trazas, distingue cancelado y recuperado sin duplicar|#984, errores de lectura|
 |Ajustes, fallo de variante|Sin pieza → comprobar recursos locales|Pliega diagnóstico, distingue sin red y recurso ausente y permite volver|tema-v2, arranque breve|
+
+[Inventario de Hoy y criterios de equivalencia](MAREA_HOY_PARIDAD.md)
