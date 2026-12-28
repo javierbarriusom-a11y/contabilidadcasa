@@ -296,6 +296,7 @@
       const aviso = Object.assign(root.document.createElement("div"), { className: "data-import-log danger" });
       aviso.setAttribute("role", "alert");
       aviso.dataset.guardarFallo = "";
+      aviso.style.marginBlock = "12px"; // no pegado al botón
       aviso.innerHTML = `<strong>${titulo}</strong><p>${texto}</p>`;
       if (boton?.isConnected) (boton.closest(".data-actions") || boton).before(aviso);
       else announceStatus(`${titulo}. ${texto}`);
