@@ -38,7 +38,9 @@ test("si no se acepta, dice por qué; un fallo de red no es un enlace caducado",
 
 test("la página no carga la app ni guarda la sesión", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "nueva-contrasena.html"), "utf8"), js = fs.readFileSync(path.join(__dirname, "..", "nueva-contrasena.js"), "utf8");
-  assert.deepEqual([...html.matchAll(/<script defer src="([^"?]+)/g)].map(([, src]) => src), ["vendor/supabase-js-2.117.2.umd.js", "supabase-config.js", "nueva-contrasena.js"]);
+  assert.ok(html.indexOf("history.replaceState") < html.indexOf("<style>"), "la dirección se limpia antes de cargar nada");
+  assert.doesNotMatch(html, /<script[^>]*\ssrc=|<link/);
+  assert.deepEqual([...html.matchAll(/\["\w+", "([^"?]+)[^"]*"\]/g)].map(([, src]) => src), ["vendor/supabase-js-2.117.2.umd.js", "supabase-config.js", "nueva-contrasena.js"]);
   assert.match(js, /persistSession: false/);
   assert.doesNotMatch(js, /localStorage|sessionStorage|indexedDB|console\./);
 });

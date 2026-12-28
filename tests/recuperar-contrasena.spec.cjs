@@ -105,3 +105,61 @@ test("se pide desde el panel de la cuenta @safari", async ({ page }) => {
   await expect(linea).toHaveText("Email o contraseña incorrectos.");
   await expect(linea).toBeVisible();
 });
+
+for (const [cual, ruta] of [["la librería", /supabase-js/], ["la configuración", /supabase-config\.js/], ["su propio guion", /nueva-contrasena\.js/]]) test(`si no carga ${cual}: dirección limpia, salida y reintento con el mismo enlace @safari`, async ({ page }) => {
+  const pedidos = await servicio(page);
+  let corta = true, veces = 0;
+  await page.route(ruta, (r) => { veces += 1; return corta ? r.abort() : r.continue(); });
+  await page.goto("/nueva-contrasena.html");
+  await titulo(page, "No hay conexión");
+  await page.evaluate(() => localStorage.setItem("sb-ficticio-auth-token", "sesión de otra persona"));
+  await page.goto("about:blank");
+  await page.goto(`/nueva-contrasena.html${enlace()}`);
+  await titulo(page, "No hay conexión");
+  expect(page.url()).toMatch(/nueva-contrasena\.html$/);
+  expect(pedidos).toEqual([]);
+  await page.getByRole("button", { name: "Reintentar" }).click(); // sigue sin llegar: vuelve a haber salida
+  await expect.poll(() => veces).toBe(3);
+  await titulo(page, "No hay conexión");
+  corta = false;
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await titulo(page, "Elige una contraseña nueva");
+  expect(await page.evaluate(() => [JSON.stringify(localStorage), sessionStorage.length, entregarEnlace()])).toEqual(['{"sb-ficticio-auth-token":"sesión de otra persona"}', 0, ""]);
+});
+
+test("con la librería retenida, la dirección ya está limpia antes de que llegue @safari", async ({ page }) => {
+  await servicio(page);
+  let soltar; const retenida = new Promise((listo) => { soltar = listo; });
+  await page.route(/supabase-js/, async (r) => { await retenida; await r.continue(); });
+  await page.goto(`/nueva-contrasena.html${enlace()}`, { waitUntil: "commit" });
+  await titulo(page, "Comprobando el enlace…");
+  expect(await page.evaluate(() => [location.hash, typeof supabase])).toEqual(["", "undefined"]);
+  soltar();
+  await titulo(page, "Elige una contraseña nueva");
+});
+
+test("si no llega nunca, a los veinte segundos hay salida; si llega tarde, el reintento sirve @safari", async ({ page }) => {
+  await page.clock.install();
+  await servicio(page);
+  let soltar; const retenida = new Promise((listo) => { soltar = listo; });
+  await page.route(/supabase-js/, async (r) => { await retenida; await r.continue(); });
+  await page.goto(`/nueva-contrasena.html${enlace()}`, { waitUntil: "commit" });
+  await titulo(page, "Comprobando el enlace…");
+  await page.clock.runFor(21000);
+  await titulo(page, "No hay conexión");
+  soltar();
+  await page.waitForFunction(() => typeof supabase !== "undefined");
+  await titulo(page, "No hay conexión");
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await titulo(page, "Elige una contraseña nueva");
+});
+
+test("si caduca al enviar, la contraseña escrita se borra y el formulario queda cerrado @safari", async ({ page }) => {
+  const responde = { cambio: [403, { code: "session_expired", message: "expired" }] };
+  await servicio(page, responde);
+  await page.goto(`/nueva-contrasena.html${enlace()}`);
+  await page.getByLabel("Contraseña nueva").fill("una frase larga ficticia");
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+  await titulo(page, "Este enlace ya no sirve");
+  expect(await page.evaluate(() => { const c = document.getElementById("clave"); return [c.value, c.disabled, document.getElementById("guardar").disabled]; })).toEqual(["", true, true]);
+});

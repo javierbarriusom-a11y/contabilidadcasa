@@ -2,6 +2,15 @@
 <html lang="es">
 <head>
 <meta charset="utf-8" />
+<script>
+// Lo primero, antes de cargar nada: las credenciales del enlace salen de la dirección y del historial. Quedan en memoria, no se guardan, y se entregan una sola vez.
+var entregarEnlace = (function () {
+  var enlace = location.hash;
+  try { history.replaceState(null, "", location.pathname); } catch (e) { enlace = ""; }
+  if (location.hash) enlace = ""; // no se ha podido limpiar: no se usa
+  return function () { var suyo = enlace; enlace = ""; return suyo; };
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
@@ -60,8 +69,35 @@ strong{color:var(--tinta);overflow-wrap:anywhere}
 <section data-pantalla="sin-conexion" hidden><h1 tabindex="-1">No hay conexión</h1><p>El enlace sigue siendo válido mientras no caduque. No cierres esta página.</p><div class="acciones"><button id="reintentar" class="principal" type="button">Reintentar</button></div></section>
 <noscript><section><h1>Activa JavaScript para cambiar la contraseña</h1></section></noscript>
 </main>
-<script defer src="vendor/supabase-js-2.117.2.umd.js"></script>
-<script defer src="supabase-config.js?v=20260602a"></script>
-<script defer src="nueva-contrasena.js?v=20261228recuperar"></script>
+<script>
+// Se cargan desde aquí para poder volver a pedir solo lo que falte: recargar la página perdería el enlace.
+(function () {
+  var PIEZAS = [["supabase", "vendor/supabase-js-2.117.2.umd.js"], ["SUPABASE_CONFIG", "supabase-config.js?v=20260602a"], ["FinanceNuevaContrasena", "nueva-contrasena.js?v=20261228recuperar2"]];
+  var ESPERA = 20000, comprobar = null, vez = 0;
+  function ver(cual) { document.querySelectorAll("[data-pantalla]").forEach(function (una) { una.hidden = una.dataset.pantalla !== cual; }); }
+  function falta() { return PIEZAS.filter(function (pieza) { return !window[pieza[0]]; }); }
+  function cargar() {
+    var esta = ++vez, faltan = falta(), quedan = faltan.length;
+    ver("comprobando");
+    var reloj = setTimeout(fallo, ESPERA);
+    function fallo() { if (esta !== vez || comprobar) return; clearTimeout(reloj); vez += 1; ver("sin-conexion"); document.querySelector('[data-pantalla="sin-conexion"] h1').focus(); }
+    function una() {
+      quedan -= 1;
+      if (quedan > 0 || esta !== vez || comprobar) return;
+      if (falta().length) { fallo(); return; }
+      clearTimeout(reloj);
+      comprobar = window.FinanceNuevaContrasena.arrancar(window, entregarEnlace());
+    }
+    faltan.forEach(function (pieza) {
+      var guion = document.createElement("script");
+      guion.src = pieza[1]; guion.onload = una; guion.onerror = fallo;
+      document.body.appendChild(guion);
+    });
+    if (!faltan.length) { quedan = 1; una(); }
+  }
+  document.getElementById("reintentar").addEventListener("click", function () { if (comprobar) comprobar(); else cargar(); });
+  cargar();
+})();
+</script>
 </body>
 </html>

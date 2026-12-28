@@ -16,7 +16,7 @@ const VENDOR = "vendor/supabase-js-2.117.2.umd.js";
 const VENDOR_SHA256 = "59d39487c3589843b410322d8a3d562ce022aba1e5ccb16898ef3fb2a0da2ecd";
 
 test("ninguna página carga supabase-js desde una CDN externa; ambas usan la copia fijada", () => {
-  for (const page of ["index.html", "share.html", "nueva-contrasena.html"]) {
+  for (const page of ["index.html", "share.html"]) {
     const html = read(page);
     assert.doesNotMatch(html, /cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com/, `${page} no debe cargar scripts de terceros`);
     assert.ok(html.includes(`<script defer src="${VENDOR}"></script>`), `${page} debe cargar ${VENDOR}`);
