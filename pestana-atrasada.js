@@ -8,6 +8,7 @@
 /* global projects:writable, debtLiquidations:writable, decisionEvents:writable, incomeActuals:writable, expenseActuals:writable, monthClosures:writable, importBatches:writable, dataInbox:writable, updateReceipts:writable, receiptAttachments:writable, e11bSettings:writable, balanceSettings:writable, scenarioSettings:writable, customPlanningRows:writable, deletedPlanningRows:writable, seriesOverrides:writable, rowLabelOverrides:writable, movementMappings:writable, movementActionTypes:writable, debtContractOverrides:writable, debtContractCustomEntries:writable, debtContractHiddenExampleIds:writable, debtRoadmapState:writable, budgets:writable, budgetPartidaOverrides:writable, budgetSurplusChoices:writable, decisionWorkflow:writable, currentScenario:writable, remoteHeadSnapshotId:writable, remoteHeadSettled:writable, nubeSinSesion:writable, remoteLoadedUserId:writable, selectorSignature:writable, visualMonthSelectorSignature:writable, visualAddSectionSignature:writable, visualBulkEditorSignature:writable, dataEntryMonthSignature:writable, seriesEditorSignature:writable, simulationSignature:writable */
 
 const PESTANA_CABECERA = "nube-cabecera"; // la revisión de la nube de la que parte lo guardado en este dispositivo
+const PESTANA_PROCEDENCIA = "procedencia-nube"; // por libro: de qué cuenta y revisión, confirmada por la nube, partió la copia de este dispositivo
 const PESTANA_CHOQUES = "pestana-choques"; // clave → qué pestaña escribió encima de lo de otra sin haberlo leído
 const PESTANA_ID = `${Date.now()}-${Math.random()}`;
 
@@ -418,12 +419,32 @@ function pestanaEscrita(clave, valor) {
 
 /** Con todo lo publicado o leído de la nube ya en el dispositivo, las demás pestañas pueden partir de esa revisión. */
 function pestanaCabeceraAnotar() {
-  if (!pestana.base || !remoteUser || !remoteHeadKnown || !remoteHeadSnapshotId || pestana.choque || guardadosFallidos.size || decidirOtraCopia()) return;
+  if (!pestana.base || !remoteUser || !remoteHeadKnown || !remoteHeadSnapshotId || decidirOtraCopia()) return;
+  if (pestana.choque || guardadosFallidos.size) { pestanaProcedencia(false); return; }
   if (guardadoEnDisco(PESTANA_CABECERA) !== pestana.cabecera) { pestanaPonerseAlDia(); return; } // otra ha apuntado una posterior mientras esta acababa: no se retrocede
   const texto = JSON.stringify({ usuario: remoteUser.id, snapshotId: remoteHeadSnapshotId, asentada: remoteHeadSettled });
   if (texto !== guardadoEnDisco(PESTANA_CABECERA)) storageSet(PESTANA_CABECERA, texto);
   pestana.cabecera = guardadoEnDisco(PESTANA_CABECERA);
   if (startupRecoveryContext) startupRecoveryContext.cabecera = pestana.cabecera; // la ha apuntado esta, no otra
+  pestanaProcedencia(true);
+}
+
+/**
+ * Anota por libro la revisión confirmada y su cuenta (28/12/2026, P0 entre cuentas, #975). Acredita solo esa base: no dice de quién es lo que se haya cambiado después ni lo que ya hubiera.
+ * Nadie la lee todavía. Si no se puede anotar, se quita la de otra cuenta, que ya no valdría. Va directa al almacén: que falle no puede contar como un dato sin guardar ni avisar de nada.
+ */
+function pestanaProcedencia(confirmada) {
+  try {
+    const clave = storageKey(PESTANA_PROCEDENCIA), usuario = remoteUser.id, almacen = window.localStorage; // aquí dentro: el navegador puede negar hasta el propio almacén
+    const previa = pestanaJson(almacen.getItem(clave), "null");
+    if (confirmada && previa?.usuario === usuario && previa.snapshotId === remoteHeadSnapshotId) return;
+    if (confirmada && !globalThis.FinanceImportarAparte?.ocupado()) {
+      const texto = JSON.stringify({ usuario, origen: sourceStateKey(), snapshotId: remoteHeadSnapshotId, anotada: new Date().toISOString() });
+      try { almacen.setItem(clave, texto); } catch { /* no cabe: se mira abajo */ }
+      if (almacen.getItem(clave) === texto) return;
+    }
+    if (almacen.getItem(clave) !== null && previa?.usuario !== usuario) almacen.removeItem(clave);
+  } catch { /* sin almacén no hay nada que anotar */ }
 }
 
 /** Lo que la nube acaba de decir, o lo que se acaba de elegir, manda sobre la revisión compartida que hubiera hasta ahora. */

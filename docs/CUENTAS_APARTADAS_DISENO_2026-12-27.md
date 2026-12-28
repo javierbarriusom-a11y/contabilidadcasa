@@ -84,7 +84,11 @@ El cuarto estado propuesto («Hay cambios guardados en este dispositivo») solo 
 
 Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de quién son sus datos. Que la bandeja esté vacía no prueba que se hicieran sin cuenta. Se tratan como desconocidos, no como hechos sin cuenta.
 
-**Queda por diseñar:** en qué se nota que algo se hizo sin cuenta y la acción para recuperar lo desconocido.
+**Procedencia (28/12/2026).** `procedencia-nube:<libro>` anota la cuenta y la última revisión confirmada por la nube. Acredita solo esa base, nunca los cambios locales ni los almacenes aparte. Si no se puede anotar, se quita la de otra cuenta y la app sigue igual.
+
+**Decidido por el propietario (28/12/2026):** lo que no se pueda acreditar se conserva apartado y se avisa. Nadie puede abrirlo, exportarlo, restaurarlo, subirlo ni declararlo suyo.
+
+**Queda por diseñar:** en qué se nota que algo se hizo sin cuenta y el recorrido para recuperar lo que sí se acredite.
 
 ## Entregas
 

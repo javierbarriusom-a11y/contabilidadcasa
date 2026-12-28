@@ -745,7 +745,7 @@ function processDataRecords(records, sourceLabel = "datos", logId = "dataImportL
   saveExpenseActuals();
   saveProjects();
   saveDebtLiquidations();
-  refreshAllSectionsAfterDataChange();
+  FinanceImportarAparte.alAplicar(refreshAllSectionsAfterDataChange);
 
   if (imported > 0 && sourceLabel !== "entrada manual") {
     const e5 = window.FinanceCanonicalE5;
@@ -759,12 +759,12 @@ function processDataRecords(records, sourceLabel = "datos", logId = "dataImportL
   }
 
   const warningText = warnings.length ? ` Avisos: ${warnings.slice(0, 4).join(" · ")}${warnings.length > 4 ? "..." : ""}` : "";
-  showImportLog(
+  FinanceImportarAparte.alAplicar(() => showImportLog(
     `${imported} ${imported === 1 ? "registro importado" : "registros importados"}`,
     `Origen: ${sourceLabel}. ${planningRows} ${planningRows === 1 ? "concepto" : "conceptos"}, ${projectRows} ${projectRows === 1 ? "proyecto" : "proyectos"} y ${debtRows} ${debtRows === 1 ? "liquidación" : "liquidaciones"} de deuda procesados. ${fullRefreshMessage()}${warningText}`,
     warnings.length ? "warning" : "",
     logId,
-  );
+  ));
   return { imported, projectRows, debtRows, planningRows, warnings, batchId: importBatches.at(-1)?.id || "" };
 }
 
@@ -927,12 +927,20 @@ function confirmReceiptCapture() {
     amount: -Math.abs(round2(amount)), balance: null, category: "",
     source: "receipt-photo", statementOrder: 0,
   };
-  const imported = [row];
-  const comparison = { valid: true, additions: imported, changes: [], duplicates: [], removals: [] };
-  const inboxItem = addE11bInboxItem({ source: "receipt-photo", sourceLabel: merchant, rows: imported, comparison });
-  pendingE11bApply = { imported, inboxItem };
   const draft = receiptCaptureDraft;
-  applyStagedMovementImport();
+  // Todo o nada: si no se puede guardar, la foto y lo rellenado siguen en pantalla para repetir.
+  return FinanceImportarAparte.todoONada(() => {
+    const imported = [row];
+    const comparison = { valid: true, additions: imported, changes: [], duplicates: [], removals: [] };
+    const inboxItem = addE11bInboxItem({ source: "receipt-photo", sourceLabel: merchant, rows: imported, comparison });
+    pendingE11bApply = { imported, inboxItem };
+    applyStagedMovementImport();
+    return inboxItem;
+  }, { boton: qs("receiptCaptureConfirm"), bloquear: ["receiptCaptureAmount", "receiptCaptureDate", "receiptCaptureMerchant"].map(qs), vigente: () => receiptCaptureDraft === draft, hecho: (inboxItem) => receiptCaptureGuardada(draft, row, inboxItem) });
+}
+
+/** El movimiento ya está guardado: se cifra la foto y se cierra la revisión. */
+function receiptCaptureGuardada(draft, row, inboxItem) {
   const store = typeof P2PrivateStore !== "undefined" ? P2PrivateStore : null;
   if (inboxItem && store) {
     store.saveAttachment(inboxItem.id, draft.file).then((meta) => {
@@ -963,10 +971,17 @@ function handleManualData() {
     duration: qs("manualProjectDuration").value,
     mode: qs("manualProjectMode").value,
   };
-  processDataRecords([record], "entrada manual");
-  qs("manualDataLabel").value = "";
-  qs("manualDataPlanned").value = "";
-  qs("manualDataActual").value = "";
+  // Mientras espera su turno se puede seguir escribiendo: solo se vacía si el formulario entero sigue siendo el enviado.
+  const formulario = () => JSON.stringify(["manualDataKind", "manualDataMonth", "manualDataSection", "manualDataLabel", "manualDataPlanned", "manualDataActual", "manualProjectDuration", "manualProjectMode"].map((id) => qs(id).value));
+  const enviado = formulario();
+  let vaciar = false;
+  return FinanceImportarAparte.todoONada(() => {
+    vaciar = formulario() === enviado; // antes de repintar, que puede rehacer las listas
+    return processDataRecords([record], "entrada manual");
+  }, {
+    boton: qs("addManualData"),
+    hecho: () => { if (vaciar) ["manualDataLabel", "manualDataPlanned", "manualDataActual"].forEach((id) => { qs(id).value = ""; }); },
+  });
 }
 
 function handleBatchImport() {
@@ -993,12 +1008,14 @@ function applyImportedWorkbookData(nextData, fileName, logId = "dataImportLog") 
     expense: new Set(),
   };
   saveWorkbookOverride();
-  writeControls({ ...baseData.assumptions, autoCapSavings: true });
-  updateSourceNote();
-  qs("scenarioName").textContent = currentScenario;
   saveLocalSnapshot();
   queueRemoteSave();
-  refreshAllSectionsAfterDataChange();
+  FinanceImportarAparte.alAplicar(() => {
+    writeControls({ ...baseData.assumptions, autoCapSavings: true });
+    updateSourceNote();
+    qs("scenarioName").textContent = currentScenario;
+    refreshAllSectionsAfterDataChange();
+  });
 
   const monthCount = baseData.monthlyPlanning?.months?.length || 0;
   const sectionCount = baseData.monthlyPlanning?.sections?.length || 0;
@@ -1008,12 +1025,12 @@ function applyImportedWorkbookData(nextData, fileName, logId = "dataImportLog") 
     afterFingerprint: window.FinanceCanonicalSupabaseStore?.fingerprintPayload(appStatePayload({ includeCanonical: false })),
   });
   if (batch) { importBatches.push(batch); saveLocalSnapshot(); queueRemoteSave(); }
-  showImportLog(
+  FinanceImportarAparte.alAplicar(() => showImportLog(
     "Libro Excel cargado completo",
     `${fileName}: ${monthCount} meses, ${sectionCount} bloques de planificación y ${transactionCount} movimientos incorporados al modelo. ${fullRefreshMessage()}`,
     "success",
     logId,
-  );
+  ));
   return { batchId: batch?.id || "", recordCount: transactionCount + sectionCount, movementCount: transactionCount };
 }
 

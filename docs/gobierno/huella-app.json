@@ -538,8 +538,20 @@
       "sha256": "89645bd32dfca43c24de7d9e365850e364c1a241c715957aeb00fa79e22cfb53"
     },
     {
-      "version": "20261228avisodeshacer",
-      "sha256": "5391f0c2e4440af692be366204f76c913cea90a7c0222e1867682a373a505017"
+      "version": "20261228todoonada",
+      "sha256": "d86d8840a910f6b24814a3ca629b6a31b11427a94e6fe5d18cc3e286d6230e74"
+    },
+    {
+      "version": "20261228todoonada2",
+      "sha256": "afc12c676ad52820712a0d64b752461809694c348825d21a2058908e00c70671"
+    },
+    {
+      "version": "20261228todoonada4",
+      "sha256": "b96e34823bc8ee8cff8f92971c9742747db2c2992fc43564fecde18479033d9f"
+    },
+    {
+      "version": "20261228avisodeshacer2",
+      "sha256": "22d9917d9ffb5b53b4b82534a90bdd082b14140f81ac28b5a443fb4fc7ba8952"
     }
   ]
 }
