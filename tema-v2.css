@@ -7731,6 +7731,12 @@
   display: none;
 }
 
+/* Con el formulario de la cuenta abierto, la respuesta a «Entrar», «Crear», «Reenviar» o «He olvidado la contraseña» tiene que verse. */
+:root[data-tema="v2"] .sidebar:has(> #navDestinosV2:not([hidden])) .sync-panel:has(.sync-details[open]) #syncStatus {
+  display: block;
+  margin: 4px 0 8px;
+}
+
 :root[data-tema="v2"] .sidebar:has(> #navDestinosV2:not([hidden])) #advancedNav > summary small {
   display: none;
 }
