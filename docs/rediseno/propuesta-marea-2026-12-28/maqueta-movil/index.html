@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Finanzas Casa: maqueta móvil</title>
+<meta name="claude:search" content="Maqueta navegable de la versión móvil de Finanzas Casa, una app de finanzas del hogar con el diseño Marea. Muestra un teléfono con 24 pantallas conectadas: Hoy, bandeja que se contesta deslizando, añadir un gasto, plan en vasos, agenda, patrimonio y cierre. Tiene recorridos guiados. Marino, agua y coral, con piezas 3D.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--FD:'Red Hat Display','Red Hat Text',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#D9E3F0;color:#141B2B;font:16px/1.45 'Red Hat Text',system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+button,a,summary{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid #2A74AB;outline-offset:2px}h2,h3,p{margin:0}h2{font:700 25px/1.15 var(--FD)}h3{font:700 18px/1.2 var(--FD)}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #C9CEDF;display:flex;align-items:center;gap:4px;padding:4px 12px;min-height:52px}
+header button,header a{background:none;border:0;border-radius:10px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none}header button:hover,header a:hover,header [aria-expanded=true]{background:#E7ECF5}
+#cual{flex:1;text-align:center;font-size:14px;color:#5A6375;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#cual b{color:#141B2B}
+main{flex:1;display:grid;grid-template-columns:270px minmax(0,1fr) 310px;gap:24px;max-width:1240px;width:100%;margin:0 auto;padding:20px;align-items:start}
+#lista{position:sticky;top:72px;max-height:calc(100dvh - 92px);overflow:auto;scrollbar-width:thin;scrollbar-color:#9FB0C8 transparent}#lista h3{font:600 14px 'Red Hat Text',sans-serif;color:#4A5468;margin:14px 0 2px 12px}#lista button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:12px;min-height:40px;padding:6px 12px;font-weight:500}#lista button:hover{background:#C9D7E8}#lista [aria-current]{background:#1B2B4B!important;color:#fff;font-weight:700}
+#caja{justify-self:center;position:relative}#tel{width:410px;border:10px solid #0B1329;border-radius:54px;background:#0B1329;overflow:hidden;box-shadow:0 26px 60px rgba(15,27,58,.34);transform-origin:0 0;position:relative}
+.est{height:42px;background:#0F1B3A;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:4px 26px 0;font-weight:600;font-size:15px}
+iframe{display:block;border:0;width:100%;background:#0F1B3A;border-radius:0 0 44px 44px}.raya{position:absolute;left:50%;bottom:7px;width:128px;height:5px;margin-left:-64px;border-radius:3px;background:#7D8BA8;pointer-events:none}
+#lado{display:flex;flex-direction:column;gap:18px;padding-top:6px}#lado .p{background:#fff;border-radius:22px;padding:20px}#lado p{color:#3E4759}#nota p{margin-top:8px}
+ol.pas{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}.pas li{display:flex;gap:10px;color:#5A6375}.pas i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #858FA5;margin-top:1px;display:grid;place-items:center;font:700 13px/1 var(--FD);color:#fff}.pas .ok i{background:#1B7A59;border-color:#1B7A59}.pas .ya{color:#141B2B;font-weight:700}.pas .ya i{border-color:#1B2B4B;background:#FFC760}
+.rec{display:flex;flex-direction:column;margin-top:8px}.rec button{border:0;background:none;text-align:left;min-height:46px;padding:6px 0;border-bottom:1px solid #D3D8E2;font-weight:600}.rec button:last-child{border:0}.rec button:hover{color:#2A74AB}
+.s2{border:1px solid #858FA5;background:#fff;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;margin-top:14px}
+details summary{font-weight:700;min-height:32px;display:flex;align-items:center}details summary::before{content:'+';width:20px;font-size:20px}details[open] summary::before{content:'−'}details ul{margin:8px 0;padding-left:20px;color:#3E4759}details li{margin:4px 0}
+#tira{display:none}
+@media(max-width:1099px){main{grid-template-columns:minmax(0,1fr) 300px}#lista{display:none}#lista.ab{display:block;position:fixed;left:0;top:53px;bottom:0;max-height:none;width:min(320px,100vw);background:#fff;z-index:19;padding:8px 12px 30px;box-shadow:0 10px 50px rgba(15,27,58,.3)}}
+@media(min-width:1100px){header [data-p=lista]{display:none}}
+@media(max-width:759px){main{grid-template-columns:minmax(0,1fr)}header{padding:3px 2px;gap:0}header button,header a{flex:1 1 0;padding:3px 0;flex-direction:column;gap:2px;font-size:10.5px;justify-content:center;min-height:46px}#cual{flex:1.05 1 0;font-size:12.5px}}
+/* En un teléfono de verdad, sin marco */
+@media(max-width:480px){body{background:#0F1B3A;height:100dvh;overflow:hidden}main{display:block;padding:0;flex:1;min-height:0}#caja,#tel{width:100%!important;height:100%!important;transform:none!important;border:0;border-radius:0;box-shadow:none}.est,.raya{display:none}iframe{height:100%!important;border-radius:0}#lado{display:none}#lado.ab{display:flex;position:fixed;inset:53px 0 0;background:#D9E3F0;z-index:18;overflow:auto;padding:16px}#cual i{display:none}
+#tira:not([hidden]){display:flex;align-items:center;gap:10px;background:#fff;padding:6px 14px;font-size:14px;font-weight:600;border-bottom:1px solid #C9CEDF}#tira span{flex:1}#tira button{border:0;background:#E7ECF5;border-radius:10px;min-height:40px;padding:0 12px;font-weight:600}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><button type="button" data-p="lista" aria-expanded="false" aria-controls="lista"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lar">Pantallas</span></button><button type="button" class="ico" data-p="antes" aria-label="Pantalla anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg><span class="lar">Anterior</span></button><div id="cual" aria-live="polite"></div><button type="button" class="ico" data-p="luego" aria-label="Pantalla siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="lar">Siguiente</span></button><button type="button" data-p="lado" id="brec"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span class="lar">Recorridos</span></button><a href="../maqueta-escritorio.html" target="_blank" rel="noopener" aria-label="Abrir la maqueta de escritorio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg><span class="lar">Escritorio</span></a><button type="button" class="ico" data-p="cero" aria-label="Reiniciar la maqueta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5M4.5 10A8 8 0 1 1 4 14"/></svg><span class="lar">Reiniciar</span></button></header>
+<div id="tira" hidden role="status"></div>
+<main><nav id="lista" aria-label="Pantallas"></nav>
+<div id="caja"><div id="tel"><div class="est" aria-hidden="true"><span>9:41</span><svg width="58" height="16" viewBox="0 0 58 16" fill="#fff"><path d="M0 11h3v4H0zM5 8h3v7H5zM10 5h3v10h-3zM15 2h3v13h-3z"/><rect x="28" y="2.500" width="25" height="12" rx="3.500" fill="none" stroke="#fff" stroke-width="1.500"/><rect x="30.500" y="5" width="16" height="7" rx="1.500"/><rect x="54.500" y="6.500" width="2" height="4" rx="1"/></svg></div><iframe id="app" src="app.html" title="Finanzas Casa en el móvil"></iframe><div class="raya"></div></div></div>
+<aside id="lado"><div id="nota"></div><div class="p" id="rec"></div><details class="p" id="plan"></details></aside></main>
+<script>
+{
+const NOTA={
+Hoy:['La cifra, el agua y una sola pregunta','Es todo lo que cabe sin desplazarse. La casa se arrastra con el pulgar y el resto del día a día queda justo debajo.'],
+Bandeja:['Un asunto cada vez','Tres botones grandes o un gesto: desliza la tarjeta a la derecha y queda contestada. Deshacer está siempre a mano.'],
+Movimientos:['La lista del mes','Por revisar, Todos e Importar viven juntos. En escritorio son pantallas separadas.'],
+Importar:['Desde la app del banco','En el teléfono, el extracto llegará con el menú Compartir del banco. Aquí se usa uno de ejemplo.'],
+MGasto:['Teclado propio','Solo existe en el móvil. Mientras escribes ves lo que quedaría hasta cobrar, sin que el teclado del sistema tape la cifra.'],
+Plan:['Los vasos, tumbados','A 390 píxeles se comparan mejor de lado a lado que de pie. El detalle por partidas va debajo.'],
+Agenda:['Mover un pago','Las fechas posibles suben en una hoja desde abajo, al alcance del pulgar.'],
+Prevision:['El horizonte largo','La misma curva que en escritorio, con menos fechas en el eje.'],
+Ahorro:['Colchón y objetivos','Cada objetivo es un faro con su cantidad y su fecha.'],
+Mas:['Lo que no cabe en la barra','Se abre con la lupa de Hoy. La barra conserva los seis destinos que aprobasteis el 19 de diciembre, con Añadir en el centro.'],
+Decidir:['La regla','La línea del colchón se mueve con la barra y las cifras cambian al momento.'],
+Permitir:['Antes de pagar','Es la pregunta que más sentido tiene en la calle, con la compra delante.'],
+Ysi:['Si vienen mal dadas','Marca lo que podría pasar y mira hasta cuándo aguantáis.'],
+Escenarios:['Lo que habéis probado','Guarda uno desde ¿Me lo puedo permitir? para ver la comparación.'],
+Patrimonio:['Sobre y bajo el agua','Lo que tenéis arriba, lo que debéis abajo.'],
+Deuda:['Una fecha de final','La cuesta coral llega a cero cuando dice la regla.'],
+Contratos:['Lo que falta por aclarar','Los contratos sin plan, con el guion de la llamada listo para copiar.'],
+Inversion:['Sin datos todavía','La pantalla pide lo mínimo: nombre y valor.'],
+Control:['Previsto frente a real','En el móvil quedan las dos columnas que se consultan. Original y Diferencia salen con un toque.'],
+Cierre:['Tres comprobaciones y una firma','No se puede firmar sin saldos confirmados ni extracto.'],
+Carta:['Para leer con calma','El mes contado en un minuto.'],
+Ajustes:['Lo que cambia las cifras, arriba','El resto, agrupado debajo.'],
+Noche:['Modo noche','El cielo ya es oscuro. Solo cambia la zona de trabajo.'],
+Nuevo:['El primer día','Dos números y la casa empieza a flotar.']};
+const $=s=>document.querySelector(s),fr=$('#app'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),di=m=>fr.contentWindow.postMessage(m,'*');
+let D=null,E=null,ini=null,mio='',vino=false,listo=false,emp=false;
+const cierra=()=>{$('#lista').classList.remove('ab');$('#lado').classList.remove('ab');$('[data-p=lista]').setAttribute('aria-expanded',false)};
+function lista(){let g='';$('#lista').innerHTML=D.pant.map(p=>{const h=p.g!==g?`<h3>${esc(p.g)}</h3>`:'';g=p.g;return`${h}<button type="button" data-go="${p.id}">${esc(p.t)}</button>`}).join('')}
+function pinta(){const p=D.pant.find(x=>x.id===E.v)||D.pant[0],n=NOTA[p.id],g=E.guia;$('#cual').innerHTML=`<b>${p.n} de ${D.pant.length}</b><i style="font-style:normal">, ${esc(p.t)}</i>`;
+ document.querySelectorAll('#lista [data-go]').forEach(b=>{if(b.dataset.go===p.id){b.setAttribute('aria-current','true');b.scrollIntoView({block:'nearest'})}else b.removeAttribute('aria-current')});
+ $('#nota').innerHTML=`<h2>${n[0]}</h2><p>${n[1]}</p>`;
+ if(g){const T=D.guias[g.i],k=T.p.findIndex((_,j)=>!g.ok.includes(j));$('#rec').innerHTML=`<h3>${esc(T.t)}</h3><ol class="pas">${T.p.map((x,j)=>`<li class="${g.ok.includes(j)?'ok':j===k?'ya':''}"><i>${g.ok.includes(j)?'✓':''}</i><span>${esc(x[1])}</span></li>`).join('')}</ol>${k<0?'<p id="fin" style="color:#1B7A59;font-weight:700;margin-top:12px">Recorrido completo</p>':''}<button type="button" class="s2" data-p="salir">${k<0?'Elegir otro':'Salir del recorrido'}</button>`;$('#tira').hidden=false;$('#tira').innerHTML=`<span>${k<0?'Recorrido completo':`${k+1} de ${T.p.length}. ${esc(T.p[k][1])}`}</span><button type="button" data-p="salir">Salir</button>`}
+ else{$('#rec').innerHTML=`<h3>Recorridos</h3><div class="rec">${D.guias.map((x,i)=>`<button type="button" data-g="${i}">${esc(x.t)}</button>`).join('')}</div>`;$('#tira').hidden=true}
+ const ab=$('#plan').open;$('#plan').innerHTML=`<summary>Qué dice el plan</summary>${(D.fp[p.id]||[2]).map(i=>D.fases[i]).map(f=>`<p style="margin-top:10px"><b>${esc(f.t)}</b></p><p>${esc(f.q)}</p><ul>${f.a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`).join('')}`;$('#plan').open=ab;
+ const h='#'+p.id.toLowerCase();if(location.hash!==h&&(location.hash||p.id!=='Hoy')){mio=h;location.hash=h}}
+const deHash=()=>D.pant.find(p=>'#'+p.id.toLowerCase()===location.hash)?.id;
+function empieza(){if(emp||!D||!listo)return;emp=true;const v=deHash(),s=ini&&ini.v?{...ini}:null;di({fc:'ini',s:v?{...(s||{}),v}:s||{v:'Hoy'}});lista()}
+addEventListener('message',e=>{if(e.source!==fr.contentWindow||!e.data?.fc)return;if(e.data.fc==='listo'){D=e.data;emp=false;empieza()}else if(e.data.fc==='estado'){E=e.data;ini=E.s;pinta()}});
+addEventListener('hashchange',()=>{if(location.hash===mio){mio='';return}const v=D&&deHash();if(v&&v!==E?.v)di({fc:'go',v})});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D||!E)return;if(b.dataset.go){di({fc:'go',v:b.dataset.go});cierra()}if(b.dataset.g){di({fc:'guia',i:+b.dataset.g});cierra()}
+ const k=b.dataset.p,i=D.pant.findIndex(p=>p.id===E.v),N=D.pant.length;if(k==='antes'||k==='luego'){di({fc:'go',v:D.pant[(i+(k==='antes'?-1:1)+N)%N].id})}else if(k==='cero'||k==='salir')di({fc:k});else if(k==='lista'){const a=$('#lista').classList.toggle('ab');b.setAttribute('aria-expanded',a);$('#lado').classList.remove('ab')}else if(k==='lado'){if(innerWidth<=480){$('#lado').classList.toggle('ab');$('#lista').classList.remove('ab')}else $('#rec').scrollIntoView({block:'nearest',behavior:'smooth'}),$('#rec button')?.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cierra()});
+/* El teléfono se ajusta al alto de la ventana */
+function mide(){const t=$('#tel'),c=$('#caja');if(innerWidth<=480){t.style.cssText=c.style.cssText=fr.style.cssText='';return}const libre=innerHeight-52-40,al=Math.max(700,Math.min(864,libre)),k=Math.min(1,Math.max(.72,libre/al),(c.parentElement.clientWidth-40)/410);t.style.height=al+'px';fr.style.height=(al-20-42)+'px';t.style.transform=`scale(${k})`;c.style.width=410*k+'px';c.style.height=al*k+'px'}
+addEventListener('resize',mide);mide();
+const hot=window.claude?.hot;hot?.snapshot?.(()=>ini);const arr=d=>{ini=d&&d.v?d:null;listo=true;empieza()};if(hot?.ready)hot.ready(arr);else arr(hot?.data);
+}
+</script>
+</body>
+</html>
