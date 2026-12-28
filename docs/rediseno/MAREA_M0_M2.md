@@ -2,6 +2,16 @@
 
 [Tablero y permisos](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8153243101) · [Referencia visual y matriz completa de pruebas](https://github.com/javierbarriusom-a11y/contabilidadcasa/blob/35afbfb3fc4191f94834c99181fc8167d2ff6ec8/docs/rediseno/propuesta-marea-2026-12-28/ENCARGO_CODEX.md)
 
+## Orden y relevo
+
+Según el [relevo confirmado](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-8154665495), Codex asume también programación, pruebas, correcciones y publicación hasta el 01/01/2027 a las 16:05 CET. Después se recupera el reparto habitual. Codex valida las entregas de Claude Code. Claude Code revisará a su regreso las de Codex, que quedan en borrador sin autoaprobación. El propietario conserva estrategia y excepciones urgentes.
+
+#986 → #980 → #984 con verificación web entre entregas. #987 espera a las tres. Cerrar privacidad P0, importación, G2-c y WebKit sin red antes de M0 → M1 → M2 → M3 → M4 → M5. Solo interrumpen críticos. QA1, N164 y N165 siguen en V1 sin frenar M0. Registrar propuestas y diferir su desarrollo hasta después de M5.
+
+**Permisos del propietario** según el tablero de #854. Autorización condicionada para activar y publicar el bloqueo. Marea predeterminada por pantalla implementada y probada, resto en Tabler marino y coral. Sin retirada de funciones.
+
+**Evidencia necesaria**. El bloqueo sigue apagado hasta acreditar todas las pruebas verdes y la recuperación en la web con correo real del propietario. Publicar el resultado sin datos privados. Mantener aprobación visual previa y las pruebas de cada pantalla.
+
 ## M0 · cuatro PR sucesivas tras los cuatro cierres
 
 ### M0-a · caracterizar antes de corregir
