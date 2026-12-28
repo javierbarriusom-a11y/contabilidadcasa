@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Finanzas Casa</title>
+<style>
+:root{color-scheme:light;--fondo:#f4f5f2;--tarjeta:#fff;--linea:#e1e5e1;--campo:#8c958f;--tinta:#111814;--suave:#56615b;--acento:#0e3b32;--acento-tinta:#fff;--foco:#2b59c3;--error:#b3361f;--error-fondo:#fdf3f1;--error-linea:#f3d3cc}
+:root[data-theme="dark"]{color-scheme:dark;--fondo:#10161a;--tarjeta:#182125;--linea:#2b373c;--campo:#7d8a87;--tinta:#e8eeeb;--suave:#a5b2ad;--acento:#8fd0b9;--acento-tinta:#0b231c;--foco:#8fb0ff;--error:#ffb4a4;--error-fondo:#33201c;--error-linea:#5c352d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--fondo);color:var(--tinta);font:16px/1.5 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;display:grid;grid-template-rows:auto 1fr}
+header{background:#0e3b32;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;font-weight:600}
+header b{width:36px;height:36px;border:1px solid #ffffff40;border-radius:8px;display:grid;place-items:center;font-size:14px}
+main{width:100%;max-width:460px;margin:0 auto;padding:40px 20px;align-self:start}
+@media(min-width:700px){main{align-self:center;padding-block:40px 14vh}}
+section{background:var(--tarjeta);border:1px solid var(--linea);border-radius:12px;padding:24px}
+h1{margin:0;font-size:22px;line-height:1.3;letter-spacing:-.01em;text-wrap:balance}
+p{margin:10px 0 0;color:var(--suave);text-wrap:pretty}
+form{margin-top:20px;display:grid;gap:14px}
+label{display:grid;gap:6px;font-size:14px;font-weight:600}
+input{font:inherit;width:100%;min-width:0;min-height:48px;padding:0 12px;border:1px solid var(--campo);border-radius:8px;background:var(--tarjeta);color:var(--tinta)}
+.acciones{margin-top:22px;display:grid;gap:10px}
+form .acciones{margin-top:4px}
+button{font:inherit;font-weight:600;min-height:48px;border-radius:8px;border:1px solid var(--campo);background:transparent;color:var(--tinta);cursor:pointer}
+button.principal{background:var(--acento);border-color:var(--acento);color:var(--acento-tinta)}
+button.enlace{border-color:transparent;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.error{margin-top:16px;padding:12px 14px;border:1px solid var(--error-linea);background:var(--error-fondo);color:var(--error);border-radius:8px;font-size:15px}
+.barra{margin-top:20px;height:4px;border-radius:2px;background:var(--linea);overflow:hidden}
+.barra i{display:block;height:100%;width:40%;border-radius:2px;background:var(--acento);animation:ir 1.4s ease-in-out infinite alternate}
+@keyframes ir{to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){.barra i{animation:none;width:100%}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><b aria-hidden="true">FC</b>Finanzas Casa</header>
+<main>
+<section data-pantalla="cambiando" role="status" hidden><h1>Preparando tu espacio…</h1><div class="barra" aria-hidden="true"><i></i></div></section>
+<section data-pantalla="entrar" hidden><h1>Entra para ver tus datos</h1><p>La sesión está cerrada. Los datos siguen guardados en este dispositivo.</p>
+<form><label>Email<input type="email" autocomplete="username" /></label><label>Contraseña<input type="password" autocomplete="current-password" /></label><div class="acciones"><button class="principal" type="button">Entrar</button><button class="enlace" type="button">He olvidado la contraseña</button></div></form></section>
+<section data-pantalla="rechazada" hidden><h1>Vuelve a entrar</h1><p>La sesión ya no es válida. Lo que estaba sin subir sigue guardado en este dispositivo.</p>
+<form><label>Email<input type="email" autocomplete="username" /></label><label>Contraseña<input type="password" autocomplete="current-password" /></label><div class="acciones"><button class="principal" type="button">Entrar</button><button class="enlace" type="button">He olvidado la contraseña</button></div></form></section>
+<section data-pantalla="primera" hidden><h1>Conéctate para abrir esta cuenta por primera vez</h1><p>Aún no hay datos de esta cuenta en este dispositivo. Cuando tengas conexión, pulsa Reintentar.</p><div class="acciones"><button class="principal" type="button">Reintentar</button><button type="button">Salir</button></div></section>
+<section data-pantalla="fallo" role="alert" hidden><h1>No se ha podido abrir esta cuenta en el dispositivo.</h1><p>No se ha borrado nada. Vuelve a intentarlo o sal de la cuenta.</p><div class="acciones"><button class="principal" type="button">Reintentar</button><button type="button">Salir</button></div></section>
+<section data-pantalla="desconocidos" hidden><h1>Hay datos locales cuya cuenta no hemos podido confirmar</h1><p>Se conservan separados en este dispositivo y no se pueden abrir. Puedes seguir en un espacio nuevo y vacío: no se mezclarán.</p><div class="acciones"><button class="principal" type="button">Entrar en mi cuenta</button><button type="button">Continuar en un espacio nuevo</button></div></section>
+</main>
+<script>const q=new URLSearchParams(location.search);document.querySelector(`[data-pantalla="${q.get("p")}"]`).hidden=false;if(q.get("t"))document.documentElement.dataset.theme=q.get("t")</script>
+</body></html>
