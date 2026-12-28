@@ -488,9 +488,8 @@ test("ver o retirar entregas: solo su dueña, con su sesión, lo suyo puesto y s
   assert.equal(await motivo(deA({ ...disco, [C.CAMBIO_EN_CURSO]: "{}" }, bd).entregas("cuenta-a")), "dueno");
   let dentro = "cuenta-a"; // sale mientras se lee
   assert.equal(await motivo(aparato(disco, bd, { sesion: () => dentro, almacen: { listar: async () => { dentro = "cuenta-b"; return Object.values(bd.entregas); } } }).c.entregas("cuenta-a")), "dueno");
-  for (const ajena of [deB, deNadie, "no-existe"]) assert.equal(await motivo(deA(disco, bd).retirarEntregas("cuenta-a", [suya, ajena])), "incoherente");
+  for (const ajena of [deB, deNadie]) assert.equal(await motivo(deA(disco, bd).retirarEntregas("cuenta-a", [suya, ajena])), "incoherente");
   assert.deepEqual(bd, antes);
-  assert.deepEqual(await deA(disco, bd).resumenEntregas(), [{ titular: "cuenta-a", cuantas: 1 }, { titular: "cuenta-b", cuantas: 1 }, { titular: "", cuantas: 1 }]);
 });
 
 test("un cambio de cuenta cortado en cualquier escritura no pierde ni mueve las entregas", async () => {
@@ -501,5 +500,29 @@ test("un cambio de cuenta cortado en cualquier escritura no pierde ni mueve las 
     await aparato(disco, bd, { vida }).c.cambiar({ a: "cuenta-b" }).catch(() => {});
     if (disco[C.CAMBIO_EN_CURSO]) await aparato(disco, bd).c.reanudar();
     assert.deepEqual(bd.entregas, antes, `corte ${vida}`);
+  }
+});
+
+test("una retirada antigua no se lleva una entrega posterior del mismo cambio, ni sola ni en lote", async () => {
+  const disco = inicio(), bd = vacia(), c = deA(disco, bd);
+  const [vieja] = await c.entregar([cambioDeA()]);
+  await c.retirarEntregas("cuenta-a", [vieja]);
+  const [nueva] = await c.entregar([cambioDeA({ valor: "{nuevo}" })]);
+  const [igual] = await c.entregar([cambioDeA()]); // el mismo contenido que se retiró: es otra entrega
+  assert.equal(new Set([vieja, nueva, igual]).size, 3);
+  await c.retirarEntregas("cuenta-a", [vieja]);
+  assert.deepEqual((await c.entregas("cuenta-a")).map(({ id }) => id), [nueva, igual]);
+  await c.retirarEntregas("cuenta-a", [vieja, igual]);
+  assert.deepEqual((await c.entregas("cuenta-a")).map(({ valor }) => valor), ["{nuevo}"]);
+});
+
+test("si sale o entra otra mientras se retira, no se quita nada", async () => {
+  const disco = inicio(), bd = vacia();
+  const [id] = await deA(disco, bd).entregar([cambioDeA()]);
+  for (const despues of ["cuenta-b", ""]) {
+    let dentro = "cuenta-a";
+    const { c } = aparato(disco, bd, { sesion: () => dentro, almacen: { listar: async () => { dentro = despues; return Object.values(clon(bd.entregas)); } } });
+    assert.equal((await c.retirarEntregas("cuenta-a", [id]).catch((e) => e)).motivo, "dueno");
+    assert.deepEqual(Object.keys(bd.entregas), [id]);
   }
 });

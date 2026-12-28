@@ -260,16 +260,11 @@
     async function entregar(cambios) {
       const pedidas = [...new Map(cambios.map(comprobarEntrega).map((una) => [contenido(una), una])).entries()];
       try {
-        const hay = await almacen.listar("entregas");
-        const tenemos = new Map(hay.map((una) => [contenido(una), una.id]));
-        const usados = new Set(hay.map(({ id }) => id));
+        const tenemos = new Map((await almacen.listar("entregas")).map((una) => [contenido(una), una.id]));
         const nuevas = pedidas.filter(([que]) => !tenemos.has(que)).map(([que, una]) => {
-          let version = 1;
-          const id = () => JSON.stringify([una.titular, una.libro, una.generacion, una.cambio, una.clave, version]);
-          while (usados.has(id())) version += 1;
-          usados.add(id());
-          tenemos.set(que, id());
-          return { ...una, id: id(), cuando: ahora() };
+          const id = nuevaId(); // nunca se repite: una retirada antigua no puede llevarse una entrega posterior
+          tenemos.set(que, id);
+          return { ...una, id, cuando: ahora() };
         });
         if (nuevas.length) await almacen.escribir({ anadir: nuevas.map((una) => ["entregas", una]) });
         const quedan = new Map((await almacen.listar("entregas")).map((una) => [una.id, contenido(una)]));
@@ -287,28 +282,28 @@
       soloSuyo(titular); // ha podido salir mientras se leía
       return suyas.sort((x, y) => x.cuando.localeCompare(y.cuando));
     }
-    /** Quita las que ya constan en su sitio o ha resuelto su dueña. */
+    /** Quita las que ya constan en su sitio o ha resuelto su dueña. Las que otra pestaña ya había quitado se pasan por alto; si alguna es de otra persona, no se quita ninguna. */
     async function retirarEntregas(titular, ids) {
-      const suyas = new Set((await entregas(titular)).map(({ id }) => id));
-      if (ids.some((id) => !suyas.has(id))) throw new NoCambiado("incoherente", false);
+      soloSuyo(titular);
+      const pedidas = new Set(ids);
+      if ((await almacen.listar("entregas")).some((una) => pedidas.has(una.id) && una.titular !== titular)) throw new NoCambiado("incoherente", false);
+      soloSuyo(titular); // ha podido salir mientras se leía
       try { await almacen.escribir({ quitar: ids.map((id) => ["entregas", id]) }); } catch (causa) { throw new NoCambiado("anotar", false, causa); }
     }
 
     /** Qué hay apartado, sin los datos: ni valores ni nombres de clave. */
     const resumen = async () => (await almacen.listar("apartados")).map(({ id, titular, creado, comprobado, datos, tardias, repuesto = "" }) => ({ id, titular, creado, comprobado, repuesto, claves: Object.keys(datos).length, libros: inventario(datos).libros.length, tardias: tardias.length }));
-    /** Cuántas entregas hay de cada titular, sin valores, claves ni libros. */
-    const resumenEntregas = async () => [...(await almacen.listar("entregas")).reduce((mapa, { titular }) => mapa.set(titular, (mapa.get(titular) || 0) + 1), new Map())].map(([titular, cuantas]) => ({ titular, cuantas }));
 
-    return { cambiar, reanudar, entregar, entregas, retirarEntregas, resumen, resumenEntregas, dueno, pendiente: () => storage.getItem(CAMBIO_EN_CURSO) !== null };
+    return { cambiar, reanudar, entregar, entregas, retirarEntregas, resumen, dueno, pendiente: () => storage.getItem(CAMBIO_EN_CURSO) !== null };
   }
 
   const ALMACENES = ["apartados", "diario", "entregas"];
   /** Tres almacenes en una base propia. Cada `escribir` es una transacción: entra todo o nada. */
-  function almacenIndexedDb(indexedDB = globalThis.indexedDB, nombre = "finanzas-casa-cuentas") {
+  function almacenIndexedDb(indexedDB = globalThis.indexedDB, nombre = "finanzas-casa-cuentas") { // versión 2: con «entregas»
     async function operar(modo, tarea) {
       const base = await new Promise((resolver, rechazar) => {
-        const peticion = indexedDB.open(nombre, 1);
-        peticion.onupgradeneeded = () => ALMACENES.forEach((almacen) => peticion.result.createObjectStore(almacen, { keyPath: "id" }));
+        const peticion = indexedDB.open(nombre, 2);
+        peticion.onupgradeneeded = () => ALMACENES.filter((almacen) => !peticion.result.objectStoreNames.contains(almacen)).forEach((almacen) => peticion.result.createObjectStore(almacen, { keyPath: "id" }));
         peticion.onsuccess = () => resolver(peticion.result);
         peticion.onerror = () => rechazar(peticion.error);
         peticion.onblocked = () => rechazar(new Error("Otra pestaña tiene ocupada la base."));

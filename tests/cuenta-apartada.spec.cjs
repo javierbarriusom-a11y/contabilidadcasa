@@ -110,5 +110,42 @@ test("entregas tardías: una escritura que se cancela no deja nada a medias y se
   expect(await lote(page)).toBe("entregar");
   expect(await page.evaluate(() => nucleo("a").entregas("a"))).toEqual([]);
   expect(await lote(page)).toBe(2);
-  expect(await page.evaluate(() => nucleo("a").resumenEntregas())).toEqual([{ titular: "a", cuantas: 2 }]);
+  expect(await page.evaluate(() => nucleo("a").entregas("a").then((x) => x.length))).toBe(2);
+});
+
+test("una retirada repetida desde otra pestaña, también tras cerrar y abrir, no se lleva la entrega nueva @safari", async ({ context }) => {
+  const [page, otra] = [await abrir(context), await abrir(context)];
+  await sembrar(page);
+  const entregar = (p, valor) => p.evaluate((v) => nucleo("a").entregar([{ titular: "a", libro: "demo", generacion: "g1", cambio: "c1", clave: "projects:demo", valor: v }]), valor);
+  const retirar = (p, ids) => p.evaluate((lista) => nucleo("a").retirarEntregas("a", lista), ids);
+  const quedan = (p) => p.evaluate(() => nucleo("a").entregas("a").then((x) => x.map(({ valor }) => valor)));
+  const vieja = await entregar(page, "[X]");
+  await retirar(page, vieja);
+  await entregar(page, "[Y]");
+  await retirar(otra, vieja);
+  expect(await quedan(otra)).toEqual(["[Y]"]);
+  await Promise.all([page.close(), otra.close()]);
+  const nueva = await abrir(context);
+  const zeta = await entregar(nueva, "[Z]");
+  await retirar(nueva, [...vieja, ...zeta]);
+  expect(await quedan(nueva)).toEqual(["[Y]"]);
+});
+
+test("una base de la versión anterior, sin «entregas», se amplía y conserva lo apartado @safari", async ({ context }) => {
+  const page = await abrir(context);
+  await sembrar(page);
+  await page.evaluate(() => new Promise((ok, no) => {
+    const peticion = indexedDB.open("finanzas-casa-cuentas", 1);
+    peticion.onupgradeneeded = () => ["apartados", "diario"].forEach((a) => peticion.result.createObjectStore(a, { keyPath: "id" }));
+    peticion.onerror = () => no(peticion.error);
+    peticion.onsuccess = () => {
+      const t = peticion.result.transaction("apartados", "readwrite");
+      const datos = { "payslips:demo": "[de B]" };
+      t.objectStore("apartados").put({ id: "previo", titular: "b", creado: "2026-12-01", comprobado: true, datos, inventario: FinanceCuentaApartada.inventario(datos), tardias: [] });
+      t.oncomplete = () => { peticion.result.close(); ok(); };
+    };
+  }));
+  await page.evaluate(() => nucleo("a").entregar([{ titular: "a", libro: "demo", generacion: "g1", cambio: "c1", clave: "projects:demo", valor: "[1]" }]));
+  await page.evaluate(() => nucleo("b").cambiar({ a: "b" }));
+  expect(await propias(page)).toEqual({ "payslips:demo": "[de B]" });
 });
