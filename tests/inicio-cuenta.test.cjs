@@ -95,3 +95,83 @@ test("CSP, fallo de descarga o HTML en vez de JS dejan todo tapado", async () =>
     assert.deepEqual(ejecutados, []);
   }
 });
+
+function prepararRenovacion() {
+  const marca = new Map(), cuentas = [];
+  let recargas = 0;
+  const caducada = JSON.stringify({ user: { id: "A" }, access_token: "antigua", expires_at: 1 });
+  const nueva = JSON.stringify({ user: { id: "A" }, access_token: "nueva", expires_at: Math.floor(Date.now() / 1000) + 3600 });
+  function pagina(texto, { a = "A", online = true, respuesta = positiva, renovar } = {}) {
+    const { ventana, datos, construir, pedidos, doc } = entorno();
+    ventana.navigator.onLine = online;
+    ventana.sessionStorage = {
+      getItem: (k) => marca.get(k) ?? null, setItem: (k, v) => marca.set(k, v), removeItem: (k) => marca.delete(k),
+    };
+    datos.set(clave, texto);
+    const validar = () => { cuentas.push("validar"); return respuesta; };
+    validar.renovar = async (id) => {
+      cuentas.push("renovar " + id);
+      if (renovar) return renovar({ ventana, datos });
+      datos.set(clave, nueva);
+      return { estadoSesion: "renovada" };
+    };
+    const control = construir({ a, validar, recargar() { recargas += 1; } });
+    return { control, datos, pedidos, doc, ventana };
+  }
+  return { pagina, nueva, caducada, marca, cuentas, recargas: () => recargas };
+}
+
+test("una sola renovación entre dos arranques concurrentes y validación obligatoria en el documento siguiente", async () => {
+  const { pagina, caducada, marca, cuentas, recargas } = prepararRenovacion();
+  const primera = pagina(caducada);
+  assert.deepEqual(await Promise.all([primera.control.iniciar(), primera.control.iniciar()]), [false, false]);
+  assert.equal(primera.doc.documentElement.hidden, true);
+  assert.deepEqual(primera.pedidos, []);
+  assert.equal(recargas(), 1);
+  assert.deepEqual([...marca.values()], ["A"]);
+  const segunda = pagina(primera.datos.get(clave));
+  assert.equal(await segunda.control.iniciar(), true);
+  assert.deepEqual(cuentas, ["renovar A", "validar"]);
+  assert.equal(marca.size, 0);
+  assert.equal(segunda.pedidos.length, 2);
+});
+
+test("no hay bucle ni se cambia de cuenta si al recargar la sesión ha cambiado o sigue caducada", async () => {
+  for (const caso of ["caducada", "otra", "rechazo", "sin-red"]) {
+    const { pagina, caducada, nueva, cuentas, recargas } = prepararRenovacion();
+    await pagina(caducada).control.iniciar();
+    const segundo = pagina(caso === "caducada" ? caducada : caso === "otra" ? sesion("B") : nueva, {
+      a: caso === "otra" ? "B" : "A", respuesta: { estadoSesion: caso === "sin-red" ? "sin-red" : "rechazada" },
+    });
+    assert.equal(await segundo.control.iniciar(), false);
+    assert.deepEqual(segundo.pedidos, []);
+    assert.equal(recargas(), 1);
+    assert.deepEqual(cuentas, ["caducada", "otra"].includes(caso) ? ["renovar A"] : ["renovar A", "validar"]);
+  }
+});
+
+test("sin red y con sesión local vencida se conserva la continuidad sin invocar la renovación", async () => {
+  const { pagina, caducada, cuentas, recargas } = prepararRenovacion();
+  const local = pagina(caducada, { online: false, respuesta: { estadoSesion: "sin-red" } });
+  assert.equal(await local.control.iniciar(), true);
+  assert.deepEqual(cuentas, ["validar"]);
+  assert.equal(recargas(), 0);
+});
+
+test("cambio de cuenta, retirada y respuesta tardía impiden la recarga", async () => {
+  for (const caso of ["otra", "retirada", "cambio", "rechazo", "fallo", "sin-cambio"]) {
+    const { pagina, nueva, caducada, marca, recargas } = prepararRenovacion();
+    const inicial = pagina(caducada, { renovar({ ventana, datos }) {
+      if (caso === "fallo") throw new Error("sin respuesta");
+      if (caso === "rechazo") return { estadoSesion: "rechazada" };
+      if (caso === "retirada") ventana.dispatchEvent(new Event("pagehide"));
+      if (caso === "cambio") ventana.dispatchEvent(Object.assign(new Event("storage"), { key: clave }));
+      if (caso !== "sin-cambio") datos.set(clave, caso === "otra" ? sesion("B") : nueva);
+      return { estadoSesion: "renovada" };
+    } });
+    assert.equal(await inicial.control.iniciar(), false);
+    assert.equal(marca.size, 0);
+    assert.equal(recargas(), 0);
+    assert.deepEqual(inicial.pedidos, []);
+  }
+});

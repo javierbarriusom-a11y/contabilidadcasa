@@ -19,7 +19,7 @@
     return lista;
   }
 
-  function crear({ ventana, proyecto, a, validar, guiones, tapar = () => {}, mostrar = () => {}, segun, espacioNuevo }) {
+  function crear({ ventana, proyecto, a, validar, guiones, tapar = () => {}, mostrar = () => {}, segun, espacioNuevo, recargar = () => ventana.location.reload() }) {
     const doc = ventana.document;
     if (documentos.has(doc)) throw new Error("El arranque requiere un documento nuevo");
     documentos.add(doc);
@@ -114,8 +114,52 @@
       if (lista) presentar();
       else carga ??= cargar().then(presentar).catch(retirar);
     }
+    const clave = `sb-${proyecto}-auth-token`;
+    const marca = `finanzas-casa-renovada-${proyecto}`;
+    function caducada(datos) {
+      return Number.isSafeInteger(datos?.expires_at) && datos.expires_at > 0 && datos.expires_at * 1000 <= Date.now();
+    }
+    // Solo se renueva en el arranque, antes de cargar cualquier formulario.
+    // Una vuelta desde segundo plano nunca recarga una vista con edición pendiente.
+    async function renovar(inicial) {
+      let cancelada = false;
+      const cancelarEspera = () => { cancelada = true; };
+      const cambio = (evento) => { if (evento.key === null || evento.key === clave) cancelarEspera(); };
+      ventana.addEventListener("pagehide", cancelarEspera);
+      ventana.addEventListener("storage", cambio);
+      try {
+        const resultado = await validar.renovar(a);
+        if (resultado?.estadoSesion !== "renovada" || retirada() || puerta.vuelveDelCorreo(ventana.location)) return;
+        const texto = ventana.localStorage.getItem(clave);
+        const nueva = JSON.parse(texto);
+        if (texto === inicial || nueva?.user?.id !== a || !Number.isSafeInteger(nueva.expires_at) ||
+            nueva.expires_at * 1000 <= Date.now() || !nueva.access_token?.trim()) return;
+        // Transferencia de un solo uso, por pestaña y proyecto. Nunca guardar
+        // tokens ni parámetros de sesión en la URL o en la marca.
+        ventana.sessionStorage.setItem(marca, a);
+        if (ventana.sessionStorage.getItem(marca) !== a || retirada() || ventana.localStorage.getItem(clave) !== texto) return;
+        retirar();
+        recargar();
+      } finally {
+        ventana.removeEventListener("pagehide", cancelarEspera);
+        ventana.removeEventListener("storage", cambio);
+      }
+      function retirada() { return cancelada || retirado || ventana.document !== doc; }
+    }
     async function arrancar() {
       try {
+        const inicial = ventana.localStorage.getItem(clave);
+        const datos = JSON.parse(inicial);
+        if (!a || datos?.user?.id !== a || puerta.vuelveDelCorreo(ventana.location)) return false;
+        const esperada = ventana.sessionStorage?.getItem(marca) ?? null;
+        if (esperada !== null) {
+          ventana.sessionStorage.removeItem(marca);
+          if (ventana.sessionStorage.getItem(marca) !== null || esperada !== a || caducada(datos) ||
+              ventana.navigator.onLine === false) return false;
+        } else if (caducada(datos) && ventana.navigator.onLine === true && typeof validar.renovar === "function") {
+          await renovar(inicial);
+          return false;
+        }
         async function comprobarCuenta() {
           let estado;
           const consultar = async () => {
@@ -130,9 +174,9 @@
           const resultado = await transicion.transitar({ ventana, proyecto, a, validar: consultar, segun, espacioNuevo });
           return resultado.pasa ? estado : null;
         }
-        const inicial = ventana.localStorage.getItem(`sb-${proyecto}-auth-token`);
         const primera = await comprobarCuenta();
-        if (!primera || retirado || ventana.localStorage.getItem(`sb-${proyecto}-auth-token`) !== inicial) return false;
+        if (!primera || retirado || ventana.localStorage.getItem(clave) !== inicial) return false;
+        if (esperada !== null && (primera.estadoSesion !== "validada" || primera.usuarioValidado !== a)) return false;
         let consumir = true;
         control = puerta.vigilar({ ventana, proyecto, titular: a, tapar: ocultar, mostrar: abrir,
           validar: async () => {
