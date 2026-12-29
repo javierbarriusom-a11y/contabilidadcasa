@@ -135,6 +135,16 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se movieron igual, sin resumir, a
 [`docs/historial/PROJECT_STATE_2026-11-27.md`](docs/historial/PROJECT_STATE_2026-11-27.md) el 23 de diciembre de 2026.
 
+## Cierre de sesión — 29 de diciembre de 2026 · P0 de cuentas: la app entera detrás de la puerta, sin publicar
+
+- **Nada publicado.** `main` sigue en `898eb99a`. Trabajo en #994 (borrador), a partir de `codex/p0-inicio-integrado` (`355b74f4`). [Traspaso a Codex](docs/P0_TRASPASO_2026-12-29.md).
+- **Construido:** página de cambio de cuenta con las seis pantallas aprobadas, puerta del simulador de deuda, justificantes y descargas por cuenta, y un sitio de prueba con todo conectado que ningún flujo publica.
+- **Corregido:** ocho fallos de la puerta. El último, que dos pestañas se expulsaran una a otra, solo se veía con la app completa.
+- **Comprobado en local:** 8.123 pruebas unitarias y ESLint sin errores; en Chromium, 9 recorridos con la app entera, 20 de la página y el simulador y 24 del arranque. **Sin comprobar:** iPhone y nube reales.
+- **QA1 explicado:** enviar el alta de contrato antes de que cargue la pantalla lo pierde sin avisar (8 de 8 con la descarga retrasada). Arreglo comprobado, sin aplicar.
+- **Encontrado:** «Salir» cierra la sesión en todos los dispositivos de la cuenta. Dos bloqueos en #992 (G2-c).
+- **Aprendido:** simular que el servidor cae no equivale a cortar la red. Con la red cortada faltaba un fichero en la caché y la app no abría.
+
 ## Cierre de sesión — 27 de diciembre de 2026 · guardado: restaurar, avisos y dos versiones
 
 - **#968 (G2-a), #969 (G4) y #970 (G5) publicadas**, con dictamen favorable de Codex, CI en verde y textos aprobados por el propietario. Comprobadas en la web con datos ficticios: 135, 99 y 101 recorridos, sin fallos.

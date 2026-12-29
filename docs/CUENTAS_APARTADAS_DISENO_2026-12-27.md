@@ -141,3 +141,11 @@ Una sesión válida permite restituir el permiso. Si la sesión se rechaza o se 
 Sin conexión acreditada localmente por el adaptador se puede continuar sin escritura. Se exige la sesión guardada de la última titular y que no haya rechazo, consulta pendiente ni cambio a medias. Si la conexión se pierde durante la consulta solo puede restituirse el permiso previo. Un error indeterminado no permite el acceso.
 
 Todas las validaciones deberán pasar por el coordinador. Esta prueba sigue aislada. No acredita la integración con la aplicación publicada. Seguir con una sola cuenta por perfil.
+
+### Conexión completa en un sitio de prueba · 29/12/2026
+
+El contrato vigente de la puerta y lo que falta para conectarla están en el [traspaso](P0_TRASPASO_2026-12-29.md). Cambios respecto a lo escrito arriba:
+
+- Un 5xx, un 429 o un acceso caducado no son un rechazo: dejan el permiso sin red como estaba.
+- `?` es provisional. Otra pestaña espera a que se resuelva; solo se retira si la cuenta cambia o el servidor rechaza la sesión.
+- Renovar la credencial de la misma titular no cierra las demás pestañas.
