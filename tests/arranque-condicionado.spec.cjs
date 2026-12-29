@@ -213,3 +213,44 @@ test("alternar A → B → A → B conserva cada libro y revoca el turno inicial
     expect(await page.evaluate(() => window.control.permite(window.turnoInicial))).toBe(false);
   }
 });
+
+test("justificantes · cambio de cuenta durante una lectura y un guardado pendientes @safari", async ({ page, context }) => {
+  await prepararVigilancia(page);
+  await page.addScriptTag({ path: require("node:path").join(__dirname, "..", "p2-private-store.js") });
+  await page.evaluate(async () => {
+    const almacen = window.P2PrivateStore;
+    const espera = new Promise((resolver) => { window.continuar = resolver; });
+    let iniciar;
+    const lecturaIniciada = new Promise((resolver) => { iniciar = resolver; });
+    const acceso = window.control.justificantes(window.turno, () => "demo", {
+      async get(clave) {
+        const registro = await almacen.get(clave);
+        if (!registro) throw new Error("Falta el justificante inicial");
+        iniciar();
+        await espera;
+        return registro;
+      },
+      put: (...args) => almacen.put(...args),
+    });
+    const inicial = new File(["original"], "prueba.txt");
+    const tardio = new File(["nuevo"], "prueba.txt");
+    tardio.arrayBuffer = async () => { await espera; return new TextEncoder().encode("nuevo").buffer; };
+    await acceso.guardar("id", inicial);
+    window.operaciones = Promise.allSettled([acceso.leer("id"), acceso.guardar("id", tardio)]);
+    await lecturaIniciada;
+  });
+  const otra = await context.newPage();
+  await otra.goto("/prueba-cuenta.html");
+  await otra.evaluate(() => localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "B" } })));
+  await expect(page.locator("main")).toBeHidden();
+  const resultado = await page.evaluate(async () => {
+    window.continuar();
+    const estados = (await window.operaciones).map((r) => r.reason?.message);
+    const original = await window.P2PrivateStore.get(["justificante-v1", "A", "demo", "id"]);
+    const ajeno = await window.P2PrivateStore.get(["justificante-v1", "B", "demo", "id"]);
+    return { estados, texto: new TextDecoder().decode(original.bytes), ajeno };
+  });
+  expect(resultado).toEqual({
+    estados: Array(2).fill("Acceso al justificante bloqueado."), texto: "original", ajeno: null,
+  });
+});
