@@ -1399,6 +1399,7 @@ function deudaContratosRowHtml(contract) {
           <input type="text" maxlength="40" placeholder="Tipo" data-deuda-contrato-id="${id}" data-deuda-contrato-field="type" value="${escapeHtml(contract.type)}" aria-label="Tipo de contrato de ${entityLabel}" />
           <input type="text" maxlength="60" placeholder="Número" data-deuda-contrato-id="${id}" data-deuda-contrato-field="number" value="${escapeHtml(contract.number || "")}" aria-label="Número de contrato de ${entityLabel}" />
         </span>
+        ${contract.reunified ? `<a href="#deuda-ruta" aria-label="Ver Plan reunificado de ${entityLabel}">Ver Plan reunificado</a>` : ""}
       </td>
       <td><input type="number" min="0" step="0.01" inputmode="decimal" data-deuda-contrato-id="${id}" data-deuda-contrato-field="initialPrincipal" value="${round2(contract.initialPrincipal)}" placeholder="sin dato" aria-label="Capital inicial de ${entityLabel}" /></td>
       <td><input type="number" min="0" step="0.01" inputmode="decimal" data-deuda-contrato-id="${id}" data-deuda-contrato-field="currentPrincipal" value="${round2(contract.currentPrincipal)}" aria-label="Capital pendiente de ${entityLabel}" /></td>

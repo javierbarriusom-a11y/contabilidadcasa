@@ -560,6 +560,10 @@
     {
       "version": "20261230marea",
       "sha256": "5d09681b458447cbb2f0dda83b7a3e39ec7f060f82450450bfe3a825e58bc52c"
+    },
+    {
+      "version": "20261230m0b",
+      "sha256": "eac34b952966fc30f2e3e90869ade0b24e8504f030d59bf0569c3e303d11d96e"
     }
   ]
 }
