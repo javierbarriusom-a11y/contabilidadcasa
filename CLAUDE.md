@@ -1,10 +1,12 @@
 # Instrucciones del proyecto
 
+> **Orden vigente y relevo temporal** · Prevalece el [acuerdo del 28/12/2026](docs/rediseno/MAREA_M0_M2.md#orden-y-relevo) sobre la planificación y el reparto anteriores.
+
 ## Dirección permanente del proyecto
 
 Aplicar el [reparto de los dos equipos](docs/REPARTO_EQUIPOS.md). Codex dirige producto, arquitectura, roadmap, prioridades y UX/UI, y revisa y valida técnicamente cada entrega. Claude Code asume toda la programación, las pruebas, las correcciones y la publicación. El propietario toma las decisiones estratégicas. Leer el [roadmap](docs/ROADMAP_CONTROL.md), comprobar #854 y las PR abiertas y coordinar las dependencias en GitHub. La autorización de publicación de Excel termina en el bloque 7. Las entregas visuales posteriores requieren aprobación del propietario. Priorizar la experiencia móvil.
 
-En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. La prioridad es el control accionable de cuentas y previsión compartido por toda la app.
+En cada conversación nueva revisar críticamente lo existente y proponer diez funcionalidades o mejoras sustanciales contrastadas con el código y el backlog. Documentar problema, recorrido, estados, accesibilidad, dependencia, prioridad y criterio de aceptación. Mantener todos los pendientes con su procedencia. Consultar discrepancias y recortes. Las propuestas se registran sin numeración N nueva hasta resolver A1–A4 y B1–B10. El control de cuentas y previsión sigue siendo transversal.
 
 ## Lectura de arranque
 
@@ -118,7 +120,7 @@ Decisión del usuario del **8 de diciembre de 2026** (D-N80), para que no tenga 
   limitaba a puntos de la lista o recortes). Proponer no es construir: mientras rija una congelación, van a su lista de «después» y **no se construye
   ninguna sin el «sí» del hogar** (la regla E1 sigue).
 - Ser crítico también con las propias propuestas y con lo que pida el usuario: no darle la razón sin más.
-- **Actualización del propietario, 18/12/2026.** La frecuencia vuelve a ser cada conversación nueva. Seguir «Desarrollo en paralelo» de docs/COORDINACION_IA.md y consultar #854. Continuar las funcionalidades autorizadas sin esperar al rediseño. Hasta recibir A1–A4 y B1–B10 guardar las propuestas por fecha y título, sin asignar N186 ni números posteriores.
+- **Actualización del propietario, 18/12/2026.** La frecuencia vuelve a ser cada conversación nueva. Seguir «Desarrollo en paralelo» de docs/COORDINACION_IA.md y consultar #854. Registrar las propuestas y diferir su desarrollo según el orden vigente. Hasta recibir A1–A4 y B1–B10 guardar las propuestas por fecha y título, sin asignar N186 ni números posteriores.
 - **El backlog de lo no construido es `docs/BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md`** (N25-N117 con su estado; desde el 9/12). Se revisa al empezar y se
   actualiza al cerrar: una propuesta no se pierde por haberse archivado el documento donde nació. Las diez nuevas se añaden a él el mismo día.
 

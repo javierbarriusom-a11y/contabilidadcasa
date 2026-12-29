@@ -1,6 +1,8 @@
 # Finanzas Casa · Estado App 2027
 
-**Referencia de producto para Codex y Claude Code desde el 28 de diciembre de 2026.** La prioridad es cerrar la V1. Se han verificado **9 de 16 objetivos**. Quedan siete. El aislamiento de cuentas sigue abierto. Hasta comprobarlo, usar una sola cuenta por perfil de navegador.
+> **Orden vigente y relevo temporal** · Prevalece el [acuerdo del 28/12/2026](rediseno/MAREA_M0_M2.md#orden-y-relevo) sobre la planificación y el reparto anteriores.
+
+**Referencia de producto para Codex y Claude Code desde el 28 de diciembre de 2026.** La V1 conserva sus 16 objetivos. Se han verificado **9 de 16 objetivos**. Quedan siete. El aislamiento de cuentas sigue abierto. Hasta comprobarlo, usar una sola cuenta por perfil de navegador.
 
 [Lista de aceptación V1](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/975) · [Relevos y reservas](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854) · [Estado operativo](ESTADO_VIVO.md) · [Coordinación](COORDINACION_IA.md) · [Roadmap técnico](ROADMAP_CONTROL.md) · [Índice de propuestas](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md)
 

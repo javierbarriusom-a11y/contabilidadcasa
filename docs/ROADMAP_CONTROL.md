@@ -1,5 +1,7 @@
 # Dirección de producto y arquitectura · Finanzas Casa
 
+> **Orden vigente y relevo temporal** · Prevalece el [acuerdo del 28/12/2026](rediseno/MAREA_M0_M2.md#orden-y-relevo) sobre la planificación y el reparto anteriores.
+
 Según el [reparto vigente](REPARTO_EQUIPOS.md), Codex dirige producto, arquitectura, prioridades, diseño y validación técnica. Claude Code programa, prueba, corrige y publica. La autorización de publicación de Excel termina en el bloque 7. Las entregas visuales posteriores requieren aprobación del propietario. Se conserva el [inventario completo](BACKLOG_NUEVAS_FUNCIONES_PENDIENTES.md). Véase [Control · Como en Excel](rediseno/EXCEL_UX.md).
 
 ## Dos vías simultáneas

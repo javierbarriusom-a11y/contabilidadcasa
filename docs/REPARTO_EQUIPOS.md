@@ -1,5 +1,7 @@
 # Finanzas Casa · dos equipos multidisciplinares
 
+> **Orden vigente y relevo temporal** · Prevalece el [acuerdo del 28/12/2026](rediseno/MAREA_M0_M2.md#orden-y-relevo) sobre la planificación y el reparto anteriores.
+
 Acuerdo del propietario registrado en [#854](https://github.com/javierbarriusom-a11y/contabilidadcasa/issues/854#issuecomment-7935137072). Sustituye el reparto temporal durante la indisponibilidad de Claude Code.
 
 | Responsabilidad | Responsable |
