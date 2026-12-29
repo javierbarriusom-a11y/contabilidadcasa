@@ -67,6 +67,7 @@ test("historial recortado, alterado o foto sin vínculo no pasan", () => {
     (f) => { f.monthClosures[0].actuals.expense = {}; },
     (f) => { f[foto].closedAt = "otra"; },
     (f) => { f[foto].total = 900; },
+    (f) => { f[foto] = null; },
     (f) => { f.monthClosures = []; f[foto] = null; },
   ]) {
     const l = structuredClone(b);

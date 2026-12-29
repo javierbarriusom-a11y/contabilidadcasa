@@ -50,21 +50,29 @@
       if (!texto(op.id) || ids.has(op.id) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(op.monthKey)) return false;
       ids.add(op.id);
       const anterior = ultimas.get(op.monthKey);
+      // loadRemoteStateOnce recupera estos cierres sin los dos campos de
+      // operación. Conservar la fila original, sin simular una firma nueva.
+      const recuperado = op.status === "closed" && op.schemaId === "finance-month-close-v1" &&
+        !Object.hasOwn(op, "operation") && !Object.hasOwn(op, "occurredAt") &&
+        Object.hasOwn(op, "snapshotId") && texto(op.reason);
       if (op.status === "closed") {
-        if (anterior?.status === "closed" || op.operation !== "month-close" ||
+        if (anterior?.status === "closed" || (!recuperado && op.operation !== "month-close") ||
           !mapa(op.actuals?.income) || !mapa(op.actuals?.expense) || !texto(op.closedAt)) return false;
         if (!referencia || op.monthKey >= referencia.monthKey) referencia = op;
       } else if (op.status !== "reopened" || op.operation !== "month-reopen" || !texto(op.reason) ||
           anterior?.status !== "closed" || op.previousOperationId !== anterior.id || !texto(op.reopenedAt)) return false;
-      const fecha = op.closedAt || op.reopenedAt;
-      if (!Number.isFinite(Date.parse(fecha)) || op.occurredAt !== fecha || (anterior && fecha <= anterior.occurredAt)) return false;
+      const fecha = op.status === "closed" ? op.closedAt : op.reopenedAt;
+      if (!Number.isFinite(Date.parse(fecha)) || (!recuperado && op.occurredAt !== fecha) ||
+          (anterior && Date.parse(fecha) <= Date.parse(anterior.occurredAt ?? anterior.closedAt))) return false;
       ultimas.set(op.monthKey, op);
     }
     // La reapertura no borra el registro histórico local. El cierre tardío
     // de un mes anterior tampoco sustituye la foto más reciente.
     const foto = ficha[claveFoto];
-    return referencia ? foto?.monthKey === referencia.monthKey && foto.closedAt === referencia.closedAt &&
-      Number.isFinite(foto.total) && foto.total >= 0 : foto === null;
+    // null confirma ausencia en este dispositivo. undefined sigue siendo un error.
+    if (foto === null) return true;
+    return !!referencia && foto?.monthKey === referencia.monthKey && foto.closedAt === referencia.closedAt &&
+      Number.isFinite(foto.total) && foto.total >= 0;
   }
 
   function resolver(entrada) {
@@ -79,6 +87,7 @@
           !mapa(ficha.incomeActuals) || !mapa(ficha.expenseActuals) || !comprobarContratos(ficha)) return bloqueo("contratos");
         if (!historial(ficha) || !base.monthClosures.every((op, i) => iguales(op, ficha.monthClosures[i]))) return bloqueo("historial");
         const previa = base[claveFoto], foto = ficha[claveFoto];
+        if (previa && !foto) return bloqueo("foto");
         if (previa && previa.monthKey === foto?.monthKey && previa.closedAt === foto.closedAt &&
             !iguales(previa, foto)) return bloqueo("foto");
       }
