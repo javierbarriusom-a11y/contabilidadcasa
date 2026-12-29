@@ -300,3 +300,52 @@ test("transición · si cambia la sesión durante la validación, no mueve el li
   expect(await otra.evaluate(async () => (await window.entrar("A")).pasa)).toBe(true);
   expect(await foto()).toEqual(["A", "solo A", null]);
 });
+
+test("sesión · el SDK consulta la cuenta sin renovar ni confiar en fallos del servidor @safari", async ({ page, context }) => {
+  await prepararVigilancia(page);
+  let estado = 200, usuario = "A";
+  const consultas = [];
+  await context.route("https://zz.supabase.co/**", async (ruta) => {
+    const peticion = ruta.request();
+    consultas.push([peticion.method(), new URL(peticion.url()).pathname, peticion.headers().authorization]);
+    await ruta.fulfill({ status: estado, headers: { "access-control-allow-origin": "*" },
+      json: estado === 200 ? { id: usuario } : { message: "Prueba" } });
+  });
+  for (const archivo of ["vendor/supabase-js-2.117.2.umd.js", "validar-cuenta.js", "cuenta-apartada.js", "transicion-cuenta.js"]) {
+    await page.addScriptTag({ path: require("node:path").join(__dirname, "..", archivo) });
+  }
+  await page.evaluate(() => {
+    window.SUPABASE_CONFIG = { url: "https://zz.supabase.co", anonKey: "prueba" };
+    window.validar = window.FinanceValidarCuenta.crear("zz");
+    window.ficticia = JSON.stringify({ user: { id: "A" }, access_token: "ficticio", refresh_token: "sin-uso" });
+    localStorage.setItem("sb-zz-auth-token", window.ficticia);
+  });
+  const validar = () => page.evaluate(() => window.validar());
+  expect(await validar()).toEqual({ estadoSesion: "validada", usuarioValidado: "A" });
+  usuario = "B";
+  expect(await validar()).toEqual({ estadoSesion: "rechazada" });
+  for (estado of [401, 403, 429, 503]) {
+    expect(await validar()).toEqual({ estadoSesion: estado < 429 ? "rechazada" : "sin-validar" });
+  }
+  await context.setOffline(true);
+  expect(await validar()).toEqual({ estadoSesion: "sin-red" });
+  const entrar = () => page.evaluate(async () => (await window.FinanceTransicionCuenta.transitar({
+    ventana: window, proyecto: "zz", a: "A", validar: window.validar,
+  })).pasa);
+  await context.setOffline(false);
+  usuario = "A";
+  estado = 200;
+  expect(await entrar()).toBe(true);
+  await context.setOffline(true);
+  expect(await entrar()).toBe(true);
+  await context.setOffline(false);
+  estado = 401;
+  expect(await entrar()).toBe(false);
+  await context.setOffline(true);
+  expect(await entrar()).toBe(false);
+  await context.setOffline(false);
+  estado = 200;
+  expect(await entrar()).toBe(true);
+  expect(consultas).toEqual(Array(9).fill(["GET", "/auth/v1/user", "Bearer ficticio"]));
+  expect(await page.evaluate(() => localStorage.getItem("sb-zz-auth-token") === window.ficticia)).toBe(true);
+});
