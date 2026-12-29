@@ -171,7 +171,7 @@ test("caducada y sin cobertura real abre; rechazada o averiada avisa una vez de 
 
 test("al volver con el acceso caducado renueva sin recargar y conserva la página; si lo rechazan, avisa", async () => {
   for (const estadoSesion of ["renovada", "rechazada"]) {
-    const { pagina, caducada, nueva, recargas, pedidos } = prepararRenovacion();
+    const { pagina, caducada, nueva, recargas } = prepararRenovacion();
     const avisos = [];
     const { control, ventana, datos, doc } = pagina(nueva, { bloquear: (que) => avisos.push(que.motivo),
       renovar: () => { if (estadoSesion === "renovada") datos.set(clave, nueva); return { estadoSesion }; } });

@@ -19,7 +19,7 @@
     return lista;
   }
 
-  function crear({ ventana, proyecto, a, validar, guiones, tapar = () => {}, mostrar = () => {}, segun, espacioNuevo, recargar = () => ventana.location.reload(), bloquear = () => {}, espera = 3000 }) {
+  function crear({ ventana, proyecto, a, validar, guiones, tapar = () => {}, mostrar = () => {}, segun, espacioNuevo, recargar = () => ventana.location.reload(), bloquear = () => {}, espera = 3000, montar = null }) {
     const doc = ventana.document;
     if (documentos.has(doc)) throw new Error("El arranque requiere un documento nuevo");
     documentos.add(doc);
@@ -39,7 +39,8 @@
       tapar();
     }
     ocultar();
-    const fuentes = rutas(guiones);
+    // `montar`: otra forma de poner la página (el simulador de deuda pone su cuerpo entero).
+    const fuentes = montar ? [] : rutas(guiones);
     function retirar() {
       if (retirado) return;
       retirado = true;
@@ -53,6 +54,12 @@
       if (!vigente()) throw new Error("Turno caducado");
     }
     async function cargar() {
+      if (montar) {
+        await montar(comprobar);
+        comprobar();
+        lista = true;
+        return;
+      }
       // Descargar primero el conjunto completo. Un script con src pendiente
       // se ejecutaría antes de poder comprobar la sesión en su evento load.
       const textos = [];
@@ -226,7 +233,13 @@
       arranque ??= arrancar().then((pasa) => { if (!pasa && !permite()) avisarBloqueo(); return pasa; });
       return arranque.then(permite);
     }
-    return { iniciar, permite, retirar };
+    /** Para `salidas-cuenta.js`: siempre con el turno de ahora, que cambia cada vez que se vuelve a la pestaña. */
+    const justificantes = (libroActual, almacen) => {
+      if (!control) throw new Error("Acceso al justificante bloqueado.");
+      return control.justificantes(turno, libroActual, almacen);
+    };
+    const sigueSiendoSuya = () => !retirado && control?.sigueSiendoSuya() === true;
+    return { iniciar, permite, retirar, justificantes, sigueSiendoSuya };
   }
   return { crear };
 });

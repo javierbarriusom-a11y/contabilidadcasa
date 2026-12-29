@@ -63,13 +63,14 @@ test("arranque · la construcción todavía no lo usa", () => {
   assert.ok(!fs.readFileSync(path.join(__dirname, "..", "tools", "build-public-site.mjs"), "utf8").includes("arranque-condicionado"));
 });
 
-test("deuda · se entrega el cuerpo completo solo con autorización expresa", async () => {
+test("deuda · el cuerpo viaja entero como texto y nada de la página se ejecuta por sí solo", async () => {
   const { condicionarDeuda } = await cargar();
   const fuente = fs.readFileSync(path.join(__dirname, "..", "debt-roadmap.html"), "utf8");
   const html = condicionarDeuda(fuente);
-  assert.deepEqual(escrito(html, {}), []);
-  assert.deepEqual(escrito(html, { FinancePuertaCuenta: { abierta: "true" } }), []);
-  assert.deepEqual(escrito(html, { FinancePuertaCuenta: { abierta: true } }), [fuente.split("<body>")[1].split("</body>")[0]]);
+  const etiquetas = [...html.matchAll(/<script\b[^>]*>/g)].map(([una]) => una);
+  assert.deepEqual(etiquetas, ['<script type="application/json" id="cuerpoRetenido">', '<script src="puerta-deuda.js">']);
+  assert.equal(JSON.parse(html.split('id="cuerpoRetenido">')[1].split("</script>")[0]), fuente.split("<body>")[1].split("</body>")[0]);
+  assert.equal(html.split("<body>")[0], fuente.split("<body>")[0]);
   assert.throws(() => condicionarDeuda(fuente.replace("</head>", "<script>1</script></head>")));
   assert.throws(() => condicionarDeuda(fuente.replace("<body>", "<body hidden>")));
 });

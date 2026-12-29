@@ -38,7 +38,8 @@ export function condicionar(html, { puerta = PUERTA, enLinea }) {
 }
 
 // El simulador clásico tiene manejadores en el HTML y lee el almacenamiento al
-// ejecutar su bloque final. Se retiene el cuerpo entero, también dentro del iframe.
+// ejecutar su bloque final. Se retiene el cuerpo entero como texto: solo lo pone
+// puerta-deuda.js, dentro de la app con su permiso o abierto solo tras validar la cuenta.
 export function condicionarDeuda(html) {
   const marca = '<meta charset="utf-8">';
   const partes = html.split("<body>");
@@ -47,8 +48,6 @@ export function condicionarDeuda(html) {
       partes[1].split("</body>").length !== 2 || !/<\/body>\s*<\/html>\s*$/i.test(partes[1])) {
     throw new Error("Estructura inesperada del simulador de deuda");
   }
-  const cuerpo = partes[1].split("</body>")[0];
-  const texto = JSON.stringify(cuerpo).replaceAll("<", "\\u003c");
-  return partes[0].replace(marca, marca + PUERTA) +
-    `<body><script>if(${DECIDE})document.write(${texto})</script></body></html>`;
+  const texto = JSON.stringify(partes[1].split("</body>")[0]).replaceAll("<", "\\u003c");
+  return `${partes[0]}<body><script type="application/json" id="cuerpoRetenido">${texto}</script><script src="puerta-deuda.js"></script></body></html>`;
 }

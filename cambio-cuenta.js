@@ -52,7 +52,8 @@
     });
     // Un enlace del correo ya ha confirmado la cuenta en el servidor. No se entra con él: se quita de la dirección y se pide la contraseña.
     if (puerta.vuelveDelCorreo(ventana.location)) ventana.history.replaceState(null, "", ventana.location.pathname);
-    const destino = `./${ventana.location.hash}`;
+    // Solo se vuelve a la app o al simulador de deuda abierto solo. Nunca a una dirección que venga escrita.
+    const destino = `${new URLSearchParams(ventana.location.search).get("a") === "deuda" ? "debt-roadmap.html" : "./"}${ventana.location.hash}`;
     let ronda = 0, espacioNuevo = false, ocupada = false;
 
     function ver(cual) {

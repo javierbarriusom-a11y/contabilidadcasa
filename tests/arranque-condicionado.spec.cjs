@@ -54,28 +54,6 @@ test("puerta abierta: los mismos guiones, en el mismo orden y una vez, y la app 
   await expect(page.locator("#startupRecoveryDialog")).toHaveCount(1);
 });
 
-for (const permite of [false, true]) test(`deuda directa · puerta ${permite ? "abierta" : "denegada"} @safari`, async ({ page }) => {
-  const { condicionarDeuda } = await import("../tools/arranque-condicionado.mjs");
-  const { pedidos, errores } = await servir(page, permite ? SI : PUERTAS.denegada);
-  await page.route("**/debt-roadmap.html", async (ruta) => {
-    const respuesta = await ruta.fetch();
-    await ruta.fulfill({ response: respuesta, body: condicionarDeuda(await respuesta.text()) });
-  });
-  await page.goto("/debt-roadmap.html");
-  const uso = await page.evaluate(() => window.__uso);
-  if (permite) {
-    expect(pedidos).toContain("/legacy-debt-roadmap-engine.js");
-    expect(uso).toContain("getItem planDeudaV5SinEntidad C");
-    expect(await page.evaluate(() => typeof saveState)).toBe("function");
-  } else {
-    expect(pedidos).toEqual(["/puerta-cuenta.js"]);
-    expect(uso).toEqual([]);
-    expect(await page.evaluate(() => typeof saveState)).toBe("undefined");
-    await expect(page.locator("body :is(button,input,select)")).toHaveCount(0);
-  }
-  expect(errores).toEqual([]);
-});
-
 // Documento aislado, sin sesión real ni scripts de negocio. El segundo documento
 // comparte el origen y provoca eventos storage reales en el primero.
 async function prepararVigilancia(page) {

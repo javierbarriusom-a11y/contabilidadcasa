@@ -1,0 +1,94 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { justificantes, descargas } = require("../salidas-cuenta.js");
+const { vigilar } = require("../puerta-cuenta.js");
+const CLAVE = "sb-zz-auth-token";
+
+/** La puerta real sobre un almacén en memoria con la interfaz de P2PrivateStore. */
+async function entorno({ titular = "A", archivos = new Map(), claveNube = null } = {}) {
+  const datos = new Map([[CLAVE, JSON.stringify({ user: { id: titular } })], ["dueno-del-dispositivo", titular]]);
+  const ventana = new EventTarget();
+  ventana.document = new EventTarget();
+  ventana.localStorage = { getItem: (k) => datos.get(k) ?? null };
+  let turno;
+  const control = vigilar({ ventana, proyecto: "zz", titular, validar: () => ({ estadoSesion: "validada", usuarioValidado: titular }), tapar() {}, mostrar(t) { turno = t; } });
+  await control.comprobar();
+  const inicio = { justificantes: (libro, almacen) => control.justificantes(turno, libro, almacen), sigueSiendoSuya: control.sigueSiendoSuya };
+  const almacen = {
+    put: async (k, v) => { archivos.set(JSON.stringify(k), v); }, get: async (k) => archivos.get(JSON.stringify(k)) ?? null, remove: async (k) => { archivos.delete(JSON.stringify(k)); },
+    requestSessionKey: async () => claveNube, encrypt: async (f) => ["cifrado", await f.text()], decrypt: async ([, texto]) => new Blob([texto]),
+  };
+  const subidos = new Map();
+  const nube = { uploadPrivateAttachment: async (id, que) => { subidos.set(`${titular}/${id}`, que); return `${titular}/${id}`; }, downloadPrivateAttachment: async (ruta) => subidos.get(ruta) };
+  const libro = { nombre: "demo" };
+  return { archivos, datos, nube, subidos, libro, inicio, almacen, control, suyos: justificantes({ almacen, inicio, libro: () => libro.nombre, nube: () => nube }) };
+}
+const ticket = (texto) => new File([texto], "ticket.txt", { type: "text/plain" });
+
+test("mismo identificador en dos cuentas y dos libros: cada cual ve solo el suyo", async () => {
+  const archivos = new Map();
+  const a = await entorno({ archivos }), b = await entorno({ titular: "B", archivos });
+  assert.deepEqual(Object.keys(await a.suyos.saveAttachment("t1", ticket("de A"))), ["storage", "mimeType", "createdAt"]);
+  assert.equal(await b.suyos.get("t1"), null);
+  assert.equal(await b.suyos.getOrDecrypt({ inboxItemId: "t1", storage: "local" }), null);
+  await b.suyos.remove("t1");
+  assert.equal(await (await a.suyos.getOrDecrypt({ inboxItemId: "t1", storage: "local" })).text(), "de A");
+  a.libro.nombre = "otro";
+  assert.equal(await a.suyos.get("t1"), null);
+});
+
+test("un archivo de antes de separar las cuentas ni se enseña ni se borra, y se puede saber que está", async () => {
+  const { suyos, archivos } = await entorno({ archivos: new Map([['"t1"', new Blob(["antiguo"])]]) });
+  assert.equal(await suyos.get("t1"), null);
+  assert.equal(await suyos.sinTitular("t1"), true);
+  assert.equal(await suyos.sinTitular("no-existe"), false);
+  await suyos.remove("t1");
+  assert.equal(archivos.size, 1);
+});
+
+test("con clave se cifra y se sube; si la subida falla, queda en el dispositivo", async () => {
+  const { suyos, nube, subidos, archivos } = await entorno({ claveNube: "doce-letras-o-mas" });
+  const enlace = await suyos.saveAttachment("t1", ticket("nube"));
+  assert.equal(enlace.remotePath, "A/t1");
+  assert.equal(archivos.size, 0);
+  assert.equal(await (await suyos.getOrDecrypt({ inboxItemId: "t1", ...enlace })).text(), "nube");
+  nube.uploadPrivateAttachment = async () => { throw new Error("sin red"); };
+  assert.equal((await suyos.saveAttachment("t2", ticket("aquí"))).storage, "local");
+  assert.equal(subidos.size, 1);
+});
+
+test("si entra otra cuenta mientras se sube, se descarga o se pide la clave, no se entrega ni se guarda nada", async () => {
+  for (const momento of ["requestSessionKey", "encrypt", "uploadPrivateAttachment", "downloadPrivateAttachment"]) {
+    const e = await entorno({ claveNube: "doce-letras-o-mas" });
+    e.subidos.set("A/t1", ["cifrado", "de A"]);
+    const donde = momento.endsWith("Attachment") ? e.nube : e.almacen, original = donde[momento];
+    donde[momento] = async (...args) => { const que = await original(...args); e.datos.set(CLAVE, JSON.stringify({ user: { id: "B" } })); if (momento.startsWith("upload")) throw new Error("cortada"); return que; };
+    const suyos = justificantes({ almacen: e.almacen, inicio: e.inicio, libro: () => "demo", nube: () => e.nube });
+    await assert.rejects(momento.startsWith("download") ? suyos.getOrDecrypt({ inboxItemId: "t1", storage: "cloud", remotePath: "A/t1" }) : suyos.saveAttachment("t1", ticket("x")), /bloqueado/, momento);
+    assert.equal(e.archivos.size, 0);
+  }
+});
+
+test("descargas: al cambiar la cuenta se retiran las abiertas y no se crea ninguna", async () => {
+  const { inicio, datos } = await entorno(), vivas = new Set();
+  let n = 0;
+  const ventana = { URL: { createObjectURL: () => { const u = `blob:${n += 1}`; vivas.add(u); return u; }, revokeObjectURL: (u) => vivas.delete(u) } };
+  const retirar = descargas({ ventana, inicio });
+  ventana.URL.revokeObjectURL(ventana.URL.createObjectURL({}));
+  ventana.URL.createObjectURL({});
+  assert.equal(vivas.size, 1);
+  datos.set("dueno-del-dispositivo", "B");
+  assert.throws(() => ventana.URL.createObjectURL({}), /ha cambiado/);
+  retirar();
+  assert.equal(vivas.size, 0);
+});
+
+test("la interfaz es la de P2PrivateStore: nadie que lo use se queda sin una función", () => {
+  const ventana = {};
+  new Function("globalThis", fs.readFileSync(path.join(__dirname, "..", "p2-private-store.js"), "utf8"))(ventana);
+  const nuevo = justificantes({ almacen: ventana.P2PrivateStore, inicio: {}, libro: () => "", nube: () => ({}) });
+  assert.deepEqual(Object.keys(ventana.P2PrivateStore).filter((k) => typeof nuevo[k] !== "function"), []);
+});

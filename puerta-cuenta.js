@@ -196,7 +196,9 @@
         quitar: (id) => operar("remove", id),
       };
     }
-    return { comprobar, permite, retirar, justificantes };
+    /** ¿Sigue siendo de la misma titular? A diferencia de `permite`, no mira si la pestaña está a la vista. */
+    const sigueSiendoSuya = () => !retirada && coincide();
+    return { comprobar, permite, retirar, justificantes, sigueSiendoSuya };
   }
 
   return { vigilar, REVALIDAR, CONTINUIDAD, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO, decidir, usuarioGuardado, vuelveDelCorreo };
