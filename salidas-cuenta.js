@@ -17,7 +17,19 @@
     const put = async (id, fichero) => suyo().guardar(id, fichero);
     const get = async (id) => suyo().leer(id);
     /** Hay un archivo de antes de separar las cuentas: no consta de quién es. No se enseña, no se asigna y no se borra. */
-    const sinTitular = async (id) => (await get(id)) === null && (await almacen.get(id)) !== null;
+    async function sinTitular(id) {
+      const origen = libro();
+      function verificar() {
+        bloqueado();
+        if (libro() !== origen) throw new Error("Acceso al justificante bloqueado.");
+      }
+      const local = await get(id);
+      verificar();
+      if (local !== null) return false;
+      const existe = (await almacen.get(id)) !== null;
+      verificar();
+      return existe;
+    }
     async function saveAttachment(id, file) {
       const clave = await almacen.requestSessionKey();
       bloqueado();

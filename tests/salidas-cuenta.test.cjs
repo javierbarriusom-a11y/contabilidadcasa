@@ -92,3 +92,17 @@ test("la interfaz es la de P2PrivateStore: nadie que lo use se queda sin una fun
   const nuevo = justificantes({ almacen: ventana.P2PrivateStore, inicio: {}, libro: () => "", nube: () => ({}) });
   assert.deepEqual(Object.keys(ventana.P2PrivateStore).filter((k) => typeof nuevo[k] !== "function"), []);
 });
+
+test("la consulta de un archivo antiguo no revela su existencia tras cambiar de libro o cuenta", async () => {
+  for (const cambio of ["libro", "cuenta"]) {
+    const { almacen, suyos, datos, libro } = await entorno();
+    const leer = almacen.get;
+    almacen.get = async id => {
+      if (Array.isArray(id)) return leer(id);
+      if (cambio === "libro") libro.nombre = "otro";
+      else datos.set(CLAVE, JSON.stringify({ user: { id: "B" } }));
+      return new Blob(["antiguo"]);
+    };
+    await assert.rejects(suyos.sinTitular("t1"), /bloqueado/, cambio);
+  }
+});
