@@ -1,0 +1,22 @@
+/* Prototipo G2-c aislado, sin estilos globales. */
+#g2Saldos {
+  box-sizing: border-box;
+  width: min(53rem, 96vw);
+  max-height: 92dvh;
+  padding: 1rem;
+  background: #fff;
+  color: #1b2b4b;
+  border: 0;
+  border-radius: 1rem;
+  font: 1rem/1.45 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+#g2Saldos::backdrop { background: #0f1b3a99; }
+#g2Saldos > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .8rem; }
+#g2Saldos section { padding: .8rem; background: #f4f7fa; border-radius: .8rem; }
+#g2Saldos :is(h2, h3, dd) { margin: 0; }
+#g2Saldos dd { font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: .5rem; }
+#g2Saldos footer { display: flex; flex-wrap: wrap; gap: .75rem; padding-top: 1rem; }
+#g2Saldos button { max-width: 100%; min-height: 44px; padding: .6rem; font: inherit; background: #1b2b4b; color: white; border: 1px solid #1b2b4b; border-radius: .5rem; cursor: pointer; }
+#g2Saldos footer button { color: #1b2b4b; background: white; }
+#g2Saldos :focus-visible { outline: 3px solid #9a3a25; outline-offset: 2px; }
