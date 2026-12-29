@@ -254,3 +254,49 @@ test("justificantes · cambio de cuenta durante una lectura y un guardado pendie
     estados: Array(2).fill("Acceso al justificante bloqueado."), texto: "original", ajeno: null,
   });
 });
+
+test("transición · si cambia la sesión durante la validación, no mueve el libro y permite reintentar @safari", async ({ page, context }) => {
+  await prepararVigilancia(page);
+  const otra = await context.newPage();
+  await otra.goto("/prueba-cuenta.html");
+  for (const archivo of ["puerta-cuenta.js", "cuenta-apartada.js", "transicion-cuenta.js"]) {
+    await otra.addScriptTag({ path: require("node:path").join(__dirname, "..", archivo) });
+  }
+  await page.evaluate(async () => {
+    localStorage.setItem("projects:demo", "solo A");
+    await new Promise((ocupado) => {
+      window.bloqueo = navigator.locks.request("finanzas-casa-dispositivo", () => new Promise((soltar) => {
+        window.soltar = soltar;
+        ocupado();
+      }));
+    });
+  });
+  await otra.evaluate(() => {
+    localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "B" } }));
+    window.entrar = (a) => window.FinanceTransicionCuenta.transitar({
+      ventana: window, proyecto: "zz", a, validar: async () => ({ estadoSesion: "validada", usuarioValidado: a }),
+    });
+    window.resultado = window.entrar("B");
+  });
+  expect(await otra.evaluate(() => window.resultado)).toEqual({ pasa: false, motivo: "ocupado" });
+  await page.evaluate(async () => { window.soltar(); await window.bloqueo; });
+  await otra.evaluate(async () => {
+    let empezar;
+    const validando = new Promise((resolver) => { empezar = resolver; });
+    window.resultado = window.FinanceTransicionCuenta.transitar({
+      ventana: window, proyecto: "zz", a: "B",
+      validar: () => new Promise((resolver) => { window.responder = resolver; empezar(); }),
+    });
+    await Promise.race([validando, window.resultado.then(() => { throw new Error("No se inició la validación"); })]);
+  });
+  await page.evaluate(() => localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "C" } })));
+  await otra.evaluate(() => window.responder({ estadoSesion: "validada", usuarioValidado: "B" }));
+  expect(await otra.evaluate(async () => (await window.resultado).pasa)).toBe(false);
+  const foto = () => otra.evaluate(() => ["dueno-del-dispositivo", "projects:demo", "cambio-de-cuenta"].map((k) => localStorage.getItem(k)));
+  expect(await foto()).toEqual(["A", "solo A", null]);
+  expect(await otra.evaluate(async () => (await window.entrar("C")).pasa)).toBe(true);
+  expect(await foto()).toEqual(["C", null, null]);
+  await otra.evaluate(() => localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "A" } })));
+  expect(await otra.evaluate(async () => (await window.entrar("A")).pasa)).toBe(true);
+  expect(await foto()).toEqual(["A", "solo A", null]);
+});
