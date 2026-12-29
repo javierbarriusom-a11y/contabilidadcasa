@@ -52,12 +52,20 @@
         var pedido = new URLSearchParams(window.location.search).get("variante");
         var guardada = null;
         try { guardada = window.localStorage.getItem("tabler-variante"); } catch (e) { /* Sin almacenamiento solo manda la URL. */ }
-        var variante = pedido === "marino" || pedido === "0" ? pedido : guardada;
+        var marea = pedido === "marea" || (!pedido && guardada === "marea");
+        var variante = marea ? "marino" : pedido === "marino" || pedido === "0" ? pedido : guardada;
         if (variante !== "marino" || raiz.dataset.tabler !== "1") return;
         raiz.dataset.variante = "marino";
         var hoja = document.createElement("link");
         hoja.rel = "stylesheet";
         hoja.href = "tema-marino.css?v=20261225d3";
+        if (marea) {
+          raiz.dataset.marea = "hoy";
+          var costa = document.createElement("link");
+          costa.rel = "stylesheet";
+          costa.href = "marea/hoy.css?v=1";
+          document.head.appendChild(costa);
+        }
         document.head.appendChild(hoja);
       })();
     </script>
@@ -5561,6 +5569,7 @@
             <fieldset class="tema-app-variante" id="temaAppVarianteCaja">
               <legend class="sr-only">Piloto de color</legend>
               <label><input type="checkbox" id="temaAppVariante" aria-describedby="temaAppVarianteNota" /> Piloto marino/coral (voluntario)</label>
+              <label><input type="checkbox" id="temaAppMarea" /> Marea en Hoy</label>
               <p class="e19-kpi-note" id="temaAppVarianteNota">Prueba de diseño sobre Tabler: colores y resumen de cifras plegable. Las cifras no cambian. Desmárcalo para volver.</p>
             </fieldset>
             </details>
@@ -8426,7 +8435,7 @@
     <script defer src="solo-mirar.js?v=20261208n103b"></script>
     <script defer src="historial.js?v=20261208n98-todo1"></script>
     <script defer src="revisar-datos.js?v=20261216n171"></script>
-    <script defer src="tema-v2.js?v=20261220tabler-f0b"></script>
+    <script defer src="tema-v2.js?v=20261229marea1"></script>
     <script defer src="household-members.js?v=20261119priv4"></script>
     <script defer src="medidor-utilidad.js?v=20261226uso"></script>
     <script defer src="ocultar-cifras.js?v=20261122und17-ojo-sin-guardado"></script>
@@ -8888,7 +8897,7 @@
     <script defer src="p2-export.js?v=20260829opt3a1"></script>
     <script defer src="views/cobertura-ajuste.js?v=20261019cobro"></script>
     <script defer src="views/que-es.js?v=20261210n118-cx1"></script>
-    <script defer src="views/hoy-v2.js?v=20261216n168-cx2-f2hoy-ventana-ojo-agtab"></script>
+    <script defer src="views/hoy-v2.js?v=20261216n168-cx2-f2hoy-ventana-ojo-agtab-marea1"></script>
     <script defer src="views/deuda-simulador-v2.js?v=20261123duo01"></script>
     <script defer src="views/deuda-plan-v2.js?v=20261209copy"></script>
     <script defer src="views/componentes-v2.js?v=20261125tred4"></script>

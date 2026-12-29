@@ -292,6 +292,18 @@ function hoyV2AbrirDesglose(destino, fecha = "") {
   espera.observe(plan, { attributes: true, attributeFilter: ["aria-busy", "hidden"] });
 }
 
+function hoyV2Costa({ hastaCobro, margin, manual, asOf, payday }) {
+  const marea = globalThis.document?.documentElement?.dataset?.marea === "hoy" &&
+    hastaCobro && Number.isFinite(margin.today.total) && !globalThis.FinanceOcultarCifras?.activo?.();
+  return marea ? `<div class="marea-costa">
+    <div class="marea-saldo"><span>Saldo ${manual ? "declarado" : "estimado"} · ${escapeHtml(hoyV2ShortDay(asOf))}</span>
+    <strong>${escapeHtml(money(margin.today.total))}</strong></div>
+    <div class="marea-cobro">Próximo cobro<strong>${escapeHtml(hoyV2DayMonth(payday.nextIncomeDate))}</strong></div>
+    <div class="marea-mar" aria-hidden="true"></div>
+    <div class="marea-casa" aria-hidden="true"></div><div class="marea-faro" aria-hidden="true"></div>
+  </div>` : "";
+}
+
 function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoLocalDate(new Date()), dataAge, coverage }) {
   // Al pintar Hoy con la previsión oculta (se volvió de ella), el día que fijó la ficha se suelta: otra entrada a Previsión no lo hereda.
   if (globalThis.document?.getElementById?.("plan")?.hidden === true) hoyV2SoltarDiaFicha();
@@ -376,9 +388,11 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     "calendario de cobros y pagos",
     dataAge?.ageLabel || "hoy",
   ].join(" · ");
+  const costa = hoyV2Costa({ hastaCobro, margin, manual, asOf, payday });
   return `<article class="hoy-v2-card hoy-v2-hero${disponible.value < 0 ? " is-negative" : ""}">
     <div class="hoy-v2-hero-head">
       <div>
+        ${costa}
         <p class="hoy-v2-kicker"${hastaCobro ? " data-hasta-cobro" : ""}>${hoyV2QueEs("disponible", kicker)}</p>
         <p class="hoy-v2-figure">${escapeHtml(money(disponible.value))}</p>
         ${hoyV2VentanaCortaHtml(ventanaCorta, { ocultas: Boolean(globalThis.FinanceOcultarCifras?.activo?.()) })}
