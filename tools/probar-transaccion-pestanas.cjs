@@ -16,6 +16,8 @@ async function preparar(pagina, ambito) {
   }, ambito);
 }
 
+const historial = (p, revision, vigente) => p.evaluate(([r, v]) => window.copia.historial(r, v), [revision, vigente]);
+const recuperar = (p, entrada) => p.evaluate((v) => window.copia.recuperar(v), entrada);
 const leer = (p) => p.evaluate(async () => (await window.copia.leer()).version);
 const guardar = (p, entrada) => p.evaluate((v) => window.copia.guardar(v), entrada);
 const revisar = { estado: "bloqueado", motivo: "revisar" };
@@ -79,7 +81,36 @@ async function probar(motor) {
       const final = await leer(a);
       assert.equal(final.revision, resultados[ganador].revision);
       assert.deepEqual(final.dato, ganador === 0 ? local.dato : vigente.dato);
+      const original = await historial(a, final.revision, final.revision);
+      assert.equal(original.estado, "leida");
+      assert.deepEqual(original.registro.local, local);
+      assert.deepEqual(original.registro.guardada, vigente);
+      const opcion = ganador === 0 ? "guardada" : "local";
+      const solicitud = { revision: final.revision, vigente: final.revision, opcion };
+      const recuperada = await recuperar(a, solicitud);
+      assert.equal(recuperada.estado, "guardada");
+      assert.notEqual(recuperada.revision, final.revision);
+      assert.deepEqual(await recuperar(b, solicitud), revisar);
+      assert.deepEqual(await historial(b, final.revision, final.revision), revisar);
+      await preparar(b, ambito);
+      const restaurada = await leer(b);
+      assert.deepEqual(restaurada.dato, original.registro[opcion].dato);
+      assert.equal(restaurada.revision, recuperada.revision);
+      assert.deepEqual(await historial(b, final.revision, restaurada.revision), original);
+      const copia = await historial(b, restaurada.revision, restaurada.revision);
+      assert.deepEqual(copia.registro.guardada, final);
+      assert.deepEqual(copia.registro.origen, { revision: final.revision, opcion });
+      assert.equal((await historial(b, "desconocida", restaurada.revision)).motivo, "ausente");
+      // Un cambio posterior incompatible exige una revisión incluso si el
+      // diálogo conoce el número de versión nuevo.
+      const otra = version(restaurada.revision, [80, 40, 30]);
+      const posterior = await guardar(b, { base: restaurada, local: otra, guardada: restaurada });
+      assert.equal(posterior.estado, "guardada");
+      assert.deepEqual(await recuperar(a, { ...solicitud, vigente: posterior.revision }), revisar);
+      assert.deepEqual((await leer(b)).dato, otra.dato);
       await a.evaluate(() => { window.autorizada = false; });
+      assert.equal((await historial(a, final.revision, posterior.revision)).motivo, "acceso");
+      assert.equal((await recuperar(a, { ...solicitud, vigente: posterior.revision })).motivo, "acceso");
       assert.deepEqual(await guardar(a, intento), { estado: "bloqueado", motivo: "acceso" });
     }
     const pagina = paginas[0];
@@ -95,6 +126,17 @@ async function probar(motor) {
     assert.equal((await iniciar(base)).estado, "inicializada");
     assert.equal((await guardar(pagina, { base, local, guardada: base })).motivo, "contratos");
     assert.deepEqual(await leer(pagina), base);
+    const monthKey = "2026-12", closedAt = "2026-12-29T13:00:00Z";
+    const cerrada = structuredClone(base);
+    cerrada.dato.valor = {
+      ...require("../canonical-month-close.js").closeMonth(valor, monthKey, { id: "c1", closedAt }),
+      "debt-capital-snapshot-at-close": { monthKey, closedAt, total: 250 },
+    };
+    const cierre = await guardar(pagina, { base, local: cerrada, guardada: base });
+    assert.equal(cierre.estado, "guardada");
+    const rescate = { revision: cierre.revision, vigente: cierre.revision, opcion: "guardada" };
+    assert.equal((await recuperar(pagina, rescate)).motivo, "conciliar-cierre");
+    assert.deepEqual((await leer(pagina)).dato, cerrada.dato);
     console.log(motor.name(), "OK en ambos órdenes");
   } finally { await browser.close(); }
 }
