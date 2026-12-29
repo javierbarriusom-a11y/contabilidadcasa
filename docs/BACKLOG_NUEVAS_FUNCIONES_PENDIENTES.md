@@ -33,13 +33,13 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N71 | Avisos del día anterior | ⏸ | Límite: PWA instalada (A1); alternativa `.ics` |
 | N72 | «+ Movimiento previsto» puntual | ✅ **hecha el 12/12** (`?v3=1`, en Plan › Previsión) | Partida de un solo mes con vista previa del suelo y segundo toque; sin repetición ni botón en la Agenda |
 | N73 | Lo que se repite y el plan no cuenta | ⏸ | Une N51 **→ PV-9** (propuesta 18/12) |
-| N74 | Repaso de cinco minutos del día 1 | ⏸ | Engancha con el Cierre |
+| N74 | Repaso de cinco minutos del día 1 | Agrupada · 29/12 | Repaso semanal · conservar la revisión del día 1 y el acceso al cierre |
 | N75 | Vista previa «qué pasará con el suelo» antes de «Aplicar» | ✅ **construida el 10/12 solo con `?v3=1`** (D-N90 d); falta verla en uso y en iPhone | Simula en seco, sin tocar `app.js`; mide total de liquidez vs suelo; ver `PROJECT_STATE.md` 10/12 (4) |
-| N76 | Libro de ajustes (deshacer también tras recargar) | ⏳ **17/12: ya existe como «Ajustes hechos» (N162, solo «Ajustar»)** | **Propuesta: cerrar. Consulta al propietario** **→ PV-1** (propuesta 18/12) |
+| N76 | Libro de ajustes (deshacer también tras recargar) | Cerrada · 29/12 | N162 · «Ajustes hechos» cubre Ajustar. PV-1 conserva su alcance propio |
 | N77 | Alcance visible del ajuste (hasta qué mes) | ✅ Cerrada por decisión del propietario con el alcance actual de N162 | Solo este mes, 3, 6, 12 o hasta fin de año. No amplía el ajuste a 13 meses. |
 | N78 | Naturaleza de la partida (fija, estacional, puntual, incierta) | ✅ **hecha 16/12 como N165 (lectura orientativa)** | Falta confirmar y usarla (N67/N79); cambia cifras |
 | N79 | Banda de incertidumbre en el gráfico | ⏳ | Grande: decidir tras ver N75 en uso **→ PV-5** (propuesta 18/12) |
-| N80 | Tarjetas por titular | ⏳ | Arregla la asignación cruzada |
+| N80 | Tarjetas por titular | Descartada · 29/12 | Duplicada de N169 · mantener las tarjetas actuales |
 | N81 | Borrador de previsión («Probar cambios») | ⏳ | Mi voto: recortar a N75 + N76 **→ PV-1** (propuesta 18/12) |
 | N82 | Ficha de consulta de una página | ⏳ | Depende de A3 opción 2 |
 | N83 | Vista calendario de la Agenda | ❌ descartada | Hogar 18/12: «Sí» (B3) |
@@ -61,7 +61,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N110 | «Revisar mis datos»: coherencia de todo en un toque | ✅ 17/12: es N171 (`?v3=1`) | **Propuesta: cerrar. Consulta al propietario** |
 | N89 | «¿De dónde sale esta cifra?» en toda la app | ⏳ | Es la defensa contra las dos medidas de «colchón» |
 | N33 | Dos móviles: «lo de aquí» o «lo de allí» | ⏳ | Solo con un segundo móvil |
-| N114 | Funciones en prueba con caducidad y voto | 🟡 **cubierta en lo esencial el 12/12 con N137**: las funciones de `?v3=1` tienen ficha con fecha de revisión y «Graduar» / «Dos semanas más»; no hay «Quitarla» ni se retiran las banderas de URL | Quitar una función es decisión del hogar |
+| N114 | Funciones en prueba con caducidad y voto | Cerrada · 29/12 | N137 · conservar revisión y prórroga. Retirar funciones requiere decisión del hogar |
 
 ### 2.3 Hoy, entrada y experiencia
 
@@ -70,7 +70,7 @@ que dice de qué saldo y extracto parte la previsión; **falta anclarla de verda
 | N29 | Hoy con techo de altura | ⏳ | Necesita informe de N26 y entrevista N15 |
 | N60 ✂ | «¿Qué quieres saber?» en Hoy | ⏳ | Medir antes con N26 |
 | N62 ✂ | Una sola respuesta a «¿cuánto puedo gastar si…?» | ⏳ | Reorganiza: coste de mover |
-| N88 | Bandeja única «Lo que necesita atención» | ⏳ | — |
+| N88 | Bandeja única «Lo que necesita atención» | Agrupada · 29/12 | Repaso semanal · reunir los avisos conservando sus acciones y accesos |
 | N94 | Resumen semanal para compartir | ⏳ | Sin cuenta ni servidor |
 | N95 | Modo esencial | ⏳ | Choca con C3 (Ajustes 59 → ~25) |
 | N113 | Preguntas de quien consulta, pegadas a la cifra | ⏳ | Depende de A3 |
@@ -122,7 +122,7 @@ El hogar respondió el 10/12: **sí a N121 y N123** (se construyen ya: no cambia
 | N124 | Pase de VoiceOver guiado | ⏸ | P2; necesita a una persona con iPhone |
 | N125 | «Os han subido el recibo» (mejora de N30) | ⏸ | P3 |
 | N126 | La reunión del hogar, 20 minutos | ⏸ | P3; solo si N17 muestra que se usan los tres rituales |
-| N127 | Renovaciones del año (N9 + N92) | ⏸ | **Mi voto: descartar** |
+| N127 | Renovaciones del año (N9 + N92) | Descartada · 29/12 | PV-8 ya agrupa los vencimientos de N48 y N92 |
 
 ### 2.10 Tanda del 17/12, adelantada al 10/12 (N128-N137, `docs/PROPUESTA_NUEVAS_FUNCIONES_2026-12-17_N128-N137.md`)
 
@@ -161,10 +161,10 @@ Pedida el 14/12 (veinte, con Impeccable); cuenta como la del 24/12 hecha por ade
 | N147 | Retomar donde estabas tras reiniciarse la PWA | ⏳ | P2; solo si el contador de N136 sale alto |
 | N148 | Hojas inferiores: pulgar, arrastre y foco | ⏳ | P2 |
 | N149 | Contraste alto y colores forzados (solo CSS) | ✅ 14/12 | Los tokens ya traían `prefers-contrast`; se añadió el tema v2 y `forced-colors`. Falta N150 (estados sin color) |
-| N150 | Estados que no dependen del color | ⏳ | P2 |
+| N150 | Estados que no dependen del color | Agrupada · 29/12 | Vocabulario del estado del dato · texto además del color |
 | N151 | Presupuesto de peso y de arranque con puerta en el CI | ✅ 14/12 | Base: 1,32 MB JS gzip al abrir Hoy; es el dato de N153 |
 | N152 | CSS sin uso medido por cobertura (informe) | ⏳ ✂ | P2; alimenta N40 |
-| N153 | Carga por demanda de las vistas | ⏳ **«medir primero» (14/12)** | Solo si N97 pasa de 1,5 s |
+| N153 | Carga por demanda de las vistas | Agrupada · 29/12 | N97 · medir la apertura en iPhone antes de decidir la carga por demanda |
 | N154 | Catálogo de estados vacíos | ⏳ ✂ | P2 |
 | N155 | Un solo «Hecho · Deshacer» | ⏳ ✂ | P2; de una vez, no de cinco en cinco |
 | N156 | Ficha de adopción del 14/1, generada con los datos de uso | ✅ 14/12 | `tools/ficha-adopcion.mjs`; falta pegarle el informe real del hogar antes del 14/1 |
@@ -204,14 +204,14 @@ Ninguna se construye sin el «sí» del hogar (E1); lo nuevo, solo con `?v3=1`. 
 | N183 | «Revisar mis datos»: partidas del plan repetidas en el mismo mes (comprobación 13) | ✅ 18/12 (`?v3=1`) | Hueco comprobado: ninguna pantalla detectaba partidas repetidas |
 | N184 | Plan de pruebas del hogar (no es una función de la app) | ✅ 18/12 | `docs/PLAN_DE_PRUEBAS_HOGAR_2026-12-18.md`; sin código |
 | N185 | «Revisar mis datos»: copiar el resumen (solo recuentos) | ✅ 18/12 (`?v3=1`) | Para contestar al plan de pruebas sin filtrar datos |
-| N172 | Duplicados probables entre extractos | ⏳ **ya existe en parte: el libro marca duplicados por identidad. Consulta al propietario** | Mi voto: no crear la heurística difusa; solo enlazar el recuento del libro |
+| N172 | Duplicados probables entre extractos | Reutilizar · 29/12 | Recuento de duplicados por identidad del libro. Sin heurística difusa adicional |
 | N173 | Reglas que se contradicen (en «Revisar mis datos») | ✅ **hecha 16/12 (`?v3=1`)**: solo reglas que empatan en concreción; la más concreta manda por diseño | |
 | N174 | Transferencia interna sin pareja | ✅ **hecha 16/12 (`?v3=1`)**: séptima comprobación de «Revisar mis datos»; ±2 días como Movimientos; excluye la devolución de un adelanto | |
 | N175 | Cuadre de saldo declarado frente a movimientos | ✅ **hecha 16/12 como enlace (`?v3=1`)**: ya existía en Cierre y en el libro; «Revisar mis datos» los muestra sin recalcular | |
 | N176 | Cuotas fuera del plan: «Añadir al plan» con vista previa | ✅ 17/12 (`?v3=1`) | Con tu «sí» del 17/12; solo cuotas «fuera del plan», `views/deuda.js` |
-| N177 | Copia verificada sin restaurar | ⏳ **ya existe: la copia se valida (esquema + checksum) en reserva antes de aplicarse. Consulta al propietario** | Mi voto: no construir |
-| N178 | Qué se sobrescribió al sincronizar (Supabase) | ⏳ **ya existe en gran parte («resolver conflictos» con versión y huella de la nube). Consulta al propietario** | Lo único nuevo: listar qué almacenes difieren |
-| N179 | Sensibilidad de la previsión («¿y si los ingresos bajan un 10 %?») | ⏳ **ya existe (`canonical-forecast-sensitivity.js`, PV6, y pruebas de estrés). Consulta al propietario** | Mi voto: no construir |
+| N177 | Copia verificada sin restaurar | Reutilizar · 29/12 | Validación previa de esquema y suma de comprobación de la copia |
+| N178 | Qué se sobrescribió al sincronizar (Supabase) | Reutilizar · 29/12 | Resolución de conflictos por versión y huella de la nube. El listado de diferencias por almacén queda fuera |
+| N179 | Sensibilidad de la previsión («¿y si los ingresos bajan un 10 %?») | Reutilizar · 29/12 | Sensibilidad de previsión y pruebas de estrés en canonical-forecast-sensitivity.js |
 | N180 | Memoria de la previsión (back-test mensual) | ⏳ **ya existe (WP-12, `canonical-liquidity-backtest.js`); mi premisa era falsa para la liquidez.** Posible ampliación: guardar también las fechas de las partidas grandes | Esperar a sus tres primeros cierres comparables antes de tocar el esquema |
 
 ## 3. Otros pendientes que no son una «N» (se conservan, no se pierden)
@@ -269,9 +269,11 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 Detalle, análisis crítico y recortes: [`PROPUESTA_NUEVAS_FUNCIONES_2026-12-20_sin_numero.md`](PROPUESTA_NUEVAS_FUNCIONES_2026-12-20_sin_numero.md).
 Procedencia: tanda de «cada conversación nueva» del 20/12/2026 (Claude Code), comprobada contra `main` `4bd7d90b`. **Sin número N** hasta resolver
 A1–A4 y B1–B10; ninguna se construye sin el «sí» del propietario y la arquitectura, el orden y la UX los decide Codex. Recuento al abrir la tanda:
-78 filas N abiertas (76 ⏳/⏸ y 2 🟡), 9 piezas PV abiertas o parciales y 10 sin numerar del roadmap. **Recortes propuestos (decide el propietario):**
-plegar N74 y N88 en el Repaso semanal, N153 en N97 y N150 en el vocabulario del estado del dato; cerrar N76 y N114; N80 descartada por referencia a
-N169; descartar N127; pedir el «sí/no» de N172, N177, N178 y N179.
+78 filas N abiertas (76 ⏳/⏸ y 2 🟡), 9 piezas PV abiertas o parciales y 10 sin numerar del roadmap.
+**Decisión del propietario · 29/12/2026.** Se aprueba ordenar las propuestas del 20/12 conservando todas las funciones.
+Se agrupan N74, N88, N150 y N153. Se cierran N76 y N114 por cobertura existente. Se descartan las propuestas duplicadas N80 y N127.
+Para N172, N177, N178 y N179 se aprovechan las herramientas actuales. Las doce filas conservan su identificador y el destino de cada propuesta.
+Esta decisión deja intactos los accesos actuales y las aprobaciones pendientes de las propuestas nuevas.
 
 | Fecha · título | Sección | Estado | Voto propio |
 |---|---|---|---|
@@ -289,7 +291,7 @@ N169; descartar N127; pedir el «sí/no» de N172, N177, N178 y N179.
 ## Propuestas sin numerar del 22/12/2026
 
 Detalle y análisis: [`PROPUESTA_NUEVAS_FUNCIONES_2026-12-22_sin_numero.md`](PROPUESTA_NUEVAS_FUNCIONES_2026-12-22_sin_numero.md). Procedencia: Claude Code,
-contra `main` `899e544f`. Sin número N hasta resolver A1–A4 y B1–B10. Los recortes del 20/12 siguen esperando la decisión del propietario.
+contra `main` `899e544f`. Sin número N hasta resolver A1–A4 y B1–B10. El propietario aprobó los recortes del 20/12 el 29/12.
 
 | Fecha · título | Sección | Estado | Voto propio |
 |---|---|---|---|
