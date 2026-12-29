@@ -37,33 +37,34 @@ async function entrar(page, id) {
 test("de A a B y vuelta a A: ninguna ve ni sube nada de la otra, y cada una recupera lo suyo @safari", async ({ page, context }) => {
   test.setTimeout(120000);
   const nube = await empezar(page, context);
-  await anadir(page, fila("de-a"));
+  await anadir(page, fila("propia-de-A"));
   await poner(page, DE_A);
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-a")).toEqual(["de-a"]);
+  await expect.poll(() => deLaNube(nube, "u-a")).toEqual(["propia-de-A"]);
+  expect(JSON.stringify(nube.de("u-a")), "lo que se busca luego en la de B, aquí sí está").toMatch(/"de\\*":\\*"A/);
 
   await salir(page);
   await entrar(page, "u-b");
   expect([await partidas(page), await almacenes(page, Object.keys(DE_A))]).toEqual([[], [null, null, null]]);
-  await anadir(page, fila("de-b"));
+  await anadir(page, fila("propia-de-B"));
   await poner(page, { "fiscal-data": '{"de":"B"}' });
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-b")).toEqual(["de-b"]);
-  expect(JSON.stringify(nube.de("u-b")), "la nube de B no recibe nada de A").not.toMatch(/de-a|"de\\*":\\*"A/);
-  expect(nube.pedidos.filter((p) => p.quien === "u-b" && /de-a|\\"A\\"/.test(p.cuerpo))).toEqual([]);
+  await expect.poll(() => deLaNube(nube, "u-b")).toEqual(["propia-de-B"]);
+  expect(JSON.stringify(nube.de("u-b")), "la nube de B no recibe nada de A").not.toMatch(/propia-de-A|"de\\*":\\*"A/);
+  expect(nube.pedidos.filter((p) => p.quien === "u-b" && /propia-de-A|\\"A\\"/.test(p.cuerpo))).toEqual([]);
 
   await salir(page);
   await entrar(page, "u-a");
-  expect([await partidas(page), await almacenes(page, Object.keys(DE_A))]).toEqual([["de-a"], Object.values(DE_A)]);
-  expect(JSON.stringify(nube.de("u-a")), "la nube de A no recibe nada de B").not.toMatch(/de-b|"de\\*":\\*"B/);
+  expect([await partidas(page), await almacenes(page, Object.keys(DE_A))]).toEqual([["propia-de-A"], Object.values(DE_A)]);
+  expect(JSON.stringify(nube.de("u-a")), "la nube de A no recibe nada de B").not.toMatch(/propia-de-B|"de\\*":\\*"B/);
 });
 
 test("un cambio que A no llegó a subir la espera al volver, y no sale con la cuenta de B @safari", async ({ page, context }) => {
   test.setTimeout(120000);
   const nube = await empezar(page, context);
-  await anadir(page, fila("de-a"));
+  await anadir(page, fila("propia-de-A"));
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-a")).toEqual(["de-a"]);
+  await expect.poll(() => deLaNube(nube, "u-a")).toEqual(["propia-de-A"]);
   nube.estado = "caido";
   await anadir(page, fila("sin-subir"));
   await page.waitForTimeout(1500);
@@ -73,26 +74,26 @@ test("un cambio que A no llegó a subir la espera al volver, y no sale con la cu
   await page.reload();
   await entrar(page, "u-b");
   expect(await partidas(page)).toEqual([]);
-  await anadir(page, fila("de-b"));
+  await anadir(page, fila("propia-de-B"));
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-b")).toEqual(["de-b"]);
+  await expect.poll(() => deLaNube(nube, "u-b")).toEqual(["propia-de-B"]);
   expect(JSON.stringify(nube.de("u-b"))).not.toMatch(/sin-subir/);
   await salir(page);
   await entrar(page, "u-a");
-  expect((await partidas(page)).sort()).toEqual(["de-a", "sin-subir"]);
+  expect((await partidas(page)).sort()).toEqual(["propia-de-A", "sin-subir"]);
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-a")?.sort()).toEqual(["de-a", "sin-subir"]);
+  await expect.poll(() => deLaNube(nube, "u-a")?.sort()).toEqual(["propia-de-A", "sin-subir"]);
 });
 
 test("sin red se abre con la última cuenta; con la sesión cerrada, no @safari", async ({ page, context }) => {
   test.setTimeout(120000);
   const nube = await empezar(page, context);
-  await anadir(page, fila("de-a"));
+  await anadir(page, fila("propia-de-A"));
   await enviar(page);
   nube.estado = "caido";
   await page.reload();
   await listo(page, { sinNube: true });
-  expect(await partidas(page)).toEqual(["de-a"]);
+  expect(await partidas(page)).toEqual(["propia-de-A"]);
   await page.evaluate((k) => localStorage.removeItem(k), CLAVE);
   await page.waitForURL(/cambio-cuenta\.html/, { timeout: 15000 });
   await page.goto("/index.html#plan");
@@ -102,20 +103,20 @@ test("sin red se abre con la última cuenta; con la sesión cerrada, no @safari"
 test("si el servidor rechaza la sesión, no se abre ni se lee nada @safari", async ({ page, context }) => {
   test.setTimeout(90000);
   const nube = await empezar(page, context);
-  await anadir(page, fila("de-a"));
+  await anadir(page, fila("propia-de-A"));
   await enviar(page);
   nube.auth = 403;
   nube.pedidos.length = 0;
   await page.reload();
   await page.waitForURL(/cambio-cuenta\.html/, { timeout: 20000 });
   expect(nube.pedidos.filter((p) => p.ruta.startsWith("/rest/"))).toEqual([]);
-  await expect(page.getByText("de-a")).toHaveCount(0);
+  await expect(page.getByText("propia-de-A")).toHaveCount(0);
 });
 
 test("salir en una pestaña cierra la otra; al entrar B, la vieja no enseña ni sube nada de A @safari", async ({ page, context }) => {
   test.setTimeout(120000);
   const nube = await empezar(page, context);
-  await anadir(page, fila("de-a"));
+  await anadir(page, fila("propia-de-A"));
   await enviar(page);
   const otra = await context.newPage();
   await otra.goto("/index.html#home");
@@ -124,14 +125,14 @@ test("salir en una pestaña cierra la otra; al entrar B, la vieja no enseña ni 
   await otra.waitForURL(/cambio-cuenta\.html/, { timeout: 15000 });
   await entrar(page, "u-b");
   await page.waitForTimeout(1500);
-  expect(JSON.stringify(nube.de("u-b"))).not.toMatch(/de-a/);
+  expect(JSON.stringify(nube.de("u-b"))).not.toMatch(/propia-de-A/);
   expect(await partidas(page)).toEqual([]);
 });
 
 test("una subida de A que el servidor tarda en contestar no acaba en la nube de B ni en su bandeja @safari", async ({ page, context }) => {
   test.setTimeout(120000);
   const nube = await empezar(page, context);
-  await anadir(page, fila("de-a"));
+  await anadir(page, fila("propia-de-A"));
   await enviar(page);
   let soltar;
   nube.espera = new Promise((ok) => { soltar = ok; });
@@ -144,17 +145,17 @@ test("una subida de A que el servidor tarda en contestar no acaba en la nube de 
   await entrar(page, "u-b");
   await page.waitForTimeout(1500);
   expect(await partidas(page)).toEqual([]);
-  expect(JSON.stringify(nube.de("u-b"))).not.toMatch(/tardia|de-a/);
-  expect(nube.pedidos.filter((p) => p.quien === "u-b" && /tardia|de-a/.test(p.cuerpo))).toEqual([]);
+  expect(JSON.stringify(nube.de("u-b"))).not.toMatch(/tardia|propia-de-A/);
+  expect(nube.pedidos.filter((p) => p.quien === "u-b" && /tardia|propia-de-A/.test(p.cuerpo))).toEqual([]);
   await salir(page);
   await entrar(page, "u-a");
-  expect((await partidas(page)).sort()).toEqual(["de-a", "tardia"]);
+  expect((await partidas(page)).sort()).toEqual(["propia-de-A", "tardia"]);
 });
 
 test("una pestaña abierta en segundo plano no se bloquea: se abre al mirarla @safari", async ({ page, context }) => {
   test.setTimeout(90000);
   await empezar(page, context);
-  await anadir(page, fila("de-a"));
+  await anadir(page, fila("propia-de-A"));
   const otra = await context.newPage();
   await otra.addInitScript(() => {
     let oculta = true;
@@ -167,13 +168,13 @@ test("una pestaña abierta en segundo plano no se bloquea: se abre al mirarla @s
   expect(await otra.evaluate(() => document.documentElement.hidden)).toBe(true);
   await otra.evaluate(() => window.mirar());
   await listo(otra);
-  expect(await partidas(otra)).toEqual(["de-a"]);
+  expect(await partidas(otra)).toEqual(["propia-de-A"]);
 });
 
 test("la copia completa de B no lleva nada de A, y el simulador incrustado se abre con lo de cada una @safari", async ({ page, context }) => {
   test.setTimeout(120000);
   await empezar(page, context);
-  await anadir(page, fila("de-a"));
+  await anadir(page, fila("propia-de-A"));
   await poner(page, DE_A);
   await enviar(page);
   const simulador = async () => {
@@ -185,10 +186,10 @@ test("la copia completa de B no lleva nada de A, y el simulador incrustado se ab
   await simulador();
   await salir(page);
   await entrar(page, "u-b");
-  await anadir(page, fila("de-b"));
+  await anadir(page, fila("propia-de-B"));
   const copia = await page.evaluate(() => JSON.stringify(appStatePayload()));
-  expect(copia).toContain("de-b");
-  expect(copia).not.toMatch(/de-a|\{\\?"de\\?":\\?"A/);
+  expect(copia).toContain("propia-de-B");
+  expect(copia).not.toMatch(/propia-de-A|\{\\?"de\\?":\\?"A/);
   await simulador();
 });
 
