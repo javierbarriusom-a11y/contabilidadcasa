@@ -244,6 +244,48 @@
     return date.toISOString().slice(0, 10);
   }
 
+  // Las filas del motor son datos planos. No congelar objetos compartidos con el
+  // calendario, en especial los eventos que se editan desde la Agenda.
+  function immutableCopy(value) {
+    if (Array.isArray(value)) return Object.freeze(value.map(immutableCopy));
+    if (!value || typeof value !== "object") return value;
+    return Object.freeze(Object.fromEntries(Object.entries(value).map(([k, v]) => [k, immutableCopy(v)])));
+  }
+
+  /**
+   * M0-c · Lectura del saldo conjunto, nunca entrada del motor. No repartir
+   * entre cuentas una diferencia de la que solo conocemos el total.
+   * Anclar de nuevo una proyección al mismo saldo produce un ajuste cero.
+   */
+  function projectFromBalance(rows, { asOf, through, balance } = {}) {
+    if (!Array.isArray(rows) || ![asOf, through].every(d => isIsoDate(d) && addDays(d, 0) === d) ||
+        asOf > through || !Number.isFinite(balance)) return null;
+    const start = rows.findIndex(row => row?.date === asOf);
+    if (start < 0) return null;
+    const length = daysBetween(asOf, through) + 1;
+    if (rows.length - start < length) return null;
+    const span = rows.slice(start, start + length);
+    if (!Number.isFinite(span[0].openingTotal)) return null;
+    const shift = Math.round(balance * 100) - Math.round(span[0].openingTotal * 100);
+    const adjust = value => (Math.round(value * 100) + shift) / 100;
+    const result = [];
+    for (const [i, row] of span.entries()) {
+      if (row?.date !== addDays(asOf, i) || !Number.isFinite(row.openingTotal) || !Number.isFinite(row.total) ||
+          !Array.isArray(row.points) || !row.points.length ||
+          row.points.some((p, j) => !Number.isFinite(p?.total) ||
+            ((j > 0 || "beforeTotal" in p) && !Number.isFinite(p.beforeTotal)))) return null;
+      result.push(immutableCopy({
+        ...row,
+        openingTotal: adjust(row.openingTotal),
+        total: adjust(row.total),
+        points: row.points.map(p => "beforeTotal" in p
+          ? { ...p, beforeTotal: adjust(p.beforeTotal), total: adjust(p.total) }
+          : { ...p, total: adjust(p.total) }),
+      }));
+    }
+    return Object.freeze(result);
+  }
+
   /**
    * «Disponible hasta cobrar». Misma apertura que Hoy, sin limitar el tramo a los días que caben en el gráfico.
    * Compara la apertura de hoy y los cierres diarios. En la fecha del cobro se detiene justo antes del primer ingreso.
@@ -252,11 +294,8 @@
   function marginUntilIncome(rows, { asOf, today, nextIncomeDate, balance, floor }) {
     if (!Array.isArray(rows) || ![asOf, today, nextIncomeDate].every(isIsoDate) ||
         asOf > today || today > nextIncomeDate || !Number.isFinite(balance) || !Number.isFinite(floor) || floor < 0) return null;
-    const start = rows.findIndex((row) => row?.date === asOf);
-    if (start < 0) return null;
-    const span = rows.slice(start, start + daysBetween(asOf, nextIncomeDate) + 1);
-    if (span.at(-1)?.date !== nextIncomeDate || span.some((row, i) =>
-      row?.date !== addDays(asOf, i) || !Number.isFinite(row.openingTotal) || !Number.isFinite(row.total))) return null;
+    const span = projectFromBalance(rows, { asOf, through: nextIncomeDate, balance });
+    if (!span) return null;
 
     const todayIndex = daysBetween(asOf, today);
     const first = span[todayIndex];
@@ -268,8 +307,7 @@
       ...span.slice(todayIndex, -1),
       { date: nextIncomeDate, total: income ? income.beforeTotal : last.total },
     ]);
-    const shift = balance - span[0].openingTotal;
-    return { value: Math.round((low.value + shift - floor) * 100) / 100, date: low.date };
+    return { value: Math.round((low.value - floor) * 100) / 100, date: low.date };
   }
 
   /**
@@ -364,6 +402,7 @@
     cushionToday,
     isApproximate,
     lowPoint,
+    projectFromBalance,
     marginUntilIncome,
     lowRow,
     monthLows,

@@ -1,0 +1,67 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { buildRows } = require("../canonical-daily-engine.js");
+const { build } = require("../canonical-ocurrencias.js");
+const { projectFromBalance, marginUntilIncome, lowPoint } = require("../canonical-forecast-contract.js");
+
+const asOf = "2026-12-28";
+const through = "2027-01-08";
+const options = { asOf, through, balance: 10350 };
+const margin = { asOf, today: asOf, balance: 10350, floor: 1500, nextIncomeDate: through };
+const plan = () => buildRows({
+  startDate: "2026-12-01", endDate: through, openingBalances: { checking: 13245 },
+  events: [
+    { date: "2026-12-24", kind: "outflow", amount: 1 },
+    { date: "2027-01-07", kind: "outflow", amount: 623 },
+    { date: through, kind: "income", amount: 2000 },
+  ],
+});
+
+test("M0-c · Agenda, cierre de Previsión y Hoy parten del mismo saldo, incluso con el mes empezado", () => {
+  const rows = plan();
+  const projected = projectFromBalance(rows, options);
+  assert.equal(projected[0].date, asOf);
+  assert.equal(projected[0].openingTotal, 10350);
+  assert.equal(projected.at(-2).total, 9727);
+  assert.equal(projected.at(-1).points.at(-1).beforeTotal, 9727);
+  assert.equal(projected.at(-1).points.at(-1).total, 11727);
+  assert.equal(lowPoint(projected).value, 9727);
+  assert.deepEqual(build(projected, { today: asOf, floor: 1500 }).masJusto,
+    { date: "2027-01-07", total: 9727, margen: 8227 });
+  assert.deepEqual(marginUntilIncome(rows, margin), { date: "2027-01-07", value: 8227 });
+  assert.deepEqual(marginUntilIncome(projected, margin), marginUntilIncome(rows, margin));
+  assert.deepEqual(projectFromBalance(projected, options), projected);
+});
+
+test("M0-c · no muta ni congela el origen, respeta los flujos y el desfase cero", () => {
+  const rows = plan();
+  const original = structuredClone(rows);
+  const projected = projectFromBalance(rows, { ...options, balance: 13244 });
+  assert.deepEqual(projected, rows.filter(r => r.date >= asOf));
+  assert.throws(() => projected.at(-1).events[0].amount++, TypeError);
+  assert.throws(() => projected.at(-1).points[0].total++, TypeError);
+  assert.deepEqual(rows, original);
+  rows.at(-1).events[0].amount++;
+  assert.equal(projected.at(-1).events[0].amount, 2000);
+});
+
+test("M0-c · sin cobertura o sin saldo no hay lectura y no se rellenan huecos", () => {
+  const rows = plan();
+  for (const partial of [rows.slice(0, -1), rows.filter(r => r.date !== "2027-01-03")])
+    assert.equal(projectFromBalance(partial, options), null);
+  assert.equal(projectFromBalance(rows, { ...options, balance: null }), null);
+  rows.at(-1).points.at(-1).beforeTotal = null;
+  assert.equal(projectFromBalance(rows, options), null);
+});
+
+test("M0-c · el mínimo intradía previo al cobro difiere del cierre y conserva céntimos", () => {
+  const rows = buildRows({ startDate: asOf, endDate: asOf, openingBalances: { checking: 100 },
+    events: [{ date: asOf, kind: "outflow", amount: 70.11, priority: 1 },
+      { date: asOf, kind: "income", amount: 60, priority: 2 }] });
+  const projected = projectFromBalance(rows, { asOf, through: asOf, balance: 110.01 });
+  assert.equal(lowPoint(projected).value, 99.9);
+  assert.equal(build(projected, { today: asOf, floor: 20 }).masJusto.margen, 19.9);
+  assert.deepEqual(marginUntilIncome(rows, { ...margin, balance: 110.01, floor: 20, nextIncomeDate: asOf }),
+    { value: 19.9, date: asOf });
+});
