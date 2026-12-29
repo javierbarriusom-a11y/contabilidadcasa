@@ -115,7 +115,9 @@ test("la cuota agotada durante la consulta no impide revocar la continuidad", as
   assert.equal((await entrar(sinRed)).pasa, false);
   assert.equal((await entrar()).pasa, true);
   ventana.localStorage.setItem = denegar;
-  assert.equal((await entrar(sinRed)).pasa, true);
+  ventana.navigator.onLine = false;
+  const local = Object.assign(() => { throw new Error("no consultar"); }, { sinRed: () => true });
+  assert.equal((await entrar(local)).pasa, true);
 });
 
 test("un rechazo de la versión previa sigue bloqueando sin red", async () => {
@@ -142,4 +144,59 @@ test("reservar en otra pestaña no retira la vista, revocar sí", async () => {
   evento(CONTINUIDAD, null);
   assert.equal(control.permite(turno), false);
   control.retirar();
+});
+
+test("no pide validación si no puede asegurar el veto previo", async () => {
+  for (const muda of [true, false]) {
+    const { ventana, entrar } = entorno();
+    assert.equal((await entrar()).pasa, true);
+    ventana.localStorage.setItem = () => { if (!muda) throw new Error("denegado"); };
+    let consultas = 0;
+    assert.equal((await entrar(() => { consultas += 1; return valida(); })).motivo, "sin-escritura");
+    assert.equal(consultas, 0);
+  }
+});
+
+test("si se impide incluso borrar durante el rechazo, el veto persiste tras volver sin red", async () => {
+  for (const muda of [true, false]) {
+    const { ventana, datos, entrar } = entorno();
+    const denegar = () => { if (!muda) throw new Error("denegado"); };
+    const escribir = ventana.localStorage.setItem;
+    const rechazo = await entrar(() => {
+      ventana.localStorage.setItem = denegar;
+      ventana.localStorage.removeItem = denegar;
+      return { estadoSesion: "rechazada" };
+    });
+    assert.equal(rechazo.motivo, "sesion-rechazada");
+    assert.equal(datos.get(CONTINUIDAD), "?");
+    ventana.navigator.onLine = false;
+    const local = Object.assign(() => { throw new Error("no consultar"); }, { sinRed: () => true });
+    assert.equal((await entrar(local)).motivo, "sesion-rechazada");
+    assert.equal((await entrar(sinRed)).pasa, false);
+    ventana.localStorage.setItem = escribir;
+    ventana.navigator.onLine = true;
+    assert.equal((await entrar()).pasa, true);
+  }
+});
+
+test("otra pestaña suspende permisos durante la consulta y los recupera solo si se confirma", async () => {
+  for (const confirma of [true, false]) {
+    const { ventana, datos, entrar } = entorno();
+    ventana.document = new EventTarget();
+    let turno, soltar, visible;
+    const control = vigilar({ ventana, proyecto: "zz", titular: "A", validar: valida,
+      tapar() { visible = false; }, mostrar(t) { visible = true; turno = t; } });
+    assert.equal((await entrar()).pasa, true);
+    assert.equal(await control.comprobar(), true);
+    ventana.navigator.locks.request = () => new Promise((resolver) => { soltar = resolver; });
+    datos.set(CONTINUIDAD, "?");
+    ventana.dispatchEvent(Object.assign(new Event("storage"), { key: CONTINUIDAD, newValue: "?" }));
+    assert.equal(control.permite(turno), false);
+    if (confirma) datos.set(CONTINUIDAD, "1");
+    soltar();
+    await new Promise((resolver) => setImmediate(resolver));
+    assert.equal(visible, confirma);
+    assert.equal(control.permite(turno), confirma);
+    control.retirar();
+  }
 });

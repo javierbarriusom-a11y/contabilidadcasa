@@ -81,10 +81,18 @@
     function permite(turno) {
       if (!abierta || retirada || generacion !== turno) return false;
       try {
-        if (coincide() && !requiereValidacion(ventana.localStorage) && ventana.localStorage.getItem(clave) === credencial && !ventana.document.hidden) return true;
+        if (coincide() && ventana.localStorage.getItem(clave) === credencial && !ventana.document.hidden) {
+          if (!requiereValidacion(ventana.localStorage)) return true;
+          if (ventana.localStorage.getItem(CONTINUIDAD) === "?") return false;
+        }
       } catch { /* sin lectura se cierra */ }
       cerrar(true);
       return false;
+    }
+    async function esperarConsulta() {
+      if (ventana.localStorage.getItem(CONTINUIDAD) === "?") {
+        await ventana.navigator.locks.request("finanzas-casa-dispositivo", { mode: "shared" }, () => {});
+      }
     }
     async function comprobar() {
       cerrar();
@@ -94,6 +102,10 @@
       try {
         const storage = ventana.localStorage;
         const inicial = storage.getItem(clave);
+        if (storage.getItem(CONTINUIDAD) === "?") {
+          await esperarConsulta();
+          if (turno !== generacion || retirada || ventana.document.hidden || !coincide() || storage.getItem(clave) !== inicial) return false;
+        }
         const respuesta = await validar();
         if (turno !== generacion || retirada || ventana.document.hidden) return false;
         const decision = decidir({ storage, proyecto, url: ventana.location,
@@ -114,9 +126,13 @@
     function cambio(e) {
       // Reservar espacio en otra pestaña no invalida una sesión correcta.
       // La retirada sí la invalida aunque llegue seguida de un nuevo permiso.
-      if (e.key === CONTINUIDAD && e.newValue !== "1") cerrar(true);
-      if (e.key === REVALIDAR) {
-        try { if (requiereValidacion(ventana.localStorage)) cerrar(true); } catch { cerrar(true); }
+      if (e.key === CONTINUIDAD && e.newValue !== "1" && e.newValue !== "?") cerrar(true);
+      if (e.key === REVALIDAR || (e.key === CONTINUIDAD && e.newValue === "?")) {
+        // Ver el resultado tras la consulta exclusiva. Si la pestaña que la
+        // inició se cierra, se libera el turno y el veto pendiente queda firme.
+        esperarConsulta().then(() => {
+          if (!retirada && requiereValidacion(ventana.localStorage)) cerrar(true);
+        }).catch(() => cerrar(true));
       }
       if (e.key === null || [clave, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO].includes(e.key)) cerrar(true);
     }

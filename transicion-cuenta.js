@@ -7,9 +7,8 @@
   // Aislado de la app. La pantalla permanece tapada durante toda la operación.
   // El resultado solo permite iniciar una vigilancia nueva, nunca reutilizar la vista de otra sesión.
   const no = (motivo) => ({ pasa: false, motivo });
-  // Bajo el turno exclusivo, preparar una única vez. Con ambas marcas ya
-  // instaladas, revocar solo borra y nunca necesita cuota adicional. No se
-  // reserva de nuevo al reabrir tras un rechazo ni se persiste una credencial.
+  // El indicador de instalación distingue el rechazo previo (sin continuidad)
+  // de una primera apertura. Nunca se persiste una credencial aquí.
   function reservar(storage) {
     const instalada = storage.getItem(puerta.REVALIDAR);
     if (instalada !== null) return instalada === "1";
@@ -40,16 +39,29 @@
       }, async (turno) => {
         if (!turno) return no("ocupado");
         if (!vigente()) return no("sesion-distinta");
+        // El adaptador solo confirma aquí la desconexión y la forma de la
+        // credencial local. Nunca se consulta la red sin poder persistir el veto.
+        if (ventana.navigator.onLine === false && validar.sinRed?.() === true) return { estadoSesion: "sin-red" };
         if (!reservar(storage)) return no("sin-escritura");
-        // Solo una caída de red clasificada por el validador permite continuidad local.
+        const autorizada = storage.getItem(puerta.CONTINUIDAD) === "1";
+        // Si falla incluso el borrado tras un rechazo, el cierre o el corte
+        // del proceso, queda el veto previo. Solo afecta a la sesión en curso.
+        if (autorizada) {
+          try {
+            storage.setItem(puerta.CONTINUIDAD, "?");
+            if (storage.getItem(puerta.CONTINUIDAD) !== "?") return no("sin-escritura");
+          } catch { return no("sin-escritura"); }
+        }
         const { estadoSesion, usuarioValidado } = await validar();
         if (!vigente()) return no("sesion-distinta");
         if (estadoSesion === "rechazada" || estadoSesion === "cerrada") {
-          storage.removeItem(puerta.CONTINUIDAD);
-          if (storage.getItem(puerta.CONTINUIDAD) !== null) return no("sin-escritura");
+          try { storage.removeItem(puerta.CONTINUIDAD); } catch { /* el veto ya está guardado */ }
           return no("sesion-rechazada");
         }
-        if (estadoSesion === "sin-red") return { estadoSesion };
+        if (estadoSesion === "sin-red") {
+          if (autorizada) storage.setItem(puerta.CONTINUIDAD, "1");
+          return { estadoSesion };
+        }
         if (estadoSesion !== "validada" || usuarioValidado !== a) return no("sin-validar");
         const mecanismo = cuentas.crear({ storage, sesion, almacen: almacen ?? cuentas.almacenIndexedDb(ventana.indexedDB) });
         if (!mecanismo.pendiente() && !mecanismo.dueno() && !segun && espacioNuevo !== true) return no("sin-dueno");
