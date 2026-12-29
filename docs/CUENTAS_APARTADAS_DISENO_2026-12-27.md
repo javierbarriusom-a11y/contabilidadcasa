@@ -131,3 +131,9 @@ Reproducir con datos ficticios desde la raíz del proyecto:
 - `node tools/probar-cuenta-bfcache.cjs` en Chromium compatible. Si se recarga la página en vez de restaurarse, la prueba falla por falta de evidencia.
 
 La página de prueba utiliza almacenamiento real del navegador en un perfil temporal y una sesión simulada. Estos resultados no acreditan el aislamiento de la versión publicada ni de Safari.
+
+### Reserva para revocar el acceso sin red · 29/12/2026 · prueba aislada
+
+Antes de la primera consulta de sesión, bajo el turno exclusivo del dispositivo, el coordinador comprueba que caben dos marcas de mecanismo sin datos personales. Primero escribe `cuenta-continuidad-local` y después `cuenta-requiere-validacion`. Si falta espacio para cualquiera, bloquea ese arranque antes de consultar. Las pestañas ya verificadas siguen abiertas durante la reserva. Después, una sesión rechazada o cerrada retira la primera marca. Borrar no consume cuota. Si solo queda la segunda marca, también en la versión anterior del borrador, se exige validación correcta en línea antes de reponer el permiso. La continuidad local siempre exige la sesión guardada de la última titular y ningún cambio a medias.
+
+Límites para conectar la aplicación. Todas las validaciones de sesión deben pasar por el coordinador. Si el navegador impide incluso borrar o leer, se deniega el acceso en ese intento, pero no está acreditada la persistencia del rechazo. Hay que resolver ese caso antes de activar. Seguir con una sola cuenta por perfil.

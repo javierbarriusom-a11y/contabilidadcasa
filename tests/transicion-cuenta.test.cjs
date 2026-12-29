@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { transitar } = require("../transicion-cuenta.js");
-const { DUENO_DEL_DISPOSITIVO, REVALIDAR, CAMBIO_EN_CURSO } = require("../puerta-cuenta.js");
+const { DUENO_DEL_DISPOSITIVO, REVALIDAR, CONTINUIDAD, CAMBIO_EN_CURSO, vigilar } = require("../puerta-cuenta.js");
 const clave = "sb-zz-auth-token";
 const sesion = (id) => JSON.stringify({ user: { id }, expires_at: 1 });
 const valida = () => ({ estadoSesion: "validada", usuarioValidado: "A" });
@@ -78,4 +78,68 @@ test("sin dueño se exige una decisión, una atribución sin corroborar nunca va
   datos.set("pestana-copia", "1|A|si");
   assert.equal((await entrar(valida, { segun: "A" })).pasa, true);
   assert.equal(datos.get(DUENO_DEL_DISPOSITIVO), "A");
+});
+
+test("si no cabe la reserva completa no consulta al servidor ni modifica el libro", async () => {
+  for (const claveBloqueada of [CONTINUIDAD, REVALIDAR]) {
+    for (const silencioso of [true, false]) {
+      const { entrar, ventana, datos } = entorno();
+      const escribir = ventana.localStorage.setItem;
+      ventana.localStorage.setItem = (k, v) => {
+        if (k !== claveBloqueada) return escribir(k, v);
+        if (!silencioso) throw new DOMException("sin espacio", "QuotaExceededError");
+      };
+      let consultas = 0;
+      assert.equal((await entrar(() => { consultas += 1; return valida(); })).motivo, "sin-escritura");
+      assert.equal(consultas, 0);
+      assert.equal(datos.get("projects:demo"), "original");
+      ventana.localStorage.setItem = escribir;
+      assert.equal((await entrar()).pasa, true);
+    }
+  }
+});
+
+test("la cuota agotada durante la consulta no impide revocar la continuidad", async () => {
+  const { entrar, ventana, datos } = entorno();
+  const escribir = ventana.localStorage.setItem;
+  const denegar = () => { throw new DOMException("sin espacio", "QuotaExceededError"); };
+  const rechazo = await entrar(() => {
+    ventana.localStorage.setItem = denegar;
+    return { estadoSesion: "rechazada" };
+  });
+  assert.equal(rechazo.motivo, "sesion-rechazada");
+  assert.equal(datos.has(CONTINUIDAD), false);
+  assert.equal((await entrar(sinRed)).pasa, false);
+  assert.equal((await entrar()).pasa, false);
+  ventana.localStorage.setItem = escribir;
+  assert.equal((await entrar(sinRed)).pasa, false);
+  assert.equal((await entrar()).pasa, true);
+  ventana.localStorage.setItem = denegar;
+  assert.equal((await entrar(sinRed)).pasa, true);
+});
+
+test("un rechazo de la versión previa sigue bloqueando sin red", async () => {
+  const { entrar, datos } = entorno();
+  datos.set(REVALIDAR, "1");
+  assert.equal((await entrar(sinRed)).pasa, false);
+  assert.equal((await entrar()).pasa, true);
+  assert.equal((await entrar(sinRed)).pasa, true);
+});
+
+test("reservar en otra pestaña no retira la vista, revocar sí", async () => {
+  const { entrar, ventana } = entorno();
+  ventana.document = new EventTarget();
+  let turno;
+  const control = vigilar({ ventana, proyecto: "zz", titular: "A", validar: valida, tapar() {}, mostrar(t) { turno = t; } });
+  assert.equal(await control.comprobar(), true);
+  const evento = (key, newValue) => ventana.dispatchEvent(Object.assign(new Event("storage"), { key, newValue }));
+  assert.equal((await entrar()).pasa, true);
+  evento(CONTINUIDAD, "1");
+  evento(REVALIDAR, "1");
+  assert.equal(control.permite(turno), true);
+  assert.equal((await entrar(() => ({ estadoSesion: "rechazada" }))).pasa, false);
+  assert.equal((await entrar()).pasa, true);
+  evento(CONTINUIDAD, null);
+  assert.equal(control.permite(turno), false);
+  control.retirar();
 });

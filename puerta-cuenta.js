@@ -11,6 +11,13 @@
   const CAMBIO_EN_CURSO = "cambio-de-cuenta";
   const DUENO_DEL_DISPOSITIVO = "dueno-del-dispositivo";
   const REVALIDAR = "cuenta-requiere-validacion";
+  const CONTINUIDAD = "cuenta-continuidad-local";
+  // Antes del primer uso del coordinador no hay reserva. Una vez instalada, la
+  // ausencia de continuidad indica rechazo, incluso tras recargar sin conexión.
+  function requiereValidacion(storage) {
+    const marca = storage.getItem(REVALIDAR);
+    return marca !== null && (marca !== "1" || storage.getItem(CONTINUIDAD) !== "1");
+  }
   const ILEGIBLE = null;
 
   /** Quién tiene la sesión que guarda Supabase en este proyecto. "": nadie. `ILEGIBLE`: hay algo guardado y no dice de quién. */
@@ -44,7 +51,7 @@
       if (!dueno) return no("sin-dueno");
       if (dueno !== usuario) return no("otra-cuenta");
       // El llamante distingue una caída de red de una sesión rechazada o aún pendiente.
-      if (estadoSesion === "sin-red") return storage.getItem(REVALIDAR) === null ? { pasa: true, motivo: "" } : no("sesion-rechazada");
+      if (estadoSesion === "sin-red") return !requiereValidacion(storage) ? { pasa: true, motivo: "" } : no("sesion-rechazada");
       if (estadoSesion !== "validada" || !usuarioValidado) return no("sin-validar");
       return usuarioValidado === usuario ? { pasa: true, motivo: "" } : no("otra-cuenta");
     } catch { return no("sin-lectura"); }
@@ -74,7 +81,7 @@
     function permite(turno) {
       if (!abierta || retirada || generacion !== turno) return false;
       try {
-        if (coincide() && ventana.localStorage.getItem(REVALIDAR) === null && ventana.localStorage.getItem(clave) === credencial && !ventana.document.hidden) return true;
+        if (coincide() && !requiereValidacion(ventana.localStorage) && ventana.localStorage.getItem(clave) === credencial && !ventana.document.hidden) return true;
       } catch { /* sin lectura se cierra */ }
       cerrar(true);
       return false;
@@ -91,7 +98,7 @@
         if (turno !== generacion || retirada || ventana.document.hidden) return false;
         const decision = decidir({ storage, proyecto, url: ventana.location,
           estadoSesion: respuesta.estadoSesion, usuarioValidado: respuesta.usuarioValidado });
-        if (!decision.pasa || storage.getItem(REVALIDAR) !== null || !coincide() || storage.getItem(clave) !== inicial) {
+        if (!decision.pasa || requiereValidacion(storage) || !coincide() || storage.getItem(clave) !== inicial) {
           cerrar(respuesta.estadoSesion === "rechazada" || respuesta.estadoSesion === "cerrada" || !coincide());
           return false;
         }
@@ -105,7 +112,13 @@
       }
     }
     function cambio(e) {
-      if (e.key === null || [clave, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO, REVALIDAR].includes(e.key)) cerrar(true);
+      // Reservar espacio en otra pestaña no invalida una sesión correcta.
+      // La retirada sí la invalida aunque llegue seguida de un nuevo permiso.
+      if (e.key === CONTINUIDAD && e.newValue !== "1") cerrar(true);
+      if (e.key === REVALIDAR) {
+        try { if (requiereValidacion(ventana.localStorage)) cerrar(true); } catch { cerrar(true); }
+      }
+      if (e.key === null || [clave, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO].includes(e.key)) cerrar(true);
     }
     const ocultar = () => cerrar();
     const volver = (e) => { if (e.persisted) void comprobar(); };
@@ -159,5 +172,5 @@
     return { comprobar, permite, retirar, justificantes };
   }
 
-  return { vigilar, REVALIDAR, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO, decidir, usuarioGuardado, vuelveDelCorreo };
+  return { vigilar, REVALIDAR, CONTINUIDAD, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO, decidir, usuarioGuardado, vuelveDelCorreo };
 });
