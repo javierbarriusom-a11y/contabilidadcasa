@@ -75,20 +75,14 @@ function renderEstadoVista(root, kind, { error = null, retry = null } = {}) {
 
 // QA1 (29/12/2026): estos formularios se ven antes de que llegue el código de su vista. Enviarlos entonces recargaba la página y perdía lo escrito sin
 // avisar. Ahora esperan a que llegue (una sola vez, con el botón parado); si no llega, lo escrito sigue ahí y se dice.
-function enviarConVista(viewId, event, enviar, aviso = null) {
+function enviarConVista(viewId, event, enviar, aviso) {
   event.preventDefault();
   if (viewChunkLoaded(viewId)) return enviar();
-  const boton = event.submitter, form = event.target;
-  if (form.dataset.esperandoVista) return undefined;
-  form.dataset.esperandoVista = "1";
-  if (boton) boton.disabled = true;
-  if (aviso) aviso.hidden = true;
-  return loadViewChunk(viewId).then(() => true, () => false).then((lista) => {
-    delete form.dataset.esperandoVista;
-    if (boton) boton.disabled = false;
-    if (lista) return enviar();
-    if (aviso) { aviso.textContent = "No se ha guardado: no se pudo cargar la pantalla. Vuelve a intentarlo."; aviso.hidden = false; }
-    return undefined;
+  const boton = event.submitter; // con el botón parado, Intro tampoco envía
+  boton.disabled = true;
+  return loadViewChunk(viewId).then(() => { boton.disabled = false; enviar(); }, () => {
+    boton.disabled = false;
+    if (aviso) { aviso.textContent = "No se ha guardado. Vuelve a intentarlo."; aviso.hidden = false; }
   });
 }
 
