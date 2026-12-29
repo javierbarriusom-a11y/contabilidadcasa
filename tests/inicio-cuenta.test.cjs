@@ -101,7 +101,7 @@ function prepararRenovacion() {
   let recargas = 0;
   const caducada = JSON.stringify({ user: { id: "A" }, access_token: "antigua", expires_at: 1 });
   const nueva = JSON.stringify({ user: { id: "A" }, access_token: "nueva", expires_at: Math.floor(Date.now() / 1000) + 3600 });
-  function pagina(texto, { a = "A", online = true, respuesta = positiva, renovar } = {}) {
+  function pagina(texto, { a = "A", online = true, respuesta = positiva, renovar, bloquear } = {}) {
     const { ventana, datos, construir, pedidos, doc } = entorno();
     ventana.navigator.onLine = online;
     ventana.sessionStorage = {
@@ -115,7 +115,7 @@ function prepararRenovacion() {
       datos.set(clave, nueva);
       return { estadoSesion: "renovada" };
     };
-    const control = construir({ a, validar, recargar() { recargas += 1; } });
+    const control = construir({ a, validar, bloquear, recargar() { recargas += 1; } });
     return { control, datos, pedidos, doc, ventana };
   }
   return { pagina, nueva, caducada, marca, cuentas, recargas: () => recargas };
@@ -156,6 +156,35 @@ test("sin red y con sesión local vencida se conserva la continuidad sin invocar
   assert.equal(await local.control.iniciar(), true);
   assert.deepEqual(cuentas, ["validar"]);
   assert.equal(recargas(), 0);
+});
+
+test("caducada y sin cobertura real abre; rechazada o averiada avisa una vez de que hay que salir de la pantalla tapada", async () => {
+  for (const [estadoSesion, abre, motivo] of [["sin-red", true], ["rechazada", false, "sesion-rechazada"], ["no-disponible", false, "no-disponible"]]) {
+    const { pagina, caducada, recargas } = prepararRenovacion();
+    const avisos = [];
+    const { control } = pagina(caducada, { renovar: () => ({ estadoSesion }), respuesta: { estadoSesion: "sin-red" }, bloquear: (que) => avisos.push(que) });
+    assert.equal(await control.iniciar(), abre);
+    assert.equal(recargas(), 0);
+    assert.deepEqual(avisos, abre ? [] : [{ motivo, definitivo: true }]);
+  }
+});
+
+test("al volver con el acceso caducado renueva sin recargar y conserva la página; si lo rechazan, avisa", async () => {
+  for (const estadoSesion of ["renovada", "rechazada"]) {
+    const { pagina, caducada, nueva, recargas, pedidos } = prepararRenovacion();
+    const avisos = [];
+    const { control, ventana, datos, doc } = pagina(nueva, { bloquear: (que) => avisos.push(que.motivo),
+      renovar: () => { if (estadoSesion === "renovada") datos.set(clave, nueva); return { estadoSesion }; } });
+    assert.equal(await control.iniciar(), true);
+    ventana.dispatchEvent(new Event("pagehide"));
+    datos.set(clave, caducada);
+    ventana.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    await new Promise((resolver) => setImmediate(resolver));
+    assert.equal(control.permite(), estadoSesion === "renovada");
+    assert.equal(doc.documentElement.hidden, estadoSesion !== "renovada");
+    assert.equal(recargas(), 0);
+    assert.deepEqual(avisos, estadoSesion === "renovada" ? [] : ["sesion-rechazada"]);
+  }
 });
 
 test("cambio de cuenta, retirada y respuesta tardía impiden la recarga", async () => {

@@ -146,6 +146,24 @@ test("reservar en otra pestaña no retira la vista, revocar sí", async () => {
   control.retirar();
 });
 
+test("ni una avería, ni un acceso caducado, ni cerrar la página a media consulta quitan el permiso sin red", async () => {
+  for (const estadoSesion of ["no-disponible", "caducada"]) {
+    const { entrar } = entorno();
+    await entrar();
+    assert.equal((await entrar(() => ({ estadoSesion }))).motivo, estadoSesion);
+    assert.equal((await entrar(sinRed)).pasa, true);
+  }
+  const { entrar, ventana, datos } = entorno();
+  await entrar();
+  entrar(() => { ventana.dispatchEvent(new Event("pagehide")); return new Promise(() => {}); }); // se cierra sin respuesta
+  await new Promise((resolver) => setImmediate(resolver));
+  assert.equal(datos.get(CONTINUIDAD), "1");
+  assert.equal((await entrar(sinRed)).pasa, true);
+  // Si la respuesta era un rechazo, consta aunque la página ya se estuviera cerrando.
+  await entrar(() => { ventana.dispatchEvent(new Event("pagehide")); return { estadoSesion: "rechazada" }; });
+  assert.equal((await entrar(sinRed)).pasa, false);
+});
+
 test("no pide validación si no puede asegurar el veto previo", async () => {
   for (const muda of [true, false]) {
     const { ventana, entrar } = entorno();

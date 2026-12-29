@@ -51,7 +51,8 @@ test("renovar verifica la nueva identidad, respeta ambos turnos y exige reabrir"
   assert.deepEqual(JSON.parse(datos.get(clave)), nueva);
   assert.equal(datos.get("projects:demo"), "intacto");
   const local = () => puerta.decidir({ storage: ventana.localStorage, proyecto: "zz", estadoSesion: "sin-red" });
-  assert.equal(local().pasa, false);
+  // El servidor acaba de aceptarla: sin red se puede seguir. Antes quedaba vetada hasta otra consulta.
+  assert.equal(local().pasa, true);
   assert.equal((await transicion.transitar({ ventana, proyecto: "zz", a: "A", validar })).pasa, true);
   assert.equal(local().pasa, true);
 });
@@ -90,13 +91,43 @@ test("una respuesta tardía nunca sobrescribe otra cuenta ni resucita una sesió
   }
 });
 
-test("rechazos, otro titular, caída de servicio y escritura muda no conceden acceso", async () => {
-  for (const caso of ["rechazo", "titular", "identidad", "servicio", "muda", "caducada"]) {
+test("si solo falla la consulta de identidad se conserva la credencial nueva: la anterior ya está gastada", async () => {
+  for (const status of [0, 503]) {
+    const { auth, datos, renovar } = prueba();
+    auth.getUser = async () => ({ error: { status } });
+    assert.equal((await renovar()).estadoSesion, "renovada");
+    assert.equal(JSON.parse(datos.get(clave)).refresh_token, "dos");
+  }
+});
+
+test("sin cobertura real se sigue con el acceso caducado; un servidor averiado no veta el siguiente arranque", async () => {
+  for (const [status, estado] of [[0, "sin-red"], [503, "no-disponible"], [429, "no-disponible"]]) {
+    const { auth, datos, ventana, validar, renovar } = prueba();
+    datos.set(puerta.REVALIDAR, "1"); datos.set(puerta.CONTINUIDAD, "1");
+    auth.refreshSession = async () => ({ error: { status } });
+    assert.equal((await validar()).estadoSesion, "caducada"); // nunca pregunta con él: respondería 403
+    assert.equal((await renovar()).estadoSesion, estado);
+    assert.equal(datos.get(clave), JSON.stringify(anterior));
+    assert.equal(datos.get(puerta.CONTINUIDAD), "1");
+    assert.equal((await transicion.transitar({ ventana, proyecto: "zz", a: "A", validar })).pasa, status === 0);
+    assert.equal(datos.get(puerta.CONTINUIDAD), "1");
+  }
+});
+
+test("un rechazo anterior no se salta con una wifi sin salida", async () => {
+  const { auth, datos, ventana, validar } = prueba();
+  datos.set(clave, JSON.stringify(nueva)); datos.set(puerta.REVALIDAR, "1");
+  auth.getUser = async () => ({ error: { status: 0 } });
+  assert.equal((await validar()).estadoSesion, "sin-red");
+  assert.equal((await transicion.transitar({ ventana, proyecto: "zz", a: "A", validar })).motivo, "sesion-rechazada");
+});
+
+test("rechazos, otro titular y escritura muda no conceden acceso", async () => {
+  for (const caso of ["rechazo", "titular", "identidad", "muda", "caducada"]) {
     const { auth, datos, ventana, renovar } = prueba();
     if (caso === "rechazo") auth.refreshSession = async () => ({ error: { status: 400 } });
     if (caso === "titular") auth.refreshSession = async () => ({ data: { session: { ...nueva, user: { id: "B" } } } });
     if (caso === "identidad") auth.getUser = async () => ({ data: { user: { id: "B" } } });
-    if (caso === "servicio") auth.getUser = async () => ({ error: { status: 503 } });
     if (caso === "caducada") auth.refreshSession = async () => ({ data: { session: anterior } });
     if (caso === "muda") ventana.localStorage.setItem = (k, v) => { if (k !== clave) datos.set(k, v); };
     assert.equal((await renovar()).estadoSesion, ["rechazo", "titular", "identidad"].includes(caso) ? "rechazada" : "sin-validar");

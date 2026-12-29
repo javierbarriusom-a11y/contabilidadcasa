@@ -116,6 +116,17 @@ test("pestaña · invalida lecturas tardías antes de recibir storage", async ()
   }
 });
 
+test("pestaña · renovar el acceso de la misma titular no retira la vista; salir o cambiar, sí", async () => {
+  for (const [valor, sigue] of [[sesionDe("A") + " ", true], [sesionDe("B"), false], [null, false]]) {
+    const { control, datos, vista, ventana } = ventanaDePrueba(validaA);
+    await control.comprobar();
+    if (valor === null) delete datos[SESION]; else datos[SESION] = valor;
+    ventana.dispatchEvent(Object.assign(new Event("storage"), { key: SESION, newValue: valor }));
+    assert.equal(control.permite(vista.turno), sigue);
+    assert.equal(vista.visible, sigue);
+  }
+});
+
 test("pestaña · solo el último turno validado puede entregar un justificante", async () => {
   const { control, vista } = ventanaDePrueba(validaA);
   await control.comprobar();

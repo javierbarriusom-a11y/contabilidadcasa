@@ -19,12 +19,20 @@
     return lista;
   }
 
-  function crear({ ventana, proyecto, a, validar, guiones, tapar = () => {}, mostrar = () => {}, segun, espacioNuevo, recargar = () => ventana.location.reload() }) {
+  function crear({ ventana, proyecto, a, validar, guiones, tapar = () => {}, mostrar = () => {}, segun, espacioNuevo, recargar = () => ventana.location.reload(), bloquear = () => {}, espera = 3000 }) {
     const doc = ventana.document;
     if (documentos.has(doc)) throw new Error("El arranque requiere un documento nuevo");
     documentos.add(doc);
     let control, turno, arranque, carga, retirado = false, lista = false, visible = false;
+    let motivo = "", avisado = false, recargando = false, reintento = null;
     const cancelar = new AbortController();
+    // Lo tapado siempre tiene salida: quien conecte esto enseña la pantalla que
+    // corresponda. Una sola vez, y nunca si solo se está recargando.
+    function avisarBloqueo(definitivo = true) {
+      if (avisado || recargando) return;
+      avisado = true;
+      bloquear({ motivo: motivo || "sin-comprobar", definitivo });
+    }
     function ocultar() {
       visible = false;
       doc.documentElement.hidden = true;
@@ -36,6 +44,7 @@
       if (retirado) return;
       retirado = true;
       cancelar.abort();
+      ventana.clearTimeout?.(reintento);
       if (control) control.retirar(); else ocultar();
     }
     const vigente = () => !retirado && control?.permite(turno) === true;
@@ -112,7 +121,7 @@
     function abrir(nuevoTurno) {
       turno = nuevoTurno;
       if (lista) presentar();
-      else carga ??= cargar().then(presentar).catch(retirar);
+      else carga ??= cargar().then(presentar).catch(() => { motivo = "sin-guiones"; retirar(); });
     }
     const clave = `sb-${proyecto}-auth-token`;
     const marca = `finanzas-casa-renovada-${proyecto}`;
@@ -129,7 +138,7 @@
       ventana.addEventListener("storage", cambio);
       try {
         const resultado = await validar.renovar(a);
-        if (resultado?.estadoSesion !== "renovada" || retirada() || puerta.vuelveDelCorreo(ventana.location)) return;
+        if (resultado?.estadoSesion !== "renovada" || retirada() || puerta.vuelveDelCorreo(ventana.location)) return resultado?.estadoSesion;
         const texto = ventana.localStorage.getItem(clave);
         const nueva = JSON.parse(texto);
         if (texto === inicial || nueva?.user?.id !== a || !Number.isSafeInteger(nueva.expires_at) ||
@@ -138,6 +147,7 @@
         // tokens ni parámetros de sesión en la URL o en la marca.
         ventana.sessionStorage.setItem(marca, a);
         if (ventana.sessionStorage.getItem(marca) !== a || retirada() || ventana.localStorage.getItem(clave) !== texto) return;
+        recargando = true;
         retirar();
         recargar();
       } finally {
@@ -146,6 +156,16 @@
       }
       function retirada() { return cancelada || retirado || ventana.document !== doc; }
     }
+    // Al volver con el acceso caducado se renueva antes de validar, sin recargar.
+    // Si lo está haciendo el SDK de la propia app, se espera a que termine.
+    const vencida = () => { try { return caducada(JSON.parse(ventana.localStorage.getItem(clave))); } catch { return false; } };
+    async function renovarAlVolver() {
+      const { estadoSesion } = await validar.renovar(a) ?? {};
+      if (estadoSesion === "rechazada") motivo = "sesion-rechazada";
+      if (estadoSesion === "sin-validar" && vencida()) await ventana.navigator.locks.request(`lock:${clave}`, { mode: "shared" }, () => {});
+      return { estadoSesion };
+    }
+    const alDia = () => (lista && ventana.navigator.onLine === true && typeof validar.renovar === "function" && vencida() ? renovarAlVolver() : null);
     async function arrancar() {
       try {
         const inicial = ventana.localStorage.getItem(clave);
@@ -157,8 +177,8 @@
           if (ventana.sessionStorage.getItem(marca) !== null || esperada !== a || caducada(datos) ||
               ventana.navigator.onLine === false) return false;
         } else if (caducada(datos) && ventana.navigator.onLine === true && typeof validar.renovar === "function") {
-          await renovar(inicial);
-          return false;
+          const fin = await renovar(inicial);
+          if (fin !== "sin-red") { motivo = fin === "rechazada" ? "sesion-rechazada" : fin ?? ""; return false; }
         }
         async function comprobarCuenta() {
           let estado;
@@ -172,13 +192,22 @@
             return true;
           };
           const resultado = await transicion.transitar({ ventana, proyecto, a, validar: consultar, segun, espacioNuevo });
+          motivo = resultado.motivo;
           return resultado.pasa ? estado : null;
         }
         const primera = await comprobarCuenta();
         if (!primera || retirado || ventana.localStorage.getItem(clave) !== inicial) return false;
         if (esperada !== null && (primera.estadoSesion !== "validada" || primera.usuarioValidado !== a)) return false;
         let consumir = true;
-        control = puerta.vigilar({ ventana, proyecto, titular: a, tapar: ocultar, mostrar: abrir,
+        control = puerta.vigilar({ ventana, proyecto, titular: a, tapar: ocultar, mostrar: abrir, preparar: alDia,
+          avisar: ({ definitivo }) => {
+            if (definitivo) { avisarBloqueo(); return; }
+            if (!lista) return;
+            // La página ya estaba abierta y puede haber algo a medio escribir: se
+            // sigue intentando en vez de llevarse a la persona a otro sitio.
+            ventana.clearTimeout?.(reintento);
+            reintento = ventana.setTimeout?.(() => { if (!retirado && !ventana.document.hidden) void control.comprobar(); }, espera);
+          },
           validar: async () => {
             // Aprovechar una sola vez la comprobación del mismo documento y
             // credencial. Después, cada reaparición pasa por el turno exclusivo.
@@ -194,7 +223,7 @@
     }
     function iniciar() {
       if (retirado) return Promise.resolve(false);
-      arranque ??= arrancar();
+      arranque ??= arrancar().then((pasa) => { if (!pasa && !permite()) avisarBloqueo(); return pasa; });
       return arranque.then(permite);
     }
     return { iniciar, permite, retirar };

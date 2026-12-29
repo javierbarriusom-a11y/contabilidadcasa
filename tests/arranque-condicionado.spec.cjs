@@ -325,7 +325,7 @@ test("sesión · el SDK consulta la cuenta sin renovar ni confiar en fallos del 
   usuario = "B";
   expect(await validar()).toEqual({ estadoSesion: "rechazada" });
   for (estado of [401, 403, 429, 503]) {
-    expect(await validar()).toEqual({ estadoSesion: estado < 429 ? "rechazada" : "sin-validar" });
+    expect(await validar()).toEqual({ estadoSesion: estado < 429 ? "rechazada" : "no-disponible" });
   }
   await context.setOffline(true);
   expect(await validar()).toEqual({ estadoSesion: "sin-red" });
@@ -498,7 +498,7 @@ test("renovación aislada · el SDK cambia la credencial pero exige nueva valida
     return { estado: cambio.estadoSesion, nueva: guardada.access_token === "nueva", offline: offline.pasa,
       permisoAnterior: window.control.permite(window.turno) };
   });
-  expect(resultado).toEqual({ estado: "renovada", nueva: true, offline: false, permisoAnterior: false });
+  expect(resultado).toEqual({ estado: "renovada", nueva: true, offline: true, permisoAnterior: true });
   expect(llamadas).toEqual([["POST", "/auth/v1/token", "refresh_token"], ["GET", "/auth/v1/user", null]]);
 });
 

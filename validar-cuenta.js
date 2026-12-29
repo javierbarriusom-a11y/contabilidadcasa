@@ -29,6 +29,15 @@
       return typeof token === "string" && token.trim() && typeof user?.id === "string" && user.id.trim()
         ? { token, user } : null;
     }
+    // El SDK marca con estado 0 lo que no llegó a tener respuesta: sin cobertura,
+    // wifi sin salida o tiempo agotado. Equivale a estar sin red aunque
+    // navigator.onLine diga lo contrario. Un 5xx o un 429 sí es una respuesta.
+    const sinRespuesta = (error) => error?.status === 0;
+    const caducada = (texto) => {
+      const { expires_at: vence } = JSON.parse(texto);
+      return Number.isSafeInteger(vence) && vence > 0 && vence * 1000 <= Date.now();
+    };
+    let renovacionSinRed = null; // credencial caducada que no se ha podido renovar por falta de red
     async function validar() {
       const pendiente = { estadoSesion: "sin-validar" };
       try {
@@ -38,14 +47,17 @@
         if (!datos) return pendiente;
         const { token, user } = datos;
         if (ventana.navigator.onLine === false) return { estadoSesion: "sin-red" };
+        // Un acceso caducado recibe 403 aunque la sesión siga viva: preguntar con
+        // él parecería un rechazo. Primero hay que renovarlo.
+        if (caducada(inicial)) return { estadoSesion: renovacionSinRed === inicial ? "sin-red" : "caducada" };
         const { data, error } = await cliente.auth.getUser(token);
         if (ventana.localStorage.getItem(clave) !== inicial) return pendiente;
-        if (error) return [401, 403].includes(error.status) ? { estadoSesion: "rechazada" } : pendiente;
+        if (error) return { estadoSesion: [401, 403].includes(error.status) ? "rechazada" : sinRespuesta(error) ? "sin-red" : "no-disponible" };
         if (!data?.user?.id) return pendiente;
         if (data.user.id !== user.id) return { estadoSesion: "rechazada" };
         return { estadoSesion: "validada", usuarioValidado: user.id };
       } catch {
-        // Un fallo de lectura, un tiempo agotado o un error HTTP no acreditan uso sin red.
+        // Un fallo de lectura no acredita nada.
         return pendiente;
       }
     }
@@ -59,6 +71,7 @@
     validar.renovar = async (a) => {
       const pendiente = { estadoSesion: "sin-validar" };
       const rechazo = { estadoSesion: "rechazada" };
+      const averia = (error) => ({ estadoSesion: sinRespuesta(error) ? "sin-red" : "no-disponible" });
       let retirada = false;
       const retirar = () => { retirada = true; };
       const cambiar = (evento) => { if (evento.key === clave || evento.key === null) retirar(); };
@@ -79,7 +92,7 @@
         // Coordinarse también con clientes del SDK que usan este mismo almacén.
         return await ventana.navigator.locks.request(`lock:${clave}`, { mode: "exclusive", ifAvailable: true }, async (turno) => {
           if (!turno || !actual()) return pendiente;
-          let escrita;
+          let escrita, fallo;
           const resultado = await ventana.FinanceTransicionCuenta.transitar({
             ventana, proyecto, a,
             validar: async () => {
@@ -89,7 +102,7 @@
               const temporal = clienteAislado(`${clave}-renovacion`, actual);
               const { data, error } = await temporal.auth.refreshSession({ refresh_token: anterior });
               if (!actual()) return pendiente;
-              if (error) return [400, 401, 403].includes(error.status) ? rechazo : pendiente;
+              if (error) return [400, 401, 403].includes(error.status) ? rechazo : (fallo = averia(error));
               const nueva = data?.session;
               if (!nueva || typeof nueva.access_token !== "string" || !nueva.access_token.trim() ||
                   typeof nueva.refresh_token !== "string" || !nueva.refresh_token.trim() ||
@@ -97,17 +110,23 @@
               if (nueva.user?.id !== a || (data.user && data.user.id !== a)) return rechazo;
               const identidad = await temporal.auth.getUser(nueva.access_token);
               if (!actual()) return pendiente;
-              if (identidad.error) return [401, 403].includes(identidad.error.status) ? rechazo : pendiente;
-              if (identidad.data?.user?.id !== a) return rechazo;
-              const texto = JSON.stringify({ ...nueva, user: identidad.data.user });
+              if ([401, 403].includes(identidad.error?.status)) return rechazo;
+              if (!identidad.error && identidad.data?.user?.id !== a) return rechazo;
+              // Si solo falla esta consulta se guarda igualmente: el servidor ya ha
+              // gastado la credencial anterior y descartar la nueva cerraría la sesión.
+              const texto = JSON.stringify({ ...nueva, user: identidad.data?.user ?? nueva.user });
               storage.setItem(clave, texto);
-              if (storage.getItem(clave) === texto) escrita = texto;
+              if (storage.getItem(clave) !== texto) return pendiente;
+              escrita = texto;
               // Nunca abrir ni mover un libro dentro de la renovación.
-              return pendiente;
+              return { estadoSesion: "renovada" };
             },
           });
           if (escrita && !retirada && storage.getItem(clave) === escrita) return { estadoSesion: "renovada" };
-          return resultado.motivo === "sesion-rechazada" ? rechazo : pendiente;
+          if (resultado.motivo === "sesion-rechazada") return rechazo;
+          if (!fallo || retirada || storage.getItem(clave) !== inicial) return pendiente;
+          if (fallo.estadoSesion === "sin-red") renovacionSinRed = inicial;
+          return fallo;
         });
       } catch {
         return pendiente;

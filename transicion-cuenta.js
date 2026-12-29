@@ -7,6 +7,7 @@
   // Aislado de la app. La pantalla permanece tapada durante toda la operación.
   // El resultado solo permite iniciar una vigilancia nueva, nunca reutilizar la vista de otra sesión.
   const no = (motivo) => ({ pasa: false, motivo });
+  const SIN_RECHAZO = new Set(["sin-red", "no-disponible", "caducada", "renovada"]);
   // El indicador de instalación distingue el rechazo previo (sin continuidad)
   // de una primera apertura. Nunca se persiste una credencial aquí.
   function reservar(storage) {
@@ -22,8 +23,15 @@
   async function transitar({ ventana, proyecto, validar, a, segun = "", espacioNuevo = false, almacen }) {
     if (!proyecto || typeof a !== "string" || !a.trim()) return no("sin-sesion");
     const clave = `sb-${proyecto}-auth-token`;
-    let retirada = false;
-    const retirar = () => { retirada = true; };
+    let retirada = false, pendienteDe = null;
+    // Cerrar la página con la consulta sin responder no es un rechazo: se repone
+    // el permiso previo. Si la respuesta llega después, se atiende igualmente.
+    const retirar = () => {
+      retirada = true;
+      const { storage, inicial } = pendienteDe ?? {};
+      pendienteDe = null;
+      try { if (storage && storage.getItem(clave) === inicial) storage.setItem(puerta.CONTINUIDAD, "1"); } catch { /* queda el veto */ }
+    };
     const cambio = (evento) => { if (evento.key === null || evento.key === clave) retirar(); };
     try {
       const storage = ventana.localStorage;
@@ -52,16 +60,23 @@
             if (storage.getItem(puerta.CONTINUIDAD) !== "?") return no("sin-escritura");
           } catch { return no("sin-escritura"); }
         }
+        if (autorizada) pendienteDe = { storage, inicial };
         const { estadoSesion, usuarioValidado } = await validar();
-        if (!vigente()) return no("sesion-distinta");
-        if (estadoSesion === "rechazada" || estadoSesion === "cerrada") {
+        pendienteDe = null;
+        const misma = storage.getItem(clave) === inicial;
+        // El rechazo se anota aunque la página se esté cerrando.
+        if (misma && (estadoSesion === "rechazada" || estadoSesion === "cerrada")) {
+          try { storage.setItem(puerta.CONTINUIDAD, "?"); } catch { /* se intenta borrar */ }
           try { storage.removeItem(puerta.CONTINUIDAD); } catch { /* el veto ya está guardado */ }
           return no("sesion-rechazada");
         }
-        if (estadoSesion === "sin-red") {
-          if (autorizada) storage.setItem(puerta.CONTINUIDAD, "1");
-          return { estadoSesion };
-        }
+        // Solo un rechazo quita el permiso local (decisión del propietario, 28/12/2026).
+        // Una caída, un servidor que no responde o un acceso caducado lo dejan como estaba.
+        if (autorizada && (misma || estadoSesion === "renovada") && SIN_RECHAZO.has(estadoSesion)) storage.setItem(puerta.CONTINUIDAD, "1");
+        if (estadoSesion === "renovada") return no("renovada");
+        if (!vigente()) return no("sesion-distinta");
+        if (estadoSesion === "sin-red") return { estadoSesion };
+        if (SIN_RECHAZO.has(estadoSesion)) return no(estadoSesion);
         if (estadoSesion !== "validada" || usuarioValidado !== a) return no("sin-validar");
         const mecanismo = cuentas.crear({ storage, sesion, almacen: almacen ?? cuentas.almacenIndexedDb(ventana.indexedDB) });
         if (!mecanismo.pendiente() && !mecanismo.dueno() && !segun && espacioNuevo !== true) return no("sin-dueno");

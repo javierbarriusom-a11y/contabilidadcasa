@@ -59,16 +59,17 @@
 
   // Una pestaña se vincula a una cuenta durante toda su vida. Al cambiar de
   // cuenta hace falta otro documento, aunque después se vuelva a la primera.
-  function vigilar({ ventana, proyecto, titular, validar, tapar, mostrar }) {
+  function vigilar({ ventana, proyecto, titular, validar, tapar, mostrar, preparar = null, avisar = () => {} }) {
     if (typeof titular !== "string" || !titular.trim() || !proyecto) throw new TypeError("Falta titular o proyecto.");
     const clave = `sb-${proyecto}-auth-token`;
-    let generacion = 0, retirada = false, abierta = false, credencial;
+    let generacion = 0, retirada = false, abierta = false;
     function cerrar(definitivo = false) {
       generacion += 1;
+      const nueva = definitivo && !retirada;
       retirada ||= definitivo;
       abierta = false;
-      credencial = null;
       tapar();
+      if (nueva) avisar({ definitivo: true });
     }
     function coincide() {
       try {
@@ -81,7 +82,9 @@
     function permite(turno) {
       if (!abierta || retirada || generacion !== turno) return false;
       try {
-        if (coincide() && ventana.localStorage.getItem(clave) === credencial && !ventana.document.hidden) {
+        // La app renueva su acceso cada hora. Mientras siga siendo la misma titular
+        // no se retira la vista: se perdería lo que se esté escribiendo.
+        if (coincide() && !ventana.document.hidden) {
           if (!requiereValidacion(ventana.localStorage)) return true;
           if (ventana.localStorage.getItem(CONTINUIDAD) === "?") return false;
         }
@@ -101,6 +104,12 @@
       const turno = generacion;
       try {
         const storage = ventana.localStorage;
+        const previo = preparar?.();
+        if (previo) {
+          const { estadoSesion } = await previo ?? {};
+          if (turno !== generacion || retirada || ventana.document.hidden) return false;
+          if (estadoSesion === "rechazada" || !coincide()) { cerrar(true); return false; }
+        }
         const inicial = storage.getItem(clave);
         if (storage.getItem(CONTINUIDAD) === "?") {
           await esperarConsulta();
@@ -112,9 +121,9 @@
           estadoSesion: respuesta.estadoSesion, usuarioValidado: respuesta.usuarioValidado });
         if (!decision.pasa || requiereValidacion(storage) || !coincide() || storage.getItem(clave) !== inicial) {
           cerrar(respuesta.estadoSesion === "rechazada" || respuesta.estadoSesion === "cerrada" || !coincide());
+          if (!retirada) avisar({ definitivo: false });
           return false;
         }
-        credencial = inicial;
         abierta = true;
         mostrar(turno);
         return true;
@@ -134,6 +143,7 @@
           if (!retirada && requiereValidacion(ventana.localStorage)) cerrar(true);
         }).catch(() => cerrar(true));
       }
+      if (e.key === clave && coincide()) return; // renovada en otra pestaña, misma titular
       if (e.key === null || [clave, CAMBIO_EN_CURSO, DUENO_DEL_DISPOSITIVO].includes(e.key)) cerrar(true);
     }
     const ocultar = () => cerrar();
@@ -144,6 +154,7 @@
     cerrar();
     for (const [objeto, tipo, tarea] of escuchas) objeto.addEventListener(tipo, tarea);
     function retirar() {
+      avisar = () => {};
       cerrar(true);
       for (const [objeto, tipo, tarea] of escuchas) objeto.removeEventListener(tipo, tarea);
     }
