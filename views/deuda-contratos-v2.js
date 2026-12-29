@@ -102,6 +102,7 @@
           tipo: String(c.type || ""),
           debe,
           tae,
+          original: Number(c.originalPayment),
           cuota: Number(c.currentPayment) || 0,
           pagado,
           fin: p?.fin || null,
@@ -116,9 +117,14 @@
       .sort((a, b) => (a.vivo === b.vivo ? 0 : a.vivo ? -1 : 1) || (a.posicion ?? 99) - (b.posicion ?? 99));
   }
 
-  function resumen(contratos = []) {
+  function resumen(contratos = [], plan = null) {
     const vivos = contratos.filter(vivo);
     return {
+      ...(contratos.some(c => c.paymentStatus === "reunified") ? {
+        cuotaPlan: plan?.scheduledPayment > 0 && Number.isFinite(plan.scheduledPayment) &&
+          contratos.some(c => c.paymentStatus === "reunified" && plan.componentIds?.includes(c.id))
+          ? plan.scheduledPayment : null,
+      } : {}),
       vivos: vivos.length,
       debe: vivos.reduce((s, c) => s + (Number(c.currentPrincipal) || 0), 0),
       cuota: vivos.filter((c) => c.paymentStatus === "active").reduce((s, c) => s + (Number(c.currentPayment) || 0), 0),
@@ -159,9 +165,12 @@
   function html(m) {
     const K = C();
     if (!K) return "";
+    const cuotas = "cuotaPlan" in m.resumen
+      ? `Cuota vigente del Plan reunificado · ${m.resumen.cuotaPlan === null ? "sin confirmar" : esc(euros(m.resumen.cuotaPlan)) + " al mes"}${m.resumen.cuota > 0 ? " · Otros contratos activos " + esc(euros(m.resumen.cuota)) + " al mes" : ""}`
+      : `cuota ${esc(euros(m.resumen.cuota))} al mes`;
     const cab = `<div class="dcv2-cabeza">
         <h2 class="dcv2-titulo" id="dcv2Titulo">Contratos</h2>
-        <p class="dcv2-resumen">${m.resumen.vivos === 1 ? "1 vivo" : `${m.resumen.vivos} vivos`} · ${esc(euros(m.resumen.debe))} · cuota ${esc(euros(m.resumen.cuota))} al mes</p>
+        <p class="dcv2-resumen">${m.resumen.vivos === 1 ? "1 vivo" : `${m.resumen.vivos} vivos`} · ${esc(euros(m.resumen.debe))} · ${cuotas}</p>
         ${m.capacidad ? `<p class="dcv2-capacidad" data-tono="${m.capacidad.tono}">${esc(m.capacidad.texto).replace(/^Capacidad:/, "<strong>Capacidad:</strong>")}</p>` : ""}
         <div class="cv2-acciones">${K.boton({ texto: "+ Añadir un contrato", primario: true, datos: { dcv2: "anadir" } })}${K.boton({ texto: "Pegar varios", datos: { dcv2: "varios" } })}</div>
       </div>`;
@@ -185,7 +194,9 @@
         datos: [
           { rotulo: "Debe", valor: euros(t.debe) },
           { rotulo: "TAE", valor: t.tae === null ? "—" : pct(t.tae) },
-          { rotulo: "Cuota", valor: t.cuota > 0 ? euros(t.cuota) : "—" },
+          t.reunificada
+            ? { rotulo: "Cuota original", valor: t.original > 0 && Number.isFinite(t.original) ? euros(t.original) : "Sin dato" }
+            : { rotulo: "Cuota", valor: t.cuota > 0 ? euros(t.cuota) : "—" },
         ],
         barra: t.pagado !== null ? { pct: t.pagado, etiqueta: `${t.pagado} % pagado` } : null,
         pie: [esc(pagado), fin].filter(Boolean).join(" · "),
@@ -356,6 +367,7 @@
     const contratos = guard(() => debtContractSourceRows(), []) || [];
     return {
       contratos,
+      unificado: guard(() => debtContractBundle().unifiedPlan, null),
       liquidaciones: flexActiva() ? liquidacionesDe(contratos) : null,
       plan: planPorContrato(),
       comisiones: guard(() => planOptimoComisionesGuardadas(), {}) || {},
@@ -365,7 +377,7 @@
   }
 
   function modelo(e) {
-    return { resumen: resumen(e.contratos), faltan: faltan(e.contratos, e), tarjetas: tarjetas(e.contratos, e), capacidad: capacidadFrase(e.capacidad) };
+    return { resumen: resumen(e.contratos, e.unificado), faltan: faltan(e.contratos, e), tarjetas: tarjetas(e.contratos, e), capacidad: capacidadFrase(e.capacidad) };
   }
 
   let fichaId = null;

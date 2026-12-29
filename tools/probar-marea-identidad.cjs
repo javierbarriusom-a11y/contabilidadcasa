@@ -26,6 +26,8 @@ async function probar(pagina) {
   assert.equal(await pagina.evaluate(() => baseData.metadata.sourceWorkbook), "demo-publico-anonimizado");
   await pagina.locator("#deuda-contratos").waitFor({ state: "visible" });
   const contratos = await pagina.locator("#deuda-contratos").innerText();
+  assert.match(contratos, /Cuota vigente del Plan reunificado.*185\s*€/);
+  assert.match(contratos, /Cuota original/i);
   assert.match(contratos, /Entidad A/i);
   assert.match(contratos, /Reunificada/i);
   const enlaces = pagina.locator('#deuda-contratos [data-deuda-contrato-row] a[href="#deuda-ruta"]');
