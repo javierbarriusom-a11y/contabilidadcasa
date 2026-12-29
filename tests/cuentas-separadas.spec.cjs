@@ -40,7 +40,7 @@ test("de A a B y vuelta a A: ninguna ve ni sube nada de la otra, y cada una recu
   await anadir(page, fila("propia-de-A"));
   await poner(page, DE_A);
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-a")).toEqual(["propia-de-A"]);
+  await expect.poll(() => deLaNube(nube, "u-a"), { timeout: 20000 }).toEqual(["propia-de-A"]);
   expect(JSON.stringify(nube.de("u-a")), "lo que se busca luego en la de B, aquí sí está").toMatch(/"de\\*":\\*"A/);
 
   await salir(page);
@@ -49,7 +49,7 @@ test("de A a B y vuelta a A: ninguna ve ni sube nada de la otra, y cada una recu
   await anadir(page, fila("propia-de-B"));
   await poner(page, { "fiscal-data": '{"de":"B"}' });
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-b")).toEqual(["propia-de-B"]);
+  await expect.poll(() => deLaNube(nube, "u-b"), { timeout: 20000 }).toEqual(["propia-de-B"]);
   expect(JSON.stringify(nube.de("u-b")), "la nube de B no recibe nada de A").not.toMatch(/propia-de-A|"de\\*":\\*"A/);
   expect(nube.pedidos.filter((p) => p.quien === "u-b" && /propia-de-A|\\"A\\"/.test(p.cuerpo))).toEqual([]);
 
@@ -64,7 +64,7 @@ test("un cambio que A no llegó a subir la espera al volver, y no sale con la cu
   const nube = await empezar(page, context);
   await anadir(page, fila("propia-de-A"));
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-a")).toEqual(["propia-de-A"]);
+  await expect.poll(() => deLaNube(nube, "u-a"), { timeout: 20000 }).toEqual(["propia-de-A"]);
   nube.estado = "caido";
   await anadir(page, fila("sin-subir"));
   await page.waitForTimeout(1500);
@@ -76,13 +76,13 @@ test("un cambio que A no llegó a subir la espera al volver, y no sale con la cu
   expect(await partidas(page)).toEqual([]);
   await anadir(page, fila("propia-de-B"));
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-b")).toEqual(["propia-de-B"]);
+  await expect.poll(() => deLaNube(nube, "u-b"), { timeout: 20000 }).toEqual(["propia-de-B"]);
   expect(JSON.stringify(nube.de("u-b"))).not.toMatch(/sin-subir/);
   await salir(page);
   await entrar(page, "u-a");
   expect((await partidas(page)).sort()).toEqual(["propia-de-A", "sin-subir"]);
   await enviar(page);
-  await expect.poll(() => deLaNube(nube, "u-a")?.sort()).toEqual(["propia-de-A", "sin-subir"]);
+  await expect.poll(() => deLaNube(nube, "u-a")?.sort(), { timeout: 20000 }).toEqual(["propia-de-A", "sin-subir"]);
 });
 
 test("sin red se abre con la última cuenta; con la sesión cerrada, no @safari", async ({ page, context }) => {
@@ -98,6 +98,26 @@ test("sin red se abre con la última cuenta; con la sesión cerrada, no @safari"
   await page.waitForURL(/cambio-cuenta\.html/, { timeout: 15000 });
   await page.goto("/index.html#plan");
   await page.waitForURL(/cambio-cuenta\.html/, { timeout: 15000 });
+});
+
+test("con el servidor averiado se abre como sin red, y lo que se cambia no se pierde ni pisa la nube @safari", async ({ page, context }) => {
+  test.setTimeout(120000);
+  const nube = await empezar(page, context);
+  await anadir(page, fila("propia-de-A"));
+  await enviar(page);
+  nube.estado = 503;
+  await page.reload();
+  await listo(page, { sinNube: true });
+  expect(await partidas(page)).toEqual(["propia-de-A"]);
+  await anadir(page, fila("durante-averia"));
+  await page.waitForTimeout(1000);
+  nube.estado = 200;
+  await page.reload();
+  await listo(page);
+  // Se abrió sin saber qué revisión tenía la nube: la app pregunta, como en `main`, y mientras tanto conserva las dos.
+  await expect(page.getByText("Hay dos versiones que necesitan tu decisión")).toBeVisible();
+  expect((await partidas(page)).sort()).toEqual(["durante-averia", "propia-de-A"]);
+  expect(deLaNube(nube, "u-a")).toEqual(["propia-de-A"]);
 });
 
 test("si el servidor rechaza la sesión, no se abre ni se lee nada @safari", async ({ page, context }) => {

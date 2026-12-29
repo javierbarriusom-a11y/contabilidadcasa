@@ -150,7 +150,8 @@ test("ni una avería, ni un acceso caducado, ni cerrar la página a media consul
   for (const estadoSesion of ["no-disponible", "caducada"]) {
     const { entrar } = entorno();
     await entrar();
-    assert.equal((await entrar(() => ({ estadoSesion }))).motivo, estadoSesion);
+    const fin = await entrar(() => ({ estadoSesion }));
+    assert.deepEqual([fin.pasa, fin.motivo], estadoSesion === "caducada" ? [false, "caducada"] : [true, ""]);
     assert.equal((await entrar(sinRed)).pasa, true);
   }
   const { entrar, ventana, datos } = entorno();

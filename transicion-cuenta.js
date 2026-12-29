@@ -86,9 +86,10 @@
         if (autorizada && (misma || estadoSesion === "renovada") && SIN_RECHAZO.has(estadoSesion)) storage.setItem(puerta.CONTINUIDAD, "1");
         if (estadoSesion === "renovada") return no("renovada");
         if (!vigente()) return no("sesion-distinta");
-        if (estadoSesion === "sin-red") {
+        // Un servidor averiado se trata como la falta de red (decisión del propietario, 29/12/2026).
+        if (estadoSesion === "sin-red" || estadoSesion === "no-disponible") {
           await reconocer(storage, sesion);
-          return { estadoSesion };
+          return { estadoSesion: "sin-red" };
         }
         if (SIN_RECHAZO.has(estadoSesion)) return no(estadoSesion);
         if (estadoSesion !== "validada" || usuarioValidado !== a) return no("sin-validar");

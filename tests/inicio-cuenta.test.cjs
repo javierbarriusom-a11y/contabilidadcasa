@@ -158,8 +158,8 @@ test("sin red y con sesión local vencida se conserva la continuidad sin invocar
   assert.equal(recargas(), 0);
 });
 
-test("caducada y sin cobertura real abre; rechazada o averiada avisa una vez de que hay que salir de la pantalla tapada", async () => {
-  for (const [estadoSesion, abre, motivo] of [["sin-red", true], ["rechazada", false, "sesion-rechazada"], ["no-disponible", false, "no-disponible"]]) {
+test("caducada y sin cobertura o con el servidor averiado abre; rechazada avisa una vez de que hay que salir de la pantalla tapada", async () => {
+  for (const [estadoSesion, abre, motivo] of [["sin-red", true], ["rechazada", false, "sesion-rechazada"], ["no-disponible", true]]) {
     const { pagina, caducada, recargas } = prepararRenovacion();
     const avisos = [];
     const { control } = pagina(caducada, { renovar: () => ({ estadoSesion }), respuesta: { estadoSesion: "sin-red" }, bloquear: (que) => avisos.push(que) });

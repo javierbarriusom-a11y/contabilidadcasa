@@ -33,7 +33,15 @@ function tabla(filas, req, url) {
   return { status: metodo === "POST" ? 201 : 200, json: salida };
 }
 
+const registros = new WeakMap(); // por contexto: qué se pidió, qué contestó y qué errores hubo
 async function servir(context, nube) {
+  const registro = [];
+  registros.set(context, registro);
+  const corta = (url) => url.replace("https://zz.supabase.co", "").slice(0, 60);
+  context.on("response", (r) => { if (r.url().includes("zz.supabase") || r.status() >= 400) registro.push(`${r.request().method()} ${corta(r.url())} ${r.status()}`); });
+  context.on("requestfailed", (r) => registro.push(`FALLA ${corta(r.url())} ${r.failure()?.errorText}`));
+  context.on("weberror", (e) => registro.push(`ERROR ${e.error().message.slice(0, 160)}`));
+  context.on("console", (m) => { if (m.type() === "error") registro.push(`CONSOLA ${m.text().slice(0, 160)}`); });
   const { condicionarApp, NUEVOS } = await import("../../tools/condicionar-sitio.mjs");
   const { condicionarDeuda } = await import("../../tools/arranque-condicionado.mjs");
   const dist = (nombre) => fs.readFileSync(path.join(RAIZ, "dist", nombre), "utf8");
@@ -62,7 +70,16 @@ async function servir(context, nube) {
   });
 }
 
-const listo = (page, { sinNube = false } = {}) => page.waitForFunction((sinNube) => !document.documentElement.hidden && typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length && typeof remoteLoadedUserId !== "undefined" && (remoteLoadedUserId || sinNube), sinNube, { timeout: 45000 });
+const esperarListo = (page, { sinNube = false } = {}) => page.waitForFunction((sinNube) => !document.documentElement.hidden && typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length && typeof remoteLoadedUserId !== "undefined" && (remoteLoadedUserId || sinNube), sinNube, { timeout: 45000 });
+/** Si no llega a estar lista, el error dice cómo estaba: en la CI es lo único que se puede leer. */
+async function listo(page, opciones) {
+  try { await esperarListo(page, opciones); } catch (error) {
+    const como = await page.evaluate(() => ({ url: location.href, tapada: document.documentElement.hidden, app: typeof baseData, nube: typeof remoteLoadedUserId === "undefined" ? null : remoteLoadedUserId,
+      chip: document.getElementById("syncBadge")?.textContent, aviso: document.getElementById("syncPanel")?.innerText?.slice(0, 400), titulo: document.querySelector("h1")?.textContent,
+      marcas: Object.fromEntries(["cuenta-requiere-validacion", "cuenta-continuidad-local", "dueno-del-dispositivo", "cambio-de-cuenta"].map((k) => [k, localStorage.getItem(k)])) })).catch((e) => String(e));
+    throw new Error(`No llegó a estar lista: ${JSON.stringify(como)}\nRed: ${JSON.stringify(registros.get(page.context())?.slice(-25))}\n${error.message}`);
+  }
+}
 /** El estado que la nube tiene como vigente para esa cuenta. */
 function vigente(nube, id) {
   const t = nube.de(id), cabeza = t.finance_source_heads?.[0]?.snapshot_id;

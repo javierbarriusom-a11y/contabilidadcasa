@@ -931,7 +931,7 @@ test("D-2d · la tabla delega el borrado (cualquier contrato) y el alta en sus p
     app,
     /qs\("deudaContratosTable"\)\?\.addEventListener\("click", \(event\) => \{\s*\n\s*const removeButton = event\.target\.closest\("\[data-deuda-contrato-remove\]"\);\s*\n\s*if \(removeButton\) handleDeudaContratosRemove\(removeButton\.dataset\.deudaContratoRemove\);/
   );
-  assert.match(app, /qs\("deudaContratosAddForm"\)\?\.addEventListener\("submit", \(event\) => handleDeudaContratosAddSubmit\(event\)\);/);
+  assert.match(app, /qs\("deudaContratosAddForm"\)\?\.addEventListener\("submit", \(event\) => enviarConVista\("deuda-contratos", event, \(\) => handleDeudaContratosAddSubmit\(event\), qs\("deudaContratosAddError"\)\)\);/);
 });
 
 test("D-2c · el formulario de alta y su error viven en el HTML de Deuda › Contratos", () => {

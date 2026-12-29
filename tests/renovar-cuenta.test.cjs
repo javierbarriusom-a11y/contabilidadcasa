@@ -100,7 +100,7 @@ test("si solo falla la consulta de identidad se conserva la credencial nueva: la
   }
 });
 
-test("sin cobertura real se sigue con el acceso caducado; un servidor averiado no veta el siguiente arranque", async () => {
+test("sin cobertura real se sigue con el acceso caducado; también con el servidor averiado", async () => {
   for (const [status, estado] of [[0, "sin-red"], [503, "no-disponible"], [429, "no-disponible"]]) {
     const { auth, datos, ventana, validar, renovar } = prueba();
     datos.set(puerta.REVALIDAR, "1"); datos.set(puerta.CONTINUIDAD, "1");
@@ -109,7 +109,7 @@ test("sin cobertura real se sigue con el acceso caducado; un servidor averiado n
     assert.equal((await renovar()).estadoSesion, estado);
     assert.equal(datos.get(clave), JSON.stringify(anterior));
     assert.equal(datos.get(puerta.CONTINUIDAD), "1");
-    assert.equal((await transicion.transitar({ ventana, proyecto: "zz", a: "A", validar })).pasa, status === 0);
+    assert.equal((await transicion.transitar({ ventana, proyecto: "zz", a: "A", validar })).pasa, true);
     assert.equal(datos.get(puerta.CONTINUIDAD), "1");
   }
 });

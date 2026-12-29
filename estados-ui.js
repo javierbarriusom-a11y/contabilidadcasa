@@ -73,6 +73,25 @@ function renderEstadoVista(root, kind, { error = null, retry = null } = {}) {
   if (!previous) root.insertBefore(holder, root.firstChild);
 }
 
+// QA1 (29/12/2026): estos formularios se ven antes de que llegue el código de su vista. Enviarlos entonces recargaba la página y perdía lo escrito sin
+// avisar. Ahora esperan a que llegue (una sola vez, con el botón parado); si no llega, lo escrito sigue ahí y se dice.
+function enviarConVista(viewId, event, enviar, aviso = null) {
+  event.preventDefault();
+  if (viewChunkLoaded(viewId)) return enviar();
+  const boton = event.submitter, form = event.target;
+  if (form.dataset.esperandoVista) return undefined;
+  form.dataset.esperandoVista = "1";
+  if (boton) boton.disabled = true;
+  if (aviso) aviso.hidden = true;
+  return loadViewChunk(viewId).then(() => true, () => false).then((lista) => {
+    delete form.dataset.esperandoVista;
+    if (boton) boton.disabled = false;
+    if (lista) return enviar();
+    if (aviso) { aviso.textContent = "No se ha guardado: no se pudo cargar la pantalla. Vuelve a intentarlo."; aviso.hidden = false; }
+    return undefined;
+  });
+}
+
 /**
  * Quitar un registro de una lista de Ajustes (dentro de `scenarioSettings`) se hace al momento y se puede deshacer 10 s: el registro vuelve a SU sitio
  * (mismo orden), sin pisar lo que se haya tocado mientras tanto en la lista. Antes borraba sin aviso y sin vuelta atrás.

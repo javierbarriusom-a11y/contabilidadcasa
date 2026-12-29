@@ -204,12 +204,14 @@
               ventana.navigator.onLine === false) return false;
         } else if (caducada(datos) && ventana.navigator.onLine === true && typeof validar.renovar === "function") {
           const fin = await renovar(inicial);
-          if (fin !== "sin-red") { motivo = fin === "rechazada" ? "sesion-rechazada" : fin ?? ""; return false; }
+          if (fin !== "sin-red" && fin !== "no-disponible") { motivo = fin === "rechazada" ? "sesion-rechazada" : fin ?? ""; return false; }
         }
         async function comprobarCuenta() {
           let estado;
           const consultar = async () => {
             estado = await validar();
+            // La puerta decide con lo mismo que la transición: averiado es como sin red.
+            if (estado?.estadoSesion === "no-disponible") estado = { estadoSesion: "sin-red" };
             return estado;
           };
           consultar.sinRed = () => {

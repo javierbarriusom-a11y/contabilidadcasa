@@ -116,15 +116,27 @@ test("cuenta nueva sin red: no abre lo de la otra; con red, sí la suya @safari"
   expect(await guardado(page, "projects:demo")).toBeNull();
 });
 
-test("servidor averiado: lo dice, Salir no borra datos y Reintentar entra @safari", async ({ page }) => {
+test("servidor averiado: la última cuenta vuelve a la app; un dispositivo nuevo, no @safari", async ({ page }) => {
   const servidor = await abrir(page);
   servidor.estado = 503;
-  await page.evaluate((datos) => Object.entries(datos).forEach(([k, v]) => localStorage.setItem(k, v)), { ...de("A"), "dueno-del-dispositivo": "A", "projects:demo": "de A" });
+  await page.evaluate((datos) => Object.entries(datos).forEach(([k, v]) => localStorage.setItem(k, v)), de("A"));
+  await page.reload();
+  await expect(titulo(page)).toHaveText("No se ha podido abrir esta cuenta en el dispositivo.");
+  await page.evaluate(() => { localStorage.setItem("dueno-del-dispositivo", "A"); localStorage.setItem("projects:demo", "de A"); });
+  await page.reload();
+  await enLaApp(page);
+  expect(await guardado(page, "projects:demo")).toBe("de A");
+});
+
+test("servidor averiado con los datos de otra cuenta: lo dice, Salir no borra datos y Reintentar entra @safari", async ({ page }) => {
+  const servidor = await abrir(page);
+  servidor.estado = 503;
+  await page.evaluate((datos) => Object.entries(datos).forEach(([k, v]) => localStorage.setItem(k, v)), { ...de("A"), "dueno-del-dispositivo": "B", "projects:demo": "de B" });
   await page.reload();
   await expect(titulo(page)).toHaveText("No se ha podido abrir esta cuenta en el dispositivo.", { timeout: 40000 });
   await page.getByRole("button", { name: "Salir" }).filter({ visible: true }).click();
   await expect(titulo(page)).toHaveText("Entra para ver tus datos");
-  expect(await guardado(page, "projects:demo")).toBe("de A");
+  expect(await guardado(page, "projects:demo")).toBe("de B");
   expect(await guardado(page, CLAVE)).toBeNull();
   servidor.estado = 200;
   await entrar(page, "A");

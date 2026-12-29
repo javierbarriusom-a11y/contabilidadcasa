@@ -135,7 +135,7 @@
           if (escrita && !retirada && storage.getItem(clave) === escrita) return { estadoSesion: "renovada" };
           if (resultado.motivo === "sesion-rechazada") return rechazo;
           if (!fallo || retirada || storage.getItem(clave) !== inicial) return pendiente;
-          if (fallo.estadoSesion === "sin-red") renovacionSinRed = inicial;
+          if (["sin-red", "no-disponible"].includes(fallo.estadoSesion)) renovacionSinRed = inicial;
           return fallo;
         });
       } catch {

@@ -97,6 +97,8 @@
           if (!seguimos()) return undefined;
           if (fin.pasa) return volver();
           if (fin.motivo !== "ocupado") {
+            // Con el servidor averiado no se sabe si la cuenta tiene datos: ni «primera vez» ni «datos antiguos».
+            if (respuesta === "no-disponible" && ["otra-cuenta", "sin-dueno"].includes(fin.motivo)) return ver("fallo");
             const cual = pantallaDe(fin.motivo, respuesta === "sin-red" || ventana.navigator.onLine === false);
             if (cual) return ver(cual);
           }
