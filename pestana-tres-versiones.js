@@ -77,10 +77,14 @@
 
   function indexarPresupuesto({ estado, valor }) {
     const schema = typeof require === "function" ? require("./canonical-budget-schema.js") : globalThis.FinanceCanonicalBudgetSchema;
-    if (estado !== "valor" || !objeto(valor) || Object.keys(valor).length !== 3 ||
+    if (!schema?.CanonicalBudgetSchema?.validate || estado !== "valor" || !objeto(valor) || Object.keys(valor).length !== 3 ||
       !Array.isArray(valor.budgets) || !objeto(valor.budgetPartidaOverrides) || !objeto(valor.budgetSurplusChoices)) return null;
-    const filas = new Map();
+    const filas = new Map(), ids = new Set();
     for (const b of valor.budgets) {
+      if (b.id != null) {
+        if (!texto(b.id) || ids.has(b.id)) return null;
+        ids.add(b.id);
+      }
       const periodo = b.period ?? "monthly";
       if (!Object.hasOwn(campos, periodo) || !schema.CanonicalBudgetSchema.validate(b) ||
         !Number.isSafeInteger(centimos(b.amountCap)) || (periodo === "monthly" && !esMes(b.monthYear))) return null;
@@ -188,7 +192,8 @@
     return copiar({ estado: "valor", valor: { budgets, budgetPartidaOverrides: Object.fromEntries(partidas), budgetSurplusChoices } });
   }
 
-  function resolver({ base, local, guardada }) {
+  function resolver(entrada) {
+    const { base, local, guardada } = entrada || {};
     if (!mismoAmbito(base, local) || !mismoAmbito(base, guardada)) return bloqueo("ambito");
     if (![base, local, guardada].every(revisionValida) || base.revision !== local.revision) return bloqueo("revision");
     let datos;
@@ -204,7 +209,7 @@
     if (igual(b, g)) return proponer(l);
     if (presupuestos && mismaDecision(presupuestos[1], presupuestos[2])) return proponer(g);
     const combinacion = presupuestos && combinarPresupuestos(presupuestos);
-    if (combinacion) return proponer(combinacion);
+    if (combinacion && indexarPresupuesto(combinacion)) return proponer(combinacion);
     const saldo = base.unidad === "balanceSettings" && combinarBancos(datos);
     if (saldo) return proponer(saldo);
     // El diálogo conserva la foto original. Un tercer cambio invalida la elección,

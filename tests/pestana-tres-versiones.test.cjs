@@ -170,3 +170,18 @@ test("dos upserts del mismo traspaso con ids y fechas distintas cuentan una vez"
   g.budgets[0].appliedAt = "2026-12-28T00:00:00Z";
   assert.deepEqual(presupuesto(b, l, g).dato.valor, g);
 });
+
+test("sin esquema, entrada nula e id coincidente en dos topes no se propone escritura", () => {
+  assert.equal(resolver(null).estado, "bloqueado");
+  const b = plan(), l = structuredClone(b), g = structuredClone(b);
+  l.budgets.push(tope("A", 10));
+  g.budgets.push({ ...l.budgets.at(-1), categoryId: "B" });
+  assert.equal(presupuesto(b, l, g).estado, "conflicto");
+  const contexto = {};
+  const fuente = require("node:fs").readFileSync(require.resolve("../pestana-tres-versiones.js"), "utf8");
+  require("node:vm").runInNewContext(fuente, contexto);
+  const entrada = caso(valor(b), valor(l), valor(g), "presupuestos");
+  contexto.json = JSON.stringify(entrada);
+  const resultado = require("node:vm").runInNewContext("FinanceTresVersiones.resolver(JSON.parse(json))", contexto);
+  assert.equal(resultado.estado, "bloqueado");
+});
