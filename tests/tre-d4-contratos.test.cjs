@@ -116,3 +116,13 @@ test("TRE-D4 · cableado: la vista, la ficha, el modo, los ficheros y lo medido"
   bloque.split("\n").filter((l) => /^\s*[.#:a-z][^{]*\{\s*$/.test(l)).forEach((l) => assert.match(l, /:root\[data-tema="v2"\]/, l));
   assert.match(css, /#deuda-contratos:has\(> #deudaContratosV2:not\(\[hidden\]\):not\(\[data-modo="anterior"\]\)\)/);
 });
+
+test("M0-b · cuota vigente única, originales históricos y ausencia de vínculo", () => {
+  const filas = ["a","b"].map((id,i) => ({ ...prestamo, id, paymentStatus: "reunified", originalPayment: i ? 0 : 78, currentPayment: 0 }));
+  const vista = componentIds => texto(V.html({ resumen: V.resumen(filas, { componentIds, scheduledPayment: 185 }), tarjetas: V.tarjetas(filas), faltan: V.faltan(filas) }));
+  const h = vista(["a","b"]);
+  assert.equal(h.match(/185 €/g)?.length, 1);
+  assert.match(h, /Cuota original 78 €/);
+  assert.match(h, /Cuota original Sin dato/);
+  assert.match(vista(["otra"]), /Plan reunificado · sin confirmar/);
+});
