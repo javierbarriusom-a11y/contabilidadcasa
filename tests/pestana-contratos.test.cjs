@@ -112,3 +112,10 @@ test("una decisión huérfana o dos fotos distintas de una misma firma no se apl
   huerfana.debtLiquidations.push({ targetId: "sin-contrato" });
   assert.equal(resolver(caso(b, huerfana, b)).estado, "bloqueado");
 });
+
+test("una foto histórica no puede sustituir a otra más reciente de la base", () => {
+  const closedAt = "2026-11-30T12:00:00Z";
+  const base = cerrar(closeMonth(ficha(), "2026-11", { id: "nov", closedAt }));
+  const anterior = { ...base, [foto]: { monthKey: "2026-11", closedAt, total: 230 } };
+  assert.equal(resolver(caso(base, anterior, base)).motivo, "foto");
+});

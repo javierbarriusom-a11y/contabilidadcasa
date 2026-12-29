@@ -102,3 +102,26 @@ test("cierre de la tabla remota sin foto ni operación conserva los datos y perm
   assert.equal(reabrir("2026-12-29T09:30:00+01:00").motivo, "historial");
   assert.equal(reabrir("2026-12-29T10:30:00+01:00").estado, "leida");
 });
+
+test("la foto local de noviembre sigue siendo histórica al recuperar y reabrir diciembre", () => {
+  const fotoCapital = { monthKey: "2026-11", closedAt: "2026-11-30T12:00:00Z", total: 230 };
+  const noviembre = { id: "nov", operation: "month-close", status: "closed", monthKey: fotoCapital.monthKey,
+    closedAt: fotoCapital.closedAt, occurredAt: fotoCapital.closedAt, actuals: { income: {}, expense: {} } };
+  const diciembre = { id: "dic", status: "closed", monthKey: "2026-12", schemaId: "finance-month-close-v1",
+    closedAt: "2026-12-28T12:00:00Z", reason: "Cierre mensual confirmado", snapshotId: "s2", actuals: noviembre.actuals };
+  const fecha = "2026-12-29T12:00:00Z";
+  const reapertura = { id: "r", previousOperationId: "dic", monthKey: "2026-12", operation: "month-reopen",
+    status: "reopened", reason: "Corrección", occurredAt: fecha, reopenedAt: fecha };
+  const original = ejemplo();
+  const consultar = (monthClosures, revision) => leer({ estado: { ...original, monthClosures },
+    ambito: { ...ambito, revision }, fotoCapital });
+  const b = consultar([noviembre], "r1");
+  for (const historial of [[noviembre, diciembre], [noviembre, diciembre, reapertura]]) {
+    const g = consultar(historial, "r2");
+    assert.deepEqual(g.unidades[deuda].dato.valor["debt-capital-snapshot-at-close"], fotoCapital);
+    for (const unidad of ["balanceSettings", deuda])
+      assert.equal(preparar(unidad, b, b, g).estado, "preparada");
+    assert.equal(preparar("presupuestos", b, b, g).motivo, "dependencias");
+  }
+  assert.equal(consultar([diciembre], "r2").motivo, "historial");
+});

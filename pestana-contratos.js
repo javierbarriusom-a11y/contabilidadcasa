@@ -44,7 +44,6 @@
 
   function historial(ficha) {
     const ids = new Set(), ultimas = new Map();
-    let referencia = null;
     // closeMonth y reopenMonth añaden al final. No desempatar ramas por fecha.
     for (const op of ficha.monthClosures) {
       if (!texto(op.id) || ids.has(op.id) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(op.monthKey)) return false;
@@ -58,7 +57,6 @@
       if (op.status === "closed") {
         if (anterior?.status === "closed" || (!recuperado && op.operation !== "month-close") ||
           !mapa(op.actuals?.income) || !mapa(op.actuals?.expense) || !texto(op.closedAt)) return false;
-        if (!referencia || op.monthKey >= referencia.monthKey) referencia = op;
       } else if (op.status !== "reopened" || op.operation !== "month-reopen" || !texto(op.reason) ||
           anterior?.status !== "closed" || op.previousOperationId !== anterior.id || !texto(op.reopenedAt)) return false;
       const fecha = op.status === "closed" ? op.closedAt : op.reopenedAt;
@@ -71,7 +69,9 @@
     const foto = ficha[claveFoto];
     // null confirma ausencia en este dispositivo. undefined sigue siendo un error.
     if (foto === null) return true;
-    return !!referencia && foto?.monthKey === referencia.monthKey && foto.closedAt === referencia.closedAt &&
+    // La foto acredita solo su propia firma, incluso tras recibir cierres sin foto.
+    return ficha.monthClosures.some(op => op.status === "closed" &&
+      op.monthKey === foto?.monthKey && op.closedAt === foto.closedAt) &&
       Number.isFinite(foto.total) && foto.total >= 0;
   }
 
@@ -87,7 +87,8 @@
           !mapa(ficha.incomeActuals) || !mapa(ficha.expenseActuals) || !comprobarContratos(ficha)) return bloqueo("contratos");
         if (!historial(ficha) || !base.monthClosures.every((op, i) => iguales(op, ficha.monthClosures[i]))) return bloqueo("historial");
         const previa = base[claveFoto], foto = ficha[claveFoto];
-        if (previa && !foto) return bloqueo("foto");
+        if (previa && (!foto || foto.monthKey < previa.monthKey ||
+          (foto.monthKey === previa.monthKey && Date.parse(foto.closedAt) < Date.parse(previa.closedAt)))) return bloqueo("foto");
         if (previa && previa.monthKey === foto?.monthKey && previa.closedAt === foto.closedAt &&
             !iguales(previa, foto)) return bloqueo("foto");
       }
