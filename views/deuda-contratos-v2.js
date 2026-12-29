@@ -107,6 +107,7 @@
           fin: p?.fin || null,
           posicion: p?.posicion ?? null,
           vivo: vivo(c),
+          reunificada: c.paymentStatus === "reunified",
           salida,
           puedeLiquidar: Boolean(liquidaciones) && vivo(c) && !salida && !p?.fin,
           insignias,
@@ -171,6 +172,8 @@
         : t.salida ? `se salda de golpe: <strong>${esc(euros(t.salida.importe))}</strong>${mesValido(t.salida.mes) ? ` en ${esc(mesLargo(t.salida.mes))}` : ""}, sin cuota ni TAE`
           : t.puedeLiquidar ? "sin cuota ni TAE no entra en el calendario de cuotas; si se quita de una vez, entra con una liquidación directa"
             : t.vivo ? "fuera del plan: le falta la cuota o la TAE" : "";
+      const enlacePlan = t.reunificada
+        ? `<a href="#deuda-ruta" class="e19-btn e19-btn-secondary" aria-label="Ver Plan reunificado de ${esc(t.entidad)}">Ver Plan reunificado</a>` : "";
       const liquidar = t.salida || t.puedeLiquidar
         ? `<button type="button" class="e19-btn e19-btn-secondary" data-dcv2-liquidar="${esc(t.id)}" aria-label="${t.salida ? "Ver la liquidación" : "Liquidación directa"} de ${esc(t.entidad)} en Plan › Decisiones">${t.salida ? "Ver la liquidación" : "Liquidación directa"}</button>` : "";
       const pagado = t.pagado !== null ? `${t.pagado} % pagado` : t.vivo ? "% pagado: falta el capital inicial" : "";
@@ -186,7 +189,7 @@
         ],
         barra: t.pagado !== null ? { pct: t.pagado, etiqueta: `${t.pagado} % pagado` } : null,
         pie: [esc(pagado), fin].filter(Boolean).join(" · "),
-        acciones: `${K.boton({ texto: "Editar", datos: { "dcv2-editar": t.id }, etiqueta: `Editar el contrato de ${t.entidad}` })}${liquidar}<button type="button" class="e19-btn e19-btn-secondary deuda-kit-boton" data-kit-entidad="${esc(t.id)}" aria-label="Kit para hablar con ${esc(t.entidad)}">Kit para la entidad</button>`,
+        acciones: `${K.boton({ texto: "Editar", datos: { "dcv2-editar": t.id }, etiqueta: `Editar el contrato de ${t.entidad}` })}${liquidar}${enlacePlan}<button type="button" class="e19-btn e19-btn-secondary deuda-kit-boton" data-kit-entidad="${esc(t.id)}" aria-label="Kit para hablar con ${esc(t.entidad)}">Kit para la entidad</button>`,
         atributos: { "data-dcv2-contrato": t.id },
       });
     });

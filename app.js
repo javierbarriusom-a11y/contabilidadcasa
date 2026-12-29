@@ -235,11 +235,11 @@ const HEAVY_RENDER_VIEWS = new Set([
 const VIEW_CHUNKS = {
   "presupuesto-mes": { src: "views/presupuesto-mes.js?v=20261105pulido1", rootId: "presupuestoMesRoot" },
   "estado-semana": { src: "views/estado-semana.js?v=20261225huchas", rootId: "estadoSemanaRoot" },
-  "deuda-comparar": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-comparar" },
-  "deuda-ruta": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-ruta" },
-  "deuda-prestamo": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-prestamo" },
-  "deuda-contratos": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-contratos" },
-  "deuda-simulador": { src: "views/deuda.js?v=20261209audit", rootId: "deuda-simulador" },
+  "deuda-comparar": { src: "views/deuda.js?v=20261229m0b", rootId: "deuda-comparar" },
+  "deuda-ruta": { src: "views/deuda.js?v=20261229m0b", rootId: "deuda-ruta" },
+  "deuda-prestamo": { src: "views/deuda.js?v=20261229m0b", rootId: "deuda-prestamo" },
+  "deuda-contratos": { src: "views/deuda.js?v=20261229m0b", rootId: "deuda-contratos" },
+  "deuda-simulador": { src: "views/deuda.js?v=20261229m0b", rootId: "deuda-simulador" },
   "inversion-cartera": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-cartera" },
   "inversion-rebalanceo": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-rebalanceo" },
   "inversion-fiscal": { src: "views/inversion.js?v=20261129n6", rootId: "inversion-fiscal" },
@@ -267,7 +267,7 @@ const VIEW_CHUNKS = {
 const loadedViewChunkSrcs = new Set();
 const pendingViewChunkLoads = new Map();
 // Motores que solo usa ese fragmento: se piden antes que él y no pesan al abrir Hoy (N151).
-const VIEW_CHUNK_ENGINES = { "views/deuda.js": ["canonical-loan-offers-compare.js?v=20261128n4", "canonical-loan-payoff-plan.js?v=20261202caja", "canonical-debt-offers.js?v=20261125tred5", "kit-entidad-ui.js?v=20261226kit", "views/deuda-contratos-v2.js?v=20261214n158", "views/deuda-ofertas-v2.js?v=20261125tred5"], "views/analisis.js": ["canonical-renewal-advisor.js?v=20260831a164b1"] };
+const VIEW_CHUNK_ENGINES = { "views/deuda.js": ["canonical-loan-offers-compare.js?v=20261128n4", "canonical-loan-payoff-plan.js?v=20261202caja", "canonical-debt-offers.js?v=20261125tred5", "kit-entidad-ui.js?v=20261226kit", "views/deuda-contratos-v2.js?v=20261229m0b", "views/deuda-ofertas-v2.js?v=20261125tred5"], "views/analisis.js": ["canonical-renewal-advisor.js?v=20260831a164b1"] };
 
 function viewChunkLoaded(viewId) {
   const chunk = VIEW_CHUNKS[viewId];
@@ -8778,7 +8778,9 @@ function canonicalDebtContractRows() {
     {
       ...plan,
       id: "debt-reunified-cetelem",
-      entity: "Cetelem",
+      // El id y el número históricos mantienen las referencias guardadas. No acreditan entidad.
+      entity: String(plan.entity || "").trim(),
+      label: "Plan reunificado",
       type: "Plan reunificado",
       number: "reunificacion-cetelem",
       initialPrincipal: plan.currentPrincipal,
@@ -25358,7 +25360,7 @@ function p2MovementRows() {
 function p2DebtRows() {
   return canonicalDebtContractRows().map((row) => ({
     id: row.id,
-    entity: row.entity || "Entidad",
+    entity: row.entity || row.label || "Entidad",
     type: row.type || "Deuda",
     number: row.number || "",
     currentPrincipal: Number(row.currentPrincipal || 0),

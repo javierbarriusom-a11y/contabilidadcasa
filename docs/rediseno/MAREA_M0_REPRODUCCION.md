@@ -27,6 +27,8 @@ La prueba de paridad futura se reproduce con `node tools/probar-marea-cuatro-vis
 
 ## Identidad de la deuda
 
-La segunda herramienta caracteriza el modelo antes de corregir las etiquetas. Comprueba uno y varios componentes, igualdad de capital sin vínculo y ausencia de plan. La demo conserva 12.000 € en total. El agregado de 6.000 € procede de Entidad A y recibe el nombre Cetelem por código. No permite identificar deudas reales del hogar.
+Tras compilar con `npm run build:site`, `node tools/probar-marea-identidad.cjs` abre la demo aislada en móvil y escritorio. Desde la tarjeta de Entidad A (DEMO-A), «Ver Plan reunificado» conduce a la Ruta. El agregado de 6.000 € conserva el id histórico y el número interno para resolver referencias anteriores. La demo carece de una entidad declarada para el plan. La etiqueta anterior «Cetelem» procedía del código y no permite identificar deudas reales del hogar.
+
+La prueba contrasta uno y varios componentes, igualdad de capital sin vínculo y ausencia de plan. Comprueba el total de 12.000 € en Hoy y en los objetivos vigentes de Escenarios, sin contar dos veces el capital reunificado. El caso de igualdad sin vínculo aumenta el capital de otra deuda y exige 14.500 € en ambos lugares.
 
 Queda por aclarar el alcance de la cuota en la cabecera de Contratos. En la demo aparece 0 € al mes, mientras el plan reúne 36 cuotas de 185 €. Preservar el acceso al original y evitar contar dos veces capital y cuotas. No se modifica esa cabecera en este borrador.

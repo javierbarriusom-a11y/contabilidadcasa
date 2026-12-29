@@ -1,9 +1,6 @@
 "use strict";
 
-// M0-b · caracterización anterior a la corrección. Solo la demo pública.
-// Ejecutar después de npm run build:site con node tools/probar-marea-identidad.cjs.
-// Cuando se sustituya la etiqueta impuesta, cambiar el oráculo del nombre,
-// conservando los de identidad, componentes, cuotas y capital.
+// M0-b · Identidad del agregado en la demo pública compilada.
 const assert = require("node:assert/strict");
 const http = require("node:http");
 const fs = require("node:fs/promises");
@@ -31,9 +28,13 @@ async function probar(pagina) {
   const contratos = await pagina.locator("#deuda-contratos").innerText();
   assert.match(contratos, /Entidad A/i);
   assert.match(contratos, /Reunificada/i);
-  await pagina.evaluate(() => { location.hash = "deuda-ruta"; });
+  const enlaces = pagina.locator('#deuda-contratos [data-deuda-contrato-row] a[href="#deuda-ruta"]');
+  assert.equal(await enlaces.count(), 1);
+  await pagina.locator('[data-dcv2-contrato="debt-1"] a[href="#deuda-ruta"]').click();
   await pagina.locator("#deuda-ruta").waitFor({ state: "visible" });
+  await pagina.locator("#deuda-ruta").getByText(/Plan reunificado/i).filter({visible: true}).first().waitFor({ state: "visible", timeout: 5000 });
   const ruta = await pagina.locator("#deuda-ruta").innerText();
+  assert.doesNotMatch(ruta, /Cetelem/i);
   const casos = await pagina.evaluate(() => {
     const anteriores = debtContractOverrides;
     const huella = () => JSON.stringify([localStorage.getItem(storageKey("debtContractOverrides")),
@@ -71,7 +72,7 @@ async function probar(pagina) {
     { id: "debt-1", entity: "Entidad A", number: "DEMO-A", reunified: true });
   assert.equal(demo.tieneEntidadFuente, false);
   assert.ok(demo.originales.every((f) => f.entity !== "Cetelem"));
-  assert.deepEqual(demo.plan, { id: "debt-reunified-cetelem", entidad: "Cetelem", nombre: "Cetelem Plan reunificado",
+  assert.deepEqual(demo.plan, { id: "debt-reunified-cetelem", entidad: "", nombre: "Plan reunificado",
     componentes: ["debt-1"], capital: 6000, cuota: 185, cuotas: 36 });
   assert.deepEqual(varios.plan.componentes, ["debt-1", "debt-2"]);
   assert.equal(varios.plan.capital, 9500);
@@ -84,7 +85,7 @@ async function probar(pagina) {
     assert.equal(caso.centimos, esperado * 100);
     assert.equal(caso.hoy, esperado);
   }
-  console.log(JSON.stringify({ cabecera: contratos.split("\n").find((t) => t.includes("vivos")), fuente: demo.originales.find((f) => f.id === "debt-1"), plan: demo.plan, nombreVisibleEnRuta: /Cetelem/i.test(ruta),
+  console.log(JSON.stringify({ ancho: pagina.viewportSize().width, cabecera: contratos.split("\n").find((t) => t.includes("vivos")), fuente: demo.originales.find((f) => f.id === "debt-1"), plan: demo.plan, nombreVisibleEnRuta: /Plan reunificado/i.test(ruta),
     totales: { demo: demo.hoy, varios: varios.hoy, igualSinVinculo: igual.hoy, sinPlan: ninguno.hoy } }));
 }
 
@@ -95,12 +96,15 @@ async function ejecutar() {
   let navegador;
   try {
     navegador = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH });
-    const contexto = await navegador.newContext({ serviceWorkers: "block", viewport: { width: 1440, height: 900 } });
-    await contexto.route("**/*", (ruta) => new URL(ruta.request().url()).origin === origen ? ruta.continue() : ruta.abort());
-    const pagina = await contexto.newPage();
-    await pagina.clock.setFixedTime(new Date("2026-12-28T12:00:00+01:00"));
-    await pagina.goto(origen + "/index.html#deuda-contratos");
-    await probar(pagina);
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      const contexto = await navegador.newContext({ serviceWorkers: "block", viewport });
+      await contexto.route("**/*", (ruta) => new URL(ruta.request().url()).origin === origen ? ruta.continue() : ruta.abort());
+      const pagina = await contexto.newPage();
+      await pagina.clock.setFixedTime(new Date("2026-12-28T12:00:00+01:00"));
+      await pagina.goto(origen + "/index.html#deuda-contratos");
+      await probar(pagina);
+      await contexto.close();
+    }
   } finally {
     servidor.close();
     if (navegador) await navegador.close();

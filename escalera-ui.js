@@ -51,7 +51,7 @@ function proxEuroDebts() {
       const implied = shadow.effectiveApr({ cashPrice: Number(row.currentPrincipal), installments: Number(row.remainingInstallments), installmentAmount: Number(row.currentPayment) });
       if (implied.calculable && Number.isFinite(implied.aprPct) && implied.aprPct >= 0) { effectiveAprPct = implied.aprPct; rateSource = "implied"; }
     }
-    return { id: row.id, entity: row.entity, currentPrincipal: Number(row.currentPrincipal), effectiveAprPct, rateSource };
+    return { id: row.id, entity: row.entity || row.label, currentPrincipal: Number(row.currentPrincipal), effectiveAprPct, rateSource };
   });
 }
 
