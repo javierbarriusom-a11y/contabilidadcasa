@@ -1,4 +1,5 @@
 dist/
+dist-condicionado/
 node_modules
 test-results/
 playwright-report/

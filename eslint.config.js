@@ -14,6 +14,7 @@ module.exports = [
     ignores: [
       "node_modules/**",
       "dist/**",
+      "dist-condicionado/**",
       "vendor/**",
       "test-results/**",
       "playwright-report/**",

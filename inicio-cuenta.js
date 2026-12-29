@@ -45,6 +45,7 @@
       if (retirado) return;
       retirado = true;
       cancelar.abort();
+      avisarEspera();
       ventana.clearTimeout?.(reintento);
       if (control) control.retirar(); else ocultar();
     }
@@ -53,10 +54,24 @@
     function comprobar() {
       if (!vigente()) throw new Error("Turno caducado");
     }
+    const provisional = () => { try { return ventana.localStorage.getItem(puerta.CONTINUIDAD) === "?"; } catch { return false; } };
+    const suya = () => !retirado && control?.sigueSiendoSuya() === true;
+    const turnoLibre = () => ventana.navigator.locks.request("finanzas-casa-dispositivo", { mode: "shared" }, () => {});
+    let avisarEspera = () => {};
+    // Que otra pestaña esté validando, o que esta quede en segundo plano, no es
+    // una retirada: se espera. Solo se abandona si ya no es de esta cuenta.
+    async function esperarTurno() {
+      for (let veces = 0; !vigente(); veces += 1) {
+        if (!suya() || veces > 20) throw new Error("Turno caducado");
+        if (doc.hidden) await new Promise((seguir) => { avisarEspera = seguir; });
+        else if (provisional()) await turnoLibre();
+        else if (!await control.comprobar() && !provisional() && !doc.hidden) throw new Error("Turno caducado");
+      }
+    }
     async function cargar() {
       if (montar) {
+        await esperarTurno();
         await montar(comprobar);
-        comprobar();
         lista = true;
         return;
       }
@@ -66,7 +81,7 @@
       let siguiente = 0;
       async function descargar() {
         while (siguiente < fuentes.length) {
-          comprobar();
+          if (!suya()) throw new Error("Turno caducado");
           const i = siguiente++;
           const url = new URL(fuentes[i], ventana.location.href);
           const respuesta = await ventana.fetch(url.href, { mode: "same-origin", redirect: "error", signal: cancelar.signal });
@@ -75,7 +90,7 @@
         }
       }
       await Promise.all(Array.from({ length: Math.min(8, fuentes.length) }, descargar));
-      comprobar();
+      await esperarTurno();
       // Si la política de la página no permite bloques en línea, detenerse
       // sin intentar modificar CSP ni revelar una vista vacía o a medias.
       const prueba = doc.createElement("script");
@@ -103,12 +118,15 @@
         ventana.removeEventListener("error", fallar);
         if (ventana.qs === buscar) delete ventana.qs;
       }
-      comprobar();
       lista = true;
     }
     // El diálogo se abre cuando el documento aún está oculto y el navegador
     // ignora focus(). Restaurar el destino solo al mostrar la primera vista.
     let primerAcceso = true;
+    async function ensenar() {
+      await esperarTurno();
+      presentar();
+    }
     function presentar() {
       if (!lista || !vigente()) return;
       doc.documentElement.hidden = false;
@@ -127,8 +145,9 @@
     }
     function abrir(nuevoTurno) {
       turno = nuevoTurno;
+      avisarEspera();
       if (lista) presentar();
-      else carga ??= cargar().then(presentar).catch(() => { motivo = "sin-guiones"; retirar(); });
+      else carga ??= cargar().then(ensenar).catch(() => { motivo = "sin-guiones"; retirar(); });
     }
     const clave = `sb-${proyecto}-auth-token`;
     const marca = `finanzas-casa-renovada-${proyecto}`;
@@ -198,7 +217,12 @@
             estado = { estadoSesion: "sin-red" };
             return true;
           };
-          const resultado = await transicion.transitar({ ventana, proyecto, a, validar: consultar, segun, espacioNuevo });
+          let resultado;
+          for (let veces = 0; veces < 10; veces += 1) {
+            resultado = await transicion.transitar({ ventana, proyecto, a, validar: consultar, segun, espacioNuevo });
+            if (resultado.motivo !== "ocupado" || retirado) break;
+            await turnoLibre(); // otra pestaña está validando: se espera a que acabe
+          }
           motivo = resultado.motivo;
           return resultado.pasa ? estado : null;
         }
@@ -208,7 +232,7 @@
         let consumir = true;
         control = puerta.vigilar({ ventana, proyecto, titular: a, tapar: ocultar, mostrar: abrir, preparar: alDia,
           avisar: ({ definitivo }) => {
-            if (definitivo) { avisarBloqueo(); return; }
+            if (definitivo) { avisarEspera(); avisarBloqueo(); return; }
             if (!lista) return;
             // La página ya estaba abierta y puede haber algo a medio escribir: se
             // sigue intentando en vez de llevarse a la persona a otro sitio.
@@ -223,7 +247,8 @@
             return resultado ?? { estadoSesion: "sin-validar" };
           },
         });
-        if (!await control.comprobar()) return false;
+        ventana.document.addEventListener?.("visibilitychange", () => { if (!doc.hidden) avisarEspera(); });
+        await esperarTurno();
         await carga;
         return permite();
       } catch { retirar(); return false; }
