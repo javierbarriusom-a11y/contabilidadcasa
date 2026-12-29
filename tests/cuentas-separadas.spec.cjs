@@ -7,6 +7,8 @@ const { fila, anadir, enviar } = require("./helpers/nube-compartida.cjs");
 
 // La app ENTERA con la puerta de cuenta puesta (P0, #975): lo que `cuentas-aisladas.spec.cjs` deja como defecto abierto en la publicada, aquí tiene que salir bien.
 // El sitio con la puerta no se publica: lo monta `tools/condicionar-sitio.mjs`. SDK de verdad, nube por HTTP y datos FICTICIOS.
+// Sin service worker: el de `dist` es el de la app publicada y serviría su página, sin puerta, saltándose el servidor ficticio (pasó en WebKit). La última prueba pone el suyo.
+test.use({ serviceWorkers: "block" });
 const DE_A = { "month-letters": '{"de":"A"}', "fiscal-data": '{"de":"A"}', "charge-days": '{"de":"A"}' };
 const poner = (page, stores) => page.evaluate((x) => { Object.entries(x).forEach(([k, v]) => storageSet(storageKey(k), v)); queueRemoteSave(); }, stores);
 const partidas = (page) => page.evaluate(() => customPlanningRows.map((r) => r.id));
@@ -225,7 +227,7 @@ test("con la red cortada se abre desde la caché; si además se cierra la sesió
     da.writeHead(200, { "content-type": TIPOS[path.extname(fichero)] || "application/octet-stream" }).end(fs.readFileSync(fichero));
   });
   await new Promise((ok) => { servidor.listen(0, "127.0.0.1", ok); });
-  const context = await browser.newContext({ baseURL: `http://127.0.0.1:${servidor.address().port}` });
+  const context = await browser.newContext({ serviceWorkers: "allow", baseURL: `http://127.0.0.1:${servidor.address().port}` });
   try {
     const page = await context.newPage();
     await page.goto("/supabase-config.js");
