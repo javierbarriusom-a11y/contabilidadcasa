@@ -80,3 +80,18 @@ test("cambios de fecha, modo, total incoherente, banco ausente o efectivo exigen
     assert.deepEqual(r.guardada, dato);
   }
 });
+
+test("el diálogo no puede cambiar la foto ni elegir contra una versión mutada", () => {
+  const entrada = caso(ausente, valor({ pagos: [1] }), valor({ pagos: [2] }));
+  const r = resolver(entrada);
+  const releida = structuredClone(entrada.guardada);
+  entrada.local.dato.valor.pagos.push(3);
+  entrada.guardada.dato.valor.pagos.push(4);
+  assert.throws(() => r.local.valor.pagos.push(5), TypeError);
+  assert.throws(() => r.guardada.valor.pagos.push(6), TypeError);
+  r.local = borrado;
+  r.guardada = ausente;
+  assert.equal(r.elegir("local", entrada.guardada).motivo, "revisar");
+  assert.deepEqual(r.elegir("local", releida).dato, valor({ pagos: [1] }));
+  assert.deepEqual(r.elegir("guardada", releida).dato, valor({ pagos: [2] }));
+});
