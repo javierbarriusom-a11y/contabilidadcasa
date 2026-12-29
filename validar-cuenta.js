@@ -10,15 +10,19 @@
     }
     // Cliente de consulta sin sesión propia. La renovación corresponde al flujo de
     // acceso. Nunca sustituir la credencial mientras se está decidiendo el cambio.
-    function clienteAislado(storageKey, vigente = () => true) {
+    function clienteAislado(storageKey, vigente = () => true, alFallar = () => {}) {
       return ventana.supabase.createClient(config.url, config.anonKey, {
         auth: { storageKey, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-        global: { fetch: (url, opciones) => {
+        global: { fetch: async (url, opciones) => {
           // También se comprueba en cada reintento interno del SDK.
           if (!vigente()) throw new Error("Sesión sustituida");
-          return ventana.fetch(url, {
-            ...opciones, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000),
-          });
+          try {
+            const respuesta = await ventana.fetch(url, {
+              ...opciones, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000),
+            });
+            if (respuesta.status >= 500) alFallar({ status: respuesta.status });
+            return respuesta;
+          } catch (causa) { alFallar({ status: 0 }); throw causa; }
         } },
       });
     }
@@ -99,8 +103,14 @@
               if (!actual()) return pendiente;
               // Cliente efímero distinto para evitar que el SDK reutilice o
               // renueve implícitamente una sesión de otra consulta.
-              const temporal = clienteAislado(`${clave}-renovacion`, actual);
-              const { data, error } = await temporal.auth.refreshSession({ refresh_token: anterior });
+              // El SDK repite la renovación durante medio minuto. Al primer fallo se
+              // deja: ninguna repetición llega a salir y no se pierde una respuesta.
+              let cortar, cortada = false;
+              const corte = new Promise((resolver) => { cortar = (error) => { cortada = true; resolver({ error }); }; });
+              const temporal = clienteAislado(`${clave}-renovacion`, () => !cortada && actual(), (error) => cortar(error));
+              const renovacion = temporal.auth.refreshSession({ refresh_token: anterior });
+              renovacion.catch(() => {});
+              const { data, error } = await Promise.race([renovacion, corte]);
               if (!actual()) return pendiente;
               if (error) return [400, 401, 403].includes(error.status) ? rechazo : (fallo = averia(error));
               const nueva = data?.session;

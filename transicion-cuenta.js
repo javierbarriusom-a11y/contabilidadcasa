@@ -24,6 +24,14 @@
     if (!proyecto || typeof a !== "string" || !a.trim()) return no("sin-sesion");
     const clave = `sb-${proyecto}-auth-token`;
     let retirada = false, pendienteDe = null;
+    const mecanismoDe = (storage, sesion) => cuentas.crear({ storage, sesion, almacen: almacen ?? cuentas.almacenIndexedDb(ventana.indexedDB) });
+    // La primera vez tras actualizar puede ser sin red. Si la marca de #971 ya
+    // dice que lo que hay es de quien tiene la sesión, solo se anota: no mueve nada.
+    async function reconocer(storage, sesion) {
+      if (segun !== a) return;
+      const mecanismo = mecanismoDe(storage, sesion);
+      if (!mecanismo.pendiente() && !mecanismo.dueno()) await mecanismo.cambiar({ a, segun });
+    }
     // Cerrar la página con la consulta sin responder no es un rechazo: se repone
     // el permiso previo. Si la respuesta llega después, se atiende igualmente.
     const retirar = () => {
@@ -49,7 +57,10 @@
         if (!vigente()) return no("sesion-distinta");
         // El adaptador solo confirma aquí la desconexión y la forma de la
         // credencial local. Nunca se consulta la red sin poder persistir el veto.
-        if (ventana.navigator.onLine === false && validar.sinRed?.() === true) return { estadoSesion: "sin-red" };
+        if (ventana.navigator.onLine === false && validar.sinRed?.() === true) {
+          await reconocer(storage, sesion);
+          return { estadoSesion: "sin-red" };
+        }
         if (!reservar(storage)) return no("sin-escritura");
         const autorizada = storage.getItem(puerta.CONTINUIDAD) === "1";
         // Si falla incluso el borrado tras un rechazo, el cierre o el corte
@@ -75,10 +86,13 @@
         if (autorizada && (misma || estadoSesion === "renovada") && SIN_RECHAZO.has(estadoSesion)) storage.setItem(puerta.CONTINUIDAD, "1");
         if (estadoSesion === "renovada") return no("renovada");
         if (!vigente()) return no("sesion-distinta");
-        if (estadoSesion === "sin-red") return { estadoSesion };
+        if (estadoSesion === "sin-red") {
+          await reconocer(storage, sesion);
+          return { estadoSesion };
+        }
         if (SIN_RECHAZO.has(estadoSesion)) return no(estadoSesion);
         if (estadoSesion !== "validada" || usuarioValidado !== a) return no("sin-validar");
-        const mecanismo = cuentas.crear({ storage, sesion, almacen: almacen ?? cuentas.almacenIndexedDb(ventana.indexedDB) });
+        const mecanismo = mecanismoDe(storage, sesion);
         if (!mecanismo.pendiente() && !mecanismo.dueno() && !segun && espacioNuevo !== true) return no("sin-dueno");
         if (mecanismo.pendiente() || mecanismo.dueno() !== a) {
           const fin = await mecanismo.cambiar({ a, segun });
