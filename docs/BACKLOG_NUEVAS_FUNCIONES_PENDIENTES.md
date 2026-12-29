@@ -260,7 +260,7 @@ anclaje, vencimientos, Hoy que lee el libro). **No se numeran N186+ hasta recibi
 - **Lote sin movimientos** (#970, 8116216336; `almacenamiento-lleno-diagnostico.spec.cjs`): si solo falla la escritura de los movimientos, la app avisa, pero al recargar no están y el extracto consta como importado.
 - **WebKit sin conexión** (#969): «la copia descargada con el aviso puesto se restaura sin red en un perfil limpio» falla también en `main` en ese motor. (La de la Agenda que fallaba en WebKit era de la prueba: corregida el 27/12.)
 - **P0 · Dos cuentas en el mismo dispositivo** (#854, 8123003825; [diagnóstico](CUENTAS_AISLADAS_DIAGNOSTICO_2026-12-27.md)): al salir una cuenta y entrar otra, lo que la segunda no tiene en su nube sigue siendo de la primera y se sube a la suya; los almacenes que se fusionan se mezclan siempre, y una cuenta nueva recibe el libro entero. El propietario aprobó el 27/12 apartar por cuenta sin borrar, que una cuenta nueva empiece con el libro de ejemplo y que lo hecho sin cuenta se conserve. Respuestas tardías, en #974. Núcleo sin conectar, en #976; después, la conexión con sus pantallas.
-- **QA1 «guarda el escenario, abre la Previsión comparando…» a 390 px** (#971): cayó una vez en 495 recorridos porque el contrato recién añadido no aparecía. No reproducido en 27 repeticiones; causa desconocida.
+- **QA1 «guarda el escenario, abre la Previsión comparando…» a 390 px** (#971): cayó una vez en 495 recorridos porque el contrato recién añadido no aparecía. No reproducido en 27 repeticiones. **29/12: causa probable, reproducida** (8 de 8): enviar el formulario antes de que cargue `views/deuda.js` pierde el contrato sin avisar. [Arreglado en #994, sin publicar](P0_TRASPASO_2026-12-29.md#7-qa1--explicado-y-reproducido).
 
 [Dirección del roadmap, auditoría y propuestas sin numerar](ROADMAP_CONTROL.md) · [Diez propuestas de Codex del 26/12](ROADMAP_CONTROL.md#diez-propuestas-de-codex-del-2612-sin-numerar)
 
@@ -303,3 +303,20 @@ contra `main` `899e544f`. Sin número N hasta resolver A1–A4 y B1–B10. Los r
 | 22/12 · Validación proporcionada para documentos | CI | ⏳ (decide el propietario) | P2 |
 | 22/12 · Arranque breve de verdad | Gobierno | ⏳ | P2 |
 | 22/12 · Prueba de la carrera al abrir desplegables | Pruebas | ⏳ | P3 |
+
+## Propuestas sin numerar del 29/12/2026
+
+Detalle, análisis crítico y recortes: [`PROPUESTA_NUEVAS_FUNCIONES_2026-12-29_sin_numero.md`](PROPUESTA_NUEVAS_FUNCIONES_2026-12-29_sin_numero.md). Procedencia: Claude Code. Sin número N hasta resolver A1–A4 y B1–B10.
+
+| Fecha · título | Sección | Estado | Voto propio |
+|---|---|---|---|
+| 29/12 · Formularios que nunca pierden lo escrito | Deuda, Escenarios | Hecha en #994, sin publicar | P0 |
+| 29/12 · Salir solo de este dispositivo | Ajustes › Nube | 🟡 aprobada; falta «Cerrar en todos los dispositivos» | P0 |
+| 29/12 · ¿Está listo este dispositivo? | Ajustes › Uso de la app | ⏳ | P0 |
+| 29/12 · Copia obligatoria antes de separar | Entrada | ⏳ | P1 |
+| 29/12 · Lo que se queda sin subir, antes de salir | Ajustes › Nube | ⏳ | P1 |
+| 29/12 · Cuentas en este dispositivo | Ajustes | ⏳ | P2 |
+| 29/12 · Recuperar justificantes antiguos | Registrar › Bandeja | Aprobado el criterio; sin construir | P1 |
+| 29/12 · Abrir sin esperar al servidor | Arranque | ⏳ (decide el propietario) | P2 |
+| 29/12 · Modo de prueba de mala cobertura | CI | ⏳ · absorbe «Prueba de la carrera al abrir desplegables» | P1 |
+| 29/12 · Prueba guiada en el iPhone | Ajustes › Uso de la app | ⏳ | P2 |

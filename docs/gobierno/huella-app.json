@@ -552,6 +552,10 @@
     {
       "version": "20261228avisodeshacer2",
       "sha256": "22d9917d9ffb5b53b4b82534a90bdd082b14140f81ac28b5a443fb4fc7ba8952"
+    },
+    {
+      "version": "20261229formularios",
+      "sha256": "27b8550e6e9491ecba62f82826f246cdf84c9a0180dc83c3b695fd13342c17c1"
     }
   ]
 }
