@@ -12,6 +12,8 @@
   async function abrir(ambito, permite) {
     const clave = campos.map((k) => ambito?.[k]);
     if (!clave.every(texto) || typeof permite !== "function" || permite() !== true) throw new Error("Acceso denegado");
+    const motor = clave[3] === "contratos-pagos-cierres" ? root.FinanceContratosPestana : root.FinanceTresVersiones;
+    if (typeof motor?.resolver !== "function") throw new Error("Falta el comparador de esta unidad");
     const corresponde = (v) => campos.every((k, i) => v?.[k] === clave[i]);
     const db = await new Promise((resolve, reject) => {
       const peticion = root.indexedDB.open(nombre, 1);
@@ -53,7 +55,7 @@
       return ejecutar(true, (actual, tabla) => {
         if (actual !== undefined) return bloqueo("revisar");
         if (!corresponde(inicial)) return bloqueo("ambito");
-        const comprobacion = root.FinanceTresVersiones.resolver({ base: inicial, local: inicial, guardada: inicial });
+        const comprobacion = motor.resolver({ base: inicial, local: inicial, guardada: inicial });
         if (comprobacion.estado !== "propuesta") return comprobacion;
         tabla.add(inicial, clave);
         return { estado: "inicializada" };
@@ -66,7 +68,7 @@
         if (![base, local, guardada].every(corresponde)) return bloqueo("ambito");
         if (!actual || actual.revision !== guardada.revision ||
           JSON.stringify(actual.dato) !== JSON.stringify(guardada.dato)) return bloqueo("revisar");
-        const decision = root.FinanceTresVersiones.resolver({ base, local, guardada: actual });
+        const decision = motor.resolver({ base, local, guardada: actual });
         const propuesta = decision.estado === "conflicto" ? decision.elegir(opcion, actual) : decision;
         if (propuesta.estado !== "propuesta") return propuesta;
         const revision = root.crypto.randomUUID();

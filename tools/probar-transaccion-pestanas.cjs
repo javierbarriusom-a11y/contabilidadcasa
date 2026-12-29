@@ -7,7 +7,7 @@ const { CanonicalBudgetSchema } = require("../canonical-budget-schema.js");
 
 async function preparar(pagina, ambito) {
   await pagina.goto("https://g2c.invalid/");
-  for (const archivo of ["canonical-budget-schema.js", "pestana-tres-versiones.js", "pestana-transaccion.js"]) {
+  for (const archivo of ["canonical-budget-schema.js", "pestana-tres-versiones.js", "pestana-contratos.js", "pestana-transaccion.js"]) {
     await pagina.addScriptTag({ path: path.join(__dirname, "..", archivo) });
   }
   await pagina.evaluate(async (datos) => {
@@ -82,6 +82,19 @@ async function probar(motor) {
       await a.evaluate(() => { window.autorizada = false; });
       assert.deepEqual(await guardar(a, intento), { estado: "bloqueado", motivo: "acceso" });
     }
+    const pagina = paginas[0];
+    const ambito = { titular: "A", libro: "demo", generacion: "g1", unidad: "contratos-pagos-cierres" };
+    await preparar(pagina, ambito);
+    const valor = { debtContracts: [], debtLiquidations: [], monthClosures: [], incomeActuals: {},
+      expenseActuals: {}, "debt-capital-snapshot-at-close": null };
+    const base = { ...ambito, revision: "v1", dato: { estado: "valor", valor } };
+    const local = structuredClone(base);
+    local.dato.valor.debtContracts = [{ id: "duplicado" }, { id: "duplicado" }];
+    const iniciar = (v) => pagina.evaluate((dato) => window.copia.iniciar(dato), v);
+    assert.equal((await iniciar(local)).motivo, "contratos");
+    assert.equal((await iniciar(base)).estado, "inicializada");
+    assert.equal((await guardar(pagina, { base, local, guardada: base })).motivo, "contratos");
+    assert.deepEqual(await leer(pagina), base);
     console.log(motor.name(), "OK en ambos órdenes");
   } finally { await browser.close(); }
 }
