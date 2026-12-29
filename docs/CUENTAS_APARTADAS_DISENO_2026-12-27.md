@@ -27,7 +27,7 @@ Una marca nueva, `dueno-del-dispositivo`, con la cuenta. Si falta (versiones ant
 | A | A | Nada: como hoy |
 | A | B, sin nada apartado | Se aparta lo de A. B empieza como en un dispositivo nuevo y carga su nube |
 | A | B, con lo suyo apartado | Se aparta lo de A y se repone lo de B. Su nube y sus pendientes se resuelven como al reabrir la app |
-| A | Nadie (sesión cerrada) | Sigue lo de A, como hoy: se puede trabajar sin sesión |
+| A | Nadie (sesión cerrada) | Bloquear sin borrar. Volver a entrar para ver los datos |
 | Consta que se hizo sin cuenta | Cualquiera | Como hoy: pasa a la primera que entra |
 | No se sabe | Cualquiera | Se aparta sin asignarlo a nadie. Ni se enseña ni se sube. Recuperarlo será una acción explícita |
 
@@ -88,7 +88,26 @@ Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de q
 
 **Decidido por el propietario (28/12/2026):** lo que no se pueda acreditar se conserva apartado y se avisa. Nadie puede abrirlo, exportarlo, restaurarlo, subirlo ni declararlo suyo.
 
+**Decidido por el propietario (28/12/2026), sobre el acceso:**
+
+- **Sin cobertura, la app se abre** con la última cuenta usada en el dispositivo, aunque el acceso haya caducado (caduca en torno a una hora). Se bloquea si la sesión se cerró o si el servidor la rechaza. Un fallo de red no es un rechazo ni una confirmación.
+- **Con datos sin dueño acreditado** se puede trabajar en un espacio nuevo y vacío. Lo antiguo sigue apartado: no se mezcla, no se asigna y no se sube.
+
+**Pantallas aprobadas por el propietario (28/12/2026):** las seis de `docs/rediseno/cambio-cuenta-prototipo.html`, con «Hay datos antiguos y no sabemos de qué cuenta son» en la sexta. Con ellas, la recuperación de contraseña, que tiene que funcionar **antes** de activar el bloqueo. La publicación no está autorizada todavía.
+
+**Encontrado al revisar lo que se abre por su cuenta (28/12/2026):**
+
+- `debt-roadmap.html` guarda sus datos en `planDeudaV5SinEntidad C`, que el inventario no recogía. Ya se aparta, y la prueba recorre también los `.html`. La página, abierta sola, necesita además la puerta.
+- **Guardado a medias: hoy no afecta.** `guardado-atomico.js` dejaría un diario en IndexedDB para terminar al abrir una operación cortada, pero es una prueba de concepto y la app no lo carga. **Condición si algún día se conecta:** terminar o retirar ese diario antes de apartar; si no, al abrir con B se completaría lo de A.
+- `share.html` solo lee del servidor con el enlace compartido: no usa datos del dispositivo.
+
+**Arranque condicionado (28/12/2026).** Una redirección no basta: si la puerta falta o falla, el navegador ejecutaría lo demás. `tools/arranque-condicionado.mjs` deja los guiones de la app como texto y solo los pone si `puerta-cuenta.js` ha dicho que sí. Sin conectar.
+
 **Queda por diseñar:** en qué se nota que algo se hizo sin cuenta y el recorrido para recuperar lo que sí se acredite.
+
+## Condiciones de apertura del borrador #991
+
+Solo se permite la sesión validada que coincide con la cuenta local. Sin red se exige la sesión local de la última cuenta titular. Una sesión ausente, cerrada, rechazada, dudosa o en validación bloquea la lectura. El futuro controlador debe distinguir el fallo de transporte del rechazo explícito, invalidar la sesión rechazada de forma persistente y repetir la comprobación al volver de segundo plano. El arranque del simulador se prueba por separado. Estas herramientas aún no se conectan al sitio.
 
 ## Entregas
 
@@ -98,3 +117,27 @@ Un dispositivo anterior a #971, sin marca y con la sesión cerrada, no dice de q
 4. **Conexión**, con el cambio en una página aparte que no carga la app (#854, 8137399513 y 8138298543): arranque, entrada, otras pestañas y pantallas. Invierte las aserciones de `cuentas-aisladas` en el mismo cambio. Necesita aprobación visual.
 
 Pruebas de la conexión: toda la matriz del diagnóstico invertida, A→B→A con y sin pendientes, cuenta nueva, sin red, IndexedDB sin sitio, cierre en cada paso, dos pestañas, enlace del correo, descarga real, subida automática y controles de la misma cuenta. En Chromium y WebKit.
+
+## Comprobaciones aisladas de #991
+
+La vigilancia de pestañas exige un titular fijo por documento y un turno de validación vigente. Al ocultarse se tapa la vista. Al volver, se valida antes de mostrar. Un cambio de cuenta, una credencial sustituida o un cambio en curso retiran la vista antigua. El futuro controlador debe solicitar una apertura limpia cuando se renueve la sesión y conservar los cambios pendientes. También debe retirar las URL de objetos que ya se hayan abierto.
+
+El adaptador local de justificantes usa una clave de IndexedDB compuesta por versión, titular, libro e identificador. Se comprueba el turno y el libro antes y después de cada espera. Un archivo antiguo sin identificación de titular y libro sigue almacenado. No se asigna automáticamente a quien entra ni se borra. Antes de conectar este cambio hace falta resolver su recuperación por el titular. Quedan por conectar los consumidores de documentos, exportación, descarga, retirada y nube. La ruta remota actual no distingue el libro.
+
+Reproducir con datos ficticios desde la raíz del proyecto:
+
+- `node --test tests/puerta-cuenta.test.cjs tests/arranque-condicionado.test.cjs tests/cuenta-apartada.test.cjs`
+- `npx playwright test --project=e2e arranque-condicionado`
+- `node tools/probar-cuenta-bfcache.cjs` en Chromium compatible. Si se recarga la página en vez de restaurarse, la prueba falla por falta de evidencia.
+
+La página de prueba utiliza almacenamiento real del navegador en un perfil temporal y una sesión simulada. Estos resultados no acreditan el aislamiento de la versión publicada ni de Safari.
+
+### Reserva para revocar el acceso sin red · 29/12/2026 · prueba aislada
+
+Antes de la primera consulta de sesión, bajo el turno exclusivo del dispositivo, el coordinador comprueba que caben dos marcas sin datos personales. Primero escribe `cuenta-continuidad-local` y después `cuenta-requiere-validacion`. Antes de consultar al servidor sustituye el permiso local por `?` y comprueba la escritura. Si no puede dejar constancia del bloqueo preventivo no consulta. La otra pestaña suspende los permisos mientras se resuelve la consulta, sin perder el turno de la vista. Comprueba el resultado al liberarse el bloqueo exclusivo.
+
+Una sesión válida permite restituir el permiso. Si la sesión se rechaza o se cierra, se intenta borrar la primera marca. Aunque el navegador lo impida, el signo de interrogación mantiene el acceso bloqueado. Tanto la consulta interrumpida con esa marca como la ausencia de la primera marca tras instalar la segunda requieren volver a validar en línea. La otra pestaña retira su vista.
+
+Sin conexión acreditada localmente por el adaptador se puede continuar sin escritura. Se exige la sesión guardada de la última titular y que no haya rechazo, consulta pendiente ni cambio a medias. Si la conexión se pierde durante la consulta solo puede restituirse el permiso previo. Un error indeterminado no permite el acceso.
+
+Todas las validaciones deberán pasar por el coordinador. Esta prueba sigue aislada. No acredita la integración con la aplicación publicada. Seguir con una sola cuenta por perfil.

@@ -1,0 +1,203 @@
+// Prueba aislada de arranque asíncrono. No se incluye en la compilación publicada.
+(function adjuntar(root, fabrica) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./puerta-cuenta.js"), require("./transicion-cuenta.js"));
+  else root.FinanceInicioCuenta = fabrica(root.FinancePuertaCuenta, root.FinanceTransicionCuenta);
+})(globalThis, function inicio(puerta, transicion) {
+  "use strict";
+  const documentos = new WeakSet();
+
+  // Solo admite la lista fija emitida por condicionar(). No se admiten URL
+  // absolutas, saltos de directorio, nombres codificados ni atributos extra.
+  function rutas(guiones) {
+    if (!Array.isArray(guiones) || !guiones.length) throw new Error("Faltan guiones");
+    const lista = guiones.map((etiqueta) => {
+      const resultado = /^<script defer src="((?:[\w-]+\/)*[\w.-]+\.js(?:\?v=[\w.-]+)?)"><\/script>$/.exec(etiqueta);
+      if (!resultado) throw new Error("Guion inesperado");
+      return resultado[1];
+    });
+    if (new Set(lista.map((src) => src.split("?")[0])).size !== lista.length) throw new Error("Guion repetido");
+    return lista;
+  }
+
+  function crear({ ventana, proyecto, a, validar, guiones, tapar = () => {}, mostrar = () => {}, segun, espacioNuevo, recargar = () => ventana.location.reload() }) {
+    const doc = ventana.document;
+    if (documentos.has(doc)) throw new Error("El arranque requiere un documento nuevo");
+    documentos.add(doc);
+    let control, turno, arranque, carga, retirado = false, lista = false, visible = false;
+    const cancelar = new AbortController();
+    function ocultar() {
+      visible = false;
+      doc.documentElement.hidden = true;
+      tapar();
+    }
+    ocultar();
+    const fuentes = rutas(guiones);
+    function retirar() {
+      if (retirado) return;
+      retirado = true;
+      cancelar.abort();
+      if (control) control.retirar(); else ocultar();
+    }
+    const vigente = () => !retirado && control?.permite(turno) === true;
+    const permite = () => visible && vigente();
+    function comprobar() {
+      if (!vigente()) throw new Error("Turno caducado");
+    }
+    async function cargar() {
+      // Descargar primero el conjunto completo. Un script con src pendiente
+      // se ejecutaría antes de poder comprobar la sesión en su evento load.
+      const textos = [];
+      let siguiente = 0;
+      async function descargar() {
+        while (siguiente < fuentes.length) {
+          comprobar();
+          const i = siguiente++;
+          const url = new URL(fuentes[i], ventana.location.href);
+          const respuesta = await ventana.fetch(url.href, { mode: "same-origin", redirect: "error", signal: cancelar.signal });
+          if (!respuesta.ok || !/^(?:text|application)\/javascript(?:;|$)/i.test(respuesta.headers.get("content-type"))) throw new Error("Guion no disponible");
+          textos[i] = await respuesta.text();
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(8, fuentes.length) }, descargar));
+      comprobar();
+      // Si la política de la página no permite bloques en línea, detenerse
+      // sin intentar modificar CSP ni revelar una vista vacía o a medias.
+      const prueba = doc.createElement("script");
+      prueba.textContent = 'document.currentScript.dataset.ejecutado = "1";';
+      doc.body.appendChild(prueba);
+      prueba.remove();
+      if (prueba.dataset.ejecutado !== "1") throw new Error("Bloques en línea no permitidos");
+      // Con el DOM completo, Ajuste del mes y Plan 2027 enlazan sus controles
+      // inmediatamente. Proveer la misma búsqueda que app.js hasta que se cargue.
+      const buscar = (id) => doc.getElementById(id);
+      if (!("qs" in ventana)) ventana.qs = buscar;
+      let fallo = false;
+      const fallar = () => { fallo = true; };
+      ventana.addEventListener("error", fallar);
+      try {
+        for (const [i, src] of fuentes.entries()) {
+          comprobar();
+          const script = doc.createElement("script");
+          script.dataset.origen = src;
+          script.textContent = textos[i];
+          doc.body.appendChild(script);
+          if (fallo) throw new Error("Falló el arranque");
+        }
+      } finally {
+        ventana.removeEventListener("error", fallar);
+        if (ventana.qs === buscar) delete ventana.qs;
+      }
+      comprobar();
+      lista = true;
+    }
+    // El diálogo se abre cuando el documento aún está oculto y el navegador
+    // ignora focus(). Restaurar el destino solo al mostrar la primera vista.
+    let primerAcceso = true;
+    function presentar() {
+      if (!lista || !vigente()) return;
+      doc.documentElement.hidden = false;
+      visible = true;
+      mostrar(turno);
+      if (!primerAcceso || !permite()) return;
+      primerAcceso = false;
+      const gasto = doc.getElementById?.("homeQuickExpenseDialog");
+      if (gasto?.open) {
+        const campos = ["homeQuickExpenseLabel", "homeQuickExpenseAmount"].map((id) => doc.getElementById(id));
+        const destino = campos.find((campo) => campo && !campo.value) || doc.getElementById("homeQuickExpenseSubmit");
+        destino?.focus();
+      } else if (doc.getElementById?.("repasoV2")?.open) {
+        doc.getElementById("repasoV2Titulo")?.focus();
+      }
+    }
+    function abrir(nuevoTurno) {
+      turno = nuevoTurno;
+      if (lista) presentar();
+      else carga ??= cargar().then(presentar).catch(retirar);
+    }
+    const clave = `sb-${proyecto}-auth-token`;
+    const marca = `finanzas-casa-renovada-${proyecto}`;
+    function caducada(datos) {
+      return Number.isSafeInteger(datos?.expires_at) && datos.expires_at > 0 && datos.expires_at * 1000 <= Date.now();
+    }
+    // Solo se renueva en el arranque, antes de cargar cualquier formulario.
+    // Una vuelta desde segundo plano nunca recarga una vista con edición pendiente.
+    async function renovar(inicial) {
+      let cancelada = false;
+      const cancelarEspera = () => { cancelada = true; };
+      const cambio = (evento) => { if (evento.key === null || evento.key === clave) cancelarEspera(); };
+      ventana.addEventListener("pagehide", cancelarEspera);
+      ventana.addEventListener("storage", cambio);
+      try {
+        const resultado = await validar.renovar(a);
+        if (resultado?.estadoSesion !== "renovada" || retirada() || puerta.vuelveDelCorreo(ventana.location)) return;
+        const texto = ventana.localStorage.getItem(clave);
+        const nueva = JSON.parse(texto);
+        if (texto === inicial || nueva?.user?.id !== a || !Number.isSafeInteger(nueva.expires_at) ||
+            nueva.expires_at * 1000 <= Date.now() || !nueva.access_token?.trim()) return;
+        // Transferencia de un solo uso, por pestaña y proyecto. Nunca guardar
+        // tokens ni parámetros de sesión en la URL o en la marca.
+        ventana.sessionStorage.setItem(marca, a);
+        if (ventana.sessionStorage.getItem(marca) !== a || retirada() || ventana.localStorage.getItem(clave) !== texto) return;
+        retirar();
+        recargar();
+      } finally {
+        ventana.removeEventListener("pagehide", cancelarEspera);
+        ventana.removeEventListener("storage", cambio);
+      }
+      function retirada() { return cancelada || retirado || ventana.document !== doc; }
+    }
+    async function arrancar() {
+      try {
+        const inicial = ventana.localStorage.getItem(clave);
+        const datos = JSON.parse(inicial);
+        if (!a || datos?.user?.id !== a || puerta.vuelveDelCorreo(ventana.location)) return false;
+        const esperada = ventana.sessionStorage?.getItem(marca) ?? null;
+        if (esperada !== null) {
+          ventana.sessionStorage.removeItem(marca);
+          if (ventana.sessionStorage.getItem(marca) !== null || esperada !== a || caducada(datos) ||
+              ventana.navigator.onLine === false) return false;
+        } else if (caducada(datos) && ventana.navigator.onLine === true && typeof validar.renovar === "function") {
+          await renovar(inicial);
+          return false;
+        }
+        async function comprobarCuenta() {
+          let estado;
+          const consultar = async () => {
+            estado = await validar();
+            return estado;
+          };
+          consultar.sinRed = () => {
+            if (validar.sinRed?.() !== true) return false;
+            estado = { estadoSesion: "sin-red" };
+            return true;
+          };
+          const resultado = await transicion.transitar({ ventana, proyecto, a, validar: consultar, segun, espacioNuevo });
+          return resultado.pasa ? estado : null;
+        }
+        const primera = await comprobarCuenta();
+        if (!primera || retirado || ventana.localStorage.getItem(clave) !== inicial) return false;
+        if (esperada !== null && (primera.estadoSesion !== "validada" || primera.usuarioValidado !== a)) return false;
+        let consumir = true;
+        control = puerta.vigilar({ ventana, proyecto, titular: a, tapar: ocultar, mostrar: abrir,
+          validar: async () => {
+            // Aprovechar una sola vez la comprobación del mismo documento y
+            // credencial. Después, cada reaparición pasa por el turno exclusivo.
+            const resultado = consumir ? primera : await comprobarCuenta();
+            consumir = false;
+            return resultado ?? { estadoSesion: "sin-validar" };
+          },
+        });
+        if (!await control.comprobar()) return false;
+        await carga;
+        return permite();
+      } catch { retirar(); return false; }
+    }
+    function iniciar() {
+      if (retirado) return Promise.resolve(false);
+      arranque ??= arrancar();
+      return arranque.then(permite);
+    }
+    return { iniciar, permite, retirar };
+  }
+  return { crear };
+});

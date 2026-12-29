@@ -36,13 +36,14 @@
     finance-e18-local-health financeDashboard:workbookOverride:v1 finanzas-borrador-gasto finanzas-oculto-en finding-test funciones-en-prueba funciones-en-prueba-banderas funciones-en-prueba-volver
     historial-cambios lista-espera medidor-utilidad novedades-ultima-vista nube-cabecera nube-sin-sesion pestana-choques pestana-copia plegados-aperturas prevision-v2-horizonte
     prevision-v2-umbral prevision-v2-vista simulador-v2-modo usage-days`.split(/\s+/));
+  SIN_LIBRO.add("planDeudaV5SinEntidad C"); // debt-roadmap.html abierto fuera de la app; lleva un espacio
   const PREFIJOS = ["financeDashboard:durableOutbox:v1:", "nube-restauracion:", "pestana-decidir:", "migration:variable-operational-"];
   /** Preferencias del aparato, sin datos de nadie, y el candado de «Solo mirar», que cambiar de cuenta no puede quitar. Ampliar esta lista es dejar algo a la vista de la otra cuenta. */
   const DEL_DISPOSITIVO = new Set("atajos-apagados finanzas-almacen-persistente guardado-en-curso ocultar-cifras solo-mirar tabler-variante tema-preferencia theme-preference".split(" "));
 
   /** «propia» se aparta; «dispositivo», «mecanismo» y «ajena» no se leen, ni se copian, ni se quitan. */
   function clase(clave) {
-    if (clave === CAMBIO_EN_CURSO || clave === DUENO_DEL_DISPOSITIVO) return "mecanismo";
+    if (clave === CAMBIO_EN_CURSO || clave === DUENO_DEL_DISPOSITIVO || clave === "cuenta-requiere-validacion" || clave === "cuenta-continuidad-local") return "mecanismo";
     if (DEL_DISPOSITIVO.has(clave)) return "dispositivo";
     if (SIN_LIBRO.has(clave) || PREFIJOS.some((prefijo) => clave.startsWith(prefijo))) return "propia";
     const corte = clave.indexOf(":");
