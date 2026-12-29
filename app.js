@@ -31346,7 +31346,7 @@ async function init() {
   // fragmento se haya descargado — rompiendo init() con un ReferenceError. Envuelta, el nombre solo
   // se resuelve cuando el evento dispara de verdad, momento en el que la vista (y su fragmento) ya
   // está cargada. Mismo criterio ya documentado más abajo para views/deuda.js.
-  qs("escenarioMotorForm")?.addEventListener("submit", (event) => handleEscenarioMotorSubmit(event));
+  qs("escenarioMotorForm")?.addEventListener("submit", (event) => enviarConVista("escenario-simular", event, () => handleEscenarioMotorSubmit(event)));
   qs("escenarioMotorType")?.addEventListener("change", (event) => handleEscenarioMotorTypeChange(event));
   qs("escenarioMotorFields")?.addEventListener("change", (event) => handleEscenarioMotorFieldChange(event));
   qs("escenarioMotorFields")?.addEventListener("input", (event) => handleEscenarioMotorFieldChange(event));
@@ -31362,7 +31362,7 @@ async function init() {
   qs("escenarioMotorFamilyToggle")?.addEventListener("click", () => handleEscenarioMotorFamilyToggle());
   qs("escenarioMotorSaveAviso")?.addEventListener("click", () => handleEscenarioMotorSaveAviso());
   qs("escenarioAplicarBack")?.addEventListener("click", () => handleEscenarioAplicarBack());
-  qs("escenarioAplicarForm")?.addEventListener("submit", (event) => handleEscenarioAplicarConfirm(event));
+  qs("escenarioAplicarForm")?.addEventListener("submit", (event) => enviarConVista("escenario-aplicar", event, () => handleEscenarioAplicarConfirm(event)));
   qs("escenarioGuardadosNew")?.addEventListener("click", () => handleEscenarioGuardadosNew());
   qs("escenarioGuardadosList")?.addEventListener("click", (event) => {
     const loadButton = event.target.closest("[data-escenario-guardado-load]");
@@ -31424,7 +31424,7 @@ async function init() {
     const input = event.target.closest("[data-gob16-contract-id]");
     if (input) handleGob16ClauseFieldChange(input);
   });
-  qs("deudaContratosAddForm")?.addEventListener("submit", (event) => handleDeudaContratosAddSubmit(event));
+  qs("deudaContratosAddForm")?.addEventListener("submit", (event) => enviarConVista("deuda-contratos", event, () => handleDeudaContratosAddSubmit(event), qs("deudaContratosAddError")));
   qs("deudaContratosDetectados")?.addEventListener("click", (event) => handleDeudaContratosDetectadosClick(event));
   qs("deb6SimulateRun")?.addEventListener("click", () => handleDeb6Simulate());
   qs("deb6ConsolidationNote")?.addEventListener("click", (event) => {
