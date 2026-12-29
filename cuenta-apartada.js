@@ -43,7 +43,7 @@
 
   /** «propia» se aparta; «dispositivo», «mecanismo» y «ajena» no se leen, ni se copian, ni se quitan. */
   function clase(clave) {
-    if (clave === CAMBIO_EN_CURSO || clave === DUENO_DEL_DISPOSITIVO) return "mecanismo";
+    if (clave === CAMBIO_EN_CURSO || clave === DUENO_DEL_DISPOSITIVO || clave === "cuenta-requiere-validacion") return "mecanismo";
     if (DEL_DISPOSITIVO.has(clave)) return "dispositivo";
     if (SIN_LIBRO.has(clave) || PREFIJOS.some((prefijo) => clave.startsWith(prefijo))) return "propia";
     const corte = clave.indexOf(":");
