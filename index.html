@@ -8949,6 +8949,9 @@
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
         navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+        if (document.documentElement.dataset.marea === "hoy") {
+          navigator.serviceWorker.ready.then(reg => reg.active?.postMessage("marea-hoy")).catch(() => {});
+        }
       }
     </script>
   </body>
