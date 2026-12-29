@@ -389,3 +389,62 @@ test("veto previo · solo el rechazo retira la otra vista aunque ya no se pueda 
     storage: localStorage, proyecto: "zz", estadoSesion: "sin-red",
   }).pasa)).toBe(false);
 });
+
+for (const permitir of [false, true]) test(`inicio integrado · ${permitir ? "Hoy y retirada al cambiar de cuenta" : "rechazo antes del primer guion"} @safari`, async ({ page, context, baseURL }) => {
+  const { condicionar } = await import("../tools/arranque-condicionado.mjs");
+  const errores = [], solicitudes = [];
+  const origen = new URL(baseURL).origin;
+  const archivo = (nombre) => require("node:path").join(__dirname, "..", nombre);
+  let guiones;
+  page.on("request", (peticion) => {
+    const url = new URL(peticion.url());
+    if (url.origin === origen && url.pathname.endsWith(".js") && url.pathname !== "/puerta-cuenta.js") solicitudes.push(url.pathname);
+  });
+  await context.route((url) => url.origin !== origen, (ruta) => ruta.abort());
+  await context.route("**/prueba-cuenta.html", (ruta) => ruta.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+  await page.route((url) => url.pathname === "/index.html", async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const pagina = condicionar(await respuesta.text(), { enLinea: 6 });
+    guiones = pagina.guiones;
+    return ruta.fulfill({ response: respuesta, body: pagina.html });
+  });
+  await page.route((url) => url.pathname === "/puerta-cuenta.js", (ruta) => ruta.fulfill({ path: archivo("puerta-cuenta.js") }));
+  await page.route((url) => url.pathname === "/supabase-config.js", (ruta) =>
+    ruta.fulfill({ contentType: "text/javascript", body: "window.SUPABASE_CONFIG = {};" }));
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.goto("/index.html#home");
+  for (const nombre of ["cuenta-apartada.js", "transicion-cuenta.js", "inicio-cuenta.js"]) {
+    await page.addScriptTag({ path: archivo(nombre) });
+  }
+  const pasa = await page.evaluate(async ({ lista, si }) => {
+    localStorage.setItem("dueno-del-dispositivo", "A");
+    localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "A" } }));
+    window.inicio = window.FinanceInicioCuenta.crear({
+      ventana: window, proyecto: "zz", a: "A", guiones: lista,
+      validar: async () => si ? { estadoSesion: "validada", usuarioValidado: "A" } : { estadoSesion: "rechazada" },
+      tapar() { document.documentElement.hidden = true; },
+      mostrar() { document.documentElement.hidden = false; },
+    });
+    return window.inicio.iniciar();
+  }, { lista: guiones, si: permitir });
+  expect(errores).toEqual([]);
+  expect(pasa).toBe(permitir);
+  if (!permitir) {
+    expect(solicitudes).toEqual([]);
+    await expect(page.locator("html")).toHaveAttribute("hidden", "");
+    return;
+  }
+  await expect(page.locator("#hoyV2Tab-hoy")).toBeVisible({ timeout: 45000 });
+  expect(await page.evaluate(() => window.inicio.iniciar())).toBe(true);
+  const fuentes = guiones.map((g) => new URL(g.match(/src="([^"]+)"/)[1], baseURL).pathname);
+  expect(solicitudes.filter((ruta) => fuentes.includes(ruta)).sort()).toEqual([...fuentes].sort());
+  expect(await page.evaluate(() => [...document.querySelectorAll("script[data-origen]")].map((s) =>
+    new URL(s.dataset.origen, location.href).pathname))).toEqual(fuentes);
+  const otra = await context.newPage();
+  await otra.goto("/prueba-cuenta.html");
+  await otra.evaluate(() => localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "B" } })));
+  await expect(page.locator("html")).toHaveAttribute("hidden", "");
+  await expect(page.locator("#hoyV2Tab-hoy")).toBeHidden();
+  expect(await page.evaluate(() => window.inicio.permite())).toBe(false);
+  expect(errores).toEqual([]);
+});

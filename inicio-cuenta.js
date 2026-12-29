@@ -67,6 +67,10 @@
       doc.body.appendChild(prueba);
       prueba.remove();
       if (prueba.dataset.ejecutado !== "1") throw new Error("Bloques en línea no permitidos");
+      // Con el DOM completo, Ajuste del mes y Plan 2027 enlazan sus controles
+      // inmediatamente. Proveer la misma búsqueda que app.js hasta que se cargue.
+      const buscar = (id) => doc.getElementById(id);
+      if (!("qs" in ventana)) ventana.qs = buscar;
       let fallo = false;
       const fallar = () => { fallo = true; };
       ventana.addEventListener("error", fallar);
@@ -79,7 +83,10 @@
           doc.body.appendChild(script);
           if (fallo) throw new Error("Falló el arranque");
         }
-      } finally { ventana.removeEventListener("error", fallar); }
+      } finally {
+        ventana.removeEventListener("error", fallar);
+        if (ventana.qs === buscar) delete ventana.qs;
+      }
       comprobar();
       lista = true;
     }
