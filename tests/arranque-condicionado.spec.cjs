@@ -501,3 +501,60 @@ test("renovación aislada · el SDK cambia la credencial pero exige nueva valida
   expect(resultado).toEqual({ estado: "renovada", nueva: true, offline: false, permisoAnterior: false });
   expect(llamadas).toEqual([["POST", "/auth/v1/token", "refresh_token"], ["GET", "/auth/v1/user", null]]);
 });
+
+for (const acepta of [true, false]) test(`renovación con recarga · ${acepta ? "revalida antes de arrancar" : "deniega la segunda validación"} @safari`, async ({ page, context, baseURL }) => {
+  const archivos = ["vendor/supabase-js-2.117.2.umd.js", "puerta-cuenta.js", "cuenta-apartada.js",
+    "transicion-cuenta.js", "validar-cuenta.js", "inicio-cuenta.js"];
+  const llamadas = [], errores = [];
+  let cargas = 0, consultas = 0;
+  page.on("pageerror", (e) => errores.push(e.message));
+  await context.route("**/*", (ruta) => {
+    const req = ruta.request();
+    const url = new URL(req.url());
+    if (url.origin === "https://zz.supabase.co") {
+      const renovar = url.pathname === "/auth/v1/token";
+      if (!renovar) consultas++;
+      llamadas.push([cargas, req.method(), url.pathname]);
+      const user = { id: "A" };
+      const denegar = !acepta && consultas === 2;
+      return ruta.fulfill({ status: denegar ? 401 : 200, headers: { "access-control-allow-origin": "*" },
+        json: renovar ? { access_token: "nueva", refresh_token: "otro", expires_in: 3600,
+          expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: "bearer", user } :
+          denegar ? { message: "sesión rechazada" } : user });
+    }
+    if (url.origin !== new URL(baseURL).origin) return ruta.abort();
+    if (url.pathname === "/renovar.html") {
+      cargas++;
+      if (cargas > 2) return ruta.abort();
+      return ruta.fulfill({ contentType: "text/html", body: `<!doctype html><html hidden><body>
+        ${archivos.map((f) => '<script src="/' + f + '"></script>').join("")}
+        <script>
+          if (!localStorage.getItem("sb-zz-auth-token")) {
+            localStorage.setItem("dueno-del-dispositivo", "A");
+            localStorage.setItem("sb-zz-auth-token", JSON.stringify({
+              user: { id: "A" }, access_token: "anterior", refresh_token: "ficticio", expires_at: 1
+            }));
+          }
+          window.SUPABASE_CONFIG = { url: "https://zz.supabase.co", anonKey: "prueba" };
+          window.inicio = FinanceInicioCuenta.crear({ ventana: window, a: "A", proyecto: "zz",
+            validar: FinanceValidarCuenta.crear("zz"), guiones: ['<script defer src="negocio.js"><' + '/script>'] });
+          window.inicio.iniciar().then((ok) => { document.body.dataset.resultado = String(ok); });
+        </script></body></html>` });
+    }
+    if (archivos.includes(url.pathname.slice(1))) return ruta.fulfill({ path: require("node:path").join(__dirname, "..", url.pathname.slice(1)) });
+    if (url.pathname === "/negocio.js") {
+      llamadas.push([cargas, req.method(), url.pathname]);
+      return ruta.fulfill({ contentType: "text/javascript", body: 'document.body.dataset.arranco = "si";' });
+    }
+    return ruta.abort();
+  });
+  await page.goto("/renovar.html#home", { waitUntil: "commit" });
+  await expect.poll(() => cargas, { timeout: 10000 }).toBe(2);
+  await expect(page.locator("body")).toHaveAttribute("data-resultado", String(acepta));
+  expect(errores).toEqual([]);
+  expect(llamadas).toEqual([[1, "POST", "/auth/v1/token"], [1, "GET", "/auth/v1/user"], [2, "GET", "/auth/v1/user"],
+    ...(acepta ? [[2, "GET", "/negocio.js"]] : [])]);
+  expect(await page.locator("body").getAttribute("data-arranco")).toBe(acepta ? "si" : null);
+  expect(await page.evaluate(() => document.documentElement.hidden)).toBe(!acepta);
+  expect(cargas).toBe(2);
+});
