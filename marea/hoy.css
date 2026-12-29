@@ -23,3 +23,8 @@ html.cifras-ocultas #hoyV2 .marea-costa {display:none}
 @keyframes marea-flotar {50%{transform:translateY(-4px)}}
 @keyframes marea-luz {from{transform:rotate(-4deg)}to{transform:rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){.marea-casa,.marea-mar::before{animation:none}}
+html[data-marea="hoy"] #hoyV2 .marea-costa {display:grid;grid-template-columns:1fr 1fr;align-content:start;min-height:17rem}
+#hoyV2 .marea-costa .marea-aviso {grid-column:1/-1;color:white;margin:0 0 .4rem;font:700 clamp(1rem,1.8vw,1.35rem)/1.25 system-ui;text-wrap:balance}
+#hoyV2 .marea-costa[data-marea-estado="riesgo"] .marea-aviso {border-inline-start:4px solid #ff946e;padding-inline-start:.6rem}
+#hoyV2 .marea-costa[data-marea-estado="justo"] .marea-aviso {color:#ffe1a3}
+#hoyV2 .marea-costa > div {min-width:0;overflow-wrap:anywhere}
