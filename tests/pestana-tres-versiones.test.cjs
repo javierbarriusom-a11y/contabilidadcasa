@@ -95,3 +95,78 @@ test("el diálogo no puede cambiar la foto ni elegir contra una versión mutada"
   assert.deepEqual(r.elegir("local", releida).dato, valor({ pagos: [1] }));
   assert.deepEqual(r.elegir("guardada", releida).dato, valor({ pagos: [2] }));
 });
+
+const { CanonicalBudgetSchema: esquema } = require("../canonical-budget-schema.js");
+const diciembre = "2026-12", enero = "2027-01";
+const tope = (categoryId, amountCap, monthYear = diciembre) => esquema.create({ categoryId, amountCap, monthYear });
+const plan = () => ({
+  budgets: [tope("Coche", 100), tope("Seguros", 30), tope("Otros gastos", 20), tope("Coche", 90, enero)],
+  budgetPartidaOverrides: { "fila-1": "Seguros" },
+  budgetSurplusChoices: {},
+});
+function mover(p, destino) {
+  const desde = esquema.findForCategoryMonth(p.budgets, "Coche", diciembre);
+  const hasta = esquema.findForCategoryMonth(p.budgets, destino, diciembre);
+  p.budgets = esquema.upsert(p.budgets, { ...desde, amountCap: 89.99 });
+  p.budgets = esquema.upsert(p.budgets, { ...hasta, amountCap: hasta.amountCap + 10.01 });
+}
+const presupuesto = (b, l, g) => resolver(caso(valor(b), valor(l), valor(g), "presupuestos"));
+const destino = (categoria, choice) => ({ [diciembre]: { [categoria]: { choice, amount: 10.01, appliedAt: "2026-12-29T00:00:00Z" } } });
+
+test("un traspaso y otra vigencia se conservan en los dos órdenes al céntimo", () => {
+  const b = plan(), l = structuredClone(b), g = structuredClone(b);
+  mover(l, "Seguros");
+  g.budgets[3].amountCap = 80;
+  for (const [x, y] of [[l, g], [g, l]]) {
+    const { budgets } = presupuesto(b, x, y).dato.valor;
+    assert.deepEqual(budgets.map((v) => v.amountCap), [89.99, 40.01, 20, 80]);
+    assert.equal(budgets.slice(0, 3).reduce((s, v) => s + Math.round(v.amountCap * 100), 0), 15000);
+  }
+});
+
+test("dos traspasos de igual importe desde el mismo sobre no duplican el destino", () => {
+  const b = plan(), l = structuredClone(b), g = structuredClone(b);
+  mover(l, "Seguros");
+  mover(g, "Otros gastos");
+  for (const [x, y] of [[l, g], [g, l]]) {
+    const r = presupuesto(b, x, y);
+    assert.equal(r.estado, "conflicto");
+    for (const [opcion, foto] of [["local", x], ["guardada", y]]) {
+      assert.deepEqual(r.elegir(opcion, version(valor(y), "r2", "presupuestos")).dato.valor, foto);
+    }
+  }
+});
+
+test("la holgura compromete origen y enero siguiente, una reasignación compromete ambas categorías", () => {
+  const b = plan(), l = structuredClone(b), g = structuredClone(b);
+  l.budgetSurplusChoices = destino("Coche", "holgura");
+  g.budgets[3].amountCap = 102;
+  assert.equal(presupuesto(b, l, g).estado, "conflicto");
+  g.budgets = b.budgets.slice(1);
+  assert.equal(presupuesto(b, l, g).estado, "conflicto");
+  g.budgets = b.budgets;
+  g.budgetPartidaOverrides["fila-1"] = "Coche";
+  assert.equal(presupuesto(b, l, g).estado, "conflicto");
+  l.budgetSurplusChoices = destino("Seguros", "flexible");
+  assert.equal(presupuesto(b, l, g).estado, "conflicto");
+});
+
+test("huchas independientes del mismo mes se unen y decisiones incompatibles se conservan", () => {
+  const b = plan(), l = structuredClone(b), g = structuredClone(b);
+  l.budgetSurplusChoices = destino("Seguros", "flexible");
+  g.budgetSurplusChoices = destino("Coche", "ahorro-fijo");
+  assert.deepEqual(presupuesto(b, l, g).dato.valor.budgetSurplusChoices[diciembre],
+    { ...l.budgetSurplusChoices[diciembre], ...g.budgetSurplusChoices[diciembre] });
+  g.budgetSurplusChoices = destino("Seguros", "holgura");
+  assert.equal(presupuesto(b, l, g).estado, "conflicto");
+  g.budgets.push(tope("Coche", 10));
+  assert.equal(presupuesto(b, b, g).estado, "bloqueado");
+});
+
+test("dos upserts del mismo traspaso con ids y fechas distintas cuentan una vez", () => {
+  const b = plan(), l = structuredClone(b), g = structuredClone(b);
+  mover(l, "Seguros");
+  mover(g, "Seguros");
+  g.budgets[0].appliedAt = "2026-12-28T00:00:00Z";
+  assert.deepEqual(presupuesto(b, l, g).dato.valor, g);
+});
