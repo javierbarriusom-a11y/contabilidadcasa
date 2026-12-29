@@ -16,14 +16,20 @@
         ...opciones, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000),
       }) },
     });
-    return async function validar() {
+    const clave = `sb-${proyecto}-auth-token`;
+    function credencial(inicial) {
+      const { access_token: token, user } = JSON.parse(inicial);
+      return typeof token === "string" && token.trim() && typeof user?.id === "string" && user.id.trim()
+        ? { token, user } : null;
+    }
+    async function validar() {
       const pendiente = { estadoSesion: "sin-validar" };
       try {
-        const clave = `sb-${proyecto}-auth-token`;
         const inicial = ventana.localStorage.getItem(clave);
         if (inicial === null) return { estadoSesion: "cerrada" };
-        const { access_token: token, user } = JSON.parse(inicial);
-        if (typeof token !== "string" || !token.trim() || typeof user?.id !== "string" || !user.id.trim()) return pendiente;
+        const datos = credencial(inicial);
+        if (!datos) return pendiente;
+        const { token, user } = datos;
         if (ventana.navigator.onLine === false) return { estadoSesion: "sin-red" };
         const { data, error } = await cliente.auth.getUser(token);
         if (ventana.localStorage.getItem(clave) !== inicial) return pendiente;
@@ -35,7 +41,13 @@
         // Un fallo de lectura, un tiempo agotado o un error HTTP no acreditan uso sin red.
         return pendiente;
       }
+    }
+    validar.sinRed = () => {
+      try {
+        return ventana.navigator.onLine === false && Boolean(credencial(ventana.localStorage.getItem(clave)));
+      } catch { return false; }
     };
+    return validar;
   }
   ventana.FinanceValidarCuenta = { crear };
 })(globalThis);

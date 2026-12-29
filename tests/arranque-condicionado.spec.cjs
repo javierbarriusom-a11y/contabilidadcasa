@@ -349,3 +349,43 @@ test("sesión · el SDK consulta la cuenta sin renovar ni confiar en fallos del 
   expect(consultas).toEqual(Array(9).fill(["GET", "/auth/v1/user", "Bearer ficticio"]));
   expect(await page.evaluate(() => localStorage.getItem("sb-zz-auth-token") === window.ficticia)).toBe(true);
 });
+
+test("veto previo · solo el rechazo retira la otra vista aunque ya no se pueda borrar @safari", async ({ page, context }) => {
+  await prepararVigilancia(page);
+  const otra = await context.newPage();
+  await otra.goto("/prueba-cuenta.html");
+  for (const archivo of ["puerta-cuenta.js", "cuenta-apartada.js", "transicion-cuenta.js"]) {
+    await otra.addScriptTag({ path: require("node:path").join(__dirname, "..", archivo) });
+  }
+  await page.evaluate(() => { window.inicial = window.turno; });
+  for (const rechazar of [false, true]) {
+    await otra.evaluate(async () => {
+      let inicio;
+      const esperando = new Promise((resolver) => { inicio = resolver; });
+      window.fin = window.FinanceTransicionCuenta.transitar({
+        ventana: window, proyecto: "zz", a: "A",
+        validar: () => new Promise((resolver) => { window.responder = resolver; inicio(); }),
+      });
+      await Promise.race([esperando, window.fin.then(() => { throw new Error("No se consultó la identidad"); })]);
+    });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem(window.FinancePuertaCuenta.CONTINUIDAD))).toBe("?");
+    const pasa = await otra.evaluate(async (rechazo) => {
+      if (rechazo) {
+        Storage.prototype.setItem = Storage.prototype.removeItem = () => { throw new DOMException("Sin permiso", "SecurityError"); };
+      }
+      window.responder(rechazo ? { estadoSesion: "rechazada" } : { estadoSesion: "validada", usuarioValidado: "A" });
+      return (await window.fin).pasa;
+    }, rechazar);
+    expect(pasa).toBe(!rechazar);
+    if (!rechazar) {
+      await expect.poll(() => page.evaluate(() => localStorage.getItem(window.FinancePuertaCuenta.CONTINUIDAD))).toBe("1");
+      expect(await page.evaluate(() => window.control.permite(window.inicial))).toBe(true);
+    }
+  }
+  await expect(page.locator("main")).toBeHidden();
+  await otra.reload();
+  await otra.addScriptTag({ path: require("node:path").join(__dirname, "..", "puerta-cuenta.js") });
+  expect(await otra.evaluate(() => window.FinancePuertaCuenta.decidir({
+    storage: localStorage, proyecto: "zz", estadoSesion: "sin-red",
+  }).pasa)).toBe(false);
+});
