@@ -90,11 +90,24 @@
       comprobar();
       lista = true;
     }
+    // El diálogo se abre cuando el documento aún está oculto y el navegador
+    // ignora focus(). Restaurar el destino solo al mostrar la primera vista.
+    let primerAcceso = true;
     function presentar() {
       if (!lista || !vigente()) return;
       doc.documentElement.hidden = false;
       visible = true;
       mostrar(turno);
+      if (!primerAcceso || !permite()) return;
+      primerAcceso = false;
+      const gasto = doc.getElementById?.("homeQuickExpenseDialog");
+      if (gasto?.open) {
+        const campos = ["homeQuickExpenseLabel", "homeQuickExpenseAmount"].map((id) => doc.getElementById(id));
+        const destino = campos.find((campo) => campo && !campo.value) || doc.getElementById("homeQuickExpenseSubmit");
+        destino?.focus();
+      } else if (doc.getElementById?.("repasoV2")?.open) {
+        doc.getElementById("repasoV2Titulo")?.focus();
+      }
     }
     function abrir(nuevoTurno) {
       turno = nuevoTurno;

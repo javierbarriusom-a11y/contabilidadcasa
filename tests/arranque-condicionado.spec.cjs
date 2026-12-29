@@ -390,7 +390,12 @@ test("veto previo · solo el rechazo retira la otra vista aunque ya no se pueda 
   }).pasa)).toBe(false);
 });
 
-for (const permitir of [false, true]) test(`inicio integrado · ${permitir ? "Hoy y retirada al cambiar de cuenta" : "rechazo antes del primer guion"} @safari`, async ({ page, context, baseURL }) => {
+for (const [nombre, destino, permitir] of [
+  ["rechazo antes del primer guion", "#home", false],
+  ["Hoy", "#home", true],
+  ["repaso directo", "#home?abrir=repaso", true],
+  ["gasto directo", "#registrar?importe=1.234,56&concepto=Prueba%20enlace&fecha=hoy&cuenta=Caixa&origen=applepay", true],
+]) test(`inicio integrado · ${nombre} @safari`, async ({ page, context, baseURL }) => {
   const { condicionar } = await import("../tools/arranque-condicionado.mjs");
   const errores = [], solicitudes = [];
   const origen = new URL(baseURL).origin;
@@ -412,7 +417,8 @@ for (const permitir of [false, true]) test(`inicio integrado · ${permitir ? "Ho
   await page.route((url) => url.pathname === "/supabase-config.js", (ruta) =>
     ruta.fulfill({ contentType: "text/javascript", body: "window.SUPABASE_CONFIG = {};" }));
   page.on("pageerror", (e) => errores.push(e.message));
-  await page.goto("/index.html#home");
+  await page.clock.setFixedTime(new Date(2026, 11, 16, 12));
+  await page.goto("/index.html" + destino);
   for (const nombre of ["cuenta-apartada.js", "transicion-cuenta.js", "inicio-cuenta.js"]) {
     await page.addScriptTag({ path: archivo(nombre) });
   }
@@ -434,7 +440,19 @@ for (const permitir of [false, true]) test(`inicio integrado · ${permitir ? "Ho
     await expect(page.locator("html")).toHaveAttribute("hidden", "");
     return;
   }
-  await expect(page.locator("#hoyV2Tab-hoy")).toBeVisible({ timeout: 45000 });
+  let panel = "#hoyV2Tab-hoy";
+  if (destino.startsWith("#registrar")) {
+    panel = "#homeQuickExpenseDialog";
+    await expect(page.locator(panel)).toBeVisible();
+    await expect(page.locator("#homeQuickExpenseLabel")).toHaveValue("Prueba enlace");
+    await expect(page.locator("#homeQuickExpenseAmount")).toHaveValue("1.234,56");
+    await expect(page.locator("#homeQuickExpenseSubmit")).toBeFocused();
+  } else if (destino.includes("repaso")) {
+    panel = "#repasoV2";
+    await expect(page.locator(panel)).toBeVisible();
+    await expect(page.locator("#repasoV2Titulo")).toHaveText("¿Coincide lo que dice tu banco?");
+  } else await expect(page.locator(panel)).toBeVisible({ timeout: 45000 });
+  expect(await page.evaluate(() => location.hash)).toBe(destino.split("?")[0]);
   expect(await page.evaluate(() => window.inicio.iniciar())).toBe(true);
   const fuentes = guiones.map((g) => new URL(g.match(/src="([^"]+)"/)[1], baseURL).pathname);
   expect(solicitudes.filter((ruta) => fuentes.includes(ruta)).sort()).toEqual([...fuentes].sort());
@@ -444,7 +462,42 @@ for (const permitir of [false, true]) test(`inicio integrado · ${permitir ? "Ho
   await otra.goto("/prueba-cuenta.html");
   await otra.evaluate(() => localStorage.setItem("sb-zz-auth-token", JSON.stringify({ user: { id: "B" } })));
   await expect(page.locator("html")).toHaveAttribute("hidden", "");
-  await expect(page.locator("#hoyV2Tab-hoy")).toBeHidden();
+  await expect(page.locator(panel)).toBeHidden();
   expect(await page.evaluate(() => window.inicio.permite())).toBe(false);
   expect(errores).toEqual([]);
+});
+
+test("renovación aislada · el SDK cambia la credencial pero exige nueva validación @safari", async ({ page, context }) => {
+  await prepararVigilancia(page);
+  const llamadas = [];
+  await context.route("https://zz.supabase.co/**", async (ruta) => {
+    const req = ruta.request();
+    const url = new URL(req.url());
+    const renovar = url.pathname === "/auth/v1/token";
+    llamadas.push([req.method(), url.pathname, url.searchParams.get("grant_type")]);
+    const user = { id: "A" };
+    await ruta.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" },
+      json: renovar ? {
+        access_token: "nueva", refresh_token: "reemplazo", expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: "bearer", user,
+      } : user });
+  });
+  for (const nombre of ["vendor/supabase-js-2.117.2.umd.js", "cuenta-apartada.js", "transicion-cuenta.js", "validar-cuenta.js"]) {
+    await page.addScriptTag({ path: require("node:path").join(__dirname, "..", nombre) });
+  }
+  const resultado = await page.evaluate(async () => {
+    window.SUPABASE_CONFIG = { url: "https://zz.supabase.co", anonKey: "prueba" };
+    const clave = "sb-zz-auth-token";
+    localStorage.setItem(clave, JSON.stringify({
+      user: { id: "A" }, access_token: "anterior", refresh_token: "ficticio", expires_at: 1,
+    }));
+    const validar = window.FinanceValidarCuenta.crear("zz");
+    const cambio = await validar.renovar("A");
+    const guardada = JSON.parse(localStorage.getItem(clave));
+    const offline = window.FinancePuertaCuenta.decidir({ storage: localStorage, proyecto: "zz", estadoSesion: "sin-red" });
+    return { estado: cambio.estadoSesion, nueva: guardada.access_token === "nueva", offline: offline.pasa,
+      permisoAnterior: window.control.permite(window.turno) };
+  });
+  expect(resultado).toEqual({ estado: "renovada", nueva: true, offline: false, permisoAnterior: false });
+  expect(llamadas).toEqual([["POST", "/auth/v1/token", "refresh_token"], ["GET", "/auth/v1/user", null]]);
 });
