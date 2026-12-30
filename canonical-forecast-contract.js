@@ -302,17 +302,21 @@
       return current + saved === cents(entry[t]) ? { [c]: current / 100, [s]: saved / 100 } : null;
     };
     const result = [];
+    // Un total correcto puede ocultar un salto entre cuentas sin transferencia.
+    let previous = { checking: cents(checking) / 100, savings: cents(savings) / 100 };
     for (const day of span) {
       const start = pair(day, "openingChecking", "openingSavings", "openingTotal");
       const end = pair(day, "checking", "savings", "total");
-      if (!start || !end) return null;
+      if (!start || !end || start.openingChecking !== previous.checking || start.openingSavings !== previous.savings) return null;
       const points = [];
       for (const point of day.points) {
         const before = pair(point, "beforeChecking", "beforeSavings", "beforeTotal");
         const after = pair(point, "checking", "savings", "total");
-        if (!before || !after) return null;
+        if (!before || !after || before.beforeChecking !== previous.checking || before.beforeSavings !== previous.savings) return null;
+        previous = after;
         points.push(Object.freeze({ ...point, ...before, ...after }));
       }
+      if (end.checking !== previous.checking || end.savings !== previous.savings) return null;
       result.push(Object.freeze({ ...day, ...start, ...end, points: Object.freeze(points) }));
     }
     return Object.freeze(result);

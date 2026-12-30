@@ -85,3 +85,14 @@ test("M0-c · dos cuentas explícitas concilian aperturas, cierres, pagos y cobr
   base.at(-1).points[0].savings += 0.01;
   assert.equal(projectFromAccounts(base, datos), null);
 });
+
+test("M0-c · detecta saltos de un céntimo entre cuentas incluso si el total coincide", () => {
+  const { projectFromAccounts } = require("../canonical-forecast-contract.js");
+  for (const [segmento, prefijo] of [["apertura", "opening"], ["movimiento", "before"], ["cierre", ""]]) {
+    const filas = plan();
+    const fila = segmento === "movimiento" ? filas.at(-1).points.at(-1) : filas.at(-1);
+    fila[prefijo ? prefijo + "Checking" : "checking"] += 0.01;
+    fila[prefijo ? prefijo + "Savings" : "savings"] -= 0.01;
+    assert.equal(projectFromAccounts(filas, { asOf, through, checking: 4730.01, savings: 5619.99 }), null, segmento);
+  }
+});
