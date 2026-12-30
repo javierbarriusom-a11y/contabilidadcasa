@@ -292,10 +292,19 @@ function hoyV2AbrirDesglose(destino, fecha = "") {
   espera.observe(plan, { attributes: true, attributeFilter: ["aria-busy", "hidden"] });
 }
 
-function hoyV2Costa({ hastaCobro, margin, manual, asOf, payday }) {
+function hoyV2Costa({ hastaCobro, margin, manual, asOf, payday, cobroPasado }) {
   const marea = globalThis.document?.documentElement?.dataset?.marea === "hoy" &&
-    hastaCobro && Number.isFinite(margin.today.total) && !globalThis.FinanceOcultarCifras?.activo?.();
-  if (!marea || !Number.isFinite(hastaCobro.value) || !payday?.nextIncomeDate) return "";
+    Number.isFinite(margin.today.total) && !globalThis.FinanceOcultarCifras?.activo?.();
+  if (!marea) return "";
+  const paisaje = `<div class="marea-mar" aria-hidden="true"></div>
+    <div class="marea-casa" aria-hidden="true"></div><div class="marea-faro" aria-hidden="true"></div>`;
+  if (cobroPasado && !hastaCobro) {
+    return `<div class="marea-costa" data-marea-estado="pendiente">
+      <p class="marea-aviso">Actualiza los saldos para ver el margen hasta cobrar</p>
+      ${paisaje}
+    </div>`;
+  }
+  if (!Number.isFinite(hastaCobro?.value) || !payday?.nextIncomeDate) return "";
   const centimos = Math.round(hastaCobro.value * 100);
   const estado = centimos < 0 ? "riesgo" : centimos < 70000 ? "justo" : "margen";
   const mensaje = {
@@ -308,8 +317,7 @@ function hoyV2Costa({ hastaCobro, margin, manual, asOf, payday }) {
     <div class="marea-saldo"><span>Saldo ${manual ? "declarado" : "estimado"} · ${escapeHtml(hoyV2ShortDay(asOf))}</span>
     <strong>${escapeHtml(money(margin.today.total))}</strong></div>
     <div class="marea-cobro">Próximo cobro<strong>${escapeHtml(hoyV2DayMonth(payday.nextIncomeDate))}</strong></div>
-    <div class="marea-mar" aria-hidden="true"></div>
-    <div class="marea-casa" aria-hidden="true"></div><div class="marea-faro" aria-hidden="true"></div>
+    ${paisaje}
   </div>`;
 }
 
@@ -401,8 +409,8 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     "calendario de cobros y pagos",
     dataAge?.ageLabel || "hoy",
   ].join(" · ");
-  const costa = hoyV2Costa({ hastaCobro, margin, manual, asOf, payday });
-  const importeVisible = costa ? hoyV2ImporteCosta(disponible.value, manual) : money(disponible.value);
+  const costa = hoyV2Costa({ hastaCobro, margin, manual, asOf, payday, cobroPasado });
+  const importeVisible = costa && hastaCobro ? hoyV2ImporteCosta(disponible.value, manual) : money(disponible.value);
   return `<article class="hoy-v2-card hoy-v2-hero${disponible.value < 0 ? " is-negative" : ""}">
     <div class="hoy-v2-hero-head">
       <div>
