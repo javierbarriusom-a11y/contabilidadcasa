@@ -499,7 +499,17 @@ function pinta(){const p=POR[S.v],vi=$('#vista'),app=$('.app');app.className=`ap
 function marca(){const p=POR[S.v];if(MOVIL)return avisa();document.title=p.t+' | Finanzas Casa';$('.cual').innerHTML=`<b>${p.n} de ${PANT.length}</b><i style="font-style:normal">, ${esc(p.t)}</i>`;$$('#cajp button[data-go]').forEach(b=>b.dataset.go===S.v?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));if(!$('#cajd').hidden)plan()}
 function re(){const a=document.activeElement,id=a?.id,da=a?.dataset?.a,y=scrollY,sc=$('.pant .cu')?.scrollTop;pinta();const n=(id&&document.getElementById(id))||(da&&$(`#vista [data-a="${CSS.escape(da)}"]`));n?.focus({preventScroll:true});scrollTo(0,y);if(sc)$('.pant .cu').scrollTop=sc}
 const ALI=MOVIL?{Buscar:'Mas',Rutas:'Mas',MHoy:'Hoy',MBandeja:'Bandeja',MPlan:'Plan'}:{MHoy:'Hoy',MBandeja:'Bandeja',MGasto:'Movimientos',MPlan:'Plan'};let sinFoco=false;
-function go(v,atras){v=ALI[v]||v;if(!POR[v])v='Hoy';if(MOVIL)atras=1;cierraPop();$('#toast').hidden=true;$('#dlg').open&&$('#dlg').close();if(v==='MGasto'&&S.v!==v)S.precio=0;if(S.v==='MGasto'&&v!=='MGasto')S.precio=600;S.v=v;if(v==='Decidir')S.um=S.reglaOk?S.regla:2;pinta();scrollTo(0,0);const h='#'+v.toLowerCase();if(!atras&&location.hash!==h){mio=h;location.hash=h}if(v==='Buscar')busca();else if(!sinFoco){const t=$('#vista h1');if(t){t.tabIndex=-1;t.style.outline='none';t.focus({preventScroll:true})}}ev('ver:'+v)}
+let desdeHoy=false;
+function go(v,atras){
+  const volverAlDia=desdeHoy && S.v==='Agenda' && v==='Hoy';
+  desdeHoy=S.v==='Hoy' && v==='Agenda';
+  if(desdeHoy) S.dag=S.dia;
+v=ALI[v]||v;if(!POR[v])v='Hoy';if(MOVIL)atras=1;cierraPop();$('#toast').hidden=true;$('#dlg').open&&$('#dlg').close();if(v==='MGasto'&&S.v!==v)S.precio=0;if(S.v==='MGasto'&&v!=='MGasto')S.precio=600;S.v=v;if(v==='Decidir')S.um=S.reglaOk?S.regla:2;pinta();scrollTo(0,0);const h='#'+v.toLowerCase();if(!atras&&location.hash!==h){mio=h;location.hash=h}if(v==='Buscar')busca();else if(!sinFoco){const t=$('#vista h1');if(t){t.tabIndex=-1;t.style.outline='none';t.focus({preventScroll:true})}}ev('ver:'+v);
+  if(desdeHoy || volverAlDia){
+    const fecha=document.getElementById(desdeHoy?'dag':'dia');
+    if(fecha){fecha.focus({preventScroll:true});fecha.scrollIntoView({block:'center',behavior:'instant'})}
+  }
+}
 /* ---------- Avisos, ventanas y menús ---------- */
 let tId;function toast(m,des){const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span>${des?'<button type="button">Deshacer</button>':''}`;t.hidden=false;if(des)$('button',t).onclick=()=>{des();t.hidden=true;re()};clearTimeout(tId);tId=setTimeout(()=>t.hidden=true,des?7000:4200)}
 function modal({t,h,si='Guardar',no='Cancelar',ok,al}){const d=$('#dlg');d.className='';d.onkeydown=d.oninput=null;d.innerHTML=`<form class="md"><h2>${t}</h2>${h}<div class="er" role="alert" hidden></div><div class="pies">${no?`<button type="button" class="b" value="no">${no}</button>`:''}<button class="b p">${si}</button></div></form>`;$('[value=no]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),r=ok?.(f);if(typeof r==='string'){const x=$('.er',d);x.textContent=r;x.hidden=false;return}d.close();re()};d.showModal();al?.(d)}

@@ -54,3 +54,7 @@ El desplegable es una propuesta visual. Las cinco áreas actuales siguen disponi
 |19. Navegación común|Barra lateral y menú móvil|Texto ampliado, historial, ojo, búsqueda y pausa|
 
 Ejecutar `node probar.cjs` con Playwright instalado. La prueba abre las cinco áreas, comprueba el ancho y pasa de Seguimiento a Bandeja con datos ficticios. No certifica los resultados financieros de la tabla.
+
+### Ida y vuelta entre Hoy y Agenda
+
+La propuesta abre Agenda en la fecha seleccionada en Hoy y sitúa el foco en el selector. Al volver directamente a Hoy restaura su fecha inicial, incluso si se exploró un día fuera de su intervalo. El ensayo recorre con teclado el último día de Hoy (posición 17) y el último de Agenda (44). Comprueba el foco al entrar y volver, el destino activo y el indicador de dos pendientes. Pendiente de aprobación y de contrastar las fechas del motor real.

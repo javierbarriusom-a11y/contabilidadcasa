@@ -20,6 +20,21 @@ for nombre, archivo in [("escritorio", "maqueta-escritorio.html"), ("movil", "ma
     html = html.replace("</head>", "<style>.pb{display:none!important}#detalle-hoy details{border-top:1px solid var(--lin);padding:6px 0}#detalle-hoy details summary{cursor:pointer;font-weight:650;padding:12px 0}#detalle-hoy details p{margin:8px 0}#detalle-hoy .chips{flex-wrap:wrap}</style></head>")
     tabla = html.split("const RUT=`")[1].split("`")[0].splitlines()
     mapas.append({fila.split("|")[0]: fila.split("|")[2] for fila in tabla})
+    # La Agenda tiene 45 días y Hoy solo 18. Volver conserva la fecha original.
+    entrada = "function go(v,atras){"
+    salida = "ev('ver:'+v)}"
+    assert html.count(entrada) == html.count(salida) == 1
+    html = html.replace(entrada, """let desdeHoy=false;
+function go(v,atras){
+  const volverAlDia=desdeHoy && S.v==='Agenda' && v==='Hoy';
+  desdeHoy=S.v==='Hoy' && v==='Agenda';
+  if(desdeHoy) S.dag=S.dia;
+""").replace(salida, """ev('ver:'+v);
+  if(desdeHoy || volverAlDia){
+    const fecha=document.getElementById(desdeHoy?'dag':'dia');
+    if(fecha){fecha.focus({preventScroll:true});fecha.scrollIntoView({block:'center',behavior:'instant'})}
+  }
+}""")
     # El panel se inserta en la última sección de Hoy. Conserva los eventos de la referencia.
     inicio = html.rindex("V.Hoy=()=>")
     pos = html.index("</section></div>`};", inicio)
