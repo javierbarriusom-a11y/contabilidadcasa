@@ -50,6 +50,16 @@
     // Tras elegir, la página vuelve con ?tema=…#ajustes: el desplegable se abre para que se vea lo elegido.
     const params = new URLSearchParams(root.location?.search || "");
     if (pliegue && (TEMAS.includes(params.get("tema")) || params.has("variante"))) pliegue.open = true;
+    const marea = doc.getElementById("temaAppMarea");
+    if (marea) {
+      marea.checked = doc.documentElement.dataset.marea === "hoy";
+      marea.disabled = elegido !== "tabler";
+      marea.onchange = () => {
+        const url = new URL(root.location.href);
+        url.searchParams.set("variante", marea.checked ? "marea" : "marino");
+        root.location.assign(url.href);
+      };
+    }
     const piloto = doc.getElementById("temaAppVariante");
     if (piloto) {
       piloto.checked = doc.documentElement.dataset.variante === "marino";
@@ -75,6 +85,7 @@
   if (TEMAS.includes(pedido)) guardar(pedido);
   const variante = new URLSearchParams(root.location?.search || "").get("variante");
   try {
+    if (variante === "marea") window.localStorage.setItem("tabler-variante", "marea");
     if (variante === "marino") window.localStorage.setItem("tabler-variante", "marino");
     if (variante === "0") window.localStorage.removeItem("tabler-variante");
   } catch {

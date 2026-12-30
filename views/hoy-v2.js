@@ -292,6 +292,31 @@ function hoyV2AbrirDesglose(destino, fecha = "") {
   espera.observe(plan, { attributes: true, attributeFilter: ["aria-busy", "hidden"] });
 }
 
+function hoyV2Costa({ hastaCobro, margin, manual, asOf, payday }) {
+  const marea = globalThis.document?.documentElement?.dataset?.marea === "hoy" &&
+    hastaCobro && Number.isFinite(margin.today.total) && !globalThis.FinanceOcultarCifras?.activo?.();
+  if (!marea || !Number.isFinite(hastaCobro.value) || !payday?.nextIncomeDate) return "";
+  const centimos = Math.round(hastaCobro.value * 100);
+  const estado = centimos < 0 ? "riesgo" : centimos < 70000 ? "justo" : "margen";
+  const mensaje = {
+    riesgo: `El ${hoyV2DayMonth(hastaCobro.date)} faltan ${money(-centimos / 100, true)} para mantener el suelo`,
+    justo: "El margen hasta cobrar es justo",
+    margen: "Llegáis al cobro con margen",
+  }[estado];
+  return `<div class="marea-costa" data-marea-estado="${estado}">
+    <p class="marea-aviso">${manual ? "" : "Si los saldos son correctos, "}${escapeHtml(manual ? mensaje : mensaje.charAt(0).toLowerCase() + mensaje.slice(1))}</p>
+    <div class="marea-saldo"><span>Saldo ${manual ? "declarado" : "estimado"} · ${escapeHtml(hoyV2ShortDay(asOf))}</span>
+    <strong>${escapeHtml(money(margin.today.total))}</strong></div>
+    <div class="marea-cobro">Próximo cobro<strong>${escapeHtml(hoyV2DayMonth(payday.nextIncomeDate))}</strong></div>
+    <div class="marea-mar" aria-hidden="true"></div>
+    <div class="marea-casa" aria-hidden="true"></div><div class="marea-faro" aria-hidden="true"></div>
+  </div>`;
+}
+
+function hoyV2ImporteCosta(valor, manual) {
+  return (manual ? "" : "≈ ") + money(valor, !Number.isInteger(valor));
+}
+
 function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoLocalDate(new Date()), dataAge, coverage }) {
   // Al pintar Hoy con la previsión oculta (se volvió de ella), el día que fijó la ficha se suelta: otra entrada a Previsión no lo hereda.
   if (globalThis.document?.getElementById?.("plan")?.hidden === true) hoyV2SoltarDiaFicha();
@@ -376,11 +401,14 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
     "calendario de cobros y pagos",
     dataAge?.ageLabel || "hoy",
   ].join(" · ");
+  const costa = hoyV2Costa({ hastaCobro, margin, manual, asOf, payday });
+  const importeVisible = costa ? hoyV2ImporteCosta(disponible.value, manual) : money(disponible.value);
   return `<article class="hoy-v2-card hoy-v2-hero${disponible.value < 0 ? " is-negative" : ""}">
     <div class="hoy-v2-hero-head">
       <div>
+        ${costa}
         <p class="hoy-v2-kicker"${hastaCobro ? " data-hasta-cobro" : ""}>${hoyV2QueEs("disponible", kicker)}</p>
-        <p class="hoy-v2-figure">${escapeHtml(money(disponible.value))}</p>
+        <p class="hoy-v2-figure">${escapeHtml(importeVisible)}</p>
         ${hoyV2VentanaCortaHtml(ventanaCorta, { ocultas: Boolean(globalThis.FinanceOcultarCifras?.activo?.()) })}
         <p class="hoy-v2-sentence">${sentence}</p>
         ${hoyV2VeredictoHtml()}

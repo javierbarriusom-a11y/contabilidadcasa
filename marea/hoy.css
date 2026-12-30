@@ -1,0 +1,30 @@
+/* El paisaje es decorativo. Los importes siguen en el DOM de Hoy. */
+html[data-marea="hoy"] #hoyV2 .marea-costa {
+  position:relative; isolation:isolate; overflow:hidden; min-height:14rem;
+  display:flex; justify-content:space-between; gap:.6rem; padding:1.15rem 5% 8rem;
+  border-radius:1.15rem 1.15rem 0 0; color:white; background:radial-gradient(ellipse at 82% 55%,#97665177,transparent 35%),linear-gradient(165deg,#0d1934,#254f86 79%);
+  font:600 clamp(.78rem,1.3vw,.94rem)/1.4 system-ui; margin:0;
+}
+.marea-costa strong {display:block;font-size:1.23em;font-variant-numeric:tabular-nums}
+.marea-saldo strong {font-size:1.65em}
+.marea-cobro {text-align:right}
+.marea-casa,.marea-faro,.marea-mar {position:absolute;pointer-events:none;z-index:-1}
+.marea-casa,.marea-faro {width:32%;height:7rem;bottom:.65rem;background:center bottom/contain no-repeat}
+.marea-casa {left:0;background-image:url(casa.webp);animation:marea-flotar 5s ease-in-out infinite}
+.marea-faro {right:0;background-image:url(faro.webp)}
+.marea-mar {inset:auto -12% -3rem;height:6rem;border-radius:50%;background:linear-gradient(#64bff3,#19568e 16%,#112344 48%);box-shadow:0 -4px 24px #91d6ff99}
+.marea-mar::before {content:"";position:absolute;top:-2rem;right:23%;width:46%;height:2px;box-shadow:0 0 12px 4px #ffda9150;background:#ffeac794;transform-origin:right;animation:marea-luz 6s ease-in-out infinite alternate}
+html[data-marea] #hoyV2 .marea-costa + .hoy-v2-kicker,
+html[data-marea] #hoyV2 .marea-costa ~ .hoy-v2-figure {background:#112344;color:white;margin:0;padding:.6rem 5% 0}
+html[data-marea] #hoyV2 .marea-costa + .hoy-v2-kicker button {color:white}
+html[data-marea] #hoyV2 .marea-costa ~ .hoy-v2-figure {border-radius:0 0 1.15rem 1.15rem;padding:.1rem 5% 1rem;margin-bottom:1rem;font-size:clamp(2rem,4vw,3rem)}
+html[data-marea] #hoyV2 .is-negative .marea-costa ~ .hoy-v2-figure {color:#ffb69e;box-shadow:inset 5px 0 #ff8869}
+@keyframes marea-flotar {50%{transform:translateY(-4px)}}
+@keyframes marea-luz {from{transform:rotate(-4deg)}to{transform:rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){.marea-casa,.marea-mar::before{animation:none}}
+html[data-marea="hoy"] #hoyV2 .marea-costa {display:grid;grid-template-columns:1fr 1fr;align-content:start;min-height:17rem}
+#hoyV2 .marea-costa .marea-aviso {grid-column:1/-1;color:white;margin:0 0 .4rem;font:700 clamp(1rem,1.8vw,1.35rem)/1.25 system-ui;text-wrap:balance}
+#hoyV2 .marea-costa[data-marea-estado="riesgo"] .marea-aviso {border-inline-start:4px solid #ff946e;padding-inline-start:.6rem}
+#hoyV2 .marea-costa[data-marea-estado="justo"] .marea-aviso {color:#ffe1a3}
+#hoyV2 .marea-costa > div {min-width:0;overflow-wrap:anywhere}
+html[data-marea="hoy"].cifras-ocultas #hoyV2 .marea-costa {display:none}

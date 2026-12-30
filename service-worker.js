@@ -420,6 +420,29 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Solo al elegir Marea. La página no puede indicar qué URL se guarda.
+const MAREA_HOY = ["./marea/hoy.css", "./marea/casa.webp", "./marea/faro.webp"]
+  .map(path => new URL(path, self.registration.scope).href);
+
+async function prepararMarea() {
+  const cache = await caches.open(CACHE_NAME);
+  const presentes = await Promise.all(MAREA_HOY.map(url => cache.match(url)));
+  if (!presentes.every(Boolean)) {
+    // Si faltó una pieza en una visita anterior, reintentar solo esa pieza.
+    await Promise.all(MAREA_HOY.map(async (url, i) => {
+      if (presentes[i]) return;
+      const response = await fetch(new Request(url, { cache: "reload", mode: "same-origin", redirect: "error" }));
+      const tipo = url.endsWith(".css") ? "text/css" : "image/webp";
+      if (response.status !== 200 || response.headers.get("content-type")?.split(";")[0] !== tipo) return;
+      await cache.put(url, response);
+    }));
+  }
+}
+
+self.addEventListener("message", event => {
+  if (event.data === "marea-hoy") event.waitUntil(prepararMarea().catch(() => {}));
+});
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
@@ -429,6 +452,11 @@ self.addEventListener("fetch", (event) => {
     const allowedUrl = new URL(entry, self.registration.scope);
     return allowedUrl.pathname === url.pathname || (entry === "./" && allowedUrl.pathname === path);
   });
+  if (MAREA_HOY.includes(url.origin + url.pathname)) {
+    event.respondWith(caches.open(CACHE_NAME).then(cache => cache.match(url.origin + url.pathname))
+      .then(response => response || fetch(event.request)));
+    return;
+  }
   if (!allowed) return;
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => cached || fetch(event.request)),

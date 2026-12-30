@@ -129,3 +129,23 @@ test("Ajustes › Diseño de la app: la casilla del piloto lo activa y lo quita,
   await page.goto("/index.html?tema=tabler#home");
   expect(errores).toEqual([]);
 });
+
+test("Marea se activa con teclado y al salir conserva marino sin duplicar las casillas", async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto("/index.html#ajustes");
+  await page.locator("#temaAppPliegue summary").click();
+  const control = page.locator("#temaAppMarea");
+  await expect(control).toBeEnabled();
+  await expect(control).not.toBeChecked();
+  const html = page.locator("html");
+  await control.focus();
+  await Promise.all([page.waitForURL(/variante=marea/), page.keyboard.press("Space")]);
+  await expect(html).toHaveAttribute("data-marea", "hoy");
+  await expect(control).toBeChecked();
+  await expect(page.locator("#temaAppVariante")).toBeChecked();
+  await control.focus();
+  await Promise.all([page.waitForURL(/variante=marino/), page.keyboard.press("Space")]);
+  await expect(control).not.toBeChecked();
+  await expect(html).toHaveAttribute("data-variante", "marino");
+  expect(await html.getAttribute("data-marea")).toBeNull();
+});

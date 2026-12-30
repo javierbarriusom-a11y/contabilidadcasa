@@ -75,7 +75,8 @@ test("SVD-6 · en la app: contenedor, script, sin titulares nuevos, el de siempr
   const vista = read("views/deuda-simulador-v2.js");
   const css = read("tema-v2.css");
   assert.match(html, /<div class="sim-v2" id="deudaSimuladorV2" hidden><\/div>\s*<article class="e19-card" id="deudaSimuladorClasico">/);
-  assert.match(html, /<script defer src="views\/deuda-simulador-v2\.js\?v=/);
+  assert.doesNotMatch(html, /<script[^>]+src="views\/deuda-simulador-v2\.js/);
+  assert.match(read("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"views\/deuda-simulador-v2\.js\?v=/);
   assert.doesNotMatch(vista, /<h[1-6]/, "XGO-01: cada contrato es una fila, no un titular");
   assert.match(vista, /data-sim-v2-modo="anterior">Ver el simulador anterior/);
   assert.match(css, /:root\[data-tema="v2"\] #deuda-simulador:has\(> #deudaSimuladorV2:not\(\[hidden\]\):not\(\[data-modo="anterior"\]\)\) > #deudaSimuladorClasico \{\n {2}display: none;/);

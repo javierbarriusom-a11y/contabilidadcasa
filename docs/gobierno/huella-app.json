@@ -556,6 +556,10 @@
     {
       "version": "20261229contratos",
       "sha256": "44eae2a9da19c9915c44772e7da9f9bc92072197543ceb9b7f711336c909d1a3"
+    },
+    {
+      "version": "20261230marea",
+      "sha256": "5d09681b458447cbb2f0dda83b7a3e39ec7f060f82450450bfe3a825e58bc52c"
     }
   ]
 }
