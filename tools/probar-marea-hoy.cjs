@@ -48,6 +48,15 @@ async function probar(motor) {
     await cifra.waitFor();
     assert.equal(await costa.count(), 0);
     assert.match(await cifra.innerText(), /8.227\s*€/);
+    await p.route("**/marea/hoy.css*", ruta => ruta.abort());
+    await p.goto(origen + "/index.html?variante=marea#home");
+    await cifra.waitFor();
+    assert.equal(await costa.count(), 1);
+    assert.equal(await costa.isVisible(), false);
+    await ojo.click();
+    await p.locator("html.cifras-ocultas").waitFor({state:"attached"});
+    assert.equal(await costa.isVisible(), false);
+    assert.doesNotMatch(await p.locator("body").ariaSnapshot(), /Si los saldos son correctos, llegáis al cobro con margen/);
     console.log(motor.name(), tipo, "OK");
     await p.close();
   } } finally { await navegador.close(); }

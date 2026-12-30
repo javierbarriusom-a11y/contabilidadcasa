@@ -1202,3 +1202,9 @@
 :root[data-tabler="1"] .expected-fecha .expected-fecha-error {
   color: var(--tblr-danger, #b42318);
 }
+
+/* El paisaje solo se muestra cuando su hoja está disponible. El ojo tiene prioridad. */
+:root[data-tabler="1"] .marea-costa,
+:root[data-tabler="1"].cifras-ocultas #hoyV2 .marea-costa {
+  display: none;
+}

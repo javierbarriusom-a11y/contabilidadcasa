@@ -131,7 +131,7 @@
     <link rel="stylesheet" href="agenda.css?v=20261226tres" />
     <link rel="stylesheet" href="rediseno-v3.css?v=20261208n105" />
     <link rel="stylesheet" href="solo-mirar.css?v=20261208n103" />
-    <link rel="stylesheet" href="tema-tabler.css?v=20261225visible" />
+    <link rel="stylesheet" href="tema-tabler.css?v=20261230costa" />
     <link rel="stylesheet" href="tema-v2.css?v=20261214n145c869-f2hoy-f4-pv6b-ventana-pv5-n75-todo1-acierto3-hoy24-cola-agtab-recuperar" />
   </head>
   <body>
@@ -8953,7 +8953,10 @@
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
         navigator.serviceWorker.register("./service-worker.js").catch(() => {});
         if (document.documentElement.dataset.marea === "hoy") {
-          navigator.serviceWorker.ready.then(reg => reg.active?.postMessage("marea-hoy")).catch(() => {});
+          const prepararCosta = () => navigator.serviceWorker.controller?.postMessage("marea-hoy");
+          navigator.serviceWorker.addEventListener("controllerchange", prepararCosta);
+          if (navigator.serviceWorker.controller) prepararCosta();
+          else navigator.serviceWorker.ready.then(reg => reg.active?.postMessage("marea-hoy")).catch(() => {});
         }
       }
     </script>
