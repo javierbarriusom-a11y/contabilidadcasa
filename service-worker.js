@@ -428,7 +428,14 @@ async function prepararMarea() {
   const cache = await caches.open(CACHE_NAME);
   const presentes = await Promise.all(MAREA_HOY.map(url => cache.match(url)));
   if (!presentes.every(Boolean)) {
-    await cache.addAll(MAREA_HOY.map(url => new Request(url, { cache: "reload" })));
+    // Si faltó una pieza en una visita anterior, reintentar solo esa pieza.
+    await Promise.all(MAREA_HOY.map(async (url, i) => {
+      if (presentes[i]) return;
+      const response = await fetch(new Request(url, { cache: "reload", mode: "same-origin", redirect: "error" }));
+      const tipo = url.endsWith(".css") ? "text/css" : "image/webp";
+      if (response.status !== 200 || response.headers.get("content-type")?.split(";")[0] !== tipo) return;
+      await cache.put(url, response);
+    }));
   }
 }
 
