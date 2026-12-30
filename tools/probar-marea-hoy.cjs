@@ -39,7 +39,10 @@ async function probar(motor) {
     await costa.waitFor({state:"visible"});
     const ficha = p.locator("#hoyV2 [data-hoy-v2-ficha]");
     if (!await ficha.evaluate(el => el.open)) await ficha.locator("summary").click();
-    await ficha.locator('[data-hoy-v2-desglose="prevision"]').click();
+    const detalle = ficha.locator('[data-hoy-v2-desglose="prevision"]');
+    // La cabecera fija puede cubrir el botón tras el cambio de altura al ocultar cifras.
+    await detalle.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await detalle.click();
     await p.locator("#prevV2DiaTitulo").waitFor();
     await p.goto(origen + "/index.html?variante=0#home");
     await cifra.waitFor();
