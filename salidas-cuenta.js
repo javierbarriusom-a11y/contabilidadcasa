@@ -16,13 +16,18 @@
     const bloqueado = () => { if (!inicio.sigueSiendoSuya()) throw new Error("Acceso al justificante bloqueado."); };
     const put = async (id, fichero) => suyo().guardar(id, fichero);
     const get = async (id) => suyo().leer(id);
-    /** Hay un archivo de antes de separar las cuentas: no consta de quién es. No se enseña, no se asigna y no se borra. */
-    async function sinTitular(id) {
+    function vigilarLibro() {
       const origen = libro();
       function verificar() {
         bloqueado();
-        if (libro() !== origen) throw new Error("Acceso al justificante bloqueado.");
+        if (typeof origen !== "string" || !origen.trim() || libro() !== origen) throw new Error("Acceso al justificante bloqueado.");
       }
+      verificar();
+      return verificar;
+    }
+    /** No revelar el archivo anterior ni asignarlo a la cuenta actual. */
+    async function sinTitular(id) {
+      const verificar = vigilarLibro();
       const local = await get(id);
       verificar();
       if (local !== null) return false;
@@ -31,27 +36,35 @@
       return existe;
     }
     async function saveAttachment(id, file) {
+      const verificar = vigilarLibro();
       const clave = await almacen.requestSessionKey();
-      bloqueado();
+      verificar();
       const createdAt = new Date().toISOString();
       if (clave) {
         try {
           const cifrado = await almacen.encrypt(file, clave);
-          bloqueado();
-          return { storage: "cloud", remotePath: await nube().uploadPrivateAttachment(id, cifrado), mimeType: file.type, createdAt };
-        } catch { bloqueado(); /* sin conexión: se queda en el dispositivo, como hasta ahora */ }
+          verificar();
+          const remotePath = await nube().uploadPrivateAttachment(id, cifrado);
+          verificar();
+          return { storage: "cloud", remotePath, mimeType: file.type, createdAt };
+        } catch { verificar(); /* sin conexión: se queda en el dispositivo, como hasta ahora */ }
       }
       await put(id, file);
+      verificar();
       return { storage: "local", mimeType: file.type, createdAt };
     }
     async function getOrDecrypt(enlace) {
+      const verificar = vigilarLibro();
       const local = await get(enlace.inboxItemId);
+      verificar();
       if (local || enlace.storage !== "cloud" || !enlace.remotePath) return local;
       const clave = await almacen.requestSessionKey();
+      verificar();
       if (!clave) return null;
-      bloqueado();
-      const abierto = await almacen.decrypt(await nube().downloadPrivateAttachment(enlace.remotePath), clave);
-      bloqueado(); // ha podido entrar otra cuenta mientras se descargaba
+      const cifrado = await nube().downloadPrivateAttachment(enlace.remotePath);
+      verificar();
+      const abierto = await almacen.decrypt(cifrado, clave);
+      verificar(); // ha podido entrar otra cuenta mientras se descargaba
       return abierto;
     }
     return { ...almacen, put, get, remove: async (id) => suyo().quitar(id), saveAttachment, getOrDecrypt, sinTitular };

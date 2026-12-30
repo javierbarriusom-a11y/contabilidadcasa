@@ -106,3 +106,21 @@ test("la consulta de un archivo antiguo no revela su existencia tras cambiar de 
     await assert.rejects(suyos.sinTitular("t1"), /bloqueado/, cambio);
   }
 });
+
+test("cambiar de libro en plena transferencia no entrega ni reasigna el justificante", async () => {
+  for (const paso of ["requestSessionKey", "encrypt", "uploadPrivateAttachment", "downloadPrivateAttachment", "decrypt"]) {
+    const e = await entorno({ claveNube: "clave-sintetica" });
+    e.subidos.set("A/t1", ["cifrado", "ejemplo"]);
+    const motor = paso.endsWith("Attachment") ? e.nube : e.almacen;
+    const anterior = motor[paso];
+    motor[paso] = async (...args) => {
+      const resultado = await anterior(...args);
+      e.libro.nombre = "otro";
+      return resultado;
+    };
+    const lectura = paso === "decrypt" || paso === "downloadPrivateAttachment";
+    await assert.rejects(lectura ? e.suyos.getOrDecrypt({ inboxItemId: "t1", storage: "cloud", remotePath: "A/t1" })
+      : e.suyos.saveAttachment("t2", ticket("nuevo")), /bloqueado/, paso);
+    assert.equal(e.archivos.size, 0);
+  }
+});
