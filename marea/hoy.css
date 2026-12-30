@@ -28,3 +28,29 @@ html[data-marea="hoy"] #hoyV2 .marea-costa {display:grid;grid-template-columns:1
 #hoyV2 .marea-costa[data-marea-estado="justo"] .marea-aviso {color:#ffe1a3}
 #hoyV2 .marea-costa > div {min-width:0;overflow-wrap:anywhere}
 html[data-marea="hoy"].cifras-ocultas #hoyV2 .marea-costa {display:none}
+
+/* Los accesos conservan los mismos manejadores, permisos y diálogo de Hoy. */
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos {
+  gap: .55rem;
+  align-items: stretch;
+}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  padding: .6rem .85rem;
+  border-radius: .75rem;
+  font: 650 .93rem/1.3 system-ui, sans-serif;
+  text-decoration: none;
+  border: 1px solid var(--border, #8191a9);
+}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos :is([data-home-nav="control-cuentas"],[data-plan-agenda-ver]) {
+  color: white;
+  background: #192b4d;
+  border-color: #192b4d;
+}
+@media (max-width: 640px) {
+  html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button {
+    flex: 1 1 9rem;
+  }
+}
