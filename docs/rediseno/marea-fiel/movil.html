@@ -141,7 +141,7 @@ dialog::before{content:'';display:block;width:40px;height:5px;border-radius:3px;
 .ctl th:nth-child(2),.ctl td:nth-child(2),.ctl th:nth-child(5),.ctl td:nth-child(5){display:none}
 .mar .pie{font-size:12.5px}.pz.flo img{width:92px!important}.cielo .f>.pz img{width:88px!important}
 </style>
-<style>.pb{display:none!important}</style></head>
+<style>.pb{display:none!important}#detalle-hoy details{border-top:1px solid var(--lin);padding:6px 0}#detalle-hoy details summary{cursor:pointer;font-weight:650;padding:12px 0}#detalle-hoy details p{margin:8px 0}#detalle-hoy .chips{flex-wrap:wrap}</style></head>
 <body>
 <header class="pb"><button type="button" data-p="cajp" aria-expanded="false" aria-controls="cajp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lar">Pantallas</span></button><button type="button" class="ico" data-p="antes" aria-label="Pantalla anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg><span class="lar bl">Anterior</span></button><div class="cual" aria-live="polite"></div><button type="button" class="ico" data-p="luego" aria-label="Pantalla siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="lar bl">Siguiente</span></button><button type="button" data-p="rec" aria-haspopup="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span class="lar">Recorridos</span></button><button type="button" data-p="cajd" aria-expanded="false" aria-controls="cajd"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span class="lar">Qué dice el plan</span></button><a href="#" target="_blank" rel="noopener" aria-label="Abrir la maqueta móvil"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18H7zM11 18h2"/></svg><span class="lar" style="margin-left:8px">Móvil</span></a><button type="button" class="ico" data-p="cero" aria-label="Reiniciar la maqueta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5M4.500 10A8 8 0 1 1 4 14"/></svg><span class="lar bl">Reiniciar</span></button><div id="guia" hidden></div></header>
 <aside class="caj izq" id="cajp" aria-label="Pantallas" hidden></aside><aside class="caj der" id="cajd" aria-label="Qué dice el plan" hidden></aside>
@@ -481,14 +481,31 @@ V.Hoy=()=>{const h=hoy(),seco=Math.max(...h.s.slice(0,h.p))<8000,so=sobra(),gast
 <div class="pre">${S.ok?S.reglaOk?`<div class="g"><b>Saldos confirmados</b><div class="s">Regla: el colchón, hasta ${regT()}</div></div>${bt('Deshacer','noOk')}`:`<div class="g"><b>Diciembre deja ${E(so)}</b><div class="s">¿Los guardáis en el colchón?</div></div>${bt('Sí, guardar','reglaOk','p')}`:`<div class="g"><b>¿Coinciden con el banco?</b><div class="s">CaixaBank ${E(S.bal[0])}<br>Mediolanum ${E(S.bal[1])}</div></div><div class="dos">${bt('Sí, coinciden','ok','p')}${bt('No','saldos')}</div>`}</div>
 <div class="mesa"><section class="todo"><h2>Mover la fecha</h2><label for="dia" class="s">Arrastra la casa sobre el agua o usa esta barra</label><input id="dia" type="range" min="0" max="17" value="${S.dia}" data-i="dia"><p class="t">El día más justo es el ${fC(h.m)}, con ${E(h.min)} en cuentas.</p></section>
 <section class="todo"><h2>Para esta semana</h2>${linea('','¿Me lo puedo permitir?','Probar una compra antes de pagar','','Permitir')}${linea('barco',cola().length?`${cola().length} ${cola().length===1?'asunto espera':'asuntos esperan'} respuesta`:'Bandeja al día',cola().length?'Se contestan con un toque':'Nada pendiente','','Bandeja')}${linea('flot',S.reglaOk?'Primero el colchón':'Fijar qué va primero',S.reglaOk?`Hasta ${regT()}`:'El colchón o la deuda','','Decidir')}${S.imp?linea('',S.firmado?'Leer la carta de diciembre':'Cerrar diciembre',S.firmado?'El mes está firmado':'Extracto importado','',S.firmado?'Carta':'Cierre'):linea('','Falta el extracto de diciembre','8 partidas sin dato real','','Importar')}</section>
-<section class="todo"><h2>Cómo está la casa</h2>${linea('flot','Colchón',`${E(tot()-RES)} sobre la reserva`,`${D((tot()-RES)/G)} de 4`,'Ahorro')}${linea('ancla','Deuda',`6.000 € acaban en ${mL(sim(S.regla).lib)}`,E(12000-(6000-sim(S.regla).ds[0])*(S.reglaOk?1:0)),'Deuda')}${linea('barco','Diciembre',S.imp?`de ${E(G)} previstos`:'previstos, sin dato real',E(gasta||G),'Plan')}<details class="hoja" style="margin-top:16px;text-align:left">
+<section class="todo"><h2>Cómo está la casa</h2>${linea('flot','Colchón',`${E(tot()-RES)} sobre la reserva`,`${D((tot()-RES)/G)} de 4`,'Ahorro')}${linea('ancla','Deuda',`6.000 € acaban en ${mL(sim(S.regla).lib)}`,E(12000-(6000-sim(S.regla).ds[0])*(S.reglaOk?1:0)),'Deuda')}${linea('barco','Diciembre',S.imp?`de ${E(G)} previstos`:'previstos, sin dato real',E(gasta||G),'Plan')}<details id="detalle-hoy" class="hoja" style="margin-top:16px;text-align:left">
     <summary style="cursor:pointer;font-weight:700;padding:8px 0">Ver todo el detalle</summary>
-    <p class="s">Origen del disponible · Datos de ejemplo</p>
+    <p class="s">Datos de ejemplo · 28 de diciembre</p>
+    <details open><summary>Hoy · Origen del disponible</summary>
     <p>Saldo de partida <b>${E(tot())}</b></p>
     <p>Mínimo previsto el ${fC(hoy().m)} <b>${E(hoy().min)}</b></p>
     <p>Suelo protegido <b>${E(S.suelo)}</b></p>
     <p>Disponible hasta cobrar <b>${E(hoy().disp)}</b></p>
-    <div class="chips">${ir('Mes','Plan')}${ir('Caja y previsión','Prevision')}${ir('Agenda','Agenda')}${ir('Patrimonio','Patrimonio')}${ir('Deuda','Deuda')}${ir('Seguimiento','Bandeja')}</div>
+    ${ir('Abrir agenda','Agenda')}</details>
+    <details><summary>Mes</summary>
+    <p>Gasto previsto en diciembre <b>${E(G)}</b></p>
+    <p>${S.imp?'Extracto importado en la demo':'Falta el extracto de diciembre'}</p>
+    <div class="chips">${ir('Plan del mes','Plan')}${ir('Importar extracto','Importar')}</div></details>
+    <details><summary>Caja</summary>
+    <p>Reserva protegida <b>${E(RES)}</b></p>
+    <p>Margen sobre el suelo en el día más justo <b>${E(hoy().disp)}</b></p>
+    <div class="chips">${ir('Previsión','Prevision')}${ir('Agenda','Agenda')}</div></details>
+    <details><summary>Patrimonio y deuda</summary>
+    <p>Consulta los activos, los préstamos y sus condiciones.</p>
+    <div class="chips">${ir('Patrimonio','Patrimonio')}${ir('Deuda','Deuda')}${ir('Contratos','Contratos')}</div></details>
+    <details><summary>Seguimiento</summary>
+    <p>${S.reglaOk?'Regla de ahorro confirmada':'Pendiente decidir el destino del ahorro'}</p>
+    <p>Ingresos pendientes de respuesta <b>${S.cob.filter(x=>!x).length}</b></p>
+    <p>Movimientos por clasificar <b>${dudas().length}</b></p>
+    <div class="chips">${ir('Revisar decisión','Decidir')}${ir('Abrir bandeja','Bandeja')}</div></details>
     </details></section></div>`};
 V.Noche=V.Hoy;
 V.Bandeja=()=>{const L=cola(),q=L[0]&&preg(L[0]),pr=q&&(q.b.match(/>([^<]+)<\/button>/g)||[]).map(x=>x.slice(1,-9));

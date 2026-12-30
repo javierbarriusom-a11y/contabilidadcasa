@@ -17,20 +17,37 @@ mapas = []
 for nombre, archivo in [("escritorio", "maqueta-escritorio.html"), ("movil", "maqueta-movil/app.html")]:
     html = (ref / archivo).read_text()
     html = html.replace("if(MOVIL)arrancaM();", "if(MOVIL)arranca();").replace("function avisa(){", "function avisa(){return;")
-    html = html.replace("</head>", "<style>.pb{display:none!important}</style></head>")
+    html = html.replace("</head>", "<style>.pb{display:none!important}#detalle-hoy details{border-top:1px solid var(--lin);padding:6px 0}#detalle-hoy details summary{cursor:pointer;font-weight:650;padding:12px 0}#detalle-hoy details p{margin:8px 0}#detalle-hoy .chips{flex-wrap:wrap}</style></head>")
     tabla = html.split("const RUT=`")[1].split("`")[0].splitlines()
     mapas.append({fila.split("|")[0]: fila.split("|")[2] for fila in tabla})
     # El panel se inserta en la última sección de Hoy. Conserva los eventos de la referencia.
     inicio = html.rindex("V.Hoy=()=>")
     pos = html.index("</section></div>`};", inicio)
-    panel = """<details class="hoja" style="margin-top:16px;text-align:left">
+    panel = """<details id="detalle-hoy" class="hoja" style="margin-top:16px;text-align:left">
     <summary style="cursor:pointer;font-weight:700;padding:8px 0">Ver todo el detalle</summary>
-    <p class="s">Origen del disponible · Datos de ejemplo</p>
+    <p class="s">Datos de ejemplo · 28 de diciembre</p>
+    <details open><summary>Hoy · Origen del disponible</summary>
     <p>Saldo de partida <b>${E(tot())}</b></p>
     <p>Mínimo previsto el ${fC(hoy().m)} <b>${E(hoy().min)}</b></p>
     <p>Suelo protegido <b>${E(S.suelo)}</b></p>
     <p>Disponible hasta cobrar <b>${E(hoy().disp)}</b></p>
-    <div class="chips">${ir('Mes','Plan')}${ir('Caja y previsión','Prevision')}${ir('Agenda','Agenda')}${ir('Patrimonio','Patrimonio')}${ir('Deuda','Deuda')}${ir('Seguimiento','Bandeja')}</div>
+    ${ir('Abrir agenda','Agenda')}</details>
+    <details><summary>Mes</summary>
+    <p>Gasto previsto en diciembre <b>${E(G)}</b></p>
+    <p>${S.imp?'Extracto importado en la demo':'Falta el extracto de diciembre'}</p>
+    <div class="chips">${ir('Plan del mes','Plan')}${ir('Importar extracto','Importar')}</div></details>
+    <details><summary>Caja</summary>
+    <p>Reserva protegida <b>${E(RES)}</b></p>
+    <p>Margen sobre el suelo en el día más justo <b>${E(hoy().disp)}</b></p>
+    <div class="chips">${ir('Previsión','Prevision')}${ir('Agenda','Agenda')}</div></details>
+    <details><summary>Patrimonio y deuda</summary>
+    <p>Consulta los activos, los préstamos y sus condiciones.</p>
+    <div class="chips">${ir('Patrimonio','Patrimonio')}${ir('Deuda','Deuda')}${ir('Contratos','Contratos')}</div></details>
+    <details><summary>Seguimiento</summary>
+    <p>${S.reglaOk?'Regla de ahorro confirmada':'Pendiente decidir el destino del ahorro'}</p>
+    <p>Ingresos pendientes de respuesta <b>${S.cob.filter(x=>!x).length}</b></p>
+    <p>Movimientos por clasificar <b>${dudas().length}</b></p>
+    <div class="chips">${ir('Revisar decisión','Decidir')}${ir('Abrir bandeja','Bandeja')}</div></details>
     </details>"""
     html = html[:pos] + panel + html[pos:]
     (dest / (nombre + ".html")).write_text(html.replace("<title>", "<title>DEMO · ", 1))
