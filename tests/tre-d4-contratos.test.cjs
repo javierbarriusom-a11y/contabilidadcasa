@@ -99,7 +99,7 @@ test("TRE-D4 · cableado: la vista, la ficha, el modo, los ficheros y lo medido"
   // 26/12/2026: solo la usa Deuda; la pide app.js antes que views/deuda.js y no pesa al abrir Hoy (N151).
   assert.match(html, /<script defer src="views\/componentes-v2\.js\?v=20261125tred4"><\/script>/);
   assert.ok(!html.includes('src="views/deuda-contratos-v2.js'));
-  assert.match(leer("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"views\/deuda-contratos-v2\.js\?v=20261229m0b"/);
+  assert.match(leer("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"views\/deuda-contratos-v2\.js\?v=20261230m0b"/);
   for (const f of ["tools/build-public-site.mjs", "service-worker.js"]) {
     assert.match(leer(f), /views\/componentes-v2\.js/, f);
     assert.match(leer(f), /views\/deuda-contratos-v2\.js/, f);

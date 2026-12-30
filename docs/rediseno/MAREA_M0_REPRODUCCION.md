@@ -31,4 +31,4 @@ Tras compilar con `npm run build:site`, `node tools/probar-marea-identidad.cjs` 
 
 La prueba contrasta uno y varios componentes, igualdad de capital sin vínculo y ausencia de plan. Comprueba el total de 12.000 € en Hoy y en los objetivos vigentes de Escenarios, sin contar dos veces el capital reunificado. El caso de igualdad sin vínculo aumenta el capital de otra deuda y exige 14.500 € en ambos lugares.
 
-Queda por aclarar el alcance de la cuota en la cabecera de Contratos. En la demo aparece 0 € al mes, mientras el plan reúne 36 cuotas de 185 €. Preservar el acceso al original y evitar contar dos veces capital y cuotas. No se modifica esa cabecera en este borrador.
+Decisión del propietario del 29/12. La ficha conserva la cuota original o indica «Sin dato». La cabecera muestra una sola vez la cuota vigente del plan vinculado (185 € al mes en la demo) y distingue las demás cuotas activas. Si falta el enlace, la cuota del plan queda sin confirmar. Los cálculos y los datos guardados permanecen intactos.
