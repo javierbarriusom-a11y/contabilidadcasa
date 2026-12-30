@@ -11,7 +11,7 @@
    * @param {{ almacen: object, inicio: object, libro: () => string, nube: () => object }} opciones
    * `almacen`: el `P2PrivateStore` de siempre. `inicio`: lo que devuelve `FinanceInicioCuenta.crear`. `nube`: `FinanceP2Bridge`, que ya guarda bajo la cuenta que tiene la sesión.
    */
-  function justificantes({ almacen, inicio, libro, nube }) {
+  function justificantes({ almacen, inicio, libro, nube, datosValidados }) {
     const suyo = () => inicio.justificantes(libro, almacen);
     const bloqueado = () => { if (!inicio.sigueSiendoSuya()) throw new Error("Acceso al justificante bloqueado."); };
     const put = async (id, fichero) => suyo().guardar(id, fichero);
@@ -34,6 +34,29 @@
       const existe = (await almacen.get(id)) !== null;
       verificar();
       return existe;
+    }
+    // Solo para la revisión de justificantes anteriores. El proveedor debe leer
+    // el libro validado de la sesión, nunca un fichero de importación ni el DOM.
+    // Un candidato no autoriza a mostrar, mover ni borrar el archivo.
+    async function candidatoAntiguo(movimiento) {
+      if (typeof datosValidados !== "function" || typeof movimiento !== "string" || !movimiento.trim()) return false;
+      const verificar = vigilarLibro();
+      function vinculo() {
+        verificar();
+        const datos = datosValidados();
+        if (!datos || datos.libro !== libro() || !Array.isArray(datos.movimientos) ||
+            datos.movimientos.filter(clave => clave === movimiento).length !== 1) return null;
+        const enlaces = datos.receiptAttachments;
+        if (!enlaces || Array.isArray(enlaces) || !Object.hasOwn(enlaces, movimiento)) return null;
+        const enlace = enlaces[movimiento];
+        const id = enlace?.inboxItemId;
+        if (enlace?.storage !== "local" || typeof id !== "string" || !id.trim() ||
+            Object.values(enlaces).filter(item => item?.inboxItemId === id).length !== 1) return null;
+        return id;
+      }
+      const id = vinculo();
+      if (!id || !(await sinTitular(id))) return false;
+      return vinculo() === id;
     }
     async function saveAttachment(id, file) {
       const verificar = vigilarLibro();
@@ -67,7 +90,7 @@
       verificar(); // ha podido entrar otra cuenta mientras se descargaba
       return abierto;
     }
-    return { ...almacen, put, get, remove: async (id) => suyo().quitar(id), saveAttachment, getOrDecrypt, sinTitular };
+    return { ...almacen, put, get, remove: async (id) => suyo().quitar(id), saveAttachment, getOrDecrypt, sinTitular, candidatoAntiguo };
   }
 
   /**

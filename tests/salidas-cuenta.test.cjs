@@ -124,3 +124,31 @@ test("cambiar de libro en plena transferencia no entrega ni reasigna el justific
     assert.equal(e.archivos.size, 0);
   }
 });
+
+test("un justificante antiguo exige un único movimiento y enlace local del libro validado", async () => {
+  const e = await entorno({ archivos: new Map([['"antiguo"', ticket("ficticio")]]) });
+  const enlace = { storage: "local", inboxItemId: "antiguo" };
+  const datos = { libro: "demo", movimientos: ["m"], receiptAttachments: { m: enlace } };
+  let actual = datos;
+  const store = justificantes({ almacen: e.almacen, inicio: e.inicio, libro: () => e.libro.nombre, datosValidados: () => actual });
+  let lecturas = 0;
+  const leer = e.almacen.get;
+  e.almacen.get = async id => { lecturas++; return leer(id); };
+  assert.equal(await e.suyos.candidatoAntiguo("m"), false);
+  for (const cambio of [{ libro: "otro" }, { movimientos: [] }, { movimientos: ["m", "m"] },
+    { receiptAttachments: Object.create({ m: enlace }) }, { receiptAttachments: { m: enlace, otro: enlace } },
+    { receiptAttachments: { m: { ...enlace, storage: "cloud" } } }]) {
+    actual = { ...datos, ...cambio };
+    assert.equal(await store.candidatoAntiguo("m"), false);
+  }
+  assert.equal(lecturas, 0);
+  actual = datos;
+  assert.equal(await store.candidatoAntiguo("m"), true);
+  assert.equal(await store.get("antiguo"), null);
+  assert.equal(e.archivos.size, 1);
+  e.almacen.get = async id => {
+    if (id === "antiguo") actual = { ...datos, movimientos: [] };
+    return leer(id);
+  };
+  assert.equal(await store.candidatoAntiguo("m"), false);
+});
