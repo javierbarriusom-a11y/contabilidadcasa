@@ -99,7 +99,7 @@ test("TRE-D4 · cableado: la vista, la ficha, el modo, los ficheros y lo medido"
   // 26/12/2026: solo la usa Deuda; la pide app.js antes que views/deuda.js y no pesa al abrir Hoy (N151).
   assert.match(html, /<script defer src="views\/componentes-v2\.js\?v=20261125tred4"><\/script>/);
   assert.ok(!html.includes('src="views/deuda-contratos-v2.js'));
-  assert.match(leer("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"views\/deuda-contratos-v2\.js\?v=20261214n158"/);
+  assert.match(leer("app.js"), /VIEW_CHUNK_ENGINES = \{ "views\/deuda\.js": \[[^\]]*"views\/deuda-contratos-v2\.js\?v=20261230m0b"/);
   for (const f of ["tools/build-public-site.mjs", "service-worker.js"]) {
     assert.match(leer(f), /views\/componentes-v2\.js/, f);
     assert.match(leer(f), /views\/deuda-contratos-v2\.js/, f);
@@ -115,4 +115,22 @@ test("TRE-D4 · cableado: la vista, la ficha, el modo, los ficheros y lo medido"
   const bloque = css.slice(css.indexOf("TRE-23 · componentes comunes"));
   bloque.split("\n").filter((l) => /^\s*[.#:a-z][^{]*\{\s*$/.test(l)).forEach((l) => assert.match(l, /:root\[data-tema="v2"\]/, l));
   assert.match(css, /#deuda-contratos:has\(> #deudaContratosV2:not\(\[hidden\]\):not\(\[data-modo="anterior"\]\)\)/);
+});
+
+test("M0-b · cuota vigente única, originales históricos y ausencia de vínculo", () => {
+  const filas = ["a","b"].map((id,i) => ({ ...prestamo, id, paymentStatus: "reunified", originalPayment: i ? 0 : 78, currentPayment: 0 }));
+  const vista = componentIds => texto(V.html({ resumen: V.resumen(filas, { componentIds, scheduledPayment: 185 }), tarjetas: V.tarjetas(filas), faltan: V.faltan(filas) }));
+  const h = vista(["a","b"]);
+  assert.equal(h.match(/185 €/g)?.length, 1);
+  assert.match(h, /Cuota original 78 €/);
+  assert.match(h, /Cuota original Sin dato/);
+  assert.match(vista(["otra"]), /Plan reunificado · sin confirmar/);
+});
+
+test("M0-b · mantiene los céntimos en la cuota vigente y la histórica", () => {
+  const filas = [{ ...prestamo, paymentStatus: "reunified", originalPayment: 78.51, currentPayment: 0 }];
+  const resumen = V.resumen(filas, { componentIds: ["p"], scheduledPayment: 185.49 });
+  const h = texto(V.html({ resumen, tarjetas: V.tarjetas(filas), faltan: V.faltan(filas) }));
+  assert.match(h, /Plan reunificado · 185,49 € al mes/);
+  assert.match(h, /Cuota original 78,51 €/);
 });

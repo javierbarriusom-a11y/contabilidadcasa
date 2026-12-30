@@ -1023,7 +1023,7 @@ for (const scheme of ["light", "dark"]) {
       await page.evaluate(() => {
         const d = new Date(); d.setDate(d.getDate() - 60);
         storageSet(storageKey("cirbe-report"), JSON.stringify({ reportDate: isoLocalDate(d), rows: [
-          { id: "a", entity: "Cetelem", kind: "prestamo", amount: 6100, titularidad: "titular", reportOf: "Ana" },
+          { id: "a", entity: "Entidad C", kind: "tarjeta", amount: 2560, titularidad: "titular", reportOf: "Ana" },
           { id: "b", entity: "Entidad B", kind: "tarjeta", amount: 3000, overdue: 250, titularidad: "cotitular", reportOf: "Ana" },
           { id: "c", entity: "Wizink", kind: "tarjeta", amount: 1800 },
           { id: "d", entity: "Banco Fiador", kind: "aval", amount: 20000 },

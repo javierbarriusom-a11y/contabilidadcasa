@@ -26,6 +26,7 @@
   const C = () => root.FinanceComponentesV2 || (typeof require === "function" ? require("./componentes-v2.js") : null);
   const esc = (v) => (typeof escapeHtml === "function" ? escapeHtml(v) : String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]));
   const euros = (v) => (typeof money === "function" ? money(Math.round(Number(v) || 0), true) : `${Math.round(Number(v) || 0)} €`);
+  const cuotaEuros = (v) => typeof money === "function" ? money(v, true) : `${Number(v).toLocaleString("es-ES", { maximumFractionDigits: 2 })} €`;
   // Redondeo a dos decimales por la mitad hacia arriba: 21,9 × 0,85 es 18,614999… en binario; a 12 cifras es 18,615, y el desplazamiento decimal por exponente («18.615e2» = 1861,5) lo deja en 18,62.
   const pct = (v) => `${String(Math.round(Number(`${Number(Number(v).toPrecision(12))}e2`)) / 100).replace(".", ",")} %`;
   const num = (v) => {
@@ -102,11 +103,13 @@
           tipo: String(c.type || ""),
           debe,
           tae,
+          original: Number(c.originalPayment),
           cuota: Number(c.currentPayment) || 0,
           pagado,
           fin: p?.fin || null,
           posicion: p?.posicion ?? null,
           vivo: vivo(c),
+          reunificada: c.paymentStatus === "reunified",
           salida,
           puedeLiquidar: Boolean(liquidaciones) && vivo(c) && !salida && !p?.fin,
           insignias,
@@ -115,9 +118,14 @@
       .sort((a, b) => (a.vivo === b.vivo ? 0 : a.vivo ? -1 : 1) || (a.posicion ?? 99) - (b.posicion ?? 99));
   }
 
-  function resumen(contratos = []) {
+  function resumen(contratos = [], plan = null) {
     const vivos = contratos.filter(vivo);
     return {
+      ...(contratos.some(c => c.paymentStatus === "reunified") ? {
+        cuotaPlan: plan?.scheduledPayment > 0 && Number.isFinite(plan.scheduledPayment) &&
+          contratos.some(c => c.paymentStatus === "reunified" && plan.componentIds?.includes(c.id))
+          ? plan.scheduledPayment : null,
+      } : {}),
       vivos: vivos.length,
       debe: vivos.reduce((s, c) => s + (Number(c.currentPrincipal) || 0), 0),
       cuota: vivos.filter((c) => c.paymentStatus === "active").reduce((s, c) => s + (Number(c.currentPayment) || 0), 0),
@@ -158,9 +166,12 @@
   function html(m) {
     const K = C();
     if (!K) return "";
+    const cuotas = "cuotaPlan" in m.resumen
+      ? `Cuota vigente del Plan reunificado · ${m.resumen.cuotaPlan === null ? "sin confirmar" : esc(cuotaEuros(m.resumen.cuotaPlan)) + " al mes"}${m.resumen.cuota > 0 ? " · Otros contratos activos " + esc(cuotaEuros(m.resumen.cuota)) + " al mes" : ""}`
+      : `cuota ${esc(cuotaEuros(m.resumen.cuota))} al mes`;
     const cab = `<div class="dcv2-cabeza">
         <h2 class="dcv2-titulo" id="dcv2Titulo">Contratos</h2>
-        <p class="dcv2-resumen">${m.resumen.vivos === 1 ? "1 vivo" : `${m.resumen.vivos} vivos`} · ${esc(euros(m.resumen.debe))} · cuota ${esc(euros(m.resumen.cuota))} al mes</p>
+        <p class="dcv2-resumen">${m.resumen.vivos === 1 ? "1 vivo" : `${m.resumen.vivos} vivos`} · ${esc(euros(m.resumen.debe))} · ${cuotas}</p>
         ${m.capacidad ? `<p class="dcv2-capacidad" data-tono="${m.capacidad.tono}">${esc(m.capacidad.texto).replace(/^Capacidad:/, "<strong>Capacidad:</strong>")}</p>` : ""}
         <div class="cv2-acciones">${K.boton({ texto: "+ Añadir un contrato", primario: true, datos: { dcv2: "anadir" } })}${K.boton({ texto: "Pegar varios", datos: { dcv2: "varios" } })}</div>
       </div>`;
@@ -171,6 +182,8 @@
         : t.salida ? `se salda de golpe: <strong>${esc(euros(t.salida.importe))}</strong>${mesValido(t.salida.mes) ? ` en ${esc(mesLargo(t.salida.mes))}` : ""}, sin cuota ni TAE`
           : t.puedeLiquidar ? "sin cuota ni TAE no entra en el calendario de cuotas; si se quita de una vez, entra con una liquidación directa"
             : t.vivo ? "fuera del plan: le falta la cuota o la TAE" : "";
+      const enlacePlan = t.reunificada
+        ? `<a href="#deuda-ruta" class="e19-btn e19-btn-secondary" aria-label="Ver Plan reunificado de ${esc(t.entidad)}">Ver Plan reunificado</a>` : "";
       const liquidar = t.salida || t.puedeLiquidar
         ? `<button type="button" class="e19-btn e19-btn-secondary" data-dcv2-liquidar="${esc(t.id)}" aria-label="${t.salida ? "Ver la liquidación" : "Liquidación directa"} de ${esc(t.entidad)} en Plan › Decisiones">${t.salida ? "Ver la liquidación" : "Liquidación directa"}</button>` : "";
       const pagado = t.pagado !== null ? `${t.pagado} % pagado` : t.vivo ? "% pagado: falta el capital inicial" : "";
@@ -182,11 +195,13 @@
         datos: [
           { rotulo: "Debe", valor: euros(t.debe) },
           { rotulo: "TAE", valor: t.tae === null ? "—" : pct(t.tae) },
-          { rotulo: "Cuota", valor: t.cuota > 0 ? euros(t.cuota) : "—" },
+          t.reunificada
+            ? { rotulo: "Cuota original", valor: t.original > 0 && Number.isFinite(t.original) ? cuotaEuros(t.original) : "Sin dato" }
+            : { rotulo: "Cuota", valor: t.cuota > 0 ? cuotaEuros(t.cuota) : "—" },
         ],
         barra: t.pagado !== null ? { pct: t.pagado, etiqueta: `${t.pagado} % pagado` } : null,
         pie: [esc(pagado), fin].filter(Boolean).join(" · "),
-        acciones: `${K.boton({ texto: "Editar", datos: { "dcv2-editar": t.id }, etiqueta: `Editar el contrato de ${t.entidad}` })}${liquidar}<button type="button" class="e19-btn e19-btn-secondary deuda-kit-boton" data-kit-entidad="${esc(t.id)}" aria-label="Kit para hablar con ${esc(t.entidad)}">Kit para la entidad</button>`,
+        acciones: `${K.boton({ texto: "Editar", datos: { "dcv2-editar": t.id }, etiqueta: `Editar el contrato de ${t.entidad}` })}${liquidar}${enlacePlan}<button type="button" class="e19-btn e19-btn-secondary deuda-kit-boton" data-kit-entidad="${esc(t.id)}" aria-label="Kit para hablar con ${esc(t.entidad)}">Kit para la entidad</button>`,
         atributos: { "data-dcv2-contrato": t.id },
       });
     });
@@ -353,6 +368,7 @@
     const contratos = guard(() => debtContractSourceRows(), []) || [];
     return {
       contratos,
+      unificado: guard(() => debtContractBundle().unifiedPlan, null),
       liquidaciones: flexActiva() ? liquidacionesDe(contratos) : null,
       plan: planPorContrato(),
       comisiones: guard(() => planOptimoComisionesGuardadas(), {}) || {},
@@ -362,7 +378,7 @@
   }
 
   function modelo(e) {
-    return { resumen: resumen(e.contratos), faltan: faltan(e.contratos, e), tarjetas: tarjetas(e.contratos, e), capacidad: capacidadFrase(e.capacidad) };
+    return { resumen: resumen(e.contratos, e.unificado), faltan: faltan(e.contratos, e), tarjetas: tarjetas(e.contratos, e), capacidad: capacidadFrase(e.capacidad) };
   }
 
   let fichaId = null;

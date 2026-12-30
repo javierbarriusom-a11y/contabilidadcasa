@@ -2937,23 +2937,24 @@ test.describe("WP-40 · conciliación con la CIRBE", () => {
       await page.locator("#cirbeTipo").selectOption("prestamo");
       await pulsar(page, '#cirbeForm button[type="submit"]');
       await expect(page.locator("#cirbeError")).toContainText("Falta la entidad");
-      await page.locator("#cirbeEntidad").fill("Cetelem");
+      // DEMO-C identifica a Entidad C. El plan sin entidad debe quedar fuera del informe.
+      await page.locator("#cirbeEntidad").fill("Entidad C");
       await pulsar(page, '#cirbeForm button[type="submit"]');
       await expect(page.locator("#cirbeError")).toContainText("Falta el importe");
 
-      await addRow(page, { entidad: "Cetelem", tipo: "prestamo", importe: 6100 });
+      await addRow(page, { entidad: "Entidad C", tipo: "tarjeta", importe: 2560 });
       await addRow(page, { entidad: "Entidad B", tipo: "tarjeta", importe: 3000, vencido: 250 });
       await addRow(page, { entidad: "Wizink", tipo: "tarjeta", importe: 1800 });
       await addRow(page, { entidad: "Banco Fiador", tipo: "aval", importe: 20000 });
 
       const filas = body.locator(".cir-fila");
       await expect(body.locator('[data-cirbe-resumen="open"]')).toContainText("De 4 operaciones del informe: 1 cuadra, 1 difiere, 2 faltan en la app");
-      await expect(body.locator('[data-cirbe-estado="fits"]')).toContainText("Cetelem");
+      await expect(body.locator('[data-cirbe-estado="fits"]')).toContainText("Entidad C");
       await expect(body.locator('[data-cirbe-estado="differs"]')).toContainText("La app tiene 500 € más que el informe");
       await expect(body.locator('[data-cirbe-estado="differs"]')).toContainText("El informe dice vencido: 250 €");
       await expect(body.locator('[data-cirbe-estado="missing-in-app"]').filter({ hasText: "Wizink" })).toContainText("Falta en la app");
       await expect(body.locator('[data-cirbe-estado="missing-in-app"]').filter({ hasText: "Banco Fiador" })).toContainText("No hay ningún aval declarado");
-      await expect(body.locator('[data-cirbe-estado="missing-in-report"]')).toContainText("Entidad C");
+      await expect(body.locator('[data-cirbe-estado="missing-in-report"]')).toContainText("Plan reunificado");
       await expect(filas).toHaveCount(5);
       await expect(page.locator("#cirbeCard .cir-aviso")).toHaveCount(0); // 60 días: al día
       await expect(body).toContainText("Tiene 60 días");

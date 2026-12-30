@@ -1157,6 +1157,7 @@
   color: var(--e19-ink);
 }
 
+.deuda-contratos-entity > a[href="#deuda-ruta"] { display: inline-flex; min-height: 32px; align-items: center; }
 .deuda-contratos-entity-input {
   font-weight: 600;
   margin-bottom: 4px;
