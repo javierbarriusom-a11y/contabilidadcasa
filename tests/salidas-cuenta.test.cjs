@@ -24,7 +24,7 @@ async function entorno({ titular = "A", archivos = new Map(), claveNube = null }
   const subidos = new Map();
   const nube = { uploadPrivateAttachment: async (id, que) => { subidos.set(`${titular}/${id}`, que); return `${titular}/${id}`; }, downloadPrivateAttachment: async (ruta) => subidos.get(ruta) };
   const libro = { nombre: "demo" };
-  return { archivos, datos, nube, subidos, libro, inicio, almacen, control, suyos: justificantes({ almacen, inicio, libro: () => libro.nombre, nube: () => nube }) };
+  return { ventana, turno, archivos, datos, nube, subidos, libro, inicio, almacen, control, suyos: justificantes({ almacen, inicio, libro: () => libro.nombre, nube: () => nube }) };
 }
 const ticket = (texto) => new File([texto], "ticket.txt", { type: "text/plain" });
 
@@ -151,4 +151,32 @@ test("un justificante antiguo exige un único movimiento y enlace local del libr
     return leer(id);
   };
   assert.equal(await store.candidatoAntiguo("m"), false);
+});
+
+test("el proveedor de prueba liga el justificante al turno validado aunque se reabra la misma cuenta", async () => {
+  const archivos = new Map([['"antiguo"', ticket("demo")]]);
+  const e = await entorno({ archivos });
+  const registro = {
+    libro: "demo", movimientos: ["m"],
+    receiptAttachments: { m: { storage: "local", inboxItemId: "antiguo" } },
+  };
+  const store = justificantes({
+    almacen: e.almacen, inicio: e.inicio, libro: () => e.libro.nombre,
+    datosValidados: () => e.control.permite(e.turno) ? registro : null,
+  });
+  assert.equal(await store.candidatoAntiguo("m"), true);
+  const leer = e.almacen.get;
+  e.almacen.get = async id => {
+    const archivo = await leer(id);
+    if (id === "antiguo") {
+      e.ventana.dispatchEvent(new Event("pagehide"));
+      await e.control.comprobar();
+    }
+    return archivo;
+  };
+  assert.equal(await store.candidatoAntiguo("m"), false);
+  assert.equal(e.control.sigueSiendoSuya(), true);
+  assert.equal(await store.candidatoAntiguo("m"), false);
+  assert.equal(archivos.size, 1);
+  assert.equal(e.subidos.size, 0);
 });
