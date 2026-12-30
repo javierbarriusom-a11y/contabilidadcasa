@@ -54,11 +54,11 @@
     if (marea) {
       marea.checked = doc.documentElement.dataset.marea === "hoy";
       marea.disabled = elegido !== "tabler";
-      marea.addEventListener("change", () => {
+      marea.onchange = () => {
         const url = new URL(root.location.href);
         url.searchParams.set("variante", marea.checked ? "marea" : "marino");
-        root.location.href = url.href;
-      });
+        root.location.assign(url.href);
+      };
     }
     const piloto = doc.getElementById("temaAppVariante");
     if (piloto) {
