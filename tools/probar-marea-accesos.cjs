@@ -33,6 +33,7 @@ async function probar(motor, width) {
     for (const estado of ["true", "false"]) {
       await detalle.click();
       assert.equal(await detalle.getAttribute("aria-expanded"), estado);
+      assert.equal(await p.locator('#home [data-home-nav="control-cuentas"]:visible').count(), 1);
     }
     const importe = () => p.locator("#hoyV2 .hoy-v2-figure").first().innerText();
     const antes = await importe();
