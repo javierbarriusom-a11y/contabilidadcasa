@@ -26,6 +26,7 @@
   const C = () => root.FinanceComponentesV2 || (typeof require === "function" ? require("./componentes-v2.js") : null);
   const esc = (v) => (typeof escapeHtml === "function" ? escapeHtml(v) : String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]));
   const euros = (v) => (typeof money === "function" ? money(Math.round(Number(v) || 0), true) : `${Math.round(Number(v) || 0)} €`);
+  const cuotaEuros = (v) => typeof money === "function" ? money(v, true) : `${Number(v).toLocaleString("es-ES", { maximumFractionDigits: 2 })} €`;
   // Redondeo a dos decimales por la mitad hacia arriba: 21,9 × 0,85 es 18,614999… en binario; a 12 cifras es 18,615, y el desplazamiento decimal por exponente («18.615e2» = 1861,5) lo deja en 18,62.
   const pct = (v) => `${String(Math.round(Number(`${Number(Number(v).toPrecision(12))}e2`)) / 100).replace(".", ",")} %`;
   const num = (v) => {
@@ -166,8 +167,8 @@
     const K = C();
     if (!K) return "";
     const cuotas = "cuotaPlan" in m.resumen
-      ? `Cuota vigente del Plan reunificado · ${m.resumen.cuotaPlan === null ? "sin confirmar" : esc(euros(m.resumen.cuotaPlan)) + " al mes"}${m.resumen.cuota > 0 ? " · Otros contratos activos " + esc(euros(m.resumen.cuota)) + " al mes" : ""}`
-      : `cuota ${esc(euros(m.resumen.cuota))} al mes`;
+      ? `Cuota vigente del Plan reunificado · ${m.resumen.cuotaPlan === null ? "sin confirmar" : esc(cuotaEuros(m.resumen.cuotaPlan)) + " al mes"}${m.resumen.cuota > 0 ? " · Otros contratos activos " + esc(cuotaEuros(m.resumen.cuota)) + " al mes" : ""}`
+      : `cuota ${esc(cuotaEuros(m.resumen.cuota))} al mes`;
     const cab = `<div class="dcv2-cabeza">
         <h2 class="dcv2-titulo" id="dcv2Titulo">Contratos</h2>
         <p class="dcv2-resumen">${m.resumen.vivos === 1 ? "1 vivo" : `${m.resumen.vivos} vivos`} · ${esc(euros(m.resumen.debe))} · ${cuotas}</p>
@@ -195,8 +196,8 @@
           { rotulo: "Debe", valor: euros(t.debe) },
           { rotulo: "TAE", valor: t.tae === null ? "—" : pct(t.tae) },
           t.reunificada
-            ? { rotulo: "Cuota original", valor: t.original > 0 && Number.isFinite(t.original) ? euros(t.original) : "Sin dato" }
-            : { rotulo: "Cuota", valor: t.cuota > 0 ? euros(t.cuota) : "—" },
+            ? { rotulo: "Cuota original", valor: t.original > 0 && Number.isFinite(t.original) ? cuotaEuros(t.original) : "Sin dato" }
+            : { rotulo: "Cuota", valor: t.cuota > 0 ? cuotaEuros(t.cuota) : "—" },
         ],
         barra: t.pagado !== null ? { pct: t.pagado, etiqueta: `${t.pagado} % pagado` } : null,
         pie: [esc(pagado), fin].filter(Boolean).join(" · "),

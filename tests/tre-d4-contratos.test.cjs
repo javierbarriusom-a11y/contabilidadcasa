@@ -126,3 +126,11 @@ test("M0-b · cuota vigente única, originales históricos y ausencia de víncul
   assert.match(h, /Cuota original Sin dato/);
   assert.match(vista(["otra"]), /Plan reunificado · sin confirmar/);
 });
+
+test("M0-b · mantiene los céntimos en la cuota vigente y la histórica", () => {
+  const filas = [{ ...prestamo, paymentStatus: "reunified", originalPayment: 78.51, currentPayment: 0 }];
+  const resumen = V.resumen(filas, { componentIds: ["p"], scheduledPayment: 185.49 });
+  const h = texto(V.html({ resumen, tarjetas: V.tarjetas(filas), faltan: V.faltan(filas) }));
+  assert.match(h, /Plan reunificado · 185,49 € al mes/);
+  assert.match(h, /Cuota original 78,51 €/);
+});
