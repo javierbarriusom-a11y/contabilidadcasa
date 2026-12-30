@@ -8777,8 +8777,7 @@ function canonicalDebtContractRows() {
     ...bundle.contracts,
     {
       ...plan,
-      id: "debt-reunified-cetelem",
-      // El id y el número históricos mantienen las referencias guardadas. No acreditan entidad.
+      id: "debt-reunified-cetelem", // Identificador histórico, no acredita entidad.
       entity: String(plan.entity || "").trim(),
       label: "Plan reunificado",
       type: "Plan reunificado",
