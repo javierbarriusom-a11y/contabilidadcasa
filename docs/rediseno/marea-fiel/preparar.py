@@ -65,6 +65,12 @@ function go(v,atras){
     <div class="chips">${ir('Revisar decisión','Decidir')}${ir('Abrir bandeja','Bandeja')}</div></details>
     </details>"""
     html = html[:pos] + panel + html[pos:]
+    # La revisión Marea 2 amplía las funciones de vista antes del arranque.
+    inicio_app = "function arranca(d)"
+    assert html.count(inicio_app) == 1
+    vistas = [(dest / "fragmentos" / (f + ".js.txt")).read_text()
+              for f in ("agenda", "control", "kpi")]
+    html = html.replace(inicio_app, "\n".join([*vistas, inicio_app]))
     (dest / (nombre + ".html")).write_text(html.replace("<title>", "<title>DEMO · ", 1))
 
 filas = ["# Cobertura inicial de rutas", "", "Secciones estáticas y rutas declaradas en cada maqueta. Una coincidencia de nombre aún requiere verificar acciones, estados y resultados. Las rutas adicionales pueden ser alias o accesos dinámicos.", "", "|Ruta|Sección en index.html|Escritorio|Móvil|", "|---|---|---|---|"]

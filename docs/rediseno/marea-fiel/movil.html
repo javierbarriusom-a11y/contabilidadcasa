@@ -664,6 +664,175 @@ document.addEventListener('pointerdown',e=>{const m=e.target.closest('.mar[data-
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();return busca()}if(e.key==='Escape'){cierraPop();if(!$('#dlg').open)caj('')}if(S.v==='Bandeja'&&'123'.includes(e.key)&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){const b=$$('#vista .llega [data-a]')[+e.key-1];if(b)b.click()}});
 addEventListener('hashchange',()=>{if(MOVIL)return;if(location.hash===mio){mio='';return}const v=SLUG[location.hash.slice(1)];if(v&&v!==S.v)go(v,1)});addEventListener('resize',alto);
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+{
+const agOriginal = V.Agenda;
+let vistaAg = 'Calendario';
+const agStyle = `<style>
+.agTabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.agTabs button{border:1px solid #ffffff44;border-radius:22px;padding:10px 15px;background:#ffffff0b;font:inherit;font-weight:650;color:white;cursor:pointer}
+.agTabs button[aria-pressed=true]{background:white;color:#142442}
+.agMesa{display:grid;grid-template-columns:1.55fr 1fr;gap:22px;padding:24px clamp(16px,3vw,44px) 50px;align-items:start}
+.agPanel{background:var(--pap,#fff);color:#152641;border-radius:20px;padding:24px;min-width:0}
+.agGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.agGrid button{border:none;background:#eef3fa;color:#192947;border-radius:12px;font:inherit;font-weight:650;padding:8px 0 6px;min-height:54px;cursor:pointer}
+.agGrid button:hover{box-shadow:inset 0 0 0 2px #7599bb}
+.agGrid button[aria-pressed=true]{background:#192c50;color:white}
+.agGrid i{display:inline-block;width:7px;height:7px;border-radius:100%;margin:0 2px}
+.agGrid small{display:block;font-size:10px;line-height:12px}
+.agGrid b{font-size:12px;color:#55657e;padding:5px 0}
+.agSaldo{position:relative;overflow:hidden;padding:22px 22px 0;border-radius:18px;background:linear-gradient(150deg,#12203f,#325d91);color:#fff;margin-bottom:16px}
+.agSaldo svg{display:block;width:100%;height:100px;margin-top:7px}
+.agSaldo strong{display:block;font-size:clamp(28px,3vw,46px);letter-spacing:-.04em}
+.agRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid #dfe4eb;flex-wrap:wrap}
+.agPanel input{width:100%;accent-color:#12395e}
+.agPanel h2{color:#152641}
+@media(max-width:850px){.agMesa{grid-template-columns:1fr;padding:14px 12px 95px;gap:12px}.agPanel{padding:14px}.agGrid{gap:3px}.agGrid button{min-height:41px;padding:5px 0;font-size:14px}.agTabs button{padding:9px 11px;font-size:13px}.agSaldo{padding:15px 15px 0}.agSaldo svg{height:65px}}
+@media(prefers-reduced-motion:no-preference){.agSaldo path.agTrazo{animation:agRuta .65s ease-out}@keyframes agRuta{from{stroke-dasharray:0 100}to{stroke-dasharray:100 0}}}
+</style>`;
+const agTabs=()=>`<div class="agTabs" role="group" aria-label="Vista de agenda">${['Calendario','Cronología','Marea'].map(t=>`<button data-agmodo="${t}" aria-pressed="${vistaAg===t}">${t}</button>`).join('')}</div>`;
+V.Agenda=()=>{
+const original=agOriginal(),dia=+S.dag,L=eventos(45),s=serie(45);
+if(vistaAg==='Marea')return agStyle+original.replace(pest('Agenda',PPL),pest('Agenda',PPL)+agTabs());
+const inicio=original.slice(0,original.indexOf('</div>\n<div class="mesa">'));
+const tit=`<div class="cielo">${pest('Agenda',PPL)}<h1>Agenda</h1><p style="margin-top:5px">Del ${fC(0)} al ${fC(44)} · 45 días de previsión</p>${agTabs()}</div>`;
+const rango=`<label for="dag" style="display:block;margin:16px 0 6px">Mover la fecha · <b>${fK(dia)}</b></label><input id="dag" type="range" min="0" max="44" value="${dia}" data-i="dag">`;
+if(vistaAg==='Cronología')return agStyle+tit+original.slice(original.indexOf('<div class="mesa">')).replace('<section class="c">','<section class="c">'+rango);
+const low=Math.min(...s,S.suelo),hi=Math.max(...s),y=v=>89-(v-low)*78/Math.max(1,hi-low),x=i=>6+288*i/44;
+const line=s.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ');
+const days=s.map((v,i)=>{
+const list=L.filter(e=>e.i===i),d=FE(i),num=d.getDate();
+return `<button data-agdia="${i}" aria-pressed="${i===dia}" aria-label="${fL(i)}, ${list.length} movimientos">${num}<small>${num===1||i===0?MESL[d.getMonth()].slice(0,3):''}${list.some(e=>e.x>0)?'<i style="background:#17ac92"></i>':''}${list.some(e=>e.x<0)?'<i style="background:#f47d62"></i>':''}${v<S.suelo?'!':''}</small></button>`}).join('');
+const sel=L.filter(e=>e.i===dia);
+return agStyle+tit+`<div class="agMesa"><section class="agPanel"><h2>Diciembre · Enero · Febrero</h2><div class="agGrid">${['L','M','X','J','V','S','D'].map(t=>'<b>'+t+'</b>').join('')}${days}</div><p style="font-size:13px;margin-top:12px"><span style="color:#067663">● Cobro</span>　<span style="color:#b84329">● Pago</span>　! Bajo el suelo</p>${rango}</section>
+<section class="agPanel" aria-live="polite"><div class="agSaldo">${may(fL(dia))}<strong>${E(s[dia])}</strong>Saldo previsto al cierre<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line} L294 100 H6Z" fill="#489bd04d"/><path class="agTrazo" pathLength="100" d="${line}" stroke="#98dbff" fill="none" stroke-width="2"/><path d="M0 ${y(S.suelo)} H300" stroke="#fe967c" stroke-dasharray="4 4"/><circle cx="${x(dia)}" cy="${y(s[dia])}" r="4" fill="#ffc760"/></svg></div>
+<div class="agRow">Margen sobre el suelo <b>${E(s[dia]-S.suelo,1)}</b></div>
+${sel.map(e=>`<div class="agRow"><b>${esc(e.t)}</b><span>${E(e.x,1)}</span>${e.fijo?'':e.i!==e.i0?bt('Devolver','desmover:'+e.id):bt('Mover','mover:'+e.id)}</div>`).join('')||'<p style="margin:16px 0">Sin cobros ni pagos programados.</p>'}
+<p style="font-size:14px;margin:12px 0">Gasto cotidiano estimado · ${E(vard(dia))}</p><button class="b" data-agmodo="Marea">Ver en el agua</button></section></div>`;
+};
+document.addEventListener('click',e=>{
+const t=e.target.closest('[data-agmodo],[data-agdia]');if(!t)return;
+if(t.dataset.agmodo)vistaAg=t.dataset.agmodo;else S.dag=+t.dataset.agdia;
+pinta();
+const q=t.dataset.agmodo?'[data-agmodo="'+vistaAg+'"]':'[data-agdia="'+S.dag+'"]';
+document.querySelector(q)?.focus({preventScroll:true});
+});
+document.addEventListener('change',e=>{if(S.v==='Agenda'&&e.target.id==='dag'&&vistaAg!=='Marea'){S.dag=+e.target.value;pinta();document.getElementById('dag')?.focus({preventScroll:true})}});
+}
+
+{
+  const c2Base = V.Control;
+  const c2Cuenta = (i,nombre,uso,color) => {
+    const pct = tot()>0 && S.bal.every(x=>x>=0) ? Math.round(S.bal[i]*100/tot()) : null;
+    const ocultar = S.oculto || pct===null;
+    return `<article class="c2cuenta" style="--c2:${color}">
+      <div><p class="c2uso">${uso}</p><h2>${nombre}</h2><strong>${E(S.bal[i])}</strong></div>
+      <svg viewBox="0 0 110 110" width="104" height="104" aria-hidden="true">
+        <circle cx="55" cy="55" r="46" fill="none" stroke="#ffffff26" stroke-width="9"/>
+        <circle cx="55" cy="55" r="46" fill="none" stroke="var(--c2)" stroke-linecap="round" stroke-width="9" pathLength="100" stroke-dasharray="${ocultar?0:pct} 100" transform="rotate(-90 55 55)" class="c2arco"/>
+        <text x="55" y="61" fill="white" text-anchor="middle" font-size="21" font-weight="700">${ocultar?'—':pct+' %'}</text>
+      </svg>
+      <div class="c2pie">${ocultar?'Saldo de la cuenta':pct+' % del saldo total'}</div>
+    </article>`;
+  };
+  V.Control = () => {
+    const pestanas = pest('Control',PCO);
+    const original = c2Base().replace(pestanas,'').replace('<h1>', '<h2>').replace('</h1>', '</h2>');
+    return `<style>
+      .c2mar{background:radial-gradient(ellipse at 86% 45%,#25588188,transparent 58%),linear-gradient(165deg,#0f1b3a,#203d65);padding-bottom:32px}
+      .c2mar h1{font-size:clamp(25px,2.4vw,36px)}
+      .c2suma{font:700 clamp(38px,4.6vw,72px)/1.14 var(--FD);letter-spacing:-.04em;margin-top:8px;overflow-wrap:anywhere}
+      .c2par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-block:22px}
+      .c2cuenta{border:1px solid #ffffff36;border-radius:22px;background:linear-gradient(115deg,#ffffff12,#ffffff08);display:grid;grid-template-columns:1fr auto;align-items:center;padding:22px 26px;gap:8px 10px}
+      .c2cuenta h2{color:#fff;font-size:clamp(18px,1.55vw,24px);margin:3px 0}
+      .c2cuenta strong{font:700 clamp(26px,2.6vw,38px)/1.25 var(--FD);letter-spacing:-.03em;overflow-wrap:anywhere}
+      .c2uso{font-size:14px;font-weight:650;color:var(--c2)}
+      .c2pie{grid-column:1/-1;color:#d4e4fa;font-size:14px}
+      .c2arco{animation:c2trazo .85s ease-out both}
+      @keyframes c2trazo{from{stroke-dasharray:0 100}}
+      .c2acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+      .c2estado{font-size:15px;line-height:1.55;color:#dceaff}
+      .c2estado b{color:#ffdc95}
+      .c2estado.c2ok b{color:#89f1d6}
+      @media(max-width:850px){.c2par{grid-template-columns:1fr;gap:10px;margin-block:16px}.c2cuenta{padding:14px 18px;gap:2px}.c2cuenta svg{width:78px;height:78px}.c2acciones .b{font-size:14px;padding:0 10px;flex:auto}}
+      @media(prefers-reduced-motion:reduce){.c2arco{animation:none}}
+      .quieto .c2arco{animation:none}
+    </style>
+    <div class="cielo c2mar">${pestanas}
+      <h1>Control de cuentas</h1>
+      <div class="c2suma">${E(tot())}</div>
+      <p class="c2estado">Saldo conjunto · 28 de diciembre · Datos de ejemplo</p>
+      <div class="c2par">
+        ${c2Cuenta(0,'CaixaBank','Cuenta operativa','#8ae2ff')}
+        ${c2Cuenta(1,'Mediolanum','Cuenta de ahorro','#ffb29f')}
+      </div>
+      <p class="c2estado${S.ok?' c2ok':''}"><b>${S.ok?'Saldos confirmados':'Comprobad ambos saldos'}</b> · ${S.imp?dudas().length?dudas().length+' movimientos por clasificar':'Extracto importado':'Falta el extracto de diciembre'}</p>
+      <div class="c2acciones">
+        ${S.ok?bt('Deshacer confirmación','noOk','o'):bt('Sí, coinciden','ok','w')}
+        ${bt('Ajustar saldos','saldos')}
+        ${S.imp?ir('Ver movimientos','Movimientos'):ir('Importar extracto','Importar')}
+        ${ir('Revisar cierre','Cierre')}
+      </div>
+    </div>${original}`;
+  };
+}
+
+{
+const inicial=V.Hoy, titulos=['Resumen','Mes','Caja','Patrimonio y deuda','Seguimiento','Mi hogar'];
+const estilo=document.createElement('style');estilo.textContent=`
+.mx{font:500 15px var(--FT);color:var(--tin);padding:20px clamp(16px,3vw,44px) 0}
+.mx button{cursor:pointer;font:inherit;color:inherit}
+.mx .pasos,.mx .tabs2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mx .pasos button,.mx .tabs2 button,.mx .back2{border:1px solid var(--lin);background:var(--botx,#fff);padding:11px 15px;border-radius:12px;font-weight:650}
+.mx button:hover,.mx button:focus-visible{outline:2px solid #309f9b;outline-offset:1px}
+.mx .pasos a:nth-child(-n+2),.mx .tabs2 button[aria-pressed=true]{background:var(--bot);color:var(--botx)}
+.mx .pasos button:last-child{margin-left:auto}
+.mx .datos{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.mx .dato,.mx .mcard{background:var(--botx,#fff);border:1px solid var(--lin);padding:20px;text-align:left;border-radius:20px;min-width:0}
+.mx .dato{display:flex;flex-direction:column;justify-content:space-between;gap:6px;position:relative;transition:transform .25s}
+.mx .dato:hover{transform:translateY(-3px)}
+.mx .dato strong{font:750 clamp(22px,2vw,34px) var(--FD);letter-spacing:-.04em}
+.mx small{color:var(--sec);font-size:13px}
+.mx .track{height:8px;background:var(--suave);border-radius:8px;overflow:hidden;margin:8px 0}
+.mx .track i{display:block;height:100%;background:#148573;transform-origin:left;animation:relleno .8s ease-out;border-radius:8px}
+.mx .dos{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin:22px 0}
+.mx .mrow{padding:14px 0;border-bottom:1px solid var(--lin);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.mx .mcard h2{margin-bottom:10px}.mx .mcard p{margin:12px 0;line-height:1.5}
+.mx .mcard a{margin:12px 4px 0 0}
+.mx .spline{width:100%;height:34px}.mx .ring{width:34px;height:34px;border-radius:50%;position:absolute;right:17px;top:17px;background:radial-gradient(var(--botx) 47%,transparent 50%),conic-gradient(#188475 72%,#dae4ed 0)}
+.mx.vista2{min-height:100vh;padding-bottom:110px;animation:llega .24s ease}
+.mx .cab2{background:linear-gradient(120deg,#101c39,#245885);color:white;padding:26px;border-radius:22px;margin:16px 0;display:flex;align-items:center;justify-content:space-between}
+.mx .cab2 h1{font:700 clamp(25px,3vw,42px) var(--FD);margin:7px 0;color:white}
+.mx .cab2 img{max-width:22%;height:auto}.mx .cab2 p{color:#dcecff}
+@keyframes relleno{from{transform:scaleX(0)}}
+@media(max-width:950px){.mx .datos{grid-template-columns:1fr 1fr;gap:9px}.mx .dato{padding:13px;font-size:13px}.mx .ring{position:static;width:25px;height:25px}.mx .dos{grid-template-columns:1fr}.mx .pasos button,.mx .tabs2 button{padding:10px;font-size:14px}.mx .pasos button:last-child{margin:0}.mx .pasos a:nth-child(-n+2){flex:1 0 42%;font-size:14px;padding:8px 4px}.mx .pasos{gap:6px}.mx .pasos .b{font-size:13px;padding:8px}.mx .cab2{padding:18px}.mx .mcard{padding:16px}}
+@media(prefers-reduced-motion:reduce){.mx *{animation:none!important}}
+`;document.head.append(estilo);
+const bar=(n,color='#148573')=>`<div class="track" style="width:100%"><i style="width:${Math.min(100,Math.max(0,n))}%;background:${color}"></i></div>`;
+const wave=`<svg class="spline" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><path fill="#d8edef" d="M0 26 Q30 30 55 18 T110 22 T168 16 T240 6 V36 H0Z"/><path stroke="#187e85" stroke-width="2.5" fill="none" d="M0 26 Q30 30 55 18 T110 22 T168 16 T240 6"/></svg>`;
+const k=(i,t,v,sub,g)=>`<button class="dato" data-mx="${i}"><b>${t}</b><strong>${v}</strong>${g}<small>${sub} ›</small></button>`;
+function indicadores(){return `<div class="datos">${k(0,'Salud financiera',S.oculto?'••':'72 / 100','Ver los cinco factores','<span class="ring"></span>'+bar(72))}${k(1,'Gasto previsto',E(G),'Del ingreso previsto · '+(S.oculto?'••':Math.round(G/(S.prev.ia+S.prev.ib)*100)+' %'),bar(G/(S.prev.ia+S.prev.ib)*100,'#d66b50'))}${k(2,'Reserva protegida',E(RES),E(tot()-RES)+' de margen',bar(RES/tot()*100,'#3973a8'))}${k(5,'Capacidad del mes',E(sobra()),'Antes de repartir el ahorro',wave)}</div>`}
+const row=(a,b)=>`<div class="mrow"><span>${a}</span><b>${b}</b></div>`, card=(t,c)=>`<article class="mcard"><h2>${t}</h2>${c}</article>`;
+function detalle(i){
+const h=hoy(), saldo=tot(), personas=['Hogar','Persona A','Persona B'];
+const pares=[
+()=>card('Salud financiera · ejemplo',['Liquidez','Deuda e ingresos','Presupuesto','Objetivos','Actualización de datos'].map((t,j)=>row(t,S.oculto?'••':[90,65,80,55,70][j]+'/100')+bar([90,65,80,55,70][j])).join(''))+card('Esta semana',row('Respuestas pendientes',cola().length)+row('Extracto',S.imp?'Importado':'Por importar')+row('Regla de ahorro',S.reglaOk?'Confirmada':'Por decidir')+ir('Revisar pendientes','Bandeja')+ir('Decidir','Decidir')),
+()=>card('Diciembre',row('Ingresos previstos',E(S.prev.ia+S.prev.ib))+row('Gastos previstos',E(G))+row('Gastos registrados',S.imp?E(['viv','hog','ser','var','acu','ref'].reduce((a,c)=>a+(real(c)||0),0)):'Falta extracto')+row('Ahorro previsto',E(sobra()))+ir('Plan del mes','Plan'))+card('Presupuesto por categoría',['Vivienda','Hogar','Servicios','Variables','Acuerdos','Refinanciación'].map((t,j)=>{let n=S.prev[['viv','hog','ser','var','acu','ref'][j]];return row(t,E(n))+bar(n/G*100)}).join('')+ir('Importar','Importar')),
+()=>card('Hasta el próximo cobro',row('Saldo de partida',E(saldo))+row('Mínimo · '+fC(h.m),E(h.min))+row('Suelo',E(S.suelo))+row('Disponible',E(h.disp))+ir('Abrir agenda','Agenda'))+card('Cobertura',row('Reserva protegida',E(RES))+bar(RES/saldo*100)+row('Margen',E(saldo-RES))+ir('Control de cuentas','Control')+ir('Previsión','Prevision')),
+()=>card('Deuda de ejemplo',row('Con plan',E(6000))+bar(50)+row('Sin fecha de cierre',E(6000))+bar(50,'#d66b50')+ir('Contratos','Contratos')+ir('Comparar','Deuda'))+card('Patrimonio',row('Saldos',E(saldo))+row('Inversiones','Ver cartera')+ir('Ver patrimonio','Patrimonio')+ir('Inversión','Inversion')),
+()=>card('Qué pide atención',row('Ingresos sin confirmar',S.cob.filter(x=>!x).length)+row('Por clasificar',dudas().length)+row('Saldos',S.ok?'Confirmados':'Por confirmar')+ir('Bandeja','Bandeja')+ir('Ver decisiones','Decidir'))+card('Confianza de la previsión','<p>Faltan meses conciliados para medir el error histórico.</p><details><summary>¿Por qué?</summary><p>Comparamos los cierres reales con lo que se había previsto para cada mes.</p></details>'+ir('Revisar previsión','Prevision')),
+()=>card('Aportaciones previstas',personas.slice(1).map((t,j)=>row(t,E(j?S.prev.ib:S.prev.ia))+bar(100*(j?S.prev.ib:S.prev.ia)/(S.prev.ia+S.prev.ib))).join('')+ir('Presupuesto','Plan'))+card('Meta familiar',row('Ahorro del mes',E(sobra()))+row('Objetivo de colchón',S.regla+' meses')+bar((saldo-RES)/G/S.regla*100)+ir('Ver ahorro','Ahorro'))
+];
+return `<section class="mx vista2"><button class="back2" data-mx="-1">‹ Volver a Hoy</button><div class="cab2"><div>DETALLE FINANCIERO · DEMO<h1 tabindex="-1">${titulos[i]}</h1><p>28 de diciembre · Datos de ejemplo</p></div>${img(['casa','barco','flot','ancla','faro','casa'][i],106)}</div><div class="tabs2">${titulos.map((t,j)=>`<button data-mx="${j}" aria-pressed="${i===j}">${t}</button>`).join('')}</div>${indicadores()}<div class="dos">${pares[i]()}</div></section>`
+}
+let tab=-1, anterior=0;
+V.Hoy=()=>{if(tab>=0)return detalle(tab);
+const bloque=`<div class="mx"><div class="pasos">${ir('Control de cuentas','Control')}${ir('Agenda','Agenda')}${bt('+ Registrar gasto','gasto')}${ir('Importar','Importar')}${ir('Simular','Permitir')}<button data-mx="0">Ver todo el detalle ›</button></div>${indicadores()}</div>`;
+const punto=MOVIL?'<div class="pre">':'<div class="mesa">';
+return inicial().replace(punto,bloque+punto).replace(/<details id="detalle-hoy"[\s\S]*?<\/details>\s*<\/details>/,'<div class="mx"><button class="back2" data-mx="0">Ver todo el detalle ›</button></div>')};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-mx]');if(!el){if(e.target.closest('[data-go]'))tab=-1;return}
+if(tab<0)anterior=scrollY;tab=+el.dataset.mx;pinta();scrollTo(0,tab<0?anterior:0);document.querySelector(tab<0?'#dia':'.vista2 h1')?.focus({preventScroll:true})},true);
+}
+
 function arranca(d){if(d&&d.v&&(d.v=ALI[d.v]||d.v)&&POR[d.v])S={...ini(),...d};if(!MOVIL)cajp();alto();const v=SLUG[location.hash.slice(1)]||S.v;S.v=v;pinta();if(S.guia)guia();if(v==='Buscar')busca();requestAnimationFrame(cuadro)}
 if(MOVIL)arranca();else{const hot=window.claude?.hot;hot?.snapshot?.(()=>S);if(hot?.ready)hot.ready(arranca);else arranca(hot?.data)}
 

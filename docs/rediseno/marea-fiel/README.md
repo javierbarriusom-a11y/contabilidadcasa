@@ -1,6 +1,6 @@
 # Marea · relevo y revisión de Hoy
 
-Acuerdo del propietario del 30/12/2026. Prevalece sobre el enfoque incremental de M1 y M2. Aprobado el método. Pendiente el visto bueno de cada pantalla.
+Acuerdo del propietario del 30/12/2026. Prevalece sobre el enfoque incremental de M1 y M2. El propietario ha dado el visto bueno para avanzar desde las cuatro maquetas de Marea 2 con la condición de conservar todas las funciones. La aplicación integrada aún requiere validación.
 
 ## Si entra Claude
 
@@ -17,10 +17,21 @@ Primero navegación global y Hoy juntos, después Control, Movimientos e importa
 - Entregar al propietario una propuesta navegable por pantalla para escritorio y móvil con comparativa visual, diferencias, acciones reubicadas y dudas estratégicas. Probar teclado, ampliación, foco, historial, cifras ocultas, red ausente, Chromium y WebKit. Comparar importes al céntimo y resultados de cada acción. Revisar movimiento y capturas con la misma fecha, datos y tamaño.
 - Exigir aprobación visual de la pantalla antes de sustituirla, segunda revisión documentada del SHA, CI verde, protecciones intactas y verificación individual en Pages antes de otra integración. Marea por defecto solo en pantallas terminadas, probadas y aprobadas. En las demás mantener Tabler marino y coral.
 
-## Primera propuesta · solo demo
+## Marea 2 · referencia revisada
 
-Abrir escritorio.html o movil.html en el navegador correspondiente. No introducir datos reales. Se parte de las maquetas originales con sus simulaciones y cifras de ejemplo. Se oculta la barra de presentación y el móvil arranca de forma autónoma. El nuevo desplegable «Ver todo el detalle» bajo «Cómo está la casa» muestra el cálculo y accesos contextuales. Las cinco áreas se despliegan por separado. Seguimiento resume decisiones y pendientes antes de abrir la Bandeja. Falta conectar los resultados de la aplicación. Ver [cobertura](NAVEGACION.md).
+Abrir [escritorio.html](escritorio.html) o [movil.html](movil.html) en el navegador correspondiente. Estas dos copias reproducen las vistas presentadas al propietario. No introducir datos reales ni llevar a producción los valores de ejemplo, los nombres de entidades o los cálculos de estas simulaciones.
 
-Ejecutar `python3 preparar.py` para regenerar desde las referencias. [Rutas](RUTAS.md) cruza identificadores, [Navegación](NAVEGACION.md) propone ubicaciones. Ninguna fila implica paridad funcional. Mantener los [19 grupos de Hoy](../MAREA_HOY_PARIDAD.md) como requisitos de resultado. La posición de las cinco pestañas es una propuesta por revisar.
+- **Hoy** conserva el mar animado. Incluye acciones directas, indicadores y acceso al detalle.
+- **Ver todo el detalle** abre una pantalla con Resumen, Mes, Caja, Patrimonio y deuda, Seguimiento y Mi hogar.
+- **Control de cuentas** muestra dos tarjetas con la distribución del saldo y mantiene los controles de la referencia.
+- **Agenda** ofrece Calendario, Cronología y Marea. El intervalo de 45 días pertenece a esta simulación.
 
-Siguiente trabajo: contrastar acciones de las cinco áreas actuales, verificar el regreso desde los destinos identificados y probar estados con margen, justo, riesgo, sin saldo y cobro pasado. Conectar la demo al motor solo en rama aislada. El desfase de Agenda documentado en M0-c impide asumir que las cuatro vistas ya coinciden.
+### Reproducción local
+
+Ejecutar `python3 preparar.py` desde esta carpeta. El generador aplica a las referencias de diciembre las adaptaciones de navegación iniciales y los tres fragmentos de texto JavaScript destinados al interior del documento. Los HTML resultantes son independientes. No editar a mano los HTML generados.
+
+Con Playwright y sus navegadores instalados, ejecutar `node probar.cjs`. Las pruebas interceptan las peticiones, usan exclusivamente los documentos locales y comprueban fecha y foco entre Hoy y Agenda, los tres modos, las tarjetas bancarias, los seis apartados de detalle y el paso de Seguimiento a Bandeja.
+
+### Condiciones de integración
+
+[Rutas](RUTAS.md) cruza identificadores y [Navegación](NAVEGACION.md) documenta la primera propuesta y las acciones pendientes. Mantener los [19 grupos de Hoy](../MAREA_HOY_PARIDAD.md) como requisitos de resultado. No dar por cubiertas las cinco áreas actuales por el mero hecho de tener seis apartados en la demo. Verificar los resultados al céntimo, los flujos de edición, los accesos de vuelta, la privacidad y los estados con margen, justo, riesgo, sin saldo y cobro pasado. Conectar el motor solo en rama aislada. El desfase de Agenda documentado en M0-c impide asumir que las cuatro vistas ya coinciden.

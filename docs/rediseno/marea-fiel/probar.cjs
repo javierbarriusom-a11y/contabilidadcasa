@@ -9,6 +9,14 @@ async function comprobar(motor) {
     for (const [tipo,width] of [["escritorio",1440],["movil",390]]) {
       const p = await browser.newPage({viewport:{width,height:900}, serviceWorkers:"block"});
       const errores = [];
+      async function comprobarAncho() {
+        await p.evaluate(async () => {
+          await document.fonts.ready;
+          const finitas = document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime));
+          await Promise.allSettled(finitas.map(a => a.finished));
+        });
+        assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+      }
       p.on("pageerror", e => errores.push(e.message));
       const url = "https://demo.invalid/" + tipo + ".html";
       await p.route("**/*", r => r.request().url() === url ? r.fulfill({path:path.join(__dirname,tipo+".html"),contentType:"text/html"}) : r.abort());
@@ -17,8 +25,7 @@ async function comprobar(motor) {
       await dia.focus();
       await dia.press("End");
       assert.equal(await dia.inputValue(), "17");
-      await p.locator("#detalle-hoy > summary").click();
-      await p.locator('#detalle-hoy [data-go="Agenda"]').first().click();
+      await p.locator('.pasos [data-go="Agenda"]').click();
       const agenda = p.locator("#dag");
       assert.equal(await agenda.inputValue(), "17");
       assert.ok(await agenda.evaluate(el => el === document.activeElement));
@@ -29,17 +36,36 @@ async function comprobar(motor) {
       assert.ok(await dia.evaluate(el => el === document.activeElement));
       assert.equal(await p.locator('nav [aria-current="page"]').getAttribute("data-go"), "Hoy");
       assert.equal(await p.locator('nav [data-go="Bandeja"] em').getAttribute("aria-label"), "2 por revisar");
-      const panel = p.locator("#detalle-hoy");
-      await panel.locator(":scope > summary").click({timeout:5000});
-      const areas = panel.locator("details");
-      assert.equal(await areas.count(),5);
-      for (const area of await areas.all()) {
-        if (!await area.evaluate(el=>el.open)) await area.locator("summary").click({timeout:5000});
-        assert.ok(await area.locator("a").first().isVisible());
-        assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+      await p.locator('.pasos [data-go="Agenda"]').click();
+      assert.equal(await p.locator('[data-agdia]').count(),45);
+      for (const modo of ["Cronología","Marea","Calendario"]) {
+        const boton = p.locator('.agTabs [data-agmodo="'+modo+'"]');
+        await boton.click();
+        assert.equal(await boton.getAttribute("aria-pressed"),"true");
+        assert.equal(await agenda.inputValue(), "17");
+        await comprobarAncho();
       }
-      assert.match(await areas.last().innerText(), /Ingresos pendientes de respuesta\s*2/);
-      await areas.last().getByText("Abrir bandeja").click({timeout:5000});
+      await p.locator('nav [data-go="Hoy"]:visible').first().click();
+      await p.locator('.pasos [data-go="Control"]').click();
+      assert.equal(await p.locator(".c2cuenta").count(),2);
+      await comprobarAncho();
+      await p.locator('nav [data-go="Hoy"]:visible').first().click();
+      await p.locator(".pasos [data-mx]").click();
+      const areas = p.locator(".tabs2 button");
+      assert.deepEqual(await areas.allTextContents(), ["Resumen","Mes","Caja","Patrimonio y deuda","Seguimiento","Mi hogar"]);
+      for (const area of await areas.all()) {
+        await area.click();
+        assert.equal(await area.getAttribute("aria-pressed"),"true");
+        assert.equal(await p.locator(".vista2 h1").textContent(),await area.textContent());
+        assert.ok(await p.locator(".mcard a").first().isVisible());
+        await comprobarAncho();
+      }
+      await p.locator(".back2").click();
+      assert.ok(await dia.evaluate(el => el === document.activeElement));
+      await p.locator(".pasos [data-mx]").click();
+      await areas.nth(4).click();
+      assert.match(await p.locator(".mcard").first().innerText(), /Ingresos sin confirmar\s*2/);
+      await p.locator('.mcard [data-go="Bandeja"]').click();
       await p.locator("#vista").getByText(/nómina/i).first().waitFor({timeout:5000});
       assert.deepEqual(errores,[]);
       console.log(motor.name(), tipo, "OK");
