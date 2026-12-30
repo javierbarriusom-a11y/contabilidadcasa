@@ -54,3 +54,8 @@ html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos :is([data-home-nav="control-cuentas
     flex: 1 1 9rem;
   }
 }
+
+/* Conservar el acceso original donde la barra de Hoy no esté disponible. */
+html[data-marea="hoy"] #home:not(.hoy-v2-area-clasica):not(.hoy-v2-detalle):has(> #hoyV2:not([hidden]) .hoy-v2-atajos [data-home-nav="control-cuentas"]) > #abrirControl {
+  display:none;
+}

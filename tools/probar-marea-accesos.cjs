@@ -27,6 +27,7 @@ async function probar(motor, width) {
     const barra = p.locator("#hoyV2 .hoy-v2-atajos");
     await barra.waitFor();
     assert.equal(await barra.locator("button").count(), 6);
+    assert.equal(await p.locator('#home [data-home-nav="control-cuentas"]:visible').count(), 1);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
     const detalle = p.locator("#hoyV2 [data-hoy-v2-detail][aria-expanded]");
     for (const estado of ["true", "false"]) {

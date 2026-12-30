@@ -779,7 +779,9 @@ function hoyV2AtajosHtml(hoy) {
     ? `<button type="button" class="hoy-v2-link" data-plan-agenda-ver>Ver la agenda ›</button>` : "";
   const permitir = hoyV2PermitirHtml(hoy);
   if (!hoyV2MareaActiva()) return permitir + agenda;
-  return `<button type="button" class="e19-btn e19-btn-primary" data-home-nav="control-cuentas">Control de cuentas</button>
+  const control = qs("control-cuentas") && globalThis.previsionControlDisponible?.()
+    ? `<button type="button" class="e19-btn e19-btn-primary" data-home-nav="control-cuentas">Control de cuentas</button>` : "";
+  return `${control}
     ${agenda}
     ${hoyV2ExpenseButton()}
     <button type="button" class="e19-btn e19-btn-secondary" data-home-nav="datos-importar">Importar extracto</button>

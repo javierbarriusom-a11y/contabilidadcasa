@@ -6,6 +6,7 @@ const src = require("node:fs").readFileSync(require.resolve("../views/hoy-v2.js"
 for (const marea of ["hoy", ""]) for (const area of ["hoy", "mes"]) {
   test(`Accesos únicos en ${area} con tema ${marea || "clásico"}`, () => {
     const ctx = {
+      previsionControlDisponible: () => true,
       document: { documentElement: { dataset: { marea } } },
       state: { balanceMode: "manual" },
       hoyV2AreaActual: () => area, hoyV2LongDate: () => "Hoy",
@@ -19,6 +20,8 @@ for (const marea of ["hoy", ""]) for (const area of ["hoy", "mes"]) {
     assert.match(html, /data-hoy-v2-expense disabled title="Solo lectura"/);
     assert.equal(html.includes("control-cuentas"), Boolean(marea && area === "hoy"));
     assert.doesNotMatch(html, /data-plan-agenda-ver/);
+    ctx.previsionControlDisponible = () => false;
+    assert.doesNotMatch(ctx.hoyV2AtajosHtml(), /control-cuentas/);
     ctx.previsionV2AgendaActiva = () => true;
     assert.match(ctx.hoyV2AtajosHtml(), /data-plan-agenda-ver/);
   });
