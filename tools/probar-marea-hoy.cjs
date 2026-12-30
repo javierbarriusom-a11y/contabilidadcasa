@@ -31,6 +31,12 @@ async function probar(motor) {
     await p.locator("#hoyV2 .hoy-v2-hero").first().evaluate(el => window.scrollTo({top: el.getBoundingClientRect().top + scrollY - 94, behavior:"instant"}));
     await p.waitForTimeout(500);
     if (process.env.CAPTURAS && motor === chromium) await p.screenshot({path:path.join(process.env.CAPTURAS,tipo+"-hoy.png"), animations:"disabled"});
+    const ojo = p.locator("#ocultarCifrasToggle");
+    await ojo.click();
+    await costa.waitFor({state:"hidden"});
+    assert.doesNotMatch(await p.locator("body").ariaSnapshot(), /Si los saldos son correctos, llegáis al cobro con margen/);
+    await ojo.click();
+    await costa.waitFor({state:"visible"});
     const ficha = p.locator("#hoyV2 [data-hoy-v2-ficha]");
     if (!await ficha.evaluate(el => el.open)) await ficha.locator("summary").click();
     await ficha.locator('[data-hoy-v2-desglose="prevision"]').click();
