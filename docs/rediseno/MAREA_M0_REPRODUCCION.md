@@ -30,3 +30,9 @@ La prueba de paridad futura se reproduce con `node tools/probar-marea-cuatro-vis
 La segunda herramienta caracteriza el modelo antes de corregir las etiquetas. Comprueba uno y varios componentes, igualdad de capital sin vínculo y ausencia de plan. La demo conserva 12.000 € en total. El agregado de 6.000 € procede de Entidad A y recibe el nombre Cetelem por código. No permite identificar deudas reales del hogar.
 
 Queda por aclarar el alcance de la cuota en la cabecera de Contratos. En la demo aparece 0 € al mes, mientras el plan reúne 36 cuotas de 185 €. Preservar el acceso al original y evitar contar dos veces capital y cuotas. No se modifica esa cabecera en este borrador.
+
+## Ensayo de desglose por cuenta · 30/12
+
+Con la demo compilada mediante `npm run build:site`, ejecutar `node tools/probar-marea-cuatro-vistas.cjs --ensayar-cuentas` y repetir añadiendo `--webkit`. El ensayo toma los dos saldos de Control y la fecha común de la simulación, proyecta hasta el 31 de enero y genera la vista de Previsión en un contenedor separado. Comprueba que la suma de ambos bancos coincide al céntimo con el cierre del 7 de enero y que Agenda usa ese cierre para su mínimo. El redondeo de la etiqueta a diez euros sigue vigente.
+
+El ensayo vuelve a pintar la vista original y mantiene intacta la comprobación de la aplicación publicada. `--exigir-paridad` continúa comprobando la interfaz real. Antes de conectar en producción hay que conciliar los escenarios que leen directamente el calendario original, las fechas de los saldos de extracto y el cálculo de Fin de mes. Si falta una cuenta o el desglose no cuadra, la proyección por cuenta devuelve `null`.

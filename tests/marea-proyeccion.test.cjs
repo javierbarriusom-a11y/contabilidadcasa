@@ -65,3 +65,23 @@ test("M0-c · el mínimo intradía previo al cobro difiere del cierre y conserva
   assert.deepEqual(marginUntilIncome(rows, { ...margin, balance: 110.01, floor: 20, nextIncomeDate: asOf }),
     { value: 19.9, date: asOf });
 });
+
+test("M0-c · dos cuentas explícitas concilian aperturas, cierres, pagos y cobros sin repartir por conjetura", () => {
+  const { projectFromAccounts } = require("../canonical-forecast-contract.js");
+  const base = plan(), copia = structuredClone(base);
+  const datos = { asOf, through, checking: 4730.01, savings: 5619.99 };
+  const salida = projectFromAccounts(base, datos);
+  assert.equal(salida[0].openingChecking, 4730.01);
+  assert.equal(salida.at(-2).checking, 4107.01);
+  assert.equal(salida.at(-2).savings, 5619.99);
+  assert.equal(salida.at(-1).points.at(-1).beforeChecking, 4107.01);
+  assert.equal(salida.at(-1).points.at(-1).checking, 6107.01);
+  assert.equal(salida.at(-1).points.at(-1).beforeTotal, 9727);
+  assert.equal(build(salida, { today: asOf, floor: 1500 }).masJusto.margen, 8227);
+  assert.ok(Object.isFrozen(salida.at(-1).points[0]));
+  assert.deepEqual(projectFromAccounts(salida, datos), salida);
+  assert.deepEqual(base, copia);
+  assert.equal(projectFromAccounts(base, { ...datos, savings: null }), null);
+  base.at(-1).points[0].savings += 0.01;
+  assert.equal(projectFromAccounts(base, datos), null);
+});

@@ -42,6 +42,37 @@ async function probar(motor) {
       await ficha.locator('[data-hoy-v2-desglose="prevision"]').click();
       await p.locator("#prevV2DiaTitulo").waitFor();
       assert.match(await p.locator("#prevV2DiaTitulo").innerText(), /7 ene/);
+      // Comprobación adicional en memoria, sin sustituir el DOM ni el contrato de paridad real.
+      if (process.argv.includes("--ensayar-cuentas")) {
+        const ensayo = await p.evaluate(() => {
+          const { today, floor } = previsionV2AgendaDatos();
+          const horizonte = PREVISION_V2_HORIZONTES.find(h => h.id === previsionV2HorizonteId());
+          const cuentas = Object.fromEntries(balancePulseAccounts().map(c => [c.id, c.known.value]));
+          const originales = canonicalDailyEngineRuns.active.rows;
+          const rows = FinanceCanonicalForecastContract.projectFromAccounts(originales, {
+            asOf: today, through: "2027-01-31", checking: cuentas.caixa, savings: cuentas.mediolanum,
+          });
+          if (!rows) throw new Error("No cuadran las cuentas de la demo.");
+          const dia = rows.find(r => r.date === "2027-01-07");
+          const raiz = document.createElement("div");
+          try {
+            raiz.innerHTML = previsionV2Html({ rows, today, floor, horizonte });
+            return { cierre: dia.total, bancos: Math.round((dia.checking + dia.savings) * 100),
+              minimo: previsionV2AgendaDatos().datos.masJusto, visible: raiz.querySelector(".prev-v2-dia-saldo").textContent,
+              original: originales.find(r => r.date === dia.date).total };
+          } finally {
+            previsionV2Render();
+          }
+        });
+        console.log("Ensayo aislado", motor.name(), modo, saldo, ensayo);
+        assert.equal(ensayo.original, 12621);
+        assert.equal(ensayo.cierre, saldo - 623);
+        assert.equal(ensayo.bancos, ensayo.cierre * 100);
+        assert.equal(ensayo.minimo.total, ensayo.cierre);
+        assert.equal(ensayo.minimo.date, "2027-01-07");
+        assert.equal(ensayo.minimo.margen, ensayo.cierre - 1500);
+        assert.match(ensayo.visible, saldo === 13244 ? /12\.620\s*€/ : /9\.730\s*€/);
+      }
       const prevision = await p.evaluate(() => {
         const { datos, today, floor } = previsionV2AgendaDatos();
         const horizonte = PREVISION_V2_HORIZONTES.find((h) => h.id === previsionV2HorizonteId());

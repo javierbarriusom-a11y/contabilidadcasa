@@ -286,6 +286,38 @@
     return Object.freeze(result);
   }
 
+  /** M0-c · La vista de cuentas exige dos saldos explícitos en la misma fecha.
+   * Si el calendario no cuadra al céntimo, no inventar el reparto del desfase. */
+  function projectFromAccounts(rows, { asOf, through, checking, savings } = {}) {
+    const cents = x => Math.round(x * 100);
+    if (![checking, savings].every(Number.isFinite)) return null;
+    const balance = (cents(checking) + cents(savings)) / 100;
+    const span = projectFromBalance(rows, { asOf, through, balance });
+    if (!span) return null;
+    const dc = cents(checking) - cents(span[0].openingChecking);
+    const ds = cents(savings) - cents(span[0].openingSavings);
+    const pair = (entry, c, s, t) => {
+      if (![entry[c], entry[s], entry[t]].every(Number.isFinite)) return null;
+      const current = cents(entry[c]) + dc, saved = cents(entry[s]) + ds;
+      return current + saved === cents(entry[t]) ? { [c]: current / 100, [s]: saved / 100 } : null;
+    };
+    const result = [];
+    for (const day of span) {
+      const start = pair(day, "openingChecking", "openingSavings", "openingTotal");
+      const end = pair(day, "checking", "savings", "total");
+      if (!start || !end) return null;
+      const points = [];
+      for (const point of day.points) {
+        const before = pair(point, "beforeChecking", "beforeSavings", "beforeTotal");
+        const after = pair(point, "checking", "savings", "total");
+        if (!before || !after) return null;
+        points.push(Object.freeze({ ...point, ...before, ...after }));
+      }
+      result.push(Object.freeze({ ...day, ...start, ...end, points: Object.freeze(points) }));
+    }
+    return Object.freeze(result);
+  }
+
   /**
    * «Disponible hasta cobrar». Misma apertura que Hoy, sin limitar el tramo a los días que caben en el gráfico.
    * Compara la apertura de hoy y los cierres diarios. En la fecha del cobro se detiene justo antes del primer ingreso.
@@ -403,6 +435,7 @@
     isApproximate,
     lowPoint,
     projectFromBalance,
+    projectFromAccounts,
     marginUntilIncome,
     lowRow,
     monthLows,
