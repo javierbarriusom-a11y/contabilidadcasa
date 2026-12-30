@@ -39,7 +39,9 @@ async function probar(motor) {
       if (!await ficha.evaluate((el) => el.open)) await ficha.locator("summary").click();
       assert.match(await ficha.innerText(), /cobro del 8 de enero/);
       const hoy = await p.locator("#hoyV2 .hoy-v2-hero .hoy-v2-figure").innerText();
-      await ficha.locator('[data-hoy-v2-desglose="prevision"]').click();
+      const detalle = ficha.locator('[data-hoy-v2-desglose="prevision"]');
+      await detalle.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await detalle.click();
       await p.locator("#prevV2DiaTitulo").waitFor();
       assert.match(await p.locator("#prevV2DiaTitulo").innerText(), /7 ene/);
       // Comprobación adicional en memoria, sin sustituir el DOM ni el contrato de paridad real.
