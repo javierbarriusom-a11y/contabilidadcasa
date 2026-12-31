@@ -12,6 +12,14 @@ async function probar(motor) {
   const navegador = await motor.launch({ executablePath: motor === chromium ? process.env.PLAYWRIGHT_CHROMIUM_PATH : motor.executablePath() });
   try {
     const p = await navegador.newPage({ serviceWorkers: "block", timezoneId: "Europe/Madrid", viewport: { width: 390, height: 844 } });
+    const completa = process.argv.includes("--agenda-completa");
+    if (completa) {
+      await p.addInitScript({ content: `
+        globalThis.mareaEnsayoSerie = (rows, today) => {
+          const corte = (${require("./marea-corte.cjs").toString()})(balancePulseAccounts(), today);
+          return (${require("./marea-serie.cjs").toString()})(rows, today, corte, FinanceCanonicalForecastContract);
+        };` });
+    }
     await p.route("**/*", (ruta) => {
       const url = new URL(ruta.request().url());
       const archivo = path.resolve(dist, "." + url.pathname);
@@ -23,7 +31,7 @@ async function probar(motor) {
     await p.goto(origen + "/index.html#home");
     const ficha = p.locator("#hoyV2 [data-hoy-v2-ficha]");
     const resultados = [];
-    const paridad = process.argv.includes("--exigir-paridad");
+    const paridad = completa || process.argv.includes("--exigir-paridad");
     const errores = [];
     p.on("pageerror", (e) => errores.push(e.message));
     for (const [modo, saldo] of [["auto", 10350], ["manual", 10350], ["manual", 13244]]) {
@@ -91,9 +99,11 @@ async function probar(motor) {
       const prevision = await p.evaluate(() => {
         const { datos, today, floor } = previsionV2AgendaDatos();
         const horizonte = PREVISION_V2_HORIZONTES.find((h) => h.id === previsionV2HorizonteId());
-        const { tramo } = previsionV2Serie(canonicalDailyEngineRuns.active.rows, today, horizonte);
+        const { tramo } = previsionV2Serie(previsionV2AgendaUltimo.rows, today, horizonte);
         const dia = tramo.find((r) => r.date === "2027-01-07");
-        return { fecha: today, apertura: tramo[0].openingTotal, cierre: dia.total, suelo: floor,
+        return { fecha: today, longitud: previsionV2AgendaUltimo.rows.length,
+          activa: canonicalDailyEngineRuns.active.rows.length,
+          original: canonicalDailyEngineRuns.active.rows.find(r => r.date === today).openingTotal, apertura: tramo[0].openingTotal, cierre: dia.total, suelo: floor,
           agenda: datos.masJusto, visible: document.querySelector(".prev-v2-dia-saldo").innerText };
       });
       await p.goBack();
@@ -108,7 +118,9 @@ async function probar(motor) {
       assert.equal(prevision.fecha, "2026-12-28");
       assert.equal(prevision.agenda.date, "2027-01-07");
       assert.equal(prevision.suelo, 1500);
-      assert.equal(prevision.apertura, 13244);
+      assert.equal(prevision.longitud, prevision.activa);
+      assert.equal(prevision.original, 13244);
+      assert.equal(prevision.apertura, paridad ? saldo : 13244);
       const cierreEsperado = paridad ? saldo - 623 : 12621;
       assert.equal(prevision.cierre, cierreEsperado);
       assert.equal(prevision.agenda.total, prevision.cierre);

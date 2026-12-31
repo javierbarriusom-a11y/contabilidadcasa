@@ -213,3 +213,24 @@ test("M0-c · solo dos cierres confirmados del día anterior permiten comparar s
   cuentas[1].known.date = "2026-12-26";
   assert.equal(evaluar(extractos), null);
 });
+
+test("M0-c · Agenda completa conserva el histórico, el cobro y la serie de origen", () => {
+  const serie = require("../tools/marea-serie.cjs");
+  const motor = require("../canonical-forecast-contract.js");
+  const rows = plan();
+  const copia = structuredClone(rows);
+  const corte = { asOf, checking: 5350, savings: 5000 };
+  const salida = serie(rows, asOf, corte, motor);
+  assert.notEqual(salida, rows);
+  assert.deepEqual(salida.map(r => r.date), rows.map(r => r.date));
+  assert.equal(salida[0], rows[0]);
+  assert.equal(salida.at(-2).total, 9727);
+  assert.equal(salida.at(-1).total, 11727);
+  assert.deepEqual(serie(salida, asOf, corte, motor), salida);
+  assert.deepEqual(rows, copia);
+  for (const datos of [null, { ...corte, asOf: through }, { ...corte, checking: null }])
+    assert.equal(serie(rows, asOf, datos, motor), rows);
+  assert.equal(serie(rows, asOf, corte, {}), rows);
+  const incompleta = rows.filter(r => r.date !== "2027-01-04");
+  assert.equal(serie(incompleta, asOf, corte, motor), incompleta);
+});

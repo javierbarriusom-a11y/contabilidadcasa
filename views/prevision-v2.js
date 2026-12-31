@@ -5459,7 +5459,10 @@ function previsionV2Render() {
   }
   const horizonte = PREVISION_V2_HORIZONTES.find((h) => h.id === previsionV2HorizonteId());
   const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
-  previsionV2PintarConFoco(box, previsionV2Html({ rows, today: isoLocalDate(new Date()), floor, horizonte }));
+  const today = isoLocalDate(new Date());
+  // M0-c · Solo el ensayo local inyecta el adaptador. La serie activa nunca se escribe.
+  const lectura = globalThis.mareaEnsayoSerie?.(rows, today) ?? rows;
+  previsionV2PintarConFoco(box, previsionV2Html({ rows: lectura, today, floor, horizonte }));
   box.hidden = false;
   previsionV2CursorAlDia(box);
   panel.classList.add("prevision-v2-on");
