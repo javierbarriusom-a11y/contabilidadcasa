@@ -55,3 +55,9 @@ La prueba de paridad compara en Chromium el primer fotograma estable con movimie
 Ejecutar `npm run build:site` en la raíz. Desde esta carpeta ejecutar `node probar-destinos.cjs` y `node probar-destinos.cjs --webkit`. Cada recorrido abre una maqueta con datos de ejemplo y extrae los seis accesos de la barra. El ensayo los monta en el contenedor de atajos de la aplicación compilada, en un perfil limpio y con las peticiones externas bloqueadas.
 
 Control de cuentas, Agenda, Registrar gasto, Simular y Ver todo el detalle delegan en los botones de la aplicación. Se comprueba su disponibilidad al montar y al pulsar. Importar utiliza la ruta delegada `data-home-nav="datos-importar"` y debe abrir la pestaña de importación. La prueba comprueba el destino visible, el cierre de los dos diálogos sin guardar, la expansión y el cierre del detalle y la vuelta a Hoy desde las tres rutas. Es un ensayo de integración en memoria. No sustituye la vista publicada ni comprueba permisos de servidor, edición de saldos o persistencia.
+
+## Lectura de Caja
+
+Tras compilar la demo, ejecutar `node probar-caja.cjs` y `node probar-caja.cjs --webkit`. El ensayo lee el modelo de Hoy en la aplicación compilada con datos sintéticos. Calcula el mínimo con el mismo contrato que Hoy y pasa exclusivamente fechas e importes a la pestaña Caja de cada maqueta en memoria. Se omiten los indicadores de ejemplo en esa pestaña para evitar mezclar orígenes.
+
+La prueba compara saldo, mínimo, suelo, disponible, reserva y margen al céntimo. Repite con una variación de 37 céntimos en una copia del saldo y sin filas de previsión. Solo admite el escenario de demostración con saldo conocido del día. No cambia datos guardados ni conecta la portada publicada.
