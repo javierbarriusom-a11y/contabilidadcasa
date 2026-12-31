@@ -3875,7 +3875,26 @@ function previsionV2AgendaClick(event) {
   const dias = event.target.closest("[data-prevision-v2-agenda-dias]");
   if (dias) {
     previsionV2Agenda = { ...previsionV2Agenda, dias: Number(dias.dataset.previsionV2AgendaDias), abierta: "" };
-    repinta(`[data-prevision-v2-agenda-dias="${dias.dataset.previsionV2AgendaDias}"]`);
+    const selector = `[data-prevision-v2-agenda-dias="${dias.dataset.previsionV2AgendaDias}"]`;
+    // Ensayo M0-c. Solo sustituir la Agenda si sigue vigente la misma proyección.
+    const agenda = dias.closest(".prev-v2-agenda");
+    const anterior = previsionV2AgendaUltimo;
+    if (globalThis.mareaEnsayoSerie && anterior && agenda && box?.contains(agenda)) {
+      const today = isoLocalDate(new Date());
+      const origen = canonicalDailyEngineRuns.active?.rows;
+      const floor = globalThis.FinanceCanonicalHomeMargin?.normalizeFloor(state?.liquidityFloor) ?? 0;
+      if (origen && origen !== anterior.rows && anterior.today === today && anterior.floor === floor &&
+          globalThis.mareaEnsayoSerie(origen, today) === anterior.rows) {
+        const html = previsionV2AgendaHtml(anterior);
+        if (html) {
+          globalThis.FinanceMedidor?.anotar("agenda", "accion");
+          agenda.outerHTML = html;
+          box.querySelector(selector)?.focus();
+          return true;
+        }
+      }
+    }
+    repinta(selector);
     return true;
   }
   const tipo = event.target.closest("[data-prevision-v2-agenda-tipo]");

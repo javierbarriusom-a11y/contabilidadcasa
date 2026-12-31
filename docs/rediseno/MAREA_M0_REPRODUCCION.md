@@ -68,3 +68,18 @@ El campo ms mide la transformación de las filas, excluido el pintado del DOM. C
 Con `--agenda-completa`, Playwright mantiene una única proyección en memoria en el perfil de prueba. Se exige el mismo motor y la misma serie, junto con igualdad de fechas, saldos y contenido de las filas frente a una copia independiente. Esto incluye eventos y puntos internos. La comparación está pensada para los registros y arrays de datos del motor diario. Se descarta la lectura anterior al detectar cambios. No se guarda en el navegador al cerrar la página.
 
 La prueba entra por «Ver la agenda de cobros y pagos», cambia de 30 a 7 días y vuelve a 30. Comprueba que se conserva la identidad de la serie y se recupera el mínimo con su fecha. En la demo de 3.684 días la lectura de los dos cambios tardó 29 y 57 ms en Chromium, 49 y 52 ms en WebKit. Son muestras locales sin el coste del DOM. Sigue siendo necesario recorrer la serie al comparar y mantener una copia mientras la vista está activa. Antes de activar en producción medir coste de memoria, primera carga y latencia completa de la interacción, y descartar la copia al cambiar de sesión o de hogar.
+
+### Sesión, hogar y cambios de ventana
+
+El perfil de ensayo proporciona referencias opacas de sesión y hogar. La relectura olvida la copia al cambiar cualquiera de las dos o al salir de la página. Sin ambas referencias se devuelve la serie original y se omite la caché. Se prueba el regreso al mismo hogar con idénticos saldos y filas. Esto comprueba exclusivamente la vida útil de la copia en memoria. No valida P0 ni sustituye las pruebas de limpieza del DOM, almacenamiento y pestañas al salir de la cuenta.
+
+Solo con el adaptador de ensayo, el cambio de ventana sustituye la sección de Agenda si se conservan la proyección, el día y el suelo. En otro caso se usa el repintado completo. Se comprueba que el gráfico sigue conectado, que el botón elegido tiene foco y estado pulsado, y que al volver se recuperan fecha y mínimo.
+
+Para medir, ejecutar las dos variantes de navegador en serie con perfiles nuevos. El reloj financiero está fijado, las duraciones usan performance.now(). Carga hasta Hoy parte del inicio de navegación y espera a la ficha visible. Apertura de Previsión incluye el clic automatizado y espera al título del día. Ventana se mide desde la captura del clic. En los tres casos se espera a dos fotogramas como aproximación al pintado. Son mediciones locales sobre una demo interceptada, sin latencia del servidor ni interacción con cuentas reales.
+
+| Motor a 390 px | Carga de Hoy | Apertura inicial de Previsión | 7 días | 30 días |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium | 4304 ms | 1292 ms | 130 ms | 254 ms |
+| WebKit | 4468 ms | 3066 ms | 72 ms | 253 ms |
+
+Una muestra por celda. La carga inicial requiere revisión independiente. En la primera ejecución paralela WebKit agotó la espera de Control. Se centró el acceso antes de pulsar como en Previsión y se completó el recorrido en ambos motores. No se ha establecido la causa del fallo inicial.

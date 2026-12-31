@@ -268,6 +268,7 @@ test("M0-c · reutiliza solo la misma lectura e invalida cambios internos sin su
   const rows = plan();
   const corte = { asOf, checking: 5350, savings: 5000 };
   const hoy = { caixa: 5350, mediolanum: 5000, total: 10350 };
+  leer.contexto({}, {});
   const pintar = () => leer(rows, asOf, corte, motor, hoy);
   const inicial = pintar();
   assert.notEqual(inicial, rows);
@@ -293,4 +294,36 @@ test("M0-c · reutiliza solo la misma lectura e invalida cambios internos sin su
   assert.equal(nueva.at(-2).total, 9727.01);
   assert.equal(pintar(), nueva);
   assert.notEqual(leer(rows.slice(), asOf, corte, motor, hoy), nueva);
+});
+
+test("M0-c · la misma serie no cruza sesiones ni hogares, incluso con importes idénticos", () => {
+  const leer = require("../tools/marea-relectura.cjs")(require("../tools/marea-serie.cjs"));
+  const motor = require("../canonical-forecast-contract.js");
+  const rows = plan();
+  const pintar = () => leer(rows, asOf, { asOf, checking: 5350, savings: 5000 }, motor,
+    { caixa: 5350, mediolanum: 5000, total: 10350 });
+  const turno = {}, casa = {};
+  assert.equal(pintar(), rows);
+  leer.contexto(turno, casa);
+  const a = pintar();
+  assert.notEqual(a, rows);
+  leer.contexto(turno, casa);
+  assert.equal(pintar(), a);
+  leer.contexto(turno, {});
+  const b = pintar();
+  assert.notEqual(b, a);
+  assert.deepEqual(b, a);
+  leer.contexto(turno, casa);
+  const vuelta = pintar();
+  assert.notEqual(vuelta, a);
+  leer.contexto({}, casa);
+  const c = pintar();
+  assert.notEqual(c, vuelta);
+  leer.contexto(turno);
+  assert.equal(pintar(), rows);
+  leer.contexto(turno, casa);
+  const d = pintar();
+  leer.contexto();
+  leer.contexto(turno, casa);
+  assert.notEqual(pintar(), d);
 });

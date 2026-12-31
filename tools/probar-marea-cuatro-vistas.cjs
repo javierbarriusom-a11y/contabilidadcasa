@@ -16,6 +16,9 @@ async function probar(motor) {
     if (completa) {
       await p.addInitScript({ content: `
         const leerSerieMarea = (${require("./marea-relectura.cjs").toString()})(${require("./marea-serie.cjs").toString()});
+        leerSerieMarea.contexto({}, {});
+        globalThis.contextoEnsayo = leerSerieMarea.contexto;
+        addEventListener("pagehide", () => leerSerieMarea.contexto());
         globalThis.mareaEnsayoSerie = (rows, today) => {
           const corte = (${require("./marea-corte.cjs").toString()})(balancePulseAccounts(), today);
           const modelo = typeof hoyV2UltimoModelo === "undefined" ? null : hoyV2UltimoModelo;
@@ -39,6 +42,8 @@ async function probar(motor) {
       return ruta.fulfill({ path: archivo });
     });
     await p.clock.setFixedTime(new Date("2026-12-28T12:00:00+01:00"));
+    const pintura = () => p.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(Math.round(performance.now()))))));
     await p.goto(origen + "/index.html#home");
     const ficha = p.locator("#hoyV2 [data-hoy-v2-ficha]");
     const resultados = [];
@@ -47,6 +52,7 @@ async function probar(motor) {
     p.on("pageerror", (e) => errores.push(e.message));
     for (const [modo, saldo] of [["auto", 10350], ["manual", 10350], ["manual", 13244]]) {
       await ficha.waitFor();
+      if (modo === "auto") console.log("Carga hasta Hoy (ms)", await pintura());
       if (modo === "manual") await p.evaluate((total) => {
         // Cambiar la declaración sin reconstruir el calendario ni persistir el ejemplo.
         Object.assign(state, { balanceMode: "manual", balanceDate: "2026-12-28",
@@ -60,9 +66,11 @@ async function probar(motor) {
       const hoy = await p.locator("#hoyV2 .hoy-v2-hero .hoy-v2-figure").innerText();
       const detalle = ficha.locator('[data-hoy-v2-desglose="prevision"]');
       await detalle.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      const inicioDetalle = await p.evaluate(() => performance.now());
       await detalle.click();
       await p.locator("#prevV2DiaTitulo").waitFor();
       assert.match(await p.locator("#prevV2DiaTitulo").innerText(), /7 ene/);
+      console.log("Abrir Previsión (ms)", Math.round(await pintura() - inicioDetalle));
       // Comprobación adicional en memoria, sin sustituir el DOM ni el contrato de paridad real.
       if (process.argv.includes("--ensayar-cuentas")) {
         const origenDemo = await p.evaluate(() => {
@@ -120,19 +128,48 @@ async function probar(motor) {
       if (completa && modo === "auto") {
         const original = await p.evaluateHandle(() => previsionV2AgendaUltimo.rows);
         await p.locator("#planPrevisionV2 [data-plan-agenda-ver]:visible").first().click({ timeout: 15000 });
+        const grafico = await p.evaluateHandle(() => document.querySelector("#planPrevisionV2 .prev-v2-card"));
         const ventana = await p.evaluate(() => previsionV2Agenda.dias);
         for (const dias of [ventana === 7 ? 30 : 7, ventana]) {
           const opcion = p.locator('#planPrevisionV2 [data-prevision-v2-agenda-dias="' + dias + '"]').first();
+          await opcion.evaluate(el => el.addEventListener("click", () => {
+            globalThis.inicioVentana = performance.now();
+          }, { capture: true, once: true }));
           await opcion.click({ timeout: 10000 });
+          const fin = await pintura();
+          console.log("Clic a pintura (ms)", dias, Math.round(fin - await p.evaluate(() => globalThis.inicioVentana)));
           assert.equal(await p.evaluate(() => previsionV2Agenda.dias), dias);
+          assert.equal(await opcion.getAttribute("aria-pressed"), "true");
+          assert.equal(await opcion.evaluate(el => document.activeElement === el), true);
+          assert.equal(await p.evaluate(el => el?.isConnected, grafico), true);
           assert.equal(await p.evaluate(previa => previsionV2AgendaUltimo.rows === previa, original), true);
           console.log("Ventana", dias, "ms de lectura", await p.evaluate(() => globalThis.ensayoDuracion));
         }
+        await grafico.dispose();
         await original.dispose();
+        const aislamiento = await p.evaluate(() => {
+          const filas = canonicalDailyEngineRuns.active.rows;
+          const leer = () => mareaEnsayoSerie(filas, previsionV2AgendaUltimo.today);
+          const sesion = {}, hogar = {}, otro = {};
+          contextoEnsayo(sesion, hogar);
+          const a = leer();
+          contextoEnsayo(sesion, otro);
+          const b = leer();
+          contextoEnsayo({}, otro);
+          const c = leer();
+          contextoEnsayo();
+          const sinSesion = leer();
+          contextoEnsayo(sesion, hogar);
+          const vuelta = leer();
+          return [a !== filas, b !== a, c !== b, sinSesion === filas, vuelta !== a, vuelta === leer()];
+        });
+        assert.ok(aislamiento.every(Boolean));
         assert.deepEqual(await p.evaluate(() => previsionV2AgendaDatos().datos.masJusto), prevision.agenda);
       }
       await p.goBack();
-      await ficha.locator('[data-hoy-v2-desglose="control"]').click();
+      const controlBoton = ficha.locator('[data-hoy-v2-desglose="control"]');
+      await controlBoton.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await controlBoton.click();
       await p.locator(".control-cuentas .agenda-saldos").first().waitFor();
       const cuentas = await p.evaluate(() => balancePulseAccounts().map((c) => c.known));
       console.log(motor.name(), modo, saldo, hoy, prevision, cuentas);

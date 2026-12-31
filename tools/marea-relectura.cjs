@@ -16,7 +16,9 @@ module.exports = function relectura(proyectar) {
     }
     return true;
   }
-  return (rows, today, corte, motor, hoy) => {
+  let sesion, hogar;
+  function leer(rows, today, corte, motor, hoy) {
+    if (!sesion || !hogar) return rows;
     const entrada = { today, corte, hoy };
     if (ultima && ultima.rows === rows && ultima.motor === motor &&
         iguales(entrada, ultima.entrada) && iguales(rows, ultima.copia)) return ultima.resultado;
@@ -27,5 +29,16 @@ module.exports = function relectura(proyectar) {
       ultima = { ...foto, rows, motor, resultado };
     }
     return resultado;
+  }
+  // Referencias opacas del ensayo, sin nombres ni credenciales.
+  leer.contexto = (turno, casa) => {
+    if (sesion !== turno || hogar !== casa) ultima = undefined;
+    if (!turno || !casa) {
+      sesion = hogar = undefined;
+      return;
+    }
+    sesion = turno;
+    hogar = casa;
   };
+  return leer;
 };
