@@ -26,7 +26,7 @@ test("cinco áreas, «Hoy» la de entrada, como pestañas accesibles (tablist, t
 test("«Hoy» sigue con su cifra, su gráfico y su columna, y lleva al detalle del mes y a Patrimonio y deuda", () => {
   const js = read("views/hoy-v2.js");
   const hoy = js.slice(js.indexOf("function hoyV2AreaPanel("), js.indexOf("function hoyV2AplicarArea("));
-  assert.match(hoy, /hoyV2Hero\(\{ \.\.\.model, asOf, hoy, coverage \}\)/);
+  assert.ok(hoy.includes('hoyV2Hero({ ...model, asOf, hoy, coverage, atajos: marea ? atajos : "" })'));
   assert.match(hoy, /hoyV2Month\(hoy, model\.plannedSaving, true\)/);
   assert.match(hoy, /hoyV2Patrimonio\(model\.debtOutlook, true\)/);
   assert.match(js, /data-hoy-v2-area="mes">Detalle del mes ›<\/button>/);

@@ -59,3 +59,64 @@ html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos :is([data-home-nav="control-cuentas
 html[data-marea="hoy"] #home:not(.hoy-v2-area-clasica):has(> #hoyV2:not([hidden]) .hoy-v2-atajos [data-home-nav="control-cuentas"]) > #abrirControl {
   display:none;
 }
+
+/* El titular sigue visible aunque no se carguen las ilustraciones. */
+html[data-marea="hoy"] #hoyV2 .marea-portada {
+  display:grid; grid-template-columns:minmax(0,1fr);
+  border-radius:1.35rem; overflow:hidden; background:#10203f;
+}
+html[data-marea="hoy"] #hoyV2 .marea-portada .marea-costa {
+  display:contents;
+}
+html[data-marea="hoy"] #hoyV2 .marea-portada {
+  position:relative; isolation:isolate; grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:1.45rem 5% 8.3rem; gap:.3rem .6rem;
+  background:radial-gradient(ellipse at 85% 77%,#ffcb782e,transparent 30%),linear-gradient(170deg,#0d1934,#15294e 48%,#35679b);
+  color:white;
+}
+#hoyV2 .marea-portada .marea-aviso {order:0}
+html[data-marea] #hoyV2 .marea-portada > .hoy-v2-kicker,
+html[data-marea] #hoyV2 .marea-portada > .hoy-v2-figure {
+  order:1; grid-column:1/-1; margin:0; padding:0; background:none; color:white; box-shadow:none;
+}
+html[data-marea] #hoyV2 .marea-portada > .hoy-v2-kicker {font-size:1rem;color:#cde4ff}
+html[data-marea] #hoyV2 .marea-portada > .hoy-v2-figure {
+  font-size:clamp(2.35rem,5vw,4.6rem); line-height:1.1; letter-spacing:-.05em; overflow-wrap:anywhere; margin-bottom:.6rem;
+}
+#hoyV2 .marea-portada :is(.marea-saldo,.marea-cobro) {order:2;color:#d0e4ff; font:500 .9rem/1.35 system-ui}
+#hoyV2 .marea-portada strong {color:white;font-weight:700}
+#hoyV2 .marea-portada .marea-mar {
+  bottom:0; height:3.1rem; border-radius:44% 56% 0 0;
+  background:linear-gradient(#c0ecff 1%,#3a99cc 7%,#194774);
+  animation:marea-oleaje 7s ease-in-out infinite alternate;
+}
+#hoyV2 .marea-mar::before {top:-2.9rem;right:22%;height:2.2rem;clip-path:polygon(0 0,100% 44%,100% 55%,0 100%);background:linear-gradient(90deg,transparent,#ffe3a65c)}
+#hoyV2 .marea-portada .marea-faro {filter:drop-shadow(0 -10px 15px #ffcf734a)}
+@keyframes marea-oleaje {to{transform:translate(-3%,4px) rotate(1deg)}}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));
+  margin:.9rem 0 1.15rem;gap:.55rem;
+}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button {
+  display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;
+  background:#f0f5fb;color:#142a4f;border:1px solid #d5e0ee;padding:.65rem .45rem;
+}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button:is([data-home-nav="control-cuentas"],[data-plan-agenda-ver]) {
+  background:#172e54;color:white;border-color:#172e54;
+}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button[data-hoy-v2-expense] {background:#ff987d;border-color:#ff987d;color:#181d34}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button:hover {box-shadow:inset 0 0 0 2px #6296c9}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-hero-head:has(.marea-portada) {grid-template-columns:minmax(0,1fr)}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-card {border-radius:1.2rem}
+@media(max-width:640px){
+  html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button {overflow-wrap:anywhere;font-size:.86rem}
+  html[data-marea="hoy"] #hoyV2 .marea-portada {padding:1rem 5% 7rem}
+  #hoyV2 .marea-portada :is(.marea-saldo,.marea-cobro) {font-size:.8rem}
+  #hoyV2 .marea-portada :is(.marea-casa,.marea-faro) {height:5.5rem}
+}
+@media(prefers-reduced-motion:reduce){#hoyV2 .marea-portada .marea-mar{animation:none}}
+html[data-marea="hoy"].cifras-ocultas #hoyV2 .marea-portada .marea-costa {display:none}
+html[data-marea="hoy"].cifras-ocultas #hoyV2 .marea-portada {padding-bottom:1.45rem}
+html[data-marea="hoy"] #hoyV2 .marea-portada:has([data-marea-estado="riesgo"]) {box-shadow:inset 0 0 0 3px #ff946e}
+html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button:disabled {opacity:.65;cursor:not-allowed}
