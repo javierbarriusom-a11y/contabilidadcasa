@@ -170,7 +170,27 @@ test("M0-c · solo dos cierres confirmados del día anterior permiten comparar s
     ] };
   });
   extractos[1].rows.reverse();
-  const evaluar = lotes => comparar(plan(), cuentas, { ...margin, extractos: lotes });
+  const { addRange } = require("../canonical-ledger-coverage.js");
+  const cobertura = extractos.reduce((store, lote) => addRange(store, {
+    account: lote.rows[0].account, from: date, to: date, source: "declarado",
+  }), null);
+  const evaluar = (lotes, registro = cobertura) => comparar(plan(), cuentas,
+    { ...margin, extractos: lotes, cobertura: registro });
+  assert.equal(evaluar(extractos, null), null);
+  for (const cambio of [
+    { source: "deducido" }, { source: "estimado" }, { account: "Otra" },
+    { to: "2026-12-26" }, { from: "2026-02-30" },
+  ]) {
+    const caso = structuredClone(cobertura);
+    Object.assign(caso.ranges[1], cambio);
+    assert.equal(evaluar(extractos, caso), null);
+  }
+  const sinCierre = structuredClone(extractos);
+  delete sinCierre[0].cierreConfirmado;
+  assert.equal(evaluar(sinCierre), null);
+  const deshecho = structuredClone(cobertura);
+  deshecho.ranges.pop();
+  assert.equal(evaluar(extractos, deshecho), null);
   const copia = structuredClone(extractos);
   const resultado = evaluar(extractos);
   assert.equal(resultado?.coincide, true);

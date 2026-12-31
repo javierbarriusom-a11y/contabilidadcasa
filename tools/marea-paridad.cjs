@@ -6,8 +6,8 @@ const { build } = require("../canonical-ocurrencias.js");
 
 // Diagnóstico de solo lectura. No sustituir el mínimo de la agenda completa
 // por el mínimo anterior al cobro ni pasar la serie recortada a la interfaz.
-module.exports = function comparar(rows, cuentas, { today, nextIncomeDate, floor, balance, asOf, extractos } = {}) {
-  const datos = extractos === undefined ? corte(cuentas, asOf) : require("./marea-cierres.cjs")(cuentas, extractos, asOf);
+module.exports = function comparar(rows, cuentas, { today, nextIncomeDate, floor, balance, asOf, extractos, cobertura } = {}) {
+  const datos = extractos === undefined ? corte(cuentas, asOf) : require("./marea-cierres.cjs")(cuentas, extractos, asOf, cobertura);
   if (![today, nextIncomeDate].every(d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) &&
     Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d)) return null;
   if (!datos || asOf > today || (datos.estimado && asOf !== today)) return null;
