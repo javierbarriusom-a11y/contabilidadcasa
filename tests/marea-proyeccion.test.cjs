@@ -261,3 +261,36 @@ test("M0-c · cambiar de escenario, volver y avanzar el día no reutiliza saldos
   assert.equal(actualizado.at(-2).total, 9717);
   assert.equal(actualizado.find(r => r.date === asOf), base.find(r => r.date === asOf));
 });
+
+test("M0-c · reutiliza solo la misma lectura e invalida cambios internos sin sustituir el array", () => {
+  const leer = require("../tools/marea-relectura.cjs")(require("../tools/marea-serie.cjs"));
+  const motor = require("../canonical-forecast-contract.js");
+  const rows = plan();
+  const corte = { asOf, checking: 5350, savings: 5000 };
+  const hoy = { caixa: 5350, mediolanum: 5000, total: 10350 };
+  const pintar = () => leer(rows, asOf, corte, motor, hoy);
+  const inicial = pintar();
+  assert.notEqual(inicial, rows);
+  assert.equal(pintar(), inicial);
+  const dia = rows.at(-2);
+  dia.events[0].label = "Cambio de concepto";
+  const cambio = pintar();
+  assert.notEqual(cambio, inicial);
+  assert.equal(cambio.at(-2).events[0].label, dia.events[0].label);
+  assert.equal(pintar(), cambio);
+  const punto = dia.points.at(-1);
+  const valor = punto.total;
+  punto.total = NaN;
+  assert.equal(pintar(), rows);
+  punto.total = valor;
+  const restaurada = pintar();
+  assert.notEqual(restaurada, rows);
+  hoy.total += 0.01;
+  assert.equal(pintar(), rows);
+  corte.checking += 0.01;
+  hoy.caixa += 0.01;
+  const nueva = pintar();
+  assert.equal(nueva.at(-2).total, 9727.01);
+  assert.equal(pintar(), nueva);
+  assert.notEqual(leer(rows.slice(), asOf, corte, motor, hoy), nueva);
+});

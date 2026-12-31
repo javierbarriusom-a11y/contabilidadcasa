@@ -15,6 +15,7 @@ async function probar(motor) {
     const completa = process.argv.includes("--agenda-completa");
     if (completa) {
       await p.addInitScript({ content: `
+        const leerSerieMarea = (${require("./marea-relectura.cjs").toString()})(${require("./marea-serie.cjs").toString()});
         globalThis.mareaEnsayoSerie = (rows, today) => {
           const corte = (${require("./marea-corte.cjs").toString()})(balancePulseAccounts(), today);
           const modelo = typeof hoyV2UltimoModelo === "undefined" ? null : hoyV2UltimoModelo;
@@ -23,7 +24,7 @@ async function probar(motor) {
           const inicio = performance.now();
           const serie = ${require("./marea-serie.cjs").toString()};
           const hoy = { ...balances, total: lectura?.today?.total };
-          const resultado = serie(rows, today, corte, FinanceCanonicalForecastContract, hoy);
+          const resultado = leerSerieMarea(rows, today, corte, FinanceCanonicalForecastContract, hoy);
           globalThis.ensayoDuracion = performance.now() - inicio;
           globalThis.ensayoCentimo = serie(rows, today, corte, FinanceCanonicalForecastContract,
             { ...hoy, total: hoy.total + 0.01 }) === rows;
@@ -116,6 +117,20 @@ async function probar(motor) {
           original: canonicalDailyEngineRuns.active.rows.find(r => r.date === today).openingTotal, apertura: tramo[0].openingTotal, cierre: dia.total, suelo: floor,
           agenda: datos.masJusto, visible: document.querySelector(".prev-v2-dia-saldo").innerText };
       });
+      if (completa && modo === "auto") {
+        const original = await p.evaluateHandle(() => previsionV2AgendaUltimo.rows);
+        await p.locator("#planPrevisionV2 [data-plan-agenda-ver]:visible").first().click({ timeout: 15000 });
+        const ventana = await p.evaluate(() => previsionV2Agenda.dias);
+        for (const dias of [ventana === 7 ? 30 : 7, ventana]) {
+          const opcion = p.locator('#planPrevisionV2 [data-prevision-v2-agenda-dias="' + dias + '"]').first();
+          await opcion.click({ timeout: 10000 });
+          assert.equal(await p.evaluate(() => previsionV2Agenda.dias), dias);
+          assert.equal(await p.evaluate(previa => previsionV2AgendaUltimo.rows === previa, original), true);
+          console.log("Ventana", dias, "ms de lectura", await p.evaluate(() => globalThis.ensayoDuracion));
+        }
+        await original.dispose();
+        assert.deepEqual(await p.evaluate(() => previsionV2AgendaDatos().datos.masJusto), prevision.agenda);
+      }
       await p.goBack();
       await ficha.locator('[data-hoy-v2-desglose="control"]').click();
       await p.locator(".control-cuentas .agenda-saldos").first().waitFor();
