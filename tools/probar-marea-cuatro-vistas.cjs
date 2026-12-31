@@ -46,13 +46,15 @@ async function probar(motor) {
       assert.match(await p.locator("#prevV2DiaTitulo").innerText(), /7 ene/);
       // Comprobación adicional en memoria, sin sustituir el DOM ni el contrato de paridad real.
       if (process.argv.includes("--ensayar-cuentas")) {
-        const ensayo = await p.evaluate(() => {
+        const corte = require("./marea-corte.cjs")(await p.evaluate(() => balancePulseAccounts()), "2026-12-28");
+        assert.equal(corte?.estimado, modo === "auto");
+        const ensayo = await p.evaluate((corte) => {
           const { today, floor } = previsionV2AgendaDatos();
           const horizonte = PREVISION_V2_HORIZONTES.find(h => h.id === previsionV2HorizonteId());
-          const cuentas = Object.fromEntries(balancePulseAccounts().map(c => [c.id, c.known.value]));
+          if (today !== corte.asOf) throw new Error("Corte incompatible");
           const originales = canonicalDailyEngineRuns.active.rows;
           const rows = FinanceCanonicalForecastContract.projectFromAccounts(originales, {
-            asOf: today, through: "2027-01-31", checking: cuentas.caixa, savings: cuentas.mediolanum,
+            ...corte, through: "2027-01-31",
           });
           if (!rows) throw new Error("No cuadran las cuentas de la demo.");
           const dia = rows.find(r => r.date === "2027-01-07");
@@ -65,7 +67,7 @@ async function probar(motor) {
           } finally {
             previsionV2Render();
           }
-        });
+        }, corte);
         console.log("Ensayo aislado", motor.name(), modo, saldo, ensayo);
         assert.equal(ensayo.original, 12621);
         assert.equal(ensayo.cierre, saldo - 623);

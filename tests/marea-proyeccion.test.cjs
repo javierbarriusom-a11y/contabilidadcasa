@@ -96,3 +96,24 @@ test("M0-c · detecta saltos de un céntimo entre cuentas incluso si el total co
     assert.equal(projectFromAccounts(filas, { asOf, through, checking: 4730.01, savings: 5619.99 }), null, segmento);
   }
 });
+
+test("el ensayo exige dos cuentas distintas con origen y corte compatibles", () => {
+  const { projectFromAccounts } = require("../canonical-forecast-contract.js");
+  const corte = require("../tools/marea-corte.cjs");
+  const banco = (id, value, date = asOf, source = "declarado") => ({ id, known: { value, date, source } });
+  const a = banco("caixa", 4730.01), b = banco("mediolanum", 5619.99);
+  const datos = corte([b, a], asOf);
+  assert.deepEqual(datos, { asOf, checking: 4730.01, savings: 5619.99, estimado: false });
+  const estimar = id => banco(id, 0, "", "estimado");
+  assert.equal(corte([estimar(a.id), estimar(b.id)], asOf).estimado, true);
+  for (const otro of [a, estimar(b.id), banco(b.id, null), banco(b.id, 1, through),
+    banco(b.id, 1, "2026-12-27"), banco(b.id, 1, asOf, "extracto")]) {
+    assert.equal(corte([a, otro], asOf), null);
+  }
+  assert.equal(corte([a, b, b], asOf), null);
+  assert.equal(corte([estimar(a.id), estimar(b.id)], "2026-02-30"), null);
+  const proyectar = rows => projectFromAccounts(rows, { ...datos, through });
+  const una = proyectar(plan());
+  assert.ok(una);
+  assert.deepEqual(proyectar(una), una);
+});
