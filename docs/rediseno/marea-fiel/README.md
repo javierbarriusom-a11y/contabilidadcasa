@@ -49,3 +49,9 @@ node probar.cjs --motor
 Los HTML generados son autónomos. Mantienen los datos sintéticos de las maquetas y usan el motor diario y el contrato de previsión del repositorio para la curva y el disponible. No leen cuentas ni sincronizan. Los cuatro indicadores leen el escenario de demostración. Salud combina cinco factores sintéticos con el motor canónico. Gasto y capacidad usan el plan, y el margen de reserva usa el saldo del escenario. La reserva objetivo sigue siendo de ejemplo. Las acciones siguen simuladas. Ejecutar `node --test indicadores.test.cjs` para probar cambios de ingresos, saldo cero y cifras ocultas.
 
 La prueba de paridad compara en Chromium el primer fotograma estable con movimiento reducido y dos proyecciones al céntimo, incluida una compra de 10,01 €. La prueba de navegación usa Chromium y WebKit. Sin `--motor` comprueba los originales. Estas pruebas no acreditan todavía la equivalencia funcional de los 19 grupos de la aplicación.
+
+## Control de cuentas y Agenda
+
+Ejecutar `npm run build:site` en la raíz. Desde esta carpeta ejecutar `node probar-destinos.cjs` y `node probar-destinos.cjs --webkit`. Cada recorrido abre una maqueta con datos de ejemplo y extrae únicamente sus dos enlaces. El ensayo los monta en el contenedor de atajos de la aplicación compilada, en un perfil limpio y con las peticiones externas bloqueadas.
+
+El adaptador delega en los botones de la aplicación, comprueba su disponibilidad al montar y al pulsar y evita navegar si se deshabilitan. La prueba cubre el destino visible y la vuelta a Hoy. Es un ensayo de integración en memoria. No sustituye la vista publicada ni comprueba permisos de servidor, edición de saldos o persistencia.
