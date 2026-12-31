@@ -857,7 +857,7 @@ async function datosImportarIncorporar(session, motivo) {
   } catch (error) {
     if (error?.name !== "NoGuardado") throw error;
     console.error(error.cause || error);
-    session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
+    session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, sinEspacio: error.cause?.name === "QuotaExceededError", prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
     if (datosImportarSession !== session) return;
     renderDatosImportar();
     datosImportarEnfocar("[data-importar-fallo] button", "[data-importar-fallo]");
@@ -877,7 +877,10 @@ async function datosImportarIncorporar(session, motivo) {
   announceStatus(`Importación confirmada: ${result.imported} ${result.imported === 1 ? "movimiento incorporado" : "movimientos incorporados"}.`);
 }
 
-const datosImportarDecisiones = (session) => JSON.stringify(session.rows.map((row) => [row.decision, row.duplicateDecision, row.repetido, row.soloUno]));
+const datosImportarDecisiones = (session) => JSON.stringify([
+  session.fileMeta?.bankAccount || "", session.fileMeta?.cobertura?.from, session.fileMeta?.cobertura?.to,
+  session.rows.map((row) => [row.decision, row.duplicateDecision, row.repetido, row.soloUno]),
+]);
 
 const DATOS_IMPORTAR_FALLO = {
   sinPreparar: "La app no ha podido procesar este extracto. No se ha aplicado ningún cambio. Repetirlo no lo arreglará: conserva el archivo y avisa de este fallo.",
@@ -888,13 +891,16 @@ const DATOS_IMPORTAR_FALLO = {
 
 // Lo que impide importar, para las dos caras del asistente. null: nada.
 function datosImportarImpedimento(session) {
-  if (session.fallo?.revertido && !session.fallo.prohibido && session.fallo.decisiones !== datosImportarDecisiones(session)) delete session.fallo; // han cambiado las filas: vuelve el botón normal, con sus bloqueos
+  if (session.fallo?.revertido && !session.fallo.prohibido && session.fallo.decisiones !== datosImportarDecisiones(session)) delete session.fallo; // han cambiado las filas, la cuenta o el periodo: vuelve el botón normal, con sus bloqueos
   if (!globalThis.FinanceImportarAparte?.disponible() || (session.fallo?.revertido && session.fallo.prohibido)) return { titulo: "Solo revisión", estado: "No se puede importar", texto: DATOS_IMPORTAR_FALLO.sinAlmacen, botones: "" };
   if (!session.fallo) return null;
   const boton = (accion, texto, clase) => `<button type="button" class="e19-btn ${clase}" data-importar-fallo-accion="${accion}">${texto}</button>`;
   if (session.fallo.preparando) return { titulo: "Extracto", estado: "Sin importar", texto: DATOS_IMPORTAR_FALLO.sinPreparar, botones: boton("cancelar", "Cancelar", "e19-btn-secondary") };
   return session.fallo.revertido
-    ? { titulo: "Extracto", estado: "Sin guardar", texto: DATOS_IMPORTAR_FALLO.noGuardado, botones: `${boton("reintentar", "Reintentar", "e19-btn-primary")} ${boton("cancelar", "Cancelar", "e19-btn-secondary")}` }
+    ? { titulo: "Extracto", estado: session.fallo.sinEspacio ? "Sin espacio en el navegador" : "Sin guardar",
+        texto: DATOS_IMPORTAR_FALLO.noGuardado + (session.fallo.sinEspacio
+          ? " No borres los datos de la app. Puedes cancelar y elegir un extracto de un periodo más corto para revisarlo antes de importar."
+          : ""), botones: `${boton("reintentar", "Reintentar", "e19-btn-primary")} ${boton("cancelar", "Cancelar", "e19-btn-secondary")}` }
     : { titulo: "Extracto", estado: "Sin comprobar", texto: DATOS_IMPORTAR_FALLO.sinComprobar, botones: boton("recargar", "Recargar", "e19-btn-primary") };
 }
 

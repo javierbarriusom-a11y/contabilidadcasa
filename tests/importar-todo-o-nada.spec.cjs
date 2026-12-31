@@ -34,6 +34,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await importar.click();
     const aviso = page.locator("#importarV2 [data-importar-fallo]");
     await expect(aviso).toContainText(NO_GUARDADO);
+    await expect(aviso).toContainText("Sin espacio en el navegador");
     await expect(aviso).toHaveAttribute("role", "alert");
     await expect(importar).toHaveCount(0);
     await expect(aviso.getByRole("button", { name: "Reintentar" })).toBeFocused();
