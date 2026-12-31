@@ -50,8 +50,8 @@ Los HTML generados son autónomos. Mantienen los datos sintéticos de las maquet
 
 La prueba de paridad compara en Chromium el primer fotograma estable con movimiento reducido y dos proyecciones al céntimo, incluida una compra de 10,01 €. La prueba de navegación usa Chromium y WebKit. Sin `--motor` comprueba los originales. Estas pruebas no acreditan todavía la equivalencia funcional de los 19 grupos de la aplicación.
 
-## Control de cuentas y Agenda
+## Los seis accesos de Hoy
 
-Ejecutar `npm run build:site` en la raíz. Desde esta carpeta ejecutar `node probar-destinos.cjs` y `node probar-destinos.cjs --webkit`. Cada recorrido abre una maqueta con datos de ejemplo y extrae únicamente sus dos enlaces. El ensayo los monta en el contenedor de atajos de la aplicación compilada, en un perfil limpio y con las peticiones externas bloqueadas.
+Ejecutar `npm run build:site` en la raíz. Desde esta carpeta ejecutar `node probar-destinos.cjs` y `node probar-destinos.cjs --webkit`. Cada recorrido abre una maqueta con datos de ejemplo y extrae los seis accesos de la barra. El ensayo los monta en el contenedor de atajos de la aplicación compilada, en un perfil limpio y con las peticiones externas bloqueadas.
 
-El adaptador delega en los botones de la aplicación, comprueba su disponibilidad al montar y al pulsar y evita navegar si se deshabilitan. La prueba cubre el destino visible y la vuelta a Hoy. Es un ensayo de integración en memoria. No sustituye la vista publicada ni comprueba permisos de servidor, edición de saldos o persistencia.
+Control de cuentas, Agenda, Registrar gasto, Simular y Ver todo el detalle delegan en los botones de la aplicación. Se comprueba su disponibilidad al montar y al pulsar. Importar utiliza la ruta delegada `data-home-nav="datos-importar"` y debe abrir la pestaña de importación. La prueba comprueba el destino visible, el cierre de los dos diálogos sin guardar, la expansión y el cierre del detalle y la vuelta a Hoy desde las tres rutas. Es un ensayo de integración en memoria. No sustituye la vista publicada ni comprueba permisos de servidor, edición de saldos o persistencia.

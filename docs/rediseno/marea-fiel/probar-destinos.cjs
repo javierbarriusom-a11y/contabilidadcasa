@@ -26,17 +26,21 @@ async function probar(motor, width) {
     const demo = require("./conectar.cjs")(tipo);
     await p.route(origen+"/demo", r=>r.fulfill({body:demo,contentType:"text/html"}));
     await p.goto(origen+"/demo");
-    const enlaces = await p.locator(".pasos a:is([data-go=Control],[data-go=Agenda])").evaluateAll(
+    const enlaces = await p.locator(".pasos > :is(a,button)").evaluateAll(
       lista=>lista.map(a=>a.outerHTML));
-    assert.equal(enlaces.length,2);
+    assert.equal(enlaces.length,6);
     await p.goto(origen+"/index.html?variante=marea#home");
     assert.equal(await p.evaluate(()=>baseData.metadata.sourceWorkbook),"demo-publico-anonimizado");
     await p.addScriptTag({content:"window.conectarDestinos="+require("./destinos.cjs").toString()});
     for (const [nombre,selector,destino] of [
+      ["gasto","#hoyV2 [data-hoy-v2-expense]","#homeQuickExpenseDialog[open]"],
+      ["Permitir","#hoyV2 [data-permitir-abrir]","#permitirDialog[open]"],
+      ["detalle","#hoyV2 [data-hoy-v2-detail][aria-expanded]","#home.hoy-v2-detalle"],
+      ["Importar",null,"#registrarTab-import[aria-selected=true]"],
       ["Control","#abrirControl","#control-cuentas"],
       ["Agenda","#hoyV2 [data-plan-agenda-ver]","#plan .prev-v2-agenda"]
     ]) {
-      await p.locator(selector).first().waitFor({timeout:12000});
+      await p.locator(selector || "#hoyV2 .hoy-v2-atajos").first().waitFor({timeout:12000});
       await p.evaluate(({enlaces,selector,nombre})=>{
         const home=document.querySelector("#home");
         const montar=()=>{
@@ -45,14 +49,16 @@ async function probar(motor, width) {
           window.conectarDestinos(barra,home);
           return barra;
         };
-        const original=home.querySelector(selector);
-        const prueba=montar();
-        original.disabled=true;
-        try {
-          prueba.querySelector('[data-destino='+nombre+']').click();
-          if (![prueba,montar()].every(b=>b.querySelector('[data-destino='+nombre+']').disabled))
-            throw Error("Permiso no respetado");
-        } finally { original.disabled=false; }
+        if (selector) {
+          const original=home.querySelector(selector);
+          const prueba=montar();
+          original.disabled=true;
+          try {
+            prueba.querySelector('[data-destino='+nombre+']').click();
+            if (![prueba,montar()].every(b=>b.querySelector('[data-destino='+nombre+']').disabled))
+              throw Error("Permiso no respetado");
+          } finally { original.disabled=false; }
+        }
         document.querySelector("#prueba")?.remove();
         const barra=montar();
         barra.id="prueba";
@@ -60,7 +66,17 @@ async function probar(motor, width) {
       },{enlaces,selector,nombre});
       await p.locator('#prueba [data-destino='+nombre+']').click({timeout:30000});
       await p.locator(destino).first().waitFor({timeout:15000});
-      await p.goBack();
+      if (nombre==="detalle") {
+        const boton=p.locator("#prueba [data-destino=detalle]");
+        assert.equal(await boton.getAttribute("aria-expanded"),"true");
+        await boton.click();
+        assert.equal(await boton.getAttribute("aria-expanded"),"false");
+        await p.locator(destino).waitFor({state:"detached"});
+      } else if (nombre==="gasto" || nombre==="Permitir") {
+        await p.keyboard.press("Escape");
+        await p.locator(destino).waitFor({state:"detached"});
+      } else await p.goBack();
+      console.log(tipo,nombre);
       await p.locator("#home").waitFor();
     }
     assert.deepEqual(errores,[]);
