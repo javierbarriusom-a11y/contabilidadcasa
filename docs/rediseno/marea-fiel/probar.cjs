@@ -19,7 +19,8 @@ async function comprobar(motor) {
       }
       p.on("pageerror", e => errores.push(e.message));
       const url = "https://demo.invalid/" + tipo + ".html";
-      await p.route("**/*", r => r.request().url() === url ? r.fulfill({path:path.join(__dirname,tipo+".html"),contentType:"text/html"}) : r.abort());
+      const archivo = process.argv.includes("--motor") ? {body:require("./conectar.cjs")(tipo)} : {path:path.join(__dirname,tipo+".html")};
+      await p.route("**/*", r => r.request().url() === url ? r.fulfill({...archivo,contentType:"text/html"}) : r.abort());
       await p.goto(url);
       const dia = p.locator("#dia");
       await dia.focus();

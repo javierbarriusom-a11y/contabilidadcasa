@@ -35,3 +35,17 @@ Con Playwright y sus navegadores instalados, ejecutar `node probar.cjs`. Las pru
 ### Condiciones de integración
 
 [Rutas](RUTAS.md) cruza identificadores y [Navegación](NAVEGACION.md) documenta la primera propuesta y las acciones pendientes. Mantener los [19 grupos de Hoy](../MAREA_HOY_PARIDAD.md) como requisitos de resultado. No dar por cubiertas las cinco áreas actuales por el mero hecho de tener seis apartados en la demo. Verificar los resultados al céntimo, los flujos de edición, los accesos de vuelta, la privacidad y los estados con margen, justo, riesgo, sin saldo y cobro pasado. Conectar el motor solo en rama aislada. El desfase de Agenda documentado en M0-c impide asumir que las cuatro vistas ya coinciden.
+
+## Probar Hoy con el motor diario
+
+Desde esta carpeta, con Node y Playwright disponibles, ejecutar:
+
+```sh
+node conectar.cjs /tmp/marea-hoy
+node paridad.cjs
+node probar.cjs --motor
+```
+
+Los HTML generados son autónomos. Mantienen los datos sintéticos de las maquetas y usan el motor diario y el contrato de previsión del repositorio para la curva y el disponible. No leen cuentas ni sincronizan. Los demás indicadores y acciones siguen siendo de demostración.
+
+La prueba de paridad compara en Chromium el primer fotograma estable con movimiento reducido y dos proyecciones al céntimo, incluida una compra de 10,01 €. La prueba de navegación usa Chromium y WebKit. Sin `--motor` comprueba los originales. Estas pruebas no acreditan todavía la equivalencia funcional de los 19 grupos de la aplicación.
