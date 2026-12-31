@@ -18,7 +18,7 @@ html[data-marea] #hoyV2 .marea-costa + .hoy-v2-kicker,
 html[data-marea] #hoyV2 .marea-costa ~ .hoy-v2-figure {background:#112344;color:white;margin:0;padding:.6rem 5% 0}
 html[data-marea] #hoyV2 .marea-costa + .hoy-v2-kicker button {color:white}
 html[data-marea] #hoyV2 .marea-costa ~ .hoy-v2-figure {border-radius:0 0 1.15rem 1.15rem;padding:.1rem 5% 1rem;margin-bottom:1rem;font-size:clamp(2rem,4vw,3rem)}
-html[data-marea] #hoyV2 .is-negative .marea-costa ~ .hoy-v2-figure {color:#ffb69e;box-shadow:inset 5px 0 #ff8869}
+html[data-marea]:not(.cifras-ocultas) #hoyV2 .is-negative .marea-costa ~ .hoy-v2-figure {color:#ffb69e;box-shadow:inset 5px 0 #ff8869}
 @keyframes marea-flotar {50%{transform:translateY(-4px)}}
 @keyframes marea-luz {from{transform:rotate(-4deg)}to{transform:rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){.marea-casa,.marea-mar::before{animation:none}}
@@ -118,5 +118,6 @@ html[data-marea="hoy"] #hoyV2 .hoy-v2-card {border-radius:1.2rem}
 @media(prefers-reduced-motion:reduce){#hoyV2 .marea-portada .marea-mar{animation:none}}
 html[data-marea="hoy"].cifras-ocultas #hoyV2 .marea-portada .marea-costa {display:none}
 html[data-marea="hoy"].cifras-ocultas #hoyV2 .marea-portada {padding-bottom:1.45rem}
-html[data-marea="hoy"] #hoyV2 .marea-portada:has([data-marea-estado="riesgo"]) {box-shadow:inset 0 0 0 3px #ff946e}
+html[data-marea="hoy"]:not(.cifras-ocultas) #hoyV2 .marea-portada:has([data-marea-estado="riesgo"]) {box-shadow:inset 0 0 0 3px #ff946e}
 html[data-marea="hoy"] #hoyV2 .hoy-v2-atajos button:disabled {opacity:.65;cursor:not-allowed}
+html[data-marea="hoy"].cifras-ocultas #hoyV2 .marea-portada > .hoy-v2-figure {color:white;box-shadow:none}
