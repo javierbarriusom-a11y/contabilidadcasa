@@ -17,7 +17,17 @@ async function probar(motor) {
       await p.addInitScript({ content: `
         globalThis.mareaEnsayoSerie = (rows, today) => {
           const corte = (${require("./marea-corte.cjs").toString()})(balancePulseAccounts(), today);
-          return (${require("./marea-serie.cjs").toString()})(rows, today, corte, FinanceCanonicalForecastContract);
+          const modelo = typeof hoyV2UltimoModelo === "undefined" ? null : hoyV2UltimoModelo;
+          const balances = modelo?.balances;
+          const lectura = globalThis.FinanceCanonicalHomeMargin?.build({ balances, today });
+          const inicio = performance.now();
+          const serie = ${require("./marea-serie.cjs").toString()};
+          const hoy = { ...balances, total: lectura?.today?.total };
+          const resultado = serie(rows, today, corte, FinanceCanonicalForecastContract, hoy);
+          globalThis.ensayoDuracion = performance.now() - inicio;
+          globalThis.ensayoCentimo = serie(rows, today, corte, FinanceCanonicalForecastContract,
+            { ...hoy, total: hoy.total + 0.01 }) === rows;
+          return resultado;
         };` });
     }
     await p.route("**/*", (ruta) => {
@@ -101,7 +111,7 @@ async function probar(motor) {
         const horizonte = PREVISION_V2_HORIZONTES.find((h) => h.id === previsionV2HorizonteId());
         const { tramo } = previsionV2Serie(previsionV2AgendaUltimo.rows, today, horizonte);
         const dia = tramo.find((r) => r.date === "2027-01-07");
-        return { fecha: today, longitud: previsionV2AgendaUltimo.rows.length,
+        return { fecha: today, ms: globalThis.ensayoDuracion, seguro: globalThis.ensayoCentimo, longitud: previsionV2AgendaUltimo.rows.length,
           activa: canonicalDailyEngineRuns.active.rows.length,
           original: canonicalDailyEngineRuns.active.rows.find(r => r.date === today).openingTotal, apertura: tramo[0].openingTotal, cierre: dia.total, suelo: floor,
           agenda: datos.masJusto, visible: document.querySelector(".prev-v2-dia-saldo").innerText };
@@ -118,6 +128,7 @@ async function probar(motor) {
       assert.equal(prevision.fecha, "2026-12-28");
       assert.equal(prevision.agenda.date, "2027-01-07");
       assert.equal(prevision.suelo, 1500);
+      if (completa) assert.equal(prevision.seguro, true);
       assert.equal(prevision.longitud, prevision.activa);
       assert.equal(prevision.original, 13244);
       assert.equal(prevision.apertura, paridad ? saldo : 13244);

@@ -56,3 +56,9 @@ Tras compilar la demo, ejecutar `node tools/probar-marea-cuatro-vistas.cjs --age
 En los tres escenarios de demo se conservan 3.684 días. El ajuste del saldo estimado y del manual de hoy conduce al mismo margen anterior al cobro. Cuando el saldo ya coincide con la apertura, el ajuste es cero. La cifra de cierre sigue redondeada a decenas en el gráfico, aunque el contraste de saldos opera en céntimos. Sin adaptador permanece la lectura anterior. Los extractos, orígenes mixtos y fechas antiguas quedan fuera de esta ruta.
 
 Antes de llevarlo a la aplicación comprobar el coste de proyectar todo el horizonte en cada repintado, validar cambios de escenario, filtros y movimientos de fecha, y exigir igualdad entre el saldo de Hoy y la suma por cuenta. No activar desde URL, preferencias ni datos sincronizados.
+
+### Contraste previo y coste de la proyección
+
+El ensayo de Agenda completa usa los saldos del último modelo de Hoy y calcula el total con FinanceCanonicalHomeMargin. Contrasta cada cuenta y la suma en céntimos antes de proyectar. Sin modelo, con importes incompletos o incluso con un céntimo trasladado entre cuentas se conserva la serie de origen. El recorrido comprueba también la identidad de la serie devuelta al alterar el total en un céntimo. La prueba unitaria alterna planes con las mismas fechas y adelanta un día el corte.
+
+El campo ms mide la transformación de las filas, excluido el pintado del DOM. Con 3.684 días se observaron 69–315 ms en seis lecturas locales. Evitar el recálculo ante cambios puramente visuales. No reutilizar resultados solo por identidad del array o por las fechas extremas, porque pueden cambiar movimientos intermedios.

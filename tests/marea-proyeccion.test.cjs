@@ -220,17 +220,44 @@ test("M0-c · Agenda completa conserva el histórico, el cobro y la serie de ori
   const rows = plan();
   const copia = structuredClone(rows);
   const corte = { asOf, checking: 5350, savings: 5000 };
-  const salida = serie(rows, asOf, corte, motor);
+  const hoy = { caixa: 5350, mediolanum: 5000, total: 10350 };
+  for (const fallo of [null, { ...hoy, total: 10350.01 }, { ...hoy, total: 10349.99 },
+    { ...hoy, caixa: 5349.99, mediolanum: 5000.01 }, { ...hoy, caixa: null }])
+    assert.equal(serie(rows, asOf, corte, motor, fallo), rows);
+  const salida = serie(rows, asOf, corte, motor, hoy);
   assert.notEqual(salida, rows);
   assert.deepEqual(salida.map(r => r.date), rows.map(r => r.date));
   assert.equal(salida[0], rows[0]);
   assert.equal(salida.at(-2).total, 9727);
   assert.equal(salida.at(-1).total, 11727);
-  assert.deepEqual(serie(salida, asOf, corte, motor), salida);
+  assert.deepEqual(serie(salida, asOf, corte, motor, hoy), salida);
   assert.deepEqual(rows, copia);
   for (const datos of [null, { ...corte, asOf: through }, { ...corte, checking: null }])
-    assert.equal(serie(rows, asOf, datos, motor), rows);
-  assert.equal(serie(rows, asOf, corte, {}), rows);
+    assert.equal(serie(rows, asOf, datos, motor, hoy), rows);
+  assert.equal(serie(rows, asOf, corte, {}, hoy), rows);
   const incompleta = rows.filter(r => r.date !== "2027-01-04");
-  assert.equal(serie(incompleta, asOf, corte, motor), incompleta);
+  assert.equal(serie(incompleta, asOf, corte, motor, hoy), incompleta);
+});
+
+test("M0-c · cambiar de escenario, volver y avanzar el día no reutiliza saldos anteriores", () => {
+  const serie = require("../tools/marea-serie.cjs");
+  const motor = require("../canonical-forecast-contract.js");
+  const corte = { asOf, checking: 5350, savings: 5000 };
+  const hoy = { caixa: 5350, mediolanum: 5000, total: 10350 };
+  const base = plan();
+  const alternativa = buildRows({
+    startDate: "2026-12-01", endDate: through, openingBalances: { checking: 13245 },
+    events: [{ date: "2027-01-07", kind: "outflow", amount: 623.01 },
+      { date: through, kind: "income", amount: 2000 }],
+  });
+  const pintar = filas => serie(filas, asOf, corte, motor, hoy);
+  assert.equal(pintar(base).at(-2).total, 9727);
+  assert.equal(pintar(alternativa).at(-2).total, 9726.99);
+  assert.equal(pintar(base).at(-2).total, 9727);
+  const manana = "2026-12-29";
+  assert.equal(serie(base, manana, corte, motor, hoy), base);
+  const actualizado = serie(base, manana, { ...corte, asOf: manana, checking: 5340 }, motor,
+    { ...hoy, caixa: 5340, total: 10340 });
+  assert.equal(actualizado.at(-2).total, 9717);
+  assert.equal(actualizado.find(r => r.date === asOf), base.find(r => r.date === asOf));
 });
