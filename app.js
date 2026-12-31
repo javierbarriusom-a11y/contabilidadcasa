@@ -6064,7 +6064,7 @@ function rowsFromMovementSheet(workbook, sheetName, sourceRank) {
     for (let col = range.s.c; col <= Math.min(range.e.c, 10); col += 1) {
       labels.push(normalizedText(cellByIndex(sheet, row, col)).replace(/[^a-z0-9]/g, ""));
     }
-    if (labels.includes("fecha") && labels.includes("movimiento") && labels.includes("importe") && labels.includes("saldo")) {
+    if (labels.includes("fecha") && (labels.includes("movimiento") || labels.includes("concepto")) && labels.includes("importe") && labels.includes("saldo")) {
       headerRow = row;
       break;
     }
@@ -6074,11 +6074,12 @@ function rowsFromMovementSheet(workbook, sheetName, sourceRank) {
     .map((row) => {
       const date = datosImportarFechaExcel(row.Fecha); // lo que no es una fecha («TOTAL 2026») vuelve tal cual: el importador lo aparta y lo dice
       const amount = parseAmount(row.Importe);
-      const [concepto, masDatos] = [row.Movimiento, row["Más datos"] || row["Mas datos"]].map((v) => String(v || "").trim());
-      if (!date || amount === null || (!concepto && (!amount || !("Movimiento" in row)))) return null; // sin concepto y con importe es un cargo, si la columna Movimiento existe
+      const columna = "Movimiento" in row ? "Movimiento" : "Concepto";
+      const [concepto, masDatos] = [row[columna], row["Más datos"] || row["Mas datos"]].map((v) => String(v || "").trim());
+      if (!date || amount === null || (!concepto && (!amount || !(columna in row)))) return null; // sin concepto y con importe es un cargo, si existe la columna reconocida
       const transaction = {
         date, valueDate: [datosImportarFechaExcel(row["Fecha valor"])].find((v) => datosImportarFechaValida({ date: v })) || date,
-        movement: concepto ? String(row.Movimiento) : masDatos || "(sin concepto)",
+        movement: concepto ? String(row[columna]) : masDatos || "(sin concepto)",
         details: String(row["Más datos"] || row["Mas datos"] || ""),
         amount: round2(amount),
         balance: parseAmount(row.Saldo),
@@ -6103,7 +6104,7 @@ function sheetLooksLikeMovementSheet(sheet) {
     for (let col = range.s.c; col <= Math.min(range.e.c, 10); col += 1) {
       labels.push(normalizedText(cellByIndex(sheet, row, col)).replace(/[^a-z0-9]/g, ""));
     }
-    if (labels.includes("fecha") && labels.includes("movimiento") && labels.includes("importe") && labels.includes("saldo")) {
+    if (labels.includes("fecha") && (labels.includes("movimiento") || labels.includes("concepto")) && labels.includes("importe") && labels.includes("saldo")) {
       return true;
     }
   }

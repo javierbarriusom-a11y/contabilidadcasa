@@ -48,7 +48,22 @@ test("vacías o sin importe siguen fuera", () => {
 });
 
 test("si la columna del concepto se llama de otro modo no se importa todo «(sin concepto)»", () => {
-  for (const nombre of ["Concepto", "MOVIMIENTO", "Movimiento "]) {
+  for (const nombre of ["Otra columna", "MOVIMIENTO", "Movimiento "]) {
     assert.deepEqual(leer([["Fecha", nombre, "Importe", "Saldo"], ["05/01/2027", "LUZ FICTICIA", -7, 993]], "Movimientos_cuenta"), [], nombre);
   }
+});
+
+test("Excel con Concepto conserva céntimos, saldo y filas sin descripción", () => {
+  const filas = [["Fecha","Concepto","Importe","Saldo"],
+    ["10/12/2026","SUPERMERCADO FICTICIO",-61.30,938.70],
+    ["12/12/2026","",-3.20,935.50]];
+  assert.deepEqual(leidas(filas).map(r=>[r.date,r.movement,r.amount,r.balance]), [
+    ["2026-12-10","SUPERMERCADO FICTICIO",-61.30,938.70],
+    ["2026-12-12","(sin concepto)",-3.20,935.50]
+  ]);
+});
+test("si hay Movimiento y Concepto se conserva Movimiento", () => {
+  const filas = [["Fecha","Concepto","Movimiento","Importe","Saldo"],
+    ["10/12/2026","OTRO","ORIGINAL",-2,98]];
+  assert.equal(leidas(filas)[0].movement,"ORIGINAL");
 });
