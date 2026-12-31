@@ -46,7 +46,18 @@ async function probar(motor) {
       assert.match(await p.locator("#prevV2DiaTitulo").innerText(), /7 ene/);
       // Comprobación adicional en memoria, sin sustituir el DOM ni el contrato de paridad real.
       if (process.argv.includes("--ensayar-cuentas")) {
-        const corte = require("./marea-corte.cjs")(await p.evaluate(() => balancePulseAccounts()), "2026-12-28");
+        const origenDemo = await p.evaluate(() => {
+          const { today, floor } = previsionV2AgendaDatos();
+          return { today, floor, cuentas: balancePulseAccounts(),
+            rows: canonicalDailyEngineRuns.active.rows.filter(r => r.date >= today && r.date <= "2027-01-08") };
+        });
+        const corte = require("./marea-corte.cjs")(origenDemo.cuentas, origenDemo.today);
+        const contraste = require("./marea-paridad.cjs")(origenDemo.rows, origenDemo.cuentas, {
+          asOf: origenDemo.today, today: origenDemo.today, floor: origenDemo.floor,
+          balance: saldo, nextIncomeDate: "2027-01-08",
+        });
+        assert.equal(contraste?.coincide, true, JSON.stringify(contraste));
+        assert.equal(contraste.hoy.value, saldo - 623 - origenDemo.floor);
         assert.equal(corte?.estimado, modo === "auto");
         const ensayo = await p.evaluate((corte) => {
           const { today, floor } = previsionV2AgendaDatos();

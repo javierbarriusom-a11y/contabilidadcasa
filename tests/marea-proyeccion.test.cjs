@@ -117,3 +117,41 @@ test("el ensayo exige dos cuentas distintas con origen y corte compatibles", () 
   assert.ok(una);
   assert.deepEqual(proyectar(una), una);
 });
+
+test("M0-c · contrasta el mismo corte sin esconder mínimos posteriores ni desplazar dos veces", () => {
+  const comparar = require("../tools/marea-paridad.cjs");
+  const cuentas = ["caixa", "mediolanum"].map((id, i) => ({
+    id, known: { source: "declarado", date: asOf, value: i ? 5000 : 5350 },
+  }));
+  const params = { ...margin, today: "2026-12-30" };
+  const rows = plan();
+  const copia = structuredClone(rows);
+  const resultado = comparar(rows, cuentas, params);
+  assert.equal(resultado.coincide, true);
+  assert.equal(resultado.agenda.margen, 8227);
+  assert.equal(resultado.diferenciaCentimos, 0);
+  assert.deepEqual(rows, copia);
+  assert.equal(comparar(rows, cuentas, { ...params, balance: 10350.01 }), null);
+  assert.equal(comparar(rows, cuentas, { ...params, nextIncomeDate: "2027-01-07" }), null);
+  assert.equal(comparar(rows, cuentas.map(c => ({ ...c, known: { ...c.known, source: "estimado", date: "" } })), params), null);
+  const conCobro = buildRows({ startDate: asOf, endDate: through, openingBalances: { checking: 10350 },
+    events: [{ date: "2026-12-29", kind: "income", amount: 100 }, { date: through, kind: "income", amount: 2000 }] });
+  assert.equal(comparar(conCobro, cuentas, params), null);
+});
+
+test("M0-c · un cargo posterior al ingreso no modifica el margen previo, sigue en Agenda", () => {
+  const comparar = require("../tools/marea-paridad.cjs");
+  const cuentas = ["caixa", "mediolanum"].map((id, i) => ({
+    id, known: { source: "declarado", date: asOf, value: i ? 0 : 100 },
+  }));
+  const rows = buildRows({ startDate: asOf, endDate: asOf, openingBalances: { checking: 100 },
+    events: [{ date: asOf, kind: "outflow", amount: 10.01, priority: 1 },
+      { date: asOf, kind: "income", amount: 30, priority: 2 },
+      { date: asOf, kind: "outflow", amount: 90, priority: 3 }] });
+  const params = { ...margin, balance: 100, floor: 20, nextIncomeDate: asOf };
+  const resultado = comparar(rows, cuentas, params);
+  assert.equal(resultado.coincide, true);
+  assert.equal(resultado.agenda.margen, 69.99);
+  assert.equal(build(rows, { today: asOf, floor: 20 }).masJusto.margen, 9.99);
+  assert.equal(comparar(rows, cuentas, { ...params, today: "2026-02-30" }), null);
+});
