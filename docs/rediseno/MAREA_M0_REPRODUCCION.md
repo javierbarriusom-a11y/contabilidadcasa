@@ -36,3 +36,9 @@ Queda por aclarar el alcance de la cuota en la cabecera de Contratos. En la demo
 Con la demo compilada mediante `npm run build:site`, ejecutar `node tools/probar-marea-cuatro-vistas.cjs --ensayar-cuentas` y repetir añadiendo `--webkit`. El ensayo toma los dos saldos de Control y la fecha común de la simulación, proyecta hasta el 31 de enero y genera la vista de Previsión en un contenedor separado. Comprueba que la suma de ambos bancos coincide al céntimo con el cierre del 7 de enero y que Agenda usa ese cierre para su mínimo. El redondeo de la etiqueta a diez euros sigue vigente.
 
 El ensayo vuelve a pintar la vista original y mantiene intacta la comprobación de la aplicación publicada. `--exigir-paridad` continúa comprobando la interfaz real. Antes de conectar en producción hay que conciliar los escenarios que leen directamente el calendario original, las fechas de los saldos de extracto y el cálculo de Fin de mes. Si falta una cuenta o el desglose no cuadra, la proyección por cuenta devuelve `null`.
+
+### Dos cierres de extracto en el ensayo de M0-c
+
+Ejecutar `node --test tests/marea-proyeccion.test.cjs`. El contraste usa el cierre de ambos bancos del día anterior como apertura del día siguiente. Solo acepta cuentas identificadas, cadenas continuas al céntimo en cualquiera de los dos sentidos y un saldo final inequívoco que coincide con Control. Conserva el recorrido completo de Agenda y compara por separado el mínimo hasta justo antes del ingreso.
+
+`cierreConfirmado` es evidencia sintética en la prueba. El último movimiento de un extracto por sí solo no confirma el cierre del día. No deducir ese campo de la fecha del último apunte. Faltan la validación de cobertura en la fuente real y la conexión a la interfaz. Si falta una cuenta, las fechas difieren o hay un ingreso pendiente desde el último saldo, conservar el aviso y la vista original. Un resultado nulo nunca equivale a cero euros.

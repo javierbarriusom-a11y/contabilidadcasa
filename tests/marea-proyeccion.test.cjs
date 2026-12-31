@@ -155,3 +155,41 @@ test("M0-c · un cargo posterior al ingreso no modifica el margen previo, sigue 
   assert.equal(build(rows, { today: asOf, floor: 20 }).masJusto.margen, 9.99);
   assert.equal(comparar(rows, cuentas, { ...params, today: "2026-02-30" }), null);
 });
+
+test("M0-c · solo dos cierres confirmados del día anterior permiten comparar sin repetir movimientos", () => {
+  const comparar = require("../tools/marea-paridad.cjs");
+  const date = "2026-12-27";
+  const cuentas = ["caixa", "mediolanum"].map((id, i) => ({
+    id, known: { source: "extracto", date, value: i ? 5000 : 5350 },
+  }));
+  const extractos = cuentas.map(({ id, known }, i) => {
+    const account = i ? "Mediolanum" : "CaixaBank";
+    return { id, cierreConfirmado: date, rows: [
+      { account, date, amount: 100, balance: known.value + 10 },
+      { account, date, amount: -10, balance: known.value },
+    ] };
+  });
+  extractos[1].rows.reverse();
+  const evaluar = lotes => comparar(plan(), cuentas, { ...margin, extractos: lotes });
+  const copia = structuredClone(extractos);
+  const resultado = evaluar(extractos);
+  assert.equal(resultado?.coincide, true);
+  assert.equal(resultado.hoy.value, 8227);
+  assert.deepEqual(extractos, copia);
+  assert.equal(evaluar(undefined), null);
+  for (const cambio of [
+    e => e.pop(), e => { e[0].cierreConfirmado = asOf; },
+    e => { e[1].rows[0].amount += 0.01; },
+    e => { e[0].rows[0].account = ""; },
+    e => { e[0].rows[0].balance = null; },
+    e => { e[0].rows[0].date = "2026-02-30"; },
+    e => { e[0].rows[0].amount = 10; },
+    e => { e[0].rows[1].balance += 1; e[0].rows[1].amount += 1; },
+  ]) {
+    const caso = structuredClone(extractos);
+    cambio(caso);
+    assert.equal(evaluar(caso), null);
+  }
+  cuentas[1].known.date = "2026-12-26";
+  assert.equal(evaluar(extractos), null);
+});
