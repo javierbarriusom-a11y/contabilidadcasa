@@ -255,7 +255,7 @@ test("lo que pasa mientras espera su turno: si cambia la cuenta o la revisión n
     const cuenta = await probar(() => { remoteUser = { id: "otra-cuenta" }; }, () => { remoteUser = null; });
     const revision = await probar(() => { fila.decision = "otra"; }, () => { fila.decision = decision; });
     const fin = [datosImportarIncorporar(session, "Prueba ficticia"), datosImportarIncorporar(session, "Prueba ficticia")];
-    customPlanningRows.push({ id: "escrita-mientras", section: "expense", monthKey: "2027-02", label: "Ficticia", plannedValue: 1 }); saveCustomPlanningRows();
+    customPlanningRows.push({ id: "escrita-mientras", custom: true, kind: "expense", sectionName: "Gastos fijos", monthKey: "2027-02", label: "Ficticia", plannedValue: 1 }); saveCustomPlanningRows();
     await Promise.all(fin);
     return { cuenta, revision, lotes: importBatches.length, sesion: datosImportarSession, resultado: datosImportarLastResult.imported, guardada: localStorage.getItem(storageKey("customPlanningRows")).includes("escrita-mientras") };
   });

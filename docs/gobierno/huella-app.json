@@ -568,6 +568,10 @@
     {
       "version": "20270101cabecera",
       "sha256": "d912c4609c6e449a3947da4c96fd29cc35abb7351e4458ce380fa402d6a892f1"
+    },
+    {
+      "version": "20270101lector",
+      "sha256": "fa3f66a93cc7d74d5e80c64cdff8e92df85cea3860c01be22547bde9c3dc14b0"
     }
   ]
 }

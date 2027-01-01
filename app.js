@@ -6057,23 +6057,7 @@ function repairFinancingSectionFromReference() {
 function rowsFromMovementSheet(workbook, sheetName, sourceRank) {
   const sheet = workbook.Sheets[sheetName];
   if (!sheet?.["!ref"]) return [];
-  const range = window.XLSX.utils.decode_range(sheet["!ref"]);
-  let headerRow = 2, alternativa = null;
-  for (let row = range.s.r; row <= Math.min(range.e.r, 6); row += 1) {
-    const labels = [];
-    for (let col = range.s.c; col <= Math.min(range.e.c, 10); col += 1) {
-      labels.push(normalizedText(cellByIndex(sheet, row, col)).replace(/[^a-z0-9]/g, ""));
-    }
-    if (!labels.includes("fecha") || !labels.includes("importe") || !labels.includes("saldo")) continue;
-    // La cabecera bancaria original prevalece sobre cualquier resumen anterior.
-    if (labels.includes("movimiento")) {
-      headerRow = row;
-      alternativa = null;
-      break;
-    }
-    if (labels.includes("concepto") && alternativa === null) alternativa = row;
-  }
-  if (alternativa !== null) headerRow = alternativa;
+  const headerRow = sheetLooksLikeMovementSheet(sheet)?.headerRow ?? 2;
   const rawRows = window.XLSX.utils.sheet_to_json(sheet, { range: headerRow, defval: "", raw: true });
   return rawRows
     .map((row) => {
@@ -6101,19 +6085,20 @@ function rowsFromMovementSheet(workbook, sheetName, sourceRank) {
 }
 
 function sheetLooksLikeMovementSheet(sheet) {
-  if (!sheet?.["!ref"]) return false;
+  if (!sheet?.["!ref"]) return null;
   const range = window.XLSX.utils.decode_range(sheet["!ref"]);
-  const lastHeaderRow = Math.min(range.e.r, 6);
-  for (let row = range.s.r; row <= lastHeaderRow; row += 1) {
+  let alternativa = null;
+  for (let row = range.s.r; row <= Math.min(range.e.r, 6); row += 1) {
     const labels = [];
     for (let col = range.s.c; col <= Math.min(range.e.c, 10); col += 1) {
       labels.push(normalizedText(cellByIndex(sheet, row, col)).replace(/[^a-z0-9]/g, ""));
     }
-    if (labels.includes("fecha") && (labels.includes("movimiento") || labels.includes("concepto")) && labels.includes("importe") && labels.includes("saldo")) {
-      return true;
-    }
+    if (!labels.includes("fecha") || !labels.includes("importe") || !labels.includes("saldo")) continue;
+    // La cabecera bancaria original prevalece sobre cualquier resumen anterior.
+    if (labels.includes("movimiento")) return { headerRow: row };
+    if (labels.includes("concepto") && !alternativa) alternativa = { headerRow: row };
   }
-  return false;
+  return alternativa;
 }
 
 function loadTransactionsFromWorkbook(workbook) {
