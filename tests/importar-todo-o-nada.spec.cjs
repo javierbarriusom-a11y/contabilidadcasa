@@ -34,6 +34,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await importar.click();
     const aviso = page.locator("#importarV2 [data-importar-fallo]");
     await expect(aviso).toContainText(NO_GUARDADO);
+    await expect(aviso).toContainText("Sin espacio en el navegador");
     await expect(aviso).toHaveAttribute("role", "alert");
     await expect(importar).toHaveCount(0);
     await expect(aviso.getByRole("button", { name: "Reintentar" })).toBeFocused();
@@ -248,16 +249,62 @@ test("lo que pasa mientras espera su turno: si cambia la cuenta o la revisión n
     const probar = async (durante, deshacer) => {
       const antes = foto();
       const fin = datosImportarIncorporar(session, "Prueba ficticia");
-      durante(); await fin; deshacer();
-      return [foto() === antes, subidas, datosImportarSession === session, Boolean(session.fallo?.revertido)];
+      durante(); await fin;
+      const sinReintento = !session.fallo && !document.querySelector("[data-importar-fallo-accion=reintentar]");
+      deshacer();
+      return [foto() === antes, subidas, datosImportarSession === session, sinReintento];
     };
     const fila = session.rows[0], decision = fila.decision;
     const cuenta = await probar(() => { remoteUser = { id: "otra-cuenta" }; }, () => { remoteUser = null; });
+    const banco = session.fileMeta.bankAccount;
+    const cambioBanco = await probar(() => { session.fileMeta.bankAccount = "otra"; }, () => { session.fileMeta.bankAccount = banco; });
     const revision = await probar(() => { fila.decision = "otra"; }, () => { fila.decision = decision; });
     const fin = [datosImportarIncorporar(session, "Prueba ficticia"), datosImportarIncorporar(session, "Prueba ficticia")];
     customPlanningRows.push({ id: "escrita-mientras", custom: true, kind: "expense", sectionName: "Gastos fijos", monthKey: "2027-02", label: "Ficticia", plannedValue: 1 }); saveCustomPlanningRows();
     await Promise.all(fin);
-    return { cuenta, revision, lotes: importBatches.length, sesion: datosImportarSession, resultado: datosImportarLastResult.imported, guardada: localStorage.getItem(storageKey("customPlanningRows")).includes("escrita-mientras") };
+    return { cuenta, cambioBanco, revision, lotes: importBatches.length, sesion: datosImportarSession, resultado: datosImportarLastResult.imported, guardada: localStorage.getItem(storageKey("customPlanningRows")).includes("escrita-mientras") };
   });
-  expect(r).toEqual({ cuenta: [true, 0, true, true], revision: [true, 0, true, true], lotes: 1, sesion: null, resultado: 2, guardada: true });
+  expect(r).toEqual({ cuenta: [true, 0, true, true], cambioBanco: [true, 0, true, true], revision: [true, 0, true, true], lotes: 1, sesion: null, resultado: 2, guardada: true });
+});
+
+test("un lote solapado conserva los 830 anteriores y reintenta solo los 30 nuevos", async ({page}) => {
+  test.setTimeout(150000);
+  await page.clock.setFixedTime(new Date("2026-12-31T12:00:00+01:00"));
+  await page.goto("/index.html#registrar");
+  await listo(page);
+  await page.locator('[data-registrar-tab="import"]').click();
+  await page.evaluate(() => { globalThis.requestOperationConfirmation = async () => ({ reason: "Prueba ficticia" }); });
+  const filas = Array.from({length:860}, (_, i) => {
+    const fecha = new Date(Date.UTC(2025,11,23+Math.floor(i*373/859))).toISOString().slice(0,10).split("-").reverse().join("/");
+    return fecha+";FICTICIO "+i+";-1,00;"+(9999-i)+",00";
+  });
+  async function subir(n) {
+    const csv = "Fecha;Concepto;Importe;Saldo\n"+filas.slice(0,n).join("\n");
+    await page.setInputFiles("#registrarImportFileInput",{name:"lote"+n+".csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
+    await page.selectOption("#importarV2Cuenta",{index:1});
+    await page.waitForTimeout(1800);
+  }
+  const incorporar = page.locator("[data-imp-v2-importar]");
+  await subir(830);
+  await incorporar.click();
+  await page.waitForFunction(()=>importBatches.length===1);
+  await page.locator("#importarV2 [data-imp-v2-otro]").click();
+  await subir(860);
+  await expect(incorporar).toContainText("30 movimientos nuevos");
+  const antes = await ver(page);
+  expect(antes.movimientos).toBe(830);
+  await llenar(page);
+  await incorporar.click();
+  const aviso = page.locator("#importarV2 [data-importar-fallo]");
+  await expect(aviso).toContainText("Sin espacio en el navegador",{timeout:30000});
+  expect(await ver(page)).toEqual(antes);
+  await page.evaluate(()=>localStorage.removeItem("relleno"));
+  await aviso.getByRole("button",{name:"Reintentar"}).click();
+  await page.waitForFunction(()=>importBatches.length===2);
+  const nombres = () => page.evaluate(()=>baseData.transactions.map(t=>t.movement).filter(m=>/^FICTICIO \d+$/.test(m)).sort());
+  const esperados = filas.map((_,i)=>"FICTICIO "+i).sort();
+  expect(await nombres()).toEqual(esperados);
+  await page.reload();
+  await listo(page);
+  expect(await nombres()).toEqual(esperados);
 });
