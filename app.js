@@ -4967,7 +4967,7 @@ async function loadRemoteStateOnce(desde = null) {
     if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) { durableResumida = durableResumeRecord; const guardada = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId); if (caducada()) return; durableResumeRecord = guardada; }
   }
   const retirada = await pendienteYaEnLaNube(authoritative); if (caducada()) return; const detras = retirada && await readDurableRemoteSave(); if (caducada()) return; if (detras) return loadRemoteStateOnce(alEmpezar); // había otra detrás
-  const loadError = authoritative.state ? null : legacyResult.error || normalizedError || (authoritative.cloudHead.snapshotId || snapshotsResult.data?.length ? { message: "ninguna de sus copias pasa la verificación" } : null); // hay algo en la nube: no se sustituye
+  const loadError = window.FinanceRecoveryGuide.unverifiedCloudError(authoritative, legacyResult.error, normalizedError, snapshotsResult.data);
   if (durableResumeRecord) {
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
     if (cabecera.conflict || loadError) {

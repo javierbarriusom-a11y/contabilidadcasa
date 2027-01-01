@@ -291,6 +291,15 @@ test("F2 · saldos: valor, origen y fecha por cuenta; con fechas distintas, avis
     cuentas: [cuenta("c1", "Cuenta sintética 1", { value: 1234.5, date: "2026-11-30", source: "extracto" }),
       cuenta("c2", "Cuenta sintética 2", { value: 0, date: "2026-11-28", source: "declarado" })],
   });
+  // El formato depende del año de consulta. Fijar solo el reloj de este entorno.
+  const reloj = (year) => class extends Date {
+    constructor(...args) { super(...(args.length ? args : [year, 0, 1, 12])); }
+  };
+  v.Date = reloj(2027);
+  const siguiente = v.previsionControlCuentas(vacioOcurrencias, "2026-12-01");
+  assert.match(siguiente, /Extracto · 30 nov 2026<\/small>/);
+  assert.match(siguiente, /Saldo declarado · 28 nov 2026<\/small>/);
+  v.Date = reloj(2026);
   const html = v.previsionControlCuentas(vacioOcurrencias, "2026-12-01");
   assert.match(html, /<dt>Cuenta sintética 1<\/dt><dd>1\.234,50 €\s*<small>Extracto · 30 nov<\/small>/);
   assert.match(html, /<dt>Cuenta sintética 2<\/dt><dd>0,00 €\s*<small>Saldo declarado · 28 nov<\/small>/, "un saldo 0 es cero, no «Sin saldo»");

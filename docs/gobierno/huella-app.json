@@ -564,6 +564,10 @@
     {
       "version": "20270101pendiente",
       "sha256": "3026fd8fb4b81c86ff0289378d9349a7e4623f4b26602ba5bdc3d47c15b6ce30"
+    },
+    {
+      "version": "20270101pendiente2",
+      "sha256": "a1dce082c94cdd2a3b73283948cad6fd51360e11b1f25142cb32700690144991"
     }
   ]
 }
