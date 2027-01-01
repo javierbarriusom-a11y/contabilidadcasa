@@ -344,6 +344,20 @@ function hoyV2EscenaDatos({ margin, hastaCobro, etiqueta, asOf, hoy, payday, cob
   };
 }
 
+/** Marea: los cuatro indicadores de debajo de la escena, leídos de donde ya los enseña la app. Lo que no se puede calcular va en null. */
+function hoyV2EscenaIndicadores({ health, protectedReserve, balances }, hoy) {
+  const mes = monthByKey(hoy.slice(0, 7), baseData?.monthlyPlanning?.months || []);
+  const suma = (tipo) => round2(sumRows(planningSectionsForMonth(tipo, mes).flatMap((seccion) => seccion.rows), (row) => plannedValueForVisualRow(row, mes)));
+  const ingreso = mes ? suma("income") : null, gasto = homeMonthAtAGlance(hoy, 0).plannedExpense, total = Number(balances?.total);
+  const desde = (lastSimulation || []).findIndex((row) => row.detailMonthKey === hoy.slice(0, 7));
+  return {
+    salud: health?.value ?? null, saludFaltan: health?.missing?.length || 0, saludPartes: health?.components?.length || 0,
+    gasto, ingreso, capacidad: ingreso === null || gasto === null ? null : round2(ingreso - gasto),
+    meses: desde < 0 ? [] : lastSimulation.slice(desde, desde + 12).map((row) => row.netBeforeSaving),
+    reserva: Number.isFinite(protectedReserve) ? protectedReserve : null, liquidez: balances && Number.isFinite(total) ? total : null,
+  };
+}
+
 /** «Sí, coinciden»: los saldos que se ven pasan a declarados con fecha de hoy, por el mismo camino que Registrar. Se puede deshacer, también el modo. */
 function hoyV2ConfirmarSaldos(vistos) {
   const antes = { saldos: accountBalancesFromState(), fecha: state.balanceDate, modo: state.balanceMode };
@@ -1091,6 +1105,7 @@ function hoyV2Render(model) {
       ${hoyV2AreaPanel(area, model, hoy, asOf, coverage)}
     </div>`;
   hoyV2AplicarArea(area);
+  if (hoyV2Escena) Object.assign(hoyV2Escena, { indicadores: hoyV2EscenaIndicadores(model, hoy), abrirArea: (destino) => hoyV2ElegirArea(destino, { foco: true }) });
   globalThis.MareaEscena?.montar(hoyV2Escena);
   if (detailOpen) {
     root.querySelectorAll("[data-hoy-v2-detail][aria-expanded]").forEach((button) => {

@@ -16,6 +16,10 @@ async function probar(navegador, tipo, width, height) {
   const p = await contexto.newPage(), errores = [];
   p.setDefaultTimeout(8000);
   p.on("pageerror", (e) => errores.push(e.message));
+  // WebKit anima el desplazamiento de Playwright y el clic cae donde estaba el botón (ver «safari» en playwright.config.cjs). Aquí se prueba
+  // la animación del agua, así que no vale pedir movimiento reducido: solo se quita el desplazamiento suave y se espera a que pare.
+  await p.addInitScript(() => document.addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "html{scroll-behavior:auto!important}" }))));
+  const quieta = () => p.evaluate(() => new Promise((ok) => { let y = -1, n = 0; const mira = setInterval(() => { n = scrollY === y ? n + 1 : 0; y = scrollY; if (n > 3) { clearInterval(mira); ok(); } }, 50); }));
   let sinEscena = false;
   await contexto.route("**/*", (ruta) => {
     const url = new URL(ruta.request().url()), archivo = path.resolve(dist, "." + url.pathname);
@@ -38,7 +42,17 @@ async function probar(navegador, tipo, width, height) {
   assert.equal(numero(await cifra.innerText()), 8227);
   assert.match(await cifra.innerText(), /≈/);
   assert.match(await escena.innerText(), /7 de enero, con 9\.727\s€/);
-  await foto("normal");
+  await foto("normal"); if (process.env.CAPTURAS) await p.screenshot({ path: path.join(process.env.CAPTURAS, `entera-${tipo}.png`), fullPage: true });
+  // Los cuatro indicadores dicen lo mismo que las tarjetas de siempre y que el plan del mes.
+  const dato = (t) => escena.locator(".esc-dato", { hasText: t });
+  const fuente = await p.evaluate(() => ({ salud: Number(document.getElementById("homeHealthScoreValue").textContent), gasto: homeMonthAtAGlance("2026-12-28", 0).plannedExpense, reserva: hoyV2UltimoModelo.protectedReserve, margenMes: lastSimulation.find((r) => r.detailMonthKey === "2026-12").netBeforeSaving }));
+  assert.equal(await dato("Salud financiera").locator("strong").innerText(), `${Math.round(fuente.salud)} / 100`);
+  assert.match(await dato("Salud financiera").innerText(), /Parcial: faltan 2 de 5/);
+  assert.equal(numero(await dato("Gasto previsto").locator("strong").innerText()), fuente.gasto);
+  assert.equal(numero(await dato("Reserva protegida").locator("strong").innerText()), fuente.reserva);
+  assert.match(await dato("Reserva protegida").innerText(), /3\.120\s€ de margen/);
+  assert.equal(numero(await dato("Capacidad del mes").locator("strong").innerText()), fuente.margenMes);
+  for (const c of await escena.locator(".esc-dato").all()) assert.ok((await c.boundingBox()).height < 190, "tarjeta de altura normal");
   const faltas = (await new AxeBuilder({ page: p }).include("#mareaEscena").include(width > 860 ? "#primarySidebar" : "#mareaEscena").analyze()).violations;
   assert.deepEqual(faltas.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`), [], "axe");
   // 2. Mover la fecha: cada día enseña lo que dice el motor, y el disponible no cambia.
@@ -69,6 +83,8 @@ async function probar(navegador, tipo, width, height) {
   await p.waitForFunction(() => /•••/.test(document.querySelector(".esc-disponible strong").textContent));
   assert.doesNotMatch(await escena.innerText(), IMPORTE);
   assert.doesNotMatch(await escena.ariaSnapshot(), IMPORTE);
+  assert.equal(await escena.locator(".esc-barra, .esc-curva").count(), 0, "ni barras ni curva");
+  assert.doesNotMatch(await escena.locator(".esc-datos").innerText(), /\d+ %|\d+ \/ 100/);
   assert.doesNotMatch(await control.getAttribute("aria-valuetext"), IMPORTE);
   await pausa.click(); await p.waitForTimeout(80);
   const casaY = async (i) => { await control.fill(String(i)); await p.waitForTimeout(60); return p.evaluate(() => document.querySelector(".esc-casa").getBoundingClientRect().top); };
@@ -101,7 +117,16 @@ async function probar(navegador, tipo, width, height) {
   }
   await escena.getByRole("button", { name: "Agenda", exact: true }).click(); await p.locator("#plan").waitFor(); await p.goBack(); await escena.waitFor();
   for (const nombre of ["+ Registrar gasto", "Simular"]) { await escena.getByRole("button", { name: nombre, exact: true }).click(); await p.locator("dialog[open]").first().waitFor(); await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector("dialog[open]")); }
+  // Los indicadores abren su área y desde la pestaña Hoy se vuelve a la escena.
+  for (const [nombre, area] of [["Gasto previsto", "mes"], ["Reserva protegida", "caja"], ["Salud financiera", "patrimonio"]]) {
+    await dato(nombre).click(); await p.locator(`#hoyV2Tab-${area}[aria-selected="true"]`).waitFor();
+    if (area === "patrimonio") assert.equal(await p.evaluate(() => document.activeElement.id), "homeHealthScoreCard");
+    assert.equal(await escena.count(), 0); await p.locator("#hoyV2Tab-hoy").click(); await escena.waitFor();
+  }
+  await dato("Capacidad del mes").click(); await p.locator("#home").waitFor({ state: "hidden" }); await p.goBack(); await escena.waitFor();
+  await quieta();
   await escena.getByRole("button", { name: /Ver todo el detalle/ }).click(); await p.locator("#home.hoy-v2-detalle").waitFor();
+  await quieta();
   await escena.getByRole("button", { name: "Ocultar el detalle" }).click(); await p.locator("#home:not(.hoy-v2-detalle)").waitFor(); await escena.getByRole("button", { name: /Ver todo el detalle/ }).click();
   // 7. Menú: la barra estrecha y, con «Más», todo lo de siempre.
   if (width > 860) {

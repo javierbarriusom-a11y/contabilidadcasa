@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { serieDe, aviso } = require("../marea/escena.js");
+const { serieDe, aviso, indicadores } = require("../marea/escena.js");
 
 const dinero = (v) => `${v} €`;
 const filas = (n, desde = "2026-12-28") => Array.from({ length: n }, (_, i) => {
@@ -48,6 +48,23 @@ test("sin confirmar lo dice, y con las cifras ocultas no hay importe", () => {
   assert.equal(aviso({ ...base, manual: false, margen: 900 }, false, dinero).texto, "Si los saldos son correctos, llegáis al cobro con margen");
   assert.equal(aviso({ ...base, margen: -223 }, true, dinero).texto, "El 7 de enero no llegáis al suelo");
   assert.equal(aviso({ ...base, margen: null, cobroPasado: "2026-12-20" }, false, dinero).estado, "pendiente");
+});
+
+const cuatro = { salud: 52.2, saludFaltan: 2, saludPartes: 5, gasto: 4730.01, ingreso: 7400, capacidad: 2669.99, meses: [2670, -100, 300], reserva: 7230, liquidez: 10350 };
+test("los indicadores dicen si la salud es parcial y cuánto margen queda", () => {
+  const h = indicadores(cuatro, false, dinero);
+  for (const t of ["52 / 100", "Parcial: faltan 2 de 5 factores", "4730.01 €", "64 %", "3120 € de margen", "2669.99 €", "es-cero"]) assert.ok(h.includes(t), t);
+  const mal = indicadores({ ...cuatro, liquidez: 7000.5, gasto: 8000 }, false, dinero);
+  assert.match(mal, /Faltan 229\.5 €/);
+  assert.match(mal, /108 %/);
+});
+
+test("sin datos no inventan cifras y ocultos no enseñan ninguna ni su dibujo", () => {
+  const vacio = indicadores({ salud: null, saludFaltan: 5, saludPartes: 5, gasto: null, ingreso: null, capacidad: null, meses: [], reserva: null, liquidez: null }, false, dinero);
+  assert.doesNotMatch(vacio, /NaN|Infinity|null|esc-barra|esc-curva|\d €/);
+  assert.match(indicadores({ ...cuatro, ingreso: 0 }, false, dinero), /Sin ingresos previstos/);
+  const tapado = indicadores(cuatro, true, dinero);
+  assert.doesNotMatch(tapado, /esc-barra|esc-curva|4730|7230|2669|3120|\b52\b|\b64\b/);
 });
 
 test("todo lo que pide la escena se publica y se guarda para abrir sin red", () => {

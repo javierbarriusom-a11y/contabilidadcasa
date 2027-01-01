@@ -76,7 +76,32 @@
         <button type="button" data-marea-va="#hoyV2 [data-hoy-v2-expense]">+ Registrar gasto</button>
         <button type="button" data-home-nav="datos-importar">Importar</button>
         <button type="button" data-marea-va="#hoyV2 [data-permitir-abrir]">Simular</button>
-        <button type="button" class="es-detalle" data-marea-va="#hoyV2 [data-hoy-v2-detail][aria-expanded]" aria-expanded="${detalle()}">${detalle() ? "Ocultar el detalle" : "Ver todo el detalle ›"}</button></div>`;
+        <button type="button" class="es-detalle" data-marea-va="#hoyV2 [data-hoy-v2-detail][aria-expanded]" aria-expanded="${detalle()}">${detalle() ? "Ocultar el detalle" : "Ver todo el detalle ›"}</button></div>
+      ${indicadores(d.indicadores, ocultas(), dinero)}`;
+  }
+
+  /** Los cuatro indicadores. Sin dato se dice; con las cifras ocultas no hay ni importe ni dibujo que lo insinúe. */
+  function indicadores(i, ocultas, dinero) {
+    if (!i) return "";
+    const barra = (n, tono) => (ocultas || n === null || !Number.isFinite(n) ? "" : `<span class="esc-barra es-${tono}"><i style="width:${Math.max(0, Math.min(100, n)).toFixed(1)}%"></i></span>`);
+    const eur = (v) => (v === null ? "—" : ocultas ? "••• €" : dinero(v));
+    const tarjeta = (destino, titulo, valor, nota, dibujo) => `<button type="button" class="esc-dato" ${destino}><b>${titulo}</b><strong>${esc(valor)}</strong>${dibujo}<small>${esc(nota)} ›</small></button>`;
+    const parte = i.gasto !== null && i.ingreso > 0 ? (i.gasto / i.ingreso) * 100 : null;
+    const margen = i.reserva === null || i.liquidez === null ? null : Math.round((i.liquidez - i.reserva) * 100) / 100;
+    return `<div class="esc-datos" role="group" aria-label="Indicadores">
+      ${tarjeta('data-marea-area="salud"', "Salud financiera", i.salud === null ? "—" : ocultas ? "•• / 100" : `${Math.round(i.salud)} / 100`, i.salud === null ? "Faltan datos" : i.saludFaltan ? `Parcial: faltan ${i.saludFaltan} de ${i.saludPartes} factores` : "Ver los cinco factores",
+    barra(i.salud, "salud"))}
+      ${tarjeta('data-marea-area="mes"', "Gasto previsto", eur(i.gasto), i.gasto === null ? "Este mes no tiene plan" : parte === null ? "Sin ingresos previstos" : ocultas ? "Del ingreso previsto" : `Del ingreso previsto · ${Math.round(parte)} %`, barra(parte, parte > 100 ? "mal" : "gasto"))}
+      ${tarjeta('data-marea-area="caja"', "Reserva protegida", eur(i.reserva), margen === null ? "Faltan los saldos" : ocultas ? "Ver la caja" : margen < 0 ? `Faltan ${dinero(-margen)}` : `${dinero(margen)} de margen`, margen === null ? "" : barra(i.liquidez > 0 ? (i.reserva / i.liquidez) * 100 : 100, margen < 0 ? "mal" : "reserva"))}
+      ${tarjeta('data-home-nav="plan-ahorro"', "Capacidad del mes", eur(i.capacidad), i.capacidad === null ? "Este mes no tiene plan" : "Antes de repartir el ahorro", ocultas || i.capacidad === null ? "" : curva(i.meses))}
+    </div>`;
+  }
+  /** La capacidad de los próximos doce meses, del plan: no es un adorno. El cero se marca si hay algún mes por debajo. */
+  function curva(meses) {
+    if (!meses || meses.length < 2 || !meses.every(Number.isFinite)) return "";
+    const alto = Math.max(...meses, 0), bajo = Math.min(...meses, 0), rango = alto - bajo || 1;
+    const y = (v) => (3 + ((alto - v) / rango) * 30).toFixed(1), puntos = meses.map((v, n) => `${((n * 240) / (meses.length - 1)).toFixed(1)} ${y(v)}`).join("L");
+    return `<svg class="esc-curva" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><path class="es-fondo" d="M0 ${y(0)}L${puntos}L240 ${y(0)}Z"/>${bajo < 0 ? `<path class="es-cero" d="M0 ${y(0)}H240"/>` : ""}<path class="es-linea" d="M${puntos}"/></svg>`;
   }
 
   /** Lo que pinta el mar en este instante. Con las cifras ocultas o sin datos, siempre el mismo nivel. */
@@ -223,6 +248,16 @@
     eligeDia(((x - r.left - L) / (r.width - L - R)) * (datos.serie.length - 1));
   }
 
+  /** «Ver los cinco factores»: la tarjeta de siempre, que está en Patrimonio y deuda. */
+  function abrirSalud() {
+    datos.abrirArea("patrimonio");
+    const tarjeta = doc.getElementById("homeHealthScoreCard");
+    if (!tarjeta || tarjeta.hidden) return;
+    tarjeta.tabIndex = -1;
+    tarjeta.scrollIntoView({ block: "center" });
+    tarjeta.focus({ preventScroll: true });
+  }
+
   function enlaza(el) {
     el.addEventListener("input", (e) => { if (e.target.id === "mareaDia") eligeDia(Number(e.target.value)); });
     el.addEventListener("pointerdown", (e) => { const mar = e.target.closest("[data-marea-arrastre]"); if (!mar || e.target.closest("button,a")) return; arrastra = true; mar.setPointerCapture?.(e.pointerId); desdePuntero(mar, e.clientX); });
@@ -236,6 +271,8 @@
         return;
       }
       if (e.target.closest("[data-marea-agenda]")) { const agenda = doc.querySelector("#hoyV2 [data-plan-agenda-ver]"); return void (agenda ? agenda.click() : datos.verDia("")); }
+      const area = e.target.closest("[data-marea-area]");
+      if (area) return void (area.dataset.mareaArea === "salud" ? abrirSalud() : datos.abrirArea(area.dataset.mareaArea));
       if (e.target.closest("[data-marea-ver-dia]")) return void datos.verDia(datos.serie[dia].date);
       if (e.target.closest("[data-marea-coinciden]")) return void datos.confirmar();
       const boton = e.target.closest("[data-marea-pausa]");
@@ -290,7 +327,7 @@
     barra.append(boton);
   }
 
-  const api = { montar, serieDe, aviso };
+  const api = { montar, serieDe, aviso, indicadores };
   if (typeof module === "object" && module.exports) { module.exports = api; return; }
   root.MareaEscena = api;
   for (const suceso of ["wheel", "touchmove", "keydown", "pointerdown"]) root.addEventListener(suceso, () => { movido = true; }, { passive: true, once: true });

@@ -53,7 +53,22 @@
 #mareaEscena .esc-accesos .es-fuerte { background: #1b2b4b; color: #fff; border-color: #1b2b4b; }
 .esc-accesos .es-detalle { margin-left: auto; }
 
+.esc-datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 0 var(--m-lado) 22px; }
+#mareaEscena .esc-dato { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; border: 1px solid var(--e19-border, #d3dae6); border-radius: 20px; background: var(--e19-surface, #fff); color: var(--e19-ink, #141b2b); text-align: start; }
+#mareaEscena .esc-dato:hover { border-color: #858fa5; }
+.esc-dato strong { font: 700 clamp(22px, 2.1vw, 30px)/1.15 var(--m-tit); letter-spacing: -.03em; }
+.esc-dato small { margin-top: auto; font-size: 14px; font-weight: 400; }
+.esc-barra { height: 8px; border-radius: 4px; background: #dfe6f0; overflow: hidden; }
+.esc-barra i { display: block; height: 100%; border-radius: 4px; background: #148573; }
+.esc-barra.es-gasto i { background: #d66b50; } .esc-barra.es-reserva i { background: #3973a8; } .esc-barra.es-mal i { background: #b3261e; }
+#mareaEscena .esc-curva { display: block; flex: none; width: 100%; height: 34px; min-height: 0; }
+.esc-curva path { vector-effect: non-scaling-stroke; fill: none; }
+.esc-curva .es-fondo { fill: #187e8530; } .esc-curva .es-linea { stroke: #187e85; stroke-width: 2.5; } .esc-curva .es-cero { stroke: #b3261e; stroke-width: 1; stroke-dasharray: 4 4; }
+
 @media (max-width: 860px) {
+  .esc-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #mareaEscena .esc-dato { padding: 14px; border-radius: 16px; }
+  .esc-dato small { font-size: 13px; }
   .esc-mar { height: clamp(400px, calc(100svh - 226px), 590px); }
   .esc-fecha.es-extra { display: none; }
   .esc-arriba { top: 14px; gap: 10px; }
@@ -72,6 +87,7 @@
   .esc-mover label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #mareaEscena .esc-mover input { flex: 1 1 40%; }
   #mareaEscena .esc-mover button { padding-inline: 12px; font-size: 14px; }
+  [data-marea-ver-dia] { max-width: 60%; }
   #mareaEscena .esc-accesos button { padding-inline: 12px; }
   #mareaEscena .esc-accesos .es-fuerte { flex: 1 1 40%; }
   .esc-accesos .es-detalle { margin-left: 0; }
