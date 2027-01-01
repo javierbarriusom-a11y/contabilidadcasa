@@ -760,3 +760,109 @@ test("una copia pendiente no crea cabecera al encontrar copias dañadas sin refe
   expect(despues.tablas.finance_source_heads).toEqual([]);
   expect(await pendiente()).toBe(true);
 });
+
+// 1/1/2027 · La foto de liquidez (días 1 a 3 y 15 a 17) pide guardarse sola. Si la app se cierra antes de enviarla queda un pendiente sin nada del hogar.
+// El de estas pruebas se crea a mano: fallaban 179 y 377 solo esos días, y según la prisa de la máquina.
+async function pendienteAutomatico(page) {
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await enviar(page);
+  await page.evaluate(() => { window.__red = false; storageSet(storageKey("liquidity-backtest"), JSON.stringify({ freezes: { ficticia: { marca: 1 } } })); });
+  await page.waitForTimeout(1200);
+  await enviar(page);
+  await expect.poll(() => pendiente(page)).toBeTruthy();
+  const nube = await leerNube(page);
+  expect((await pendiente(page)).baseHeadSnapshotId).toBe(vigente(nube).id);
+  return nube;
+}
+
+test("un pendiente con solo la foto automática no pregunta nada si otro equipo publicó: se aplica la nube y no se escribe encima", { tag: "@safari" }, async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await pendienteAutomatico(page));
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeHidden();
+  expect(await ids(page)).toEqual(["comun", "solo-otro"]);
+  const ahora = await leerNube(page);
+  expect(vigente(ahora)).toEqual(vigente(nube));
+  expect(ahora.escrituras).toBe(0);
+  await anadir(page, fila("nueva"));
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "nueva", "solo-otro"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+});
+
+test("un pendiente con solo la foto automática y un cambio durante la carga: se guarda encima sin preguntar", async ({ page }) => {
+  test.setTimeout(240000);
+  await abrir(page, await pendienteAutomatico(page), { editarAlCargar: fila("al-cargar") });
+  expect(await ids(page)).toEqual(["al-cargar", "comun"]);
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  await expect.poll(async () => vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+});
+
+test("un pendiente con solo la foto automática, otro equipo que publicó y un cambio durante la carga: el cambio no se pierde y se pregunta", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await pendienteAutomatico(page));
+  await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  await enviar(page);
+  const ahora = await leerNube(page);
+  expect(vigente(ahora)).toEqual(vigente(nube));
+  expect(ahora.escrituras).toBe(0);
+  expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "al-cargar"]);
+});
+
+for (const [caso, romper] of [["dañada", (s) => { s.fingerprint = "danada"; }], ["borrada", null]]) {
+  test(`si la copia de partida está ${caso}, no se da por hecho que no cambió nada: se pregunta y se conserva`, async ({ page }) => {
+    test.setTimeout(240000);
+    const partida = await pendienteAutomatico(page);
+    const base = vigente(partida).id;
+    const nube = await publicarOtroEquipo(page, partida);
+    const copias = nube.tablas.finance_state_snapshots;
+    if (romper) romper(copias.find((s) => s.id === base)); else nube.tablas.finance_state_snapshots = copias.filter((s) => s.id !== base);
+    await abrir(page, nube);
+    await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+    expect((await pendiente(page)).baseHeadSnapshotId).toBe(base);
+    expect((await leerNube(page)).escrituras).toBe(0);
+  });
+}
+
+/** Como si la página se hubiera cerrado a mitad de escribir: de lo pendiente solo queda la marca, sin su contenido. */
+const dejarSoloLaMarca = (page) => page.evaluate(() => new Promise((ok, mal) => {
+  const abrirla = indexedDB.open("finanzas-casa-durable-outbox");
+  abrirla.onerror = () => mal(abrirla.error);
+  abrirla.onsuccess = () => {
+    const t = abrirla.result.transaction("pending-writes", "readwrite");
+    t.objectStore("pending-writes").clear();
+    t.oncomplete = () => { abrirla.result.close(); ok(); };
+  };
+}));
+
+test("si de la foto automática solo queda la marca, tampoco se pregunta: se aplica la nube sin escribir", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await pendienteAutomatico(page));
+  await dejarSoloLaMarca(page);
+  expect((await pendiente(page)).payload).toBeUndefined();
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeHidden();
+  expect(await ids(page)).toEqual(["comun", "solo-otro"]);
+  expect((await leerNube(page)).escrituras).toBe(0);
+  await anadir(page, fila("nueva"));
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "nueva", "solo-otro"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+});
+
+test("si de un cambio del hogar solo queda la marca, se pregunta y no se pierde", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  await dejarSoloLaMarca(page);
+  await abrir(page, nube);
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  expect(await ids(page)).toEqual(["comun", "solo-este"]);
+  expect((await leerNube(page)).escrituras).toBe(0);
+  expect(await pendiente(page)).toBeTruthy();
+});
