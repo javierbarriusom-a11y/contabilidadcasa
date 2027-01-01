@@ -7,6 +7,7 @@ const llenar = (page, parte = "") => page.evaluate((solo) => {
   const original = Storage.prototype.setItem;
   Storage.prototype.setItem = function lleno(k, v) { if (String(k).includes(solo)) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
   globalThis.__vaciar = () => { Storage.prototype.setItem = original; };
+  return lastLocalSaveAt;
 }, parte);
 
 for (const ancho of [390, 1440]) {
@@ -21,9 +22,9 @@ for (const ancho of [390, 1440]) {
     await page.evaluate(() => { saveLocalSnapshot(); updateSyncUi("prueba"); });
     await expect(aviso, "guardando bien, nada").toBeHidden();
     await expect(page.locator("#durabilityTime")).toHaveText(/^Guardado a las/);
-    const hora = await page.evaluate(() => lastLocalSaveAt);
-
-    await llenar(page);
+    // Capturar la hora en la misma tarea que bloquea las escrituras. El arranque puede guardar entre dos evaluate.
+    const hora = await llenar(page);
+    expect(hora).toBeTruthy();
     await page.evaluate(() => {
       customPlanningRows.push({ id: "e2e-sin-guardar", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Pago ficticio", monthKey: "2027-03", plannedValue: 77 });
       saveLocalSnapshot();

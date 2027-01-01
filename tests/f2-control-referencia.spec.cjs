@@ -238,7 +238,8 @@ test("F2 · referencia original: restaurar (camino de Ajustes) una copia con el 
   test.setTimeout(150000);
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));
-  // Sin reloj falso, como la prueba de copia de QA-1: enero de 2027 sigue siendo futuro, así que se congela igual al arrancar.
+  // Enero de 2027 debe ser futuro al crear la referencia y al restaurar. Mantener los temporizadores reales de Ajustes.
+  await page.clock.setFixedTime(HOY);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/index.html#ajustes");
   await page.evaluate(() => { try { localStorage.clear(); } catch { /* sin almacenamiento */ } });

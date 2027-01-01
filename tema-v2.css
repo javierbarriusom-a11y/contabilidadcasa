@@ -8595,3 +8595,16 @@
   min-height: 44px;
   white-space: normal;
 }
+
+/* Ruta de deuda con texto ampliado. El contenido puede partirse sin ensanchar la columna. */
+@media (max-width: 320px) {
+  :root[data-tema="v2"] #deuda-ruta .dpv2-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  :root[data-tema="v2"] #deuda-ruta .dpv2-dos,
+  :root[data-tema="v2"] #deuda-ruta .dpv2-hero {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
