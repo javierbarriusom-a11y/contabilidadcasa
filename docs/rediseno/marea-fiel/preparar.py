@@ -11,6 +11,26 @@ class Secciones(HTMLParser):
         if "view-section" in a.get("class", "").split() and a.get("id"):
             rutas.add(a["id"])
 
+
+PRIVACIDAD = [
+    ("oculto:false,precio", "oculto:leeOculto(),precio"),
+    ("const v=SLUG[location.hash.slice(1)]||S.v;", "S.oculto=S.oculto||leeOculto();const v=SLUG[location.hash.slice(1)]||S.v;"),
+    ("if(MOVIL)trasM();anima()}", "if(MOVIL)trasM();privacidad(S.oculto);anima()}"),
+    # El interruptor puede estar en la barra lateral, fuera de la vista.
+    ("(da&&$(`#vista [data-a=\"${CSS.escape(da)}\"]`));",
+     "(da&&$(`${a.closest('.nav')?'.nav':'#vista'} [data-a=\"${CSS.escape(da)}\"]`));"),
+    # Safari no enfoca un botón al pulsarlo: el foco se pone a propósito.
+    ("ocultar(){S.oculto=!S.oculto},",
+     "ocultar(_,el){const zona=el?.closest('.nav')?'.nav':'#vista';S.oculto=!S.oculto;re();if(el)$(zona+' [data-a=\"ocultar\"]')?.focus({preventScroll:true});return 1},"),
+    ("aj(k,el){S[k]=el.checked;re()},",
+     "aj(k,el){S[k]=el.checked;re();document.getElementById('aj-'+k)?.focus({preventScroll:true})},"),
+    ("()=>{S.oculto=true;re()}]",
+     "()=>{S.oculto=true;re();($('#vista [data-a=\"busca\"]')||$('.nav [data-a=\"busca\"]'))?.focus({preventScroll:true})}]"),
+    # El historial se guarda con la cifra; ocultarla es cosa de la pantalla.
+    ("const E=(n,s)=>S.oculto?'•••• €':(", "const E=(n,s)=>S.oculto?'•••• €':eur(n,s),eur=(n,s)=>("),
+    ("`recibida, ${E(S.cimp[j])}`:S.cidx", "`recibida, ${eur(S.cimp[j])}`:S.cidx"),
+]
+
 rutas = set()
 Secciones().feed((dest.parents[2] / "index.html").read_text())
 mapas = []
@@ -69,8 +89,12 @@ function go(v,atras){
     inicio_app = "function arranca(d)"
     assert html.count(inicio_app) == 1
     vistas = [(dest / "fragmentos" / (f + ".js.txt")).read_text()
-              for f in ("agenda", "control", "kpi")]
+              for f in ("agenda", "control", "kpi", "privacidad")]
     html = html.replace(inicio_app, "\n".join([*vistas, inicio_app]))
+    # Cifras ocultas: estado persistente, revisión del documento y foco en el control usado.
+    for antes, despues in PRIVACIDAD:
+        assert html.count(antes) == 1, antes
+        html = html.replace(antes, despues)
     (dest / (nombre + ".html")).write_text(html.replace("<title>", "<title>DEMO · ", 1))
 
 filas = ["# Cobertura inicial de rutas", "", "Secciones estáticas y rutas declaradas en cada maqueta. Una coincidencia de nombre aún requiere verificar acciones, estados y resultados. Las rutas adicionales pueden ser alias o accesos dinámicos.", "", "|Ruta|Sección en index.html|Escritorio|Móvil|", "|---|---|---|---|"]

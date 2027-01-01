@@ -253,12 +253,12 @@ operations-manual|Guía operativa|Ajustes, Ayuda|Ajustes`.split('\n').map(l=>{co
 if(!MOVIL){PANT.find(p=>p.id==='Rutas').t=`Las ${RUT.length} rutas de hoy y su sitio nuevo`;RUT.forEach(r=>{if(r.p==='MGasto')r.p='Movimientos'})}else GUIAS[6].p[0][1]='Toca la lupa de Hoy y después Buscar o hacer';FASES[5].a[0]=`Las ${RUT.length} rutas de hoy siguen llevando a su función`;
 /* ---------- Estado y motor ---------- */
 const ini=()=>({v:'Hoy',dia:0,des:10,dag:0,dpe:0,ok:false,bal:[4730,5620],cob:[0,0],cidx:[null,null],cimp:[4800,2600],gastos:[],mov:{},imp:false,clas:{},hist:[],regla:4,um:2,reglaOk:false,suelo:1500,
-prev:{ia:4800,ib:2600,viv:750,hog:1350,ser:400,var:1750,acu:295,ref:185},vivienda:0,inv:[],objs:[],escs:[],firmado:false,quieto:false,noche:false,oculto:false,precio:600,modo:'una',filtro:'todos',q:'',hor:12,ver:'mar',ysi:{},forma:'ok',mes:5,paso:1,ctr:{b:0,c:0},guia:null,rq:'',barcos:false});
+prev:{ia:4800,ib:2600,viv:750,hog:1350,ser:400,var:1750,acu:295,ref:185},vivienda:0,inv:[],objs:[],escs:[],firmado:false,quieto:false,noche:false,oculto:leeOculto(),precio:600,modo:'una',filtro:'todos',q:'',hor:12,ver:'mar',ysi:{},forma:'ok',mes:5,paso:1,ctr:{b:0,c:0},guia:null,rq:'',barcos:false});
 let S=ini();
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mil=n=>String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-const E=(n,s)=>S.oculto?'•••• €':(Math.round(n)<0?'−':s&&Math.round(n)>0?'+':'')+mil(n)+'\u00a0€';
+const E=(n,s)=>S.oculto?'•••• €':eur(n,s),eur=(n,s)=>(Math.round(n)<0?'−':s&&Math.round(n)>0?'+':'')+mil(n)+'\u00a0€';
 const D=(n,d=1)=>n.toFixed(d).replace('.',',');
 const G=4730,RES=7230,MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],SEM=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const FE=i=>new Date(2026,11,28+i),fC=i=>{const d=FE(i);return d.getDate()+' de '+MESL[d.getMonth()]},fK=i=>{const d=FE(i);return d.getDate()+' '+MESL[d.getMonth()].slice(0,3)},fL=i=>{const d=FE(i);return(i===0?'Hoy, ':'')+SEM[d.getDay()]+' '+d.getDate()+' '+MESL[d.getMonth()].slice(0,3)},may=s=>s[0].toUpperCase()+s.slice(1);
@@ -575,9 +575,9 @@ function menu(){if(MOVIL)return menuM();const a=AREA[S.v],n=cola().length;$('.na
 let mio='',foco=null;
 function pinta(){const p=POR[S.v],vi=$('#vista'),app=$('.app');app.className=`app ${p.s} ${p.s==='app'?'app1':''} ${S.noche||S.v==='Noche'?'noche':''} ${S.quieto?'quieto':''}`;document.body.style.background=S.noche||S.v==='Noche'?'#0D1526':'';
   vi.innerHTML=V[S.v==='Buscar'?'Hoy':S.v]();
-  if(p.s==='app')menu();marca();if(MOVIL)trasM();anima()}
+  if(p.s==='app')menu();marca();if(MOVIL)trasM();privacidad(S.oculto);anima()}
 function marca(){const p=POR[S.v];if(MOVIL)return avisa();document.title=p.t+' | Finanzas Casa';$('.cual').innerHTML=`<b>${p.n} de ${PANT.length}</b><i style="font-style:normal">, ${esc(p.t)}</i>`;$$('#cajp button[data-go]').forEach(b=>b.dataset.go===S.v?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));if(!$('#cajd').hidden)plan()}
-function re(){const a=document.activeElement,id=a?.id,da=a?.dataset?.a,y=scrollY,sc=$('.pant .cu')?.scrollTop;pinta();const n=(id&&document.getElementById(id))||(da&&$(`#vista [data-a="${CSS.escape(da)}"]`));n?.focus({preventScroll:true});scrollTo(0,y);if(sc)$('.pant .cu').scrollTop=sc}
+function re(){const a=document.activeElement,id=a?.id,da=a?.dataset?.a,y=scrollY,sc=$('.pant .cu')?.scrollTop;pinta();const n=(id&&document.getElementById(id))||(da&&$(`${a.closest('.nav')?'.nav':'#vista'} [data-a="${CSS.escape(da)}"]`));n?.focus({preventScroll:true});scrollTo(0,y);if(sc)$('.pant .cu').scrollTop=sc}
 const ALI=MOVIL?{Buscar:'Mas',Rutas:'Mas',MHoy:'Hoy',MBandeja:'Bandeja',MPlan:'Plan'}:{MHoy:'Hoy',MBandeja:'Bandeja',MGasto:'Movimientos',MPlan:'Plan'};let sinFoco=false;
 let desdeHoy=false;
 function go(v,atras){
@@ -600,7 +600,7 @@ function pop(b,L){cierraPop();const r=b.getBoundingClientRect(),p=document.creat
 const hist=(t,des)=>{S.hist.push({t,...des})};
 const deshaz=()=>{const h=S.hist.pop();if(!h)return;if(h.k==='cob'){S.cob[h.j]=0;S.cidx[h.j]=null;S.cimp[h.j]=h.j?2600:4800}else delete S.clas[h.id]};
 const nomP=j=>'Persona '+(j?'B':'A');
-const pon=(j,v)=>{S.cob[j]=v;hist(`Nómina de ${nomP(j)}: ${v===1?'recibida':v===2?`recibida, ${E(S.cimp[j])}`:S.cidx[j]==null?'no llegará':'se espera el '+fC(S.cidx[j])}`,{k:'cob',j});ev('cobro')};
+const pon=(j,v)=>{S.cob[j]=v;hist(`Nómina de ${nomP(j)}: ${v===1?'recibida':v===2?`recibida, ${eur(S.cimp[j])}`:S.cidx[j]==null?'no llegará':'se espera el '+fC(S.cidx[j])}`,{k:'cob',j});ev('cobro')};
 const A={
  ok(){S.ok=true;toast('Saldos confirmados. El agua se aclara.',()=>S.ok=false);ev('ok')},noOk(){S.ok=false},quieto(){S.quieto=!S.quieto},
  saldos(){modal({t:'¿Qué pone en el banco?',h:ca('CaixaBank','a',S.bal[0])+ca('Mediolanum','b',S.bal[1]),si:'Guardar y confirmar',ok(f){const v=S.bal.slice(),k=S.ok;S.bal=[+f.a,+f.b];S.ok=true;ev('ok');toast('Saldos corregidos. Todas las pantallas usan ya la cifra nueva.',()=>{S.bal=v;S.ok=k})}})},
@@ -628,7 +628,7 @@ const A={
  llama(k){const n=k==='b'?'Entidad B':'Entidad C',tx=`Llamo por mi deuda con ${n}, que tiene los pagos suspendidos. Quiero regularizarla. Necesito que me envíen por escrito el importe exacto que deben reclamarme, un plan de pagos que pueda cumplir o una quita, y la confirmación de que comunicarán la deuda como regularizada al terminar.`;modal({t:`La llamada a ${n}`,h:`<p style="font-size:18px;line-height:1.55">${tx}</p><p class="t">No aceptéis nada por teléfono. Pedidlo por escrito.</p>`,si:'Copiar el guion',no:'Cerrar',ok(){copia(tx)}})},
  acuerdo(k){modal({t:'Acuerdo con la entidad',h:ca('Cuota al mes, en euros','x',S.ctr[k]||''),ok(f){S.ctr[k]=+f.x;toast('Acuerdo apuntado',()=>S.ctr[k]=0)}})},
  firma(){S.firmado=true;toast('Diciembre firmado. La carta del mes ya está escrita.',()=>S.firmado=false);ev('firma')},reabre(){S.firmado=false},
- todas(){S.todas=!S.todas},busca(){busca()},ocultar(){S.oculto=!S.oculto},fuera(t){toast(`«${t}» se conserva tal cual. No se redibuja en esta maqueta.`)},barcos(){S.barcos=!S.barcos;$$('.bq').forEach(b=>b.style.left=S.barcos?'calc(100% - 52px)':'8px');return 1},
+ todas(){S.todas=!S.todas},busca(){busca()},ocultar(_,el){const zona=el?.closest('.nav')?'.nav':'#vista';S.oculto=!S.oculto;re();if(el)$(zona+' [data-a="ocultar"]')?.focus({preventScroll:true});return 1},fuera(t){toast(`«${t}» se conserva tal cual. No se redibuja en esta maqueta.`)},barcos(){S.barcos=!S.barcos;$$('.bq').forEach(b=>b.style.left=S.barcos?'calc(100% - 52px)':'8px');return 1},
  tecla(k){let v=String(S.precio||'');v=k==='Borrar'?v.slice(0,-1):(v+k).replace(/^0+/,'').slice(0,5);S.precio=+v||0},mgp(k){S.mgp=k},mgok(){const x=+S.precio;S.gastos.push({x,t:{var:'Gasto variable',hog:'Gasto del hogar',ser:'Servicio'}[S.mgp||'var']+' de hoy',p:S.mgp||'var',i:0});S.precio=0;go('Hoy');toast(`Guardado: ${E(x)}. El agua baja.`,()=>{S.gastos.pop();S.precio=x});return 1},
  copianorma(){copia(NORM.map(([a,,c])=>`- ${a}: ${c}`).join('\n'));return 1}};
 const copia=async t=>{try{await navigator.clipboard.writeText(t);toast('Copiado')}catch{toast('No se ha podido copiar. Selecciona el texto y cópialo a mano.')}};
@@ -638,9 +638,9 @@ const I={des(v){S.des=+v},dia(v){S.dia=+v;if(+v===10)ev('dia10')},dag(v){S.dag=+
  precio(v){S.precio=+v;const c=cPer();$('#pt').textContent=c.t;$('#ps').textContent=c.s;$('#po').textContent=E(S.precio);$('#ptab').innerHTML=tPer(sim(S.regla,S.modo==='una'?{golpe:+v}:{mes:-v}),sim(S.regla));if(c.h.disp<0)ev('p9000')},
  um(v){S.um=+v;$('#dec').innerHTML=cDec();anima();$('#ldec').innerHTML=lDec();$('#breg').textContent=rot();ev('umbral')},
  q(v){S.q=v;const p=$('#qmov').selectionStart;re();$('#qmov').setSelectionRange?.(p,p)},rq(v){S.rq=v;$('#rtb').innerHTML=fRut()}};
-const C={prev(k,el){S.prev[k]=Math.max(0,+el.value||0);re()},ysi(k,el){S.ysi[k]=el.checked;re()},aj(k,el){S[k]=el.checked;re()},suelo(_,el){S.suelo=Math.max(0,+el.value||0);re()}};
+const C={prev(k,el){S.prev[k]=Math.max(0,+el.value||0);re()},ysi(k,el){S.ysi[k]=el.checked;re()},aj(k,el){S[k]=el.checked;re();document.getElementById('aj-'+k)?.focus({preventScroll:true})},suelo(_,el){S.suelo=Math.max(0,+el.value||0);re()}};
 /* ---------- Buscador ---------- */
-const HACER=[['Añadir un gasto','Importe, concepto y día',()=>A.gasto()],['Confirmar los saldos','Miradlos en la app del banco',()=>{go('Hoy');act('ok')}],['Importar el extracto','CSV, Excel o texto',()=>go('Importar')],['Mover un pago','En la Agenda',()=>go('Agenda')],['Cerrar diciembre','Tres comprobaciones y una firma',()=>go('Cierre')],['Ocultar las cifras','Para enseñar la app',()=>{S.oculto=true;re()}]];
+const HACER=[['Añadir un gasto','Importe, concepto y día',()=>A.gasto()],['Confirmar los saldos','Miradlos en la app del banco',()=>{go('Hoy');act('ok')}],['Importar el extracto','CSV, Excel o texto',()=>go('Importar')],['Mover un pago','En la Agenda',()=>go('Agenda')],['Cerrar diciembre','Tres comprobaciones y una firma',()=>go('Cierre')],['Ocultar las cifras','Para enseñar la app',()=>{S.oculto=true;re();($('#vista [data-a="busca"]')||$('.nav [data-a="busca"]'))?.focus({preventScroll:true})}]];
 function busca(){const d=$('#dlg');d.className='busca';d.oninput=null;d.innerHTML=`<div style="padding:18px 18px 6px"><input class="in" id="qb" type="search" placeholder="Buscar o hacer" aria-label="Buscar o hacer" autocomplete="off" style="font-size:19px;min-height:56px"></div><div class="res" role="listbox" aria-label="Resultados"></div><p class="s" style="padding:0 24px 18px">${MOVIL?'Entiende los nombres antiguos de la app.':'Entiende los nombres antiguos. Flechas para moverte, Intro para abrir.'}</p>`;let L=[],s=0;const i=$('#qb'),r=$('.res',d);
  const p=()=>{const q=nor(i.value.trim());L=[];const inc=t=>q.split(/\s+/).every(w=>nor(t).includes(w)),g=(t,l)=>l.length?`<h3>${t}</h3>`+l.map(x=>{L.push(x[2]);return`<button type="button" role="option" data-k="${L.length-1}">${esc(x[0])}<span>${esc(x[1])}</span></button>`}).join(''):'';
   const P=PANT.filter(x=>x.s==='app'&&!['Noche','Buscar'].includes(x.id)&&q&&inc(x.t+' '+x.id)).slice(0,5).map(x=>[x.t,x.g,()=>go(x.id)]),R=q?RUT.filter(x=>inc(x.a+' '+x.r)).slice(0,6).map(x=>[x.a,'Ahora está en '+x.n,()=>{if(x.r==='mapa-calor')S.ver='calor';go(x.p)}]):[],H=HACER.filter(x=>!q||inc(x[0])).slice(0,q?3:6);
@@ -833,7 +833,72 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-mx]');if(
 if(tab<0)anterior=scrollY;tab=+el.dataset.mx;pinta();scrollTo(0,tab<0?anterior:0);document.querySelector(tab<0?'#dia':'.vista2 h1')?.focus({preventScroll:true})},true);
 }
 
-function arranca(d){if(d&&d.v&&(d.v=ALI[d.v]||d.v)&&POR[d.v])S={...ini(),...d};if(!MOVIL)cajp();alto();const v=SLUG[location.hash.slice(1)]||S.v;S.v=v;pinta();if(S.guia)guia();if(v==='Buscar')busca();requestAnimationFrame(cuadro)}
+/* ---------- Cifras ocultas ----------
+   E() ya devuelve puntos, pero hay textos redactados con la cantidad escrita y campos que la muestran.
+   Con las cifras ocultas, esta capa revisa todo lo que hay o se pinta en el documento: textos, SVG,
+   nombres accesibles y campos numéricos. Guarda el original para devolverlo tal cual al mostrar.
+   Solo tapa números con moneda: fechas, meses y porcentajes de interés siguen a la vista. */
+function leeOculto(){try{return localStorage.getItem('marea-oculto')==='1'}catch{return false}}
+const IMPORTE=/(?:[≈+−-][\s\u00a0]?)?(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?[\s\u00a0\u202f]*(?:€|euros?(?![a-záéíóúñ]))/gi;
+const ATRIBUTOS=['aria-label','aria-valuetext','aria-description','title','alt','placeholder','label'];
+const textos=new WeakMap(),atributos=new WeakMap();
+const tapa=t=>t.replace(IMPORTE,'•••• €');
+function tapaTexto(n){
+  if(n.parentElement?.closest('script,style'))return;
+  const t=tapa(n.data);
+  if(t!==n.data){textos.set(n,{antes:n.data,puesto:t});n.data=t}
+}
+function tapaElemento(el){
+  if(el.matches('script,style'))return;
+  for(const a of ATRIBUTOS){
+    const v=el.getAttribute(a);if(v===null)continue;
+    const t=tapa(v);if(t===v)continue;
+    const g=atributos.get(el)||{};g[a]={antes:v,puesto:t};atributos.set(el,g);el.setAttribute(a,t);
+  }
+  /* Un campo numérico enseña y anuncia su valor: como contraseña conserva el dato y sigue editándose. */
+  if(el.matches('input[type=number]')){el.dataset.tapado=el.getAttribute('autocomplete')??'';el.type='password';el.autocomplete='off'}
+  /* Deslizadores de importe: la posición sigue, el número no se anuncia. */
+  if(el.matches('input[type=range][data-i^=precio]')&&!el.hasAttribute('aria-valuetext')){el.dataset.tapavoz='';el.setAttribute('aria-valuetext','Importe oculto')}
+}
+function destapaElemento(el){
+  const g=atributos.get(el);
+  if(g){for(const[a,x]of Object.entries(g))if(el.getAttribute(a)===x.puesto)el.setAttribute(a,x.antes);atributos.delete(el)}
+  if(el.dataset?.tapado!==undefined){el.type='number';el.dataset.tapado?el.setAttribute('autocomplete',el.dataset.tapado):el.removeAttribute('autocomplete');delete el.dataset.tapado}
+  if(el.dataset?.tapavoz!==undefined){el.removeAttribute('aria-valuetext');delete el.dataset.tapavoz}
+}
+function destapaTexto(n){const x=textos.get(n);if(x){if(n.data===x.puesto)n.data=x.antes;textos.delete(n)}}
+function recorre(raiz,texto,elemento){
+  if(raiz.nodeType===3)return texto(raiz);
+  if(raiz.nodeType!==1)return;
+  elemento(raiz);
+  const w=document.createTreeWalker(raiz,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+  for(let n=w.nextNode();n;n=w.nextNode())n.nodeType===3?texto(n):elemento(n);
+}
+function revisa(cambios){
+  for(const c of cambios){
+    if(c.type==='characterData')tapaTexto(c.target);
+    else if(c.type==='attributes')tapaElemento(c.target);
+    else c.addedNodes.forEach(n=>recorre(n,tapaTexto,tapaElemento));
+  }
+}
+const vigia=new MutationObserver(revisa);
+let tapado=false;
+/* Se llama en cada pintado. Actúa en el momento, antes de que las animaciones lean las cifras. */
+function privacidad(ocultas){
+  try{ocultas?localStorage.setItem('marea-oculto','1'):localStorage.removeItem('marea-oculto')}catch{}
+  document.documentElement.classList.toggle('cifras-ocultas',ocultas);
+  if(ocultas){
+    if(!tapado)vigia.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:[...ATRIBUTOS,'type']});
+    vigia.takeRecords();recorre(document.body,tapaTexto,tapaElemento);
+  }else if(tapado){vigia.disconnect();recorre(document.body,destapaTexto,destapaElemento)}
+  tapado=ocultas;
+}
+/* Las barras y el anillo de Hoy y su detalle también dejan deducir importes. */
+{const s=document.createElement('style');s.textContent='.cifras-ocultas .mx .track,.cifras-ocultas .mx .ring{visibility:hidden}';document.head.append(s)}
+/* En un campo tapado solo entran cifras, igual que en el numérico. */
+document.addEventListener('input',e=>{const el=e.target;if(el.dataset?.tapado===undefined)return;const v=el.value.replace(',','.').replace(/[^0-9.]/g,'');if(v!==el.value)el.value=v},true);
+
+function arranca(d){if(d&&d.v&&(d.v=ALI[d.v]||d.v)&&POR[d.v])S={...ini(),...d};if(!MOVIL)cajp();alto();S.oculto=S.oculto||leeOculto();const v=SLUG[location.hash.slice(1)]||S.v;S.v=v;pinta();if(S.guia)guia();if(v==='Buscar')busca();requestAnimationFrame(cuadro)}
 if(MOVIL)arranca();else{const hot=window.claude?.hot;hot?.snapshot?.(()=>S);if(hot?.ready)hot.ready(arranca);else arranca(hot?.data)}
 
 }

@@ -63,3 +63,7 @@ Tras compilar la demo, ejecutar `node probar-caja.cjs` y `node probar-caja.cjs -
 La prueba compara saldo, mínimo, suelo, disponible, reserva y margen al céntimo. Repite con una variación de 37 céntimos en una copia del saldo y sin filas de previsión. Solo admite el escenario de demostración con saldo conocido del día. No cambia datos guardados ni conecta la portada publicada.
 
 El ensayo también adelanta el reloj un día sin actualizar el saldo. Tanto en ese estado como sin previsión, Caja debe retirar importes y barra y ofrecer Control de cuentas. Al volver a un saldo vigente, ejecuta la acción de privacidad de la maqueta, comprueba los seis importes y la barra en ambos modos y exige el acceso a Agenda. Se prueba la representación de Caja tras cambiar el estado, no la disponibilidad del botón de privacidad en cada menú.
+
+## Cifras ocultas
+
+Ejecutar `node probar-privacidad.cjs`, también con `--webkit` y `--motor`. Oculta desde el menú de cada formato, recorre las pantallas, ventanas y apartados, recarga y vuelve a mostrar. Busca importes en textos, nombres accesibles, campos y el árbol accesible. La capa está en `fragmentos/privacidad.js.txt` y revisa todo lo que se pinta. El estado se recuerda en este navegador. Con las cifras ocultas, los campos de importe pasan a ser de contraseña: se puede escribir en ellos, sin las flechas del campo numérico, y los puntos siguen indicando cuántas cifras tienen. Curvas, vasos, nivel del agua y meses de colchón siguen a la vista.
