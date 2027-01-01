@@ -564,6 +564,10 @@
     {
       "version": "20261231concepto",
       "sha256": "1525455628fe1407d58f5ef8d0044159b7ad0af5fd5a00a5a93ed4d2c81c4b03"
+    },
+    {
+      "version": "20270101cabecera",
+      "sha256": "d912c4609c6e449a3947da4c96fd29cc35abb7351e4458ce380fa402d6a892f1"
     }
   ]
 }

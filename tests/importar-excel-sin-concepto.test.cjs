@@ -67,3 +67,10 @@ test("si hay Movimiento y Concepto se conserva Movimiento", () => {
     ["10/12/2026","OTRO","ORIGINAL",-2,98]];
   assert.equal(leidas(filas)[0].movement,"ORIGINAL");
 });
+
+test("una cabecera de resumen con Concepto no desplaza las columnas del detalle", () => {
+  const filas = [["Fecha","Concepto","Importe","Saldo"], [], CABECERA,
+    ["05/01/2027","LUZ FICTICIA","RECIBO",-10,990]];
+  assert.deepEqual(leidas(filas).map(r=>[r.movement,r.details,r.amount,r.balance]),
+    [["LUZ FICTICIA","RECIBO",-10,990]]);
+});
