@@ -225,7 +225,7 @@
       const nuevo = `${esc(mayuscula(info.cuando))}<b>${esc(info.saldo)}</b>${esc(info.suelo)}`;
       if (caja.dataset.h !== nuevo) { caja.dataset.h = nuevo; caja.innerHTML = nuevo; }
       caja.style.maxWidth = movil && hayFaro && hx < xf ? `${Math.max(120, xf - fw / 2 - 20)}px` : ""; // con texto grande, en más líneas antes que encima del faro
-      const tw = caja.offsetWidth || 120, dx = hx + hw * 0.56, ix = hx - hw * 0.56 - tw;
+      const tw = caja.offsetWidth || 120, dx = hx + hw * 0.6, ix = hx - hw * 0.6 - tw;
       const derecha = dx + tw < W - 12 && (!hayFaro || hx > xf + fw * 0.4 || dx + tw < xf - fw * 0.5), izquierda = ix > 12 && (!hayFaro || hx < xf || ix > xf + fw * 0.5);
       const tx = derecha ? dx : izquierda ? ix : Math.max(14, Math.min(W - tw - 14, hx - tw / 2));
       let ty = derecha || izquierda ? hy - hh * (movil ? 0.92 : 0.76) : hy - hh * 0.95 - Math.max(62, caja.offsetHeight + 6);
