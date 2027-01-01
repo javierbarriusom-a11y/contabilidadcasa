@@ -4967,13 +4967,14 @@ async function loadRemoteStateOnce(desde = null) {
     if (!durableResumeRecord || alEmpezar.datos === normalizedStore?.inputsKey(durableResumeRecord.payload)) { durableResumida = durableResumeRecord; const guardada = await stageDurableRemoteSave(Math.max(revisionAhora, Number(durableResumeRecord?.revision || 0) + 1), appStatePayload(), durableResumeRecord?.baseHeadSnapshotId); if (caducada()) return; durableResumeRecord = guardada; }
   }
   const retirada = await pendienteYaEnLaNube(authoritative); if (caducada()) return; const detras = retirada && await readDurableRemoteSave(); if (caducada()) return; if (detras) return loadRemoteStateOnce(alEmpezar); // había otra detrás
+  const loadError = window.FinanceRecoveryGuide.unverifiedCloudError(authoritative, legacyResult.error, normalizedError, snapshotsResult.data);
   if (durableResumeRecord) {
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
+    if (loadError) cabecera.conflict = true; // Sin reenvío automático. La referencia conocida sigue disponible para la elección manual.
     if (cabecera.conflict) {
-      const conflict = Object.assign(new Error("Otra sesión publicó cambios desde la última copia local."), {
-        code: "REMOTE_WRITE_CONFLICT", retryable: false });
+      const conflict = Object.assign(new Error(loadError ? "No se pudo verificar la nube." : "Otra sesión publicó cambios desde la última copia local."), { code: "REMOTE_WRITE_CONFLICT", retryable: false });
       await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0, lastError: conflict }); if (caducada()) return;
-      updateSyncUi("Hay cambios locales pendientes y la nube contiene otra revisión. La copia local sigue activa; revisa el conflicto antes de sincronizar.", "warn");
+      updateSyncUi(loadError ? "No se pudo verificar la nube. Se conservan los cambios locales pendientes sin enviarlos." : "Hay cambios locales pendientes y la nube contiene otra revisión. La copia local sigue activa; revisa el conflicto antes de sincronizar.", "warn");
     } else {
       await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0 }); if (caducada()) return; ({ known: remoteHeadKnown, snapshotId: remoteHeadSnapshotId } = cabecera.now);
       updateSyncUi("Hay cambios locales pendientes de la sesión anterior. Elige cómo recuperarlos.", "local");
@@ -5009,7 +5010,6 @@ async function loadRemoteStateOnce(desde = null) {
     return;
   }
 
-  const loadError = legacyResult.error || normalizedError || (authoritative.cloudHead.snapshotId || snapshotsResult.data?.length ? { message: "ninguna de sus copias pasa la verificación" } : null); // hay algo en la nube: no se sustituye
   if (loadError) {
     updateSyncUi(`No se pudo cargar Supabase: ${loadError.message}`, "warn");
     return;
