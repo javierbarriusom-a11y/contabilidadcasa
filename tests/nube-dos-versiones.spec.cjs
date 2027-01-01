@@ -6,10 +6,10 @@ const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
 /** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento, un `almacen` que se escribe, o lo que la app anota al pintar (`pinta`). `sinSesion`: no se reconoce la sesión. `antesDeSesion`: una partida añadida mientras se reconoce. */
-async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null, sinSesion = false, antesDeSesion = null, sinRed = false } = {}) {
+async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null, sinSesion = false, antesDeSesion = null, sinRed = false, otraPestana = null } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
-  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed }) => {
+  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed, otraPestana }) => {
     const nube = (window.__nube = inicial);
     window.__red = !sinRed;
     const tabla = (n) => (nube.tablas[n] ||= []);
@@ -19,6 +19,11 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       let unica = false, orden = null, tramo = null;
       const ejecutar = async () => {
         if (!window.__red || nombre === falla) return { data: null, error: { message: "Failed to fetch" } };
+        if (otraPestana && nombre === "finance_state_snapshots" && unica && filtros.every((x) => x(tabla(nombre).find((f) => f.id === otraPestana.alLeer)))) { // otra pestaña deja un cambio justo mientras se lee esa copia
+          const bandeja = ensureDurableOutbox(), previo = await bandeja.get(durableOutboxId()), { fila } = otraPestana;
+          otraPestana = null;
+          await bandeja.put({ ...previo, revision: previo.revision + 1, savedAt: undefined, pestana: "otra-pestana", retoma: previo, payload: { ...previo.payload, customPlanningRows: [...previo.payload.customPlanningRows, fila] } });
+        }
         const filas = tabla(nombre);
         const cumple = (f) => filtros.every((x) => x(f));
         const copia = (v) => JSON.parse(JSON.stringify(v));
@@ -80,7 +85,7 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { queueRemoteSave(); flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); return leer(...a); } };
     }
     await setupSupabaseSync();
-  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed });
+  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed, otraPestana });
 }
 const leerNube = (page) => page.evaluate(() => window.__nube);
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
@@ -865,4 +870,39 @@ test("si de un cambio del hogar solo queda la marca, se pregunta y no se pierde"
   expect(await ids(page)).toEqual(["comun", "solo-este"]);
   expect((await leerNube(page)).escrituras).toBe(0);
   expect(await pendiente(page)).toBeTruthy();
+});
+
+// Lo contrario de lo anterior: junto a la foto automática hay algo del hogar, por pequeño que sea. Nunca se retira: se pregunta y se conserva.
+for (const [caso, cambiar, leer, queda] of [
+  ["un céntimo", () => { customPlanningRows.find((r) => r.id === "comun").plannedValue = 40.01; saveCustomPlanningRows(); }, (p) => p.customPlanningRows[0].plannedValue, 40.01],
+  ["un contrato", () => { debtContractCustomEntries.push({ id: "contrato-ficticio", name: "Contrato ficticio", balance: 10 }); }, (p) => p.debtContractCustomEntries.at(-1).id, "contrato-ficticio"],
+  ["un cierre", () => { monthClosures.push({ schemaId: "finance-month-close-v1", id: "cierre-ficticio", monthKey: "2026-11", status: "closed", closedAt: "2026-12-01T10:00:00.000Z", reason: "Ficticio", actuals: { income: {}, expense: {} } }); }, (p) => p.monthClosures.at(-1).id, "cierre-ficticio"],
+  ["una importación", () => { importBatches.push({ id: "lote-ficticio", fileName: "ficticio.csv", appliedAt: "2026-12-31T10:00:00.000Z", transactions: [] }); }, (p) => p.importBatches.at(-1).id, "lote-ficticio"],
+]) {
+  test(`junto a la foto automática, ${caso} del hogar sobrevive: se pregunta y no se pierde ni se pisa la nube`, async ({ page }) => {
+    test.setTimeout(240000);
+    const partida = await pendienteAutomatico(page);
+    await page.evaluate(`(${cambiar})(); queueRemoteSave();`);
+    await expect.poll(async () => { try { return leer((await pendiente(page)).payload); } catch { return null; } }).toBe(queda);
+    const nube = await publicarOtroEquipo(page, partida);
+    await abrir(page, nube);
+    await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+    await enviar(page);
+    expect(leer((await pendiente(page)).payload)).toBe(queda);
+    const ahora = await leerNube(page);
+    expect(vigente(ahora)).toEqual(vigente(nube));
+    expect(ahora.escrituras).toBe(0);
+  });
+}
+
+test("si otra pestaña deja un cambio mientras se comprueba la copia de partida, solo se retira lo leído: lo suyo se pregunta", async ({ page }) => {
+  test.setTimeout(240000);
+  const partida = await pendienteAutomatico(page);
+  const nube = await publicarOtroEquipo(page, partida);
+  await abrir(page, nube, { otraPestana: { alLeer: (await pendiente(page)).baseHeadSnapshotId, fila: fila("de-otra-pestana") } });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  const queda = await pendiente(page);
+  expect(queda.pestana).toBe("otra-pestana");
+  expect(queda.payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "de-otra-pestana"]);
+  expect((await leerNube(page)).escrituras).toBe(0);
 });

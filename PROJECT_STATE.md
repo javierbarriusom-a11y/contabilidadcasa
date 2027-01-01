@@ -141,8 +141,8 @@ El propietario levanta la pausa de Claude Code y restablece el reparto (Codex di
 
 - **#1003 fusionada** (`d486ff1a` → `main` `077a9da1`) con dictamen favorable de Codex y CI verde. Sin despliegue verificado al escribir esto.
 - **CI rojo de #1001: no es Excel.** `nube-dos-versiones.spec.cjs` 179, 377 y 453 dependen del día: en `main`, 5 de 12 fallos el día 1, 3 de 12 el 15 y 0 de 12 el 5. La foto de liquidez (días 1 a 3 y 15 a 17) pide guardarse sola; si la app se cierra antes de enviarla queda un pendiente sin nada del hogar y la siguiente apertura preguntaba por él. #1003 cierra 453 (escribía en una nube dañada).
-- **Corregido aquí** (`pendienteSoloAutomatico`, `nube-sin-sesion.js`): ese pendiente se retira sin preguntar solo si la vigente y su copia de partida se leen y son válidas y los datos del hogar coinciden en la copia, lo pendiente y el equipo. Si no, se pregunta como antes. Siete regresiones deterministas, cuatro de ellas sobre no perder ni pisar nada cuando hay duda o un cambio real.
-- **Validación:** `npm run verify` correcto; `nube-dos-versiones.spec.cjs` completo 48/48 en Chromium el día 1. WebKit, en el CI.
+- **Corregido aquí** (`pendienteSoloAutomatico`, `nube-sin-sesion.js`): ese pendiente se retira sin preguntar solo si la vigente y su copia de partida se leen y son válidas y los datos del hogar coinciden en la copia, lo pendiente y el equipo. Si no, se pregunta como antes. Doce regresiones deterministas, nueve de ellas sobre no perder ni pisar nada cuando hay duda o un cambio real.
+- **Validación:** `npm run verify` correcto; `nube-dos-versiones.spec.cjs` completo 53/53 en Chromium el día 1 y los 15 casos afectados con el reloj en el día 5. WebKit, en el CI.
 
 ## Cierre de sesión — 27 de diciembre de 2026 · guardado: restaurar, avisos y dos versiones
 

@@ -71,7 +71,7 @@ async function pendienteSoloAutomatico(alEmpezar, vigente) {
   if (record.payload && almacen.inputsKey(record.payload) !== suyo) return; // con solo la marca (se cerró a mitad de escribir), lo pendiente es lo del dispositivo
   const sesion = decidirContexto(), sigue = () => decidirContexto() === sesion && durableResumeRecord === record;
   const partida = record.baseHeadSnapshotId === vigente.id ? vigente
-    : (await supabaseClient.from("finance_state_snapshots").select("id, state, created_at, fingerprint").eq("id", record.baseHeadSnapshotId).maybeSingle()).data;
+    : (await supabaseClient.from("finance_state_snapshots").select("id, state, created_at, fingerprint").eq("source_key", sourceStateKey()).eq("id", record.baseHeadSnapshotId).maybeSingle()).data;
   if (!sigue() || !partida || !almacen.verifySnapshot(partida).valid || almacen.inputsKey(partida.state) !== suyo) return;
   const bandeja = ensureDurableOutbox(), id = durableOutboxId();
   if (await bandeja.remove(id, Infinity, record) === "fallo") return;
