@@ -29,7 +29,7 @@ for (const danada of [true, false]) test("pendiente local sin cabecera y nube " 
     decidirContexto: () => 1, pestanaPonerseAlDia: noop, pestanaCabeceraVista: noop,
     updateSyncUi: noop, pestana: {}, sourceStateKey: () => "demo",
     ensureRemoteSaveQueue: () => ({ snapshot: () => ({}), hydrateWhenIdle: (r) => { cola = r; } }),
-    cambiadoDuranteLaCarga: () => false, pendienteYaEnLaNube: () => false,
+    cambiadoDuranteLaCarga: () => false, pendienteYaEnLaNube: () => false, pendienteSoloAutomatico: noop,
     showStartupRecovery: (record, datos) => { recuperacion = datos; assert.equal(record, pendiente); },
   };
   vm.runInNewContext(carga, ctx);
