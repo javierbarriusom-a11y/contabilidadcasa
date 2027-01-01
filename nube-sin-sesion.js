@@ -58,3 +58,24 @@ function nubeSinSesionResuelta() {
   nubeSinSesion = null;
   try { window.localStorage.removeItem(NUBE_SIN_SESION); } catch { /* sin almacén no había nada que quitar */ }
 }
+
+/**
+ * 1/1/2027 · Lo pendiente que solo lleva lo que la app anota sola (la foto de liquidez de los días 1 a 3 y 15 a 17) no es una versión del hogar: se retira sin
+ * preguntar y se sigue como si no hubiera nada pendiente. Solo si se puede demostrar: la vigente se ha leído y es válida, la copia de la que partía también,
+ * y lo metido por el hogar es lo mismo en esa copia, en lo pendiente y en este equipo al empezar. Ante cualquier duda no toca nada y se pregunta como siempre.
+ */
+async function pendienteSoloAutomatico(alEmpezar, vigente) {
+  const record = durableResumeRecord, almacen = window.FinanceCanonicalSupabaseStore;
+  if (!vigente || !record?.baseHeadSnapshotId || record.sinDisco) return;
+  const suyo = alEmpezar.datos;
+  if (record.payload && almacen.inputsKey(record.payload) !== suyo) return; // con solo la marca (se cerró a mitad de escribir), lo pendiente es lo del dispositivo
+  const sesion = decidirContexto(), sigue = () => decidirContexto() === sesion && durableResumeRecord === record;
+  const partida = record.baseHeadSnapshotId === vigente.id ? vigente
+    : (await supabaseClient.from("finance_state_snapshots").select("id, state, created_at, fingerprint").eq("source_key", sourceStateKey()).eq("id", record.baseHeadSnapshotId).maybeSingle()).data;
+  if (!sigue() || !partida || !almacen.verifySnapshot(partida).valid || almacen.inputsKey(partida.state) !== suyo) return;
+  if (!record.payload && almacen.inputsKey(appStatePayload()) !== suyo) return; // y con solo la marca, lo del dispositivo es lo de ahora: si ha cambiado durante la carga, se pregunta
+  const bandeja = ensureDurableOutbox(), id = durableOutboxId();
+  if (await bandeja.remove(id, Infinity, record) === "fallo") return;
+  const detras = await bandeja.get(id); // otra pestaña, que sí se pregunta; lo de esta es un cambio de ahora mismo, que se guarda después de cargar
+  if (sigue()) durableResumeRecord = detras && detras.pestana !== PESTANA_ID ? detras : null;
+}
