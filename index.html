@@ -68,10 +68,10 @@
           // La escena entera (marea/escena.js) solo se usa si también llega su hoja; si no, queda el piloto de hoy.css.
           var escena = document.createElement("link");
           escena.rel = "stylesheet";
-          escena.href = "marea/escena.css?v=2";
+          escena.href = "marea/escena.css?v=3";
           escena.onload = function () {
             var guion = document.createElement("script");
-            guion.src = "marea/escena.js?v=2";
+            guion.src = "marea/escena.js?v=3";
             guion.onload = function () { document.dispatchEvent(new CustomEvent("marea:lista")); };
             document.head.appendChild(guion);
           };

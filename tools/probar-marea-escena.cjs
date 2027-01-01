@@ -20,10 +20,15 @@ async function probar(navegador, tipo, width, height) {
   // la animación del agua, así que no vale pedir movimiento reducido: solo se quita el desplazamiento suave y se espera a que pare.
   await p.addInitScript(() => document.addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "html{scroll-behavior:auto!important}" }))));
   const quieta = () => p.evaluate(() => new Promise((ok) => { let y = -1, n = 0; const mira = setInterval(() => { n = scrollY === y ? n + 1 : 0; y = scrollY; if (n > 3) { clearInterval(mira); ok(); } }, 50); }));
-  let sinEscena = false;
+  let sinEscena = false, hogarVacio = false;
+  // Un hogar recién estrenado: la misma app sin partidas, deudas ni saldos.
+  const vacio = () => { const caja = { window: {} }; require("node:vm").runInNewContext(fs.readFileSync(path.join(dist, "data.js"), "utf8"), caja); const d = caja.window.FINANCE_DATA;
+    const cero = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, typeof v === "number" ? 0 : Array.isArray(v) ? [] : v]));
+    return `window.FINANCE_DATA=${JSON.stringify({ ...d, assumptions: { ...cero(d.assumptions), extraDebts: [] }, sourcePlan: cero(d.sourcePlan), sourceBalances: cero(d.sourceBalances), derived: cero(d.derived), monthlyPlanning: { ...d.monthlyPlanning, sections: d.monthlyPlanning.sections.map((x) => ({ ...x, rows: [] })) } })}`; };
   await contexto.route("**/*", (ruta) => {
     const url = new URL(ruta.request().url()), archivo = path.resolve(dist, "." + url.pathname);
     if (url.origin !== origen || (sinEscena && url.pathname.includes("/marea/escena")) || !archivo.startsWith(dist + path.sep) || !fs.statSync(archivo, { throwIfNoEntry: false })?.isFile()) return ruta.abort();
+    if (hogarVacio && url.pathname === "/data.js") return ruta.fulfill({ contentType: "text/javascript", body: vacio() });
     return ruta.fulfill({ path: archivo });
   });
   await p.clock.setFixedTime(new Date("2026-12-28T12:00:00+01:00"));
@@ -53,8 +58,27 @@ async function probar(navegador, tipo, width, height) {
   assert.match(await dato("Reserva protegida").innerText(), /3\.120\s€ de margen/);
   assert.equal(numero(await dato("Capacidad del mes").locator("strong").innerText()), fuente.margenMes);
   for (const c of await escena.locator(".esc-dato").all()) assert.ok((await c.boundingBox()).height < 190, "tarjeta de altura normal");
-  const faltas = (await new AxeBuilder({ page: p }).include("#mareaEscena").include(width > 860 ? "#primarySidebar" : "#mareaEscena").analyze()).violations;
+  const faltas = (await new AxeBuilder({ page: p }).include("#mareaEscena").include("#primarySidebar").include(width > 860 ? "#mareaEscena" : "#barraDestinosV2").analyze()).violations;
   assert.deepEqual(faltas.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`), [], "axe");
+  // 1b. Móvil: de un vistazo, la fecha y los seis accesos, sin nada encima. Con la letra al doble la escena crece y nada se pisa.
+  if (width <= 860) {
+    const tapados = () => p.evaluate(() => [...document.querySelectorAll("#mareaEscena .esc-mover :is(input, button), #mareaEscena .esc-accesos button, #mareaEscena .esc-confirma button, #primarySidebar .brand-block > button")].filter((b) => { const c = b.getBoundingClientRect(), e = document.elementFromPoint(c.left + c.width / 2, c.top + c.height - 3); return c.bottom > innerHeight || !(e && b.contains(e)) || c.height < 44; }).map((b) => b.textContent.trim() || b.id));
+    assert.deepEqual(await tapados(), [], "controles a la vista y sin tapar");
+    await p.locator("#mareaBuscar").click(); await p.locator("dialog[open]").first().waitFor(); await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await p.locator("#anadirFabV2").click(); await p.locator("#anadirDialogo[open]").waitFor(); await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector("dialog[open]"));
+    for (const [ancho, letra] of [[320, "16px"], [600, "16px"], [820, "16px"], [width, "32px"]]) {
+      await p.setViewportSize({ width: ancho, height });
+      await p.evaluate((t) => { document.documentElement.style.fontSize = t; dispatchEvent(new Event("resize")); }, letra); await p.waitForTimeout(500);
+      assert.deepEqual(await p.evaluate(() => {
+        const caja = (q) => document.querySelector(`#mareaEscena ${q}`).getBoundingClientRect(), t = { titulo: caja("h2"), confirma: caja(".esc-confirma"), dia: caja(".esc-dia"), cifra: caja(".esc-disponible"), suelo: caja(".esc-suelo"), casa: caja(".esc-casa"), faro: caja(".esc-faro") }, n = Object.keys(t), mal = [];
+        n.forEach((a, i) => n.slice(i + 1).forEach((b) => { if (t[a].bottom > t[b].top + 1 && t[a].top < t[b].bottom - 1 && t[a].right > t[b].left + 1 && t[a].left < t[b].right - 1) mal.push(`${a} y ${b}`); }));
+        if (document.documentElement.scrollWidth > innerWidth) mal.push("desborda");
+        return mal;
+      }), [], `${ancho} px con letra de ${letra}`);
+      await foto(`letra-${letra}-${ancho}`);
+    }
+    await p.setViewportSize({ width, height }); await p.evaluate(() => { document.documentElement.style.fontSize = ""; dispatchEvent(new Event("resize")); scrollTo(0, 0); });
+  }
   // 2. Mover la fecha: cada día enseña lo que dice el motor, y el disponible no cambia.
   for (const i of [0, 5, 10, 11, 17]) {
     await control.fill(String(i));
@@ -139,14 +163,30 @@ async function probar(navegador, tipo, width, height) {
   await p.evaluate(() => { document.getElementById("home").classList.remove("hoy-v2-detalle"); setBalancePulseState({ caixa: 1100, mediolanum: 800 }, isoLocalDate(new Date())); scrollTo(0, 0); });
   await p.locator('.esc-mar[data-marea-estado="riesgo"]').waitFor();
   assert.equal(numero(await cifra.innerText()), -223); assert.match(await escena.locator("h2").innerText(), /7 de enero faltan 223\s€/);
-  await p.waitForFunction(() => document.querySelector(".esc-dia").getBoundingClientRect().bottom <= document.querySelector(".esc-disponible").getBoundingClientRect().top + 1 || document.querySelector(".esc-dia").getBoundingClientRect().left >= document.querySelector(".esc-disponible").getBoundingClientRect().right - 1);
+  await p.waitForFunction(() => { const [d, c] = [".esc-dia", ".esc-disponible"].map((q) => document.querySelector(q).getBoundingClientRect()); return d.bottom <= c.top + 1 || d.top >= c.bottom - 1 || d.left >= c.right - 1 || d.right <= c.left + 1; });
   await foto("urgente");
+  for (const i of [0, 5, 10, 17]) { // ni la casa ni el día elegido pisan la cifra, con el agua baja
+    await control.fill(String(i)); await p.waitForTimeout(700);
+    if (width <= 860) assert.deepEqual(await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), c = r(".esc-disponible strong"); return [".esc-casa", ".esc-dia", ".esc-suelo"].filter((q) => { const o = r(q); return o.top + 4 < c.bottom && o.bottom > c.top + 4 && o.left < c.right && o.right > c.left; }); }), [], `día ${i}`);
+  }
+  await foto("urgente-despues");
   await ojo.click(); await escena.getByText("no llegáis al suelo").waitFor(); assert.doesNotMatch(await escena.innerText(), IMPORTE); await ojo.click();
   // 9. Sin datos: no se inventa nada.
   await p.evaluate(() => MareaEscena.montar({ serie: [], suelo: 1500, margen: null, fechaMinimo: "", etiqueta: "Disponible para gastar", manual: false, cobro: "", cobroPasado: "", confirmado: false, cuentas: [], confirmar() {}, verDia() {} }));
   assert.equal(await cifra.innerText(), "—"); assert.equal(await control.count(), 0); await foto("sin-datos");
   // 10. Si la escena no llega, Hoy sigue con el piloto y su cifra.
   sinEscena = true; await abrir(); await p.locator("#hoyV2 .marea-costa").waitFor(); assert.equal(await escena.count(), 0); assert.ok(await p.locator("#hoyV2 .hoy-v2-figure").isVisible());
+  // 11. Hogar vacío: la escena no añade cifras ni falla (el gasto variable de 1.750 € lo pone la app, también fuera de Marea); la salud se abre y se vuelve, también con las cifras ocultas.
+  sinEscena = false; hogarVacio = true; await p.evaluate(() => localStorage.clear()); await abrir(); await escena.waitFor();
+  assert.doesNotMatch(await escena.innerText(), /NaN|undefined|Infinity|null/);
+  await foto("hogar-vacio");
+  for (const oculto of [false, true]) {
+    if (oculto) { await ojo.click(); await p.waitForFunction(() => document.documentElement.classList.contains("cifras-ocultas")); assert.doesNotMatch(await escena.innerText(), IMPORTE); assert.doesNotMatch(await escena.ariaSnapshot(), IMPORTE); assert.equal(await escena.locator(".esc-barra, .esc-curva").count(), 0); }
+    await dato("Salud financiera").click(); await p.locator('#hoyV2Tab-patrimonio[aria-selected="true"]').waitFor();
+    if (oculto) assert.doesNotMatch(await p.locator("#homeHealthScoreCard").innerText(), IMPORTE);
+    await p.locator("#hoyV2Tab-hoy").click(); await escena.waitFor();
+  }
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width, "sin desbordar");
   assert.deepEqual(errores, []);
   console.log(motor.name(), tipo, width, "OK");
   await contexto.close();

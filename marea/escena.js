@@ -70,7 +70,7 @@
         <div class="esc-disponible"><p>${esc(d.etiqueta)}</p><strong>${cifra}</strong>${d.margen === null || !d.fechaMinimo ? "" : `<p>El día más justo es el ${esc(larga(d.fechaMinimo))}, con ${esc(ver(Math.round((d.margen + d.suelo) * 100) / 100))} en cuentas.</p>`}</div>
       </div>
       ${n ? `<div class="esc-mover"><label for="mareaDia">Mover la fecha</label><input id="mareaDia" type="range" min="0" max="${n - 1}" value="${dia}">
-        <button type="button" data-marea-pausa>${pausa ? "Mover el agua" : "Parar el agua"}</button><button type="button" data-marea-ver-dia>Ver este día</button></div>` : ""}
+        <button type="button" data-marea-ver-dia>Ver este día</button><button type="button" data-marea-pausa title="${pausa ? "Mover el agua" : "Parar el agua"}">${botonPausa()}</button></div>` : ""}
       <div class="esc-accesos"><button type="button" class="es-fuerte" data-marea-va="#abrirControl">Control de cuentas</button>
         <button type="button" class="es-fuerte" data-marea-agenda>Agenda</button>
         <button type="button" data-marea-va="#hoyV2 [data-hoy-v2-expense]">+ Registrar gasto</button>
@@ -79,6 +79,9 @@
         <button type="button" class="es-detalle" data-marea-va="#hoyV2 [data-hoy-v2-detail][aria-expanded]" aria-expanded="${detalle()}">${detalle() ? "Ocultar el detalle" : "Ver todo el detalle ›"}</button></div>
       ${indicadores(d.indicadores, ocultas(), dinero)}`;
   }
+
+  /** En el móvil solo se ve el dibujo; el nombre sigue para el lector de pantalla y al dejar el puntero encima. */
+  const botonPausa = () => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="${pausa ? "M8 5v14l11-7z" : "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"}"/></svg><span>${pausa ? "Mover el agua" : "Parar el agua"}</span>`;
 
   /** Los cuatro indicadores. Sin dato se dice; con las cifras ocultas no hay ni importe ni dibujo que lo insinúe. */
   function indicadores(i, ocultas, dinero) {
@@ -111,7 +114,22 @@
     return { plano, vacio: !datos.serie.length, v: plano ? Array(n).fill(7) : datos.serie.map((p) => p.value), suelo: plano ? 0.5 : datos.suelo, c: iCobro, m: plano ? -1 : iMin, sel: dia, q: datos.manual ? 1 : 0 };
   }
 
+  /** Sin barra lateral (hasta 860 px, como en la hoja) la confirmación ocupa todo el ancho y la escena se reparte de arriba abajo. */
+  const estrecho = () => root.innerWidth <= 860;
+
+  /** Con el texto ampliado o poco ancho, el título, la casa y la cifra no caben en la altura de siempre: la escena crece y nada se pisa. */
+  function crece(el) {
+    const primero = datos.serie[0]?.value, bajo = estrecho() && !ocultas() && primero !== undefined && primero < 5 * datos.suelo;
+    el.toggleAttribute("data-marea-bajo", bajo); // móvil con poca agua: la casa queda donde va la cifra, y la cifra sube al cielo
+    const arriba = el.querySelector(".esc-arriba"), disp = el.querySelector(".esc-disponible"), texto = el.querySelector(".esc-dia");
+    const cae = arriba.offsetTop + arriba.offsetHeight;
+    if (bajo) disp.style.cssText = `top:${cae + 8}px;bottom:auto`; else if (disp.style.top) { disp.style.cssText = ""; el.sube = 0; }
+    const ocupa = cae + texto.offsetHeight + 126 + disp.offsetHeight + (bajo ? 130 : Number.parseFloat(root.getComputedStyle(disp).bottom) || 0);
+    if (el.minimo !== ocupa) { el.minimo = ocupa; el.style.minHeight = `${Math.ceil(ocupa)}px`; }
+  }
+
   function pinta(el, dt, quieto) {
+    crece(el);
     const W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
     const o = objetivo(), n = o.v.length, movil = W < 560, [L, R] = movil ? [62, 34] : [128, 104];
@@ -122,14 +140,17 @@
     s.p += (o.sel - s.p) * rb; s.q += (o.q - s.q) * ra;
     const { t, q } = s, mx = Math.max(...s.v, o.suelo), mn = Math.min(...s.v, 0);
     // Lo más alto deja sitio al título y a la casa; lo más bajo, aunque haya números rojos, se ve entero.
-    const k = (H * (movil ? 0.5 : 0.56)) / Math.max(1, mx - mn), base = H - Math.max(8, 38 - (o.suelo - mn) * k);
+    // En el móvil manda el sitio: el agua de hoy queda bajo la confirmación, el día elegido y la casa; la del cobro, bajo el faro. También con texto grande.
+    const cabecera = el.querySelector(".esc-arriba"), bajo = el.hasAttribute("data-marea-bajo"), cae = cabecera.offsetTop + cabecera.offsetHeight + (bajo ? el.querySelector(".esc-disponible").offsetHeight + 12 : 0), cabe = (px, valor) => Math.max(60, H - 38 - cae - px) / Math.max(1, valor - mn);
+    const ez = movil ? 1 : estrecho() ? 0.62 : Math.max(0.62, Math.min(1, H / 700)), casaAlta = (movil ? 92 : 178 * ez) * 0.83, faroAlto = (movil ? 58 : 104 * ez) * 1.577;
+    const k = estrecho() ? Math.min(cabe((movil ? el.querySelector(".esc-dia").offsetHeight : 0) + casaAlta + 4, s.v[0]), cabe(faroAlto, mx)) : (H * 0.56) / Math.max(1, mx - mn), base = H - Math.max(8, 38 - (o.suelo - mn) * k);
     const nivel = (valor) => base - (valor - mn) * k, X = (i) => L + ((W - L - R) * i) / Math.max(1, n - 1);
     const en = (d) => { if (d <= 0) return s.v[0]; if (d >= n - 1) return s.v[n - 1]; const i = Math.floor(d); let f = d - i; if (Math.abs(s.v[i + 1] - s.v[i]) > 600) f = f * f * (3 - 2 * f); return s.v[i] + (s.v[i + 1] - s.v[i]) * f; };
     const amplitud = (movil ? 1.9 : 2.6) + (1 - q) * (movil ? 1.6 : 2.6);
     const Y = (x) => nivel(en(((x - L) / (W - L - R)) * (n - 1))), Z = (x, f) => Y(x) + amplitud * (Math.sin(x * 0.021 + t * 1.1 + f) + 0.6 * Math.sin(x * 0.047 - t * 1.6 + f * 2));
     const lienzos = el.querySelectorAll("canvas");
     const limpio = (cv) => { const e = Math.min(1.75, root.devicePixelRatio || 1), w = Math.round(W * e), h = Math.round(H * e); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext("2d"); g.setTransform(e, 0, 0, e, 0, 0); g.clearRect(0, 0, W, H); return g; };
-    const g = limpio(lienzos[0]), ez = movil ? 1 : Math.max(0.62, Math.min(1, H / 700));
+    const g = limpio(lienzos[0]);
     // Faro: solo si hay un cobro previsto en la curva.
     const faro = el.querySelector(".esc-faro"), pieFaro = el.querySelector(".es-faro"), fw = movil ? 58 : 104 * ez, fh = fw * 1.577, hayFaro = o.c >= 0;
     const xf = hayFaro ? Math.min(W - fw * 0.6, X(o.c) + (movil ? 16 : 34)) : 0, yf = hayFaro ? Y(Math.min(W - R, X(o.c) + 40)) : 0;
@@ -178,12 +199,12 @@
       if (o.m >= 0) { // el día más justo, medido hasta el suelo
         const xm = X(o.m), ym = Y(xm), baja = ym > ys, riesgo = el.dataset.mareaEstado === "riesgo";
         g.strokeStyle = g.fillStyle = riesgo ? "#FFB29C" : "#fff";
-        if (movil || Math.abs(ys - ym) < 24) { g.beginPath(); g.arc(xm, ym, riesgo ? 6 : 4.5, 0, 6.3); g.fill(); }
+        if (estrecho() || Math.abs(ys - ym) < 24) { g.beginPath(); g.arc(xm, ym, riesgo ? 6 : 4.5, 0, 6.3); g.fill(); }
         else { const a = baja ? ys + 3 : ym + 7, b = baja ? ym - 7 : ys - 3; g.lineWidth = riesgo ? 2.5 : 1.5; g.beginPath(); g.moveTo(xm, a); g.lineTo(xm, b); g.moveTo(xm - 7, a); g.lineTo(xm + 7, a); g.moveTo(xm - 7, b); g.lineTo(xm + 7, b); g.stroke(); }
       }
     }
     // Casa, con su nombre y el saldo de su día
-    const casa = el.querySelector(".esc-casa"), pie = el.querySelector(".es-casa"), hx = o.vacio ? W * 0.68 : X(s.p), hw = movil ? 92 : 178 * ez, hh = hw * 0.83;
+    const casa = el.querySelector(".esc-casa"), pie = el.querySelector(".es-casa"), hx = o.vacio ? W * (movil ? 0.5 : 0.68) : X(s.p), hw = movil ? 92 : 178 * ez, hh = hw * 0.83;
     const hy = o.vacio ? ys + 4 : (Z(hx - hw * 0.3, 0) + Z(hx, 0) + Z(hx + hw * 0.3, 0)) / 3;
     const giro = o.vacio ? -0.05 : Math.max(-0.2, Math.min(0.2, Math.atan2(Z(hx + hw * 0.36, 0) - Z(hx - hw * 0.36, 0), hw * 0.72) * 0.55));
     casa.style.cssText = `width:${hw}px;transform:translate(${(hx - hw / 2).toFixed(1)}px,${(hy - hh * 0.9).toFixed(1)}px) rotate(${giro.toFixed(4)}rad)`;
@@ -192,24 +213,36 @@
     pie.style.transform = `translate(${cx.toFixed(1)}px,${debajo.toFixed(1)}px)`;
     pie.style.opacity = choca || debajo + 18 > H - 30 ? 0 : 1;
     pieFaro.style.transform = `translate(${Math.min(W - pieFaro.offsetWidth - 8, xf - pieFaro.offsetWidth / 2).toFixed(1)}px,${(yf + (movil ? 8 : 12)).toFixed(1)}px)`;
-    pieFaro.style.opacity = !hayFaro || Math.abs(hx - xf) < (wc + pieFaro.offsetWidth) / 2 + 6 ? 0 : 1;
-    el.querySelector(".esc-suelo").style.top = `${ys - 24}px`;
+    const fx = Math.min(W - pieFaro.offsetWidth - 8, xf - pieFaro.offsetWidth / 2), fy = yf + (movil ? 8 : 12);
+    const tapaFaro = fx < disp.offsetLeft + disp.offsetWidth && fy + pieFaro.offsetHeight > disp.offsetTop + 2;
+    pieFaro.style.opacity = !hayFaro || tapaFaro || Math.abs(hx - xf) < (wc + pieFaro.offsetWidth) / 2 + 6 ? 0 : 1;
+    const rotulo = el.querySelector(".esc-suelo");
+    rotulo.style.top = `${ys - rotulo.offsetHeight - 3}px`;
+    const sube = estrecho() && !bajo ? Math.ceil(H - ys + rotulo.offsetHeight + 4) : 0; // con la escena alta el suelo sube: la cifra, también
+    if (!bajo && el.sube !== sube) { el.sube = sube; disp.style.bottom = sube > 72 ? `${sube}px` : ""; }
     const caja = el.querySelector(".esc-dia"), info = textoDia();
     if (info) {
       const nuevo = `${esc(mayuscula(info.cuando))}<b>${esc(info.saldo)}</b>${esc(info.suelo)}`;
       if (caja.dataset.h !== nuevo) { caja.dataset.h = nuevo; caja.innerHTML = nuevo; }
+      caja.style.maxWidth = movil && hayFaro && hx < xf ? `${Math.max(120, xf - fw / 2 - 20)}px` : ""; // con texto grande, en más líneas antes que encima del faro
       const tw = caja.offsetWidth || 120, dx = hx + hw * 0.56, ix = hx - hw * 0.56 - tw;
       const derecha = dx + tw < W - 12 && (!hayFaro || hx > xf + fw * 0.4 || dx + tw < xf - fw * 0.5), izquierda = ix > 12 && (!hayFaro || hx < xf || ix > xf + fw * 0.5);
       const tx = derecha ? dx : izquierda ? ix : Math.max(14, Math.min(W - tw - 14, hx - tw / 2));
-      let ty = derecha || izquierda ? hy - hh * (movil ? 0.92 : 0.76) : hy - hh * 0.95 - 62;
-      const arriba = el.querySelector(".esc-arriba h2");
-      ty = Math.max(ty, arriba.offsetTop + el.querySelector(".esc-arriba").offsetTop + arriba.offsetHeight + 6);
+      let ty = derecha || izquierda ? hy - hh * (movil ? 0.92 : 0.76) : hy - hh * 0.95 - Math.max(62, caja.offsetHeight + 6);
+      const titulo = cabecera.querySelector("h2");
+      ty = Math.max(ty, (estrecho() ? cae : cabecera.offsetTop + titulo.offsetTop + titulo.offsetHeight) + 6); // en el móvil, la confirmación ocupa todo el ancho
       // Con números rojos la casa baja hasta la cifra principal: el día elegido se queda encima, sin pisarla.
-      if (tx < disp.offsetLeft + disp.offsetWidth) ty = Math.min(ty, disp.offsetTop - caja.offsetHeight - 2);
+      if (!bajo && tx < disp.offsetLeft + disp.offsetWidth) ty = Math.min(ty, disp.offsetTop - caja.offsetHeight - 2);
+      if (tx < fx + pieFaro.offsetWidth + 10 && tx + tw > fx - 10 && ty < fy + pieFaro.offsetHeight && ty + caja.offsetHeight > fy) pieFaro.style.opacity = 0; // manda el día elegido
       caja.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`;
       caja.style.textAlign = derecha ? "left" : izquierda ? "right" : "center";
     }
-    el.querySelectorAll(".esc-fecha").forEach((f) => { f.style.left = `${L + (W - L - R) * f.dataset.f}px`; });
+    let hasta = 0;
+    el.querySelectorAll(".esc-fecha").forEach((f) => { // con texto grande, la que no cabe no se pinta encima de la anterior
+      const x = L + (W - L - R) * f.dataset.f, mitad = f.offsetWidth / 2;
+      f.style.left = `${x}px`; f.style.visibility = mitad && (x - mitad < hasta || x + mitad > W) ? "hidden" : "";
+      if (mitad && !f.style.visibility) hasta = x + mitad + 4;
+    });
     if (!o.vacio) { // el agua que tapa el casco
       const f = limpio(lienzos[1]), frente = f.createLinearGradient(0, hy - 6, 0, hy + 46), x1 = hx - hw * 0.62, x2 = hx + hw * 0.62;
       frente.addColorStop(0, `rgba(63,147,196,${(0.62 * Math.max(0, 1 - Math.abs(giro) * 7)).toFixed(3)})`); frente.addColorStop(1, "rgba(42,116,171,0)");
@@ -279,7 +312,7 @@
       if (!boton) return;
       pausa = !pausa;
       try { if (pausa) root.localStorage.setItem(PAUSA, "1"); else root.localStorage.removeItem(PAUSA); } catch { /* dura lo que la pestaña */ }
-      boton.textContent = pausa ? "Mover el agua" : "Parar el agua";
+      boton.innerHTML = botonPausa(); boton.title = boton.textContent;
       el.firma = html().replace(/value="\d+"/, "");
       if (quieta()) repinta(); else { ultimo = root.performance.now(); arranca(); }
     });
@@ -325,6 +358,12 @@
     barra.addEventListener("keydown", (e) => { if (e.key === "Escape" && raiz.hasAttribute("data-marea-menu")) abre(false, true); });
     doc.addEventListener("click", (e) => { if (raiz.hasAttribute("data-marea-menu") && (!barra.contains(e.target) || e.target.closest("a[href^='#']"))) abre(false); });
     barra.append(boton);
+    // En el móvil el buscador estaba dentro del menú: aquí, a un toque, como en la maqueta. Abre el lanzador de siempre.
+    const buscar = doc.createElement("button");
+    Object.assign(buscar, { type: "button", id: "mareaBuscar", title: "Buscar o hacer", innerHTML: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM16 16l4.5 4.5"/></svg>' });
+    buscar.setAttribute("aria-label", "Buscar o hacer");
+    buscar.dataset.e17Open = "launcher";
+    doc.getElementById("ocultarCifrasToggle")?.before(buscar);
   }
 
   const api = { montar, serieDe, aviso, indicadores };
