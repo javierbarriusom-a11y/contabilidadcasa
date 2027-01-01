@@ -256,6 +256,9 @@ globalThis.document?.addEventListener?.("ocultar-cifras:cambio", (event) => {
   hoyV2Render(hoyV2UltimoModelo);
 });
 
+// Marea llega aparte y puede hacerlo después del primer pintado.
+globalThis.document?.addEventListener?.("marea:lista", () => { if (hoyV2UltimoModelo && hoyV2Active()) hoyV2Render(hoyV2UltimoModelo); });
+
 let hoyV2FichaAbierta = false;
 globalThis.document?.addEventListener?.("toggle", (event) => {
   if (event.target?.matches?.("[data-hoy-v2-ficha]")) hoyV2FichaAbierta = event.target.open;
@@ -293,6 +296,7 @@ function hoyV2AbrirDesglose(destino, fecha = "") {
 }
 
 function hoyV2Costa({ hastaCobro, margin, manual, asOf, payday, cobroPasado }) {
+  if (globalThis.MareaEscena) return ""; // la escena entera la sustituye
   const marea = globalThis.document?.documentElement?.dataset?.marea === "hoy" &&
     Number.isFinite(margin.today.total) && !globalThis.FinanceOcultarCifras?.activo?.();
   if (!marea) return "";
@@ -325,6 +329,38 @@ function hoyV2ImporteCosta(valor, manual) {
   return (manual ? "" : "≈ ") + money(valor, !Number.isInteger(valor));
 }
 
+/** Marea: lo que necesita la escena (marea/escena.js), con las mismas cifras de esta tarjeta. Sin ella, null y queda hoyV2Costa. */
+let hoyV2Escena = null;
+function hoyV2EscenaDatos({ margin, hastaCobro, etiqueta, asOf, hoy, payday, cobroPasado, balances }) {
+  if (!globalThis.MareaEscena) return null;
+  const manual = state?.balanceMode === "manual";
+  const con = margin?.status === "ok", saldo = con ? margin.today.total : NaN, cobro = payday?.nextIncomeDate || "";
+  const cuentas = [["CaixaBank", balances?.caixa], ["Mediolanum", balances?.mediolanum]];
+  return {
+    serie: globalThis.MareaEscena.serieDe(canonicalDailyEngineRuns?.active?.rows || [], { asOf, hoy, saldo, cobro }),
+    suelo: con ? margin.today.floor : 0, margen: hastaCobro ? hastaCobro.value : null, fechaMinimo: hastaCobro?.date || "", etiqueta, manual, cobro, cobroPasado,
+    confirmado: manual && asOf === hoy, cuentas: con && cuentas.every(([, valor]) => Number.isFinite(valor)) ? cuentas.map(([nombre, valor]) => ({ nombre, saldo: valor })) : [],
+    confirmar: () => hoyV2ConfirmarSaldos({ caixa: balances.caixa, mediolanum: balances.mediolanum }), verDia: (fecha) => hoyV2AbrirDesglose("prevision", fecha),
+  };
+}
+
+/** «Sí, coinciden»: los saldos que se ven pasan a declarados con fecha de hoy, por el mismo camino que Registrar. Se puede deshacer, también el modo. */
+function hoyV2ConfirmarSaldos(vistos) {
+  const antes = { saldos: accountBalancesFromState(), fecha: state.balanceDate, modo: state.balanceMode };
+  // render() relee el modo de estos campos: sin ponerlos antes, volvería a «automático» y no quedaría confirmado.
+  const ponerModo = (modo) => ["balanceMode", "registrarBalanceMode", "visualBalanceMode"].forEach((id) => { if (qs(id)) qs(id).value = modo; });
+  ponerModo("manual");
+  setBalancePulseState(vistos, isoLocalDate(new Date()));
+  showUndoToast("Saldos confirmados con fecha de hoy.", () => {
+    setBalancePulseState({ caixa: antes.saldos.caixa, mediolanum: antes.saldos.mediolanum }, antes.fecha);
+    if (antes.modo === "manual") return;
+    state.balanceMode = antes.modo;
+    ponerModo(antes.modo);
+    applyBalanceModeChange();
+    render();
+  }, 8000);
+}
+
 function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoLocalDate(new Date()), dataAge, coverage }) {
   // Al pintar Hoy con la previsión oculta (se volvió de ella), el día que fijó la ficha se suelta: otra entrada a Previsión no lo hereda.
   if (globalThis.document?.getElementById?.("plan")?.hidden === true) hoyV2SoltarDiaFicha();
@@ -350,6 +386,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
   // Codex en #881 (20/12): «Disponible hasta cobrar» solo cuando la cifra es la de hasta cobrar (hastaCobro, Tabler). Con la cifra anterior
   // (spendable: la menor entre hoy y el cierre) y un cobro futuro, «Disponible para gastar»; el aviso de cobro pasado se mantiene.
   const kicker = hastaCobro ? "Disponible hasta cobrar" : cobroPasado ? `Disponible con los saldos del ${hoyV2ShortDay(asOf)}` : "Disponible para gastar";
+  hoyV2Escena = hoyV2EscenaDatos({ margin, hastaCobro, etiqueta: kicker, asOf, hoy, payday, cobroPasado, balances });
   if (margin?.status !== "ok") {
     const reason = margin?.missing?.length ? `Falta el ${margin.missing.join(" y el ")}.` : "No se puede calcular todavía.";
     return `<article class="hoy-v2-card hoy-v2-hero">
@@ -1047,12 +1084,14 @@ function hoyV2Render(model) {
   const area = hoyV2AreaActual();
   hoyV2Indicadores = hoyV2IndicadoresDe(model, hoy);
   globalThis.attachPermitir?.(document); // UND-08
+  hoyV2Escena = null;
   root.innerHTML = `${hoyV2Header(hoy, model.dataAge)}
     ${hoyV2AreasHtml(area, hoyV2Indicadores)}
     <div class="hoy-v2-panel" id="hoyV2Panel" role="tabpanel" aria-labelledby="hoyV2Tab-${area}">
       ${hoyV2AreaPanel(area, model, hoy, asOf, coverage)}
     </div>`;
   hoyV2AplicarArea(area);
+  globalThis.MareaEscena?.montar(hoyV2Escena);
   if (detailOpen) {
     root.querySelectorAll("[data-hoy-v2-detail][aria-expanded]").forEach((button) => {
       button.setAttribute("aria-expanded", "true");

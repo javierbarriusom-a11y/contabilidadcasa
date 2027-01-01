@@ -421,7 +421,7 @@ self.addEventListener("activate", (event) => {
 });
 
 // Solo al elegir Marea. La página no puede indicar qué URL se guarda.
-const MAREA_HOY = ["./marea/hoy.css", "./marea/casa.webp", "./marea/faro.webp"]
+const MAREA_HOY = ["./marea/hoy.css", "./marea/casa.webp", "./marea/faro.webp", "./marea/escena.css", "./marea/escena.js", "./marea/titulos.woff2", "./marea/texto.woff2"]
   .map(path => new URL(path, self.registration.scope).href);
 
 async function prepararMarea() {
@@ -432,8 +432,8 @@ async function prepararMarea() {
     await Promise.all(MAREA_HOY.map(async (url, i) => {
       if (presentes[i]) return;
       const response = await fetch(new Request(url, { cache: "reload", mode: "same-origin", redirect: "error" }));
-      const tipo = url.endsWith(".css") ? "text/css" : "image/webp";
-      if (response.status !== 200 || response.headers.get("content-type")?.split(";")[0] !== tipo) return;
+      const tipos = url.endsWith(".css") ? ["text/css"] : url.endsWith(".js") ? ["application/javascript", "text/javascript"] : url.endsWith(".woff2") ? ["font/woff2"] : ["image/webp"];
+      if (response.status !== 200 || !tipos.includes(response.headers.get("content-type")?.split(";")[0])) return;
       await cache.put(url, response);
     }));
   }

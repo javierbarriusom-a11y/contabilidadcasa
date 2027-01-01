@@ -1,0 +1,305 @@
+/**
+ * Marea · la escena de Hoy (casa, faro, mar y fecha) de las maquetas aprobadas, con la previsión diaria de la app.
+ *
+ * Solo se carga con ?variante=marea. No calcula nada: recibe de views/hoy-v2.js los días del motor, el mínimo y el disponible ya calculados.
+ * Si este fichero o su hoja no llegan, Hoy sigue como estaba (hoyV2Costa).
+ * Con las cifras ocultas el agua es plana y el aviso va sin importe: ni la curva ni el nivel dejan deducir el saldo.
+ */
+(function exponerMarea(root) {
+  "use strict";
+  const doc = root.document;
+  const PAUSA = "marea-pausa";
+  const reducido = root.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const fecha = (iso, opciones) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-ES", opciones);
+  const corta = (iso) => fecha(iso, { day: "numeric", month: "short" }).replace(".", "");
+  const larga = (iso) => fecha(iso, { day: "numeric", month: "long" });
+  const conDia = (iso) => fecha(iso, { weekday: "long", day: "numeric", month: "short" }).replace(",", "").replace(".", "");
+  const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const leerPausa = () => { try { return root.localStorage.getItem(PAUSA) === "1"; } catch { return false; } };
+
+  let datos = null, dia = 0, pausa = leerPausa(), anim = null, ultimo = 0, bucle = 0, arrastra = false;
+
+  /** El estado y la frase del aviso, a partir del margen en céntimos. Sin importes si las cifras están ocultas. */
+  function aviso(d, ocultas, dinero) {
+    if (!d.serie.length || d.margen === null) return { estado: "pendiente", texto: d.cobroPasado ? "Actualiza los saldos para ver el margen hasta cobrar" : "Faltan datos para ver el margen hasta cobrar" };
+    const c = Math.round(d.margen * 100), si = d.manual ? "" : "Si los saldos son correctos, ";
+    const frase = (t) => (si ? si + t.charAt(0).toLowerCase() + t.slice(1) : t);
+    if (c < 0) return { estado: "riesgo", texto: frase(ocultas ? `El ${larga(d.fechaMinimo)} no llegáis al suelo` : `El ${larga(d.fechaMinimo)} faltan ${dinero(-c / 100)} para el suelo`) };
+    if (c < 70000) return { estado: "justo", texto: frase("Llegáis justos al cobro") };
+    return { estado: "margen", texto: frase("Llegáis al cobro con margen") };
+  }
+
+  /** Los días que se pintan: desde hoy hasta pasado el cobro (18 como mínimo, 45 como máximo), al saldo de hoy. */
+  function serieDe(rows, { asOf, hoy, saldo, cobro }) {
+    const a = rows.findIndex((r) => r.date === asOf), h = rows.findIndex((r) => r.date === hoy);
+    if (a < 0 || h < a || !Number.isFinite(saldo) || !Number.isFinite(rows[a].openingTotal)) return [];
+    const ajuste = saldo - rows[a].openingTotal, c = cobro ? rows.findIndex((r) => r.date === cobro) : -1;
+    return rows.slice(h, h + Math.min(45, Math.max(18, c - h + 7)))
+      .map((r, i) => ({ date: r.date, value: Math.round(((i ? r.total : r.openingTotal) + ajuste) * 100) / 100 }));
+  }
+
+  const detalle = () => Boolean(doc.getElementById("home")?.classList.contains("hoy-v2-detalle"));
+  const ocultas = () => Boolean(root.FinanceOcultarCifras?.activo?.());
+  const dinero = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("es-ES", { useGrouping: "always", minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })} €`;
+  const ver = (v) => (ocultas() ? "••• €" : dinero(v));
+
+  function textoDia() {
+    const p = datos.serie[dia];
+    if (!p) return null;
+    const sobre = Math.round((p.value - datos.suelo) * 100) / 100;
+    return { cuando: (dia ? "" : "Hoy, ") + conDia(p.date), saldo: ver(p.value), suelo: ocultas() ? "" : `${dinero(Math.abs(sobre))} ${sobre < 0 ? "bajo" : "sobre"} el suelo` };
+  }
+
+  function html() {
+    const d = datos, n = d.serie.length, a = aviso(d, ocultas(), dinero), iCobro = d.serie.findIndex((p) => p.date === d.cobro);
+    const marcas = [...new Set([0, 4, 7, iCobro, 14, n <= 20 ? n - 1 : 21, 28, 35, 42])].filter((i) => i >= 0 && i < n && (i === iCobro || iCobro < 0 || Math.abs(i - iCobro) > (n > 20 ? 3 : 1)) && (n <= 20 || i !== 4));
+    const cifra = d.margen === null ? "—" : `${d.manual ? "" : "<i>≈</i>"}${esc(ver(d.margen))}`;
+    const cuentas = d.cuentas.map((c) => `${esc(c.nombre)} ${esc(ver(c.saldo))}`).join(", ");
+    const confirmar = d.confirmado ? `<p class="esc-confirma es-hecho">Saldos confirmados hoy</p>`
+      : d.cuentas.length ? `<div class="esc-confirma" role="group" aria-label="Confirmar saldos"><p><b>¿Coinciden con el banco?</b><span>${cuentas}</span></p>
+        <button type="button" data-home-nav="update-hub">No</button><button type="button" class="es-si" data-marea-coinciden>Sí, coinciden</button></div>`
+        : `<div class="esc-confirma"><p><b>Faltan los saldos</b></p><button type="button" class="es-si" data-home-nav="update-hub">Poner los saldos</button></div>`;
+    return `<div class="esc-mar" data-marea-estado="${a.estado}" ${n ? "data-marea-arrastre" : ""}>
+        <img class="esc-faro" src="marea/faro.webp" alt=""><canvas aria-hidden="true"></canvas><img class="esc-casa" src="marea/casa.webp" alt=""><canvas aria-hidden="true"></canvas>
+        <span class="esc-pie es-faro" aria-hidden="true">Próximo cobro</span><span class="esc-pie es-casa" aria-hidden="true">Vuestro saldo</span>
+        <span class="esc-suelo">Suelo: ${esc(ver(d.suelo))}</span>
+        ${marcas.map((i) => `<span class="esc-fecha${i === 0 || i === iCobro || (n <= 20 ? i === n - 1 : i === 21 || i === 42) ? "" : " es-extra"}" data-f="${i / Math.max(1, n - 1)}" aria-hidden="true">${esc(corta(d.serie[i].date))}${i === iCobro ? ", cobro" : ""}</span>`).join("")}
+        <p class="esc-dia" aria-hidden="true"></p>
+        <div class="esc-arriba"><h2>${esc(a.texto)}</h2>${confirmar}</div>
+        <div class="esc-disponible"><p>${esc(d.etiqueta)}</p><strong>${cifra}</strong>${d.margen === null || !d.fechaMinimo ? "" : `<p>El día más justo es el ${esc(larga(d.fechaMinimo))}, con ${esc(ver(Math.round((d.margen + d.suelo) * 100) / 100))} en cuentas.</p>`}</div>
+      </div>
+      ${n ? `<div class="esc-mover"><label for="mareaDia">Mover la fecha</label><input id="mareaDia" type="range" min="0" max="${n - 1}" value="${dia}">
+        <button type="button" data-marea-pausa>${pausa ? "Mover el agua" : "Parar el agua"}</button><button type="button" data-marea-ver-dia>Ver este día</button></div>` : ""}
+      <div class="esc-accesos"><button type="button" class="es-fuerte" data-marea-va="#abrirControl">Control de cuentas</button>
+        <button type="button" class="es-fuerte" data-marea-agenda>Agenda</button>
+        <button type="button" data-marea-va="#hoyV2 [data-hoy-v2-expense]">+ Registrar gasto</button>
+        <button type="button" data-home-nav="datos-importar">Importar</button>
+        <button type="button" data-marea-va="#hoyV2 [data-permitir-abrir]">Simular</button>
+        <button type="button" class="es-detalle" data-marea-va="#hoyV2 [data-hoy-v2-detail][aria-expanded]" aria-expanded="${detalle()}">${detalle() ? "Ocultar el detalle" : "Ver todo el detalle ›"}</button></div>`;
+  }
+
+  /** Lo que pinta el mar en este instante. Con las cifras ocultas o sin datos, siempre el mismo nivel. */
+  function objetivo() {
+    const plano = ocultas() || !datos.serie.length, n = datos.serie.length || 18;
+    const iCobro = datos.serie.findIndex((p) => p.date === datos.cobro), iMin = datos.serie.findIndex((p) => p.date === datos.fechaMinimo);
+    return { plano, vacio: !datos.serie.length, v: plano ? Array(n).fill(7) : datos.serie.map((p) => p.value), suelo: plano ? 0.5 : datos.suelo, c: iCobro, m: plano ? -1 : iMin, sel: dia, q: datos.manual ? 1 : 0 };
+  }
+
+  function pinta(el, dt, quieto) {
+    const W = el.clientWidth, H = el.clientHeight;
+    if (!W || !H) return;
+    const o = objetivo(), n = o.v.length, movil = W < 560, [L, R] = movil ? [62, 34] : [128, 104];
+    if (!anim || anim.v.length !== n || anim.plano !== o.plano) anim = { v: o.v.slice(), p: o.sel, q: o.q, t: anim?.t || 0, plano: o.plano };
+    const s = anim, ra = quieto ? 1 : Math.min(1, dt * 5), rb = quieto ? 1 : Math.min(1, dt * 9);
+    s.t += quieto ? 0 : dt;
+    for (let i = 0; i < n; i += 1) s.v[i] += (o.v[i] - s.v[i]) * ra;
+    s.p += (o.sel - s.p) * rb; s.q += (o.q - s.q) * ra;
+    const { t, q } = s, mx = Math.max(...s.v, o.suelo), mn = Math.min(...s.v, 0);
+    // Lo más alto deja sitio al título y a la casa; lo más bajo, aunque haya números rojos, se ve entero.
+    const k = (H * (movil ? 0.5 : 0.56)) / Math.max(1, mx - mn), base = H - Math.max(8, 38 - (o.suelo - mn) * k);
+    const nivel = (valor) => base - (valor - mn) * k, X = (i) => L + ((W - L - R) * i) / Math.max(1, n - 1);
+    const en = (d) => { if (d <= 0) return s.v[0]; if (d >= n - 1) return s.v[n - 1]; const i = Math.floor(d); let f = d - i; if (Math.abs(s.v[i + 1] - s.v[i]) > 600) f = f * f * (3 - 2 * f); return s.v[i] + (s.v[i + 1] - s.v[i]) * f; };
+    const amplitud = (movil ? 1.9 : 2.6) + (1 - q) * (movil ? 1.6 : 2.6);
+    const Y = (x) => nivel(en(((x - L) / (W - L - R)) * (n - 1))), Z = (x, f) => Y(x) + amplitud * (Math.sin(x * 0.021 + t * 1.1 + f) + 0.6 * Math.sin(x * 0.047 - t * 1.6 + f * 2));
+    const lienzos = el.querySelectorAll("canvas");
+    const limpio = (cv) => { const e = Math.min(1.75, root.devicePixelRatio || 1), w = Math.round(W * e), h = Math.round(H * e); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext("2d"); g.setTransform(e, 0, 0, e, 0, 0); g.clearRect(0, 0, W, H); return g; };
+    const g = limpio(lienzos[0]), ez = movil ? 1 : Math.max(0.62, Math.min(1, H / 700));
+    // Faro: solo si hay un cobro previsto en la curva.
+    const faro = el.querySelector(".esc-faro"), pieFaro = el.querySelector(".es-faro"), fw = movil ? 58 : 104 * ez, fh = fw * 1.577, hayFaro = o.c >= 0;
+    const xf = hayFaro ? Math.min(W - fw * 0.6, X(o.c) + (movil ? 16 : 34)) : 0, yf = hayFaro ? Y(Math.min(W - R, X(o.c) + 40)) : 0;
+    faro.style.cssText = hayFaro ? `width:${fw}px;transform:translate(${xf - fw / 2}px,${yf - fh * 0.93}px)` : "visibility:hidden";
+    if (hayFaro) {
+      const lx = xf + fw * 0.06, ly = yf - fh * 0.76, r = fw * 2.3, halo = g.createRadialGradient(lx, ly, 2, lx, ly, r);
+      halo.addColorStop(0, "rgba(255,214,130,.55)"); halo.addColorStop(0.25, "rgba(255,199,96,.18)"); halo.addColorStop(1, "rgba(255,199,96,0)");
+      g.fillStyle = halo; g.fillRect(lx - r, ly - r, r * 2, r * 2);
+      const an = Math.PI + Math.sin(t * 0.32) * 0.16 + 0.02, Q = W * 0.62, haz = g.createLinearGradient(lx, ly, lx + Math.cos(an) * Q, ly + Math.sin(an) * Q);
+      haz.addColorStop(0, "rgba(255,222,150,.34)"); haz.addColorStop(0.5, "rgba(255,222,150,.08)"); haz.addColorStop(1, "rgba(255,222,150,0)");
+      g.fillStyle = haz; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + Math.cos(an - 0.055) * Q, ly + Math.sin(an - 0.055) * Q); g.lineTo(lx + Math.cos(an + 0.055) * Q, ly + Math.sin(an + 0.055) * Q); g.fill();
+    }
+    const paso = movil ? 5 : 8, ys = nivel(o.suelo), tope = nivel(mx) - 12;
+    const contorno = (f, dy) => { g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + paso; x += paso) g.lineTo(x, Z(x, f) + dy); g.lineTo(W + paso, H); g.closePath(); };
+    if (!o.vacio) {
+      g.fillStyle = "rgba(96,170,214,.3)"; contorno(2.1, movil ? -5 : -9); g.fill();
+      g.fillStyle = "rgba(70,146,196,.55)"; contorno(4.4, movil ? -2 : -4); g.fill();
+      const agua = g.createLinearGradient(0, tope, 0, H);
+      agua.addColorStop(0, "#3F93C4"); agua.addColorStop(0.16, "#2A74AB"); agua.addColorStop(0.5, "#1D4C80"); agua.addColorStop(1, "#122447");
+      g.fillStyle = agua; contorno(0, 0); g.fill();
+    }
+    g.save();
+    if (!o.vacio) {
+      contorno(0, 0); g.clip();
+      for (let i = 0; i < 6; i += 1) {
+        const x0 = W * (0.06 + i * 0.18) + Math.sin(t * 0.2 + i * 1.7) * 26, ancho = 26 + (i % 3) * 22, rayo = g.createLinearGradient(0, tope, 0, H * 0.96);
+        rayo.addColorStop(0, `rgba(190,232,255,${0.025 + 0.06 * q})`); rayo.addColorStop(1, "rgba(190,232,255,0)");
+        g.fillStyle = rayo; g.beginPath(); g.moveTo(x0, tope); g.lineTo(x0 + ancho, tope); g.lineTo(x0 + ancho * 2.6 - 90, H); g.lineTo(x0 - 130, H); g.fill();
+      }
+    }
+    g.fillStyle = "rgba(9,18,42,.72)"; g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W + 20; x += 20) g.lineTo(x, H - 28 + Math.sin(x * 0.013) * 7 + Math.sin(x * 0.041 + 2) * 5 + Math.sin(x * 0.11) * 2);
+    g.lineTo(W + 20, H); g.fill(); g.restore();
+    g.strokeStyle = "#FF8A70"; g.lineWidth = 2; g.setLineDash([9, 7]); g.beginPath(); g.moveTo(0, ys); g.lineTo(W, ys); g.stroke(); g.setLineDash([]);
+    if (!o.vacio) {
+      if (q < 0.99) for (let j = 1; j <= 12; j += 1) { // bruma: saldos sin confirmar
+        const w = (x) => (0.35 + 0.65 * Math.max(0, x / W)) * (movil ? 2.3 : 3.7) * j * (1 - q * 0.8);
+        g.fillStyle = `rgba(214,231,246,${0.036 * (1 - q)})`; g.beginPath();
+        for (let x = 0; x <= W + paso; x += paso) g.lineTo(x, Z(x, 0) - w(x));
+        for (let x = W + paso; x >= 0; x -= paso) g.lineTo(x, Z(x, 0) + w(x));
+        g.fill();
+      }
+      g.strokeStyle = `rgba(226,246,255,${0.28 + 0.67 * q})`; g.lineWidth = 1.6 + q * 1.2; g.beginPath();
+      for (let x = 0; x <= W + paso; x += paso) g.lineTo(x, Z(x, 0));
+      g.stroke();
+      if (o.m >= 0) { // el día más justo, medido hasta el suelo
+        const xm = X(o.m), ym = Y(xm), baja = ym > ys, riesgo = el.dataset.mareaEstado === "riesgo";
+        g.strokeStyle = g.fillStyle = riesgo ? "#FFB29C" : "#fff";
+        if (movil || Math.abs(ys - ym) < 24) { g.beginPath(); g.arc(xm, ym, riesgo ? 6 : 4.5, 0, 6.3); g.fill(); }
+        else { const a = baja ? ys + 3 : ym + 7, b = baja ? ym - 7 : ys - 3; g.lineWidth = riesgo ? 2.5 : 1.5; g.beginPath(); g.moveTo(xm, a); g.lineTo(xm, b); g.moveTo(xm - 7, a); g.lineTo(xm + 7, a); g.moveTo(xm - 7, b); g.lineTo(xm + 7, b); g.stroke(); }
+      }
+    }
+    // Casa, con su nombre y el saldo de su día
+    const casa = el.querySelector(".esc-casa"), pie = el.querySelector(".es-casa"), hx = o.vacio ? W * 0.68 : X(s.p), hw = movil ? 92 : 178 * ez, hh = hw * 0.83;
+    const hy = o.vacio ? ys + 4 : (Z(hx - hw * 0.3, 0) + Z(hx, 0) + Z(hx + hw * 0.3, 0)) / 3;
+    const giro = o.vacio ? -0.05 : Math.max(-0.2, Math.min(0.2, Math.atan2(Z(hx + hw * 0.36, 0) - Z(hx - hw * 0.36, 0), hw * 0.72) * 0.55));
+    casa.style.cssText = `width:${hw}px;transform:translate(${(hx - hw / 2).toFixed(1)}px,${(hy - hh * 0.9).toFixed(1)}px) rotate(${giro.toFixed(4)}rad)`;
+    const wc = pie.offsetWidth, cx = Math.max(8, Math.min(W - wc - 8, hx - wc / 2)), debajo = hy + (movil ? 9 : 12), disp = el.querySelector(".esc-disponible");
+    const choca = debajo + 18 > disp.offsetTop - 2 && debajo < disp.offsetTop + disp.offsetHeight && cx < disp.offsetLeft + disp.offsetWidth && cx + wc > disp.offsetLeft;
+    pie.style.transform = `translate(${cx.toFixed(1)}px,${debajo.toFixed(1)}px)`;
+    pie.style.opacity = choca || debajo + 18 > H - 30 ? 0 : 1;
+    pieFaro.style.transform = `translate(${Math.min(W - pieFaro.offsetWidth - 8, xf - pieFaro.offsetWidth / 2).toFixed(1)}px,${(yf + (movil ? 8 : 12)).toFixed(1)}px)`;
+    pieFaro.style.opacity = !hayFaro || Math.abs(hx - xf) < (wc + pieFaro.offsetWidth) / 2 + 6 ? 0 : 1;
+    el.querySelector(".esc-suelo").style.top = `${ys - 24}px`;
+    const caja = el.querySelector(".esc-dia"), info = textoDia();
+    if (info) {
+      const nuevo = `${esc(mayuscula(info.cuando))}<b>${esc(info.saldo)}</b>${esc(info.suelo)}`;
+      if (caja.dataset.h !== nuevo) { caja.dataset.h = nuevo; caja.innerHTML = nuevo; }
+      const tw = caja.offsetWidth || 120, dx = hx + hw * 0.56, ix = hx - hw * 0.56 - tw;
+      const derecha = dx + tw < W - 12 && (!hayFaro || hx > xf + fw * 0.4 || dx + tw < xf - fw * 0.5), izquierda = ix > 12 && (!hayFaro || hx < xf || ix > xf + fw * 0.5);
+      const tx = derecha ? dx : izquierda ? ix : Math.max(14, Math.min(W - tw - 14, hx - tw / 2));
+      let ty = derecha || izquierda ? hy - hh * (movil ? 0.92 : 0.76) : hy - hh * 0.95 - 62;
+      const arriba = el.querySelector(".esc-arriba h2");
+      ty = Math.max(ty, arriba.offsetTop + el.querySelector(".esc-arriba").offsetTop + arriba.offsetHeight + 6);
+      // Con números rojos la casa baja hasta la cifra principal: el día elegido se queda encima, sin pisarla.
+      if (tx < disp.offsetLeft + disp.offsetWidth) ty = Math.min(ty, disp.offsetTop - caja.offsetHeight - 2);
+      caja.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`;
+      caja.style.textAlign = derecha ? "left" : izquierda ? "right" : "center";
+    }
+    el.querySelectorAll(".esc-fecha").forEach((f) => { f.style.left = `${L + (W - L - R) * f.dataset.f}px`; });
+    if (!o.vacio) { // el agua que tapa el casco
+      const f = limpio(lienzos[1]), frente = f.createLinearGradient(0, hy - 6, 0, hy + 46), x1 = hx - hw * 0.62, x2 = hx + hw * 0.62;
+      frente.addColorStop(0, `rgba(63,147,196,${(0.62 * Math.max(0, 1 - Math.abs(giro) * 7)).toFixed(3)})`); frente.addColorStop(1, "rgba(42,116,171,0)");
+      f.fillStyle = frente; f.beginPath(); f.moveTo(x1, hy + 50);
+      for (let x = x1; x <= x2; x += 6) f.lineTo(x, Z(x, 0.5) + 3);
+      f.lineTo(x2, hy + 50); f.fill();
+      f.strokeStyle = "rgba(235,249,255,.75)"; f.lineWidth = 1.8; f.beginPath();
+      for (let x = hx - hw * 0.5; x <= hx + hw * 0.5; x += 6) f.lineTo(x, Z(x, 0.5) + 3);
+      f.stroke();
+    }
+  }
+
+  const escena = () => doc.getElementById("mareaEscena");
+  const quieta = () => pausa || Boolean(reducido?.matches);
+  /** Con el agua parada, fuera de la vista o en otra pantalla no queda ningún bucle en marcha. */
+  function cuadro(ahora) {
+    bucle = 0;
+    const mar = escena()?.querySelector(".esc-mar");
+    if (!mar || !datos) return;
+    const r = mar.getBoundingClientRect(), visible = mar.clientWidth && r.bottom > 0 && r.top < root.innerHeight && !doc.hidden;
+    if (visible && ahora - ultimo >= 30) { const dt = Math.min(0.06, (ahora - ultimo) / 1000); ultimo = ahora; pinta(mar, dt, quieta()); }
+    if (visible && !quieta()) arranca();
+  }
+  function arranca() { if (!bucle) bucle = root.requestAnimationFrame(cuadro); }
+  function repinta() { const mar = escena()?.querySelector(".esc-mar"); if (mar && datos && mar.clientWidth) pinta(mar, 0, true); }
+
+  function eligeDia(i) {
+    if (!datos?.serie.length) return;
+    dia = Math.max(0, Math.min(datos.serie.length - 1, Math.round(i)));
+    const control = doc.getElementById("mareaDia"), info = textoDia();
+    if (control) { control.value = String(dia); control.setAttribute("aria-valuetext", `${info.cuando}: ${ocultas() ? "importe oculto" : `${info.saldo}, ${info.suelo}`}`); }
+    if (quieta()) repinta(); else arranca();
+  }
+  function desdePuntero(mar, x) {
+    const r = mar.getBoundingClientRect(), [L, R] = r.width < 560 ? [62, 34] : [128, 104];
+    eligeDia(((x - r.left - L) / (r.width - L - R)) * (datos.serie.length - 1));
+  }
+
+  function enlaza(el) {
+    el.addEventListener("input", (e) => { if (e.target.id === "mareaDia") eligeDia(Number(e.target.value)); });
+    el.addEventListener("pointerdown", (e) => { const mar = e.target.closest("[data-marea-arrastre]"); if (!mar || e.target.closest("button,a")) return; arrastra = true; mar.setPointerCapture?.(e.pointerId); desdePuntero(mar, e.clientX); });
+    el.addEventListener("pointermove", (e) => { if (arrastra) desdePuntero(el.querySelector(".esc-mar"), e.clientX); });
+    for (const fin of ["pointerup", "pointercancel"]) el.addEventListener(fin, () => { arrastra = false; });
+    el.addEventListener("click", (e) => {
+      const va = e.target.closest("[data-marea-va]");
+      if (va) {
+        doc.querySelector(va.dataset.mareaVa)?.click();
+        if (va.hasAttribute("aria-expanded")) { va.setAttribute("aria-expanded", String(detalle())); va.textContent = detalle() ? "Ocultar el detalle" : "Ver todo el detalle ›"; }
+        return;
+      }
+      if (e.target.closest("[data-marea-agenda]")) { const agenda = doc.querySelector("#hoyV2 [data-plan-agenda-ver]"); return void (agenda ? agenda.click() : datos.verDia("")); }
+      if (e.target.closest("[data-marea-ver-dia]")) return void datos.verDia(datos.serie[dia].date);
+      if (e.target.closest("[data-marea-coinciden]")) return void datos.confirmar();
+      const boton = e.target.closest("[data-marea-pausa]");
+      if (!boton) return;
+      pausa = !pausa;
+      try { if (pausa) root.localStorage.setItem(PAUSA, "1"); else root.localStorage.removeItem(PAUSA); } catch { /* dura lo que la pestaña */ }
+      boton.textContent = pausa ? "Mover el agua" : "Parar el agua";
+      el.firma = html().replace(/value="\d+"/, "");
+      if (quieta()) repinta(); else { ultimo = root.performance.now(); arranca(); }
+    });
+  }
+
+  /** Pinta o quita la escena. `nuevos`: null en las demás áreas de Hoy. Conserva el día elegido y el foco al repintar. */
+  function montar(nuevos) {
+    const home = doc.getElementById("home");
+    if (!home) return;
+    let el = escena();
+    if (!nuevos) { el?.remove(); datos = null; return; }
+    if (!el) { el = doc.createElement("section"); el.id = "mareaEscena"; el.setAttribute("aria-label", "Vuestro dinero hasta cobrar"); el.style.setProperty("display", "block", "important"); /* tema-v2.css oculta los hermanos de #hoyV2 */ home.prepend(el); enlaza(el); alInicio(); }
+    const antes = datos?.serie[dia]?.date, foco = el.contains(doc.activeElement) ? doc.activeElement : null;
+    const marca = foco && (foco.id ? `#${foco.id}` : [...foco.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}="${a.value}"]`)[0]);
+    datos = nuevos;
+    dia = Math.max(0, datos.serie.findIndex((p) => p.date === antes));
+    // Repintar lo mismo quitaría el botón que se está pulsando: solo se rehace si algo cambia (el día va aparte).
+    const nuevo = html(), firma = nuevo.replace(/value="\d+"/, "");
+    const cambia = el.firma !== firma;
+    if (cambia) { el.innerHTML = nuevo; el.firma = firma; }
+    if (cambia && marca) (el.querySelector(marca) || el.querySelector("#mareaDia"))?.focus({ preventScroll: true });
+    eligeDia(dia);
+    repinta();
+  }
+
+  /** La escena llega con la página ya colocada en «#home»: se sube al principio, salvo que alguien se haya movido ya. */
+  let movido = false;
+  function alInicio() {
+    const sube = () => { if (!movido && !doc.getElementById("home")?.hidden) root.scrollTo({ top: 0, behavior: "instant" }); };
+    sube(); root.requestAnimationFrame(sube); root.setTimeout(sube, 250);
+  }
+
+  /** La barra estrecha enseña los destinos; «Más» abre el menú entero de siempre, con todo lo demás. */
+  function menu() {
+    const barra = doc.getElementById("primarySidebar");
+    if (!barra || doc.getElementById("mareaMas")) return;
+    const boton = doc.createElement("button"), raiz = doc.documentElement;
+    Object.assign(boton, { type: "button", id: "mareaMas", textContent: "Más" });
+    boton.setAttribute("aria-controls", "primarySidebar");
+    const abre = (si, foco) => { raiz.toggleAttribute("data-marea-menu", si); boton.setAttribute("aria-expanded", String(si)); boton.textContent = si ? "Cerrar el menú" : "Más"; if (foco) boton.focus(); };
+    abre(false);
+    boton.onclick = () => abre(!raiz.hasAttribute("data-marea-menu"));
+    barra.addEventListener("keydown", (e) => { if (e.key === "Escape" && raiz.hasAttribute("data-marea-menu")) abre(false, true); });
+    doc.addEventListener("click", (e) => { if (raiz.hasAttribute("data-marea-menu") && (!barra.contains(e.target) || e.target.closest("a[href^='#']"))) abre(false); });
+    barra.append(boton);
+  }
+
+  const api = { montar, serieDe, aviso };
+  if (typeof module === "object" && module.exports) { module.exports = api; return; }
+  root.MareaEscena = api;
+  for (const suceso of ["wheel", "touchmove", "keydown", "pointerdown"]) root.addEventListener(suceso, () => { movido = true; }, { passive: true, once: true });
+  for (const suceso of ["scroll", "resize"]) root.addEventListener(suceso, () => { if (!datos) return; if (suceso === "resize") repinta(); if (!quieta()) arranca(); }, { passive: true });
+  doc.addEventListener("visibilitychange", () => { if (!doc.hidden && datos && !quieta()) arranca(); });
+  root.addEventListener("hashchange", () => { if (datos) root.setTimeout(() => { repinta(); if (!quieta()) arranca(); }, 60); });
+  reducido?.addEventListener?.("change", () => { if (datos) { repinta(); if (!quieta()) arranca(); } });
+  // El ojo solo avisa al mostrar: la marca de la raíz cambia en los dos sentidos.
+  let tapadas = ocultas();
+  new root.MutationObserver(() => { if (tapadas === ocultas()) return; tapadas = ocultas(); if (datos) montar(datos); }).observe(doc.documentElement, { attributes: true, attributeFilter: ["class"] });
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", menu); else menu();
+})(typeof globalThis !== "undefined" ? globalThis : this);
