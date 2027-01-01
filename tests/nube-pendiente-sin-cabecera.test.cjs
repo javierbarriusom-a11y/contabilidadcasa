@@ -2,7 +2,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
-const app = require("node:fs").readFileSync(require.resolve("../app.js"), "utf8");
+const app = require("./helpers/codigo-app.cjs").codigoApp();
 const carga = app.slice(app.indexOf("async function loadRemoteStateOnce("), app.indexOf("async function migrateLegacyRemoteState("));
 
 for (const danada of [true, false]) test("pendiente local sin cabecera y nube " + (danada ? "dañada" : "vacía"), async () => {
@@ -35,7 +35,7 @@ for (const danada of [true, false]) test("pendiente local sin cabecera y nube " 
   vm.runInNewContext(carga, ctx);
   await ctx.loadRemoteStateOnce({});
   assert.equal(ctx.remoteHeadKnown, !danada);
-  assert.equal(recuperacion.cloudHead.known, !danada);
+  assert.equal(recuperacion.cloudHead.snapshotId, null); // Sin referencia no se ofrece publicar encima de una copia.
   assert.equal(cola.requestedRevision, 3);
   assert.equal(cola.persistedRevision, 0);
   assert.equal(cola.lastError?.code, danada ? "REMOTE_WRITE_CONFLICT" : undefined);

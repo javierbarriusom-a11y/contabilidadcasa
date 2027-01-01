@@ -4970,8 +4970,8 @@ async function loadRemoteStateOnce(desde = null) {
   const loadError = window.FinanceRecoveryGuide.unverifiedCloudError(authoritative, legacyResult.error, normalizedError, snapshotsResult.data);
   if (durableResumeRecord) {
     const pendingRevision = Math.max(1, Number(durableResumeRecord.revision || 1));
-    if (cabecera.conflict || loadError) {
-      if (loadError) authoritative.cloudHead = { known: false, snapshotId: null };
+    if (loadError) cabecera.conflict = true; // Sin reenvío automático. La referencia conocida sigue disponible para la elección manual.
+    if (cabecera.conflict) {
       const conflict = Object.assign(new Error(loadError ? "No se pudo verificar la nube." : "Otra sesión publicó cambios desde la última copia local."), { code: "REMOTE_WRITE_CONFLICT", retryable: false });
       await queue.hydrateWhenIdle({ requestedRevision: pendingRevision, persistedRevision: 0, lastError: conflict }); if (caducada()) return;
       updateSyncUi(loadError ? "No se pudo verificar la nube. Se conservan los cambios locales pendientes sin enviarlos." : "Hay cambios locales pendientes y la nube contiene otra revisión. La copia local sigue activa; revisa el conflicto antes de sincronizar.", "warn");

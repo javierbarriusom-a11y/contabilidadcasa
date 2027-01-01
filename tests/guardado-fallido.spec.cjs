@@ -7,7 +7,6 @@ const llenar = (page, parte = "") => page.evaluate((solo) => {
   const original = Storage.prototype.setItem;
   Storage.prototype.setItem = function lleno(k, v) { if (String(k).includes(solo)) throw new DOMException("lleno", "QuotaExceededError"); return original.call(this, k, v); };
   globalThis.__vaciar = () => { Storage.prototype.setItem = original; };
-  return lastLocalSaveAt;
 }, parte);
 
 for (const ancho of [390, 1440]) {
@@ -22,13 +21,15 @@ for (const ancho of [390, 1440]) {
     await page.evaluate(() => { saveLocalSnapshot(); updateSyncUi("prueba"); });
     await expect(aviso, "guardando bien, nada").toBeHidden();
     await expect(page.locator("#durabilityTime")).toHaveText(/^Guardado a las/);
-    // Capturar la hora en la misma tarea que bloquea las escrituras. El arranque puede guardar entre dos evaluate.
-    const hora = await llenar(page);
-    expect(hora).toBeTruthy();
-    await page.evaluate(() => {
+    await llenar(page);
+    // Un guardado de arranque sin cambios puede actualizar la hora sin escribir en disco.
+    const hora = await page.evaluate(() => {
+      const antes = lastLocalSaveAt;
       customPlanningRows.push({ id: "e2e-sin-guardar", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Pago ficticio", monthKey: "2027-03", plannedValue: 77 });
       saveLocalSnapshot();
+      return antes;
     });
+    expect(hora).toBeTruthy();
     await expect(aviso).toBeVisible();
     await expect(aviso).toHaveText(/^Tu último cambio no está guardado\. No cabe en este dispositivo\. Si cierras la app, se pierde: descarga antes una copia completa\./, { useInnerText: true });
     await expect(page.locator("#durabilityTime"), "sin decir que se guardó").toHaveText("último cambio sin guardar");
