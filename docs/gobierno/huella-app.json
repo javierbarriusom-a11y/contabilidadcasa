@@ -580,6 +580,10 @@
     {
       "version": "20270101plan",
       "sha256": "d113d5b8ce7d35b26cc1874f5264953086f4a8dbcd01e43dd8602313a739f404"
+    },
+    {
+      "version": "20270101prefijo",
+      "sha256": "e12fcca472cadcad14eb4fa6b1e170830eef613f77698cda20df6313df324045"
     }
   ]
 }

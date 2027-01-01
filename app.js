@@ -6106,10 +6106,10 @@ function loadTransactionsFromWorkbook(workbook, omitidas = null) {
   const movementSheets = workbook.SheetNames.filter((name) => {
     const cabecera = sheetLooksLikeMovementSheet(workbook.Sheets[name]);
     // Solo la revisión de extractos muestra las hojas excluidas. El plan mantiene la selección original.
-    if (cabecera?.concepto && omitidas) { alternativas.push(name); return false; }
-    return Boolean(cabecera && !cabecera.concepto) || normalizedText(name).replace(/[^a-z0-9]/g, "").startsWith("movimientoscuenta");
+    if (cabecera?.concepto) { alternativas.push(name); return false; }
+    return Boolean(cabecera) || normalizedText(name).replace(/[^a-z0-9]/g, "").startsWith("movimientoscuenta");
   });
-  if (!movementSheets.length && alternativas.length === 1) movementSheets.push(alternativas[0]);
+  if (omitidas && !movementSheets.length && alternativas.length === 1) movementSheets.push(alternativas[0]);
   else omitidas?.push(...alternativas);
   const deduped = new Map();
   movementSheets.forEach((sheetName, sourceRank) => {

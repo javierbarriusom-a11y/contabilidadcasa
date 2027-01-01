@@ -98,3 +98,12 @@ test("el plan no toma un resumen con Concepto por movimientos bancarios", () => 
   assert.equal(context.loadTransactionsFromWorkbook(libro).length, 0);
   assert.equal(context.loadTransactionsFromWorkbook(libro, []).length, 1);
 });
+
+test("el prefijo Movimientos_cuenta no convierte un resumen en detalle del plan", () => {
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+    ["Fecha","Concepto","Importe","Saldo"],["05/01/2027","Recibos",-7,993]
+  ]), "Movimientos_cuenta_resumen");
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([CABECERA, LUZ]), "Detalle");
+  assert.deepEqual(Array.from(context.loadTransactionsFromWorkbook(libro), m => m.movement), ["LUZ FICTICIA"]);
+});
