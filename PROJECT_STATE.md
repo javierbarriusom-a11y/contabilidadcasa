@@ -137,7 +137,7 @@ Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se mov
 
 ## Cierre de sesión — 1 de enero de 2027 · relevo de Claude Code y avisos falsos de los días 1 y 15
 
-Javier levanta la pausa de Claude Code y restablece el reparto (Codex dirige y revisa; Claude programa, prueba y publica lo autorizado).
+El propietario levanta la pausa de Claude Code y restablece el reparto (Codex dirige y revisa; Claude programa, prueba y publica lo autorizado).
 
 - **#1003 fusionada** (`d486ff1a` → `main` `077a9da1`) con dictamen favorable de Codex y CI verde. Sin despliegue verificado al escribir esto.
 - **CI rojo de #1001: no es Excel.** `nube-dos-versiones.spec.cjs` 179, 377 y 453 dependen del día: en `main`, 5 de 12 fallos el día 1, 3 de 12 el 15 y 0 de 12 el 5. La foto de liquidez (días 1 a 3 y 15 a 17) pide guardarse sola; si la app se cierra antes de enviarla queda un pendiente sin nada del hogar y la siguiente apertura preguntaba por él. #1003 cierra 453 (escribía en una nube dañada).
