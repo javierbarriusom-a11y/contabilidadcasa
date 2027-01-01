@@ -21,13 +21,15 @@ for (const ancho of [390, 1440]) {
     await page.evaluate(() => { saveLocalSnapshot(); updateSyncUi("prueba"); });
     await expect(aviso, "guardando bien, nada").toBeHidden();
     await expect(page.locator("#durabilityTime")).toHaveText(/^Guardado a las/);
-    const hora = await page.evaluate(() => lastLocalSaveAt);
-
     await llenar(page);
-    await page.evaluate(() => {
+    // Un guardado de arranque sin cambios puede actualizar la hora sin escribir en disco.
+    const hora = await page.evaluate(() => {
+      const antes = lastLocalSaveAt;
       customPlanningRows.push({ id: "e2e-sin-guardar", custom: true, kind: "expense", sectionName: "Gastos fijos", label: "Pago ficticio", monthKey: "2027-03", plannedValue: 77 });
       saveLocalSnapshot();
+      return antes;
     });
+    expect(hora).toBeTruthy();
     await expect(aviso).toBeVisible();
     await expect(aviso).toHaveText(/^Tu último cambio no está guardado\. No cabe en este dispositivo\. Si cierras la app, se pierde: descarga antes una copia completa\./, { useInnerText: true });
     await expect(page.locator("#durabilityTime"), "sin decir que se guardó").toHaveText("último cambio sin guardar");

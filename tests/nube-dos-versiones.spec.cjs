@@ -744,3 +744,19 @@ for (const avisa of [true, false]) {
     expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "tras-cerrar"]);
   });
 }
+
+test("una copia pendiente no crea cabecera al encontrar copias dañadas sin referencia vigente", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await dosVersiones(page);
+  nube.tablas.finance_state_snapshots.forEach((s) => { s.fingerprint = "danada"; });
+  nube.tablas.finance_source_heads = [];
+  nube.escrituras = 0;
+  await abrir(page, nube);
+  const pendiente = () => page.evaluate(() => Boolean(durableResumeRecord));
+  expect(await pendiente()).toBe(true);
+  await enviar(page).catch(() => {});
+  const despues = await leerNube(page);
+  expect(despues.escrituras).toBe(0);
+  expect(despues.tablas.finance_source_heads).toEqual([]);
+  expect(await pendiente()).toBe(true);
+});
