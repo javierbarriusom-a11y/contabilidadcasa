@@ -4919,7 +4919,7 @@ async function loadRemoteStateOnce(desde = null) {
   const normalizedMissing = [headResult, snapshotsResult, closuresResult].some((result) => normalizedStore?.isMissingSchemaError(result.error));
   const normalizedError = [headResult.error, snapshotsResult.error, closuresResult.error, activeSnapshotResult.error]
     .find((error) => error && !normalizedStore?.isMissingSchemaError(error));
-  await pendienteSoloAutomatico(alEmpezar, activeOk && activeSnapshotResult.data); const cabecera = window.FinanceRecoveryGuide.headAfterLoad({ pendingRecord: durableResumeRecord, known: Boolean(normalizedStore && !headResult.error), snapshotId: headResult.data?.snapshot_id });
+  if (caducada()) return; await pendienteSoloAutomatico(alEmpezar, activeOk && activeSnapshotResult.data); const cabecera = window.FinanceRecoveryGuide.headAfterLoad({ pendingRecord: durableResumeRecord, known: Boolean(normalizedStore && !headResult.error), snapshotId: headResult.data?.snapshot_id });
   if (caducada()) return; remoteHeadKnown = false; remoteHeadSnapshotId = cabecera.now.snapshotId; // mientras se carga no se envía nada; solo se parte de una revisión ya aplicada (recovery-guide.js)
   const asentada = cabecera.cloud.known ? await normalizedStore.loadSettledHead(supabaseClient, headResult.data, activeSnapshotResult.data) : null; if (caducada()) return; remoteHeadSettled = asentada;
   const authoritative = normalizedStore

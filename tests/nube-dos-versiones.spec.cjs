@@ -907,3 +907,101 @@ test("si otra pestaña deja en la cola un cambio que solo está ahí mientras se
   expect(queda.payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "de-otra-pestana"]);
   expect((await leerNube(page)).escrituras).toBe(0);
 });
+
+/** Retiene las lecturas de copias de la nube, una a una y por orden: `__soltar(n)` deja seguir la n-ésima; `__soltarTodo()`, todas las que queden y las que vengan. `__retenidas` dice cuántas esperan o han esperado. */
+const retenerCopias = (page) => page.evaluate(() => {
+  const from = supabaseClient.from, sueltas = [];
+  let abierto = false;
+  window.__retenidas = 0;
+  window.__soltarTodo = () => { abierto = true; sueltas.forEach((f) => f()); };
+  window.__soltar = (n) => sueltas[n]();
+  supabaseClient.from = (nombre) => {
+    const q = from(nombre);
+    if (nombre !== "finance_state_snapshots") return q;
+    const seguir = q.then;
+    q.then = (ok, mal) => { const turno = new Promise((r) => abierto ? r() : sueltas.push(r)); window.__retenidas += 1; return turno.then(() => seguir(ok, mal)); };
+    return q;
+  };
+});
+const retenidas = (page, n) => expect.poll(() => page.evaluate(() => window.__retenidas)).toBe(n);
+/** La otra cuenta dejó un cambio del que solo queda la marca, a partir de la copia `base`. */
+async function marcaDeOtraCuenta(page, base) {
+  await page.evaluate((baseHeadSnapshotId) => ensureDurableOutbox().put({ id: durableOutboxId("u-otra"), revision: 1, pestana: PESTANA_ID, baseHeadSnapshotId, payload: appStatePayload() }), base);
+  await page.evaluate(() => new Promise((ok, mal) => {
+    const abrirla = indexedDB.open("finanzas-casa-durable-outbox");
+    abrirla.onerror = () => mal(abrirla.error);
+    abrirla.onsuccess = () => {
+      const t = abrirla.result.transaction("pending-writes", "readwrite");
+      t.objectStore("pending-writes").delete(durableOutboxId("u-otra"));
+      t.oncomplete = () => { abrirla.result.close(); ok(); };
+    };
+  }));
+}
+const entra = (page, id, nombre) => page.evaluate(([usuario, n]) => { window[n] = window.__cambiaSesion("SIGNED_IN", { user: { id: usuario, email: "ficticio@example.com" } }); }, [id, nombre]);
+const deOtraCuenta = (page) => page.evaluate(() => ensureDurableOutbox().get(durableOutboxId("u-otra")));
+/** La cuenta nueva cambia un céntimo y llega lo que pidió la anterior. `enCola`: el cambio ya ha pedido guardarse, y la marca es la suya; si no, solo está en el dispositivo y de lo pendiente consta la marca de antes. */
+const unCentimoYLlegaLoAnterior = (page, n, enCola = false) => page.evaluate(async ([turno, pedir]) => {
+  customPlanningRows.find((r) => r.id === "comun").plannedValue = 40.01;
+  if (pedir) { saveCustomPlanningRows(); await pestana.anotada; } else storageSet(storageKey("customPlanningRows"), JSON.stringify(customPlanningRows));
+  window.__soltar(turno);
+  await window.__cargaA;
+}, [n, enCola]);
+const centimo = (page) => page.evaluate(() => customPlanningRows.find((r) => r.id === "comun").plannedValue);
+
+for (const enCola of [false, true]) test(`una carga que llega cuando ya ha entrado otra cuenta no retira lo pendiente de esa cuenta ni escribe (${enCola ? "su cambio ya está en la cola" : "de lo suyo solo consta la marca"})`, async ({ page }) => {
+  test.setTimeout(240000);
+  await conAlmacenes(page, {});
+  const nube = await leerNube(page), base = vigente(nube).id;
+  nube.escrituras = 0;
+  for (const f of [...nube.tablas.finance_source_heads, ...nube.tablas.finance_state_snapshots]) f.user_id = "u-otra"; // la nube simulada es una sola: es la de la cuenta nueva
+  await abrir(page, nube, { sinSesion: true });
+  await marcaDeOtraCuenta(page, base);
+  await retenerCopias(page);
+  await entra(page, "u-ficticio", "__cargaA");
+  await retenidas(page, 1);
+  await entra(page, "u-otra", "__cargaB");
+  await retenidas(page, 2);
+  expect(await page.evaluate(() => [durableResumeRecord?.baseHeadSnapshotId, durableResumeRecord?.payload])).toEqual([base, undefined]);
+
+  await unCentimoYLlegaLoAnterior(page, 0, enCola);
+  const queda = await deOtraCuenta(page);
+  expect(queda?.pending, "lo pendiente de la cuenta nueva sigue").toBe(true);
+  if (enCola) expect(queda.payload.customPlanningRows.find((r) => r.id === "comun").plannedValue).toBe(40.01);
+  else expect(queda.baseHeadSnapshotId).toBe(base);
+  expect(await page.evaluate(() => durableResumeRecord?.baseHeadSnapshotId), "y se sigue contando con ella").toBe(base);
+  expect(await centimo(page)).toBe(40.01);
+  expect((await leerNube(page)).escrituras).toBe(0);
+
+  await page.evaluate(() => { window.__soltarTodo(); return window.__cargaB; });
+  await expect.poll(() => page.evaluate(() => remoteLoadedUserId)).toBe("u-otra");
+  expect(await centimo(page), "ni al acabar su propia carga").toBe(40.01);
+  if (enCola) return;
+  await expect(dialogo(page), "con solo la marca se pregunta").toBeVisible();
+  await page.locator("#recoveryResumeSync").click();
+  await expect.poll(async () => {
+    const ahora = await leerNube(page);
+    return ahora.tablas.finance_state_snapshots.find((s) => s.id === vigente(ahora).id).state.customPlanningRows.map((r) => r.plannedValue);
+  }, { message: "y al reanudarlo, el céntimo llega a la nube", timeout: 20000 }).toEqual([40.01]);
+});
+
+test("si entra otra cuenta mientras se lee la copia de partida, no se retira lo pendiente de ninguna de las dos", async ({ page }) => {
+  test.setTimeout(240000);
+  const partida = await pendienteAutomatico(page), base = vigente(partida).id;
+  const nube = await publicarOtroEquipo(page, partida);
+  await abrir(page, nube, { sinSesion: true });
+  await marcaDeOtraCuenta(page, base);
+  await retenerCopias(page);
+  await entra(page, "u-ficticio", "__cargaA");
+  await retenidas(page, 1);
+  await page.evaluate(() => window.__soltar(0));
+  await retenidas(page, 2); // la segunda lectura es la de la copia de partida
+  await entra(page, "u-otra", "__cargaB");
+  await retenidas(page, 3);
+
+  await unCentimoYLlegaLoAnterior(page, 1);
+  expect((await deOtraCuenta(page))?.baseHeadSnapshotId, "la marca de la cuenta nueva sigue").toBe(base);
+  expect((await page.evaluate(() => ensureDurableOutbox().get(durableOutboxId("u-ficticio"))))?.baseHeadSnapshotId, "lo de la anterior también").toBe(base);
+  expect(await page.evaluate(() => durableResumeRecord?.baseHeadSnapshotId)).toBe(base);
+  expect(await centimo(page)).toBe(40.01);
+  expect((await leerNube(page)).escrituras).toBe(0);
+});

@@ -139,10 +139,11 @@ Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se mov
 
 El propietario levanta la pausa de Claude Code y restablece el reparto (Codex dirige y revisa; Claude programa, prueba y publica lo autorizado).
 
-- **#1003 fusionada** (`d486ff1a` → `main` `077a9da1`) con dictamen favorable de Codex y CI verde. Sin despliegue verificado al escribir esto.
+- **#1003 fusionada** (`d486ff1a` → `main` `077a9da1`) con dictamen favorable de Codex y CI verde. Despliegue comprobado en la web: `version.json` `077a9da1`, mismos ficheros y 6 recorridos con nube simulada.
 - **CI rojo de #1001: no es Excel.** `nube-dos-versiones.spec.cjs` 179, 377 y 453 dependen del día: en `main`, 5 de 12 fallos el día 1, 3 de 12 el 15 y 0 de 12 el 5. La foto de liquidez (días 1 a 3 y 15 a 17) pide guardarse sola; si la app se cierra antes de enviarla queda un pendiente sin nada del hogar y la siguiente apertura preguntaba por él. #1003 cierra 453 (escribía en una nube dañada).
 - **Corregido aquí** (`pendienteSoloAutomatico`, `nube-sin-sesion.js`): ese pendiente se retira sin preguntar solo si la vigente y su copia de partida se leen y son válidas y los datos del hogar coinciden en la copia, lo pendiente y el equipo. Si no, se pregunta como antes. Doce regresiones deterministas, nueve de ellas sobre no perder ni pisar nada cuando hay duda o un cambio real.
 - **Validación:** `npm run verify` correcto; `nube-dos-versiones.spec.cjs` completo 53/53 en Chromium el día 1 y los 15 casos afectados con el reloj en el día 5. WebKit, en el CI.
+- **Revisión de Codex (bloqueante, corregido):** una carga de la cuenta anterior que llegaba tarde podía retirar la marca de lo pendiente de la cuenta que acababa de entrar. Reproducido y cerrado: la sesión se comprueba justo antes. Al probarlo apareció otro hueco: con solo la marca, un cambio hecho durante la propia carga se descartaba. Ahora se pregunta. Tres regresiones más; quitar cada guarda interna hace fallar la suya. Con ellas, `npm run verify` correcto (8115) y el fichero completo 56/56 el día 1.
 
 ## Cierre de sesión — 27 de diciembre de 2026 · guardado: restaurar, avisos y dos versiones
 

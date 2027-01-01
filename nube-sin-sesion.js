@@ -73,6 +73,7 @@ async function pendienteSoloAutomatico(alEmpezar, vigente) {
   const partida = record.baseHeadSnapshotId === vigente.id ? vigente
     : (await supabaseClient.from("finance_state_snapshots").select("id, state, created_at, fingerprint").eq("source_key", sourceStateKey()).eq("id", record.baseHeadSnapshotId).maybeSingle()).data;
   if (!sigue() || !partida || !almacen.verifySnapshot(partida).valid || almacen.inputsKey(partida.state) !== suyo) return;
+  if (!record.payload && almacen.inputsKey(appStatePayload()) !== suyo) return; // y con solo la marca, lo del dispositivo es lo de ahora: si ha cambiado durante la carga, se pregunta
   const bandeja = ensureDurableOutbox(), id = durableOutboxId();
   if (await bandeja.remove(id, Infinity, record) === "fallo") return;
   const detras = await bandeja.get(id); // otra pestaña, que sí se pregunta; lo de esta es un cambio de ahora mismo, que se guarda después de cargar
