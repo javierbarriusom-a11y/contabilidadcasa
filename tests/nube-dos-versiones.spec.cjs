@@ -942,6 +942,9 @@ const deOtraCuenta = (page) => page.evaluate(() => ensureDurableOutbox().get(dur
 /** La cuenta nueva cambia un céntimo y llega lo que pidió la anterior. `enCola`: el cambio ya ha pedido guardarse, y la marca es la suya; si no, solo está en el dispositivo y de lo pendiente consta la marca de antes. */
 const unCentimoYLlegaLoAnterior = (page, n, enCola = false) => page.evaluate(async ([turno, pedir]) => {
   customPlanningRows.find((r) => r.id === "comun").plannedValue = 40.01;
+  // La app también guarda sola cuando le toca (la foto automática, la nota diaria). Con solo la marca, ese guardado la completaría con el cambio y ya no sería
+  // este caso: se retiene hasta `__dejarGuardar` (1/1/2027: en una máquina lenta caía justo aquí). Ese otro caso tiene su prueba.
+  if (!pedir) { const guardar = window.queueRemoteSave; window.queueRemoteSave = () => {}; window.__dejarGuardar = () => { window.queueRemoteSave = guardar; }; }
   if (pedir) { saveCustomPlanningRows(); await pestana.anotada; } else storageSet(storageKey("customPlanningRows"), JSON.stringify(customPlanningRows));
   window.__soltar(turno);
   await window.__cargaA;
@@ -972,7 +975,7 @@ for (const enCola of [false, true]) test(`una carga que llega cuando ya ha entra
   expect(await centimo(page)).toBe(40.01);
   expect((await leerNube(page)).escrituras).toBe(0);
 
-  await page.evaluate(() => { window.__soltarTodo(); return window.__cargaB; });
+  await page.evaluate(() => { window.__dejarGuardar?.(); window.__soltarTodo(); return window.__cargaB; });
   await expect.poll(() => page.evaluate(() => remoteLoadedUserId)).toBe("u-otra");
   expect(await centimo(page), "ni al acabar su propia carga").toBe(40.01);
   if (enCola) return;
@@ -984,7 +987,7 @@ for (const enCola of [false, true]) test(`una carga que llega cuando ya ha entra
   }, { message: "y al reanudarlo, el céntimo llega a la nube", timeout: 20000 }).toEqual([40.01]);
 });
 
-test("si entra otra cuenta mientras se lee la copia de partida, no se retira lo pendiente de ninguna de las dos", async ({ page }) => {
+for (const guardaSola of [false, true]) test(`si entra otra cuenta mientras se lee la copia de partida, no se retira lo pendiente de ninguna de las dos${guardaSola ? ", tampoco si la app guarda sola antes de acabar de cargar y se cierra" : ""}`, async ({ page }) => {
   test.setTimeout(240000);
   const partida = await pendienteAutomatico(page), base = vigente(partida).id;
   const nube = await publicarOtroEquipo(page, partida);
@@ -999,6 +1002,20 @@ test("si entra otra cuenta mientras se lee la copia de partida, no se retira lo 
   await retenidas(page, 3);
 
   await unCentimoYLlegaLoAnterior(page, 1);
+  if (guardaSola) { // la marca pasa a llevar el cambio, pero aún no se sabe de qué revisión parte: al volver a abrir se conserva y se pregunta
+    await page.evaluate(async () => { window.__dejarGuardar(); queueRemoteSave(); await pestana.anotada; });
+    expect((await deOtraCuenta(page)).payload.customPlanningRows.map((r) => r.plannedValue)).toEqual([40.01]);
+    const despues = await leerNube(page);
+    for (const f of [...despues.tablas.finance_source_heads, ...despues.tablas.finance_state_snapshots]) f.user_id = "u-otra";
+    await abrir(page, despues, { sinSesion: true });
+    await entra(page, "u-otra", "__cargaB");
+    await page.evaluate(() => window.__cargaB);
+    await expect(dialogo(page)).toBeVisible();
+    expect(await centimo(page)).toBe(40.01);
+    expect((await deOtraCuenta(page))?.pending).toBe(true);
+    expect((await leerNube(page)).escrituras).toBe(0);
+    return;
+  }
   expect((await deOtraCuenta(page))?.baseHeadSnapshotId, "la marca de la cuenta nueva sigue").toBe(base);
   expect((await page.evaluate(() => ensureDurableOutbox().get(durableOutboxId("u-ficticio"))))?.baseHeadSnapshotId, "lo de la anterior también").toBe(base);
   expect(await page.evaluate(() => durableResumeRecord?.baseHeadSnapshotId)).toBe(base);
