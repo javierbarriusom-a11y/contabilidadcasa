@@ -117,9 +117,11 @@ async function probar(nombre, width) {
     await visible('[data-a="ver:calor"]').click();
     await sinImportes("Mapa de calor");
     await p.evaluate(() => window.irA("Hoy"));
+    const graficas = ".mx .track:visible,.mx .ring:visible,.mx .spline:visible,.barra:visible";
+    assert.equal(await p.locator(graficas).count(), 0, "proporciones a la vista en Hoy");
     await visible(".pasos [data-mx]").click();
     for (let i = 0; i < 6; i++) { await p.locator(".tabs2 button").nth(i).click(); await sinImportes("detalle " + i); }
-    assert.equal(await p.locator(".mx .track:visible,.mx .ring:visible").count(), 0, "proporciones a la vista");
+    assert.equal(await p.locator(graficas).count(), 0, "proporciones a la vista");
     await p.locator(".back2").click();
     async function ventana(v, selector, nombre) {
       await p.evaluate(v => window.irA(v), v);

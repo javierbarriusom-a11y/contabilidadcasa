@@ -893,8 +893,8 @@ function privacidad(ocultas){
   }else if(tapado){vigia.disconnect();recorre(document.body,destapaTexto,destapaElemento)}
   tapado=ocultas;
 }
-/* Las barras y el anillo de Hoy y su detalle también dejan deducir importes. */
-{const s=document.createElement('style');s.textContent='.cifras-ocultas .mx .track,.cifras-ocultas .mx .ring{visibility:hidden}';document.head.append(s)}
+/* Las barras, el anillo y las curvas de las tarjetas también dejan deducir importes. Se conserva su hueco. */
+{const s=document.createElement('style');s.textContent='.cifras-ocultas .mx :is(.track,.ring,.spline),.cifras-ocultas .barra{visibility:hidden}';document.head.append(s)}
 /* En un campo tapado solo entran cifras, igual que en el numérico. */
 document.addEventListener('input',e=>{const el=e.target;if(el.dataset?.tapado===undefined)return;const v=el.value.replace(',','.').replace(/[^0-9.]/g,'');if(v!==el.value)el.value=v},true);
 
