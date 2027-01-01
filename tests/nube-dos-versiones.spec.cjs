@@ -19,10 +19,10 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       let unica = false, orden = null, tramo = null;
       const ejecutar = async () => {
         if (!window.__red || nombre === falla) return { data: null, error: { message: "Failed to fetch" } };
-        if (otraPestana && nombre === "finance_state_snapshots" && unica && filtros.every((x) => x(tabla(nombre).find((f) => f.id === otraPestana.alLeer)))) { // otra pestaña deja un cambio justo mientras se lee esa copia
+        if (otraPestana && nombre === "finance_state_snapshots" && unica && filtros.every((x) => x(tabla(nombre).find((f) => f.id === otraPestana.alLeer)))) { // otra pestaña deja, justo mientras se lee esa copia, un cambio que no le cupo en el dispositivo: solo está en la cola
           const bandeja = ensureDurableOutbox(), previo = await bandeja.get(durableOutboxId()), { fila } = otraPestana;
           otraPestana = null;
-          await bandeja.put({ ...previo, revision: previo.revision + 1, savedAt: undefined, pestana: "otra-pestana", retoma: previo, payload: { ...previo.payload, customPlanningRows: [...previo.payload.customPlanningRows, fila] } });
+          await bandeja.put({ ...previo, revision: previo.revision + 1, savedAt: undefined, pestana: "otra-pestana", sinDisco: true, retoma: previo, payload: { ...previo.payload, customPlanningRows: [...previo.payload.customPlanningRows, fila] } });
         }
         const filas = tabla(nombre);
         const cumple = (f) => filtros.every((x) => x(f));
@@ -895,12 +895,13 @@ for (const [caso, cambiar, leer, queda] of [
   });
 }
 
-test("si otra pestaña deja un cambio mientras se comprueba la copia de partida, solo se retira lo leído: lo suyo se pregunta", async ({ page }) => {
+test("si otra pestaña deja en la cola un cambio que solo está ahí mientras se comprueba la copia de partida, lo suyo sigue y se pregunta, también tras un guardado automático", async ({ page }) => {
   test.setTimeout(240000);
   const partida = await pendienteAutomatico(page);
   const nube = await publicarOtroEquipo(page, partida);
   await abrir(page, nube, { otraPestana: { alLeer: (await pendiente(page)).baseHeadSnapshotId, fila: fila("de-otra-pestana") } });
   await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  await page.evaluate(async () => { queueRemoteSave(); await pestana.anotada; }); // como la foto automática, que puede pedirlo en cualquier momento
   const queda = await pendiente(page);
   expect(queda.pestana).toBe("otra-pestana");
   expect(queda.payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "de-otra-pestana"]);
