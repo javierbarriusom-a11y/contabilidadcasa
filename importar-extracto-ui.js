@@ -554,6 +554,7 @@ async function handleDatosImportarFile(event) {
   if (isExcel) extractoPerfilesOlvidar();
   let transactions = [];
   let sinFecha = [];
+  let avisoHojas = "";
   try {
     if (isExcel) {
       if (!(await window.xlsxReady())) {
@@ -561,7 +562,12 @@ async function handleDatosImportarFile(event) {
         return;
       }
       const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
-      const leidas = loadTransactionsFromWorkbook(workbook);
+      const omitidas = [];
+      const leidas = loadTransactionsFromWorkbook(workbook, omitidas);
+      if (omitidas.length) {
+        avisoHojas = "Para evitar duplicados, se han excluido las hojas con Concepto: " + omitidas.join(", ") + ". Si necesitas una de ellas, expórtala por separado.";
+        if (!leidas.length) { datosImportarShowStep1Note(avisoHojas, true); return; }
+      }
       transactions = leidas.filter(datosImportarFechaValida);
       sinFecha = leidas.filter((row) => !datosImportarFechaValida(row) && row.amount); // totales y fechas ilegibles: se avisan; una cabecera repetida (0 €), no
     } else {
@@ -604,7 +610,7 @@ async function handleDatosImportarFile(event) {
       fileName: file.name,
       sourceLabel: file.name,
       hash,
-      ...(isExcel ? { aviso: datosImportarAvisoExcel(transactions, sinFecha) } : {}),
+      ...(isExcel ? { aviso: [avisoHojas, datosImportarAvisoExcel(transactions, sinFecha)].filter(Boolean).join(" ") } : {}),
       repeated: repeated ? { fileName: repeated.fileName, appliedAt: repeated.appliedAt } : null,
       ...(previous?.fileMeta?.fileName === file.name && previous.fileMeta.bankAccount ? { bankAccount: previous.fileMeta.bankAccount } : {}),
     },

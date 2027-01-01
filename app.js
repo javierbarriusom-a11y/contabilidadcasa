@@ -6096,16 +6096,20 @@ function sheetLooksLikeMovementSheet(sheet) {
     if (!labels.includes("fecha") || !labels.includes("importe") || !labels.includes("saldo")) continue;
     // La cabecera bancaria original prevalece sobre cualquier resumen anterior.
     if (labels.includes("movimiento")) return { headerRow: row };
-    if (labels.includes("concepto") && !alternativa) alternativa = { headerRow: row };
+    if (labels.includes("concepto") && !alternativa) alternativa = { headerRow: row, concepto: true };
   }
   return alternativa;
 }
 
-function loadTransactionsFromWorkbook(workbook) {
-  const movementSheets = workbook.SheetNames.filter((name) =>
-    normalizedText(name).replace(/[^a-z0-9]/g, "").startsWith("movimientoscuenta") ||
-    sheetLooksLikeMovementSheet(workbook.Sheets[name]),
-  );
+function loadTransactionsFromWorkbook(workbook, omitidas = []) {
+  const alternativas = [];
+  const movementSheets = workbook.SheetNames.filter((name) => {
+    const cabecera = sheetLooksLikeMovementSheet(workbook.Sheets[name]);
+    if (cabecera?.concepto) { alternativas.push(name); return false; }
+    return Boolean(cabecera) || normalizedText(name).replace(/[^a-z0-9]/g, "").startsWith("movimientoscuenta");
+  });
+  if (!movementSheets.length && alternativas.length === 1) movementSheets.push(alternativas[0]);
+  else omitidas.push(...alternativas);
   const deduped = new Map();
   movementSheets.forEach((sheetName, sourceRank) => {
     const repeticiones = new Map(); // 1/11/2026: dos movimientos iguales el mismo día en una hoja son dos cargos (dos Bizum iguales); el saldo y el orden los distinguen

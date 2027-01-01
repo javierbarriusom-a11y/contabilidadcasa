@@ -74,3 +74,18 @@ test("una cabecera de resumen con Concepto no desplaza las columnas del detalle"
   assert.deepEqual(leidas(filas).map(r=>[r.movement,r.details,r.amount,r.balance]),
     [["LUZ FICTICIA","RECIBO",-10,990]]);
 });
+
+test("resumen y detalle en cualquier orden no duplican el cargo y se informa de la hoja omitida", () => {
+  for (const nombres of [["Resumen","Detalle"],["Detalle","Resumen"],["Resumen","Otro"]]) {
+    const libro = XLSX.utils.book_new();
+    for (const nombre of nombres) {
+      const filas = nombre === "Detalle" ? [CABECERA, LUZ] :
+        [["Fecha","Concepto","Importe","Saldo"],["05/01/2027","Recibos",-7,993]];
+      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), nombre);
+    }
+    const omitidas = [];
+    const movimientos = context.loadTransactionsFromWorkbook(XLSX.read(XLSX.write(libro, { type: "array", bookType: "xlsx" }), { type: "array" }), omitidas);
+    assert.deepEqual(Array.from(movimientos, m => [m.movement,m.amount]), nombres.includes("Detalle") ? [["LUZ FICTICIA",-7]] : []);
+    assert.deepEqual(omitidas, nombres.filter(n => n !== "Detalle"));
+  }
+});
