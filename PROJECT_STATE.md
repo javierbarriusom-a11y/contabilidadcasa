@@ -135,6 +135,23 @@ Las sesiones del 19 de noviembre de 2026 (de la 499 a la 505, 7 entradas) se mov
 Las sesiones del 27 de noviembre de 2026 (de la 554 a la 558, 5 entradas) se movieron igual, sin resumir, a
 [`docs/historial/PROJECT_STATE_2026-11-27.md`](docs/historial/PROJECT_STATE_2026-11-27.md) el 23 de diciembre de 2026.
 
+## Cierre de sesión — 1 de enero de 2027 · relevo de Claude Code y avisos falsos de los días 1 y 15
+
+El propietario levanta la pausa de Claude Code y restablece el reparto (Codex dirige y revisa; Claude programa, prueba y publica lo autorizado).
+
+- **#1003 fusionada** (`d486ff1a` → `main` `077a9da1`) con dictamen favorable de Codex y CI verde. Despliegue comprobado en la web: `version.json` `077a9da1`, mismos ficheros y 6 recorridos con nube simulada.
+- **CI rojo de #1001: no es Excel.** `nube-dos-versiones.spec.cjs` 179, 377 y 453 dependen del día: en `main`, 5 de 12 fallos el día 1, 3 de 12 el 15 y 0 de 12 el 5. La foto de liquidez (días 1 a 3 y 15 a 17) pide guardarse sola; si la app se cierra antes de enviarla queda un pendiente sin nada del hogar y la siguiente apertura preguntaba por él. #1003 cierra 453 (escribía en una nube dañada).
+- **Corregido aquí** (`pendienteSoloAutomatico`, `nube-sin-sesion.js`): ese pendiente se retira sin preguntar solo si la vigente y su copia de partida se leen y son válidas y los datos del hogar coinciden en la copia, lo pendiente y el equipo. Si no, se pregunta como antes. Doce regresiones deterministas, nueve de ellas sobre no perder ni pisar nada cuando hay duda o un cambio real.
+- **Validación:** `npm run verify` correcto; `nube-dos-versiones.spec.cjs` completo 53/53 en Chromium el día 1 y los 15 casos afectados con el reloj en el día 5. WebKit, en el CI.
+- **Revisión de Codex (bloqueante, corregido):** una carga de la cuenta anterior que llegaba tarde podía retirar la marca de lo pendiente de la cuenta que acababa de entrar. Reproducido y cerrado: la sesión se comprueba justo antes. Al probarlo apareció otro hueco: con solo la marca, un cambio hecho durante la propia carga se descartaba. Ahora se pregunta. Tres regresiones más; quitar cada guarda interna hace fallar la suya. Con ellas, `npm run verify` correcto (8115) y el fichero completo 56/56 el día 1.
+
+### Despliegue de #1004 fallido: una prueba dependía del reloj (1/1/2027)
+
+- #1004 se fusionó (`45bdbeb2`), pero su despliegue (run 53157341475) no publicó nada: falló «si entra otra cuenta mientras se lee la copia de partida…». Pages siguió en `077a9da1`.
+- **Causa:** escribir un almacén del dispositivo programa un guardado 900 ms después (`scheduleLocalStoreSync`, `app.js`). En local llega unos 300 ms después de la comprobación; en la máquina de CI llegó antes y completó la marca de la cuenta nueva, que aún no sabía de qué revisión partía. Se reproduce provocando ese guardado en ese punto.
+- **En la app no se pierde nada:** tras cerrar y reabrir se conserva el cambio, se pregunta y no se escribe en la nube. Ese caso no tenía prueba; ahora sí.
+- **Cambio, solo de pruebas:** el caso «solo consta la marca» retiene ese guardado. Con cinco versiones estropeadas a propósito, la prueba anterior y la nueva detectan las mismas (dos de cinco; en las otras tres actúa otra protección). `nube-dos-versiones`: 57 de 57 en Chromium.
+
 ## Cierre de sesión — 27 de diciembre de 2026 · guardado: restaurar, avisos y dos versiones
 
 - **#968 (G2-a), #969 (G4) y #970 (G5) publicadas**, con dictamen favorable de Codex, CI en verde y textos aprobados por el propietario. Comprobadas en la web con datos ficticios: 135, 99 y 101 recorridos, sin fallos.

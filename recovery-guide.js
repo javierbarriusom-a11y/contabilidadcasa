@@ -217,5 +217,13 @@
     };
   }
 
-  return { assessRecovery, shortFingerprint, headAfterLoad, headApplied, compareVersions, dialogView, withCloudClosures };
+  // Sin cabecera, una copia dañada tampoco equivale a una nube vacía.
+  function unverifiedCloudError(authoritative, legacyError, normalizedError, snapshots) {
+    if (authoritative.state) return null;
+    if (legacyError || normalizedError) return legacyError || normalizedError;
+    return authoritative.cloudHead.snapshotId || snapshots?.length
+      ? { message: "ninguna de sus copias pasa la verificación" } : null;
+  }
+
+  return { unverifiedCloudError, assessRecovery, shortFingerprint, headAfterLoad, headApplied, compareVersions, dialogView, withCloudClosures };
 });

@@ -6,10 +6,10 @@ const vacia = () => ({ tablas: {}, escrituras: 0 });
 const fila = (id) => ({ id, custom: true, kind: "expense", sectionName: "Gastos fijos", label: `Prueba ${id}`, monthKey: "2027-02", plannedValue: 40 });
 
 /** Abre la app con sesión ficticia contra `nube`. `falla`: una tabla que no se puede leer. `fallaVigente`: solo su copia vigente. `guardarAlCargar`: un guardado mientras llega la nube. `editarAlCargar`: una partida que se añade en ese momento, un `almacen` que se escribe, o lo que la app anota al pintar (`pinta`). `sinSesion`: no se reconoce la sesión. `antesDeSesion`: una partida añadida mientras se reconoce. */
-async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null, sinSesion = false, antesDeSesion = null, sinRed = false } = {}) {
+async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCargar = false, editarAlCargar = null, sinSesion = false, antesDeSesion = null, sinRed = false, otraPestana = null } = {}) {
   await page.reload();
   await page.waitForFunction(() => typeof canonicalDailyEngineRuns !== "undefined" && canonicalDailyEngineRuns.active?.rows?.length, null, { timeout: 45000 });
-  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed }) => {
+  await page.evaluate(async ({ inicial, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed, otraPestana }) => {
     const nube = (window.__nube = inicial);
     window.__red = !sinRed;
     const tabla = (n) => (nube.tablas[n] ||= []);
@@ -19,6 +19,11 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       let unica = false, orden = null, tramo = null;
       const ejecutar = async () => {
         if (!window.__red || nombre === falla) return { data: null, error: { message: "Failed to fetch" } };
+        if (otraPestana && nombre === "finance_state_snapshots" && unica && filtros.every((x) => x(tabla(nombre).find((f) => f.id === otraPestana.alLeer)))) { // otra pestaña deja, justo mientras se lee esa copia, un cambio que no le cupo en el dispositivo: solo está en la cola
+          const bandeja = ensureDurableOutbox(), previo = await bandeja.get(durableOutboxId()), { fila } = otraPestana;
+          otraPestana = null;
+          await bandeja.put({ ...previo, revision: previo.revision + 1, savedAt: undefined, pestana: "otra-pestana", sinDisco: true, retoma: previo, payload: { ...previo.payload, customPlanningRows: [...previo.payload.customPlanningRows, fila] } });
+        }
         const filas = tabla(nombre);
         const cumple = (f) => filtros.every((x) => x(f));
         const copia = (v) => JSON.parse(JSON.stringify(v));
@@ -80,7 +85,7 @@ async function abrir(page, nube, { falla = "", fallaVigente = false, guardarAlCa
       window.FinanceCanonicalSupabaseStore = { ...store, loadSettledHead: async (...a) => { queueRemoteSave(); flushQueuedRemoteSave(); await ensureRemoteSaveQueue().flush(); return leer(...a); } };
     }
     await setupSupabaseSync();
-  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed });
+  }, { inicial: nube, falla, fallaVigente, guardarAlCargar, editarAlCargar, sinSesion, antesDeSesion, sinRed, otraPestana });
 }
 const leerNube = (page) => page.evaluate(() => window.__nube);
 const anadir = (page, f) => page.evaluate((x) => { customPlanningRows.push(x); saveCustomPlanningRows(); refreshAllSectionsAfterDataChange(); }, f);
@@ -744,3 +749,276 @@ for (const avisa of [true, false]) {
     expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "tras-cerrar"]);
   });
 }
+
+test("una copia pendiente no crea cabecera al encontrar copias dañadas sin referencia vigente", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await dosVersiones(page);
+  nube.tablas.finance_state_snapshots.forEach((s) => { s.fingerprint = "danada"; });
+  nube.tablas.finance_source_heads = [];
+  nube.escrituras = 0;
+  await abrir(page, nube);
+  const pendiente = () => page.evaluate(() => Boolean(durableResumeRecord));
+  expect(await pendiente()).toBe(true);
+  await enviar(page).catch(() => {});
+  const despues = await leerNube(page);
+  expect(despues.escrituras).toBe(0);
+  expect(despues.tablas.finance_source_heads).toEqual([]);
+  expect(await pendiente()).toBe(true);
+});
+
+// 1/1/2027 · La foto de liquidez (días 1 a 3 y 15 a 17) pide guardarse sola. Si la app se cierra antes de enviarla queda un pendiente sin nada del hogar.
+// El de estas pruebas se crea a mano: fallaban 179 y 377 solo esos días, y según la prisa de la máquina.
+async function pendienteAutomatico(page) {
+  await page.goto("/index.html#plan");
+  await page.evaluate(() => localStorage.clear());
+  await abrir(page, vacia());
+  await anadir(page, fila("comun"));
+  await enviar(page);
+  await page.evaluate(() => { window.__red = false; storageSet(storageKey("liquidity-backtest"), JSON.stringify({ freezes: { ficticia: { marca: 1 } } })); });
+  await page.waitForTimeout(1200);
+  await enviar(page);
+  await expect.poll(() => pendiente(page)).toBeTruthy();
+  const nube = await leerNube(page);
+  expect((await pendiente(page)).baseHeadSnapshotId).toBe(vigente(nube).id);
+  return nube;
+}
+
+test("un pendiente con solo la foto automática no pregunta nada si otro equipo publicó: se aplica la nube y no se escribe encima", { tag: "@safari" }, async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await pendienteAutomatico(page));
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeHidden();
+  expect(await ids(page)).toEqual(["comun", "solo-otro"]);
+  const ahora = await leerNube(page);
+  expect(vigente(ahora)).toEqual(vigente(nube));
+  expect(ahora.escrituras).toBe(0);
+  await anadir(page, fila("nueva"));
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "nueva", "solo-otro"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+});
+
+test("un pendiente con solo la foto automática y un cambio durante la carga: se guarda encima sin preguntar", async ({ page }) => {
+  test.setTimeout(240000);
+  await abrir(page, await pendienteAutomatico(page), { editarAlCargar: fila("al-cargar") });
+  expect(await ids(page)).toEqual(["al-cargar", "comun"]);
+  await expect(dialogo(page)).toBeHidden();
+  await enviar(page);
+  await expect.poll(async () => vigente(await leerNube(page)).partidas).toEqual(["al-cargar", "comun"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+});
+
+test("un pendiente con solo la foto automática, otro equipo que publicó y un cambio durante la carga: el cambio no se pierde y se pregunta", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await pendienteAutomatico(page));
+  await abrir(page, nube, { editarAlCargar: fila("al-cargar") });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  await enviar(page);
+  const ahora = await leerNube(page);
+  expect(vigente(ahora)).toEqual(vigente(nube));
+  expect(ahora.escrituras).toBe(0);
+  expect((await pendiente(page)).payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "al-cargar"]);
+});
+
+for (const [caso, romper] of [["dañada", (s) => { s.fingerprint = "danada"; }], ["borrada", null]]) {
+  test(`si la copia de partida está ${caso}, no se da por hecho que no cambió nada: se pregunta y se conserva`, async ({ page }) => {
+    test.setTimeout(240000);
+    const partida = await pendienteAutomatico(page);
+    const base = vigente(partida).id;
+    const nube = await publicarOtroEquipo(page, partida);
+    const copias = nube.tablas.finance_state_snapshots;
+    if (romper) romper(copias.find((s) => s.id === base)); else nube.tablas.finance_state_snapshots = copias.filter((s) => s.id !== base);
+    await abrir(page, nube);
+    await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+    expect((await pendiente(page)).baseHeadSnapshotId).toBe(base);
+    expect((await leerNube(page)).escrituras).toBe(0);
+  });
+}
+
+/** Como si la página se hubiera cerrado a mitad de escribir: de lo pendiente solo queda la marca, sin su contenido. */
+const dejarSoloLaMarca = (page) => page.evaluate(() => new Promise((ok, mal) => {
+  const abrirla = indexedDB.open("finanzas-casa-durable-outbox");
+  abrirla.onerror = () => mal(abrirla.error);
+  abrirla.onsuccess = () => {
+    const t = abrirla.result.transaction("pending-writes", "readwrite");
+    t.objectStore("pending-writes").clear();
+    t.oncomplete = () => { abrirla.result.close(); ok(); };
+  };
+}));
+
+test("si de la foto automática solo queda la marca, tampoco se pregunta: se aplica la nube sin escribir", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await pendienteAutomatico(page));
+  await dejarSoloLaMarca(page);
+  expect((await pendiente(page)).payload).toBeUndefined();
+  await abrir(page, nube);
+  await expect(dialogo(page)).toBeHidden();
+  expect(await ids(page)).toEqual(["comun", "solo-otro"]);
+  expect((await leerNube(page)).escrituras).toBe(0);
+  await anadir(page, fila("nueva"));
+  await enviar(page);
+  expect(vigente(await leerNube(page)).partidas).toEqual(["comun", "nueva", "solo-otro"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+});
+
+test("si de un cambio del hogar solo queda la marca, se pregunta y no se pierde", async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await publicarOtroEquipo(page, await dosVersiones(page));
+  await dejarSoloLaMarca(page);
+  await abrir(page, nube);
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  expect(await ids(page)).toEqual(["comun", "solo-este"]);
+  expect((await leerNube(page)).escrituras).toBe(0);
+  expect(await pendiente(page)).toBeTruthy();
+});
+
+// Lo contrario de lo anterior: junto a la foto automática hay algo del hogar, por pequeño que sea. Nunca se retira: se pregunta y se conserva.
+for (const [caso, cambiar, leer, queda] of [
+  ["un céntimo", () => { customPlanningRows.find((r) => r.id === "comun").plannedValue = 40.01; saveCustomPlanningRows(); }, (p) => p.customPlanningRows[0].plannedValue, 40.01],
+  ["un contrato", () => { debtContractCustomEntries.push({ id: "contrato-ficticio", name: "Contrato ficticio", balance: 10 }); }, (p) => p.debtContractCustomEntries.at(-1).id, "contrato-ficticio"],
+  ["un cierre", () => { monthClosures.push({ schemaId: "finance-month-close-v1", id: "cierre-ficticio", monthKey: "2026-11", status: "closed", closedAt: "2026-12-01T10:00:00.000Z", reason: "Ficticio", actuals: { income: {}, expense: {} } }); }, (p) => p.monthClosures.at(-1).id, "cierre-ficticio"],
+  ["una importación", () => { importBatches.push({ id: "lote-ficticio", fileName: "ficticio.csv", appliedAt: "2026-12-31T10:00:00.000Z", transactions: [] }); }, (p) => p.importBatches.at(-1).id, "lote-ficticio"],
+]) {
+  test(`junto a la foto automática, ${caso} del hogar sobrevive: se pregunta y no se pierde ni se pisa la nube`, async ({ page }) => {
+    test.setTimeout(240000);
+    const partida = await pendienteAutomatico(page);
+    await page.evaluate(`(${cambiar})(); queueRemoteSave();`);
+    await expect.poll(async () => { try { return leer((await pendiente(page)).payload); } catch { return null; } }).toBe(queda);
+    const nube = await publicarOtroEquipo(page, partida);
+    await abrir(page, nube);
+    await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+    await enviar(page);
+    expect(leer((await pendiente(page)).payload)).toBe(queda);
+    const ahora = await leerNube(page);
+    expect(vigente(ahora)).toEqual(vigente(nube));
+    expect(ahora.escrituras).toBe(0);
+  });
+}
+
+test("si otra pestaña deja en la cola un cambio que solo está ahí mientras se comprueba la copia de partida, lo suyo sigue y se pregunta, también tras un guardado automático", async ({ page }) => {
+  test.setTimeout(240000);
+  const partida = await pendienteAutomatico(page);
+  const nube = await publicarOtroEquipo(page, partida);
+  await abrir(page, nube, { otraPestana: { alLeer: (await pendiente(page)).baseHeadSnapshotId, fila: fila("de-otra-pestana") } });
+  await expect(page.locator("#startupRecoveryTitle")).toHaveText("Hay dos versiones que necesitan tu decisión");
+  await page.evaluate(async () => { queueRemoteSave(); await pestana.anotada; }); // como la foto automática, que puede pedirlo en cualquier momento
+  const queda = await pendiente(page);
+  expect(queda.pestana).toBe("otra-pestana");
+  expect(queda.payload.customPlanningRows.map((r) => r.id)).toEqual(["comun", "de-otra-pestana"]);
+  expect((await leerNube(page)).escrituras).toBe(0);
+});
+
+/** Retiene las lecturas de copias de la nube, una a una y por orden: `__soltar(n)` deja seguir la n-ésima; `__soltarTodo()`, todas las que queden y las que vengan. `__retenidas` dice cuántas esperan o han esperado. */
+const retenerCopias = (page) => page.evaluate(() => {
+  const from = supabaseClient.from, sueltas = [];
+  let abierto = false;
+  window.__retenidas = 0;
+  window.__soltarTodo = () => { abierto = true; sueltas.forEach((f) => f()); };
+  window.__soltar = (n) => sueltas[n]();
+  supabaseClient.from = (nombre) => {
+    const q = from(nombre);
+    if (nombre !== "finance_state_snapshots") return q;
+    const seguir = q.then;
+    q.then = (ok, mal) => { const turno = new Promise((r) => abierto ? r() : sueltas.push(r)); window.__retenidas += 1; return turno.then(() => seguir(ok, mal)); };
+    return q;
+  };
+});
+const retenidas = (page, n) => expect.poll(() => page.evaluate(() => window.__retenidas)).toBe(n);
+/** La otra cuenta dejó un cambio del que solo queda la marca, a partir de la copia `base`. */
+async function marcaDeOtraCuenta(page, base) {
+  await page.evaluate((baseHeadSnapshotId) => ensureDurableOutbox().put({ id: durableOutboxId("u-otra"), revision: 1, pestana: PESTANA_ID, baseHeadSnapshotId, payload: appStatePayload() }), base);
+  await page.evaluate(() => new Promise((ok, mal) => {
+    const abrirla = indexedDB.open("finanzas-casa-durable-outbox");
+    abrirla.onerror = () => mal(abrirla.error);
+    abrirla.onsuccess = () => {
+      const t = abrirla.result.transaction("pending-writes", "readwrite");
+      t.objectStore("pending-writes").delete(durableOutboxId("u-otra"));
+      t.oncomplete = () => { abrirla.result.close(); ok(); };
+    };
+  }));
+}
+const entra = (page, id, nombre) => page.evaluate(([usuario, n]) => { window[n] = window.__cambiaSesion("SIGNED_IN", { user: { id: usuario, email: "ficticio@example.com" } }); }, [id, nombre]);
+const deOtraCuenta = (page) => page.evaluate(() => ensureDurableOutbox().get(durableOutboxId("u-otra")));
+/** La cuenta nueva cambia un céntimo y llega lo que pidió la anterior. `enCola`: el cambio ya ha pedido guardarse, y la marca es la suya; si no, solo está en el dispositivo y de lo pendiente consta la marca de antes. */
+const unCentimoYLlegaLoAnterior = (page, n, enCola = false) => page.evaluate(async ([turno, pedir]) => {
+  customPlanningRows.find((r) => r.id === "comun").plannedValue = 40.01;
+  // La app también guarda sola cuando le toca (la foto automática, la nota diaria). Con solo la marca, ese guardado la completaría con el cambio y ya no sería
+  // este caso: se retiene hasta `__dejarGuardar` (1/1/2027: en una máquina lenta caía justo aquí). Ese otro caso tiene su prueba.
+  if (!pedir) { const guardar = window.queueRemoteSave; window.queueRemoteSave = () => {}; window.__dejarGuardar = () => { window.queueRemoteSave = guardar; }; }
+  if (pedir) { saveCustomPlanningRows(); await pestana.anotada; } else storageSet(storageKey("customPlanningRows"), JSON.stringify(customPlanningRows));
+  window.__soltar(turno);
+  await window.__cargaA;
+}, [n, enCola]);
+const centimo = (page) => page.evaluate(() => customPlanningRows.find((r) => r.id === "comun").plannedValue);
+
+for (const enCola of [false, true]) test(`una carga que llega cuando ya ha entrado otra cuenta no retira lo pendiente de esa cuenta ni escribe (${enCola ? "su cambio ya está en la cola" : "de lo suyo solo consta la marca"})`, async ({ page }) => {
+  test.setTimeout(240000);
+  await conAlmacenes(page, {});
+  const nube = await leerNube(page), base = vigente(nube).id;
+  nube.escrituras = 0;
+  for (const f of [...nube.tablas.finance_source_heads, ...nube.tablas.finance_state_snapshots]) f.user_id = "u-otra"; // la nube simulada es una sola: es la de la cuenta nueva
+  await abrir(page, nube, { sinSesion: true });
+  await marcaDeOtraCuenta(page, base);
+  await retenerCopias(page);
+  await entra(page, "u-ficticio", "__cargaA");
+  await retenidas(page, 1);
+  await entra(page, "u-otra", "__cargaB");
+  await retenidas(page, 2);
+  expect(await page.evaluate(() => [durableResumeRecord?.baseHeadSnapshotId, durableResumeRecord?.payload])).toEqual([base, undefined]);
+
+  await unCentimoYLlegaLoAnterior(page, 0, enCola);
+  const queda = await deOtraCuenta(page);
+  expect(queda?.pending, "lo pendiente de la cuenta nueva sigue").toBe(true);
+  if (enCola) expect(queda.payload.customPlanningRows.find((r) => r.id === "comun").plannedValue).toBe(40.01);
+  else expect(queda.baseHeadSnapshotId).toBe(base);
+  expect(await page.evaluate(() => durableResumeRecord?.baseHeadSnapshotId), "y se sigue contando con ella").toBe(base);
+  expect(await centimo(page)).toBe(40.01);
+  expect((await leerNube(page)).escrituras).toBe(0);
+
+  await page.evaluate(() => { window.__dejarGuardar?.(); window.__soltarTodo(); return window.__cargaB; });
+  await expect.poll(() => page.evaluate(() => remoteLoadedUserId)).toBe("u-otra");
+  expect(await centimo(page), "ni al acabar su propia carga").toBe(40.01);
+  if (enCola) return;
+  await expect(dialogo(page), "con solo la marca se pregunta").toBeVisible();
+  await page.locator("#recoveryResumeSync").click();
+  await expect.poll(async () => {
+    const ahora = await leerNube(page);
+    return ahora.tablas.finance_state_snapshots.find((s) => s.id === vigente(ahora).id).state.customPlanningRows.map((r) => r.plannedValue);
+  }, { message: "y al reanudarlo, el céntimo llega a la nube", timeout: 20000 }).toEqual([40.01]);
+});
+
+for (const guardaSola of [false, true]) test(`si entra otra cuenta mientras se lee la copia de partida, no se retira lo pendiente de ninguna de las dos${guardaSola ? ", tampoco si la app guarda sola antes de acabar de cargar y se cierra" : ""}`, async ({ page }) => {
+  test.setTimeout(240000);
+  const partida = await pendienteAutomatico(page), base = vigente(partida).id;
+  const nube = await publicarOtroEquipo(page, partida);
+  await abrir(page, nube, { sinSesion: true });
+  await marcaDeOtraCuenta(page, base);
+  await retenerCopias(page);
+  await entra(page, "u-ficticio", "__cargaA");
+  await retenidas(page, 1);
+  await page.evaluate(() => window.__soltar(0));
+  await retenidas(page, 2); // la segunda lectura es la de la copia de partida
+  await entra(page, "u-otra", "__cargaB");
+  await retenidas(page, 3);
+
+  await unCentimoYLlegaLoAnterior(page, 1);
+  if (guardaSola) { // la marca pasa a llevar el cambio, pero aún no se sabe de qué revisión parte: al volver a abrir se conserva y se pregunta
+    await page.evaluate(async () => { window.__dejarGuardar(); queueRemoteSave(); await pestana.anotada; });
+    expect((await deOtraCuenta(page)).payload.customPlanningRows.map((r) => r.plannedValue)).toEqual([40.01]);
+    const despues = await leerNube(page);
+    for (const f of [...despues.tablas.finance_source_heads, ...despues.tablas.finance_state_snapshots]) f.user_id = "u-otra";
+    await abrir(page, despues, { sinSesion: true });
+    await entra(page, "u-otra", "__cargaB");
+    await page.evaluate(() => window.__cargaB);
+    await expect(dialogo(page)).toBeVisible();
+    expect(await centimo(page)).toBe(40.01);
+    expect((await deOtraCuenta(page))?.pending).toBe(true);
+    expect((await leerNube(page)).escrituras).toBe(0);
+    return;
+  }
+  expect((await deOtraCuenta(page))?.baseHeadSnapshotId, "la marca de la cuenta nueva sigue").toBe(base);
+  expect((await page.evaluate(() => ensureDurableOutbox().get(durableOutboxId("u-ficticio"))))?.baseHeadSnapshotId, "lo de la anterior también").toBe(base);
+  expect(await page.evaluate(() => durableResumeRecord?.baseHeadSnapshotId)).toBe(base);
+  expect(await centimo(page)).toBe(40.01);
+  expect((await leerNube(page)).escrituras).toBe(0);
+});

@@ -560,6 +560,26 @@
     {
       "version": "20261230marea",
       "sha256": "5d09681b458447cbb2f0dda83b7a3e39ec7f060f82450450bfe3a825e58bc52c"
+    },
+    {
+      "version": "20270101pendiente",
+      "sha256": "3026fd8fb4b81c86ff0289378d9349a7e4623f4b26602ba5bdc3d47c15b6ce30"
+    },
+    {
+      "version": "20270101pendiente2",
+      "sha256": "a1dce082c94cdd2a3b73283948cad6fd51360e11b1f25142cb32700690144991"
+    },
+    {
+      "version": "20270101pendiente3",
+      "sha256": "9a9e35b5cf6e174cdcae40781954a2201b6a7fb28793519a25c161596bd84016"
+    },
+    {
+      "version": "20270101automatico2",
+      "sha256": "909bf6c6e73b0b99ce1d0cea43782cc50eff7b1d3141fb5ba503095ada4b6106"
+    },
+    {
+      "version": "20270101automatico3",
+      "sha256": "e4f32201ee357095885142acae487e9886fd2f5aed9de0ae5996474a50d3d9f6"
     }
   ]
 }
