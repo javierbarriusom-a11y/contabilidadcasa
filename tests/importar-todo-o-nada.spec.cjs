@@ -249,18 +249,22 @@ test("lo que pasa mientras espera su turno: si cambia la cuenta o la revisión n
     const probar = async (durante, deshacer) => {
       const antes = foto();
       const fin = datosImportarIncorporar(session, "Prueba ficticia");
-      durante(); await fin; deshacer();
-      return [foto() === antes, subidas, datosImportarSession === session, Boolean(session.fallo?.revertido)];
+      durante(); await fin;
+      const sinReintento = !session.fallo && !document.querySelector("[data-importar-fallo-accion=reintentar]");
+      deshacer();
+      return [foto() === antes, subidas, datosImportarSession === session, sinReintento];
     };
     const fila = session.rows[0], decision = fila.decision;
     const cuenta = await probar(() => { remoteUser = { id: "otra-cuenta" }; }, () => { remoteUser = null; });
+    const banco = session.fileMeta.bankAccount;
+    const cambioBanco = await probar(() => { session.fileMeta.bankAccount = "otra"; }, () => { session.fileMeta.bankAccount = banco; });
     const revision = await probar(() => { fila.decision = "otra"; }, () => { fila.decision = decision; });
     const fin = [datosImportarIncorporar(session, "Prueba ficticia"), datosImportarIncorporar(session, "Prueba ficticia")];
-    customPlanningRows.push({ id: "escrita-mientras", section: "expense", monthKey: "2027-02", label: "Ficticia", plannedValue: 1 }); saveCustomPlanningRows();
+    customPlanningRows.push({ id: "escrita-mientras", custom: true, kind: "expense", sectionName: "Gastos fijos", monthKey: "2027-02", label: "Ficticia", plannedValue: 1 }); saveCustomPlanningRows();
     await Promise.all(fin);
-    return { cuenta, revision, lotes: importBatches.length, sesion: datosImportarSession, resultado: datosImportarLastResult.imported, guardada: localStorage.getItem(storageKey("customPlanningRows")).includes("escrita-mientras") };
+    return { cuenta, cambioBanco, revision, lotes: importBatches.length, sesion: datosImportarSession, resultado: datosImportarLastResult.imported, guardada: localStorage.getItem(storageKey("customPlanningRows")).includes("escrita-mientras") };
   });
-  expect(r).toEqual({ cuenta: [true, 0, true, true], revision: [true, 0, true, true], lotes: 1, sesion: null, resultado: 2, guardada: true });
+  expect(r).toEqual({ cuenta: [true, 0, true, true], cambioBanco: [true, 0, true, true], revision: [true, 0, true, true], lotes: 1, sesion: null, resultado: 2, guardada: true });
 });
 
 test("un lote solapado conserva los 830 anteriores y reintenta solo los 30 nuevos", async ({page}) => {

@@ -817,13 +817,15 @@ function datosImportarRepetidosPendientes(session) {
 async function handleDatosImportarConfirmar() {
   const session = datosImportarSession;
   if (!session) return;
+  const revision = datosImportarDecisiones(session);
   const { reason: motivo } = await requestOperationConfirmation({
     title: "Incorporar la importación al plan",
     message: "Se añadirán los movimientos decididos, se guardarán las reglas nuevas y se creará un lote que se puede deshacer después.",
     defaultReason: `Importación de ${session.fileMeta.fileName}`,
     confirmLabel: "Incorporar",
   });
-  if (!motivo) return;
+  if (!motivo || session !== datosImportarSession) return;
+  if (revision !== datosImportarDecisiones(session)) { renderDatosImportar(); return; }
   datosImportarIncorporar(session, motivo);
 }
 
@@ -841,7 +843,7 @@ async function datosImportarIncorporar(session, motivo) {
   if (session.guardando) return; // pulsado dos veces
   session.guardando = true;
   if (session.fallo) { delete session.fallo; renderDatosImportar(); } // al reintentar, el aviso de antes ya no vale
-  const contexto = () => JSON.stringify([durableOutboxId(), datosImportarDecisiones(session)]); // de quién son los datos y qué se ha confirmado
+  const contexto = () => datosImportarDecisiones(session); // de quién son los datos y qué se ha confirmado
   const confirmado = contexto(), aparte = globalThis.FinanceImportarAparte;
   let result = null;
   try {
@@ -857,7 +859,7 @@ async function datosImportarIncorporar(session, motivo) {
   } catch (error) {
     if (error?.name !== "NoGuardado") throw error;
     console.error(error.cause || error);
-    session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, sinEspacio: error.cause?.name === "QuotaExceededError", prohibido: error.cause?.name === "SecurityError", decisiones: datosImportarDecisiones(session) };
+    session.fallo = { motivo, revertido: error.revertido, preparando: error.preparando, sinEspacio: error.cause?.name === "QuotaExceededError", prohibido: error.cause?.name === "SecurityError", decisiones: confirmado };
     if (datosImportarSession !== session) return;
     renderDatosImportar();
     datosImportarEnfocar("[data-importar-fallo] button", "[data-importar-fallo]");
@@ -878,7 +880,7 @@ async function datosImportarIncorporar(session, motivo) {
 }
 
 const datosImportarDecisiones = (session) => JSON.stringify([
-  session.fileMeta?.bankAccount || "", session.fileMeta?.cobertura?.from, session.fileMeta?.cobertura?.to,
+  durableOutboxId(), session.fileMeta?.bankAccount || "", session.fileMeta?.cobertura?.from, session.fileMeta?.cobertura?.to,
   session.rows.map((row) => [row.decision, row.duplicateDecision, row.repetido, row.soloUno]),
 ]);
 
@@ -909,7 +911,13 @@ function handleDatosImportarFallo(event) {
   const session = datosImportarSession;
   if (!accion || !session?.fallo) return;
   if (accion === "recargar") { window.location.reload(); return; }
-  if (accion === "reintentar") { datosImportarIncorporar(session, session.fallo.motivo); return; }
+  if (accion === "reintentar") {
+    const fallo = session.fallo;
+    if (fallo.revertido && !fallo.prohibido && !fallo.preparando && fallo.decisiones === datosImportarDecisiones(session)) {
+      datosImportarIncorporar(session, fallo.motivo);
+    } else renderDatosImportar();
+    return;
+  }
   delete session.fallo; // «Cancelar»: vuelve a la revisión, con el extracto y las decisiones como estaban
   renderDatosImportar();
   queueMicrotask(() => [...document.querySelectorAll(`[data-imp-v2-importar], #${datosImportarTarget().confirmId}`)].find((boton) => boton.offsetParent)?.focus());

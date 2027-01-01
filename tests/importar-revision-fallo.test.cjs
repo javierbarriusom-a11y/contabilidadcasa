@@ -5,7 +5,7 @@ const src = require("node:fs").readFileSync(require.resolve("../importar-extract
 const { firma, aviso } = vm.runInNewContext(
   src.slice(src.indexOf("const datosImportarDecisiones ="), src.indexOf("function handleDatosImportarFallo")) +
   "\n({firma:datosImportarDecisiones,aviso:datosImportarImpedimento})",
-  { FinanceImportarAparte: { disponible: () => true } }
+  { durableOutboxId: () => "demo", FinanceImportarAparte: { disponible: () => true } }
 );
 for (const campo of ["bankAccount", "from", "to"]) {
   test("cambiar " + campo + " invalida el reintento anterior sin ocultar un resultado incierto", () => {
