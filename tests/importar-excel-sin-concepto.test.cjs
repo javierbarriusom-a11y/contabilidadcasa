@@ -18,7 +18,7 @@ function leidas(filas, hoja = "Hoja1") {
   const libro = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), hoja);
   const releido = XLSX.read(XLSX.write(libro, { type: "array", bookType: "xlsx" }), { type: "array" });
-  return JSON.parse(JSON.stringify(context.loadTransactionsFromWorkbook(releido)));
+  return JSON.parse(JSON.stringify(context.loadTransactionsFromWorkbook(releido, [])));
 }
 const leer = (filas, hoja) => leidas(filas, hoja).map((f) => `${f.date} ${f.movement} ${f.amount}`);
 
@@ -88,4 +88,13 @@ test("resumen y detalle en cualquier orden no duplican el cargo y se informa de 
     assert.deepEqual(Array.from(movimientos, m => [m.movement,m.amount]), nombres.includes("Detalle") ? [["LUZ FICTICIA",-7]] : []);
     assert.deepEqual(omitidas, nombres.filter(n => n !== "Detalle"));
   }
+});
+
+test("el plan no toma un resumen con Concepto por movimientos bancarios", () => {
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+    ["Fecha","Concepto","Importe","Saldo"],["05/01/2027","Recibos",-7,993]
+  ]), "Resumen");
+  assert.equal(context.loadTransactionsFromWorkbook(libro).length, 0);
+  assert.equal(context.loadTransactionsFromWorkbook(libro, []).length, 1);
 });

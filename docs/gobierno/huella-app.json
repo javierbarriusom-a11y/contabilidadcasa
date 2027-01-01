@@ -576,6 +576,10 @@
     {
       "version": "20270101hojas",
       "sha256": "5fe262ae4127db671e1e1da480ba2ecceac58849c40a707cd7bf04b615bd25bc"
+    },
+    {
+      "version": "20270101plan",
+      "sha256": "d113d5b8ce7d35b26cc1874f5264953086f4a8dbcd01e43dd8602313a739f404"
     }
   ]
 }
