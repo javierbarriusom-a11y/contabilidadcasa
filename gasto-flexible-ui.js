@@ -13,6 +13,56 @@
 
 const GASTO_FLEX_NUEVA = "";
 
+// Gasto variable de 1.750 € (decisión del propietario, 2/1/2027: sin plan no se pone; criterio de Codex en #1009: nada se deduce de que el importe coincida).
+// La app solo lo aplica si consta un plan: el hogar ya funcionaba con él (marca de la migración) o sus datos traen gastos previstos en el libro del plan.
+// Un ingreso o una partida suelta añadidos en la app no lo activan. Sin esa constancia vale solo lo que escriba el hogar, sea 0, 1.750 u otro importe.
+const GASTO_OFICIO_RESPUESTA = "gasto-variable-de-oficio-respuesta";
+function gastoVariableAcreditado() {
+  return Boolean(scenarioSettings?.migrations?.[VARIABLE_OPERATIONAL_MIGRATION_KEY]) || gastosEnLibroDelPlan();
+}
+function gastoVariableObjetivo() {
+  const objetivo = Number(scenarioSettings?.savingsPlan?.variableSpendTarget ?? 0);
+  return Number.isFinite(objetivo) ? Math.max(0, objetivo) : 0;
+}
+function gastosEnLibroDelPlan() {
+  return (baseData?.monthlyPlanning?.sections || []).some((seccion) => seccion.kind === "expense"
+    && (seccion.rows || []).some((row) => !isVariableOperationalRow(row) && !isPlanningRowSeriesDeleted(row, seccion.name) && (row.planned || []).some((importe) => Number(importe) !== 0)));
+}
+// Los hogares que arrancaron sin plan con una versión anterior tienen 1.750 € guardados mes a mes, y no se puede saber si los puso la app o una persona:
+// se conservan y siguen contando hasta que alguien responda. Solo se pregunta si no hay ningún otro gasto previsto.
+function gastoVariablePorConfirmar() {
+  const migraciones = scenarioSettings?.migrations || {}, row = variableOperationalPlanningRow();
+  if (!row || !migraciones[VARIABLE_OPERATIONAL_MIGRATION_KEY] || migraciones[GASTO_OFICIO_RESPUESTA] || gastosEnLibroDelPlan()) return [];
+  if (customPlanningRows.some((fila) => fila.kind === "expense" && Number(fila.plannedValue || 0) !== 0)) return [];
+  return Object.keys(seriesOverrides).filter((key) => key.startsWith(`${seriesKeyForRow(row)}|`) && !seriesOverrides[key].deleted && seriesOverrides[key].planned === VARIABLE_OPERATIONAL_MIGRATION_VALUE);
+}
+function renderGastoVariableDeOficio() {
+  const caja = qs("gastoVariableDeOficio");
+  if (!caja) return;
+  caja.hidden = !gastoVariablePorConfirmar().length;
+  caja.innerHTML = caja.hidden ? "" : `<div><h2>¿Gastáis ${escapeHtml(money(VARIABLE_OPERATIONAL_MIGRATION_VALUE))} al mes en gasto variable?</h2><div><p>Vuestra previsión lo cuenta cada mes, pero no hay ningún otro gasto previsto. Quizá lo puso la app.</p></div></div><div class="dex5-onboarding-actions"><button type="button" class="e19-btn e19-btn-primary" data-gasto-oficio="quitar">Quitarlo</button><button type="button" class="e19-btn e19-btn-ghost" data-gasto-oficio="conservar">Es nuestro</button></div>`;
+}
+function responderGastoVariableDeOficio(respuesta) {
+  const claves = gastoVariablePorConfirmar();
+  if (!claves.length) return;
+  const antes = { ajustes: claves.map((key) => [key, { ...seriesOverrides[key] }]), migraciones: { ...scenarioSettings.migrations } };
+  const guardar = () => { saveSeriesOverrides(); saveScenarioSettings(); render(); };
+  scenarioSettings.migrations = { ...antes.migraciones, [GASTO_OFICIO_RESPUESTA]: respuesta };
+  if (respuesta === "quitar") {
+    delete scenarioSettings.migrations[VARIABLE_OPERATIONAL_MIGRATION_KEY]; // vuelve a ser un hogar sin plan: la app ya no lo repone
+    claves.forEach((key) => { const { planned, ...resto } = seriesOverrides[key]; delete resto.deleted; if (Object.keys(resto).length) seriesOverrides[key] = resto; else delete seriesOverrides[key]; });
+  }
+  guardar();
+  qs("gastoVariableDeOficio")?.parentElement?.querySelector("h1, h2")?.focus?.();
+  const texto = respuesta === "quitar" ? "Quitado: la previsión ya no cuenta ese gasto variable." : "Se queda como está.";
+  announceStatus(texto);
+  showUndoToast(texto, () => {
+    antes.ajustes.forEach(([key, valor]) => { seriesOverrides[key] = valor; });
+    scenarioSettings.migrations = antes.migraciones;
+    guardar();
+  });
+}
+
 // La parte pura: qué se escribe en cada mes. `meses` [{ key, label }] elegidos; `baseKey` el mes de la ventana; `antes(mes)`
 // el previsto actual de la partida existente en ese mes (null si es nueva) y `esDeuda(mes)` si su previsto lo pone el plan de deuda.
 function gastoFlexPlan({ meses = [], baseKey = "", importe = 0, nueva = true, antes = () => 0, esDeuda = () => false } = {}) {
