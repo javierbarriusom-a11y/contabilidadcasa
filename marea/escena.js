@@ -22,7 +22,7 @@
 
   /** El estado y la frase del aviso, a partir del margen en céntimos. Sin importes si las cifras están ocultas. */
   function aviso(d, ocultas, dinero) {
-    if (!d.serie.length || d.margen === null) return { estado: "pendiente", texto: d.cobroPasado ? "Actualiza los saldos para ver el margen hasta cobrar" : "Faltan datos para ver el margen hasta cobrar" };
+    if (!d.serie.length || d.margen === null) return { estado: "pendiente", texto: d.sinSaldo?.length ? "Introduce los saldos para ver el margen hasta cobrar" : d.cobroPasado ? "Actualiza los saldos para ver el margen hasta cobrar" : "Faltan datos para ver el margen hasta cobrar" };
     const c = Math.round(d.margen * 100), si = d.manual ? "" : "Si los saldos son correctos, ";
     const frase = (t) => (si ? si + t.charAt(0).toLowerCase() + t.slice(1) : t);
     if (c < 0) return { estado: "riesgo", texto: frase(ocultas ? `El ${larga(d.fechaMinimo)} no llegáis al suelo` : `El ${larga(d.fechaMinimo)} faltan ${dinero(-c / 100)} para el suelo`) };
@@ -59,7 +59,7 @@
     const confirmar = d.confirmado ? `<p class="esc-confirma es-hecho">Saldos confirmados hoy</p>`
       : d.cuentas.length ? `<div class="esc-confirma" role="group" aria-label="Confirmar saldos"><p><b>¿Coinciden con el banco?</b><span>${cuentas}</span></p>
         <button type="button" data-home-nav="update-hub">No</button><button type="button" class="es-si" data-marea-coinciden>Sí, coinciden</button></div>`
-        : `<div class="esc-confirma"><p><b>Faltan los saldos</b></p><button type="button" class="es-si" data-home-nav="update-hub">Poner los saldos</button></div>`;
+        : `<div class="esc-confirma"><p><b>${d.sinSaldo?.length === 1 ? `Falta el saldo de ${esc(d.sinSaldo[0])}` : "Faltan los saldos"}</b></p><button type="button" class="es-si" data-home-nav="update-hub">Introducir saldos</button></div>`;
     return `<div class="esc-mar" data-marea-estado="${a.estado}" ${n ? "data-marea-arrastre" : ""}>
         <img class="esc-faro" src="marea/faro.webp" alt=""><canvas aria-hidden="true"></canvas><img class="esc-casa" src="marea/casa.webp" alt=""><canvas aria-hidden="true"></canvas>
         <span class="esc-pie es-faro" aria-hidden="true">Próximo cobro</span><span class="esc-pie es-casa" aria-hidden="true">Vuestro saldo</span>

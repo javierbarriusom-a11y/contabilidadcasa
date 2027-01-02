@@ -54,6 +54,21 @@ acciones están en la escena o en «Más». Pestañas, gráfico, decisiones, mes
   suelo, casa y faro no se pisan (320, 390, 600 y 820 px).
 - Recorrido nuevo con un hogar vacío: abrir Salud, volver y repetir con las cifras ocultas.
 
+## Saldo que no consta (2/1/2027, pedido por Codex)
+
+La escena separa el saldo de la previsión. Si no consta el saldo de alguna cuenta dice cuál falta y ofrece **Introducir saldos**: sin importe, sin
+curva, sin día más justo y sin «¿Coinciden?». El gasto previsto y la capacidad del mes siguen, porque son del plan.
+
+| Caso | Qué se ve |
+|---|---|
+| Automático y sin saldos en el libro (hogar vacío) | Faltan los saldos |
+| Declarado, con una cuenta sin escribir | Falta el saldo de esa cuenta; sigue faltando al recargar |
+| Declarado con 0, negativo o decimales | La cifra escrita, también al recargar |
+| Automático a partir de un saldo del libro | Como antes: «≈» y «¿Coinciden con el banco?» |
+
+Límite: «Ver todo el detalle» y el Hoy por defecto son las tarjetas de siempre y todavía enseñan el saldo estimado (−8.750 €, −12.000 €) con el hogar
+vacío. Cambiarlas afecta al diseño publicado, así que queda para decidir aparte. `capturas/sin-saldo.jpg` muestra los casos.
+
 ## Para revisar fuera de Marea
 
 Con el hogar vacío, la app aplica un gasto variable de 1.750 € al mes escrito en el código (`VARIABLE_OPERATIONAL_FORMULA_TARGET`, `app.js`) y

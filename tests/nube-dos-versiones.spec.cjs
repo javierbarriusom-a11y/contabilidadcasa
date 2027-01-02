@@ -495,6 +495,11 @@ test("quedarse con la de este dispositivo conserva el mes que cerró el otro equ
   expect(ahora.tablas.finance_state_snapshots.find((s) => s.id === vigente(ahora).id).state.monthClosures.map((c) => c.id)).toEqual(["del-otro"]);
 });
 
+/** 1/1/2027 · Los días 1 a 3 y 15 a 17 la app hace su foto de liquidez y pide guardarla 900 ms después: según la prisa de la máquina, caía a mitad de la prueba. Aquí se hace y se espera; lo que pasa si queda a medias se prueba aparte, al final. */
+async function fotoYaGuardada(page) {
+  await page.evaluate(() => { freezeLiquidityForecast(); });
+  await expect.poll(() => page.evaluate(() => localStoreSyncTimer === null)).toBe(true);
+}
 /** Este equipo con una partida y dos almacenes ya publicados. */
 async function conAlmacenes(page, almacenes) {
   await page.goto("/index.html#plan");
@@ -502,6 +507,7 @@ async function conAlmacenes(page, almacenes) {
   await abrir(page, vacia());
   await anadir(page, fila("comun"));
   await page.evaluate((a) => { Object.entries(a).forEach(([k, v]) => storageSet(storageKey(k), v)); queueRemoteSave(); }, almacenes);
+  await fotoYaGuardada(page);
   await enviar(page);
   return leerNube(page);
 }
@@ -1021,4 +1027,30 @@ for (const guardaSola of [false, true]) test(`si entra otra cuenta mientras se l
   expect(await page.evaluate(() => durableResumeRecord?.baseHeadSnapshotId)).toBe(base);
   expect(await centimo(page)).toBe(40.01);
   expect((await leerNube(page)).escrituras).toBe(0);
+});
+
+// 1/1/2027 · La foto automática queda pendiente y, al volver, el hogar cambia algo sin sesión. Con la foto entera se ve que no es del hogar y no se pregunta; con
+// solo la marca no se puede saber qué había, y se pregunta. En los dos casos lo cambiado llega a la nube.
+for (const libro of [false, true]) for (const soloMarca of [false, true]) test(`foto automática pendiente${soloMarca ? " (solo la marca)" : ""} y un cambio sin sesión${libro ? " con otro libro importado" : ""}: ${soloMarca ? "se pregunta y, al reanudar," : "no se pregunta y"} el cambio llega`, async ({ page }) => {
+  test.setTimeout(240000);
+  const nube = await pendienteAutomatico(page);
+  if (soloMarca) {
+    await dejarSoloLaMarca(page);
+    const queda = await pendiente(page);
+    expect([queda.pending, queda.payload]).toEqual([true, undefined]);
+  }
+  await abrir(page, nube, { sinSesion: true });
+  await anadir(page, fila("sin-sesion"));
+  if (libro) await page.evaluate(() => { const d = JSON.parse(JSON.stringify(baseData)); d.metadata.sourceWorkbook = "otro.xlsx"; applyImportedWorkbookData(d, "otro.xlsx"); });
+  await abrir(page, nube);
+  if (soloMarca) {
+    await expect(dialogo(page)).toBeVisible();
+    await page.locator("#recoveryResumeSync").click();
+  } else {
+    await expect(dialogo(page)).toBeHidden();
+    await enviar(page);
+  }
+  await expect.poll(async () => vigente(await leerNube(page)).partidas, { timeout: 20000 }).toEqual(["comun", "sin-sesion"]);
+  await expect.poll(() => pendiente(page)).toBeFalsy();
+  expect(await ids(page)).toEqual(["comun", "sin-sesion"]);
 });

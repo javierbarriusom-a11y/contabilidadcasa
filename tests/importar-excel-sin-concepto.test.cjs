@@ -18,7 +18,7 @@ function leidas(filas, hoja = "Hoja1") {
   const libro = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), hoja);
   const releido = XLSX.read(XLSX.write(libro, { type: "array", bookType: "xlsx" }), { type: "array" });
-  return JSON.parse(JSON.stringify(context.loadTransactionsFromWorkbook(releido)));
+  return JSON.parse(JSON.stringify(context.loadTransactionsFromWorkbook(releido, [])));
 }
 const leer = (filas, hoja) => leidas(filas, hoja).map((f) => `${f.date} ${f.movement} ${f.amount}`);
 
@@ -48,7 +48,62 @@ test("vacías o sin importe siguen fuera", () => {
 });
 
 test("si la columna del concepto se llama de otro modo no se importa todo «(sin concepto)»", () => {
-  for (const nombre of ["Concepto", "MOVIMIENTO", "Movimiento "]) {
+  for (const nombre of ["Otra columna", "MOVIMIENTO", "Movimiento "]) {
     assert.deepEqual(leer([["Fecha", nombre, "Importe", "Saldo"], ["05/01/2027", "LUZ FICTICIA", -7, 993]], "Movimientos_cuenta"), [], nombre);
   }
+});
+
+test("Excel con Concepto conserva céntimos, saldo y filas sin descripción", () => {
+  const filas = [["Fecha","Concepto","Importe","Saldo"],
+    ["10/12/2026","SUPERMERCADO FICTICIO",-61.30,938.70],
+    ["12/12/2026","",-3.20,935.50]];
+  assert.deepEqual(leidas(filas).map(r=>[r.date,r.movement,r.amount,r.balance]), [
+    ["2026-12-10","SUPERMERCADO FICTICIO",-61.30,938.70],
+    ["2026-12-12","(sin concepto)",-3.20,935.50]
+  ]);
+});
+test("si hay Movimiento y Concepto se conserva Movimiento", () => {
+  const filas = [["Fecha","Concepto","Movimiento","Importe","Saldo"],
+    ["10/12/2026","OTRO","ORIGINAL",-2,98]];
+  assert.equal(leidas(filas)[0].movement,"ORIGINAL");
+});
+
+test("una cabecera de resumen con Concepto no desplaza las columnas del detalle", () => {
+  const filas = [["Fecha","Concepto","Importe","Saldo"], [], CABECERA,
+    ["05/01/2027","LUZ FICTICIA","RECIBO",-10,990]];
+  assert.deepEqual(leidas(filas).map(r=>[r.movement,r.details,r.amount,r.balance]),
+    [["LUZ FICTICIA","RECIBO",-10,990]]);
+});
+
+test("resumen y detalle en cualquier orden no duplican el cargo y se informa de la hoja omitida", () => {
+  for (const nombres of [["Resumen","Detalle"],["Detalle","Resumen"],["Resumen","Otro"]]) {
+    const libro = XLSX.utils.book_new();
+    for (const nombre of nombres) {
+      const filas = nombre === "Detalle" ? [CABECERA, LUZ] :
+        [["Fecha","Concepto","Importe","Saldo"],["05/01/2027","Recibos",-7,993]];
+      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), nombre);
+    }
+    const omitidas = [];
+    const movimientos = context.loadTransactionsFromWorkbook(XLSX.read(XLSX.write(libro, { type: "array", bookType: "xlsx" }), { type: "array" }), omitidas);
+    assert.deepEqual(Array.from(movimientos, m => [m.movement,m.amount]), nombres.includes("Detalle") ? [["LUZ FICTICIA",-7]] : []);
+    assert.deepEqual(omitidas, nombres.filter(n => n !== "Detalle"));
+  }
+});
+
+test("el plan no toma un resumen con Concepto por movimientos bancarios", () => {
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+    ["Fecha","Concepto","Importe","Saldo"],["05/01/2027","Recibos",-7,993]
+  ]), "Resumen");
+  assert.equal(context.loadTransactionsFromWorkbook(libro).length, 0);
+  assert.equal(context.loadTransactionsFromWorkbook(libro, []).length, 1);
+});
+
+test("el prefijo Movimientos_cuenta no convierte un resumen en detalle del plan", () => {
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+    ["Fecha","Concepto","Importe","Saldo"],["05/01/2027","Recibos",-7,993]
+  ]), "Movimientos_cuenta_resumen");
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([CABECERA, LUZ]), "Detalle");
+  assert.deepEqual(Array.from(context.loadTransactionsFromWorkbook(libro), m => m.movement), ["LUZ FICTICIA"]);
 });

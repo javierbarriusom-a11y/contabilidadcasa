@@ -331,15 +331,24 @@ function hoyV2ImporteCosta(valor, manual) {
 
 /** Marea: lo que necesita la escena (marea/escena.js), con las mismas cifras de esta tarjeta. Sin ella, null y queda hoyV2Costa. */
 let hoyV2Escena = null;
+/**
+ * Marea: las cuentas cuyo saldo no consta. Declarado: la que no se escribió (un 0 o un negativo escritos sí constan). Automático: se parte del saldo del
+ * libro; sin él, lo que sale es solo previsión y no se enseña ni se pide confirmar como si fuera el del banco.
+ */
+function hoyV2CuentasSinSaldo() {
+  if (state?.balanceMode === "manual") return [["CaixaBank", "manualCaixaBalance"], ["Mediolanum", "manualMediolanumBalance"]].filter(([, clave]) => missingManualBalance(clave)).map(([nombre]) => nombre);
+  const libro = baseAccountBalances();
+  return libro.caixa || libro.mediolanum ? [] : ["CaixaBank", "Mediolanum"];
+}
 function hoyV2EscenaDatos({ margin, hastaCobro, etiqueta, asOf, hoy, payday, cobroPasado, balances }) {
   if (!globalThis.MareaEscena) return null;
   const manual = state?.balanceMode === "manual";
-  const con = margin?.status === "ok", saldo = con ? margin.today.total : NaN, cobro = payday?.nextIncomeDate || "";
+  const sinSaldo = hoyV2CuentasSinSaldo(), con = margin?.status === "ok" && !sinSaldo.length, saldo = con ? margin.today.total : NaN, cobro = payday?.nextIncomeDate || "";
   const cuentas = [["CaixaBank", balances?.caixa], ["Mediolanum", balances?.mediolanum]];
   return {
     serie: globalThis.MareaEscena.serieDe(canonicalDailyEngineRuns?.active?.rows || [], { asOf, hoy, saldo, cobro }),
-    suelo: con ? margin.today.floor : 0, margen: hastaCobro ? hastaCobro.value : null, fechaMinimo: hastaCobro?.date || "", etiqueta, manual, cobro, cobroPasado,
-    confirmado: manual && asOf === hoy, cuentas: con && cuentas.every(([, valor]) => Number.isFinite(valor)) ? cuentas.map(([nombre, valor]) => ({ nombre, saldo: valor })) : [],
+    suelo: margin?.today?.floor ?? 0, margen: con && hastaCobro ? hastaCobro.value : null, fechaMinimo: con && hastaCobro?.date || "", sinSaldo, etiqueta, manual, cobro, cobroPasado,
+    confirmado: manual && asOf === hoy && !sinSaldo.length, cuentas: con && cuentas.every(([, valor]) => Number.isFinite(valor)) ? cuentas.map(([nombre, valor]) => ({ nombre, saldo: valor })) : [],
     confirmar: () => hoyV2ConfirmarSaldos({ caixa: balances.caixa, mediolanum: balances.mediolanum }), verDia: (fecha) => hoyV2AbrirDesglose("prevision", fecha),
   };
 }
@@ -354,7 +363,7 @@ function hoyV2EscenaIndicadores({ health, protectedReserve, balances }, hoy) {
     salud: health?.value ?? null, saludFaltan: health?.missing?.length || 0, saludPartes: health?.components?.length || 0,
     gasto, ingreso, capacidad: ingreso === null || gasto === null ? null : round2(ingreso - gasto),
     meses: desde < 0 ? [] : lastSimulation.slice(desde, desde + 12).map((row) => row.netBeforeSaving),
-    reserva: Number.isFinite(protectedReserve) ? protectedReserve : null, liquidez: balances && Number.isFinite(total) ? total : null,
+    reserva: Number.isFinite(protectedReserve) ? protectedReserve : null, liquidez: balances && Number.isFinite(total) && !hoyV2CuentasSinSaldo().length ? total : null,
   };
 }
 

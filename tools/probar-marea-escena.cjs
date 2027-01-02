@@ -180,6 +180,31 @@ async function probar(navegador, tipo, width, height) {
   sinEscena = false; hogarVacio = true; await p.evaluate(() => localStorage.clear()); await abrir(); await escena.waitFor();
   assert.doesNotMatch(await escena.innerText(), /NaN|undefined|Infinity|null/);
   await foto("hogar-vacio");
+  // 11a. Sin saldo del banco no se pide confirmar ni se dibuja como actual lo que sale de la previsión; los planes y su gasto previsto siguen.
+  const sinSaldo = async (texto) => {
+    assert.match(await escena.innerText(), texto); assert.equal(await cifra.innerText(), "—"); assert.equal(await control.count(), 0);
+    assert.equal(await escena.locator("[data-marea-coinciden]").count(), 0); assert.doesNotMatch(await escena.innerText(), /Coinciden|8\.750/);
+    await escena.getByRole("button", { name: "Introducir saldos", exact: true }).waitFor(); assert.match(await dato("Reserva protegida").innerText(), /Faltan los saldos/);
+  };
+  await sinSaldo(/Faltan los saldos/);
+  assert.equal(numero(await dato("Gasto previsto").locator("strong").innerText()), await p.evaluate(() => homeMonthAtAGlance("2026-12-28", 0).plannedExpense));
+  const declara = async (saldos) => { await p.evaluate((s) => {
+    const clave = storageKey("balanceSettings"); localStorage.setItem(clave, JSON.stringify({ balanceDate: "2026-12-28", balanceMode: "manual", efectivoBalance: 0, ...s })); }, saldos); await abrir(); await escena.waitFor(); };
+  for (let vez = 0; vez < 2; vez += 1) { // y al recargar sigue faltando: nadie lo ha rellenado por su cuenta
+    await (vez ? abrir() : declara({ manualCaixaBalance: 500 })); await sinSaldo(/Falta el saldo de Mediolanum/);
+  }
+  await foto("saldo-parcial");
+  for (const [caixa, mediolanum] of [[0, 0], [-120.5, 0], [300.25, 40]]) { // un cero o un negativo escritos sí son saldos
+    await declara({ manualCaixaBalance: caixa, manualMediolanumBalance: mediolanum, manualInitialCash: caixa + mediolanum });
+    for (let vez = 0; vez < 2; vez += 1) {
+      if (vez) await abrir();
+      await escena.getByText("Saldos confirmados hoy").waitFor(); await control.waitFor();
+      assert.equal(await p.evaluate(() => hoyV2UltimoModelo.balances.total), caixa + mediolanum);
+      assert.equal(numero((await dia.innerText()).split("\n")[1]), caixa + mediolanum);
+    }
+  }
+  await foto("saldo-declarado");
+  await p.evaluate(() => localStorage.clear()); await abrir(); await sinSaldo(/Faltan los saldos/);
   for (const oculto of [false, true]) {
     if (oculto) { await ojo.click(); await p.waitForFunction(() => document.documentElement.classList.contains("cifras-ocultas")); assert.doesNotMatch(await escena.innerText(), IMPORTE); assert.doesNotMatch(await escena.ariaSnapshot(), IMPORTE); assert.equal(await escena.locator(".esc-barra, .esc-curva").count(), 0); }
     await dato("Salud financiera").click(); await p.locator('#hoyV2Tab-patrimonio[aria-selected="true"]').waitFor();

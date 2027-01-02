@@ -8,7 +8,7 @@ const { codigoApp } = require("./helpers/codigo-app.cjs");
 // concepto, detalle e importe, sin el saldo. Se perdían filas, el cuadre no salía y la importación quedaba bloqueada. La limpieza era para varias hojas que se solapan; dentro de una hoja son cargos distintos.
 // Movimientos INVENTADOS.
 const app = codigoApp();
-const body = app.slice(app.indexOf("function loadTransactionsFromWorkbook(workbook) {"), app.indexOf("function buildRollupsFromTransactions("));
+const body = app.slice(app.indexOf("function loadTransactionsFromWorkbook("), app.indexOf("function buildRollupsFromTransactions("));
 
 function leer(hojas) {
   const context = {
