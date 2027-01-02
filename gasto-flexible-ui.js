@@ -13,6 +13,22 @@
 
 const GASTO_FLEX_NUEVA = "";
 
+// Gasto variable de 1.750 € (decisión del propietario, 2/1/2027: sin plan no se pone; criterio de Codex en #1009: nada se deduce de que el importe coincida).
+// La app solo lo aplica si consta un plan: el hogar ya funcionaba con él (marca de la migración) o sus datos traen gastos previstos en el libro del plan.
+// Un ingreso o una partida suelta añadidos en la app no lo activan. Sin esa constancia vale solo lo que escriba el hogar, sea 0, 1.750 u otro importe.
+// Los 1.750 € que una versión anterior guardó en un hogar sin plan no se distinguen de los escritos a mano: se conservan y se cambian editando la partida.
+function gastoVariableAcreditado() {
+  return Boolean(scenarioSettings?.migrations?.[VARIABLE_OPERATIONAL_MIGRATION_KEY]) || gastosEnLibroDelPlan();
+}
+function gastoVariableObjetivo() {
+  const objetivo = Number(scenarioSettings?.savingsPlan?.variableSpendTarget ?? 0);
+  return Number.isFinite(objetivo) ? Math.max(0, objetivo) : 0;
+}
+function gastosEnLibroDelPlan() {
+  return (baseData?.monthlyPlanning?.sections || []).some((seccion) => seccion.kind === "expense"
+    && (seccion.rows || []).some((row) => !isVariableOperationalRow(row) && !isPlanningRowSeriesDeleted(row, seccion.name) && (row.planned || []).some((importe) => Number(importe) !== 0)));
+}
+
 // La parte pura: qué se escribe en cada mes. `meses` [{ key, label }] elegidos; `baseKey` el mes de la ventana; `antes(mes)`
 // el previsto actual de la partida existente en ese mes (null si es nueva) y `esDeuda(mes)` si su previsto lo pone el plan de deuda.
 function gastoFlexPlan({ meses = [], baseKey = "", importe = 0, nueva = true, antes = () => 0, esDeuda = () => false } = {}) {

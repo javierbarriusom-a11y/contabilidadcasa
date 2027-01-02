@@ -7,17 +7,17 @@ const { codigoApp } = require("./helpers/codigo-app.cjs");
 const app = codigoApp();
 const funcion = (nombre) => { const i = app.indexOf(`function ${nombre}(`); return app.slice(i, app.indexOf("\n}\n", i) + 3); };
 
-function arrancar(ajustes, { base = 0 } = {}) {
+function arrancar(ajustes, { base = 0, acreditado = true } = {}) {
   const meses = ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09"].map((key) => ({ key }));
   const seriesOverrides = structuredClone(ajustes);
   let guardados = 0;
-  const correr = new Function("seriesOverrides", "scenarioSettings", "forecastMonths", "basePlannedValueForRow", "guardar", `
+  const correr = new Function("seriesOverrides", "scenarioSettings", "forecastMonths", "basePlannedValueForRow", "guardar", "acreditado", `
     const VARIABLE_OPERATIONAL_MIGRATION_KEY = "m", VARIABLE_OPERATIONAL_MIGRATION_START = "2026-06", VARIABLE_OPERATIONAL_MIGRATION_VALUE = 1750;
-    const ensureVariableOperationalSection = () => {}, variableOperationalPlanningRow = () => ({}), overrideKeyForRow = (row, month) => month.key, seriesOverrideForRow = (row, month) => seriesOverrides[month.key] || null;
+    const ensureVariableOperationalSection = () => {}, gastoVariableAcreditado = () => acreditado, variableOperationalPlanningRow = () => ({}), overrideKeyForRow = (row, month) => month.key, seriesOverrideForRow = (row, month) => seriesOverrides[month.key] || null;
     const storageKey = (k) => k, storageSet = () => {}, saveSeriesOverrides = guardar, saveScenarioSettings = () => {};
     ${funcion("shouldApplyVariableOperationalMigration")}${funcion("applyVariableOperationalMigration")}
     applyVariableOperationalMigration();`);
-  const una = () => correr(seriesOverrides, {}, () => meses, () => base, () => { guardados += 1; });
+  const una = () => correr(seriesOverrides, {}, () => meses, () => base, () => { guardados += 1; }, acreditado);
   una(); una();
   return { seriesOverrides, guardados };
 }
@@ -30,4 +30,9 @@ test("rellena solo los meses sin importe; lo puesto a mano y lo borrado se queda
 
 test("un ajuste sin importe (solo una nota o la fecha) recibe el importe y conserva lo demás", () => {
   assert.deepEqual(arrancar({ "2026-06": { nota: "x", planned: "" } }).seriesOverrides["2026-06"], { nota: "x", planned: 1750, deleted: false });
+});
+
+test("sin un plan que conste no se rellena ningún mes ni se guarda nada", () => {
+  const { seriesOverrides: s, guardados } = arrancar({ "2026-06": { planned: 2100 } }, { acreditado: false });
+  assert.deepEqual([s, guardados], [{ "2026-06": { planned: 2100 } }, 0]);
 });

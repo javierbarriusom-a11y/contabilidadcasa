@@ -152,6 +152,14 @@ El propietario levanta la pausa de Claude Code y restablece el reparto (Codex di
 - **En la app no se pierde nada:** tras cerrar y reabrir se conserva el cambio, se pregunta y no se escribe en la nube. Ese caso no tenía prueba; ahora sí.
 - **Cambio, solo de pruebas:** el caso «solo consta la marca» retiene ese guardado. Con cinco versiones estropeadas a propósito, la prueba anterior y la nueva detectan las mismas (dos de cinco; en las otras tres actúa otra protección). `nube-dos-versiones`: 57 de 57 en Chromium.
 
+### Sin plan no hay gasto variable de 1.750 € (2/1/2027)
+
+- **Decisión del propietario:** la app no pone ese gasto en un hogar sin plan. Hasta ahora lo guardaba en cada mes al arrancar y daba saldos como −8.750 €.
+- **Cuándo se aplica (criterio de Codex en #1009):** si el hogar ya funcionaba con él (marca de la migración) o el libro del plan trae gastos previstos. Un ingreso o una partida suelta añadidos en la app no lo activan. Si no, vale solo lo que escriba el hogar: 0, 1.750 u otro importe. Con plan no cambia nada.
+- **Lo guardado de origen incierto no se reinterpreta:** se conserva, sigue contando y se cambia editando la partida. Codex dejó fuera un aviso para quitarlo de golpe, porque podía incluir meses escritos a mano.
+- Código en `gasto-flexible-ui.js`; recorridos en `tests/gasto-variable-sin-plan.spec.cjs`, con recarga, en Chromium y WebKit.
+- **Límite:** un dispositivo con la versión anterior volvería a guardar los 1.750 € hasta que se actualice.
+
 ### Importación de Excel: cabeceras, libros mixtos y avisos de lectura (2/1/2027)
 
 - **Pérdida silenciosa corregida.** La cabecera se reconocía en mayúsculas, pero las filas se leían con el nombre exacto: la hoja salía vacía. Con otra hoja válida en el libro, faltaba parte del extracto sin aviso. Ahora da igual mayúsculas, tildes, espacios o símbolos («IMPORTE (€)»).

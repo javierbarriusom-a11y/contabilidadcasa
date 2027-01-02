@@ -5912,7 +5912,7 @@ function applyVariableOperationalMigration() {
   scenarioSettings.migrations = scenarioSettings.migrations || {};
   ensureVariableOperationalSection();
   const row = variableOperationalPlanningRow();
-  if (!row) return;
+  if (!row || !gastoVariableAcreditado()) return;
   const months = forecastMonths().filter((month) => month.key >= VARIABLE_OPERATIONAL_MIGRATION_START);
   if (!shouldApplyVariableOperationalMigration(row, months)) {
     scenarioSettings.migrations[VARIABLE_OPERATIONAL_MIGRATION_KEY] =
@@ -6256,7 +6256,7 @@ function isVariableFormulaFinancingExcluded(row) {
 }
 
 function variableOperationalFormulaValue(month) {
-  if (!baseData?.monthlyPlanning?.sections?.length || !month?.key) return 0;
+  if (!baseData?.monthlyPlanning?.sections?.length || !month?.key) return 0; if (!gastoVariableAcreditado()) return gastoVariableObjetivo();
   let subscriptions = 0;
   let financing = 0;
   baseData.monthlyPlanning.sections.forEach((section) => {
