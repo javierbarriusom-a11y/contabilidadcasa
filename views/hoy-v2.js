@@ -325,7 +325,7 @@ function hoyV2ImporteCosta(valor, manual) {
   return (manual ? "" : "≈ ") + money(valor, !Number.isInteger(valor));
 }
 
-function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoLocalDate(new Date()), dataAge, coverage }) {
+function hoyV2Hero({ atajos = "", balances, protectedReserve, reserveStatus, asOf, hoy = isoLocalDate(new Date()), dataAge, coverage }) {
   // Al pintar Hoy con la previsión oculta (se volvió de ella), el día que fijó la ficha se suelta: otra entrada a Previsión no lo hereda.
   if (globalThis.document?.getElementById?.("plan")?.hidden === true) hoyV2SoltarDiaFicha();
   const margin = window.FinanceCanonicalHomeMargin?.build({
@@ -358,7 +358,7 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
       <p class="hoy-v2-sentence">${escapeHtml(reason)}</p>
       ${coberturaAjusteAvisoHtml(e6CoverageSettings(), "hoy-v2-warning")}
       <button type="button" class="e19-btn e19-btn-primary" data-home-nav="update-hub">Poner los saldos</button>
-    </article>`;
+    </article>${atajos}`;
   }
   const { today, endOfMonth: eom, spendable } = margin;
   const disponible = hastaCobro ?? spendable;
@@ -414,9 +414,12 @@ function hoyV2Hero({ balances, protectedReserve, reserveStatus, asOf, hoy = isoL
   return `<article class="hoy-v2-card hoy-v2-hero${disponible.value < 0 ? " is-negative" : ""}">
     <div class="hoy-v2-hero-head">
       <div>
+        ${costa ? '<div class="marea-portada">' : ""}
         ${costa}
         <p class="hoy-v2-kicker"${hastaCobro ? " data-hasta-cobro" : ""}>${hoyV2QueEs("disponible", kicker)}</p>
         <p class="hoy-v2-figure">${escapeHtml(importeVisible)}</p>
+        ${costa ? "</div>" : ""}
+        ${atajos}
         ${hoyV2VentanaCortaHtml(ventanaCorta, { ocultas: Boolean(globalThis.FinanceOcultarCifras?.activo?.()) })}
         <p class="hoy-v2-sentence">${sentence}</p>
         ${hoyV2VeredictoHtml()}
@@ -766,6 +769,29 @@ function hoyV2ExpenseButton() {
   return `<button type="button" class="e19-btn e19-btn-primary" data-hoy-v2-expense${disabled ? " disabled" : ""}${title ? ` title="${escapeHtml(title)}"` : ""}>+ Registrar gasto</button>`; // T30: mismo nombre que la ventana que abre
 }
 
+function hoyV2MareaActiva() {
+  return globalThis.document?.documentElement?.dataset?.marea === "hoy";
+}
+
+function hoyV2DetalleButton() {
+  return `<button type="button" class="e19-btn e19-btn-secondary" data-hoy-v2-detail aria-expanded="false">Ver todo el detalle</button>`;
+}
+
+function hoyV2AtajosHtml(hoy) {
+  const agenda = globalThis.previsionV2AgendaActiva?.()
+    ? `<button type="button" class="hoy-v2-link" data-plan-agenda-ver>Ver la agenda ›</button>` : "";
+  const permitir = hoyV2PermitirHtml(hoy);
+  if (!hoyV2MareaActiva()) return permitir + agenda;
+  const control = qs("control-cuentas") && globalThis.previsionControlDisponible?.()
+    ? `<button type="button" class="e19-btn e19-btn-primary" data-home-nav="control-cuentas">Control de cuentas</button>` : "";
+  return `${control}
+    ${agenda}
+    ${hoyV2ExpenseButton()}
+    <button type="button" class="e19-btn e19-btn-secondary" data-home-nav="datos-importar">Importar extracto</button>
+    ${permitir}
+    ${hoyV2DetalleButton()}`;
+}
+
 function hoyV2Header(hoy, dataAge) {
   const pill = dataAge?.stale || state?.balanceMode !== "manual"
     ? `<button type="button" class="hoy-v2-age${dataAge?.stale ? " is-stale" : ""}" data-home-nav="update-hub"><span class="hoy-v2-dot" aria-hidden="true"></span>${escapeHtml(dataAge?.stale ? dataAge.warning || dataAge.label : "Saldos estimados · confírmalos con tu banco")}</button>`
@@ -777,8 +803,7 @@ function hoyV2Header(hoy, dataAge) {
     </div>
     <div class="hoy-v2-header-actions">
       ${pill}
-      <button type="button" class="e19-btn e19-btn-secondary" data-hoy-v2-detail aria-expanded="false">Ver todo el detalle</button>
-      ${hoyV2ExpenseButton()}
+      ${hoyV2MareaActiva() && hoyV2AreaActual() === "hoy" ? "" : hoyV2DetalleButton() + hoyV2ExpenseButton()}
     </div>
   </header>`;
 }
@@ -996,10 +1021,12 @@ function hoyV2AreaPanel(area, model, hoy, asOf, coverage) {
   if (area === "caja") return hoyV2AreaIntro("Hasta cuándo llegáis sin bajar del suelo, los meses que conviene vigilar y las alertas de caja.");
   if (area === "patrimonio") return `<div class="hoy-v2-area-cuerpo">${hoyV2Patrimonio(model.debtOutlook)}</div>${hoyV2AreaIntro("Deuda, capacidad libre, reserva, riesgo y la salud financiera del hogar.")}`;
   if (area === "seguimiento") return `${hoyV2AreaIntro("Lo que ha cambiado desde la última vez, las decisiones abiertas, los próximos hitos y las señales que piden revisión.")}${hoyV2Waiting()}`;
+  const atajos = `<div class="hoy-v2-atajos">${hoyV2AtajosHtml(hoy)}</div>`;
+  const marea = hoyV2MareaActiva();
   return `<div class="hoy-v2-grid">
       <div class="hoy-v2-main">
-        ${hoyV2Hero({ ...model, asOf, hoy, coverage })}
-        <div class="hoy-v2-atajos">${hoyV2PermitirHtml(hoy)}${globalThis.previsionV2AgendaActiva?.() ? `<button type="button" class="hoy-v2-link" data-plan-agenda-ver>Ver la agenda ›</button>` : ""}</div>
+        ${hoyV2Hero({ ...model, asOf, hoy, coverage, atajos: marea ? atajos : "" })}
+        ${marea ? "" : atajos}
         ${hoyV2Decisions(model.todayRead, [...hoyV2AvisosPrevision(hoy), ...(typeof svdPropuestasHoy === "function" ? svdPropuestasHoy(hoy) : []), ...(typeof seguimientoPlanHoy === "function" ? seguimientoPlanHoy(hoy) : []), ...(model.decisions || [])])}
         ${hoyV2Repaso()}
         ${hoyV2ExtractosAtrasados(hoy)}
