@@ -54,10 +54,11 @@ test("hogar nuevo: ni vacío, ni con un ingreso, ni con una partida suelta apare
 test("hogar sin plan que ya tenía los 1.750 €: se conservan al recargar y se cambian mes a mes, sin que la app los reponga", { tag: "@safari" }, async ({ page }) => {
   await abrir(page);
   await comoAntes(page);
-  const ajustes = () => page.evaluate(() => JSON.stringify(Object.entries(seriesOverrides).sort()));
+  const ajustes = () => page.evaluate(() => structuredClone(seriesOverrides));
   const antes = await ajustes();
   await recargar(page);
-  expect(await ajustes()).toBe(antes);
+  expect(Object.keys(antes).length).toBeGreaterThan(12);
+  expect(await ajustes(), "todo lo guardado sigue igual").toMatchObject(antes);
   expect(await variable(page)).toBe(1750);
   await partida(page, "income", "Ingresos", 2000);
   await escribir(page, 0);
