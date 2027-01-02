@@ -1,0 +1,56 @@
+{
+  const c2Base = V.Control;
+  const c2Cuenta = (i,nombre,uso,color) => {
+    const pct = tot()>0 && S.bal.every(x=>x>=0) ? Math.round(S.bal[i]*100/tot()) : null;
+    const ocultar = S.oculto || pct===null;
+    return `<article class="c2cuenta" style="--c2:${color}">
+      <div><p class="c2uso">${uso}</p><h2>${nombre}</h2><strong>${E(S.bal[i])}</strong></div>
+      <svg viewBox="0 0 110 110" width="104" height="104" aria-hidden="true">
+        <circle cx="55" cy="55" r="46" fill="none" stroke="#ffffff26" stroke-width="9"/>
+        <circle cx="55" cy="55" r="46" fill="none" stroke="var(--c2)" stroke-linecap="round" stroke-width="9" pathLength="100" stroke-dasharray="${ocultar?0:pct} 100" transform="rotate(-90 55 55)" class="c2arco"/>
+        <text x="55" y="61" fill="white" text-anchor="middle" font-size="21" font-weight="700">${ocultar?'—':pct+' %'}</text>
+      </svg>
+      <div class="c2pie">${ocultar?'Saldo de la cuenta':pct+' % del saldo total'}</div>
+    </article>`;
+  };
+  V.Control = () => {
+    const pestanas = pest('Control',PCO);
+    const original = c2Base().replace(pestanas,'').replace('<h1>', '<h2>').replace('</h1>', '</h2>');
+    return `<style>
+      .c2mar{background:radial-gradient(ellipse at 86% 45%,#25588188,transparent 58%),linear-gradient(165deg,#0f1b3a,#203d65);padding-bottom:32px}
+      .c2mar h1{font-size:clamp(25px,2.4vw,36px)}
+      .c2suma{font:700 clamp(38px,4.6vw,72px)/1.14 var(--FD);letter-spacing:-.04em;margin-top:8px;overflow-wrap:anywhere}
+      .c2par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-block:22px}
+      .c2cuenta{border:1px solid #ffffff36;border-radius:22px;background:linear-gradient(115deg,#ffffff12,#ffffff08);display:grid;grid-template-columns:1fr auto;align-items:center;padding:22px 26px;gap:8px 10px}
+      .c2cuenta h2{color:#fff;font-size:clamp(18px,1.55vw,24px);margin:3px 0}
+      .c2cuenta strong{font:700 clamp(26px,2.6vw,38px)/1.25 var(--FD);letter-spacing:-.03em;overflow-wrap:anywhere}
+      .c2uso{font-size:14px;font-weight:650;color:var(--c2)}
+      .c2pie{grid-column:1/-1;color:#d4e4fa;font-size:14px}
+      .c2arco{animation:c2trazo .85s ease-out both}
+      @keyframes c2trazo{from{stroke-dasharray:0 100}}
+      .c2acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+      .c2estado{font-size:15px;line-height:1.55;color:#dceaff}
+      .c2estado b{color:#ffdc95}
+      .c2estado.c2ok b{color:#89f1d6}
+      @media(max-width:850px){.c2par{grid-template-columns:1fr;gap:10px;margin-block:16px}.c2cuenta{padding:14px 18px;gap:2px}.c2cuenta svg{width:78px;height:78px}.c2acciones .b{font-size:14px;padding:0 10px;flex:auto}}
+      @media(prefers-reduced-motion:reduce){.c2arco{animation:none}}
+      .quieto .c2arco{animation:none}
+    </style>
+    <div class="cielo c2mar">${pestanas}
+      <h1>Control de cuentas</h1>
+      <div class="c2suma">${E(tot())}</div>
+      <p class="c2estado">Saldo conjunto · 28 de diciembre · Datos de ejemplo</p>
+      <div class="c2par">
+        ${c2Cuenta(0,'CaixaBank','Cuenta operativa','#8ae2ff')}
+        ${c2Cuenta(1,'Mediolanum','Cuenta de ahorro','#ffb29f')}
+      </div>
+      <p class="c2estado${S.ok?' c2ok':''}"><b>${S.ok?'Saldos confirmados':'Comprobad ambos saldos'}</b> · ${S.imp?dudas().length?dudas().length+' movimientos por clasificar':'Extracto importado':'Falta el extracto de diciembre'}</p>
+      <div class="c2acciones">
+        ${S.ok?bt('Deshacer confirmación','noOk','o'):bt('Sí, coinciden','ok','w')}
+        ${bt('Ajustar saldos','saldos')}
+        ${S.imp?ir('Ver movimientos','Movimientos'):ir('Importar extracto','Importar')}
+        ${ir('Revisar cierre','Cierre')}
+      </div>
+    </div>${original}`;
+  };
+}

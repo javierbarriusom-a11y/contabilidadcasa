@@ -51,7 +51,7 @@ const files = [
   "cierre-a11y.css",
   "tema-tabler.css",
   "tema-marino.css",
-  "marea/hoy.css", "marea/casa.webp", "marea/faro.webp",
+  "marea/hoy.css", "marea/casa.webp", "marea/faro.webp", "marea/escena.css", "marea/escena.js", "marea/titulos.woff2", "marea/texto.woff2", "marea/LICENCIA-FUENTES.txt",
   "control-cuentas.css",
   "tema-v2.css",
   "tema-v2.js",

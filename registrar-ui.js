@@ -361,6 +361,8 @@ function buildFinanceDataFromWorkbook(workbook, fileName, lectura = { avisos: []
     caixaBalance: numberCell(lifeSheet, "C3"),
     mediolanumBalance: numberCell(lifeSheet, "D3"),
     totalBalance: numberCell(lifeSheet, "E3"),
+    // Qué cuentas traen saldo de verdad: una celda vacía se lee como 0, y un 0 escrito también lo es (Marea, 2/1/2027).
+    acreditadas: { caixa: parseAmount(cellValue(lifeSheet, "C3", null)) !== null, mediolanum: parseAmount(cellValue(lifeSheet, "D3", null)) !== null },
   };
   const transactions = extractoSepararFechas(loadTransactionsFromWorkbook(workbook, null, lectura), lectura); // una fila «TOTAL» no es un movimiento
   const rollups = buildRollupsFromTransactions(transactions);

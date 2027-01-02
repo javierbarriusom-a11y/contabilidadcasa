@@ -1,0 +1,64 @@
+/* ---------- Cifras ocultas ----------
+   E() ya devuelve puntos, pero hay textos redactados con la cantidad escrita y campos que la muestran.
+   Con las cifras ocultas, esta capa revisa todo lo que hay o se pinta en el documento: textos, SVG,
+   nombres accesibles y campos numéricos. Guarda el original para devolverlo tal cual al mostrar.
+   Solo tapa números con moneda: fechas, meses y porcentajes de interés siguen a la vista. */
+function leeOculto(){try{return localStorage.getItem('marea-oculto')==='1'}catch{return false}}
+const IMPORTE=/(?:[≈+−-][\s\u00a0]?)?(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?[\s\u00a0\u202f]*(?:€|euros?(?![a-záéíóúñ]))/gi;
+const ATRIBUTOS=['aria-label','aria-valuetext','aria-description','title','alt','placeholder','label'];
+const textos=new WeakMap(),atributos=new WeakMap();
+const tapa=t=>t.replace(IMPORTE,'•••• €');
+function tapaTexto(n){
+  if(n.parentElement?.closest('script,style'))return;
+  const t=tapa(n.data);
+  if(t!==n.data){textos.set(n,{antes:n.data,puesto:t});n.data=t}
+}
+function tapaElemento(el){
+  if(el.matches('script,style'))return;
+  for(const a of ATRIBUTOS){
+    const v=el.getAttribute(a);if(v===null)continue;
+    const t=tapa(v);if(t===v)continue;
+    const g=atributos.get(el)||{};g[a]={antes:v,puesto:t};atributos.set(el,g);el.setAttribute(a,t);
+  }
+  /* Un campo numérico enseña y anuncia su valor: como contraseña conserva el dato y sigue editándose. */
+  if(el.matches('input[type=number]')){el.dataset.tapado=el.getAttribute('autocomplete')??'';el.type='password';el.autocomplete='off'}
+  /* Deslizadores de importe: la posición sigue, el número no se anuncia. */
+  if(el.matches('input[type=range][data-i^=precio]')&&!el.hasAttribute('aria-valuetext')){el.dataset.tapavoz='';el.setAttribute('aria-valuetext','Importe oculto')}
+}
+function destapaElemento(el){
+  const g=atributos.get(el);
+  if(g){for(const[a,x]of Object.entries(g))if(el.getAttribute(a)===x.puesto)el.setAttribute(a,x.antes);atributos.delete(el)}
+  if(el.dataset?.tapado!==undefined){el.type='number';el.dataset.tapado?el.setAttribute('autocomplete',el.dataset.tapado):el.removeAttribute('autocomplete');delete el.dataset.tapado}
+  if(el.dataset?.tapavoz!==undefined){el.removeAttribute('aria-valuetext');delete el.dataset.tapavoz}
+}
+function destapaTexto(n){const x=textos.get(n);if(x){if(n.data===x.puesto)n.data=x.antes;textos.delete(n)}}
+function recorre(raiz,texto,elemento){
+  if(raiz.nodeType===3)return texto(raiz);
+  if(raiz.nodeType!==1)return;
+  elemento(raiz);
+  const w=document.createTreeWalker(raiz,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+  for(let n=w.nextNode();n;n=w.nextNode())n.nodeType===3?texto(n):elemento(n);
+}
+function revisa(cambios){
+  for(const c of cambios){
+    if(c.type==='characterData')tapaTexto(c.target);
+    else if(c.type==='attributes')tapaElemento(c.target);
+    else c.addedNodes.forEach(n=>recorre(n,tapaTexto,tapaElemento));
+  }
+}
+const vigia=new MutationObserver(revisa);
+let tapado=false;
+/* Se llama en cada pintado. Actúa en el momento, antes de que las animaciones lean las cifras. */
+function privacidad(ocultas){
+  try{ocultas?localStorage.setItem('marea-oculto','1'):localStorage.removeItem('marea-oculto')}catch{}
+  document.documentElement.classList.toggle('cifras-ocultas',ocultas);
+  if(ocultas){
+    if(!tapado)vigia.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:[...ATRIBUTOS,'type']});
+    vigia.takeRecords();recorre(document.body,tapaTexto,tapaElemento);
+  }else if(tapado){vigia.disconnect();recorre(document.body,destapaTexto,destapaElemento)}
+  tapado=ocultas;
+}
+/* Las barras, el anillo y las curvas de las tarjetas también dejan deducir importes. Se conserva su hueco. */
+{const s=document.createElement('style');s.textContent='.cifras-ocultas .mx :is(.track,.ring,.spline),.cifras-ocultas .barra{visibility:hidden}';document.head.append(s)}
+/* En un campo tapado solo entran cifras, igual que en el numérico. */
+document.addEventListener('input',e=>{const el=e.target;if(el.dataset?.tapado===undefined)return;const v=el.value.replace(',','.').replace(/[^0-9.]/g,'');if(v!==el.value)el.value=v},true);

@@ -1,0 +1,56 @@
+{
+const inicial=V.Hoy, titulos=['Resumen','Mes','Caja','Patrimonio y deuda','Seguimiento','Mi hogar'];
+const estilo=document.createElement('style');estilo.textContent=`
+.mx{font:500 15px var(--FT);color:var(--tin);padding:20px clamp(16px,3vw,44px) 0}
+.mx button{cursor:pointer;font:inherit;color:inherit}
+.mx .pasos,.mx .tabs2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mx .pasos button,.mx .tabs2 button,.mx .back2{border:1px solid var(--lin);background:var(--botx,#fff);padding:11px 15px;border-radius:12px;font-weight:650}
+.mx button:hover,.mx button:focus-visible{outline:2px solid #309f9b;outline-offset:1px}
+.mx .pasos a:nth-child(-n+2),.mx .tabs2 button[aria-pressed=true]{background:var(--bot);color:var(--botx)}
+.mx .pasos button:last-child{margin-left:auto}
+.mx .datos{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.mx .dato,.mx .mcard{background:var(--botx,#fff);border:1px solid var(--lin);padding:20px;text-align:left;border-radius:20px;min-width:0}
+.mx .dato{display:flex;flex-direction:column;justify-content:space-between;gap:6px;position:relative;transition:transform .25s}
+.mx .dato:hover{transform:translateY(-3px)}
+.mx .dato strong{font:750 clamp(22px,2vw,34px) var(--FD);letter-spacing:-.04em}
+.mx small{color:var(--sec);font-size:13px}
+.mx .track{height:8px;background:var(--suave);border-radius:8px;overflow:hidden;margin:8px 0}
+.mx .track i{display:block;height:100%;background:#148573;transform-origin:left;animation:relleno .8s ease-out;border-radius:8px}
+.mx .dos{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin:22px 0}
+.mx .mrow{padding:14px 0;border-bottom:1px solid var(--lin);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.mx .mcard h2{margin-bottom:10px}.mx .mcard p{margin:12px 0;line-height:1.5}
+.mx .mcard a{margin:12px 4px 0 0}
+.mx .spline{width:100%;height:34px}.mx .ring{width:34px;height:34px;border-radius:50%;position:absolute;right:17px;top:17px;background:radial-gradient(var(--botx) 47%,transparent 50%),conic-gradient(#188475 72%,#dae4ed 0)}
+.mx.vista2{min-height:100vh;padding-bottom:110px;animation:llega .24s ease}
+.mx .cab2{background:linear-gradient(120deg,#101c39,#245885);color:white;padding:26px;border-radius:22px;margin:16px 0;display:flex;align-items:center;justify-content:space-between}
+.mx .cab2 h1{font:700 clamp(25px,3vw,42px) var(--FD);margin:7px 0;color:white}
+.mx .cab2 img{max-width:22%;height:auto}.mx .cab2 p{color:#dcecff}
+@keyframes relleno{from{transform:scaleX(0)}}
+@media(max-width:950px){.mx .datos{grid-template-columns:1fr 1fr;gap:9px}.mx .dato{padding:13px;font-size:13px}.mx .ring{position:static;width:25px;height:25px}.mx .dos{grid-template-columns:1fr}.mx .pasos button,.mx .tabs2 button{padding:10px;font-size:14px}.mx .pasos button:last-child{margin:0}.mx .pasos a:nth-child(-n+2){flex:1 0 42%;font-size:14px;padding:8px 4px}.mx .pasos{gap:6px}.mx .pasos .b{font-size:13px;padding:8px}.mx .cab2{padding:18px}.mx .mcard{padding:16px}}
+@media(prefers-reduced-motion:reduce){.mx *{animation:none!important}}
+`;document.head.append(estilo);
+const bar=(n,color='#148573')=>`<div class="track" style="width:100%"><i style="width:${Math.min(100,Math.max(0,n))}%;background:${color}"></i></div>`;
+const wave=`<svg class="spline" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><path fill="#d8edef" d="M0 26 Q30 30 55 18 T110 22 T168 16 T240 6 V36 H0Z"/><path stroke="#187e85" stroke-width="2.5" fill="none" d="M0 26 Q30 30 55 18 T110 22 T168 16 T240 6"/></svg>`;
+const k=(i,t,v,sub,g)=>`<button class="dato" data-mx="${i}"><b>${t}</b><strong>${v}</strong>${g}<small>${sub} ›</small></button>`;
+function indicadores(){return `<div class="datos">${k(0,'Salud financiera',S.oculto?'••':'72 / 100','Ver los cinco factores','<span class="ring"></span>'+bar(72))}${k(1,'Gasto previsto',E(G),'Del ingreso previsto · '+(S.oculto?'••':Math.round(G/(S.prev.ia+S.prev.ib)*100)+' %'),bar(G/(S.prev.ia+S.prev.ib)*100,'#d66b50'))}${k(2,'Reserva protegida',E(RES),E(tot()-RES)+' de margen',bar(RES/tot()*100,'#3973a8'))}${k(5,'Capacidad del mes',E(sobra()),'Antes de repartir el ahorro',wave)}</div>`}
+const row=(a,b)=>`<div class="mrow"><span>${a}</span><b>${b}</b></div>`, card=(t,c)=>`<article class="mcard"><h2>${t}</h2>${c}</article>`;
+function detalle(i){
+const h=hoy(), saldo=tot(), personas=['Hogar','Persona A','Persona B'];
+const pares=[
+()=>card('Salud financiera · ejemplo',['Liquidez','Deuda e ingresos','Presupuesto','Objetivos','Actualización de datos'].map((t,j)=>row(t,S.oculto?'••':[90,65,80,55,70][j]+'/100')+bar([90,65,80,55,70][j])).join(''))+card('Esta semana',row('Respuestas pendientes',cola().length)+row('Extracto',S.imp?'Importado':'Por importar')+row('Regla de ahorro',S.reglaOk?'Confirmada':'Por decidir')+ir('Revisar pendientes','Bandeja')+ir('Decidir','Decidir')),
+()=>card('Diciembre',row('Ingresos previstos',E(S.prev.ia+S.prev.ib))+row('Gastos previstos',E(G))+row('Gastos registrados',S.imp?E(['viv','hog','ser','var','acu','ref'].reduce((a,c)=>a+(real(c)||0),0)):'Falta extracto')+row('Ahorro previsto',E(sobra()))+ir('Plan del mes','Plan'))+card('Presupuesto por categoría',['Vivienda','Hogar','Servicios','Variables','Acuerdos','Refinanciación'].map((t,j)=>{let n=S.prev[['viv','hog','ser','var','acu','ref'][j]];return row(t,E(n))+bar(n/G*100)}).join('')+ir('Importar','Importar')),
+()=>card('Hasta el próximo cobro',row('Saldo de partida',E(saldo))+row('Mínimo · '+fC(h.m),E(h.min))+row('Suelo',E(S.suelo))+row('Disponible',E(h.disp))+ir('Abrir agenda','Agenda'))+card('Cobertura',row('Reserva protegida',E(RES))+bar(RES/saldo*100)+row('Margen',E(saldo-RES))+ir('Control de cuentas','Control')+ir('Previsión','Prevision')),
+()=>card('Deuda de ejemplo',row('Con plan',E(6000))+bar(50)+row('Sin fecha de cierre',E(6000))+bar(50,'#d66b50')+ir('Contratos','Contratos')+ir('Comparar','Deuda'))+card('Patrimonio',row('Saldos',E(saldo))+row('Inversiones','Ver cartera')+ir('Ver patrimonio','Patrimonio')+ir('Inversión','Inversion')),
+()=>card('Qué pide atención',row('Ingresos sin confirmar',S.cob.filter(x=>!x).length)+row('Por clasificar',dudas().length)+row('Saldos',S.ok?'Confirmados':'Por confirmar')+ir('Bandeja','Bandeja')+ir('Ver decisiones','Decidir'))+card('Confianza de la previsión','<p>Faltan meses conciliados para medir el error histórico.</p><details><summary>¿Por qué?</summary><p>Comparamos los cierres reales con lo que se había previsto para cada mes.</p></details>'+ir('Revisar previsión','Prevision')),
+()=>card('Aportaciones previstas',personas.slice(1).map((t,j)=>row(t,E(j?S.prev.ib:S.prev.ia))+bar(100*(j?S.prev.ib:S.prev.ia)/(S.prev.ia+S.prev.ib))).join('')+ir('Presupuesto','Plan'))+card('Meta familiar',row('Ahorro del mes',E(sobra()))+row('Objetivo de colchón',S.regla+' meses')+bar((saldo-RES)/G/S.regla*100)+ir('Ver ahorro','Ahorro'))
+];
+return `<section class="mx vista2"><button class="back2" data-mx="-1">‹ Volver a Hoy</button><div class="cab2"><div>DETALLE FINANCIERO · DEMO<h1 tabindex="-1">${titulos[i]}</h1><p>28 de diciembre · Datos de ejemplo</p></div>${img(['casa','barco','flot','ancla','faro','casa'][i],106)}</div><div class="tabs2">${titulos.map((t,j)=>`<button data-mx="${j}" aria-pressed="${i===j}">${t}</button>`).join('')}</div>${indicadores()}<div class="dos">${pares[i]()}</div></section>`
+}
+let tab=-1, anterior=0;
+V.Hoy=()=>{if(tab>=0)return detalle(tab);
+const bloque=`<div class="mx"><div class="pasos">${ir('Control de cuentas','Control')}${ir('Agenda','Agenda')}${bt('+ Registrar gasto','gasto')}${ir('Importar','Importar')}${ir('Simular','Permitir')}<button data-mx="0">Ver todo el detalle ›</button></div>${indicadores()}</div>`;
+const punto=MOVIL?'<div class="pre">':'<div class="mesa">';
+return inicial().replace(punto,bloque+punto).replace(/<details id="detalle-hoy"[\s\S]*?<\/details>\s*<\/details>/,'<div class="mx"><button class="back2" data-mx="0">Ver todo el detalle ›</button></div>')};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-mx]');if(!el){if(e.target.closest('[data-go]'))tab=-1;return}
+if(tab<0)anterior=scrollY;tab=+el.dataset.mx;pinta();scrollTo(0,tab<0?anterior:0);document.querySelector(tab<0?'#dia':'.vista2 h1')?.focus({preventScroll:true})},true);
+}
