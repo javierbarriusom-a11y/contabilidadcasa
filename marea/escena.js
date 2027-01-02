@@ -124,7 +124,7 @@
     const arriba = el.querySelector(".esc-arriba"), disp = el.querySelector(".esc-disponible"), texto = el.querySelector(".esc-dia");
     const cae = arriba.offsetTop + arriba.offsetHeight;
     if (bajo) disp.style.cssText = `top:${cae + 8}px;bottom:auto`; else if (disp.style.top) { disp.style.cssText = ""; el.sube = 0; }
-    const ocupa = cae + texto.offsetHeight + 126 + disp.offsetHeight + (bajo ? 130 : Number.parseFloat(root.getComputedStyle(disp).bottom) || 0);
+    const ocupa = cae + texto.offsetHeight + 132 + disp.offsetHeight + (bajo ? 130 : Number.parseFloat(root.getComputedStyle(disp).bottom) || 0);
     if (el.minimo !== ocupa) { el.minimo = ocupa; el.style.minHeight = `${Math.ceil(ocupa)}px`; }
   }
 

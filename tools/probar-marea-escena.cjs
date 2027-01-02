@@ -76,6 +76,20 @@ async function probar(navegador, tipo, width, height) {
       }), [], `${ancho} px con letra de ${letra}`);
       await foto(`letra-${letra}-${ancho}`);
     }
+    // 1c. La barra: seis destinos con su nombre completo para el lector de pantalla, y ninguna etiqueta pisa a otra, tampoco al 200 % de zoom.
+    for (const [ancho, letra] of [[width, ""], [width, "32px"], [320, ""], [320, "32px"], [260, ""], [Math.round(width / 2), ""]]) {
+      await p.setViewportSize({ width: ancho, height }); await p.evaluate((t) => { document.documentElement.style.fontSize = t; }, letra); await p.waitForTimeout(150);
+      const barra = await p.evaluate(() => {
+        const t = [...document.querySelectorAll("#barraDestinosV2 a, #anadirFabV2")].map((e) => { const c = e.getBoundingClientRect(), s = e.querySelector("span:last-child") || e; const copia = Object.assign(document.createElement("span"), { textContent: { movimientos: "Movim.", patrimonio: "Patrim." }[e.dataset.destino] || s.textContent.trim() });
+          const f = getComputedStyle(s), d = getComputedStyle(s, "::after"); Object.assign(copia.style, { position: "fixed", whiteSpace: "nowrap", fontFamily: f.fontFamily, fontWeight: f.fontWeight, fontSize: f.fontSize === "0px" ? d.fontSize : f.fontSize }); document.body.append(copia); const w = copia.getBoundingClientRect().width; copia.remove();
+          return { n: copia.textContent, izq: c.left + (c.width - w) / 2, der: c.right - (c.width - w) / 2, arriba: c.top, abajo: c.bottom, letra: parseFloat(copia.style.fontSize) }; });
+        const mal = t.filter((a) => a.izq < -0.5 || a.der > innerWidth + 0.5 || a.abajo > innerHeight + 1 || a.letra < 11).map((a) => `${a.n} fuera o pequeña`);
+        t.forEach((a, i) => t.slice(i + 1).forEach((b) => { if (a.arriba < b.abajo - 1 && b.arriba < a.abajo - 1 && a.izq < b.der && b.izq < a.der) mal.push(`${a.n} pisa ${b.n}`); }));
+        return mal;
+      });
+      assert.deepEqual(barra, [], `barra a ${ancho} px ${letra}`);
+      for (const nombre of ["Hoy", "Control financiero", "Movimientos", "Plan", "Patrimonio", "Decidir"]) assert.equal(await p.locator("#barraDestinosV2").getByRole("link", { name: nombre, exact: true }).count(), 1, nombre);
+    }
     await p.setViewportSize({ width, height }); await p.evaluate(() => { document.documentElement.style.fontSize = ""; dispatchEvent(new Event("resize")); scrollTo(0, 0); });
   }
   // 2. Mover la fecha: cada día enseña lo que dice el motor, y el disponible no cambia.

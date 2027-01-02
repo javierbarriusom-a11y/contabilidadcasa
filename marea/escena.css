@@ -110,12 +110,13 @@
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) #barraDestinosV2 ul { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-inline: 2px; }
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) #barraDestinosV2 li:nth-child(n+4) { grid-column-start: auto; }
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) #barraDestinosV2 li:nth-child(4) { grid-column-start: 5; }
-  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 a { min-width: 0; padding-inline: 0; }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] { --m-barra-letra: clamp(11px, .6875rem, max(11px, 3.33vw)); }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 a { min-width: 0; padding-inline: 0; font-size: var(--m-barra-letra); }
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 a .nav-v2-icono { padding-inline: 8px; }
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 :is([data-destino="movimientos"], [data-destino="patrimonio"]) span:last-child { font-size: 0; }
-  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 [data-destino="movimientos"] span:last-child::after { content: "Movim." / ""; font-size: 11px; }
-  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 [data-destino="patrimonio"] span:last-child::after { content: "Patrim." / ""; font-size: 11px; }
-  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos] #anadirFabV2:not([hidden]) { right: auto; left: calc(50% - 26px); bottom: env(safe-area-inset-bottom, 0px); z-index: 71; flex-direction: column; justify-content: center; gap: 1px; width: 52px; min-height: 58px; padding: 0; border-radius: 12px; background: none; box-shadow: none; color: inherit; font: 700 11px/1.2 var(--m-txt); }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 [data-destino="movimientos"] span:last-child::after { content: "Movim." / ""; font-size: var(--m-barra-letra); }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 [data-destino="patrimonio"] span:last-child::after { content: "Patrim." / ""; font-size: var(--m-barra-letra); }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos] #anadirFabV2:not([hidden]) { right: auto; left: calc(50% - 26px); bottom: env(safe-area-inset-bottom, 0px); z-index: 71; flex-direction: column; justify-content: center; gap: 1px; width: 52px; min-height: 58px; padding: 0; border-radius: 12px; background: none; box-shadow: none; color: inherit; font: 700 var(--m-barra-letra)/1.2 var(--m-txt); }
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #anadirFabV2 svg { box-sizing: border-box; flex: none; width: 38px; height: 38px; min-height: 0; padding: 8px; border-radius: 12px; background: #1b2b4b; color: #fff; }
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos] body:has(#anadirFabV2:not([hidden])) { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -154,4 +155,14 @@
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"]:not([data-marea-menu]) #primarySidebar #navPieV2 { order: 3; margin: 0; padding: 0; border: 0; text-align: center; }
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"]:not([data-marea-menu]) #primarySidebar #navPieV2 a { justify-content: center; align-items: center; min-height: 40px; padding: 4px; font-size: 13px; }
   :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"]:not([data-marea-menu]) #primarySidebar #mareaMas { order: 4; }
+}
+
+/* Ampliada (zoom al 200 % o letra grande del navegador) no caben siete en fila: seis destinos en dos filas y «Añadir» al lado, sin pisarse. */
+@media (max-width: 19.9em) {
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] { --m-barra-letra: clamp(11px, .6875rem, 22px); }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) #barraDestinosV2 ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos]:has(#anadirFabV2:not([hidden])) #barraDestinosV2 li:nth-child(4) { grid-column-start: 1; }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"] #barraDestinosV2 a { min-height: 48px; }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos] #anadirFabV2:not([hidden]) { left: auto; right: 2px; width: calc(25% - 2px); min-height: 96px; }
+  :root[data-tabler="1"][data-tema="v2"][data-marea="hoy"][data-barra-destinos] body:has(#anadirFabV2:not([hidden])) { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
 }
