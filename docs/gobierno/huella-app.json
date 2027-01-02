@@ -598,8 +598,12 @@
       "sha256": "b148e6a9f968f5c3de90f523726b38cd056bd7ddd0840e7e18b09f6e6d8cab6d"
     },
     {
-      "version": "20270102lotes",
-      "sha256": "c9635725d4308e32c2e9585cfcbb55b6111081e300b0ba077e43c9b03ddeaa8b"
+      "version": "20270102marea3",
+      "sha256": "c74fa92669c4de43bf2fc0e5c48dbe79cdf782181d206192e3b0d0b1cdcbf54c"
+    },
+    {
+      "version": "20270102lotes2",
+      "sha256": "744101d8094e366fdf4d817598dd2adf6cfdec43d67771a03259f32bf2307018"
     }
   ]
 }

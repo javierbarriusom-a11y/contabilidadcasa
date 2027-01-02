@@ -1,0 +1,54 @@
+{
+const agOriginal = V.Agenda;
+let vistaAg = 'Calendario';
+const agStyle = `<style>
+.agTabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.agTabs button{border:1px solid #ffffff44;border-radius:22px;padding:10px 15px;background:#ffffff0b;font:inherit;font-weight:650;color:white;cursor:pointer}
+.agTabs button[aria-pressed=true]{background:white;color:#142442}
+.agMesa{display:grid;grid-template-columns:1.55fr 1fr;gap:22px;padding:24px clamp(16px,3vw,44px) 50px;align-items:start}
+.agPanel{background:var(--pap,#fff);color:#152641;border-radius:20px;padding:24px;min-width:0}
+.agGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.agGrid button{border:none;background:#eef3fa;color:#192947;border-radius:12px;font:inherit;font-weight:650;padding:8px 0 6px;min-height:54px;cursor:pointer}
+.agGrid button:hover{box-shadow:inset 0 0 0 2px #7599bb}
+.agGrid button[aria-pressed=true]{background:#192c50;color:white}
+.agGrid i{display:inline-block;width:7px;height:7px;border-radius:100%;margin:0 2px}
+.agGrid small{display:block;font-size:10px;line-height:12px}
+.agGrid b{font-size:12px;color:#55657e;padding:5px 0}
+.agSaldo{position:relative;overflow:hidden;padding:22px 22px 0;border-radius:18px;background:linear-gradient(150deg,#12203f,#325d91);color:#fff;margin-bottom:16px}
+.agSaldo svg{display:block;width:100%;height:100px;margin-top:7px}
+.agSaldo strong{display:block;font-size:clamp(28px,3vw,46px);letter-spacing:-.04em}
+.agRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid #dfe4eb;flex-wrap:wrap}
+.agPanel input{width:100%;accent-color:#12395e}
+.agPanel h2{color:#152641}
+@media(max-width:850px){.agMesa{grid-template-columns:1fr;padding:14px 12px 95px;gap:12px}.agPanel{padding:14px}.agGrid{gap:3px}.agGrid button{min-height:41px;padding:5px 0;font-size:14px}.agTabs button{padding:9px 11px;font-size:13px}.agSaldo{padding:15px 15px 0}.agSaldo svg{height:65px}}
+@media(prefers-reduced-motion:no-preference){.agSaldo path.agTrazo{animation:agRuta .65s ease-out}@keyframes agRuta{from{stroke-dasharray:0 100}to{stroke-dasharray:100 0}}}
+</style>`;
+const agTabs=()=>`<div class="agTabs" role="group" aria-label="Vista de agenda">${['Calendario','Cronología','Marea'].map(t=>`<button data-agmodo="${t}" aria-pressed="${vistaAg===t}">${t}</button>`).join('')}</div>`;
+V.Agenda=()=>{
+const original=agOriginal(),dia=+S.dag,L=eventos(45),s=serie(45);
+if(vistaAg==='Marea')return agStyle+original.replace(pest('Agenda',PPL),pest('Agenda',PPL)+agTabs());
+const inicio=original.slice(0,original.indexOf('</div>\n<div class="mesa">'));
+const tit=`<div class="cielo">${pest('Agenda',PPL)}<h1>Agenda</h1><p style="margin-top:5px">Del ${fC(0)} al ${fC(44)} · 45 días de previsión</p>${agTabs()}</div>`;
+const rango=`<label for="dag" style="display:block;margin:16px 0 6px">Mover la fecha · <b>${fK(dia)}</b></label><input id="dag" type="range" min="0" max="44" value="${dia}" data-i="dag">`;
+if(vistaAg==='Cronología')return agStyle+tit+original.slice(original.indexOf('<div class="mesa">')).replace('<section class="c">','<section class="c">'+rango);
+const low=Math.min(...s,S.suelo),hi=Math.max(...s),y=v=>89-(v-low)*78/Math.max(1,hi-low),x=i=>6+288*i/44;
+const line=s.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ');
+const days=s.map((v,i)=>{
+const list=L.filter(e=>e.i===i),d=FE(i),num=d.getDate();
+return `<button data-agdia="${i}" aria-pressed="${i===dia}" aria-label="${fL(i)}, ${list.length} movimientos">${num}<small>${num===1||i===0?MESL[d.getMonth()].slice(0,3):''}${list.some(e=>e.x>0)?'<i style="background:#17ac92"></i>':''}${list.some(e=>e.x<0)?'<i style="background:#f47d62"></i>':''}${v<S.suelo?'!':''}</small></button>`}).join('');
+const sel=L.filter(e=>e.i===dia);
+return agStyle+tit+`<div class="agMesa"><section class="agPanel"><h2>Diciembre · Enero · Febrero</h2><div class="agGrid">${['L','M','X','J','V','S','D'].map(t=>'<b>'+t+'</b>').join('')}${days}</div><p style="font-size:13px;margin-top:12px"><span style="color:#067663">● Cobro</span>　<span style="color:#b84329">● Pago</span>　! Bajo el suelo</p>${rango}</section>
+<section class="agPanel" aria-live="polite"><div class="agSaldo">${may(fL(dia))}<strong>${E(s[dia])}</strong>Saldo previsto al cierre<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line} L294 100 H6Z" fill="#489bd04d"/><path class="agTrazo" pathLength="100" d="${line}" stroke="#98dbff" fill="none" stroke-width="2"/><path d="M0 ${y(S.suelo)} H300" stroke="#fe967c" stroke-dasharray="4 4"/><circle cx="${x(dia)}" cy="${y(s[dia])}" r="4" fill="#ffc760"/></svg></div>
+<div class="agRow">Margen sobre el suelo <b>${E(s[dia]-S.suelo,1)}</b></div>
+${sel.map(e=>`<div class="agRow"><b>${esc(e.t)}</b><span>${E(e.x,1)}</span>${e.fijo?'':e.i!==e.i0?bt('Devolver','desmover:'+e.id):bt('Mover','mover:'+e.id)}</div>`).join('')||'<p style="margin:16px 0">Sin cobros ni pagos programados.</p>'}
+<p style="font-size:14px;margin:12px 0">Gasto cotidiano estimado · ${E(vard(dia))}</p><button class="b" data-agmodo="Marea">Ver en el agua</button></section></div>`;
+};
+document.addEventListener('click',e=>{
+const t=e.target.closest('[data-agmodo],[data-agdia]');if(!t)return;
+if(t.dataset.agmodo)vistaAg=t.dataset.agmodo;else S.dag=+t.dataset.agdia;
+pinta();
+const q=t.dataset.agmodo?'[data-agmodo="'+vistaAg+'"]':'[data-agdia="'+S.dag+'"]';
+document.querySelector(q)?.focus({preventScroll:true});
+});
+document.addEventListener('change',e=>{if(S.v==='Agenda'&&e.target.id==='dag'&&vistaAg!=='Marea'){S.dag=+e.target.value;pinta();document.getElementById('dag')?.focus({preventScroll:true})}});
+}

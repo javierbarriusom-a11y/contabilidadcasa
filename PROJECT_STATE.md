@@ -152,6 +152,14 @@ El propietario levanta la pausa de Claude Code y restablece el reparto (Codex di
 - **En la app no se pierde nada:** tras cerrar y reabrir se conserva el cambio, se pregunta y no se escribe en la nube. Ese caso no tenía prueba; ahora sí.
 - **Cambio, solo de pruebas:** el caso «solo consta la marca» retiene ese guardado. Con cinco versiones estropeadas a propósito, la prueba anterior y la nueva detectan las mismas (dos de cinco; en las otras tres actúa otra protección). `nube-dos-versiones`: 57 de 57 en Chromium.
 
+### Importar llenaba el navegador: una copia entera del hogar por importación (2/1/2027, P1 en #854)
+
+- **Evidencia del propietario:** «Sin espacio en el navegador» al importar en Comet (macOS). Reproducido con datos ficticios y la cuota real; que sea la causa en su dispositivo es muy probable, no confirmado.
+- **Causa:** cada lote guarda en `importBatches` el hogar entero para poder deshacerlo. Con 1.000 movimientos, importar uno ocupaba unos 538.000 caracteres más: caben 8 lotes en Chromium y 4 en WebKit.
+- **Cambio:** en el dispositivo solo el último lote guarda su copia entera; cada anterior, la diferencia exacta con la del siguiente (`canonical-e5-operations.js`). Unos 8.000 caracteres por importación. Si al reconstruir no sale idéntico, se guarda como antes. En memoria, en la nube y en las copias exportadas, sin cambios.
+- **Un dispositivo ya lleno se recupera** en el siguiente guardado, sin borrar nada. Todos los lotes se siguen pudiendo deshacer. Una versión anterior de la app no ve como aplicados los compactados.
+- **Pendiente:** libro y bandeja siguen creciendo con cada movimiento, y la copia que va a la nube lleva los lotes enteros. Necesitan diseño de Codex.
+
 ### Sin plan no hay gasto variable de 1.750 € (2/1/2027)
 
 - **Decisión del propietario:** la app no pone ese gasto en un hogar sin plan. Hasta ahora lo guardaba en cada mes al arrancar y daba saldos como −8.750 €.
