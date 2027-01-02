@@ -13,6 +13,26 @@
 
 const GASTO_FLEX_NUEVA = "";
 
+// Un hogar sin plan no tiene gasto variable de oficio (decisión del propietario, 2/1/2027): los 1.750 € los ponía la app. «Sin plan» es sin ninguna
+// partida prevista, aparte del gasto variable, y sin un objetivo de gasto variable escrito. Un gasto ya registrado (con su real) no es un plan.
+function hogarSinPlan() {
+  const plan = baseData?.monthlyPlanning;
+  if (!plan || scenarioSettings?.savingsPlan?.variableSpendTarget !== undefined) return false;
+  const delPlan = (seccion, row) => !isVariableOperationalRow(row) && !isPlanningRowSeriesDeleted(row, seccion.name)
+    && (plan.months || []).some((month) => !isPlanningRowDeleted(row, month, seccion.name) && plannedValueForRowRaw(row, month) !== 0);
+  const propia = (row) => Number(row.plannedValue || 0) !== 0 && !isPlanningRowDeleted(row, { key: row.monthKey }, row.sectionName)
+    && ["", undefined].includes(actualsForKind(row.kind)[actualKeyForRow(row, { key: row.monthKey })]);
+  return !(plan.sections || []).some((seccion) => (seccion.rows || []).some((row) => delPlan(seccion, row))) && !customPlanningRows.some(propia);
+}
+// Los hogares que ya arrancaron tienen los 1.750 € guardados mes a mes. No se borran: sin plan, no cuentan; con plan, todo sigue igual. Cualquier otro
+// importe del gasto variable lo ha escrito el hogar y vale.
+function sinGastoVariableDeOficio(row, ajuste) {
+  if (!ajuste || ajuste.deleted || !isVariableOperationalRow(row) || ajuste.planned !== VARIABLE_OPERATIONAL_MIGRATION_VALUE
+    || !scenarioSettings?.migrations?.[VARIABLE_OPERATIONAL_MIGRATION_KEY] || !hogarSinPlan()) return ajuste;
+  const { planned, ...resto } = ajuste;
+  return resto;
+}
+
 // La parte pura: qué se escribe en cada mes. `meses` [{ key, label }] elegidos; `baseKey` el mes de la ventana; `antes(mes)`
 // el previsto actual de la partida existente en ese mes (null si es nueva) y `esDeuda(mes)` si su previsto lo pone el plan de deuda.
 function gastoFlexPlan({ meses = [], baseKey = "", importe = 0, nueva = true, antes = () => 0, esDeuda = () => false } = {}) {

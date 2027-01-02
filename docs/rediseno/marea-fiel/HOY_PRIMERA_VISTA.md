@@ -33,7 +33,7 @@ acciones están en la escena o en «Más». Pestañas, gráfico, decisiones, mes
 
 ## Diferencias con la maqueta
 
-1. **Salud financiera: 52, no 72.** La maqueta llevaba un número de ejemplo. La app da 52,2 con los datos ficticios y avisa de que es parcial (faltan 2 de 5
+1. **Salud financiera: 52, no 72.** La maqueta llevaba un número de ejemplo. La app da 52,2 con los datos ficticios, pero es parcial y ya no se enseña en Hoy (faltan 2 de 5
    factores). Lleva barra, sin el anillo que la repetía.
 2. Móvil: la cabecera compacta lleva Buscar, el ojo y el menú; la maqueta solo llevaba Buscar. Por debajo de 430 px el nombre del plan se ve al
    abrir el menú.
@@ -71,15 +71,14 @@ curva, sin día más justo y sin «¿Coinciden?». El gasto previsto y la capaci
 Al leer el Excel del plan se anota qué celdas de saldo traen dato (`sourceBalances.acreditadas`), porque una vacía se leía como 0. En un libro leído
 antes de este cambio, un 0 no se da por bueno: se pide el saldo.
 
-Sin partidas del hogar, «Gasto previsto» y «Capacidad del mes» llevan «≈» y dicen que lo estima la app. La fórmula no cambia.
+**Decisiones del propietario (2/1/2027):**
 
-Límite: «Ver todo el detalle» y el Hoy por defecto son las tarjetas de siempre y todavía enseñan el saldo estimado (−8.750 €, −12.000 €) con el hogar
-vacío. Cambiarlas afecta al diseño publicado, así que queda para decidir aparte. `capturas/sin-saldo.jpg` muestra los casos.
+- Sin plan no hay gasto fijo de 1.750 €. «Gasto previsto» y «Capacidad del mes» dicen «Aún no hay un plan». Lo que otra versión dejó guardado no se borra,
+  pero no cuenta. Con una sola partida prevista, el gasto variable se calcula como siempre.
+- Con factores sin datos, el primer indicador dice «Salud parcial · 3 de 5 factores», sin nota sobre 100. La nota sigue en el detalle.
 
-## Para revisar fuera de Marea
-
-Con el hogar vacío, la app aplica un gasto variable de 1.750 € al mes escrito en el código (`VARIABLE_OPERATIONAL_FORMULA_TARGET`, `app.js`) y
-llega a un saldo de −8.750 €. Pasa igual en la Hoy normal. No se ha tocado.
+Límite: «Ver todo el detalle» y el Hoy por defecto son las tarjetas de siempre y todavía enseñan un saldo estimado
+(−1.500 €, que es 0 € menos el suelo) con el hogar vacío. Cambiarlas afecta al diseño publicado, así que queda para decidir aparte. `capturas/sin-saldo.jpg` muestra los casos.
 
 ## Decisión del propietario
 

@@ -359,14 +359,11 @@ function hoyV2EscenaDatos({ margin, hastaCobro, etiqueta, asOf, hoy, payday, cob
 function hoyV2EscenaIndicadores({ health, protectedReserve, balances }, hoy) {
   const mes = monthByKey(hoy.slice(0, 7), baseData?.monthlyPlanning?.months || []);
   const suma = (tipo) => round2(sumRows(planningSectionsForMonth(tipo, mes).flatMap((seccion) => seccion.rows), (row) => plannedValueForVisualRow(row, mes)));
-  const ingreso = mes ? suma("income") : null, gasto = homeMonthAtAGlance(hoy, 0).plannedExpense, total = Number(balances?.total);
+  const ingreso = mes ? suma("income") : null, gasto = homeMonthAtAGlance(hoy, 0).plannedExpense, sinPlan = hogarSinPlan() && !ingreso && !gasto, total = Number(balances?.total);
   const desde = (lastSimulation || []).findIndex((row) => row.detailMonthKey === hoy.slice(0, 7));
-  // Sin ninguna partida del hogar, el gasto que queda es el variable que pone la app: se dice, para que no parezca su plan.
-  const ajeno = Boolean(mes) && ingreso === 0 && planningSectionsForMonth("expense", mes).flatMap((seccion) => seccion.rows)
-    .every((row) => (isVariableOperationalRow(row) ? plannedValueForVisualRow(row, mes) === VARIABLE_OPERATIONAL_FORMULA_TARGET : !plannedValueForVisualRow(row, mes)));
   return {
     salud: health?.value ?? null, saludFaltan: health?.missing?.length || 0, saludPartes: health?.components?.length || 0,
-    gasto, ingreso, estimado: ajeno, capacidad: ingreso === null || gasto === null ? null : round2(ingreso - gasto),
+    gasto: sinPlan ? null : gasto, ingreso, sinPlan, capacidad: sinPlan || ingreso === null || gasto === null ? null : round2(ingreso - gasto),
     meses: desde < 0 ? [] : lastSimulation.slice(desde, desde + 12).map((row) => row.netBeforeSaving),
     reserva: Number.isFinite(protectedReserve) ? protectedReserve : null, liquidez: balances && Number.isFinite(total) && !hoyV2CuentasSinSaldo().length ? total : null,
   };

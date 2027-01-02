@@ -588,6 +588,10 @@
     {
       "version": "20270102marea1",
       "sha256": "031322ece8bf712ff252362e1884a137ea769906a6c2740c1aa540b4fa85660a"
+    },
+    {
+      "version": "20270102marea2",
+      "sha256": "e6188f9552b90a2116e3614c212ae036e5f1e33ba6ff8c7533d3e39070fd8644"
     }
   ]
 }

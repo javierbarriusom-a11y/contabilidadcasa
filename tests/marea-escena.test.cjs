@@ -53,7 +53,10 @@ test("sin confirmar lo dice, y con las cifras ocultas no hay importe", () => {
 const cuatro = { salud: 52.2, saludFaltan: 2, saludPartes: 5, gasto: 4730.01, ingreso: 7400, capacidad: 2669.99, meses: [2670, -100, 300], reserva: 7230, liquidez: 10350 };
 test("los indicadores dicen si la salud es parcial y cuánto margen queda", () => {
   const h = indicadores(cuatro, false, dinero);
-  for (const t of ["52 / 100", "Parcial: faltan 2 de 5 factores", "4730.01 €", "64 %", "3120 € de margen", "2669.99 €", "es-cero"]) assert.ok(h.includes(t), t);
+  for (const t of ["Salud parcial", "3 de 5 factores", "4730.01 €", "64 %", "3120 € de margen", "2669.99 €", "es-cero"]) assert.ok(h.includes(t), t);
+  assert.doesNotMatch(h, /100/, "con factores sin datos no se da una nota");
+  const entera = indicadores({ ...cuatro, saludFaltan: 0 }, false, dinero);
+  assert.match(entera, /52 \/ 100/); assert.match(entera, /Ver los cinco factores/);
   const mal = indicadores({ ...cuatro, liquidez: 7000.5, gasto: 8000 }, false, dinero);
   assert.match(mal, /Faltan 229\.5 €/);
   assert.match(mal, /108 %/);

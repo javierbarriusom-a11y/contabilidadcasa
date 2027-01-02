@@ -51,8 +51,7 @@ async function probar(navegador, tipo, width, height) {
   // Los cuatro indicadores dicen lo mismo que las tarjetas de siempre y que el plan del mes.
   const dato = (t) => escena.locator(".esc-dato", { hasText: t });
   const fuente = await p.evaluate(() => ({ salud: Number(document.getElementById("homeHealthScoreValue").textContent), gasto: homeMonthAtAGlance("2026-12-28", 0).plannedExpense, reserva: hoyV2UltimoModelo.protectedReserve, margenMes: lastSimulation.find((r) => r.detailMonthKey === "2026-12").netBeforeSaving }));
-  assert.equal(await dato("Salud financiera").locator("strong").innerText(), `${Math.round(fuente.salud)} / 100`);
-  assert.match(await dato("Salud financiera").innerText(), /Parcial: faltan 2 de 5/);
+  assert.ok(fuente.salud > 0); assert.match(await dato("Salud financiera").innerText(), /Salud parcial\s+3 de 5 factores/); assert.doesNotMatch(await dato("Salud financiera").innerText(), /100/);
   assert.equal(numero(await dato("Gasto previsto").locator("strong").innerText()), fuente.gasto);
   assert.equal(numero(await dato("Reserva protegida").locator("strong").innerText()), fuente.reserva);
   assert.match(await dato("Reserva protegida").innerText(), /3\.120\s€ de margen/);
@@ -176,7 +175,7 @@ async function probar(navegador, tipo, width, height) {
   assert.equal(await cifra.innerText(), "—"); assert.equal(await control.count(), 0); await foto("sin-datos");
   // 10. Si la escena no llega, Hoy sigue con el piloto y su cifra.
   sinEscena = true; await abrir(); await p.locator("#hoyV2 .marea-costa").waitFor(); assert.equal(await escena.count(), 0); assert.ok(await p.locator("#hoyV2 .hoy-v2-figure").isVisible());
-  // 11. Hogar vacío: la escena no añade cifras ni falla (el gasto variable de 1.750 € lo pone la app, también fuera de Marea); la salud se abre y se vuelve, también con las cifras ocultas.
+  // 11. Hogar vacío: la escena no añade cifras ni falla; la salud se abre y se vuelve, también con las cifras ocultas.
   sinEscena = false; hogarVacio = true; await p.evaluate(() => localStorage.clear()); await abrir(); await escena.waitFor();
   assert.doesNotMatch(await escena.innerText(), /NaN|undefined|Infinity|null/);
   await foto("hogar-vacio");
@@ -187,8 +186,19 @@ async function probar(navegador, tipo, width, height) {
     await escena.getByRole("button", { name: "Introducir saldos", exact: true }).waitFor(); assert.match(await dato("Reserva protegida").innerText(), /Faltan los saldos/);
   };
   await sinSaldo(/Faltan los saldos/);
-  assert.equal(numero(await dato("Gasto previsto").locator("strong").innerText()), await p.evaluate(() => homeMonthAtAGlance("2026-12-28", 0).plannedExpense));
-  assert.match(await dato("Gasto previsto").innerText(), /≈[\s\S]*Lo estima la app/); assert.match(await dato("Capacidad del mes").innerText(), /≈[\s\S]*estimación/); assert.equal(await escena.locator(".esc-curva").count(), 0);
+  for (const t of ["Gasto previsto", "Capacidad del mes"]) assert.match(await dato(t).innerText(), /—[\s\S]*Aún no hay un plan/);
+  assert.equal(await escena.locator(".esc-curva").count(), 0);
+  // 11a2. Sin plan, la app no pone los 1.750 €: ni ahora ni los que ya dejó guardados otra versión. Lo escrito por el hogar vale, y con una partida todo sigue igual.
+  const variable = () => p.evaluate(() => [hogarSinPlan(), ...["2026-12", "2027-03"].map((key) => plannedValueForRow(variableOperationalPlanningRow(), { key })), Math.min(...lastSimulation.map((m) => m.netBeforeSaving))]);
+  assert.deepEqual(await variable(), [true, 0, 0, 0]);
+  assert.equal(await p.evaluate(() => Object.keys(seriesOverrides).filter((k) => seriesOverrides[k].planned === 1750).length), 0, "no se guarda nada");
+  await p.evaluate(() => { scenarioSettings.migrations[VARIABLE_OPERATIONAL_MIGRATION_KEY] = "2026-07-01"; forecastMonths().forEach((m) => { seriesOverrides[overrideKeyForRow(variableOperationalPlanningRow(), m)] = { planned: 1750, deleted: false }; }); seriesOverrides[overrideKeyForRow(variableOperationalPlanningRow(), { key: "2027-03" })] = { planned: 600 }; saveSeriesOverrides(); saveScenarioSettings(); });
+  await abrir(); await escena.waitFor();
+  assert.deepEqual((await variable()).slice(0, 3), [true, 0, 600]);
+  assert.ok(await p.evaluate(() => Object.values(seriesOverrides).filter((o) => o.planned === 1750).length > 12), "lo guardado no se borra");
+  assert.deepEqual(await p.evaluate(() => { const fila = { id: "ficticia", kind: "expense", label: "Ficticia", sectionName: "Gastos fijos", monthKey: "2026-12", plannedValue: 90 }, real = actualKeyForRow(fila, { key: "2026-12" }), v = () => plannedValueForRow(variableOperationalPlanningRow(), { key: "2026-12" });
+    customPlanningRows.push(fila); const conPartida = v(); actualsForKind("expense")[real] = 90; const soloRegistrado = v(); delete actualsForKind("expense")[real]; customPlanningRows.pop(); return [conPartida, soloRegistrado, v()]; }), [1750, 0, 0]);
+  await p.evaluate(() => localStorage.clear()); await abrir(); await escena.waitFor();
   // 11b. En automático manda la procedencia de cada cuenta en el libro, no los importes de respaldo.
   for (const [saldos, supuestos, falta] of [
     [{ caixaBalance: 900, mediolanumBalance: 0, totalBalance: 900 }, {}, /Falta el saldo de Mediolanum/], [{ mediolanumBalance: -40, totalBalance: 900 }, {}, /Falta el saldo de CaixaBank/],
