@@ -94,9 +94,9 @@
     return `<div class="esc-datos" role="group" aria-label="Indicadores">
       ${tarjeta('data-marea-area="salud"', "Salud financiera", i.salud === null ? "—" : ocultas ? "•• / 100" : `${Math.round(i.salud)} / 100`, i.salud === null ? "Faltan datos" : i.saludFaltan ? `Parcial: faltan ${i.saludFaltan} de ${i.saludPartes} factores` : "Ver los cinco factores",
     barra(i.salud, "salud"))}
-      ${tarjeta('data-marea-area="mes"', "Gasto previsto", eur(i.gasto), i.gasto === null ? "Este mes no tiene plan" : parte === null ? "Sin ingresos previstos" : ocultas ? "Del ingreso previsto" : `Del ingreso previsto · ${Math.round(parte)} %`, barra(parte, parte > 100 ? "mal" : "gasto"))}
+      ${tarjeta('data-marea-area="mes"', "Gasto previsto", (i.estimado ? "≈ " : "") + eur(i.gasto), i.gasto === null ? "Este mes no tiene plan" : i.estimado ? "Lo estima la app: falta vuestro plan" : parte === null ? "Sin ingresos previstos" : ocultas ? "Del ingreso previsto" : `Del ingreso previsto · ${Math.round(parte)} %`, barra(parte, parte > 100 ? "mal" : "gasto"))}
       ${tarjeta('data-marea-area="caja"', "Reserva protegida", eur(i.reserva), margen === null ? "Faltan los saldos" : ocultas ? "Ver la caja" : margen < 0 ? `Faltan ${dinero(-margen)}` : `${dinero(margen)} de margen`, margen === null ? "" : barra(i.liquidez > 0 ? (i.reserva / i.liquidez) * 100 : 100, margen < 0 ? "mal" : "reserva"))}
-      ${tarjeta('data-home-nav="plan-ahorro"', "Capacidad del mes", eur(i.capacidad), i.capacidad === null ? "Este mes no tiene plan" : "Antes de repartir el ahorro", ocultas || i.capacidad === null ? "" : curva(i.meses))}
+      ${tarjeta('data-home-nav="plan-ahorro"', "Capacidad del mes", (i.estimado ? "≈ " : "") + eur(i.capacidad), i.capacidad === null ? "Este mes no tiene plan" : i.estimado ? "Sale de esa estimación, sin ingresos" : "Antes de repartir el ahorro", ocultas || i.estimado || i.capacidad === null ? "" : curva(i.meses))}
     </div>`;
   }
   /** La capacidad de los próximos doce meses, del plan: no es un adorno. El cero se marca si hay algún mes por debajo. */

@@ -61,10 +61,17 @@ curva, sin día más justo y sin «¿Coinciden?». El gasto previsto y la capaci
 
 | Caso | Qué se ve |
 |---|---|
-| Automático y sin saldos en el libro (hogar vacío) | Faltan los saldos |
+| Automático, ninguna cuenta con saldo en el libro | Faltan los saldos |
+| Automático, una sola cuenta con saldo en el libro | Falta el saldo de la otra |
+| Automático, solo con supuestos o con el total | Faltan los saldos: los importes de respaldo no acreditan nada |
+| Automático con saldo de las dos cuentas (también 0 o negativo) | Como antes: «≈» y «¿Coinciden con el banco?» |
 | Declarado, con una cuenta sin escribir | Falta el saldo de esa cuenta; sigue faltando al recargar |
 | Declarado con 0, negativo o decimales | La cifra escrita, también al recargar |
-| Automático a partir de un saldo del libro | Como antes: «≈» y «¿Coinciden con el banco?» |
+
+Al leer el Excel del plan se anota qué celdas de saldo traen dato (`sourceBalances.acreditadas`), porque una vacía se leía como 0. En un libro leído
+antes de este cambio, un 0 no se da por bueno: se pide el saldo.
+
+Sin partidas del hogar, «Gasto previsto» y «Capacidad del mes» llevan «≈» y dicen que lo estima la app. La fórmula no cambia.
 
 Límite: «Ver todo el detalle» y el Hoy por defecto son las tarjetas de siempre y todavía enseñan el saldo estimado (−8.750 €, −12.000 €) con el hogar
 vacío. Cambiarlas afecta al diseño publicado, así que queda para decidir aparte. `capturas/sin-saldo.jpg` muestra los casos.

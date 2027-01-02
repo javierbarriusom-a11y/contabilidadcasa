@@ -20,11 +20,11 @@ async function probar(navegador, tipo, width, height) {
   // la animación del agua, así que no vale pedir movimiento reducido: solo se quita el desplazamiento suave y se espera a que pare.
   await p.addInitScript(() => document.addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "html{scroll-behavior:auto!important}" }))));
   const quieta = () => p.evaluate(() => new Promise((ok) => { let y = -1, n = 0; const mira = setInterval(() => { n = scrollY === y ? n + 1 : 0; y = scrollY; if (n > 3) { clearInterval(mira); ok(); } }, 50); }));
-  let sinEscena = false, hogarVacio = false;
+  let sinEscena = false, hogarVacio = false, libro = null;
   // Un hogar recién estrenado: la misma app sin partidas, deudas ni saldos.
   const vacio = () => { const caja = { window: {} }; require("node:vm").runInNewContext(fs.readFileSync(path.join(dist, "data.js"), "utf8"), caja); const d = caja.window.FINANCE_DATA;
     const cero = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, typeof v === "number" ? 0 : Array.isArray(v) ? [] : v]));
-    return `window.FINANCE_DATA=${JSON.stringify({ ...d, assumptions: { ...cero(d.assumptions), extraDebts: [] }, sourcePlan: cero(d.sourcePlan), sourceBalances: cero(d.sourceBalances), derived: cero(d.derived), monthlyPlanning: { ...d.monthlyPlanning, sections: d.monthlyPlanning.sections.map((x) => ({ ...x, rows: [] })) } })}`; };
+    return `window.FINANCE_DATA=${JSON.stringify({ ...d, assumptions: { ...cero(d.assumptions), ...libro?.supuestos, extraDebts: [] }, sourcePlan: cero(d.sourcePlan), sourceBalances: libro?.saldos || cero(d.sourceBalances), derived: cero(d.derived), monthlyPlanning: { ...d.monthlyPlanning, sections: d.monthlyPlanning.sections.map((x) => ({ ...x, rows: [] })) } })}`; };
   await contexto.route("**/*", (ruta) => {
     const url = new URL(ruta.request().url()), archivo = path.resolve(dist, "." + url.pathname);
     if (url.origin !== origen || (sinEscena && url.pathname.includes("/marea/escena")) || !archivo.startsWith(dist + path.sep) || !fs.statSync(archivo, { throwIfNoEntry: false })?.isFile()) return ruta.abort();
@@ -188,6 +188,22 @@ async function probar(navegador, tipo, width, height) {
   };
   await sinSaldo(/Faltan los saldos/);
   assert.equal(numero(await dato("Gasto previsto").locator("strong").innerText()), await p.evaluate(() => homeMonthAtAGlance("2026-12-28", 0).plannedExpense));
+  assert.match(await dato("Gasto previsto").innerText(), /≈[\s\S]*Lo estima la app/); assert.match(await dato("Capacidad del mes").innerText(), /≈[\s\S]*estimación/); assert.equal(await escena.locator(".esc-curva").count(), 0);
+  // 11b. En automático manda la procedencia de cada cuenta en el libro, no los importes de respaldo.
+  for (const [saldos, supuestos, falta] of [
+    [{ caixaBalance: 900, mediolanumBalance: 0, totalBalance: 900 }, {}, /Falta el saldo de Mediolanum/], [{ mediolanumBalance: -40, totalBalance: 900 }, {}, /Falta el saldo de CaixaBank/],
+    [{ caixaBalance: 0, mediolanumBalance: 0, acreditadas: { caixa: true, mediolanum: false } }, {}, /Falta el saldo de Mediolanum/],
+    [{}, { initialCash: 9000, newAccountBalance: 1800 }, /Faltan los saldos/], [{ totalBalance: 9000 }, {}, /Faltan los saldos/],
+    [{ caixaBalance: 0, mediolanumBalance: 0, totalBalance: 0, acreditadas: { caixa: true, mediolanum: true } }, {}, null], [{ caixaBalance: -120, mediolanumBalance: 300, totalBalance: 180 }, {}, null]]) {
+    libro = { saldos, supuestos }; await p.evaluate(() => localStorage.clear()); await abrir(); await escena.waitFor();
+    if (falta) await sinSaldo(falta); else { await escena.getByText("¿Coinciden con el banco?").waitFor(); assert.equal(await control.count(), 1); }
+  }
+  // Al leer el Excel del plan, una celda de saldo vacía no es un 0 escrito.
+  assert.deepEqual(await p.evaluate(async () => { await xlsxReady();
+    const lee = (c3, d3) => { const vida = XLSX.utils.aoa_to_sheet([["", "", "2026-12-28"], [], ["", "", c3, d3], [], ["", "", "2026-12-01"]]);
+      return buildFinanceDataFromWorkbook({ SheetNames: ["Plan_Ahorro_821", "Contabilidad New Life"], Sheets: { Plan_Ahorro_821: XLSX.utils.aoa_to_sheet([["x"]]), "Contabilidad New Life": vida } }, "ficticio.xlsx").sourceBalances.acreditadas; };
+    return [lee(0, null), lee(null, -5), lee("0,00 €", 0), lee("", "")]; }), [{ caixa: true, mediolanum: false }, { caixa: false, mediolanum: true }, { caixa: true, mediolanum: true }, { caixa: false, mediolanum: false }]);
+  libro = null; await p.evaluate(() => localStorage.clear()); await abrir(); await escena.waitFor();
   const declara = async (saldos) => { await p.evaluate((s) => {
     const clave = storageKey("balanceSettings"); localStorage.setItem(clave, JSON.stringify({ balanceDate: "2026-12-28", balanceMode: "manual", efectivoBalance: 0, ...s })); }, saldos); await abrir(); await escena.waitFor(); };
   for (let vez = 0; vez < 2; vez += 1) { // y al recargar sigue faltando: nadie lo ha rellenado por su cuenta

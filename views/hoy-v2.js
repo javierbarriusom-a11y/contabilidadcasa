@@ -332,13 +332,15 @@ function hoyV2ImporteCosta(valor, manual) {
 /** Marea: lo que necesita la escena (marea/escena.js), con las mismas cifras de esta tarjeta. Sin ella, null y queda hoyV2Costa. */
 let hoyV2Escena = null;
 /**
- * Marea: las cuentas cuyo saldo no consta. Declarado: la que no se escribió (un 0 o un negativo escritos sí constan). Automático: se parte del saldo del
- * libro; sin él, lo que sale es solo previsión y no se enseña ni se pide confirmar como si fuera el del banco.
+ * Marea: las cuentas cuyo saldo no consta, una a una. Declarado: la que no se escribió (un 0 o un negativo escritos sí constan). Automático: la que no
+ * trae saldo en el libro. Los importes de respaldo (baseAccountBalances: supuestos, total menos la otra) no acreditan nada. Un libro leído antes del
+ * 2/1/2027 no dice si un 0 era una celda vacía: no se da por bueno.
  */
 function hoyV2CuentasSinSaldo() {
-  if (state?.balanceMode === "manual") return [["CaixaBank", "manualCaixaBalance"], ["Mediolanum", "manualMediolanumBalance"]].filter(([, clave]) => missingManualBalance(clave)).map(([nombre]) => nombre);
-  const libro = baseAccountBalances();
-  return libro.caixa || libro.mediolanum ? [] : ["CaixaBank", "Mediolanum"];
+  const libro = baseData?.sourceBalances || {}, manual = state?.balanceMode === "manual";
+  const consta = (id, clave) => (libro.acreditadas ? libro.acreditadas[id] === true : typeof libro[clave] === "number" && Number.isFinite(libro[clave]) && libro[clave] !== 0);
+  return [["CaixaBank", "caixa", "manualCaixaBalance", "caixaBalance"], ["Mediolanum", "mediolanum", "manualMediolanumBalance", "mediolanumBalance"]]
+    .filter(([, id, declarado, leido]) => (manual ? missingManualBalance(declarado) : !consta(id, leido))).map(([nombre]) => nombre);
 }
 function hoyV2EscenaDatos({ margin, hastaCobro, etiqueta, asOf, hoy, payday, cobroPasado, balances }) {
   if (!globalThis.MareaEscena) return null;
@@ -359,9 +361,12 @@ function hoyV2EscenaIndicadores({ health, protectedReserve, balances }, hoy) {
   const suma = (tipo) => round2(sumRows(planningSectionsForMonth(tipo, mes).flatMap((seccion) => seccion.rows), (row) => plannedValueForVisualRow(row, mes)));
   const ingreso = mes ? suma("income") : null, gasto = homeMonthAtAGlance(hoy, 0).plannedExpense, total = Number(balances?.total);
   const desde = (lastSimulation || []).findIndex((row) => row.detailMonthKey === hoy.slice(0, 7));
+  // Sin ninguna partida del hogar, el gasto que queda es el variable que pone la app: se dice, para que no parezca su plan.
+  const ajeno = Boolean(mes) && ingreso === 0 && planningSectionsForMonth("expense", mes).flatMap((seccion) => seccion.rows)
+    .every((row) => (isVariableOperationalRow(row) ? plannedValueForVisualRow(row, mes) === VARIABLE_OPERATIONAL_FORMULA_TARGET : !plannedValueForVisualRow(row, mes)));
   return {
     salud: health?.value ?? null, saludFaltan: health?.missing?.length || 0, saludPartes: health?.components?.length || 0,
-    gasto, ingreso, capacidad: ingreso === null || gasto === null ? null : round2(ingreso - gasto),
+    gasto, ingreso, estimado: ajeno, capacidad: ingreso === null || gasto === null ? null : round2(ingreso - gasto),
     meses: desde < 0 ? [] : lastSimulation.slice(desde, desde + 12).map((row) => row.netBeforeSaving),
     reserva: Number.isFinite(protectedReserve) ? protectedReserve : null, liquidez: balances && Number.isFinite(total) && !hoyV2CuentasSinSaldo().length ? total : null,
   };
