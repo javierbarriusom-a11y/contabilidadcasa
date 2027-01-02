@@ -85,7 +85,7 @@ test("lotes en el dispositivo: si falta de quién parte, no se inventa nada, no 
   const guardados = JSON.parse(e5.lotesATexto(lotesDePrueba(3))).slice(0, 2);
   const leidos = e5.expandirLotes(guardados);
   assert.deepEqual(leidos, guardados);
-  assert.throws(() => e5.undoImportBatch({ importBatches: leidos.map((lote) => ({ ...lote, status: "applied" })) }, "lote-1", { reason: "x" }), /No se puede reconstruir/);
+  assert.throws(() => e5.undoImportBatch({ importBatches: leidos.map((lote) => ({ ...lote, status: "applied" })) }, "lote-1", { reason: "x" }), /Falta el estado anterior/);
   assert.equal(e5.lotesATexto(leidos), JSON.stringify(leidos));
 });
 
