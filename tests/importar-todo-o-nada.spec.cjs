@@ -416,3 +416,9 @@ test("dos columnas Importe que discrepan: no se importa nada, ni como extracto n
   expect([plan.filas, plan.antes, plan.marcada, plan.desmarcada]).toEqual([1, true, false, true]);
   expect(await page.evaluate(() => JSON.stringify([baseData, importBatches]))).toBe(antes);
 });
+
+test("en Safari las pruebas corren de verdad con movimiento reducido, sin desplazamiento animado", { tag: "@safari" }, async ({ page }, info) => {
+  test.skip(info.project.name !== "safari", "Solo lo pide el proyecto de Safari");
+  await page.goto("/index.html");
+  expect(await page.evaluate(() => [matchMedia("(prefers-reduced-motion: reduce)").matches, getComputedStyle(document.documentElement).scrollBehavior])).toEqual([true, "auto"]);
+});
