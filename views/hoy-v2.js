@@ -1032,7 +1032,6 @@ function hoyV2ElegirArea(area, { foco = false } = {}) {
 }
 
 function hoyV2Render(model) {
-  globalThis.renderGastoVariableDeOficio?.(); // gasto-flexible-ui.js: la pregunta por los 1.750 € de origen incierto
   const root = qs("hoyV2");
   if (!root) return;
   if (!hoyV2Active()) {

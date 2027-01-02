@@ -156,7 +156,7 @@ El propietario levanta la pausa de Claude Code y restablece el reparto (Codex di
 
 - **Decisión del propietario:** la app no pone ese gasto en un hogar sin plan. Hasta ahora lo guardaba en cada mes al arrancar y daba saldos como −8.750 €.
 - **Cuándo se aplica (criterio de Codex en #1009):** si el hogar ya funcionaba con él (marca de la migración) o el libro del plan trae gastos previstos. Un ingreso o una partida suelta añadidos en la app no lo activan. Si no, vale solo lo que escriba el hogar: 0, 1.750 u otro importe. Con plan no cambia nada.
-- **Lo guardado de origen incierto no se reinterpreta.** Si no hay otro gasto previsto, sigue contando y Hoy pregunta «¿Gastáis 1.750 € al mes en gasto variable?»: «Quitarlo» (se puede deshacer) o «Es nuestro».
+- **Lo guardado de origen incierto no se reinterpreta:** se conserva, sigue contando y se cambia editando la partida. Codex dejó fuera un aviso para quitarlo de golpe, porque podía incluir meses escritos a mano.
 - Código en `gasto-flexible-ui.js`; recorridos en `tests/gasto-variable-sin-plan.spec.cjs`, con recarga, en Chromium y WebKit.
 - **Límite:** un dispositivo con la versión anterior volvería a guardar los 1.750 € hasta que se actualice.
 

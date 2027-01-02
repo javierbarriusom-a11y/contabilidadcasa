@@ -1,4 +1,4 @@
-// 2/1/2027 · Sin un plan que conste, la app no pone los 1.750 € de gasto variable; lo guardado de origen incierto se conserva y se pregunta (#1009).
+// 2/1/2027 · Sin un plan que conste, la app no pone los 1.750 € de gasto variable; lo guardado de origen incierto se conserva (#1009).
 // Datos FICTICIOS: el hogar de demostración, vaciado.
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
@@ -29,7 +29,6 @@ const comoAntes = (page) => page.evaluate(() => {
   forecastMonths().forEach((mes) => { seriesOverrides[overrideKeyForRow(variableOperationalPlanningRow(), mes)] = { planned: 1750, deleted: false }; });
   saveSeriesOverrides(); saveScenarioSettings();
 });
-const pregunta = (page) => page.locator("#gastoVariableDeOficio");
 
 test("hogar nuevo: ni vacío, ni con un ingreso, ni con una partida suelta aparece el gasto; lo que se escribe vale y sigue al recargar", { tag: "@safari" }, async ({ page }) => {
   await abrir(page);
@@ -47,56 +46,31 @@ test("hogar nuevo: ni vacío, ni con un ingreso, ni con una partida suelta apare
     await recargar(page);
     expect([await variable(page), await variable(page, "2027-02")]).toEqual([importe, 0]);
   }
-  await expect(pregunta(page)).toBeHidden();
   await page.evaluate(() => { scenarioSettings.savingsPlan = { variableSpendTarget: 900 }; saveScenarioSettings(); });
   await recargar(page);
   expect([await variable(page), await variable(page, "2027-02")]).toEqual([600.25, 900]);
 });
 
-test("hogar sin plan que ya tenía los 1.750 €: se conservan y se pregunta; «Es nuestro» no vuelve a preguntar", async ({ page }) => {
+test("hogar sin plan que ya tenía los 1.750 €: se conservan al recargar y se cambian mes a mes, sin que la app los reponga", { tag: "@safari" }, async ({ page }) => {
   await abrir(page);
   await comoAntes(page);
+  const ajustes = () => page.evaluate(() => JSON.stringify(Object.entries(seriesOverrides).sort()));
+  const antes = await ajustes();
   await recargar(page);
+  expect(await ajustes()).toBe(antes);
   expect(await variable(page)).toBe(1750);
-  await expect(pregunta(page)).toBeVisible();
-  await expect(pregunta(page).getByText("Quizá lo puso la app"), "también en móvil").toBeVisible();
   await partida(page, "income", "Ingresos", 2000);
-  await expect(pregunta(page), "un ingreso no responde por nadie").toBeVisible();
-  await pregunta(page).getByRole("button", { name: "Es nuestro" }).click();
-  await expect(pregunta(page)).toBeHidden();
-  await recargar(page);
-  expect(await variable(page)).toBe(1750);
-  await expect(pregunta(page)).toBeHidden();
-});
-
-test("«Quitarlo» quita solo esos importes, no vuelve al recargar y se puede deshacer", { tag: "@safari" }, async ({ page }) => {
-  await abrir(page);
-  await comoAntes(page);
+  await escribir(page, 0);
   await escribir(page, 600, "2027-03");
   await recargar(page);
-  const foto = () => page.evaluate(() => JSON.stringify([Object.entries(seriesOverrides).sort(), scenarioSettings.migrations]));
-  const antes = await foto();
-  const quitar = pregunta(page).getByRole("button", { name: "Quitarlo" });
-  await quitar.click();
-  expect([await variable(page), await variable(page, "2027-03")]).toEqual([0, 600]);
-  await page.getByRole("button", { name: "Deshacer" }).click();
-  expect(await foto()).toBe(antes);
-  expect(await variable(page)).toBe(1750);
-  await quitar.click();
-  await recargar(page);
-  expect([await variable(page), await variable(page, "2027-03")]).toEqual([0, 600]);
-  await expect(pregunta(page)).toBeHidden();
-  await escribir(page, 1750);
-  await recargar(page);
-  expect(await variable(page), "1.750 € escritos después sí cuentan").toBe(1750);
+  expect([await variable(page), await variable(page, "2027-02"), await variable(page, "2027-03")]).toEqual([0, 1750, 600]);
 });
 
-test("hogar con plan: el cálculo de siempre, su 1.750 escrito a mano incluido, y sin pregunta", async ({ page }) => {
+test("hogar con plan: el cálculo de siempre, su 1.750 escrito a mano incluido", async ({ page }) => {
   await abrir(page, { vacio: false });
   expect(await variable(page)).toBe(1750);
   await escribir(page, 1750);
   await escribir(page, 600, "2027-02");
   await recargar(page);
   expect([await variable(page), await variable(page, "2027-02"), await variable(page, "2027-03")]).toEqual([1750, 600, 1750]);
-  await expect(pregunta(page)).toBeHidden();
 });

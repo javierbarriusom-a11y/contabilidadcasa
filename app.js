@@ -31701,7 +31701,7 @@ async function init() {
   qs("meetingModeNext")?.addEventListener("click", () => meetingModeGo(1));
   qs("meetingModeExit")?.addEventListener("click", exitMeetingMode);
   qs("home")?.addEventListener("click", (event) => {
-    if (event.target.closest("[data-gasto-oficio]")) { responderGastoVariableDeOficio(event.target.closest("[data-gasto-oficio]").dataset.gastoOficio); return; } if (event.target.closest("#dex5OnboardingDismiss")) { handleDex5OnboardingDismiss(); return; }
+    if (event.target.closest("#dex5OnboardingDismiss")) { handleDex5OnboardingDismiss(); return; }
     const button = event.target.closest("[data-home-nav]");
     if (button?.dataset.homeNav === "plan-ahorro") { planColchonVer(); return; }
     const target = button?.dataset.homeNav;
