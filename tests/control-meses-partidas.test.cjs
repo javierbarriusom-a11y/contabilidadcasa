@@ -44,7 +44,7 @@ function constante(nombre) {
 }
 
 const DE_APP = ["money", "round2", "escapeHtml", "localDateFromIso", "isoLocalDate", "displayShortDate", "formatAmountField", "actualsForKind", "actualKeyForRow",
-  "seriesKeyForRow", "displayLabelForRow", "overrideKeyForRow", "seriesOverrideForRow", "sinGastoVariableDeOficio", "visualDraftCellKey", "visualDraftForCell",
+  "seriesKeyForRow", "displayLabelForRow", "overrideKeyForRow", "seriesOverrideForRow", "visualDraftCellKey", "visualDraftForCell",
   "actualAwareInfo", "cuadroMandosCellValue", "planMesCollect", "previsionMetric"];
 const DE_PLAN_V2 = ["planV2MonthName", "planV2InputValue"];
 

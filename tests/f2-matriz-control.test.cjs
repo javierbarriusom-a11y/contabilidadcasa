@@ -12,7 +12,7 @@ const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
 const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
-const app = read("app.js") + read("gasto-flexible-ui.js");
+const app = read("app.js");
 const planV2 = read("views/plan-v2.js");
 const prevision = read("views/prevision-v2.js");
 const Pulse = require("../canonical-balance-pulse.js");
@@ -46,7 +46,7 @@ function constante(nombre) {
 }
 
 const DE_APP = ["money", "round2", "escapeHtml", "localDateFromIso", "displayShortDate", "formatAmountField", "actualsForKind", "actualKeyForRow",
-  "seriesKeyForRow", "displayLabelForRow", "overrideKeyForRow", "seriesOverrideForRow", "sinGastoVariableDeOficio", "visualDraftCellKey", "visualDraftForCell",
+  "seriesKeyForRow", "displayLabelForRow", "overrideKeyForRow", "seriesOverrideForRow", "visualDraftCellKey", "visualDraftForCell",
   "actualAwareInfo", "cuadroMandosCellValue", "planMesCollect"];
 const DE_PLAN_V2 = ["planV2MonthName", "planV2InputValue"];
 

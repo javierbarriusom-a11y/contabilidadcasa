@@ -22,6 +22,16 @@ test("rangos de una cuenta: se ordenan y se unen también los contiguos; las otr
   assert.equal(cov.covers(ranges, "Efectivo", "2026-10-21"), false);
 });
 
+test("un extracto leído a medias no cubre, tampoco como estimado; uno completo posterior sí", () => {
+  const medias = [R("CaixaBank", "2026-10-01", "2026-10-31", "estimado"), R("CaixaBank", "2026-10-10", "2026-10-12", "parcial"), R("Mediolanum", "2026-10-01", "2026-10-31", "estimado")];
+  assert.deepEqual(cov.gaps(cov.withoutPartial(medias), "CaixaBank", "2026-10-01", "2026-10-31"), [{ from: "2026-10-10", to: "2026-10-12" }]);
+  assert.equal(cov.month(cov.withoutPartial(medias), "CaixaBank", "2026-10", "2026-11-02").complete, false);
+  assert.equal(cov.month(cov.withoutPartial(medias), "Mediolanum", "2026-10", "2026-11-02").complete, true);
+  assert.equal(cov.covers([medias[1]], "CaixaBank", "2026-10-10"), false);
+  assert.equal(cov.month(cov.withoutPartial([...medias, R("CaixaBank", "2026-10-10", "2026-10-12")]), "CaixaBank", "2026-10", "2026-11-02").complete, true);
+  assert.equal(cov.normalizeStore({ ranges: [medias[1]] }).ranges[0].source, "parcial", "se conserva al guardar y leer");
+});
+
 test("huecos: los periodos sin cubrir dentro de una ventana", () => {
   const ranges = [R("CaixaBank", "2026-10-01", "2026-10-10"), R("CaixaBank", "2026-10-20", "2026-10-24")];
   assert.deepEqual(cov.gaps(ranges, "CaixaBank", "2026-10-01", "2026-10-31"), [{ from: "2026-10-11", to: "2026-10-19" }, { from: "2026-10-25", to: "2026-10-31" }]);
@@ -77,7 +87,7 @@ test("cableado: se guarda dentro del lote, viaja en la copia, se pregunta en la 
   assert.match(apply, /globalThis\.FinanceCobertura\?\.registrar\(session, incoming\);/, "antes de la foto del lote: «Deshacer» lo devuelve");
   assert.match(app, /^ {2}"ledger-coverage", \/\/ XDA-04/m);
   const ui = read("cobertura-ui.js");
-  assert.match(ui, /source: session\.fileMeta\?\.coberturaVista \? "declarado" : "deducido"/);
+  assert.match(ui, /source: session\.fileMeta\?\.dudas\?\.length \? "parcial" : session\.fileMeta\?\.coberturaVista \? "declarado" : "deducido"/);
   assert.match(ui, /new Set\(\["manual-quick-capture"\]\)/, "una anotación a mano no cubre un día");
   assert.match(ui, /no puede empezar después/);
   assert.match(ui, /function coberturaAsegurar\(\) \{\n\s+if \(typeof storageGet !== "function" \|\| storageGet\(storageKey\(COBERTURA_STORE\), ""\) !== ""\) return;/, "el almacén existe antes del lote: «Deshacer» lo devuelve vacío");

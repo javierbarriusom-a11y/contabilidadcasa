@@ -13,24 +13,20 @@
 
 const GASTO_FLEX_NUEVA = "";
 
-// Un hogar sin plan no tiene gasto variable de oficio (decisión del propietario, 2/1/2027): los 1.750 € los ponía la app. «Sin plan» es sin ninguna
-// partida prevista, aparte del gasto variable, y sin un objetivo de gasto variable escrito. Un gasto ya registrado (con su real) no es un plan.
-function hogarSinPlan() {
-  const plan = baseData?.monthlyPlanning;
-  if (!plan || scenarioSettings?.savingsPlan?.variableSpendTarget !== undefined) return false;
-  const delPlan = (seccion, row) => !isVariableOperationalRow(row) && !isPlanningRowSeriesDeleted(row, seccion.name)
-    && (plan.months || []).some((month) => !isPlanningRowDeleted(row, month, seccion.name) && plannedValueForRowRaw(row, month) !== 0);
-  const propia = (row) => Number(row.plannedValue || 0) !== 0 && !isPlanningRowDeleted(row, { key: row.monthKey }, row.sectionName)
-    && ["", undefined].includes(actualsForKind(row.kind)[actualKeyForRow(row, { key: row.monthKey })]);
-  return !(plan.sections || []).some((seccion) => (seccion.rows || []).some((row) => delPlan(seccion, row))) && !customPlanningRows.some(propia);
+// Gasto variable de 1.750 € (decisión del propietario, 2/1/2027: sin plan no se pone; criterio de Codex en #1009: nada se deduce de que el importe coincida).
+// La app solo lo aplica si consta un plan: el hogar ya funcionaba con él (marca de la migración) o sus datos traen gastos previstos en el libro del plan.
+// Un ingreso o una partida suelta añadidos en la app no lo activan. Sin esa constancia vale solo lo que escriba el hogar, sea 0, 1.750 u otro importe.
+// Los 1.750 € que una versión anterior guardó en un hogar sin plan no se distinguen de los escritos a mano: se conservan y se cambian editando la partida.
+function gastoVariableAcreditado() {
+  return Boolean(scenarioSettings?.migrations?.[VARIABLE_OPERATIONAL_MIGRATION_KEY]) || gastosEnLibroDelPlan();
 }
-// Los hogares que ya arrancaron tienen los 1.750 € guardados mes a mes. No se borran: sin plan, no cuentan; con plan, todo sigue igual. Cualquier otro
-// importe del gasto variable lo ha escrito el hogar y vale.
-function sinGastoVariableDeOficio(row, ajuste) {
-  if (!ajuste || ajuste.deleted || !isVariableOperationalRow(row) || ajuste.planned !== VARIABLE_OPERATIONAL_MIGRATION_VALUE
-    || !scenarioSettings?.migrations?.[VARIABLE_OPERATIONAL_MIGRATION_KEY] || !hogarSinPlan()) return ajuste;
-  const { planned, ...resto } = ajuste;
-  return resto;
+function gastoVariableObjetivo() {
+  const objetivo = Number(scenarioSettings?.savingsPlan?.variableSpendTarget ?? 0);
+  return Number.isFinite(objetivo) ? Math.max(0, objetivo) : 0;
+}
+function gastosEnLibroDelPlan() {
+  return (baseData?.monthlyPlanning?.sections || []).some((seccion) => seccion.kind === "expense"
+    && (seccion.rows || []).some((row) => !isVariableOperationalRow(row) && !isPlanningRowSeriesDeleted(row, seccion.name) && (row.planned || []).some((importe) => Number(importe) !== 0)));
 }
 
 // La parte pura: qué se escribe en cada mes. `meses` [{ key, label }] elegidos; `baseKey` el mes de la ventana; `antes(mes)`

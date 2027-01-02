@@ -102,7 +102,7 @@ test("R-9 · la pestaña Lote y Excel tiene sus propios controles, pero no fabri
   assert.match(importHandler, /stageE7Import\(records, "lote pegado", "registrar"\)/);
   const excelHandler = extractFunction("processRegistrarExcelFile");
   assert.match(excelHandler, /stageE7Import\(records, file\.name, "registrar"\)/);
-  assert.match(excelHandler, /stageE7Workbook\(buildFinanceDataFromWorkbook\(workbook, file\.name\), file\.name, "registrar"\)/);
+  assert.match(excelHandler, /stageE7Workbook\(buildFinanceDataFromWorkbook\(workbook, file\.name, lectura\), file\.name, "registrar", lectura\)/);
 });
 
 test("R-6 · decisión de la sesión: el panel de Guardar cambios/Descartar de Cuadro de mandos sigue intacto (no se retira nada fuera de Registrar)", () => {

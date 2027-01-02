@@ -359,7 +359,7 @@ function hoyV2EscenaDatos({ margin, hastaCobro, etiqueta, asOf, hoy, payday, cob
 function hoyV2EscenaIndicadores({ health, protectedReserve, balances }, hoy) {
   const mes = monthByKey(hoy.slice(0, 7), baseData?.monthlyPlanning?.months || []);
   const suma = (tipo) => round2(sumRows(planningSectionsForMonth(tipo, mes).flatMap((seccion) => seccion.rows), (row) => plannedValueForVisualRow(row, mes)));
-  const ingreso = mes ? suma("income") : null, gasto = homeMonthAtAGlance(hoy, 0).plannedExpense, sinPlan = hogarSinPlan() && !ingreso && !gasto, total = Number(balances?.total);
+  const ingreso = mes ? suma("income") : null, gasto = homeMonthAtAGlance(hoy, 0).plannedExpense, sinPlan = !gastoVariableAcreditado() && !ingreso && !gasto, total = Number(balances?.total);
   const desde = (lastSimulation || []).findIndex((row) => row.detailMonthKey === hoy.slice(0, 7));
   return {
     salud: health?.value ?? null, saludFaltan: health?.missing?.length || 0, saludPartes: health?.components?.length || 0,

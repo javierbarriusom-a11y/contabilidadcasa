@@ -11,7 +11,7 @@ test("el proyecto safari emula movimiento reducido", () => {
   const safari = config.projects.find((project) => project.name === "safari");
   assert.ok(safari, "existe el proyecto safari");
   assert.equal(safari.use.browserName, "webkit");
-  assert.equal(safari.use.reducedMotion, "reduce");
+  assert.equal(safari.use.contextOptions?.reducedMotion, "reduce");
 });
 
 test("la app quita el desplazamiento suave con prefers-reduced-motion (lo que hace válida la emulación)", () => {

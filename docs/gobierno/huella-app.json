@@ -586,12 +586,20 @@
       "sha256": "a27901008efac7adc459cffd9515134f09c8716664a46fc46a9f9dcfc7a2741d"
     },
     {
-      "version": "20270102marea1",
-      "sha256": "031322ece8bf712ff252362e1884a137ea769906a6c2740c1aa540b4fa85660a"
+      "version": "20270102cabeceras2",
+      "sha256": "92870d55e82bb430ecae9d840d0cfdd920d1448ccf9ec221da7be9e6e2cd21f0"
     },
     {
-      "version": "20270102marea2",
-      "sha256": "e6188f9552b90a2116e3614c212ae036e5f1e33ba6ff8c7533d3e39070fd8644"
+      "version": "20270102parcial",
+      "sha256": "8659dcf05e6d58cbdfbb9161443690adc661bd1bb7287f89fe6fea9fca90ad94"
+    },
+    {
+      "version": "20270102sinplan2",
+      "sha256": "b148e6a9f968f5c3de90f523726b38cd056bd7ddd0840e7e18b09f6e6d8cab6d"
+    },
+    {
+      "version": "20270102marea3",
+      "sha256": "c74fa92669c4de43bf2fc0e5c48dbe79cdf782181d206192e3b0d0b1cdcbf54c"
     }
   ]
 }

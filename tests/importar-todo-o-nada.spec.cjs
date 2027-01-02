@@ -308,3 +308,117 @@ test("un lote solapado conserva los 830 anteriores y reintenta solo los 30 nuevo
   await listo(page);
   expect(await nombres()).toEqual(esperados);
 });
+
+const XLSX = require("../vendor/xlsx.full.min.js");
+const C = ["Fecha", "Movimiento", "Importe", "Saldo"];
+const MIXTO = { Enero: [C, ["10/12/2026", "LUZ FICTICIA", -61.3, 938.7], ["10/12/2026", "LUZ FICTICIA", -61.3, 877.4]], Febrero: [["FECHA", "MOVIMIENTO", "IMPORTE", "SALDO"], ["12/12/2026", "AGUA FICTICIA", -3.2, 874.2]] };
+const SIN_LEER = { Marzo: [["Fecha", "Descripción", "Importe", "Saldo"], ["14/12/2026", "GAS FICTICIO", -9, 865.2]] };
+function excel(hojas) {
+  const libro = XLSX.utils.book_new();
+  Object.entries(hojas).forEach(([hoja, filas]) => XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), hoja));
+  return { name: "mixto.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(XLSX.write(libro, { type: "array", bookType: "xlsx" })) };
+}
+async function abrirImportar(page, tema = "") {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/index.html${tema}#registrar`);
+  await listo(page);
+  await page.locator('[data-registrar-tab="import"]').click();
+  await page.evaluate(() => { globalThis.requestOperationConfirmation = async () => ({ reason: "Prueba ficticia" }); });
+}
+const ficticios = (page) => page.evaluate(() => baseData.transactions.filter((t) => /FICTICI/.test(t.movement)).map((t) => [t.date, t.movement, t.amount, t.balance]).sort((a, b) => b[3] - a[3]));
+const ESPERADAS = [["2026-12-10", "LUZ FICTICIA", -61.3, 938.7], ["2026-12-10", "LUZ FICTICIA", -61.3, 877.4], ["2026-12-12", "AGUA FICTICIA", -3.2, 874.2]];
+const cobertura = (page) => page.evaluate(() => ({ registrado: FinanceCobertura.leer().ranges.map((r) => r.source), visto: FinanceCanonicalLedgerCoverage.covers(FinanceCobertura.efectivos(), "CaixaBank", "2026-12-10", "2026-12-12") }));
+
+test("libro mixto bien leído: entra entero, sin pasos de más, y cubre el periodo", async ({ page }) => {
+  await abrirImportar(page);
+  await page.setInputFiles("#registrarImportFileInput", excel(MIXTO));
+  await page.selectOption("#importarV2Cuenta", "CaixaBank");
+  await expect(page.locator("[data-importar-parcial]")).toHaveCount(0);
+  await page.locator("[data-imp-v2-importar]").click();
+  await page.waitForFunction(() => importBatches.length === 1);
+  expect(await ficticios(page)).toEqual(ESPERADAS);
+  expect(await cobertura(page)).toEqual({ registrado: ["declarado"], visto: true });
+});
+
+test("lectura parcial: dice qué falta y pide confirmarlo; cancelar no escribe, cambiar la revisión lo vuelve a pedir y el periodo no queda cubierto", { tag: "@safari" }, async ({ page }) => {
+  await abrirImportar(page);
+  const foto = () => page.evaluate(() => JSON.stringify([baseData.transactions, importBatches, FinanceCobertura.leer(), movementMappings]));
+  const libro = excel({ ...MIXTO, ...SIN_LEER }), importar = page.locator("[data-imp-v2-importar]"), acepto = page.locator("#importarV2 [data-importar-parcial-acepto]");
+  await page.evaluate(() => FinanceCobertura.asegurar());
+  const antes = await foto();
+  await page.setInputFiles("#registrarImportFileInput", libro);
+  await expect(page.locator("#importarV2 [data-importar-parcial]")).toContainText("La hoja «Marzo» tiene Fecha e Importe, pero no se ha leído");
+  await expect(importar).toBeDisabled();
+  await expect(page.locator("#importarV2Bloqueo")).toContainText("confirma lo que queda fuera");
+  await page.evaluate(() => handleDatosImportarConfirmar()); // ni por otro camino
+  await page.locator("#importarV2 [data-imp-v2-otro]").click();
+  expect(await foto()).toBe(antes);
+
+  await page.setInputFiles("#registrarImportFileInput", libro);
+  await acepto.check();
+  await expect(acepto).toBeFocused();
+  await expect(importar).toBeEnabled();
+  await page.selectOption("#importarV2Cuenta", "CaixaBank"); // cambia la revisión
+  await expect(acepto).not.toBeChecked();
+  await expect(importar).toBeDisabled();
+  await acepto.check();
+  await expect(page.locator("[data-cob-tras]")).toContainText("no se dará por cubierto en CaixaBank");
+  await llenar(page);
+  await importar.click();
+  await expect(page.locator("#importarV2 [data-importar-fallo]")).toContainText("No se ha aplicado ningún cambio", { timeout: 30000 });
+  expect(await ficticios(page)).toEqual([]);
+  await page.evaluate(() => localStorage.removeItem("relleno"));
+  await page.locator("#importarV2 [data-importar-fallo]").getByRole("button", { name: "Reintentar" }).click();
+  await page.waitForFunction(() => importBatches.length === 1);
+  for (let vez = 0; vez < 2; vez += 1) {
+    if (vez) { await page.reload(); await listo(page); }
+    expect(await ficticios(page)).toEqual(ESPERADAS);
+    expect(await cobertura(page)).toEqual({ registrado: ["parcial"], visto: false });
+  }
+});
+
+test("el asistente de siempre pide la misma confirmación", async ({ page }) => {
+  await abrirImportar(page, "?tema=clasico");
+  await page.setInputFiles("#registrarImportFileInput", excel({ ...MIXTO, ...SIN_LEER }));
+  await page.waitForFunction(() => datosImportarSession);
+  await page.evaluate(() => { datosImportarSession.rows.forEach((row) => { row.decision = { tipo: "ignorar" }; }); datosImportarSession.step = 4; renderDatosImportar(); });
+  const incorporar = page.getByRole("button", { name: "Incorporar al plan" }).filter({ visible: true }), acepto = page.locator("[data-importar-parcial-acepto]").filter({ visible: true });
+  await expect(incorporar).toBeDisabled();
+  await acepto.check();
+  await expect(incorporar).toBeEnabled();
+  await incorporar.click();
+  await page.waitForFunction(() => importBatches.length === 1);
+  expect(await ficticios(page)).toEqual(ESPERADAS);
+});
+
+test("dos columnas Importe que discrepan: no se importa nada, ni como extracto ni como libro del plan", async ({ page }) => {
+  await abrirImportar(page);
+  const antes = await page.evaluate(() => JSON.stringify([baseData, importBatches]));
+  for (const [a, b] of [[-7, -8], [-8, -7]]) {
+    await page.setInputFiles("#registrarImportFileInput", excel({ Hoja1: [["Fecha", "Movimiento", "Importe", "IMPORTE", "Saldo"], ["10/12/2026", "LUZ FICTICIA", a, b, 993]] }));
+    await expect(page.getByText("2 columnas Importe con valores distintos (fila 2").filter({ visible: true }).first()).toBeVisible();
+    expect(await page.evaluate(() => datosImportarSession)).toBeNull();
+  }
+  // El plan: los mismos lectores, hasta su vista previa.
+  const plan = await page.evaluate(({ C }) => {
+    const hoja = (filas) => XLSX.utils.aoa_to_sheet(filas), libro = (filas) => ({ SheetNames: ["Movimientos_cuenta"], Sheets: { Movimientos_cuenta: hoja(filas) } });
+    const r = {};
+    try { loadTransactionsFromWorkbook(libro([[...C, "IMPORTE"], ["10/12/2026", "LUZ FICTICIA", -7, 993, -8]]), null, { avisos: [], dudas: [] }); } catch (error) { r.error = error.message; }
+    const lectura = { avisos: [], dudas: [] }, transactions = extractoSepararFechas(loadTransactionsFromWorkbook(libro([C, ["10/12/2026", "LUZ FICTICIA", -7, 993], ["11/12/2026", "ROTO FICTICIO", "no consta", 993]]), null, lectura), lectura);
+    stageE7Workbook({ ...structuredClone(baseData), transactions }, "plan-ficticio.xlsx", "registrar", lectura);
+    const boton = document.getElementById(E7_IMPORT_TARGETS.registrar.confirmWorkbookId), log = document.getElementById(E7_IMPORT_TARGETS.registrar.logId), casilla = log.querySelector("[data-importar-parcial-acepto]");
+    r.antes = boton.disabled; r.texto = log.textContent; r.filas = transactions.length;
+    casilla.click(); r.marcada = boton.disabled; casilla.click(); r.desmarcada = boton.disabled;
+    return r;
+  }, { C });
+  expect(plan.error).toContain("2 columnas Importe con valores distintos");
+  expect(plan.texto).toContain("no consta");
+  expect([plan.filas, plan.antes, plan.marcada, plan.desmarcada]).toEqual([1, true, false, true]);
+  expect(await page.evaluate(() => JSON.stringify([baseData, importBatches]))).toBe(antes);
+});
+
+test("en Safari las pruebas corren de verdad con movimiento reducido, sin desplazamiento animado", { tag: "@safari" }, async ({ page }, info) => {
+  test.skip(info.project.name !== "safari", "Solo lo pide el proyecto de Safari");
+  await page.goto("/index.html");
+  expect(await page.evaluate(() => [matchMedia("(prefers-reduced-motion: reduce)").matches, getComputedStyle(document.documentElement).scrollBehavior])).toEqual([true, "auto"]);
+});

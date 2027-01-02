@@ -73,8 +73,9 @@ antes de este cambio, un 0 no se da por bueno: se pide el saldo.
 
 **Decisiones del propietario (2/1/2027):**
 
-- Sin plan no hay gasto fijo de 1.750 €. «Gasto previsto» y «Capacidad del mes» dicen «Aún no hay un plan». Lo que otra versión dejó guardado no se borra,
-  pero no cuenta. Con una sola partida prevista, el gasto variable se calcula como siempre.
+- Un hogar nuevo sin plan no recibe el gasto de 1.750 € (#1010), tampoco al añadir un ingreso. Mientras no haya nada previsto, «Gasto previsto» y
+  «Capacidad del mes» dicen «Aún no hay un plan». Los 1.750 € guardados antes se conservan y cuentan.
+- La barra inferior del móvil lleva «Añadir» en el centro, «Movim.» y «Patrim.».
 - Con factores sin datos, el primer indicador dice «Salud parcial · 3 de 5 factores», sin nota sobre 100. La nota sigue en el detalle.
 
 Límite: «Ver todo el detalle» y el Hoy por defecto son las tarjetas de siempre y todavía enseñan un saldo estimado
