@@ -46,13 +46,13 @@ function coberturaEfectivos() {
   const store = coberturaLeer();
   if (!motor || !store) return null;
   const primero = new Map();
-  store.ranges.forEach((r) => { if (!primero.has(r.account) || r.from < primero.get(r.account)) primero.set(r.account, r.from); });
+  store.ranges.filter((r) => r.source !== "parcial").forEach((r) => { if (!primero.has(r.account) || r.from < primero.get(r.account)) primero.set(r.account, r.from); });
   const filas = (typeof baseData !== "undefined" && baseData ? baseData.transactions || [] : []).filter((row) => {
     if (COBERTURA_MANUALES.has(String(row?.source || ""))) return false;
     const desde = primero.get(coberturaCuentaDe(row));
     return !desde || String(row?.date || "") < desde;
   });
-  return [...motor.estimateFromLedger(filas, coberturaCuentaDe), ...store.ranges];
+  return motor.withoutPartial([...motor.estimateFromLedger(filas, coberturaCuentaDe), ...store.ranges]);
 }
 
 function coberturaGuardar(store) {
@@ -148,7 +148,7 @@ function coberturaRegistrar(session, incoming) {
   if (!motor || !store || !(incoming || []).length) return;
   const c = coberturaSesion(session);
   if (!c) return;
-  const range = { account: session.fileMeta?.bankAccount || coberturaCuentaRecibos(), from: c.from, to: c.to, source: session.fileMeta?.coberturaVista ? "declarado" : "deducido", recordedAt: new Date().toISOString(), fileName: session.fileMeta?.fileName || "" };
+  const range = { account: session.fileMeta?.bankAccount || coberturaCuentaRecibos(), from: c.from, to: c.to, source: session.fileMeta?.dudas?.length ? "parcial" : session.fileMeta?.coberturaVista ? "declarado" : "deducido", recordedAt: new Date().toISOString(), fileName: session.fileMeta?.fileName || "" };
   coberturaGuardar(motor.addRange(store, range));
 }
 
@@ -286,6 +286,8 @@ function coberturaTrasImportarHtml(session, hoy = isoLocalDate(new Date())) {
   const c = coberturaSesion(session);
   if (!motor || !rangos || !c) return "";
   const cuenta = session.fileMeta?.bankAccount || coberturaCuentaRecibos();
+  if (session.fileMeta?.dudas?.length) return `<section class="mov-v2-card cob-tras" aria-labelledby="cobTrasTitulo" data-cob-tras><span class="mov-v2-meta cob-tras-titulo" id="cobTrasTitulo">Cobertura tras importar</span>
+    <p class="mov-v2-meta">Como parte del fichero no se ha leído, este periodo no se dará por cubierto en ${escapeHtml(cuenta)}. Importa el fichero corregido para completarlo.</p></section>`;
   const r = motor.afterImport(rangos, { account: cuenta, from: c.from, to: c.to, source: "declarado" }, hoy, COBERTURA_TIRA_DIAS);
   if (!r) return "";
   const frases = [];

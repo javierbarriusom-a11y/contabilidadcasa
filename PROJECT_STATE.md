@@ -152,6 +152,16 @@ El propietario levanta la pausa de Claude Code y restablece el reparto (Codex di
 - **En la app no se pierde nada:** tras cerrar y reabrir se conserva el cambio, se pregunta y no se escribe en la nube. Ese caso no tenía prueba; ahora sí.
 - **Cambio, solo de pruebas:** el caso «solo consta la marca» retiene ese guardado. Con cinco versiones estropeadas a propósito, la prueba anterior y la nueva detectan las mismas (dos de cinco; en las otras tres actúa otra protección). `nube-dos-versiones`: 57 de 57 en Chromium.
 
+### Importación de Excel: cabeceras, libros mixtos y avisos de lectura (2/1/2027)
+
+- **Pérdida silenciosa corregida.** La cabecera se reconocía en mayúsculas, pero las filas se leían con el nombre exacto: la hoja salía vacía. Con otra hoja válida en el libro, faltaba parte del extracto sin aviso. Ahora da igual mayúsculas, tildes, espacios o símbolos («IMPORTE (€)»).
+- **Dos hojas válidas ya no dan «no cuadra».** El número de fila se repetía en cada hoja y el cuadre las mezclaba. Se encadenan por fecha y saldo, también si se solapan o van en orden inverso.
+- **Dos columnas de fecha, importe o saldo que discrepan paran la importación**, como extracto y como libro del plan (bloqueante de Codex en #1008): nunca se elige por el orden. Si coinciden, se informa y se usa la primera. Con Movimiento y Concepto se usa Movimiento.
+- **Lectura parcial: se dice qué queda fuera y hay que confirmarlo** (hoja con Fecha e Importe sin leer, importe ilegible, fecha que no se entiende). Cambiar cuenta, periodo o filas vuelve a pedirlo. Una fila «TOTAL» solo se avisa. Un importe sin cifras («no consta») ya no entra como 0 €, tampoco en el plan.
+- **Ese periodo no se da por cubierto:** la cobertura lo guarda como «parcial», que no cubre ni se tapa con lo «estimado»; un extracto completo posterior sí lo cubre.
+- El plan conserva su selección de hojas y lee también las cabeceras en mayúsculas. La lectura de CSV no cambia: tiene su propio panel de errores.
+- #1007 (lleva #1001) está en `main` (`b3321583`).
+
 ### #1004, #1005 y #1006 publicadas; #1001 integrada para revisión (2/1/2027)
 
 - **#1004 y #1005 en la web** (`7ebfefe0`). El primer despliegue cayó porque GitHub perdió la máquina de e2e 2/3; relanzada esa parte una vez, en verde. Recorrido publicado: 55 de 57.
