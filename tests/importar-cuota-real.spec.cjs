@@ -70,15 +70,15 @@ test("830 guardados y el navegador lleno de lotes de antes: los 30 nuevos entran
   expect(errores).toEqual([]);
 });
 
-test("dos pestañas: la otra recibe los lotes enteros, edita sin borrar la importación y nadie pregunta por dos versiones", async ({ context }) => {
+test("dos pestañas: la otra recibe los lotes enteros, edita sin borrar la importación y ninguna da los lotes por cambiados en las dos", async ({ context }) => {
   const [a, b] = [await context.newPage(), await context.newPage()];
   for (const page of [a, b]) { await page.goto("/index.html#registrar"); await listo(page); }
   await importar(a, 0, 40); await a.waitForFunction(() => importBatches.length === 1);
   await importar(a, 40, 50); await a.waitForFunction(() => importBatches.length === 2);
   await b.bringToFront();
   await b.evaluate(() => { budgets = [...budgets, { id: "ficticio", name: "Ficticio", amount: 1 }]; saveLocalSnapshot(); });
-  const estado = (page) => page.evaluate(() => ({ lotes: importBatches.map((l) => [l.status, Boolean(l.beforeState)]), presupuesto: budgets.some((x) => x.id === "ficticio"), pendiente: pestanaHayImportacion(), choque: pestana.choque }));
-  const bien = { lotes: [["applied", true], ["applied", true]], presupuesto: true, pendiente: false, choque: false };
+  const estado = (page) => page.evaluate(() => ({ lotes: importBatches.map((l) => [l.status, Boolean(l.beforeState)]), presupuesto: budgets.some((x) => x.id === "ficticio"), pendiente: pestanaHayImportacion(), choque: PESTANA_IMPORTACION.filter((nombre) => JSON.parse(storageGet(PESTANA_CHOQUES, "{}"))[nombre]) }));
+  const bien = { lotes: [["applied", true], ["applied", true]], presupuesto: true, pendiente: false, choque: [] };
   expect(await estado(b)).toEqual(bien);
   await a.evaluate(() => saveLocalSnapshot());
   await expect.poll(() => estado(a)).toEqual(bien);
