@@ -152,6 +152,15 @@ El propietario levanta la pausa de Claude Code y restablece el reparto (Codex di
 - **En la app no se pierde nada:** tras cerrar y reabrir se conserva el cambio, se pregunta y no se escribe en la nube. Ese caso no tenía prueba; ahora sí.
 - **Cambio, solo de pruebas:** el caso «solo consta la marca» retiene ese guardado. Con cinco versiones estropeadas a propósito, la prueba anterior y la nueva detectan las mismas (dos de cinco; en las otras tres actúa otra protección). `nube-dos-versiones`: 57 de 57 en Chromium.
 
+### #1004, #1005 y #1006 publicadas; #1001 integrada para revisión (2/1/2027)
+
+- **#1004 y #1005 en la web** (`7ebfefe0`). El primer despliegue cayó porque GitHub perdió la máquina de e2e 2/3; relanzada esa parte una vez, en verde. Recorrido publicado: 55 de 57.
+- **Los dos fallos eran de las pruebas.** La foto automática de liquidez caía a mitad: 3 de 18 el día 1, 0 de 30 con el reloj en un día sin foto. Ahora se espera a que esté guardada: 42 de 42 contra la misma versión publicada. Cuatro casos nuevos: con la foto pendiente entera y un cambio sin sesión no se pregunta; con solo la marca, sí. En los cuatro el cambio llega a la nube.
+- **#1006 en la web** (`e1d3169b`, lleva #1002). 87 de 87 recorridos publicados: importación y guardado fallido (26) y nube (61). 830 + 30 con fallo, reintento único y recarga: 860 movimientos, −860,00 € y saldo 9.140 €, sin duplicados. **La causa de la incidencia real sigue sin conocerse.**
+- **#1001 integrada aquí:** el Excel con «Concepto» en lugar de «Movimiento» se lee en la revisión de extractos. «Movimiento» conserva la prioridad; si hay detalle y resumen, el resumen se aparta y se dice; el plan no toma un resumen por movimientos. Su CI roja no era de Excel (ver arriba).
+  Comprobado con Excel ficticios a 390 y 1440 px. Sigue sin leerse una cabecera toda en mayúsculas (ya pasaba): la app lo avisa.
+- **Prueba caducada:** XDA-05 miraba «los últimos 90 días» con movimientos de octubre y empezó a fallar el 2/1, también en `main`. Ahora fija el día. La batería unitaria pasa con la fecha adelantada 1, 3, 13, 29, 60 y 89 días.
+
 ## Cierre de sesión — 27 de diciembre de 2026 · guardado: restaurar, avisos y dos versiones
 
 - **#968 (G2-a), #969 (G4) y #970 (G5) publicadas**, con dictamen favorable de Codex, CI en verde y textos aprobados por el propietario. Comprobadas en la web con datos ficticios: 135, 99 y 101 recorridos, sin fallos.

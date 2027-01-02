@@ -366,9 +366,11 @@ test("XDA-05: gasto importado con partida en los últimos 90 días, por lo bajo;
   assert.equal(context.clasV2Coverage(hoy), 90, "90 de 99,5 € = 90,45 %");
   assert.equal(sandbox({ transactions: [tx("2026-01-02", "VIEJO", -10)] }).context.clasV2Coverage(hoy), null, "sin gasto importado en 90 días no hay cifra");
   assert.match(clas, /return pct === null \? "" : `Gasto importado con partida \(últimos \$\{CLAS_V2_DIAS\} días\): \$\{pct\} % · objetivo 95 %`;/);
+  // El aviso mira los 90 días hasta hoy: sin fijar el día, estos movimientos de octubre dejaron de contar el 2/1/2027 y la prueba falló.
+  vm.runInContext(`{ const R = Date; Date = class extends R { constructor(...a) { super(...(a.length ? a : [${hoy.getTime()}])); } static now() { return ${hoy.getTime()}; } }; }`, context);
   context.clasificarV2Open();
   vm.runInContext("while (clasV2Index < clasV2Groups.length) clasV2Skip();", context);
-  assert.match(dialog.innerHTML, /<p class="clas-v2-meta clas-v2-cobertura">Gasto importado con partida \(últimos 90 días\): \d+ % · objetivo 95 %\.<\/p>/, "lo dice al acabar la tanda");
+  assert.match(dialog.innerHTML, /<p class="clas-v2-meta clas-v2-cobertura">Gasto importado con partida \(últimos 90 días\): 90 % · objetivo 95 %\.<\/p>/, "lo dice al acabar la tanda");
   assert.equal(context.globalThis.clasificarV2CoberturaFrase, context.clasificarV2CoberturaFrase, "lo leen el informe y «Funciones en prueba»");
 });
 

@@ -580,6 +580,10 @@
     {
       "version": "20270101automatico3",
       "sha256": "e4f32201ee357095885142acae487e9886fd2f5aed9de0ae5996474a50d3d9f6"
+    },
+    {
+      "version": "20270102concepto",
+      "sha256": "a27901008efac7adc459cffd9515134f09c8716664a46fc46a9f9dcfc7a2741d"
     }
   ]
 }
