@@ -319,7 +319,7 @@ function loadMonthlyPlanningFromWorkbook(workbook) {
   return { months, sections };
 }
 
-function buildFinanceDataFromWorkbook(workbook, fileName) {
+function buildFinanceDataFromWorkbook(workbook, fileName, lectura = { avisos: [], dudas: [] }) {
   const planSheet = workbook.Sheets[workbookSheet(workbook, ["Plan_Ahorro_821"])];
   const lifeSheet = workbook.Sheets[workbookSheet(workbook, ["Contabilidad New Life", "Contabilidad New Life (2)"])];
   const refundSheet = workbook.Sheets[workbookSheet(workbook, ["Importe devolucion recibos", "Importe devolución recibos"])];
@@ -362,7 +362,7 @@ function buildFinanceDataFromWorkbook(workbook, fileName) {
     mediolanumBalance: numberCell(lifeSheet, "D3"),
     totalBalance: numberCell(lifeSheet, "E3"),
   };
-  const transactions = loadTransactionsFromWorkbook(workbook).filter(datosImportarFechaValida); // una fila «TOTAL» no es un movimiento
+  const transactions = extractoSepararFechas(loadTransactionsFromWorkbook(workbook, null, lectura), lectura); // una fila «TOTAL» no es un movimiento
   const rollups = buildRollupsFromTransactions(transactions);
   const baseSpendWithMortgage = sourcePlan.otherFixedNonDebt + sourcePlan.variableSpendTarget + sourcePlan.mortgagePayment;
   const assumptions = {
@@ -1056,11 +1056,12 @@ async function handleExcelImport(event) {
   const buffer = await file.arrayBuffer();
   const workbook = window.XLSX.read(buffer, { type: "array" });
   try {
-    stageE7Workbook(buildFinanceDataFromWorkbook(workbook, file.name), file.name);
+    const lectura = { avisos: [], dudas: [] };
+    stageE7Workbook(buildFinanceDataFromWorkbook(workbook, file.name, lectura), file.name, "data", lectura);
   } catch (error) {
     showImportLog(
       "No se pudo cargar el libro completo",
-      `${error.message}. Comprueba que el Excel mantiene las pestañas Plan_Ahorro_821, Contabilidad New Life, Importe devolucion recibos y Movimientos_cuenta.`,
+      error.columnas ? error.message : `${error.message}. Comprueba que el Excel mantiene las pestañas Plan_Ahorro_821, Contabilidad New Life, Importe devolucion recibos y Movimientos_cuenta.`,
       "danger",
     );
   }
@@ -1107,11 +1108,12 @@ async function processRegistrarExcelFile(file) {
   const buffer = await file.arrayBuffer();
   const workbook = window.XLSX.read(buffer, { type: "array" });
   try {
-    stageE7Workbook(buildFinanceDataFromWorkbook(workbook, file.name), file.name, "registrar");
+    const lectura = { avisos: [], dudas: [] };
+    stageE7Workbook(buildFinanceDataFromWorkbook(workbook, file.name, lectura), file.name, "registrar", lectura);
   } catch (error) {
     showImportLog(
       "No se pudo cargar el libro completo",
-      `${error.message}. Comprueba que el Excel mantiene las pestañas Plan_Ahorro_821, Contabilidad New Life, Importe devolucion recibos y Movimientos_cuenta.`,
+      error.columnas ? error.message : `${error.message}. Comprueba que el Excel mantiene las pestañas Plan_Ahorro_821, Contabilidad New Life, Importe devolucion recibos y Movimientos_cuenta.`,
       "danger",
       "registrarBatchLog",
     );

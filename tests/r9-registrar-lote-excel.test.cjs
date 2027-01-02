@@ -185,7 +185,7 @@ test("R-9 · sin la librería XLSX disponible, el aviso se pinta en registrarBat
 
 test("R-9 · stageE7Import/stageE7Workbook siguen apuntando por defecto a #data-entry cuando no se pasa destino (cero regresión)", () => {
   assert.match(app, /function stageE7Import\(records, sourceLabel, target = "data"\) \{/);
-  assert.match(app, /function stageE7Workbook\(nextData, fileName, target = "data"\) \{/);
+  assert.match(app, /function stageE7Workbook\(nextData, fileName, target = "data", lectura = null\) \{/);
   assert.match(app, /data: \{\s*logId: "dataImportLog",\s*confirmId: "confirmE7Import",\s*cancelId: "cancelE7Import",/);
 });
 

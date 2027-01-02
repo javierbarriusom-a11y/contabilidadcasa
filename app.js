@@ -6058,12 +6058,13 @@ function rowsFromMovementSheet(workbook, sheetName, sourceRank, sinLeer = null) 
   const sheet = workbook.Sheets[sheetName];
   if (!sheet?.["!ref"]) return [];
   const headerRow = sheetLooksLikeMovementSheet(sheet)?.headerRow ?? 2;
+  extractoColumnasDiscordantes(sheet, sheetName, headerRow); // dos columnas Importe que no dicen lo mismo: no se elige una, se para
   const rawRows = window.XLSX.utils.sheet_to_json(sheet, { range: headerRow, defval: "", raw: true });
   return rawRows
     .map((original) => {
       const row = extractoFilaPorColumna(original);
       const date = datosImportarFechaExcel(row.fecha); // lo que no es una fecha («TOTAL 2026») vuelve tal cual: el importador lo aparta y lo dice
-      const amount = sinLeer && !/\d/.test(String(row.importe)) ? null : parseAmount(row.importe); // un importe sin cifras no es un cargo de 0 €
+      const amount = !/\d/.test(String(row.importe)) ? null : parseAmount(row.importe); // un importe sin cifras no es un cargo de 0 €
       const columna = "movimiento" in row ? "movimiento" : "concepto";
       const [concepto, masDatos] = [row[columna], row.masdatos].map((v) => String(v || "").trim());
       if (!date || amount === null || (!concepto && (!amount || !(columna in row)))) return extractoFilaSinLeer(sinLeer, original, row.importe, amount); // sin concepto y con importe es un cargo, si existe la columna reconocida
@@ -6102,7 +6103,7 @@ function sheetLooksLikeMovementSheet(sheet) {
   return alternativa;
 }
 
-function loadTransactionsFromWorkbook(workbook, omitidas = null, avisos = null) {
+function loadTransactionsFromWorkbook(workbook, omitidas = null, lectura = null) {
   const alternativas = [];
   const movementSheets = workbook.SheetNames.filter((name) => {
     const cabecera = sheetLooksLikeMovementSheet(workbook.Sheets[name]);
@@ -6112,7 +6113,7 @@ function loadTransactionsFromWorkbook(workbook, omitidas = null, avisos = null) 
   });
   if (omitidas && !movementSheets.length && alternativas.length === 1) movementSheets.push(alternativas[0]);
   else omitidas?.push(...alternativas);
-  const sinLeer = avisos ? new Map(movementSheets.map((name) => [name, []])) : null;
+  const sinLeer = lectura ? new Map(movementSheets.map((name) => [name, []])) : null;
   const deduped = new Map();
   movementSheets.forEach((sheetName, sourceRank) => {
     const repeticiones = new Map(); // 1/11/2026: dos movimientos iguales el mismo día en una hoja son dos cargos (dos Bizum iguales); el saldo y el orden los distinguen
@@ -6123,8 +6124,7 @@ function loadTransactionsFromWorkbook(workbook, omitidas = null, avisos = null) 
       if (!previous || row.sourceRank >= previous.sourceRank) deduped.set(key, row);
     });
   });
-  if (avisos) extractoOrdenarHojas([...deduped.values()]);
-  avisos?.push(...extractoAvisosLectura(workbook, sinLeer, alternativas));
+  if (lectura) extractoRepasarLectura(workbook, sinLeer, alternativas, lectura, omitidas ? [...deduped.values()] : null);
   return [...deduped.values()]
     .sort((a, b) => `${a.date}|${a.sourceRank}|${a.movement}`.localeCompare(`${b.date}|${b.sourceRank}|${b.movement}`))
     .map(({ sourceRank, ...row }) => row);
@@ -22472,9 +22472,9 @@ function stageE7Import(records, sourceLabel, target = "data") {
   });
 }
 
-function stageE7Workbook(nextData, fileName, target = "data") {
+function stageE7Workbook(nextData, fileName, target = "data", lectura = null) {
   const cfg = E7_IMPORT_TARGETS[target] || E7_IMPORT_TARGETS.data;
-  if (!E7Analysis) { applyImportedWorkbookData(nextData, fileName); return; }
+  if (!E7Analysis) { if (lectura?.dudas.length) showImportLog("Lectura parcial: no se ha aplicado", lectura.dudas.join(" "), "danger", cfg.logId); else applyImportedWorkbookData(nextData, fileName); return; }
   const before = (baseData?.transactions || []).map((item, index) => ({ ...item, id: item.id || `movement-${index}`, amount: Number(item.amount || 0) }));
   const after = (nextData?.transactions || []).map((item, index) => ({ ...item, id: item.id || `movement-${index}`, amount: Number(item.amount || 0) }));
   const comparison = E7Analysis.compareImport(before, after, {
@@ -22490,7 +22490,8 @@ function stageE7Workbook(nextData, fileName, target = "data") {
   log.classList.toggle("danger", !comparison.valid);
   log.innerHTML = `<strong>Vista previa del libro · todavía no se ha sustituido el modelo</strong>
     <p>${comparison.additions.length} ${comparison.additions.length === 1 ? "alta" : "altas"}, ${comparison.changes.length} ${comparison.changes.length === 1 ? "cambio" : "cambios"}, ${comparison.duplicates.length} ${comparison.duplicates.length === 1 ? "duplicado" : "duplicados"} y ${comparison.removals.length} ${comparison.removals.length === 1 ? "baja" : "bajas"} en movimientos. Impacto agregado: ${comparison.monthlyEffect >= 0 ? "+" : ""}${money(comparison.monthlyEffect, true)}. Planificación e importes: ${comparison.valid ? "válidos" : "requieren revisión"}.</p>
-    <div class="data-actions"><button id="${cfg.confirmWorkbookId}" type="button" ${comparison.valid ? "" : "disabled"}>Confirmar y sustituir modelo</button><button id="${cfg.cancelWorkbookId}" class="secondary" type="button">Cancelar</button></div>`;
+    ${extractoParcialHtml(lectura)}<div class="data-actions"><button id="${cfg.confirmWorkbookId}" type="button" ${comparison.valid ? "" : "disabled"}>Confirmar y sustituir modelo</button><button id="${cfg.cancelWorkbookId}" class="secondary" type="button">Cancelar</button></div>`;
+  extractoParcialPlan(log, qs(cfg.confirmWorkbookId), lectura);
   qs(cfg.confirmWorkbookId)?.addEventListener("click", () => {
     const pending = pendingE7Import;
     if (pending?.nextData) FinanceImportarAparte.todoONada(() => { // sobre una copia: si falla, el libro revisado sigue entero para repetir

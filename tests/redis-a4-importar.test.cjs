@@ -51,6 +51,7 @@ function sandbox({ session = null, lastResult = null, tema = "v2" } = {}) {
     document: { documentElement: { dataset: { tema } } },
     qs: (id) => element(id),
     globalThis: {},
+    datosImportarParcialPendiente: () => false, datosImportarParcialHtml: () => "", // lectura parcial: importar-todo-o-nada.spec.cjs
   };
   context.globalThis.FinanceCanonicalBalancePulse = { statementContinuity: require("../canonical-balance-pulse.js").statementContinuity };
   vm.createContext(context);

@@ -342,7 +342,7 @@ function impV2Review(session) {
   const shown = impV2ShowAll ? ordered : ordered.slice(0, IMP_V2_PREVIEW);
   const more = !impV2ShowAll && ordered.length > IMP_V2_PREVIEW ? `<button type="button" class="imp-v2-link imp-v2-todas" data-imp-v2-todas>Ver las ${ordered.length}</button>` : "";
   const impedimento = datosImportarImpedimento(session); // no se pudo guardar, o este navegador no puede
-  const blocked = cuadre.status === "no-cuadra" ? "el extracto no cuadra" : counts.pending ? `${counts.pending} ${counts.pending === 1 ? "posible duplicado" : "posibles duplicados"} por decidir` : porDecidir ? `${porDecidir} ${porDecidir === 1 ? "cargo" : "cargos"} por decidir` : !counts.included ? "no queda nada que importar" : "";
+  const blocked = cuadre.status === "no-cuadra" ? "el extracto no cuadra" : counts.pending ? `${counts.pending} ${counts.pending === 1 ? "posible duplicado" : "posibles duplicados"} por decidir` : porDecidir ? `${porDecidir} ${porDecidir === 1 ? "cargo" : "cargos"} por decidir` : !counts.included ? "no queda nada que importar" : datosImportarParcialPendiente(session) ? "confirma lo que queda fuera" : "";
   const notes = [
     counts.yaEstaban ? `${counts.yaEstaban} ${counts.yaEstaban === 1 ? "ya estaba" : "ya estaban"} en la app y no se repiten` : "",
     counts.discarded ? `${counts.discarded} ${counts.discarded === 1 ? "duplicado descartado" : "duplicados descartados"}` : "",
@@ -372,6 +372,7 @@ function impV2Review(session) {
         ${impV2BalanceOffer(session)}
         ${globalThis.FinanceCobertura?.trasImportarHtml?.(session) || ""}
         ${importarRepetidosHtml(session, "v2")}
+        ${datosImportarParcialHtml(session)}
         ${impedimento ? `<div class="mov-v2-card imp-v2-cuadre is-error" role="alert" tabindex="-1" data-importar-fallo><div class="mov-v2-section-head"><h3>${impedimento.titulo}</h3><span>${impedimento.estado}</span></div>
           <p class="mov-v2-meta">${impedimento.texto}</p>${impedimento.botones ? `<div class="imp-v2-acciones">${impedimento.botones}</div>` : ""}</div>` : ""}
         ${impedimento ? (impedimento.botones ? "" : `<button type="button" class="e19-btn e19-btn-primary imp-v2-importar" disabled aria-describedby="importarV2Bloqueo">Importar</button>
@@ -463,6 +464,7 @@ function impV2BindOnce(root) {
   });
   root.addEventListener("change", (event) => {
     if (!datosImportarSession) return;
+    if (event.target.matches("[data-importar-parcial-acepto]")) return handleDatosImportarParcial(event);
     if (event.target.id === "importarV2Cuenta") {
       datosImportarSession.fileMeta.bankAccount = event.target.value || "";
       importarRepetidosOlvidar(datosImportarSession);

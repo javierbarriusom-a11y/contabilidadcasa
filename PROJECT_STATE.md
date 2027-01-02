@@ -156,8 +156,10 @@ El propietario levanta la pausa de Claude Code y restablece el reparto (Codex di
 
 - **Pérdida silenciosa corregida.** La cabecera se reconocía en mayúsculas, pero las filas se leían con el nombre exacto: la hoja salía vacía. Con otra hoja válida en el libro, faltaba parte del extracto sin aviso. Ahora da igual mayúsculas, tildes, espacios o símbolos («IMPORTE (€)»).
 - **Dos hojas válidas ya no dan «no cuadra».** El número de fila se repetía en cada hoja y el cuadre las mezclaba. Se encadenan por fecha y saldo, también si se solapan o van en orden inverso.
-- **Se avisa antes de aceptar** si una hoja tiene Fecha e Importe y no se ha leído, si hay filas con importe ilegible o sin fecha, y si una columna se repite (se usa la primera) o hay Movimiento y Concepto (se usa Movimiento). Un importe sin cifras («no consta») entraba como cargo de 0 €; ahora se avisa y no entra.
-- El plan conserva su selección de hojas, pero comparte la lectura por nombre de columna: también lee las cabeceras en mayúsculas.
+- **Dos columnas de fecha, importe o saldo que discrepan paran la importación**, como extracto y como libro del plan (bloqueante de Codex en #1008): nunca se elige por el orden. Si coinciden, se informa y se usa la primera. Con Movimiento y Concepto se usa Movimiento.
+- **Lectura parcial: se dice qué queda fuera y hay que confirmarlo** (hoja con Fecha e Importe sin leer, importe ilegible, fecha que no se entiende). Cambiar cuenta, periodo o filas vuelve a pedirlo. Una fila «TOTAL» solo se avisa. Un importe sin cifras («no consta») ya no entra como 0 €, tampoco en el plan.
+- **Ese periodo no se da por cubierto:** la cobertura lo guarda como «parcial», que no cubre ni se tapa con lo «estimado»; un extracto completo posterior sí lo cubre.
+- El plan conserva su selección de hojas y lee también las cabeceras en mayúsculas. La lectura de CSV no cambia: tiene su propio panel de errores.
 - #1007 (lleva #1001) está en `main` (`b3321583`).
 
 ### #1004, #1005 y #1006 publicadas; #1001 integrada para revisión (2/1/2027)

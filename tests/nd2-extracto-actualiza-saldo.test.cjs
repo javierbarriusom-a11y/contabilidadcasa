@@ -117,7 +117,7 @@ test("aplicar: con la casilla marcada, la cuenta toma el saldo del extracto y lo
 
 test("app.js: la oferta va en el paso 4 y se aplica DENTRO del lote (antes de la foto del «después»), con su resumen", () => {
   const step4 = extractFunction(app, "renderDatosImportarStep4");
-  assert.match(step4, /\$\{datosImportarBalanceOfferHtml\(session\)\}\s*<button type="button" class="e19-btn e19-btn-primary" id="\$\{target\.confirmId\}">Incorporar al plan<\/button>/);
+  assert.match(step4, /\$\{datosImportarBalanceOfferHtml\(session\)\}\$\{datosImportarParcialHtml\(session\)\}\$\{datosImportarParcialPendiente\(session\) \? [^\n]*\}\s*<button type="button" class="e19-btn e19-btn-primary" id="\$\{target\.confirmId\}"\$\{datosImportarParcialPendiente\(session\) \? " disabled" : ""\}>Incorporar al plan<\/button>/);
   assert.match(step4, /wireDatosImportarBalanceOffer\(session\);/);
   const apply = extractFunction(app, "datosImportarApply");
   const at = apply.indexOf("const balance = applyDatosImportarBalanceOffer(session);");

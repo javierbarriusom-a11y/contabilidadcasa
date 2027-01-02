@@ -534,9 +534,30 @@ function extractoFilaPorColumna(original) {
   Object.entries(original).forEach(([nombre, valor]) => { const columna = extractoColumna(nombre); if (!(columna in fila)) fila[columna] = valor; });
   return fila;
 }
+const EXTRACTO_COLUMNAS = { fecha: "Fecha", importe: "Importe", saldo: "Saldo", movimiento: "Movimiento", concepto: "Concepto" };
+function extractoCabecera(sheet, fila) {
+  const rango = window.XLSX.utils.decode_range(sheet["!ref"]);
+  return Array.from({ length: rango.e.c + 1 }, (_, col) => extractoColumna(cellByIndex(sheet, fila, col)));
+}
+// Dos columnas de fecha, importe o saldo que no dicen lo mismo: elegir una por su orden cambiaría el dinero. No se importa por ninguna vía hasta corregir el fichero.
+function extractoColumnasDiscordantes(sheet, hoja, cabecera) {
+  const nombres = extractoCabecera(sheet, cabecera), fin = window.XLSX.utils.decode_range(sheet["!ref"]).e.r;
+  ["fecha", "importe", "saldo"].forEach((clave) => {
+    const columnas = nombres.flatMap((nombre, col) => (nombre === clave ? [col] : []));
+    if (columnas.length < 2) return;
+    for (let fila = cabecera + 1; fila <= fin; fila += 1) {
+      const celdas = columnas.map((col) => cellByIndex(sheet, fila, col) ?? "");
+      const valores = celdas.map((celda) => (clave === "fecha" ? datosImportarFechaExcel(celda) : /\d/.test(String(celda)) ? round2(parseAmount(celda)) : String(celda).trim()));
+      if (new Set(valores).size < 2) continue;
+      throw Object.assign(new Error(`La hoja «${hoja}» tiene ${columnas.length} columnas ${EXTRACTO_COLUMNAS[clave]} con valores distintos (fila ${fila + 1}: ${celdas.map((celda) => `«${celda}»`).join(" y ")}). No se ha importado nada: deja en el fichero solo la columna correcta y vuelve a cargarlo`), { columnas: true });
+    }
+  });
+}
 // Una fila con importe que no se puede leer (sin fecha, sin columna de concepto o con un importe ilegible) se apunta para decirlo; una cabecera repetida, no.
 function extractoFilaSinLeer(sinLeer, original, celda, importe) {
-  if (sinLeer && (importe || (importe === null && !["", "importe"].includes(extractoColumna(celda))))) sinLeer.push(Number(original.__rowNum__ || 0) + 1);
+  if (sinLeer && (importe || (importe === null && !["", "importe"].includes(extractoColumna(celda))))) {
+    sinLeer.push(`fila ${Number(original.__rowNum__ || 0) + 1}: ${Object.values(original).map((valor) => String(valor).trim()).filter(Boolean).join(" · ").slice(0, 70)}`);
+  }
   return null;
 }
 // Con varias hojas, el número de fila se repite y el cuadre las mezclaba: daba por incompleto un extracto correcto. Se encadenan de la más antigua a la
@@ -553,30 +574,62 @@ function extractoOrdenarHojas(filas) {
   });
   hojas.sort((a, b) => extremo(a, 0).localeCompare(extremo(b, 0)) || extremo(a, -1).localeCompare(extremo(b, -1))).forEach((hoja) => hoja.forEach((fila) => { fila.statementOrder = orden += 1; }));
 }
-// Lo que un libro trae y no se importa, o se importa con dudas: se dice antes de aceptar. Las hojas con Concepto excluidas tienen ya su aviso.
-function extractoAvisosLectura(workbook, sinLeer, excluidas) {
-  return workbook.SheetNames.flatMap((hoja) => {
-    const sheet = workbook.Sheets[hoja], filas = sinLeer.get(hoja), avisos = [];
-    if (!sheet?.["!ref"] || (excluidas.includes(hoja) && !filas)) return [];
+// Lo que un libro trae y no se importa (dudas: hay que confirmarlo) y lo que conviene saber (avisos). Las hojas con Concepto excluidas tienen ya su aviso.
+// El plan trae más hojas con fechas e importes: ahí solo se duda de la que tiene además Saldo.
+function extractoRepasarLectura(workbook, sinLeer, excluidas, lectura, delExtracto) {
+  const esPlan = !delExtracto;
+  if (delExtracto) extractoOrdenarHojas(delExtracto);
+  workbook.SheetNames.forEach((hoja) => {
+    const sheet = workbook.Sheets[hoja], filas = sinLeer.get(hoja);
+    if (!sheet?.["!ref"] || (excluidas.includes(hoja) && !filas)) return;
     const rango = window.XLSX.utils.decode_range(sheet["!ref"]), reconocida = sheetLooksLikeMovementSheet(sheet);
-    const columnas = (fila) => Array.from({ length: rango.e.c - rango.s.c + 1 }, (_, n) => extractoColumna(cellByIndex(sheet, fila, rango.s.c + n)));
     if (!reconocida) {
       // Un extracto con otros nombres de columna, o con la cabecera más abajo, no puede faltar sin que se note.
-      for (let fila = rango.s.r; fila <= Math.min(rango.e.r, 40); fila += 1) {
-        const nombres = columnas(fila);
-        if (!nombres.includes("fecha") || !nombres.includes("importe")) continue;
-        if (!filas || !rowsFromMovementSheet(workbook, hoja, 0).length) return [`La hoja «${hoja}» tiene Fecha e Importe, pero no se ha leído: hacen falta también Movimiento (o Concepto) y Saldo, con la cabecera en las siete primeras filas.`];
-        break;
+      const pide = esPlan ? ["fecha", "importe", "saldo"] : ["fecha", "importe"];
+      const cabeceras = Array.from({ length: Math.min(rango.e.r, 40) - rango.s.r + 1 }, (_, n) => extractoCabecera(sheet, rango.s.r + n));
+      if (cabeceras.some((nombres) => pide.every((clave) => nombres.includes(clave))) && (!filas || !rowsFromMovementSheet(workbook, hoja, 0).length)) {
+        lectura.dudas.push(`La hoja «${hoja}» tiene Fecha e Importe, pero no se ha leído: hacen falta también Movimiento (o Concepto) y Saldo, con la cabecera en las siete primeras filas.`);
+        return;
       }
-    } else {
-      const nombres = columnas(reconocida.headerRow);
-      const repetidas = [["fecha", "Fecha"], ["importe", "Importe"], ["saldo", "Saldo"], ["movimiento", "Movimiento"], ["concepto", "Concepto"]].filter(([clave]) => nombres.filter((nombre) => nombre === clave).length > 1).map(([, nombre]) => nombre);
-      if (repetidas.length) avisos.push(`La hoja «${hoja}» repite la columna ${repetidas.join(" y ")}: se usa la primera. Comprueba los datos antes de aceptar.`);
-      if (nombres.includes("movimiento") && nombres.includes("concepto")) avisos.push(`La hoja «${hoja}» tiene Movimiento y Concepto: se usa Movimiento.`);
+    } else if (filas) {
+      const nombres = extractoCabecera(sheet, reconocida.headerRow);
+      const repetidas = Object.keys(EXTRACTO_COLUMNAS).filter((clave) => nombres.filter((nombre) => nombre === clave).length > 1).map((clave) => EXTRACTO_COLUMNAS[clave]);
+      if (repetidas.length) lectura.avisos.push(`La hoja «${hoja}» repite la columna ${repetidas.join(" y ")}: se usa la primera.`);
+      if (nombres.includes("movimiento") && nombres.includes("concepto")) lectura.avisos.push(`La hoja «${hoja}» tiene Movimiento y Concepto: se usa Movimiento.`);
     }
-    if (filas?.length) avisos.push(`La hoja «${hoja}» tiene ${filas.length} ${filas.length === 1 ? "fila con importe que no se ha podido leer" : "filas con importe que no se han podido leer"} (${filas.length === 1 ? "fila" : "filas"} ${filas.slice(0, 5).join(", ")}${filas.length > 5 ? "…" : ""}).`);
-    return avisos;
+    if (filas?.length) lectura.dudas.push(`La hoja «${hoja}» tiene ${filas.length} ${filas.length === 1 ? "fila con importe que no se ha podido leer" : "filas con importe que no se han podido leer"} (${filas.slice(0, 5).join("; ")}${filas.length > 5 ? "…" : ""}).`);
   });
+}
+// Una fila «TOTAL» no es un movimiento: se dice y ya. Cualquier otra con importe y sin fecha que se entienda es un cargo que falta.
+function extractoSepararFechas(leidas, lectura) {
+  const fuera = leidas.filter((row) => !datosImportarFechaValida(row) && row.amount), esTotal = (row) => /^(sub)?total|^saldo|^suma/.test(extractoColumna(row.date));
+  const totales = datosImportarAvisoExcel([], fuera.filter(esTotal)), dudosas = datosImportarAvisoExcel([], fuera.filter((row) => !esTotal(row)));
+  if (totales) lectura.avisos.push(totales);
+  if (dudosas) lectura.dudas.push(dudosas);
+  return leidas.filter(datosImportarFechaValida);
+}
+// Lectura parcial: qué queda fuera y la casilla para aceptarlo. La confirmación vale para la revisión que se ve; si cambia, se vuelve a pedir.
+function extractoParcialHtml(lectura, marcada = false) {
+  const avisos = lectura?.avisos?.length ? `<p>${escapeHtml(lectura.avisos.join(" "))}</p>` : "";
+  if (!lectura?.dudas?.length) return avisos;
+  return `${avisos}<div class="mov-v2-card imp-v2-cuadre is-aviso" role="group" aria-label="Lectura parcial" data-importar-parcial>
+    <p><strong>Lectura parcial. Esto queda fuera:</strong></p><ul>${lectura.dudas.map((duda) => `<li>${escapeHtml(duda)}</li>`).join("")}</ul>
+    <label class="imp-v2-saldo"><input type="checkbox" data-importar-parcial-acepto${marcada ? " checked" : ""} /> <span>He visto lo que queda fuera y quiero importar el resto.</span></label></div>`;
+}
+function extractoParcialPlan(log, boton, lectura) {
+  const casilla = log?.querySelector("[data-importar-parcial-acepto]");
+  if (!casilla || !boton || boton.disabled || !lectura.dudas.length) return;
+  boton.disabled = true;
+  casilla.addEventListener("change", () => { boton.disabled = !casilla.checked; });
+}
+const datosImportarParcialAceptada = (session) => session.parcialAceptada === datosImportarDecisiones(session);
+const datosImportarParcialPendiente = (session) => Boolean(session.fileMeta?.dudas?.length) && !datosImportarParcialAceptada(session);
+function datosImportarParcialHtml(session) { return session.fileMeta?.dudas?.length ? extractoParcialHtml({ dudas: session.fileMeta.dudas }, datosImportarParcialAceptada(session)) : ""; }
+function handleDatosImportarParcial(event) {
+  if (!datosImportarSession || !event.target.matches?.("[data-importar-parcial-acepto]")) return;
+  datosImportarSession.parcialAceptada = event.target.checked ? datosImportarDecisiones(datosImportarSession) : "";
+  renderDatosImportar();
+  datosImportarEnfocar("[data-importar-parcial-acepto]");
 }
 
 // El CSV ya lo avisa en su panel de lectura; el Excel no tiene ese panel.
@@ -605,8 +658,8 @@ async function handleDatosImportarFile(event) {
   const isExcel = /\.(xlsx|xls)$/i.test(file.name);
   if (isExcel) extractoPerfilesOlvidar();
   let transactions = [];
-  let sinFecha = [];
   let avisoHojas = "";
+  const lectura = { avisos: [], dudas: [] };
   try {
     if (isExcel) {
       if (!(await window.xlsxReady())) {
@@ -614,15 +667,13 @@ async function handleDatosImportarFile(event) {
         return;
       }
       const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
-      const omitidas = [], avisos = [];
-      const leidas = loadTransactionsFromWorkbook(workbook, omitidas, avisos);
+      const omitidas = [];
+      const leidas = loadTransactionsFromWorkbook(workbook, omitidas, lectura);
       if (omitidas.length) {
         avisoHojas = "Para evitar duplicados, se han excluido las hojas con Concepto: " + omitidas.join(", ") + ". Si necesitas una de ellas, expórtala por separado.";
       }
-      avisoHojas = [avisoHojas, ...avisos].filter(Boolean).join(" ");
-      if (avisoHojas && !leidas.length) { datosImportarShowStep1Note(avisoHojas, true); return; }
-      transactions = leidas.filter(datosImportarFechaValida);
-      sinFecha = leidas.filter((row) => !datosImportarFechaValida(row) && row.amount); // totales y fechas ilegibles: se avisan; una cabecera repetida (0 €), no
+      transactions = extractoSepararFechas(leidas, lectura);
+      avisoHojas = [avisoHojas, ...lectura.avisos].filter(Boolean).join(" ");
     } else {
       const lectura = extractoPerfilesLeer(file, new Uint8Array(await file.arrayBuffer()), globalThis.FinanceCanonicalStatementProfiles);
       transactions = movementsFromStatementRows(lectura.transactions);
@@ -633,7 +684,7 @@ async function handleDatosImportarFile(event) {
     return;
   }
   if (!transactions.length) {
-    datosImportarShowStep1Note([avisoHojas, datosImportarAvisoExcel([], sinFecha)].filter(Boolean).join(" ") || "No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
+    datosImportarShowStep1Note([avisoHojas, ...lectura.dudas].filter(Boolean).join(" ") || "No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
     return;
   }
 
@@ -663,7 +714,8 @@ async function handleDatosImportarFile(event) {
       fileName: file.name,
       sourceLabel: file.name,
       hash,
-      ...(isExcel ? { aviso: [avisoHojas, datosImportarAvisoExcel(transactions, sinFecha)].filter(Boolean).join(" ") } : {}),
+      ...(isExcel ? { aviso: [avisoHojas, datosImportarAvisoExcel(transactions, []), lectura.dudas.length ? "Lectura parcial: parte del fichero queda fuera. Lo verás antes de importar." : ""].filter(Boolean).join(" ") } : {}),
+      ...(lectura.dudas.length ? { dudas: lectura.dudas } : {}),
       repeated: repeated ? { fileName: repeated.fileName, appliedAt: repeated.appliedAt } : null,
       ...(previous?.fileMeta?.fileName === file.name && previous.fileMeta.bankAccount ? { bankAccount: previous.fileMeta.bankAccount } : {}),
     },
@@ -876,6 +928,7 @@ function datosImportarRepetidosPendientes(session) {
 async function handleDatosImportarConfirmar() {
   const session = datosImportarSession;
   if (!session) return;
+  if (datosImportarParcialPendiente(session)) { renderDatosImportar(); datosImportarEnfocar("[data-importar-parcial-acepto]"); return; }
   const revision = datosImportarDecisiones(session);
   const { reason: motivo } = await requestOperationConfirmation({
     title: "Incorporar la importación al plan",
@@ -909,7 +962,7 @@ async function datosImportarIncorporar(session, motivo) {
     await aparte.exclusiva(() => {
       if (datosImportarSession !== session) return;
       if (contexto() !== confirmado) throw new aparte.NoGuardado(new Error("La sesión o la revisión han cambiado desde que se confirmó."), true);
-      if (datosImportarRepetidosPendientes(session)) return;
+      if (datosImportarRepetidosPendientes(session) || datosImportarParcialPendiente(session)) return;
       result = aparte.importar(() => datosImportarApply(session, { motivo })); // parte de lo que haya ahora: lo guardado durante la espera sigue
       if (!result) return;
       datosImportarSession = null; // ya está: nada que pase después puede ofrecer importarlo otra vez
@@ -930,7 +983,7 @@ async function datosImportarIncorporar(session, motivo) {
   if (!result) { // un borrador guardado en el paso 4, o lo guardado cambió mientras se confirmaba
     session.step = 3;
     renderDatosImportar();
-    datosImportarEnfocar("[data-imp-rep-tarjeta] input");
+    datosImportarEnfocar("[data-imp-rep-tarjeta] input", "[data-importar-parcial-acepto]");
     return;
   }
   if (typeof extractoParecidoRecordar === "function") extractoParecidoRecordar(session.fileMeta.bankAccount, session.fileMeta.fileName); // N141
@@ -1007,8 +1060,8 @@ function renderDatosImportarStep4() {
             .join("")}</tbody>
         </table></div>`
       : `<p class="e19-kpi-note">Ningún real cambiaría con las decisiones actuales.</p>`}
-    ${datosImportarBalanceOfferHtml(session)}
-    <button type="button" class="e19-btn e19-btn-primary" id="${target.confirmId}">Incorporar al plan</button>`;
+    ${datosImportarBalanceOfferHtml(session)}${datosImportarParcialHtml(session)}${datosImportarParcialPendiente(session) ? `<p class="e19-kpi-note is-warn">Marca la casilla para poder incorporar.</p>` : ""}
+    <button type="button" class="e19-btn e19-btn-primary" id="${target.confirmId}"${datosImportarParcialPendiente(session) ? " disabled" : ""}>Incorporar al plan</button>`;
   const impedimento = datosImportarImpedimento(session);
   if (impedimento) {
     const boton = qs(target.confirmId);
@@ -1017,6 +1070,7 @@ function renderDatosImportarStep4() {
     boton.disabled = true;
     boton.hidden = Boolean(impedimento.botones);
   }
+  panel.querySelector("[data-importar-parcial]")?.addEventListener("change", handleDatosImportarParcial);
   wireDatosImportarBalanceOffer(session); // WP-26 · ND-02 (registrar-ui.js)
   qs(target.confirmId)?.addEventListener("click", handleDatosImportarConfirmar);
   datosImportarUpdateBar();

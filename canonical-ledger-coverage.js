@@ -15,7 +15,7 @@
   else root.FinanceCanonicalLedgerCoverage = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   const SCHEMA_ID = "finance-xda04-ledger-coverage/v1";
-  const SOURCES = Object.freeze(["declarado", "deducido", "estimado"]);
+  const SOURCES = Object.freeze(["declarado", "deducido", "estimado", "parcial"]);
   const MAX_RANGES = 400; // años de importaciones semanales; lo más viejo sobra
 
   const isIso = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
@@ -48,7 +48,7 @@
 
   // Los rangos de una cuenta, ordenados y unidos (también los contiguos: del 1 al 10 y del 11 al 20 son del 1 al 20).
   function merged(ranges, account) {
-    const list = (Array.isArray(ranges) ? ranges : []).map(normalizeRange).filter((r) => r && r.account === account).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+    const list = (Array.isArray(ranges) ? ranges : []).map(normalizeRange).filter((r) => r && r.account === account && r.source !== "parcial").sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
     const out = [];
     list.forEach((r) => {
       const last = out[out.length - 1];
@@ -108,6 +108,13 @@
       byAccount.set(account, r);
     });
     return [...byAccount.values()];
+  }
+
+  // «parcial» (2/1/2027): un extracto del que quedó algo sin leer. No cubre nada, y lo «estimado» tampoco lo tapa; un extracto completo posterior, sí.
+  function withoutPartial(ranges) {
+    const all = (Array.isArray(ranges) ? ranges : []).map(normalizeRange).filter(Boolean), partial = all.filter((r) => r.source === "parcial");
+    return all.filter((r) => r.source !== "parcial").flatMap((r) => (r.source !== "estimado" ? [r] : partial.filter((p) => p.account === r.account).reduce((pieces, p) => pieces.flatMap((x) =>
+      (p.to < x.from || p.from > x.to ? [x] : [{ ...x, to: addDays(p.from, -1) }, { ...x, from: addDays(p.to, 1) }].filter((y) => y.from <= y.to))), [r])));
   }
 
   // Añade el rango de una importación; no duplica uno idéntico de la misma cuenta.
@@ -223,5 +230,5 @@
     }).filter(Boolean);
   }
 
-  return { SCHEMA_ID, SOURCES, MAX_RANGES, isIso, addDays, normalizeRange, normalizeStore, deduce, merged, covers, gaps, month, estimateFromLedger, addRange, strip, afterImport, unseen };
+  return { SCHEMA_ID, SOURCES, MAX_RANGES, isIso, addDays, normalizeRange, normalizeStore, deduce, merged, covers, gaps, month, estimateFromLedger, withoutPartial, addRange, strip, afterImport, unseen };
 });
