@@ -64,8 +64,11 @@ const pestanaClaveDe = (nombre) => storageKey(nombre === "decisionWorkflow" ? DE
 const pestanaNorma = (nombre, valor) => window.FinanceCanonicalSupabaseStore?.inputsKey({ [nombre]: valor }) ?? JSON.stringify(valor); // sin lo que la app anota sola
 
 function pestanaJson(texto, vacio) {
-  try { return JSON.parse(texto ?? vacio); } catch { return undefined; }
+  try { return pestanaLeerTexto(texto ?? vacio); } catch { return undefined; }
 }
+/** Los lotes de importación se guardan compactados (canonical-e5-operations.js); lo demás, tal cual. Quien compare con lo de memoria tiene que pasar por aquí. */
+const pestanaLeerTexto = (texto) => { const valor = JSON.parse(texto); return window.FinanceCanonicalE5?.expandirLotes?.(valor) ?? valor; };
+const pestanaTextoDe = (nombre) => { const valor = PESTANA_DATOS[nombre][0](); return (nombre === "importBatches" && window.FinanceCanonicalE5?.lotesATexto?.(valor)) || JSON.stringify(valor); };
 
 /** Recién leído el dispositivo. Lo que hay en memoria se anota después, en `pestanaLista`, con las correcciones del arranque hechas. */
 function pestanaLeida() {
@@ -401,7 +404,7 @@ function pestanaAntesDeEscribir(clave, valor) {
   const relacionadas = valor !== base.mia && Object.hasOwn(PESTANA_JUNTABLES, base.nombre); // un real apunta a una partida, que va en otra clave
   if (guardadoEnDisco(clave) === base.disco && !(relacionadas && pestanaOtraHaEscrito())) return valor;
   pestanaPonerseAlDia();
-  return JSON.stringify(PESTANA_DATOS[base.nombre][0]());
+  return pestanaTextoDe(base.nombre);
 }
 
 /** Escrita de verdad (no se llama si no ha cabido: esa clave sigue sin guardar). */
@@ -409,12 +412,14 @@ function pestanaEscrita(clave, valor) {
   if (clave === WORKBOOK_OVERRIDE_KEY) { pestana.libro = valor; return; }
   const base = pestana.base?.get(clave);
   if (!base) return;
+  const disco = valor;
+  if (base.nombre === "importBatches") valor = JSON.stringify(pestanaJson(disco, "[]")); // en memoria van enteros
   if (base.mia !== null && valor !== base.mia && pestanaNorma(base.nombre, pestanaJson(valor, "null")) !== pestanaNorma(base.nombre, pestanaJson(base.mia, "null"))) {
     pestanaAnotarPropia(base.nombre);
     const choques = pestanaJson(guardadoEnDisco(PESTANA_CHOQUES), "{}") || {};
     if (choques[base.nombre] && pestanaChoqueDe(choques[base.nombre]) !== PESTANA_ID) { delete choques[base.nombre]; storageSet(PESTANA_CHOQUES, JSON.stringify(choques)); } // se ha escrito sabiendo lo que había
   }
-  Object.assign(base, { disco: valor, mia: valor });
+  Object.assign(base, { disco, mia: valor });
 }
 
 /** Con todo lo publicado o leído de la nube ya en el dispositivo, las demás pestañas pueden partir de esa revisión. */

@@ -600,6 +600,10 @@
     {
       "version": "20270102marea3",
       "sha256": "c74fa92669c4de43bf2fc0e5c48dbe79cdf782181d206192e3b0d0b1cdcbf54c"
+    },
+    {
+      "version": "20270102lotes2",
+      "sha256": "744101d8094e366fdf4d817598dd2adf6cfdec43d67771a03259f32bf2307018"
     }
   ]
 }

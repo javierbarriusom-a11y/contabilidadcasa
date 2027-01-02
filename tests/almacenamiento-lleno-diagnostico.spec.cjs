@@ -51,7 +51,7 @@ test("tras una escritura rechazada, la lectura devuelve el valor antiguo del nav
   })).toEqual(["antiguo", "nuevo"]);
 });
 
-test("cada importación guarda una copia de todos los movimientos anteriores: los lotes crecen mucho más deprisa que los movimientos", async ({ page }) => {
+test("cada lote conserva la copia de todos los movimientos anteriores, pero en el dispositivo los lotes ya no crecen más deprisa que los movimientos (#854)", async ({ page }) => {
   test.setTimeout(120000);
   await abrir(page);
   const medidas = [];
@@ -60,10 +60,14 @@ test("cada importación guarda una copia de todos los movimientos anteriores: lo
     medidas.push(await page.evaluate(() => ({
       copias: importBatches.map((lote) => lote.beforeState.workbookData?.transactions?.length || 0),
       lotes: storageGet(storageKey("importBatches")).length,
+      enteros: JSON.stringify(importBatches).length,
+      ultimo: JSON.stringify(importBatches.at(-1)).length,
       movimientos: JSON.stringify(baseData.transactions).length,
     })));
   }
   expect(medidas[5].copias).toEqual([0, 100, 200, 300, 400, 500]);
   expect(medidas[5].movimientos / medidas[2].movimientos).toBeLessThan(2.2);
-  expect(medidas[5].lotes / medidas[2].lotes).toBeGreaterThan(2.5);
+  expect(medidas[5].enteros / medidas[2].enteros, "en memoria siguen enteros").toBeGreaterThan(2.5);
+  expect(medidas[5].lotes, "poco más que la copia del último").toBeLessThan(medidas[5].ultimo * 1.6);
+  expect(medidas[5].lotes).toBeLessThan(medidas[5].enteros / 2);
 });

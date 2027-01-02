@@ -2350,7 +2350,7 @@ function saveLocalSnapshot() {
   storageSet(storageKey("incomeActuals"), JSON.stringify(incomeActuals));
   storageSet(storageKey("expenseActuals"), JSON.stringify(expenseActuals));
   storageSet(storageKey("monthClosures"), JSON.stringify(monthClosures));
-  storageSet(storageKey("importBatches"), JSON.stringify(importBatches));
+  storageSet(storageKey("importBatches"), pestanaTextoDe("importBatches"));
   storageSet(storageKey("dataInbox"), JSON.stringify(dataInbox));
   storageSet(storageKey("updateReceipts"), JSON.stringify(updateReceipts));
   storageSet(storageKey("receiptAttachments"), JSON.stringify(receiptAttachments));
@@ -2841,7 +2841,7 @@ function loadLocalState() {
       incomeActuals: JSON.parse(storageGet(storageKey("incomeActuals"), "{}")),
       expenseActuals: JSON.parse(storageGet(storageKey("expenseActuals"), "{}")),
       monthClosures: JSON.parse(storageGet(storageKey("monthClosures"), "[]")),
-      importBatches: JSON.parse(storageGet(storageKey("importBatches"), "[]")),
+      importBatches: pestanaLeerTexto(storageGet(storageKey("importBatches"), "[]")),
       dataInbox: JSON.parse(storageGet(storageKey("dataInbox"), "[]")),
       updateReceipts: JSON.parse(storageGet(storageKey("updateReceipts"), "[]")),
       receiptAttachments: JSON.parse(storageGet(storageKey("receiptAttachments"), "{}")),

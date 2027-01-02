@@ -73,6 +73,84 @@
     ));
   }
 
+  // Cuota del navegador (2/1/2027, P1 en #854): el «antes» de cada lote es una copia entera del hogar y cada importación, aunque fuera de un movimiento, sumaba otra.
+  // En el dispositivo solo el del último lote va entero; cada anterior se guarda como diferencia exacta con el del siguiente (`antesDif`, `antesDe`: su id). En memoria,
+  // en la nube y en las copias van siempre enteros. Su estado se guarda con prefijo: una versión anterior de la app, que al deshacerlo pondría un hogar vacío, no lo ve como aplicado.
+  const COMPACTO = "compacto:";
+  const esObjeto = (valor) => valor && typeof valor === "object" && !Array.isArray(valor);
+  const iguales = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+  /** Cómo obtener `a` partiendo de `b`: 0 si son iguales, [valor] si se sustituye, {o,k} campo a campo, {a:[principio, final],v|m} para listas. */
+  function diferencia(a, b) {
+    if (iguales(a, b)) return 0;
+    if (esObjeto(a) && esObjeto(b)) {
+      const k = Object.keys(a), o = {};
+      k.forEach((clave) => {
+        const d = diferencia(a[clave], b[clave]); // si `b` no la tiene, sale [valor]
+        if (d) o[clave] = d;
+      });
+      return iguales(k, Object.keys(b)) ? { o } : { o, k };
+    }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const corto = Math.min(a.length, b.length);
+      let i = 0, j = 0;
+      while (i < corto && iguales(a[i], b[i])) i += 1;
+      while (j < corto - i && iguales(a[a.length - 1 - j], b[b.length - 1 - j])) j += 1;
+      const medio = a.slice(i, a.length - j);
+      return a.length === b.length ? { a: [i, j], m: medio.map((item, n) => diferencia(item, b[i + n])) } : { a: [i, j], v: medio };
+    }
+    return [a];
+  }
+
+  function reconstruir(d, b) {
+    if (!d) return b;
+    if (Array.isArray(d)) return d[0];
+    if (d.o) return Object.fromEntries((d.k || Object.keys(b)).map((clave) => [clave, reconstruir(d.o[clave], b[clave])]));
+    const [i, j] = d.a;
+    return [...b.slice(0, i), ...(d.v || d.m.map((item, n) => reconstruir(item, b[i + n]))), ...b.slice(b.length - j)];
+  }
+
+  /** Los lotes leídos del dispositivo, con su «antes» entero. Uno que no se pueda reconstruir queda sin él y como estaba guardado: no se podrá deshacer, pero no se pierde. */
+  function expandirLotes(lotes) {
+    if (!Array.isArray(lotes)) return lotes;
+    const antes = new Map(); // por id, de atrás adelante: cada uno parte del siguiente
+    const salida = lotes.slice();
+    for (let n = lotes.length - 1; n >= 0; n -= 1) {
+      const lote = lotes[n];
+      if (lote?.antesDif !== undefined && antes.has(lote.antesDe)) {
+        const { antesDif, antesDe, ...resto } = lote;
+        // Copia propia: los lotes no comparten objetos.
+        try { salida[n] = clone({ ...resto, status: resto.status.replace(COMPACTO, ""), beforeState: reconstruir(antesDif, antes.get(antesDe)) }); } catch { /* se queda como estaba */ }
+      }
+      if (salida[n]?.id && salida[n].beforeState) antes.set(salida[n].id, salida[n].beforeState);
+    }
+    return salida;
+  }
+
+  let ultimoEntero, ultimoGuardado;
+  /** El texto de los lotes para el dispositivo. Si lo compactado no devuelve exactamente lo mismo, o no ahorra, van enteros. */
+  function lotesATexto(lotes) {
+    const entero = JSON.stringify(lotes);
+    if (entero === ultimoEntero) return ultimoGuardado;
+    ultimoEntero = ultimoGuardado = entero;
+    try {
+      const todos = JSON.parse(entero), ids = todos.map((lote) => lote?.id);
+      if (new Set(ids).size === ids.length) {
+        const compactos = todos.slice();
+        let siguiente;
+        for (let n = todos.length - 1; n >= 0; n -= 1) {
+          if (!todos[n]?.id || !esObjeto(todos[n].beforeState)) continue;
+          // `beforeState` se queda en su sitio, vacío: así, al reconstruirlo, el texto sale con los campos en el mismo orden.
+          if (siguiente) compactos[n] = { ...todos[n], status: COMPACTO + todos[n].status, beforeState: null, antesDif: diferencia(todos[n].beforeState, siguiente.beforeState), antesDe: siguiente.id };
+          siguiente = todos[n];
+        }
+        const texto = JSON.stringify(compactos);
+        if (texto.length < entero.length && JSON.stringify(expandirLotes(JSON.parse(texto))) === entero) ultimoGuardado = texto;
+      }
+    } catch { /* enteros */ }
+    return ultimoGuardado;
+  }
+
   function createImportBatch(beforeState, afterState, metadata = {}) {
     const reason = text(metadata.reason || metadata.sourceLabel);
     if (!reason) throw new Error("La importación necesita un origen o motivo.");
@@ -99,6 +177,7 @@
     if (batch.status !== "applied") throw new Error("Este lote ya fue deshecho.");
     const reason = text(metadata.reason);
     if (!reason) throw new Error("Deshacer una importación requiere un motivo.");
+    if (!batch.beforeState) throw new Error("Falta el estado anterior a esta importación. No se ha cambiado nada");
     const restored = clone(batch.beforeState);
     const undoneAt = metadata.undoneAt || new Date().toISOString();
     const updatedBatches = batches.map((item) => item.id === batchId ? {
@@ -193,5 +272,5 @@
   }
 
   return { SCHEMA_ID, DEFAULT_RETENTION_POLICY, MILESTONE_STEPS, latestMonthOperation, isMonthClosed, reopenMonth,
-    createImportBatch, compactImportBatches, undoImportBatch, buildRetentionPlan, verifySnapshotSet, validMonthKey, auditMilestonesAndStreaks };
+    createImportBatch, compactImportBatches, expandirLotes, lotesATexto, undoImportBatch, buildRetentionPlan, verifySnapshotSet, validMonthKey, auditMilestonesAndStreaks };
 });

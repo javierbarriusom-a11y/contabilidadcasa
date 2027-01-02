@@ -44,6 +44,58 @@ test("la verificación enumera copias inválidas", () => {
   assert.equal(result.invalid[0].id, "bad");
 });
 
+// P1 de cuota (2/1/2027, #854): en el dispositivo, el «antes» de cada lote como diferencia con el del siguiente.
+function lotesDePrueba(cuantos) {
+  const filas = Array.from({ length: 300 }, (_, n) => ({ id: `m${n}`, movement: `FICTICIO ${n}`, amount: -n }));
+  const estado = { workbookData: { transactions: filas }, seriesOverrides: { "gasto|2026-12": { planned: 10 } }, budgets: [], dataInbox: [{ id: "b0", status: "ready" }], nada: null };
+  return Array.from({ length: cuantos }, (_, n) => {
+    const lote = e5.createImportBatch(estado, {}, { id: `lote-${n}`, sourceLabel: "Ficticia", recordCount: 1, createdAt: `2026-12-0${n + 1}T00:00:00Z` });
+    estado.workbookData.transactions.splice(n % 2 ? 0 : 150, 0, { id: `n${n}`, movement: `NUEVO ${n}`, amount: 1 });
+    estado.dataInbox[0].status = `paso-${n}`;
+    if (n === 1) delete estado.budgets; else estado[`campo${n}`] = [n];
+    return lote;
+  });
+}
+
+test("lotes en el dispositivo: ocupan una fracción y vuelven idénticos, también los deshechos", () => {
+  const lotes = lotesDePrueba(6);
+  lotes[5] = { ...lotes[5], status: "undone", undoneAt: "2026-12-09T00:00:00Z" };
+  const entero = JSON.stringify(lotes), texto = e5.lotesATexto(lotes);
+  assert.ok(texto.length < entero.length / 4, `${texto.length} de ${entero.length}`);
+  assert.equal(JSON.stringify(e5.expandirLotes(JSON.parse(texto))), entero);
+  assert.equal(JSON.stringify(lotes), entero, "lo de memoria no se toca");
+});
+
+test("lotes en el dispositivo: cada uno se deshace a su estado exacto, y no comparten objetos", () => {
+  const lotes = lotesDePrueba(5), leidos = e5.expandirLotes(JSON.parse(e5.lotesATexto(lotes)));
+  lotes.forEach((lote, n) => assert.deepEqual(e5.undoImportBatch({ importBatches: leidos }, lote.id, { reason: "x" }).workbookData, lote.beforeState.workbookData, `lote ${n}`));
+  leidos[4].beforeState.workbookData.transactions[0].amount = 999;
+  assert.notEqual(leidos[3].beforeState.workbookData.transactions[0].amount, 999);
+});
+
+test("lotes en el dispositivo: una versión anterior no ve como aplicado ninguno sin su copia, y lo que añada se sigue leyendo", () => {
+  const lotes = lotesDePrueba(4), guardados = JSON.parse(e5.lotesATexto(lotes));
+  assert.deepEqual(guardados.filter((lote) => lote.status === "applied").map((lote) => lote.id), ["lote-3"]);
+  assert.ok(guardados.every((lote) => lote.status !== "applied" || lote.beforeState));
+  const nuevo = { ...lotes[3], id: "lote-de-antes" };
+  assert.equal(JSON.stringify(e5.expandirLotes([...guardados, nuevo])), JSON.stringify([...lotes, nuevo]));
+});
+
+test("lotes en el dispositivo: si falta de quién parte, no se inventa nada, no se puede deshacer y se conserva", () => {
+  const guardados = JSON.parse(e5.lotesATexto(lotesDePrueba(3))).slice(0, 2);
+  const leidos = e5.expandirLotes(guardados);
+  assert.deepEqual(leidos, guardados);
+  assert.throws(() => e5.undoImportBatch({ importBatches: leidos.map((lote) => ({ ...lote, status: "applied" })) }, "lote-1", { reason: "x" }), /Falta el estado anterior/);
+  assert.equal(e5.lotesATexto(leidos), JSON.stringify(leidos));
+});
+
+test("lotes en el dispositivo: con ids repetidos, sin copia o con claves raras van enteros o vuelven idénticos", () => {
+  const [a, b] = lotesDePrueba(2);
+  for (const lotes of [[], [a], [a, { ...b, id: a.id }], [{ id: "sin" }, a, null, b], [{ ...a, beforeState: JSON.parse('{"__proto__":{"x":1},"y":[1,2]}') }, { ...b, beforeState: { y: [1, 3] } }]]) {
+    assert.equal(JSON.stringify(e5.expandirLotes(JSON.parse(e5.lotesATexto(lotes)))), JSON.stringify(lotes));
+  }
+});
+
 // A16-6 · Bloque 2: hitos y rachas sobre el mismo historial de cierres (monthClosures) que ya usa
 // latestMonthOperation/isMonthClosed — sin tabla ni estado nuevo. Una racha exige meses consecutivos
 // en el calendario, sin huecos; reabrir un mes lo saca de la racha porque cuenta el último estado.
