@@ -152,6 +152,14 @@ El propietario levanta la pausa de Claude Code y restablece el reparto (Codex di
 - **En la app no se pierde nada:** tras cerrar y reabrir se conserva el cambio, se pregunta y no se escribe en la nube. Ese caso no tenía prueba; ahora sí.
 - **Cambio, solo de pruebas:** el caso «solo consta la marca» retiene ese guardado. Con cinco versiones estropeadas a propósito, la prueba anterior y la nueva detectan las mismas (dos de cinco; en las otras tres actúa otra protección). `nube-dos-versiones`: 57 de 57 en Chromium.
 
+### Importación de Excel: cabeceras, libros mixtos y avisos de lectura (2/1/2027)
+
+- **Pérdida silenciosa corregida.** La cabecera se reconocía en mayúsculas, pero las filas se leían con el nombre exacto: la hoja salía vacía. Con otra hoja válida en el libro, faltaba parte del extracto sin aviso. Ahora da igual mayúsculas, tildes, espacios o símbolos («IMPORTE (€)»).
+- **Dos hojas válidas ya no dan «no cuadra».** El número de fila se repetía en cada hoja y el cuadre las mezclaba. Se encadenan por fecha y saldo, también si se solapan o van en orden inverso.
+- **Se avisa antes de aceptar** si una hoja tiene Fecha e Importe y no se ha leído, si hay filas con importe ilegible o sin fecha, y si una columna se repite (se usa la primera) o hay Movimiento y Concepto (se usa Movimiento). Un importe sin cifras («no consta») entraba como cargo de 0 €; ahora se avisa y no entra.
+- El plan conserva su selección de hojas, pero comparte la lectura por nombre de columna: también lee las cabeceras en mayúsculas.
+- #1007 (lleva #1001) está en `main` (`b3321583`).
+
 ### #1004, #1005 y #1006 publicadas; #1001 integrada para revisión (2/1/2027)
 
 - **#1004 y #1005 en la web** (`7ebfefe0`). El primer despliegue cayó porque GitHub perdió la máquina de e2e 2/3; relanzada esa parte una vez, en verde. Recorrido publicado: 55 de 57.

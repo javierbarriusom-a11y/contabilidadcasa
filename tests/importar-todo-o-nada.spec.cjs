@@ -308,3 +308,25 @@ test("un lote solapado conserva los 830 anteriores y reintenta solo los 30 nuevo
   await listo(page);
   expect(await nombres()).toEqual(esperados);
 });
+
+test("libro con una hoja normal, otra en mayúsculas y otra sin reconocer: entran las dos y se dice cuál falta antes de aceptar", { tag: "@safari" }, async ({ page }) => {
+  const XLSX = require("../vendor/xlsx.full.min.js"), libro = XLSX.utils.book_new();
+  for (const [hoja, filas] of [["Enero", [["Fecha", "Movimiento", "Importe", "Saldo"], ["10/12/2026", "LUZ FICTICIA", -61.3, 938.7], ["10/12/2026", "LUZ FICTICIA", -61.3, 877.4]]],
+    ["Febrero", [["FECHA", "MOVIMIENTO", "IMPORTE", "SALDO"], ["12/12/2026", "AGUA FICTICIA", -3.2, 874.2]]], ["Marzo", [["Fecha", "Descripción", "Importe", "Saldo"], ["14/12/2026", "GAS FICTICIO", -9, 865.2]]]]) XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), hoja);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html#registrar");
+  await listo(page);
+  await page.locator('[data-registrar-tab="import"]').click();
+  await page.evaluate(() => { globalThis.requestOperationConfirmation = async () => ({ reason: "Prueba ficticia" }); });
+  await page.setInputFiles("#registrarImportFileInput", { name: "mixto.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(XLSX.write(libro, { type: "array", bookType: "xlsx" })) });
+  await expect(page.locator("#importarV2 .is-warn", { hasText: "La hoja «Marzo» tiene Fecha e Importe, pero no se ha leído" })).toBeVisible();
+  await page.selectOption("#importarV2Cuenta", { index: 1 });
+  await page.locator("[data-imp-v2-importar]").click();
+  await page.waitForFunction(() => importBatches.length === 1);
+  const filas = () => page.evaluate(() => baseData.transactions.filter((t) => /FICTICI/.test(t.movement)).map((t) => [t.date, t.movement, t.amount, t.balance]).sort((a, b) => b[3] - a[3]));
+  const esperadas = [["2026-12-10", "LUZ FICTICIA", -61.3, 938.7], ["2026-12-10", "LUZ FICTICIA", -61.3, 877.4], ["2026-12-12", "AGUA FICTICIA", -3.2, 874.2]];
+  expect(await filas()).toEqual(esperadas);
+  await page.reload();
+  await listo(page);
+  expect(await filas()).toEqual(esperadas);
+});

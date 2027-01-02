@@ -527,6 +527,58 @@ function datosImportarShowStep1Note(message, isWarning) {
   note.classList.toggle("is-warn", Boolean(isWarning));
 }
 
+// Un nombre de columna sin mayúsculas, tildes, espacios ni símbolos: «IMPORTE (€)» es «importe».
+function extractoColumna(texto) { return normalizedText(texto).replace(/[^a-z0-9]/g, ""); }
+function extractoFilaPorColumna(original) {
+  const fila = {};
+  Object.entries(original).forEach(([nombre, valor]) => { const columna = extractoColumna(nombre); if (!(columna in fila)) fila[columna] = valor; });
+  return fila;
+}
+// Una fila con importe que no se puede leer (sin fecha, sin columna de concepto o con un importe ilegible) se apunta para decirlo; una cabecera repetida, no.
+function extractoFilaSinLeer(sinLeer, original, celda, importe) {
+  if (sinLeer && (importe || (importe === null && !["", "importe"].includes(extractoColumna(celda))))) sinLeer.push(Number(original.__rowNum__ || 0) + 1);
+  return null;
+}
+// Con varias hojas, el número de fila se repite y el cuadre las mezclaba: daba por incompleto un extracto correcto. Se encadenan de la más antigua a la
+// más reciente, cada una en orden ascendente (según sus saldos y, si no lo aclaran, sus fechas). Con una sola hoja no cambia nada.
+function extractoOrdenarHojas(filas) {
+  const hojas = [...new Set(filas.map((fila) => fila.sourceRank))].map((rango) => filas.filter((fila) => fila.sourceRank === rango).sort((a, b) => a.statementOrder - b.statementOrder));
+  if (hojas.length < 2) return;
+  const sigue = (antes, despues) => antes.balance !== null && despues.balance !== null && Math.abs(antes.balance + despues.amount - despues.balance) < 0.005;
+  const extremo = (hoja, n) => hoja.map((fila) => fila.date).sort().at(n);
+  let orden = 0;
+  hojas.forEach((hoja) => {
+    const pares = hoja.slice(1).map((fila, i) => [hoja[i], fila]), sube = pares.filter(([a, b]) => sigue(a, b)).length, baja = pares.filter(([a, b]) => sigue(b, a)).length;
+    if (baja > sube || (baja === sube && hoja[0].date > hoja.at(-1).date)) hoja.reverse();
+  });
+  hojas.sort((a, b) => extremo(a, 0).localeCompare(extremo(b, 0)) || extremo(a, -1).localeCompare(extremo(b, -1))).forEach((hoja) => hoja.forEach((fila) => { fila.statementOrder = orden += 1; }));
+}
+// Lo que un libro trae y no se importa, o se importa con dudas: se dice antes de aceptar. Las hojas con Concepto excluidas tienen ya su aviso.
+function extractoAvisosLectura(workbook, sinLeer, excluidas) {
+  return workbook.SheetNames.flatMap((hoja) => {
+    const sheet = workbook.Sheets[hoja], filas = sinLeer.get(hoja), avisos = [];
+    if (!sheet?.["!ref"] || (excluidas.includes(hoja) && !filas)) return [];
+    const rango = window.XLSX.utils.decode_range(sheet["!ref"]), reconocida = sheetLooksLikeMovementSheet(sheet);
+    const columnas = (fila) => Array.from({ length: rango.e.c - rango.s.c + 1 }, (_, n) => extractoColumna(cellByIndex(sheet, fila, rango.s.c + n)));
+    if (!reconocida) {
+      // Un extracto con otros nombres de columna, o con la cabecera más abajo, no puede faltar sin que se note.
+      for (let fila = rango.s.r; fila <= Math.min(rango.e.r, 40); fila += 1) {
+        const nombres = columnas(fila);
+        if (!nombres.includes("fecha") || !nombres.includes("importe")) continue;
+        if (!filas || !rowsFromMovementSheet(workbook, hoja, 0).length) return [`La hoja «${hoja}» tiene Fecha e Importe, pero no se ha leído: hacen falta también Movimiento (o Concepto) y Saldo, con la cabecera en las siete primeras filas.`];
+        break;
+      }
+    } else {
+      const nombres = columnas(reconocida.headerRow);
+      const repetidas = [["fecha", "Fecha"], ["importe", "Importe"], ["saldo", "Saldo"], ["movimiento", "Movimiento"], ["concepto", "Concepto"]].filter(([clave]) => nombres.filter((nombre) => nombre === clave).length > 1).map(([, nombre]) => nombre);
+      if (repetidas.length) avisos.push(`La hoja «${hoja}» repite la columna ${repetidas.join(" y ")}: se usa la primera. Comprueba los datos antes de aceptar.`);
+      if (nombres.includes("movimiento") && nombres.includes("concepto")) avisos.push(`La hoja «${hoja}» tiene Movimiento y Concepto: se usa Movimiento.`);
+    }
+    if (filas?.length) avisos.push(`La hoja «${hoja}» tiene ${filas.length} ${filas.length === 1 ? "fila con importe que no se ha podido leer" : "filas con importe que no se han podido leer"} (${filas.length === 1 ? "fila" : "filas"} ${filas.slice(0, 5).join(", ")}${filas.length > 5 ? "…" : ""}).`);
+    return avisos;
+  });
+}
+
 // El CSV ya lo avisa en su panel de lectura; el Excel no tiene ese panel.
 function datosImportarAvisoExcel(transactions, sinFecha) {
   const n = transactions.filter((row) => row.movement === "(sin concepto)").length;
@@ -562,12 +614,13 @@ async function handleDatosImportarFile(event) {
         return;
       }
       const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
-      const omitidas = [];
-      const leidas = loadTransactionsFromWorkbook(workbook, omitidas);
+      const omitidas = [], avisos = [];
+      const leidas = loadTransactionsFromWorkbook(workbook, omitidas, avisos);
       if (omitidas.length) {
         avisoHojas = "Para evitar duplicados, se han excluido las hojas con Concepto: " + omitidas.join(", ") + ". Si necesitas una de ellas, expórtala por separado.";
-        if (!leidas.length) { datosImportarShowStep1Note(avisoHojas, true); return; }
       }
+      avisoHojas = [avisoHojas, ...avisos].filter(Boolean).join(" ");
+      if (avisoHojas && !leidas.length) { datosImportarShowStep1Note(avisoHojas, true); return; }
       transactions = leidas.filter(datosImportarFechaValida);
       sinFecha = leidas.filter((row) => !datosImportarFechaValida(row) && row.amount); // totales y fechas ilegibles: se avisan; una cabecera repetida (0 €), no
     } else {
@@ -580,7 +633,7 @@ async function handleDatosImportarFile(event) {
     return;
   }
   if (!transactions.length) {
-    datosImportarShowStep1Note(datosImportarAvisoExcel([], sinFecha) || "No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
+    datosImportarShowStep1Note([avisoHojas, datosImportarAvisoExcel([], sinFecha)].filter(Boolean).join(" ") || "No se detectaron movimientos importables. Revisa que el fichero tenga Fecha, Movimiento, Importe y Saldo.", true);
     return;
   }
 

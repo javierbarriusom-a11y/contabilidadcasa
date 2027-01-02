@@ -6054,28 +6054,29 @@ function repairFinancingSectionFromReference() {
   }
 }
 
-function rowsFromMovementSheet(workbook, sheetName, sourceRank) {
+function rowsFromMovementSheet(workbook, sheetName, sourceRank, sinLeer = null) {
   const sheet = workbook.Sheets[sheetName];
   if (!sheet?.["!ref"]) return [];
   const headerRow = sheetLooksLikeMovementSheet(sheet)?.headerRow ?? 2;
   const rawRows = window.XLSX.utils.sheet_to_json(sheet, { range: headerRow, defval: "", raw: true });
   return rawRows
-    .map((row) => {
-      const date = datosImportarFechaExcel(row.Fecha); // lo que no es una fecha («TOTAL 2026») vuelve tal cual: el importador lo aparta y lo dice
-      const amount = parseAmount(row.Importe);
-      const columna = "Movimiento" in row ? "Movimiento" : "Concepto";
-      const [concepto, masDatos] = [row[columna], row["Más datos"] || row["Mas datos"]].map((v) => String(v || "").trim());
-      if (!date || amount === null || (!concepto && (!amount || !(columna in row)))) return null; // sin concepto y con importe es un cargo, si existe la columna reconocida
+    .map((original) => {
+      const row = extractoFilaPorColumna(original);
+      const date = datosImportarFechaExcel(row.fecha); // lo que no es una fecha («TOTAL 2026») vuelve tal cual: el importador lo aparta y lo dice
+      const amount = sinLeer && !/\d/.test(String(row.importe)) ? null : parseAmount(row.importe); // un importe sin cifras no es un cargo de 0 €
+      const columna = "movimiento" in row ? "movimiento" : "concepto";
+      const [concepto, masDatos] = [row[columna], row.masdatos].map((v) => String(v || "").trim());
+      if (!date || amount === null || (!concepto && (!amount || !(columna in row)))) return extractoFilaSinLeer(sinLeer, original, row.importe, amount); // sin concepto y con importe es un cargo, si existe la columna reconocida
       const transaction = {
-        date, valueDate: [datosImportarFechaExcel(row["Fecha valor"])].find((v) => datosImportarFechaValida({ date: v })) || date,
+        date, valueDate: [datosImportarFechaExcel(row.fechavalor)].find((v) => datosImportarFechaValida({ date: v })) || date,
         movement: concepto ? String(row[columna]) : masDatos || "(sin concepto)",
-        details: String(row["Más datos"] || row["Mas datos"] || ""),
+        details: String(row.masdatos || ""),
         amount: round2(amount),
-        balance: parseAmount(row.Saldo),
+        balance: parseAmount(row.saldo),
         category: "",
         source: sheetName,
         sourceRank,
-        statementOrder: Number(row.__rowNum__ || 0),
+        statementOrder: Number(original.__rowNum__ || 0),
         month: date.slice(0, 7),
       };
       transaction.category = classifyTransaction(transaction);
@@ -6091,7 +6092,7 @@ function sheetLooksLikeMovementSheet(sheet) {
   for (let row = range.s.r; row <= Math.min(range.e.r, 6); row += 1) {
     const labels = [];
     for (let col = range.s.c; col <= Math.min(range.e.c, 10); col += 1) {
-      labels.push(normalizedText(cellByIndex(sheet, row, col)).replace(/[^a-z0-9]/g, ""));
+      labels.push(extractoColumna(cellByIndex(sheet, row, col)));
     }
     if (!labels.includes("fecha") || !labels.includes("importe") || !labels.includes("saldo")) continue;
     // La cabecera bancaria original prevalece sobre cualquier resumen anterior.
@@ -6101,7 +6102,7 @@ function sheetLooksLikeMovementSheet(sheet) {
   return alternativa;
 }
 
-function loadTransactionsFromWorkbook(workbook, omitidas = null) {
+function loadTransactionsFromWorkbook(workbook, omitidas = null, avisos = null) {
   const alternativas = [];
   const movementSheets = workbook.SheetNames.filter((name) => {
     const cabecera = sheetLooksLikeMovementSheet(workbook.Sheets[name]);
@@ -6111,16 +6112,19 @@ function loadTransactionsFromWorkbook(workbook, omitidas = null) {
   });
   if (omitidas && !movementSheets.length && alternativas.length === 1) movementSheets.push(alternativas[0]);
   else omitidas?.push(...alternativas);
+  const sinLeer = avisos ? new Map(movementSheets.map((name) => [name, []])) : null;
   const deduped = new Map();
   movementSheets.forEach((sheetName, sourceRank) => {
     const repeticiones = new Map(); // 1/11/2026: dos movimientos iguales el mismo día en una hoja son dos cargos (dos Bizum iguales); el saldo y el orden los distinguen
-    rowsFromMovementSheet(workbook, sheetName, sourceRank).forEach((row) => {
+    rowsFromMovementSheet(workbook, sheetName, sourceRank, sinLeer?.get(sheetName)).forEach((row) => {
       const base = `${row.date}|${row.movement}|${row.details}|${row.amount}|${row.balance ?? ""}`;
       const key = `${base}#${repeticiones.set(base, (repeticiones.get(base) || 0) + 1).get(base)}`;
       const previous = deduped.get(key);
       if (!previous || row.sourceRank >= previous.sourceRank) deduped.set(key, row);
     });
   });
+  if (avisos) extractoOrdenarHojas([...deduped.values()]);
+  avisos?.push(...extractoAvisosLectura(workbook, sinLeer, alternativas));
   return [...deduped.values()]
     .sort((a, b) => `${a.date}|${a.sourceRank}|${a.movement}`.localeCompare(`${b.date}|${b.sourceRank}|${b.movement}`))
     .map(({ sourceRank, ...row }) => row);

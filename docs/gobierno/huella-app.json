@@ -584,6 +584,10 @@
     {
       "version": "20270102concepto",
       "sha256": "a27901008efac7adc459cffd9515134f09c8716664a46fc46a9f9dcfc7a2741d"
+    },
+    {
+      "version": "20270102cabeceras2",
+      "sha256": "92870d55e82bb430ecae9d840d0cfdd920d1448ccf9ec221da7be9e6e2cd21f0"
     }
   ]
 }
