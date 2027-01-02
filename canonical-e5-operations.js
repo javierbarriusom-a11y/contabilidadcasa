@@ -73,6 +73,84 @@
     ));
   }
 
+  // Cuota del navegador (2/1/2027, P1 en #854): el «antes» de cada lote es una copia entera del hogar y cada importación, aunque fuera de un movimiento, sumaba otra.
+  // En el dispositivo solo el del último lote va entero; cada anterior se guarda como diferencia exacta con el del siguiente (`antesDif`, `antesDe`: su id). En memoria,
+  // en la nube y en las copias van siempre enteros. Su estado se guarda con prefijo: una versión anterior de la app, que al deshacerlo pondría un hogar vacío, no lo ve como aplicado.
+  const COMPACTO = "compacto:";
+  const esObjeto = (valor) => Boolean(valor) && typeof valor === "object" && !Array.isArray(valor);
+  const iguales = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+  /** Cómo obtener `a` partiendo de `b`: 0 si son iguales, [valor] si se sustituye, {o,k} campo a campo, {a:[principio, final],v|m} para listas. */
+  function diferencia(a, b) {
+    if (iguales(a, b)) return 0;
+    if (esObjeto(a) && esObjeto(b)) {
+      const claves = Object.keys(a), o = {};
+      claves.forEach((clave) => {
+        const d = Object.hasOwn(b, clave) ? diferencia(a[clave], b[clave]) : [a[clave]];
+        if (d !== 0) o[clave] = d;
+      });
+      return iguales(claves, Object.keys(b)) ? { o } : { o, k: claves };
+    }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const corto = Math.min(a.length, b.length);
+      let i = 0, j = 0;
+      while (i < corto && iguales(a[i], b[i])) i += 1;
+      while (j < corto - i && iguales(a[a.length - 1 - j], b[b.length - 1 - j])) j += 1;
+      const medio = a.slice(i, a.length - j), suyo = b.slice(i, b.length - j);
+      return medio.length && medio.length === suyo.length ? { a: [i, j], m: medio.map((item, n) => diferencia(item, suyo[n])) } : { a: [i, j], v: medio };
+    }
+    return [a];
+  }
+
+  function reconstruir(d, b) {
+    if (d === 0) return b;
+    if (Array.isArray(d)) return d[0];
+    if (d.o) return Object.fromEntries((d.k || Object.keys(b)).map((clave) => [clave, Object.hasOwn(d.o, clave) ? reconstruir(d.o[clave], b[clave]) : b[clave]]));
+    const [i, j] = d.a;
+    return [...b.slice(0, i), ...(d.v || d.m.map((item, n) => reconstruir(item, b[i + n]))), ...b.slice(b.length - j)];
+  }
+
+  /** Los lotes leídos del dispositivo, con su «antes» entero. Uno que no se pueda reconstruir queda sin él y como estaba guardado: no se podrá deshacer, pero no se pierde. */
+  function expandirLotes(lotes) {
+    if (!Array.isArray(lotes) || !lotes.some((lote) => lote?.antesDif !== undefined)) return lotes;
+    const antes = new Map(); // por id, de atrás adelante: cada uno parte del siguiente
+    const salida = lotes.slice();
+    for (let n = lotes.length - 1; n >= 0; n -= 1) {
+      const lote = lotes[n];
+      if (lote?.antesDif !== undefined && antes.has(lote.antesDe)) {
+        // En el sitio que tenía, para que el texto sea el mismo; y copia propia: los lotes no comparten objetos.
+        try { salida[n] = clone(Object.fromEntries(Object.entries(lote).filter(([clave]) => clave !== "antesDe").map(([clave, valor]) => (clave === "antesDif" ? ["beforeState", reconstruir(valor, antes.get(lote.antesDe))] : clave === "status" ? [clave, String(valor).replace(COMPACTO, "")] : [clave, valor])))); } catch { /* se queda como estaba */ }
+      }
+      if (salida[n]?.id && salida[n].beforeState) antes.set(salida[n].id, salida[n].beforeState);
+    }
+    return salida;
+  }
+
+  let ultimoTexto = { entero: null, guardado: null };
+  /** El texto de los lotes para el dispositivo. Si lo compactado no devuelve exactamente lo mismo, o no ahorra, van enteros. */
+  function lotesATexto(lotes) {
+    const entero = JSON.stringify(lotes);
+    if (entero === ultimoTexto.entero) return ultimoTexto.guardado;
+    let guardado = entero;
+    try {
+      const todos = JSON.parse(entero), ids = todos.map((lote) => lote?.id);
+      if (new Set(ids).size === ids.length) {
+        let siguiente = null;
+        const compactos = todos.slice();
+        for (let n = todos.length - 1; n >= 0; n -= 1) {
+          if (!todos[n]?.id || !esObjeto(todos[n].beforeState)) continue;
+          const parte = siguiente;
+          if (parte) compactos[n] = Object.fromEntries(Object.entries(todos[n]).flatMap(([clave, valor]) => (clave === "beforeState" ? [["antesDif", diferencia(valor, parte.beforeState)], ["antesDe", parte.id]] : [[clave, clave === "status" ? COMPACTO + valor : valor]])));
+          siguiente = todos[n];
+        }
+        const texto = JSON.stringify(compactos);
+        if (texto.length < entero.length && JSON.stringify(expandirLotes(JSON.parse(texto))) === entero) guardado = texto;
+      }
+    } catch { /* enteros */ }
+    ultimoTexto = { entero, guardado };
+    return guardado;
+  }
+
   function createImportBatch(beforeState, afterState, metadata = {}) {
     const reason = text(metadata.reason || metadata.sourceLabel);
     if (!reason) throw new Error("La importación necesita un origen o motivo.");
@@ -99,6 +177,7 @@
     if (batch.status !== "applied") throw new Error("Este lote ya fue deshecho.");
     const reason = text(metadata.reason);
     if (!reason) throw new Error("Deshacer una importación requiere un motivo.");
+    if (!batch.beforeState) throw new Error("No se puede reconstruir el estado anterior a esta importación. No se ha cambiado nada");
     const restored = clone(batch.beforeState);
     const undoneAt = metadata.undoneAt || new Date().toISOString();
     const updatedBatches = batches.map((item) => item.id === batchId ? {
@@ -193,5 +272,5 @@
   }
 
   return { SCHEMA_ID, DEFAULT_RETENTION_POLICY, MILESTONE_STEPS, latestMonthOperation, isMonthClosed, reopenMonth,
-    createImportBatch, compactImportBatches, undoImportBatch, buildRetentionPlan, verifySnapshotSet, validMonthKey, auditMilestonesAndStreaks };
+    createImportBatch, compactImportBatches, expandirLotes, lotesATexto, undoImportBatch, buildRetentionPlan, verifySnapshotSet, validMonthKey, auditMilestonesAndStreaks };
 });

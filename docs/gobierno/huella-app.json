@@ -596,6 +596,10 @@
     {
       "version": "20270102sinplan2",
       "sha256": "b148e6a9f968f5c3de90f523726b38cd056bd7ddd0840e7e18b09f6e6d8cab6d"
+    },
+    {
+      "version": "20270102lotes",
+      "sha256": "c9635725d4308e32c2e9585cfcbb55b6111081e300b0ba077e43c9b03ddeaa8b"
     }
   ]
 }
